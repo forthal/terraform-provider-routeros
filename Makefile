@@ -68,10 +68,14 @@ clean:
 #   make testenv-list
 #   make testacc [NAME=...] [RUN=regex] [TESTACC_TIMEOUT=120m]
 #   make testenv-down [NAME=...]
-#   make check [SHARDS=4] [CHANNEL=... | VERSION=...] [RUN=regex]
-#       build, vet, unit tests, then the acceptance suite on SHARDS fresh
-#       routers in parallel (tools/testenv/shards.sh); the routers are
-#       removed afterwards
+#   make examples                        terraform validate of examples/ (no router)
+#   make smoke [NAME=...]                terraform apply/plan/destroy on a test router
+#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex]
+#       build, vet, unit tests, examples, then the acceptance suite and the
+#       smoke test on fresh routers: without CHANNEL/VERSION on every channel
+#       at once (2 routers each, tools/testenv/channels.sh; only long-term
+#       and stable must pass), otherwise on that version (4 routers,
+#       tools/testenv/shards.sh). See TESTING.md.
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -83,9 +87,8 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(ACCEL),ACCEL='$(ACCEL)') \
 	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)')
 TESTACC_TIMEOUT ?= 120m
-SHARDS ?= 4
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc check
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke check
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -109,9 +112,17 @@ testacc:
 	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
 	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')
 
+examples:
+	@tools/testenv/examples.sh
+
+smoke:
+	@$(TESTENV_VARS) tools/testenv/smoke.sh
+
 check:
 	go build ./...
 	go vet ./...
 	go test -count=1 ./tools/...
 	env -u TF_ACC go test -count=1 ./routeros
-	@$(TESTENV_VARS) SHARDS='$(SHARDS)' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(RUN),RUN='$(RUN)') tools/testenv/shards.sh
+	tools/testenv/examples.sh
+	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
+		tools/testenv/$(if $(or $(CHANNEL),$(filter command line,$(origin VERSION))),shards.sh,channels.sh)

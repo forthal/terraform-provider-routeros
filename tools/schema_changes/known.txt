@@ -48,17 +48,6 @@
 /interface/lte/apn passthrough_subnet_selection              # TODO removed from RouterOS or wrong name
 /interface/macvlan loop_protect_status                       # TODO removed from RouterOS or wrong name
 /interface/ovpn-server/server enabled                        # TODO RouterOS has disabled
-/interface/pppoe-server authentication                       # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server default_profile                      # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server interface                            # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server keepalive_timeout                    # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server max_mru                              # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server max_mtu                              # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server max_sessions                         # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server mrru                                 # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server one_session_per_host                 # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server pppoe_over_vlan_range                # TODO attributes of /interface/pppoe-server/server
-/interface/pppoe-server service_name                         # TODO attributes of /interface/pppoe-server/server
 /interface/vxlan/vteps port                                  # TODO removed from RouterOS or wrong name
 /interface/wifi deprioritize_unii_3_4                        # TODO RouterOS has channel.deprioritize-unii-3-4
 /interface/wifi/configuration deprioritize_unii_3_4          # TODO RouterOS has channel.deprioritize-unii-3-4

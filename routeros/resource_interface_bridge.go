@@ -47,6 +47,12 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 		},
+		"dhcpv6_snooping": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Enables DHCPv6 snooping on the bridge.",
+		},
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
 		"ether_type": {
@@ -173,6 +179,42 @@ func ResourceInterfaceBridge() *schema.Resource {
 			ValidateFunc:     validation.IntInSlice([]int{1, 2}),
 			RequiredWith:     []string{"igmp_snooping"},
 		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` flag RouterOS reports for the bridge.",
+		},
+		"mlag_heartbeat": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "MLAG heartbeat interval (`none` or 1s..10s).",
+		},
+		"mlag_init_delay": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "MLAG initialization delay (1m..1h).",
+		},
+		"mlag_lacp_fallback": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `mlag-lacp-fallback` setting of the bridge.",
+		},
+		"mlag_peer_port": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Interface used as the MLAG peer port (`none` when unused).",
+		},
+		"mlag_priority": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "MLAG priority (0..128).",
+			ValidateFunc: validation.IntBetween(0, 128),
+		},
 		"mtu": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -272,6 +314,12 @@ func ResourceInterfaceBridge() *schema.Resource {
 			RequiredWith:     []string{"igmp_snooping", "multicast_querier"},
 		},
 		KeyRunning: PropRunningRo,
+		"ra_guard": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Enables IPv6 Router Advertisement guard on the bridge.",
+		},
 		"region_name": {
 			Type:        schema.TypeString,
 			Optional:    true,

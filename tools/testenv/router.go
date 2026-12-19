@@ -453,17 +453,30 @@ func consoleTail(path string, lines int) string {
 	return strings.Join(l, "\n")
 }
 
+var reNumericVersion = regexp.MustCompile(`^\d+\.\d+(\.\d+)?`)
+
+// numericVersion drops a pre-release suffix (7.26rc2 -> 7.26): the tests'
+// version gates (testCheckMinVersion) only parse dot-separated numbers.
+func numericVersion(version string) string {
+	if v := reNumericVersion.FindString(version); v != "" {
+		return v
+	}
+	return version
+}
+
 // writeEnv prints the variables the provider and its tests read.
+// ROS_VERSION is numeric; ROS_VERSION_FULL keeps a pre-release suffix.
 func writeEnv(out io.Writer, version string, base int) {
 	fmt.Fprintf(out, `export ROS_HOSTURL=https://127.0.0.1:%d
 export ROS_USERNAME=admin
 export ROS_PASSWORD=
 export ROS_INSECURE=true
 export ROS_VERSION=%s
+export ROS_VERSION_FULL=%s
 export ROS_TEST_REST_PORT=%d
 export ROS_TEST_API_PORT=%d
 export ROS_TEST_APIS_PORT=%d
-`, base+1, version, base+1, base+2, base+3)
+`, base+1, numericVersion(version), version, base+1, base+2, base+3)
 }
 
 func cmdEnv(s *settings, out io.Writer) error {

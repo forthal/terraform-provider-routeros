@@ -127,6 +127,16 @@ func TestPickAccel(t *testing.T) {
 	}
 }
 
+func TestWriteEnvPreRelease(t *testing.T) {
+	var b bytes.Buffer
+	writeEnv(&b, "7.26rc2", 21000)
+	for _, line := range []string{"export ROS_VERSION=7.26\n", "export ROS_VERSION_FULL=7.26rc2\n"} {
+		if !strings.Contains(b.String(), line) {
+			t.Errorf("missing %q in:\n%s", line, b.String())
+		}
+	}
+}
+
 func TestWriteEnv(t *testing.T) {
 	var b bytes.Buffer
 	writeEnv(&b, "7.25.3", 21000)

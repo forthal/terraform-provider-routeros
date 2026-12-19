@@ -162,9 +162,9 @@ EOT
 Optional:
 
 - `cert_file_content` (String) Certificate in PEM format.
-- `cert_file_name` (String) Certificate file name that will be imported.
+- `cert_file_name` (String) Certificate file name that will be imported. RouterOS deletes the file once it is imported, so a `routeros_file` that created it is planned for creation again; `cert_file_content` avoids that.
 - `key_file_content` (String) Key in PEM format.
-- `key_file_name` (String) Key file name that will be imported.
+- `key_file_name` (String) Key file name that will be imported. RouterOS deletes the file once it is imported, so a `routeros_file` that created it is planned for creation again; `key_file_content` avoids that.
 - `passphrase` (String, Sensitive) File passphrase if there is such.
 
 

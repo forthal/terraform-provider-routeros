@@ -123,6 +123,6 @@ check:
 	go vet ./...
 	go test -count=1 ./tools/...
 	env -u TF_ACC go test -count=1 ./routeros
-	tools/testenv/examples.sh
+	env -u OUT tools/testenv/examples.sh
 	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
 		tools/testenv/$(if $(or $(CHANNEL),$(filter command line,$(origin VERSION))),shards.sh,channels.sh)

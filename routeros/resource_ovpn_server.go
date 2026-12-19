@@ -249,12 +249,13 @@ const (
 	ovpnServerDefaultName = "ovpn-server1"
 )
 
-func ovpnServerInstance(d *schema.ResourceData, path string, c Client) (MikrotikItem, error) {
+// ovpnServerInstance returns the server called name, or the only server when
+// name is empty, or nil when there is no such server.
+func ovpnServerInstance(name, path string, c Client) (MikrotikItem, error) {
 	items, err := ReadItems(nil, path, c)
 	if err != nil {
 		return nil, err
 	}
-	name := d.Get(KeyName).(string)
 	if name == "" && len(*items) > 1 {
 		return nil, fmt.Errorf("there are %d OVPN servers on the router, set `name` to choose one", len(*items))
 	}
@@ -273,7 +274,12 @@ func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *
 		if item[KeyName] == "" {
 			delete(item, KeyName)
 		}
-		instance, err := ovpnServerInstance(d, metadata.Path, c)
+		// On update the server still has its old name: a new name renames it.
+		current, _ := d.GetChange(KeyName)
+		if d.Id() == "" {
+			current = d.Get(KeyName)
+		}
+		instance, err := ovpnServerInstance(current.(string), metadata.Path, c)
 		if err != nil {
 			return diag.FromErr(err)
 		}
@@ -295,7 +301,7 @@ func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *
 
 func ovpnServerRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		instance, err := ovpnServerInstance(d, GetMetadata(s).Path, m.(Client))
+		instance, err := ovpnServerInstance(d.Get(KeyName).(string), GetMetadata(s).Path, m.(Client))
 		if err != nil {
 			return diag.FromErr(err)
 		}

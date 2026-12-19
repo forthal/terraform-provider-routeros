@@ -43,6 +43,10 @@ func testCheckMinVersion(t *testing.T, version string) bool {
 	if RouterOSVersion == "" {
 		RouterOSVersion = os.Getenv("ROS_VERSION")
 	}
+	// No router (unit test run without TF_ACC): nothing to compare against.
+	if RouterOSVersion == "" {
+		t.Skip("RouterOS version unknown (set ROS_VERSION or run against a router with TF_ACC)")
+	}
 
 	current, err := parseRouterOSVersion(RouterOSVersion)
 	if err != nil {
@@ -63,6 +67,10 @@ func testCheckMaxVersion(t *testing.T, version string) bool {
 
 	if RouterOSVersion == "" {
 		RouterOSVersion = os.Getenv("ROS_VERSION")
+	}
+	// No router (unit test run without TF_ACC): nothing to compare against.
+	if RouterOSVersion == "" {
+		t.Skip("RouterOS version unknown (set ROS_VERSION or run against a router with TF_ACC)")
 	}
 
 	current, err := parseRouterOSVersion(RouterOSVersion)

@@ -142,7 +142,9 @@ func ResourceSystemCertificate() *schema.Resource {
 						Type:        schema.TypeString,
 						Optional:    true,
 						ForceNew:    true,
-						Description: "Certificate file name that will be imported.",
+						Description: "Certificate file name that will be imported. RouterOS deletes the file once it is " +
+							"imported, so a `routeros_file` that created it is planned for creation again; " +
+							"`cert_file_content` avoids that.",
 					},
 					"key_file_content": {
 						Type:        schema.TypeString,
@@ -154,7 +156,9 @@ func ResourceSystemCertificate() *schema.Resource {
 						Type:        schema.TypeString,
 						Optional:    true,
 						ForceNew:    true,
-						Description: "Key file name that will be imported.",
+						Description: "Key file name that will be imported. RouterOS deletes the file once it is " +
+							"imported, so a `routeros_file` that created it is planned for creation again; " +
+							"`key_file_content` avoids that.",
 					},
 					"passphrase": {
 						Type:        schema.TypeString,

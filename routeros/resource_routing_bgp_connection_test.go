@@ -26,7 +26,7 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccBGPConnectionConfig(),
+						Config: testAccBGPConnectionConfig(t),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testBGPConnectionAddress),
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "name", "neighbor-test"),
@@ -38,26 +38,52 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 	}
 }
 
-func testAccBGPConnectionConfig() string {
-	return providerConfig + `
+// testAccBGPConnectionConfig follows the RouterOS version: input.accept_unknown
+// is gone since 7.19; since 7.20 a connection names a /routing/bgp/instance
+// (which holds the router ID), the AS is a plain number and cluster_id,
+// router_id and input.ignore_as_path_len are gone.
+func testAccBGPConnectionConfig(t *testing.T) string {
+	var instance, extra, input, routerId string
+	as, remoteAs := "65550/5", "12345/5"
+	if !testCheckMinVersion(t, rosBgpAcceptUnknownRemoved) {
+		input = `
+		accept_unknown            = ""`
+	}
+	if testCheckMinVersion(t, rosBgpInstance) {
+		as, remoteAs = "65550", "12345"
+		instance = `
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65550"
+	name      = "bgp-instance-test"
+	router_id = "0.0.0.1"
+}
+`
+		extra = `
+	instance                = routeros_routing_bgp_instance.test.name`
+	} else {
+		extra = `
+	cluster_id              = "0.0.0.0"`
+		input += `
+		ignore_as_path_len        = true`
+		routerId = `
+	router_id     = "0.0.0.1"`
+	}
+	return providerConfig + instance + `
 resource "routeros_routing_bgp_connection" "test" {
 	add_path_out            = "none"
 	address_families        = "ip"
-	as                      = "65550/5"
-	cisco_vpls_nlri_len_fmt = "auto-bits"
-	cluster_id              = "0.0.0.0"
+	as                      = "` + as + `"
+	cisco_vpls_nlri_len_fmt = "auto-bits"` + extra + `
 	connect                 = true
 	hold_time               = "infinity"
 	input {
 		accept_communities        = "111"
 		accept_ext_communities    = "222"
 		accept_large_communities  = "444"
-		accept_nlri               = ""
-		accept_unknown            = ""
+		accept_nlri               = ""` + input + `
 		affinity                  = "alone"
 		allow_as                  = "0"
 		filter                    = ""
-		ignore_as_path_len        = true
 		limit_process_routes_ipv4 = 5
 		limit_process_routes_ipv6 = 2
 	}
@@ -89,12 +115,11 @@ resource "routeros_routing_bgp_connection" "test" {
 	remote {
 		address    = "172.17.0.1"
 		allowed_as = "1111"
-		as         = "12345/5"
+		as         = "` + remoteAs + `"
 		port       = "11223"
 		ttl        = "5"
 	}
-	router_id     = "0.0.0.1"
-	routing_table = "main"
+	routing_table = "main"` + routerId + `
 	save_to       = "bgp.dump"
 	tcp_md5_key   = "poipoipoipoipoi"
 	templates     = []

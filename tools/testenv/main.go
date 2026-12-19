@@ -1,0 +1,144 @@
+// Command testenv runs disposable RouterOS CHR routers in QEMU for the
+// acceptance tests. Design and rationale: adr/0001-test-environment.md.
+//
+// It is normally driven through make (testenv-versions, testenv-up,
+// testenv-env, testenv-list, testenv-down, testacc), but can be run directly:
+//
+//	go run ./tools/testenv versions
+//	CHANNEL=stable ARCH=x86_64 NAME=foo go run ./tools/testenv up
+//	eval "$(NAME=foo go run ./tools/testenv env)"
+//	go run ./tools/testenv list
+//	NAME=foo go run ./tools/testenv down
+//
+// Settings come from environment variables:
+//
+//	CHANNEL   long-term | stable | testing | development (default: stable)
+//	VERSION   exact RouterOS version, e.g. 7.25.3; wins over CHANNEL
+//	ARCH      x86_64 | arm64 (default: x86_64)
+//	NAME      instance name (default: name of the git worktree or directory)
+//	ACCEL     kvm | tcg (default: kvm if /dev/kvm is usable, else tcg)
+//	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
+//	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
+//	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
+//
+// Every forwarded port listens on 127.0.0.1 only: the router has user admin
+// with an empty password and must never be reachable from the network.
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"os/signal"
+	"path/filepath"
+	"strconv"
+	"syscall"
+	"time"
+)
+
+const usage = `usage: testenv <command>
+
+commands:
+  versions   print the RouterOS version behind each release channel
+  up         download/verify the image, boot a router, provision it, wait until ready
+  env        print the export ROS_* lines for the router
+  list       list routers: name, version, arch, state, ports
+  down       stop the router and delete its overlay and state
+
+settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
+ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
+`
+
+// settings holds everything read from the environment.
+type settings struct {
+	channel     string // empty: not given
+	version     string // empty: not given
+	arch        string // empty: not given
+	name        string // empty: not given
+	accel       string // empty: auto
+	bootTimeout time.Duration
+	cacheDir    string
+	efiCode     string
+	efiVars     string
+}
+
+func loadSettings() (*settings, error) {
+	s := &settings{
+		channel: os.Getenv("CHANNEL"),
+		version: os.Getenv("VERSION"),
+		arch:    os.Getenv("ARCH"),
+		name:    os.Getenv("NAME"),
+		accel:   os.Getenv("ACCEL"),
+		efiCode: os.Getenv("QEMU_EFI_CODE"),
+		efiVars: os.Getenv("QEMU_EFI_VARS"),
+	}
+	s.bootTimeout = 300 * time.Second
+	if v := os.Getenv("BOOT_TIMEOUT"); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n <= 0 {
+			return nil, fmt.Errorf("invalid BOOT_TIMEOUT %q (seconds)", v)
+		}
+		s.bootTimeout = time.Duration(n) * time.Second
+	}
+	s.cacheDir = os.Getenv("ROUTEROS_CHR_CACHE")
+	if s.cacheDir == "" {
+		home, err := os.UserHomeDir()
+		if err != nil {
+			return nil, err
+		}
+		s.cacheDir = filepath.Join(home, ".cache", "routeros-chr")
+	}
+	return s, nil
+}
+
+func (s *settings) instancesDir() string { return filepath.Join(s.cacheDir, "instances") }
+
+// logf writes progress to stderr; stdout is reserved for data (env, list).
+func logf(format string, a ...any) {
+	fmt.Fprintf(os.Stderr, format+"\n", a...)
+}
+
+func main() {
+	if len(os.Args) != 2 {
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	}
+	s, err := loadSettings()
+	if err == nil {
+		ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		err = run(ctx, s, os.Args[1], os.Stdout)
+		stop()
+	}
+	var ue usageError
+	switch {
+	case errors.As(err, &ue):
+		fmt.Fprint(os.Stderr, usage)
+		os.Exit(2)
+	case err != nil:
+		logf("testenv: error: %v", err)
+		os.Exit(1)
+	}
+}
+
+type usageError struct{}
+
+func (usageError) Error() string { return "usage" }
+
+func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
+	switch cmd {
+	case "versions":
+		return cmdVersions(ctx, out)
+	case "up":
+		return cmdUp(ctx, s)
+	case "env":
+		return cmdEnv(s, out)
+	case "list":
+		return cmdList(s, out)
+	case "down":
+		return cmdDown(s)
+	default:
+		return usageError{}
+	}
+}

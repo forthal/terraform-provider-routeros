@@ -6,14 +6,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const testBGPConnectionMinVersion = "7.12"
 const testBGPConnectionAddress = "routeros_routing_bgp_connection.test"
 
 func TestAccBGPConnectionTest_basic(t *testing.T) {
-	if !testCheckMinVersion(t, testBGPConnectionMinVersion) {
-		t.Logf("Test skipped, the minimum required version is %v", testBGPConnectionMinVersion)
-		return
-	}
 
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -26,7 +21,7 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccBGPConnectionConfig(t),
+						Config: testAccBGPConnectionConfig(),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testBGPConnectionAddress),
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "name", "neighbor-test"),
@@ -38,49 +33,27 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 	}
 }
 
-// testAccBGPConnectionConfig follows the RouterOS version: input.accept_unknown
-// is gone since 7.19; since 7.20 a connection names a /routing/bgp/instance
-// (which holds the router ID), the AS is a plain number and cluster_id,
-// router_id and input.ignore_as_path_len are gone.
-func testAccBGPConnectionConfig(t *testing.T) string {
-	var instance, extra, input, routerId string
-	as, remoteAs := "65550/5", "12345/5"
-	if !testCheckMinVersion(t, rosBgpAcceptUnknownRemoved) {
-		input = `
-		accept_unknown            = ""`
-	}
-	if testCheckMinVersion(t, rosBgpInstance) {
-		as, remoteAs = "65550", "12345"
-		instance = `
+func testAccBGPConnectionConfig() string {
+	return providerConfig + `
 resource "routeros_routing_bgp_instance" "test" {
 	as        = "65550"
 	name      = "bgp-instance-test"
 	router_id = "0.0.0.1"
 }
-`
-		extra = `
-	instance                = routeros_routing_bgp_instance.test.name`
-	} else {
-		extra = `
-	cluster_id              = "0.0.0.0"`
-		input += `
-		ignore_as_path_len        = true`
-		routerId = `
-	router_id     = "0.0.0.1"`
-	}
-	return providerConfig + instance + `
+
 resource "routeros_routing_bgp_connection" "test" {
 	add_path_out            = "none"
 	address_families        = "ip"
-	as                      = "` + as + `"
-	cisco_vpls_nlri_len_fmt = "auto-bits"` + extra + `
+	as                      = "65550"
+	cisco_vpls_nlri_len_fmt = "auto-bits"
+	instance                = routeros_routing_bgp_instance.test.name
 	connect                 = true
 	hold_time               = "infinity"
 	input {
 		accept_communities        = "111"
 		accept_ext_communities    = "222"
 		accept_large_communities  = "444"
-		accept_nlri               = ""` + input + `
+		accept_nlri               = ""
 		affinity                  = "alone"
 		allow_as                  = "0"
 		filter                    = ""
@@ -115,11 +88,11 @@ resource "routeros_routing_bgp_connection" "test" {
 	remote {
 		address    = "172.17.0.1"
 		allowed_as = "1111"
-		as         = "` + remoteAs + `"
+		as         = "12345"
 		port       = "11223"
 		ttl        = "5"
 	}
-	routing_table = "main"` + routerId + `
+	routing_table = "main"
 	save_to       = "bgp.dump"
 	tcp_md5_key   = "poipoipoipoipoi"
 	templates     = []

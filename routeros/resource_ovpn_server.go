@@ -62,8 +62,6 @@ func ResourceOpenVPNServer() *schema.Resource {
 				Type: schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{
 					"null", "aes128-cbc", "aes128-gcm", "aes192-cbc", "aes192-gcm", "aes256-cbc", "aes256-gcm", "blowfish128",
-					// Backward compatibility with ROS v7.7
-					"aes128", "aes192", "aes256",
 				}, false),
 			},
 			Description:      `Allowed ciphers.`,
@@ -105,8 +103,8 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Computed: true,
-			Description: "Name of the OVPN server instance (RouterOS 7.17 and later, where several servers can " +
-				"exist). Without a name the resource manages the only server, and adds one named `" +
+			Description: "Name of the OVPN server instance. Without a name the resource manages the only " +
+				"server, and adds one named `" +
 				ovpnServerDefaultName + "` if there is none.",
 		},
 		"mac_address": {
@@ -204,7 +202,6 @@ func ResourceOpenVPNServer() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   `##### *<span style="color:red">This resource requires a minimum version of RouterOS 7.8!</span>*`,
 		CreateContext: ovpnServerCreateUpdate(resSchema),
 		ReadContext:   ovpnServerRead(resSchema),
 		UpdateContext: ovpnServerCreateUpdate(resSchema),
@@ -226,11 +223,10 @@ func ResourceOpenVPNServer() *schema.Resource {
 	}
 }
 
-// Since RouterOS 7.17 /interface/ovpn-server/server is a list of servers
-// rather than one set of settings, and a fresh router has none. The resource
-// then manages one server: the one named by `name`, or the only one there
-// is, adding it when there is none. Delete leaves the server on the router,
-// as for the single server of older versions.
+// /interface/ovpn-server/server is a list of servers (RouterOS 7.17+) and a
+// fresh router has none. The resource manages one server: the one named by
+// `name`, or the only one there is, adding it when there is none. Delete
+// leaves the server on the router.
 
 const (
 	ovpnServerId          = "interface.ovpn-server.server"
@@ -256,9 +252,6 @@ func ovpnServerInstance(d *schema.ResourceData, path string, c Client) (Mikrotik
 
 func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		if !rosVersionAtLeast(rosOvpnServerMultiInstance) {
-			return SystemResourceCreateUpdate(ctx, s, d, m)
-		}
 		c := m.(Client)
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
 		if item[KeyName] == "" {
@@ -286,9 +279,6 @@ func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *
 
 func ovpnServerRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		if !rosVersionAtLeast(rosOvpnServerMultiInstance) {
-			return SystemResourceRead(ctx, s, d, m)
-		}
 		instance, err := ovpnServerInstance(d, GetMetadata(s).Path, m.(Client))
 		if err != nil {
 			return diag.FromErr(err)

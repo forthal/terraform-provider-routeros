@@ -125,7 +125,7 @@ smoke:
 # Tests of arm64-only features (names ending in _arm64) on arm64 CHR, under
 # TCG: ZeroTier and Back to Home, which x86 CHR lacks.
 check-arm64:
-	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-arm64) ARCH=arm64 SHARDS=1 RUN='_arm64$$' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
+	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-arm64) ARCH=arm64 SHARDS=1 RUN='_arm64$$' SMOKE=1 TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development

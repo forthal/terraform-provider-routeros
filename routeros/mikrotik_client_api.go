@@ -2,9 +2,12 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net"
 	"reflect"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/go-routeros/routeros/v3"
@@ -19,6 +22,13 @@ type ApiClient struct {
 	extra     *ExtraParams
 	// timeout of one request (rest_timeout), as for REST
 	timeout time.Duration
+	// The client runs in sync mode, one request at a time: its async mode
+	// registers a request's tag only after sending it, and drops a reply
+	// that arrives first, so the request waits forever (go-routeros v3.0.1).
+	mu   sync.Mutex
+	conn net.Conn // under the client, for the deadline of a request
+	// broken is the error that left the connection mid-reply.
+	broken error
 	*routeros.Client
 }
 
@@ -63,15 +73,7 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 	}
 	ColorizedDebug(c.ctx, "request body:  "+strings.Join(cmd, " "))
 
-	// A request the router does not answer within timeout fails, as over
-	// REST. The connection itself has no read deadline: in async mode the
-	// client keeps a read pending between requests.
-	ctx, cancel := context.Background(), context.CancelFunc(func() {})
-	if c.timeout > 0 {
-		ctx, cancel = context.WithTimeout(ctx, c.timeout)
-	}
-	defer cancel()
-	resp, err := c.RunArgsContext(ctx, cmd)
+	resp, err := c.run(cmd)
 	if err != nil {
 		return err
 	}
@@ -115,4 +117,27 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 	}
 
 	return nil
+}
+
+// run sends one request and reads its reply. A request the router does not
+// answer within timeout fails, as over REST; the connection is then unusable,
+// and later requests fail at once.
+func (c *ApiClient) run(cmd []string) (*routeros.Reply, error) {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	if c.broken != nil {
+		return nil, fmt.Errorf("API connection lost after an earlier error: %w", c.broken)
+	}
+	if c.conn != nil && c.timeout > 0 {
+		if err := c.conn.SetDeadline(time.Now().Add(c.timeout)); err != nil {
+			return nil, err
+		}
+		defer c.conn.SetDeadline(time.Time{})
+	}
+	resp, err := c.RunArgs(cmd)
+	var netErr net.Error
+	if errors.As(err, &netErr) || errors.Is(err, net.ErrClosed) {
+		c.broken = err
+	}
+	return resp, err
 }

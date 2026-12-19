@@ -134,14 +134,10 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		}
 
 		api.timeout = time.Duration(d.Get("rest_timeout").(int)) * time.Second
-		api.Client, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS, &tlsConf, api.timeout)
+		api.Client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS, &tlsConf, api.timeout)
 		if err != nil {
 			return nil, diag.FromErr(err)
 		}
-
-		// The synchronous client has an infinite wait issue
-		// when an error occurs while creating multiple resources.
-		api.Async()
 
 		if RouterOSVersion == "" {
 			ros, diags := GetRouterOSVersion(api)
@@ -257,11 +253,10 @@ func GetRouterOSVersion(m interface{}) (string, diag.Diagnostics) {
 	return re.FindString(version), nil
 }
 
-// dialAPI connects and logs in over the API within timeout. A write the
-// router does not take within timeout fails; requests time out in
-// ApiClient.SendRequest.
+// dialAPI connects and logs in over the API within timeout. It returns the
+// client and the connection under it, for the deadline of each request.
 func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Config,
-	timeout time.Duration) (*routeros.Client, error) {
+	timeout time.Duration) (*routeros.Client, net.Conn, error) {
 	dialer := &net.Dialer{Timeout: timeout}
 	var conn net.Conn
 	var err error
@@ -271,33 +266,20 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 		conn, err = dialer.Dial("tcp", address)
 	}
 	if err != nil {
-		return nil, fmt.Errorf("could not connect to router os: %w", err)
+		return nil, nil, fmt.Errorf("could not connect to router os: %w", err)
 	}
-	c, err := routeros.NewClient(writeDeadlineConn{conn, timeout})
+	if timeout > 0 {
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+	}
+	c, err := routeros.NewClient(conn)
 	if err != nil {
 		conn.Close()
-		return nil, fmt.Errorf("could not connect to router os: %w", err)
+		return nil, nil, fmt.Errorf("could not connect to router os: %w", err)
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), timeout)
-	defer cancel()
-	if err := c.LoginContext(ctx, username, password); err != nil {
+	if err := c.Login(username, password); err != nil {
 		c.Close()
-		return nil, fmt.Errorf("could not login: %w", err)
+		return nil, nil, fmt.Errorf("could not login: %w", err)
 	}
-	return c, nil
-}
-
-// writeDeadlineConn gives every write a deadline of timeout from its start.
-// Reads have none: the async client waits for the next reply between
-// requests, however long the provider is idle.
-type writeDeadlineConn struct {
-	net.Conn
-	timeout time.Duration
-}
-
-func (c writeDeadlineConn) Write(b []byte) (int, error) {
-	if err := c.SetWriteDeadline(time.Now().Add(c.timeout)); err != nil {
-		return 0, err
-	}
-	return c.Conn.Write(b)
+	_ = conn.SetDeadline(time.Time{})
+	return c, conn, nil
 }

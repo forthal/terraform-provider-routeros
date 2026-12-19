@@ -1,6 +1,7 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"errors"
 	"fmt"
@@ -13,19 +14,28 @@ import (
 )
 
 // Extra packages. A CHR image carries only the routeros package; some
-// resources need more (routeros_interface_veth, and the tests that build on
-// it, need container). Packages are downloaded once, checked against
-// MikroTik's sha256 and cached next to the image, then fetched by the router
-// from the host during up and activated by a reboot.
+// resources need more. MikroTik publishes every package of a release for an
+// architecture in one zip (all_packages-<x86|arm64>-<version>.zip) with a
+// sha256 next to it; the zip is downloaded once, checked and cached next to
+// the image, and the packages are fetched by the router from the host during
+// up and activated by a reboot.
 
-// defaultPackages are installed unless PACKAGES says otherwise.
-const defaultPackages = "container"
+// defaultPackages are the packages provider resources use: container
+// (routeros_container*, routeros_interface_veth), wireless (routeros_capsman_*,
+// routeros_interface_wireless*), user-manager (routeros_user_manager_*) and
+// zerotier (routeros_zerotier*, arm64 only). A default package the
+// architecture lacks is skipped.
+var defaultPackages = []string{"container", "wireless", "user-manager", "zerotier"}
 
-// parsePackages reads PACKAGES: a comma-separated list, "none" for none,
+// hardwarePackages are drivers for real hardware; PACKAGES=all leaves them
+// out (wifi-qcom also conflicts with wireless).
+var hardwarePackages = map[string]bool{"wifi-qcom": true, "wifi-qcom-be": true, "switch-marvell": true, "extra-nic": true}
+
+// parsePackages reads PACKAGES: a comma-separated list, "all", "none" or
 // unset for defaultPackages.
 func parsePackages(v string, set bool) []string {
 	if !set {
-		v = defaultPackages
+		return defaultPackages
 	}
 	var pkgs []string
 	for _, p := range strings.Split(v, ",") {
@@ -37,58 +47,86 @@ func parsePackages(v string, set bool) []string {
 	return pkgs
 }
 
-// packageFile is the name MikroTik publishes a package under.
-func packageFile(pkg, version, arch string) string {
+func packagesZip(version, arch string) string {
 	if arch == "arm64" {
-		return pkg + "-" + version + "-arm64.npk"
+		return "all_packages-arm64-" + version + ".zip"
 	}
-	return pkg + "-" + version + ".npk"
+	return "all_packages-x86-" + version + ".zip"
 }
 
-// ensurePackage makes sure the package is in the cache and matches the
-// published sha256.
-func ensurePackage(ctx context.Context, cacheDir, pkg, version, arch string) (string, error) {
-	name := packageFile(pkg, version, arch)
-	path := filepath.Join(cacheDir, version, name)
-	url := downloadURL + "/" + version + "/" + name
+// packageName is the package an .npk in the zip holds:
+// container-7.25.3.npk and container-7.25.3-arm64.npk hold container.
+func packageName(file, version string) string {
+	name := strings.TrimSuffix(strings.TrimSuffix(file, ".npk"), "-arm64")
+	return strings.TrimSuffix(name, "-"+version)
+}
 
-	body, err := httpGet(ctx, url+".sha256", 30*time.Second)
+// ensurePackages returns the .npk file of each wanted package, extracted from
+// the checked packages zip of the release.
+func ensurePackages(ctx context.Context, cacheDir string, wanted []string, version, arch string) (map[string]string, error) {
+	files := map[string]string{}
+	if len(wanted) == 0 {
+		return files, nil
+	}
+	dir := filepath.Join(cacheDir, version)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return nil, err
+	}
+	zipName := packagesZip(version, arch)
+	zipPath := filepath.Join(dir, zipName)
+	if _, err := ensureZip(ctx, downloadURL+"/"+version+"/"+zipName, zipPath); err != nil {
+		return nil, err
+	}
+	zr, err := zip.OpenReader(zipPath)
 	if err != nil {
-		return "", fmt.Errorf("cannot fetch the checksum of package %s: %w", name, err)
+		return nil, err
 	}
-	f := strings.Fields(string(body))
-	if len(f) == 0 || len(f[0]) != 64 {
-		return "", fmt.Errorf("unexpected checksum file at %s.sha256", url)
+	inZip := map[string]string{} // package -> file in the zip
+	for _, f := range zr.File {
+		if strings.HasSuffix(f.Name, ".npk") {
+			inZip[packageName(f.Name, version)] = f.Name
+		}
 	}
-	want := strings.ToLower(f[0])
-	if got, err := sha256File(path); err == nil && got == want {
-		logf("Package: %s (cached)", path)
-		return path, nil
+	zr.Close()
+
+	var pkgs []string
+	for _, p := range wanted {
+		if p != "all" {
+			pkgs = append(pkgs, p)
+			continue
+		}
+		for name := range inZip {
+			if !hardwarePackages[name] {
+				pkgs = append(pkgs, name)
+			}
+		}
 	}
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		return "", err
+	isDefault := map[string]bool{}
+	for _, p := range defaultPackages {
+		isDefault[p] = true
 	}
-	logf("Download: %s", url)
-	part, err := tempPath(path)
-	if err != nil {
-		return "", err
+	for _, p := range pkgs {
+		entry, ok := inZip[p]
+		switch {
+		case ok:
+		case isDefault[p]:
+			logf("Package: %s skipped, not published for %s", p, arch)
+			continue
+		default:
+			return nil, fmt.Errorf("package %s is not in %s", p, zipName)
+		}
+		path := filepath.Join(dir, arch, entry)
+		if _, err := os.Stat(path); err != nil {
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
+				return nil, err
+			}
+			if err := unzipEntry(zipPath, entry, path); err != nil {
+				return nil, err
+			}
+		}
+		files[p] = path
 	}
-	defer os.Remove(part)
-	if err := download(ctx, url, part); err != nil {
-		return "", err
-	}
-	got, err := sha256File(part)
-	if err != nil {
-		return "", err
-	}
-	if got != want {
-		return "", fmt.Errorf("sha256 mismatch for %s: got %s, want %s", name, got, want)
-	}
-	if err := os.Rename(part, path); err != nil {
-		return "", err
-	}
-	logf("Package: %s (sha256 %s OK)", path, want)
-	return path, nil
+	return files, nil
 }
 
 // qemuHostAddr is the host as seen from a QEMU user-mode guest; it reaches

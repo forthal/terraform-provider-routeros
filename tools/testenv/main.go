@@ -18,7 +18,8 @@
 //	NAME      instance name (default: name of the git worktree or directory)
 //	ACCEL     kvm | tcg (default: kvm if /dev/kvm is usable, else tcg)
 //	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
-//	PACKAGES  extra packages, comma-separated, or none (default: container)
+//	PACKAGES  extra packages: comma-separated, all or none
+//	          (default: container,wireless,user-manager,zerotier)
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //

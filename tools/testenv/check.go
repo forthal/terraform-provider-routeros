@@ -25,7 +25,7 @@ import (
 // development are reported only.
 //
 // Settings: CHANNEL, VERSION, SHARDS (default 4 for one version, 2 each for
-// all channels), RUN (test regex), TESTACC_TIMEOUT (default 120m), OUT (log
+// all channels), RUN (test regex), SMOKE=1 (smoke test also with RUN), TESTACC_TIMEOUT (default 120m), OUT (log
 // directory, default a new temporary one), ROS_STRICT_SCHEMA (default 1),
 // NAME (prefix of the router names, default check), and ARCH, ACCEL,
 // PACKAGES as for up.
@@ -52,6 +52,8 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		timeout = "120m"
 	}
 	run := os.Getenv("RUN")
+	// The smoke test runs with the whole suite, or with RUN when SMOKE=1.
+	smoke := run == "" || os.Getenv("SMOKE") == "1"
 	logDir := os.Getenv("OUT")
 	if logDir == "" {
 		if logDir, err = os.MkdirTemp("", "check."); err != nil {
@@ -89,7 +91,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := runShards(ctx, root, s.name, t, tests, shards, dir, testBin, timeout, run == "", out)
+			r := runShards(ctx, root, s.name, t, tests, shards, dir, testBin, timeout, smoke, out)
 			results[i] = r
 		}()
 		time.Sleep(5 * time.Second) // stagger the downloads and boots

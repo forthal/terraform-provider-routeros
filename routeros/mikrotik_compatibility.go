@@ -9,14 +9,9 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// RouterOS changes that are more than a rename (renames belong in
-// mikrotik_resource_drift.yaml). The provider supports only the current
-// long-term release and newer (README, "Supported versions"), so these
-// conversions apply unconditionally: they keep existing Terraform
-// configurations working against the current API.
-//
-// compatWriteFields adjusts an item before it is sent to the router,
-// compatReadFields an item read from the router before it reaches the state.
+// Conversions for RouterOS changes that are more than a rename (renames are in
+// mikrotik_resource_drift.yaml). They keep configurations written for older
+// releases working against the current API, on every version.
 
 func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 	switch path {

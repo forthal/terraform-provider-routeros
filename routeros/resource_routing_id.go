@@ -27,9 +27,13 @@ func ResourceRoutingId() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaTransformSet: PropTransformSet("router_id:id"),
 
-		KeyComment:  PropCommentRw,
-		KeyDisabled: PropDisabledRw,
-		KeyDynamic:  PropDynamicRo,
+		KeyComment: PropCommentRw,
+		KeyDisabled: {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Description: "ID reference is not used.",
+		},
+		KeyDynamic: PropDynamicRo,
 		"dynamic_id": {
 			Type:        schema.TypeString,
 			Computed:    true,

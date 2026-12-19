@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"reflect"
 	"strings"
+	"time"
 
 	"github.com/go-routeros/routeros/v3"
 )
@@ -16,6 +17,8 @@ type ApiClient struct {
 	Password  string
 	Transport TransportType
 	extra     *ExtraParams
+	// timeout of one request (rest_timeout), as for REST
+	timeout time.Duration
 	*routeros.Client
 }
 
@@ -60,7 +63,15 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 	}
 	ColorizedDebug(c.ctx, "request body:  "+strings.Join(cmd, " "))
 
-	resp, err := c.RunArgs(cmd)
+	// A request the router does not answer within timeout fails, as over
+	// REST. The connection itself has no read deadline: in async mode the
+	// client keeps a read pending between requests.
+	ctx, cancel := context.Background(), context.CancelFunc(func() {})
+	if c.timeout > 0 {
+		ctx, cancel = context.WithTimeout(ctx, c.timeout)
+	}
+	defer cancel()
+	resp, err := c.RunArgsContext(ctx, cmd)
 	if err != nil {
 		return err
 	}

@@ -8,35 +8,30 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	"github.com/go-routeros/routeros/v3"
 )
 
 func newApiClient(ctx context.Context, hostUrl, user, pass string, useTLS bool) (*ApiClient, error) {
+	return newApiClientTimeout(ctx, hostUrl, user, pass, useTLS, time.Minute)
+}
+
+// newApiClientTimeout connects as the provider does, with rest_timeout.
+func newApiClientTimeout(ctx context.Context, hostUrl, user, pass string, useTLS bool,
+	timeout time.Duration) (*ApiClient, error) {
 	api := &ApiClient{
 		ctx:       ctx,
 		HostURL:   hostUrl,
 		Username:  user,
 		Password:  pass,
 		Transport: TransportAPI,
+		timeout:   timeout,
 	}
-
-	tlsConf := tls.Config{
-		InsecureSkipVerify: true,
-	}
-
 	var err error
-
-	if useTLS {
-		api.Client, err = routeros.DialTLS(api.HostURL, api.Username, api.Password, &tlsConf)
-	} else {
-		api.Client, err = routeros.Dial(api.HostURL, api.Username, api.Password)
-	}
+	api.Client, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
+		&tls.Config{InsecureSkipVerify: true}, timeout)
 	if err != nil {
 		return nil, err
 	}
 	api.Async()
-
 	return api, nil
 }
 
@@ -130,5 +125,35 @@ func TestAccClientTransport_SendRequest(t *testing.T) {
 			}
 			fmt.Printf("\t\t::: %v %v, RouterOS: %v at %v :::\n", info["platform"], info["board-name"], info["version"], info["build-time"])
 		})
+	}
+}
+
+// A connection idle for longer than the request timeout keeps working: the
+// timeout applies to a request, not to the wait between requests.
+func TestAccClientTransport_IdleAPI(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	testAccPreCheck(t)
+	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))[1]
+	for _, tls := range []bool{false, true} {
+		port, def := "ROS_TEST_API_PORT", "8728"
+		if tls {
+			port, def = "ROS_TEST_APIS_PORT", "8729"
+		}
+		api, err := newApiClientTimeout(context.Background(), testHostPort(host, port, def),
+			os.Getenv("ROS_USERNAME"), os.Getenv("ROS_PASSWORD"), tls, 2*time.Second)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for i := 0; i < 2; i++ {
+			if i > 0 {
+				time.Sleep(3 * time.Second)
+			}
+			if err := api.SendRequest(crudRead, &URL{Path: "/system/identity"}, nil, &[]MikrotikItem{}); err != nil {
+				t.Fatalf("tls=%v, request %d: %v", tls, i+1, err)
+			}
+		}
+		api.Close()
 	}
 }

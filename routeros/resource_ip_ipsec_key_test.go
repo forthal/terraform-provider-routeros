@@ -19,7 +19,7 @@ func TestAccIpIpsecKeyTest_basic(t *testing.T) {
 					testSetTransportEnv(t, name)
 				},
 				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/ipsec/key", "routeros_ip_ipsec_key"),
+				CheckDestroy:      testCheckResourceDestroy(testIpIpsecKeyPath(t), "routeros_ip_ipsec_key"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpIpsecKeyConfig(),
@@ -43,4 +43,11 @@ resource "routeros_ip_ipsec_key" "test" {
   key_size = 2048
 }
 `, providerConfig)
+}
+
+func testIpIpsecKeyPath(t *testing.T) string {
+	if testCheckMinVersion(t, rosIpsecKeyRsa) {
+		return "/ip/ipsec/key/rsa"
+	}
+	return "/ip/ipsec/key"
 }

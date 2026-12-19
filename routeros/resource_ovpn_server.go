@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+	"fmt"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -97,6 +101,14 @@ func ResourceOpenVPNServer() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		// Computed only???
+		KeyName: {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Name of the OVPN server instance (RouterOS 7.17 and later, where several servers can " +
+				"exist). Without a name the resource manages the only server, and adds one named `" +
+				ovpnServerDefaultName + "` if there is none.",
+		},
 		"mac_address": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -193,9 +205,9 @@ func ResourceOpenVPNServer() *schema.Resource {
 
 	return &schema.Resource{
 		Description:   `##### *<span style="color:red">This resource requires a minimum version of RouterOS 7.8!</span>*`,
-		CreateContext: DefaultSystemCreate(resSchema),
-		ReadContext:   DefaultSystemRead(resSchema),
-		UpdateContext: DefaultSystemUpdate(resSchema),
+		CreateContext: ovpnServerCreateUpdate(resSchema),
+		ReadContext:   ovpnServerRead(resSchema),
+		UpdateContext: ovpnServerCreateUpdate(resSchema),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -211,5 +223,81 @@ func ResourceOpenVPNServer() *schema.Resource {
 				Version: 0,
 			},
 		},
+	}
+}
+
+// Since RouterOS 7.17 /interface/ovpn-server/server is a list of servers
+// rather than one set of settings, and a fresh router has none. The resource
+// then manages one server: the one named by `name`, or the only one there
+// is, adding it when there is none. Delete leaves the server on the router,
+// as for the single server of older versions.
+
+const (
+	ovpnServerId          = "interface.ovpn-server.server"
+	ovpnServerDefaultName = "ovpn-server1"
+)
+
+func ovpnServerInstance(d *schema.ResourceData, path string, c Client) (MikrotikItem, error) {
+	items, err := ReadItems(nil, path, c)
+	if err != nil {
+		return nil, err
+	}
+	name := d.Get(KeyName).(string)
+	if name == "" && len(*items) > 1 {
+		return nil, fmt.Errorf("there are %d OVPN servers on the router, set `name` to choose one", len(*items))
+	}
+	for _, item := range *items {
+		if name == "" || item[KeyName] == name {
+			return item, nil
+		}
+	}
+	return nil, nil
+}
+
+func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if !rosVersionAtLeast(rosOvpnServerMultiInstance) {
+			return SystemResourceCreateUpdate(ctx, s, d, m)
+		}
+		c := m.(Client)
+		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		if item[KeyName] == "" {
+			delete(item, KeyName)
+		}
+		instance, err := ovpnServerInstance(d, metadata.Path, c)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if instance == nil {
+			if item[KeyName] == "" {
+				item[KeyName] = ovpnServerDefaultName
+			}
+			_, err = CreateItem(ctx, item, metadata.Path, c)
+		} else {
+			_, err = UpdateItem(&ItemId{Id, instance.GetID(Id)}, metadata.Path, item, c)
+		}
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		d.SetId(ovpnServerId)
+		return ovpnServerRead(s)(ctx, d, m)
+	}
+}
+
+func ovpnServerRead(s map[string]*schema.Schema) schema.ReadContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if !rosVersionAtLeast(rosOvpnServerMultiInstance) {
+			return SystemResourceRead(ctx, s, d, m)
+		}
+		instance, err := ovpnServerInstance(d, GetMetadata(s).Path, m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if instance == nil {
+			d.SetId("")
+			return nil
+		}
+		d.SetId(ovpnServerId)
+		return MikrotikResourceDataToTerraform(instance, s, d)
 	}
 }

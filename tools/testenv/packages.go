@@ -147,18 +147,19 @@ func (c *routerClient) installPackages(ctx context.Context, files map[string]str
 
 	for _, path := range files {
 		name := filepath.Base(path)
-		var result []map[string]string
-		err := c.call(ctx, http.MethodPost, c.base+"/rest/tool/fetch", map[string]string{
-			"url":      fmt.Sprintf("http://%s:%d/%s", qemuHostAddr, port, name),
-			"dst-path": name,
-		}, &result)
+		// A slow router (TCG on a busy host) sometimes ends the fetch with
+		// "Session closed" or no status; a second try gets the file.
+		var err error
+		for attempt := 1; attempt <= 3; attempt++ {
+			if err = fetchPackage(ctx, c, port, name); err == nil {
+				break
+			}
+			logf("  fetch of %s failed (attempt %d of 3): %v", name, attempt, err)
+			time.Sleep(time.Duration(attempt) * 5 * time.Second)
+		}
 		if err != nil {
 			srv.Close()
 			return fmt.Errorf("router could not fetch %s: %w", name, err)
-		}
-		if len(result) == 0 || result[len(result)-1]["status"] != "finished" {
-			srv.Close()
-			return fmt.Errorf("router could not fetch %s: %v", name, result)
 		}
 		logf("  fetched %s", name)
 	}
@@ -209,4 +210,20 @@ func (c *routerClient) waitDown(ctx context.Context, timeout time.Duration) erro
 		}
 	}
 	return errors.New("router did not go down for the reboot")
+}
+
+// fetchPackage has the router download a package from the host.
+func fetchPackage(ctx context.Context, c *routerClient, port int, name string) error {
+	var result []map[string]string
+	err := c.call(ctx, http.MethodPost, c.base+"/rest/tool/fetch", map[string]string{
+		"url":      fmt.Sprintf("http://%s:%d/%s", qemuHostAddr, port, name),
+		"dst-path": name,
+	}, &result)
+	if err != nil {
+		return err
+	}
+	if len(result) == 0 || result[len(result)-1]["status"] != "finished" {
+		return fmt.Errorf("unexpected result %v", result)
+	}
+	return nil
 }

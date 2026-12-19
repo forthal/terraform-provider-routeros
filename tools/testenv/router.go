@@ -266,11 +266,13 @@ func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 		"-drive", "if=none,id=d0,file="+filepath.Join(dir, "disk.qcow2")+",format=qcow2",
 		"-device", "virtio-blk-pci,drive=d0",
 		"-netdev", "user,id=n0,"+strings.Join(fwd, ","),
-		"-device", "virtio-net-pci,netdev=n0")
+		"-device", "virtio-net-pci,netdev=n0,romfile=")
+	// romfile= leaves out the network boot ROM, which CHR does not use and
+	// distributions package apart (Ubuntu's ipxe-qemu).
 	for i := 1; i <= 3; i++ {
 		args = append(args,
 			"-netdev", fmt.Sprintf("user,id=n%d,restrict=on", i),
-			"-device", fmt.Sprintf("virtio-net-pci,netdev=n%d", i))
+			"-device", fmt.Sprintf("virtio-net-pci,netdev=n%d,romfile=", i))
 	}
 	return append(args, "-display", "none",
 		"-serial", "file:"+filepath.Join(dir, "console.log"),

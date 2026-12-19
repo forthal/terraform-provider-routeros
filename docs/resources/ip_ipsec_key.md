@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_key (Resource)
-
+RSA keys (/ip/ipsec/key, /ip/ipsec/key/rsa since RouterOS 7.20, where the key size is 2048, 4096 or 8192).
 
 ## Example Usage
 ```terraform

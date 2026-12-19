@@ -336,3 +336,26 @@ func TestSerialDialer(t *testing.T) {
 		t.Errorf("backend saw %d connection setups at once, want 1", maxActive)
 	}
 }
+
+func TestParsePackages(t *testing.T) {
+	for _, tc := range []struct {
+		v    string
+		set  bool
+		want string
+	}{
+		{"", false, "container"},
+		{"none", true, ""},
+		{"", true, ""},
+		{"container, iot", true, "container,iot"},
+	} {
+		if got := strings.Join(parsePackages(tc.v, tc.set), ","); got != tc.want {
+			t.Errorf("parsePackages(%q, %v) = %q, want %q", tc.v, tc.set, got, tc.want)
+		}
+	}
+	if got := packageFile("container", "7.25.3", "arm64"); got != "container-7.25.3-arm64.npk" {
+		t.Errorf("packageFile arm64 = %q", got)
+	}
+	if got := packageFile("container", "7.25.3", "x86_64"); got != "container-7.25.3.npk" {
+		t.Errorf("packageFile x86_64 = %q", got)
+	}
+}

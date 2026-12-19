@@ -124,6 +124,12 @@ func ResourceIpTrafficFlowIpfix() *schema.Resource {
 			Description:      "Length of the IP header.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"ip_total_length": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Total length of the IP packet.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"ip_total_lenght": {
 			Type:             schema.TypeString,
 			Optional:         true,

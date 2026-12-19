@@ -37,6 +37,12 @@ func ResourceInterfaceDetectInternet() *schema.Resource {
 			Description:      "Interfaces with state Lan will be dynamically added to this list.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"request_interval": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "How often Detect Internet checks the interfaces (1m..1d).",
+		},
 		"wan_interface_list": {
 			Type:             schema.TypeString,
 			Optional:         true,

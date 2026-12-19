@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -26,14 +27,17 @@ func TestAccSystemClockTest_basic(t *testing.T) {
 }
 
 func makeSteps(name string) (res []resource.TestStep) {
+	// RouterOS 7.25 refuses a date before its package build time ("cannot set
+	// time before package build time"), so the steps use today's date.
+	today := time.Now().UTC().Format("2006-01-02")
 	params := map[string]map[string]string{
 		"API": {
-			"date":           `2024-05-15`,
+			"date":           today,
 			"time":           `17:58:11`,
 			"time_zone_name": `EST`,
 		},
 		"REST": {
-			"date":           `2024-05-17`,
+			"date":           today,
 			"time":           `18:58:11`,
 			"time_zone_name": `UTC`,
 		},

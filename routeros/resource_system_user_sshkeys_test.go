@@ -8,7 +8,7 @@ import (
 
 const testUserAddress2 = "routeros_system_user_sshkeys.test"
 
-func TestUserSshKeyTest_basic(t *testing.T) {
+func TestAccUserSshKeyTest_basic(t *testing.T) {
 	// t.Parallel()
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {

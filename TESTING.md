@@ -52,6 +52,9 @@ versions should work, but nobody checks them.
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
 | `make check` | starts its own | All of the above, on fresh routers of every channel |
 
+Every test that needs a router must be named `TestAcc*`: `make check` and CI
+run only those on the test routers, and the unit test run skips them.
+
 ### Fields missing from the schema
 
 When RouterOS reports a field that a resource schema lacks, the provider

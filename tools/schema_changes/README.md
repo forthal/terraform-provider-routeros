@@ -37,7 +37,7 @@ policy (they only read), and import their output:
 ```
 go run ./tools/schema_changes -device-script > device.rsc
 # run each line of device.rsc on the device, e.g. over SSH, into device.txt
-go run ./tools/schema_changes -device-import crs310-8g-2s-7.25.2 < device.txt
+go run ./tools/schema_changes -device-import crs310-8g-2s-7.25.3 < device.txt
 ```
 
 The devices are an RB5009UPr+S+ (PoE out, RouterBOARD settings) and a

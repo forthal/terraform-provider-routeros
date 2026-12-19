@@ -45,6 +45,9 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
+		if err := os.MkdirAll(devicesDir, 0o755); err != nil {
+			log.Fatal(err)
+		}
 		if err := os.WriteFile(path.Join(devicesDir, *devImport+".json"), append(b, '\n'), 0o644); err != nil {
 			log.Fatal(err)
 		}

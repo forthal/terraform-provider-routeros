@@ -286,3 +286,12 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 		return nil
 	}
 }
+
+// testRequireArch skips a test of a feature that only RouterOS of another
+// architecture has (ZeroTier and Back to Home are arm64 only on CHR). The
+// test environment sets ROS_ARCH; without it the test is skipped too.
+func testRequireArch(t *testing.T, arch string) {
+	if a := os.Getenv("ROS_ARCH"); a != arch {
+		t.Skipf("needs a %s router (ROS_ARCH=%q)", arch, a)
+	}
+}

@@ -77,6 +77,9 @@ clean:
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
 #       at once (2 routers each; only long-term and stable must pass),
 #       otherwise on that version (4 routers). See TESTING.md.
+#   make check-arm64 [CHANNEL=... | VERSION=...]
+#       the tests of arm64-only features (names ending in _arm64) and the
+#       smoke test on one arm64 router, under TCG
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -89,7 +92,7 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)')
 TESTACC_TIMEOUT ?= 120m
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check check-arm64
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -118,6 +121,11 @@ examples:
 
 smoke:
 	@$(TESTENV_VARS) $(TESTENV) smoke
+
+# Tests of arm64-only features (names ending in _arm64) on arm64 CHR, under
+# TCG: ZeroTier and Back to Home, which x86 CHR lacks.
+check-arm64:
+	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-arm64) ARCH=arm64 SHARDS=1 RUN='_arm64$$' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development

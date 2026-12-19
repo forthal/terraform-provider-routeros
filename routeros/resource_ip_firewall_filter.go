@@ -322,11 +322,6 @@ func ResourceIPFirewallFilter() *schema.Resource {
 				"icmp-network-unreachable", "tcp-reset", "icmp-host-unreachable", "icmp-port-unreachable",
 			}, false),
 		},
-		"routing_table": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Matches packets which destination address is resolved in specific a routing table.",
-		},
 		"routing_mark": {
 			Type:        schema.TypeString,
 			Optional:    true,

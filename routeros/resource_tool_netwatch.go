@@ -34,7 +34,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			// TCP
 			"tcp_connect_time",
 			// HTTP, HTTPS
-			"http_status_code", "http_codes",
+			"http_status_code", "http_resp_time",
 			// DNS
 			"ip", "ip6", "mail_servers", "name_servers",
 		),
@@ -214,18 +214,11 @@ func ResourceToolNetwatch() *schema.Resource {
 			Description:      "Fail threshold for http-resp-time.",
 			DiffSuppressFunc: TimeEqual,
 		},
-		"http_code_min": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "OK/fail criteria for HTTP response code.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
-		"http_code_max": {
-			Type:     schema.TypeInt,
+		"http_codes": {
+			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Response in the range [http-code-min , http-code-max] is a probe pass/OK; outside - a " +
-				"probe fail. See [mozilla-http-status](https://developer.mozilla.org/en-US/docs/Web/HTTP/Status) or " +
-				"[rfc7231](https://datatracker.ietf.org/doc/html/rfc7231#section-6).",
+			Description: "HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any " +
+				"other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 

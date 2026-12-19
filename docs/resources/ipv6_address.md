@@ -27,7 +27,6 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `eui_64` (Boolean) Whether to calculate EUI-64 address and use it as last 64 bits of the IPv6 address.
 - `from_pool` (String) Name of the pool from which prefix will be taken to construct IPv6 address taking last part of the address from address property.
 - `no_dad` (Boolean) If set indicates that address is anycast address and Duplicate Address Detection should not be performed.
-- `vrf` (String) The VRF table this resource operates on.
 
 ### Read-Only
 
@@ -41,6 +40,7 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `preferred` (String) Preferred lifetime of the address.
 - `slave` (Boolean) Whether address belongs to an interface which is a slave port to some other master interface
 - `valid` (String) Valid lifetime of the address.
+- `vrf` (String) The VRF table of the interface the address is on.
 
 ## Import
 Import is supported using the following syntax:

@@ -26,9 +26,8 @@ func ResourceDhcpClientOption() *schema.Resource {
 		},
 		"raw_value": {
 			Type:        schema.TypeString,
-			Optional:    true,
 			Computed:    true,
-			Description: "raw_value is computed from value.",
+			Description: "The option value as sent, computed from value.",
 		},
 	}
 	return &schema.Resource{

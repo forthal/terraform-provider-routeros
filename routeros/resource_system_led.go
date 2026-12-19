@@ -37,7 +37,7 @@ func ResourceSystemLed() *schema.Resource {
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			Description: "An option to set the LED name.",
 		},
-		"modem_signal_treshold": {
+		"modem_signal_threshold": {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "An option to set the signal strength threshold for the modem LED.",

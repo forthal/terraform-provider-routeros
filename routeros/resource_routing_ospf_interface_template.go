@@ -58,13 +58,6 @@ func ResourceRoutingOspfInterfaceTemplate() *schema.Resource {
 			Description:  "The key id is used to calculate message digest (used when MD5 or SHA authentication is enabled).",
 			ValidateFunc: validation.IntBetween(0, 255),
 		},
-		"authentication_key": {
-			Type:      schema.TypeString,
-			Optional:  true,
-			Sensitive: true,
-			Description: "The authentication key to be used, should match on all the neighbors of the network segment " +
-				"(for versions before RouterOS 7.x).",
-		},
 		"auth_key": {
 			Type:      schema.TypeString,
 			Optional:  true,
@@ -166,17 +159,6 @@ func ResourceRoutingOspfInterfaceTemplate() *schema.Resource {
 			Default:     "broadcast",
 			ValidateFunc: validation.StringInSlice(
 				[]string{"broadcast", "nbma", "ptp", "ptmp", "ptp-unnumbered", "virtual-link"}, true),
-		},
-		"vlink_neighbor_id": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Specifies the router-id of the neighbor which should be connected over the virtual link.",
-		},
-		"vlink_transit_area": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "A non-backbone area the two routers have in common over which the virtual link will " +
-				"be established.",
 		},
 		"use_bfd": {
 			Type:             schema.TypeBool,

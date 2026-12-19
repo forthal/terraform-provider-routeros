@@ -29,7 +29,6 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 - `auth` (String) Specifies authentication method for OSPF protocol messages.
 - `auth_id` (Number) The key id is used to calculate message digest (used when MD5 or SHA authentication is enabled).
 - `auth_key` (String, Sensitive) The authentication key to be used, should match on all the neighbors of the network segment (available since RouterOS 7.x).
-- `authentication_key` (String, Sensitive) The authentication key to be used, should match on all the neighbors of the network segment (for versions before RouterOS 7.x).
 - `comment` (String)
 - `cost` (Number) Interface cost expressed as link state metric.
 - `dead_interval` (String) Specifies the interval after which a neighbor is declared dead.
@@ -45,8 +44,6 @@ resource "routeros_routing_ospf_interface_template" "test_routing_ospf_interface
 - `transmit_delay` (String) Link-state transmit delay is the estimated time it takes to transmit a link-state update packet on the interface.
 - `type` (String) The OSPF network type on this interface.
 - `use_bfd` (Boolean) Whether to use the BFD protocol for faster connection state detection.
-- `vlink_neighbor_id` (String) Specifies the router-id of the neighbor which should be connected over the virtual link.
-- `vlink_transit_area` (String) A non-backbone area the two routers have in common over which the virtual link will be established.
 
 ### Read-Only
 

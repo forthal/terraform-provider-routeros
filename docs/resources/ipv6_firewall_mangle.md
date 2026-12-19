@@ -42,6 +42,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `dst_address_type` (String) Matches destination address type.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
 - `dst_port` (String) List of destination port numbers or port number ranges.
+- `hop_limit` (String) Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `in_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as in-bridge-port.
@@ -54,6 +55,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `new_connection_mark` (String) Sets a new connection-mark value.
 - `new_dscp` (Number) Sets a new DSCP value for a packet.
+- `new_hop_limit` (String) Sets a new hop limit for the packet, e.g. `set:64`, `increment:1`, `decrement:1`.
 - `new_mss` (String) Sets a new MSS for a packet.  
 	> clamp-to-pmtu feature sets (DF) bit in the IP header to dynamically discover the PMTU of a path.  
 	> Host sends all datagrams on that path with the DF bit set until receives ICMP.  
@@ -62,7 +64,6 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `new_packet_mark` (String) Sets a new packet-mark value.
 - `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM, DSCP or MPLS EXP priority. This property can also be used to set an internal priority.
 - `new_routing_mark` (String) Sets a new routing-mark value.
-- `new_ttl` (String) Sets a new TTL for a packet.
 - `nth` (String) Matches every nth packet: nth=2,1 rule will match every first packet of 2, hence, 50% of all the traffic that is matched by the rule
 - `out_bridge_port` (String) Actual interface the packet is leaving the router if the outgoing interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `out_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as out-bridge-port.
@@ -89,7 +90,6 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `tcp_mss` (String) Matches TCP MSS value of an IP packet.
 - `time` (String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date.
 - `tls_host` (String) Allows matching HTTPS traffic based on TLS SNI hostname.
-- `ttl` (String) Matches packets TTL value.
 
 ### Read-Only
 

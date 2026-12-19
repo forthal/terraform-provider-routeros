@@ -274,12 +274,6 @@ func ResourceIPv6FirewallNat() *schema.Resource {
 			Description:  "Matches packets randomly with a given probability.",
 			ValidateFunc: validation.IntBetween(1, 99),
 		},
-		"randomise_ports": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      "Randomize to which public port connections will be mapped.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
 		"routing_mark": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -336,10 +330,10 @@ func ResourceIPv6FirewallNat() *schema.Resource {
 			Description: "Replace the original port with the specified one. Applicable if action is dst-nat, " +
 				"redirect, masquerade, netmap, same, src-nat.",
 		},
-		"ttl": {
+		"hop_limit": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Matches packets TTL value.",
+			Description: "Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.",
 		},
 	}
 	return &schema.Resource{

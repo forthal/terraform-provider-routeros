@@ -96,11 +96,6 @@ func ResourceCapsManChannel() *schema.Resource {
 				"default max allowed by country or  interface is used.",
 			ValidateFunc: validation.IntBetween(-30, 40),
 		},
-		"width": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Channel Width in MHz.",
-		},
 	}
 
 	return &schema.Resource{

@@ -77,13 +77,6 @@ func ResourceIpHotspotProfile() *schema.Resource {
 				"are resolved by the local `/ip proxy`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"https_redirect": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Whether to redirect unauthenticated user to hotspot login page, if he is visiting a https:// " +
-				"url. Since certificate domain name will mismatch, often this leads to errors, so you can set this parameter " +
-				"to `no` and all https requests will simply be rejected and user will have to visit a http page.",
-		},
 		"install_hotspot_queue": {
 			Type:        schema.TypeBool,
 			Optional:    true,

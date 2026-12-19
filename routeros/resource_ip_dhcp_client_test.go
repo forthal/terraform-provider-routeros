@@ -24,6 +24,7 @@ func TestAccIpDhcpClientTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpDhcpClientAddress),
 							resource.TestCheckResourceAttr(testIpDhcpClientAddress, "interface", "bridge"),
+							resource.TestCheckResourceAttr(testIpDhcpClientAddress, "allow_reconfigure", "true"),
 						),
 					},
 				},
@@ -37,7 +38,8 @@ func testAccIpDhcpClientConfig() string {
 	return providerConfig + `
 
 resource "routeros_ip_dhcp_client" "test_dhcp" {
-	interface = "bridge"
+	interface         = "bridge"
+	allow_reconfigure = true
   }
 
 `

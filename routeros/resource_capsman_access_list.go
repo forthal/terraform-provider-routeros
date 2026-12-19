@@ -64,7 +64,7 @@ func ResourceCapsManAccessList() *schema.Resource {
 			Optional:    true,
 			Description: "MAC address of the client.",
 		},
-		"mac_mask": {
+		"mac_address_mask": {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "MAC address mask to apply when comparing clients' addresses.",

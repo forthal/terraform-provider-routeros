@@ -38,10 +38,9 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 			Required:    true,
 			Description: "Action to take if a packet is matched by the rule.",
 			ValidateFunc: validation.StringInSlice([]string{
-				"accept", "add-dst-to-address-list", "add-src-to-address-list", "change-dscp", "change-mss",
-				"change-ttl", "clear-df", "fasttrack-connection", "jump", "log", "mark-connection", "mark-packet",
-				"mark-routing", "passthrough", "return", "route", "set-priority", "sniff-pc", "sniff-tzsp",
-				"strip-ipv4-options",
+				"accept", "add-dst-to-address-list", "add-src-to-address-list", "change-dscp", "change-hop-limit",
+				"change-mss", "dnpt", "drop", "jump", "log", "mark-connection", "mark-packet", "mark-routing",
+				"passthrough", "return", "set-priority", "sniff-pc", "sniff-tzsp", "snpt",
 			}, false),
 		},
 		"address_list": {
@@ -260,10 +259,10 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 			Optional:    true,
 			Description: "Sets a new routing-mark value.",
 		},
-		"new_ttl": {
+		"new_hop_limit": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Sets a new TTL for a packet.",
+			Description: "Sets a new hop limit for the packet, e.g. `set:64`, `increment:1`, `decrement:1`.",
 		},
 		"nth": {
 			Type:     schema.TypeString,
@@ -395,10 +394,10 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 			Optional:    true,
 			Description: "Allows matching HTTPS traffic based on TLS SNI hostname.",
 		},
-		"ttl": {
+		"hop_limit": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Matches packets TTL value.",
+			Description: "Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.",
 		},
 	}
 	return &schema.Resource{

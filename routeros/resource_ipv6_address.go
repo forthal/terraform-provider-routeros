@@ -163,7 +163,11 @@ func ResourceIPv6Address() *schema.Resource {
 			Computed:    true,
 			Description: "Valid lifetime of the address.",
 		},
-		KeyVrf: PropVrfRw,
+		KeyVrf: {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The VRF table of the interface the address is on.",
+		},
 	}
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),

@@ -70,8 +70,10 @@ clean:
 #   make testenv-down [NAME=...]
 #   make examples                        terraform validate of examples/ (no router)
 #   make smoke [NAME=...]                terraform apply/plan/destroy on a test router
+#   make schema-check                    provider attributes against the RouterOS schema
+#                                        of every channel (tools/schema_changes)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex]
-#       build, vet, unit tests, examples, then the acceptance suite and the
+#       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
 #       at once (2 routers each; only long-term and stable must pass),
 #       otherwise on that version (4 routers). See TESTING.md.
@@ -87,7 +89,7 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)')
 TESTACC_TIMEOUT ?= 120m
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke check
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -117,11 +119,15 @@ examples:
 smoke:
 	@$(TESTENV_VARS) $(TESTENV) smoke
 
+schema-check:
+	go run ./tools/schema_changes -check long-term,stable,testing,development
+
 check:
 	go build ./...
 	go vet ./...
 	go test -count=1 ./tools/...
 	env -u TF_ACC go test -count=1 ./routeros
 	$(TESTENV) examples
+	go run ./tools/schema_changes -check long-term,stable,testing,development
 	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
 		$(TESTENV) check

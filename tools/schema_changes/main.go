@@ -1,8 +1,6 @@
 package main
 
 import (
-	"compress/gzip"
-	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
@@ -17,12 +15,12 @@ import (
 	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
 
-// https://tikoci.github.io/restraml/$v/inspect.json" -o- | gzip > ros-$v.json.gz
-
-type Schema map[string]any
-
 var (
-	versionRange = flag.String("r", "", "Version range <7.18:7.19>")
+	versionRange = flag.String("r", "", "Versions or channels to compare <7.24.8:7.25.3> or <long-term:stable>")
+	checkVersion = flag.String("check", "", "Check the provider against versions or channels <long-term,stable>")
+	uncovered    = flag.Bool("uncovered", false, "With -check: also list RouterOS arguments the provider has no attribute for")
+	verbose      = flag.Bool("v", false, "With -check: also list the known mismatches and those of only some versions")
+	knownFile    = flag.String("known", "tools/schema_changes/known.txt", "With -check: file of known mismatches")
 	filter       = flag.String("f", "", "Filter [/routing/bgp]")
 	all          = flag.Bool("all", false, "Show all changes")
 	markdown     = flag.Bool("markdown", false, "Markdown")
@@ -31,50 +29,69 @@ var (
 func main() {
 	flag.Parse()
 
+	if *checkVersion != "" {
+		var versions []string
+		var results []checkResult
+		for _, v := range strings.Split(*checkVersion, ",") {
+			version, err := resolve(v)
+			if err != nil {
+				log.Fatal(err)
+			}
+			if slices.Contains(versions, version) {
+				continue
+			}
+			ros, err := load(version)
+			if err != nil {
+				// tikoci publishes a schema some hours after a release.
+				log.Printf("skipped: %v", err)
+				continue
+			}
+			versions = append(versions, version)
+			results = append(results, check(ros, version))
+		}
+		if len(versions) == 0 {
+			log.Fatal("no RouterOS schema to check against")
+		}
+		known, err := loadKnown(*knownFile)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if n := report(os.Stdout, versions, results, known, *uncovered, *verbose); n > 0 {
+			log.Fatalf("%d provider resource path(s) or attribute(s) unknown to RouterOS %s and not in %s",
+				n, strings.Join(versions, ", "), *knownFile)
+		}
+		return
+	}
+
 	if *versionRange == "" {
-		log.Fatalln("'-r' must not be empty")
+		log.Fatalln("'-r' or '-check' must be given")
 	}
 
 	vv := strings.Split(*versionRange, ":")
 	if len(vv) != 2 {
 		log.Fatal("Versions should be specified in 'X:Y' format")
 	}
-
-	f1, err := os.Open("ros-" + vv[0] + ".json.gz")
+	for i := range vv {
+		v, err := resolve(vv[i])
+		if err != nil {
+			log.Fatal(err)
+		}
+		vv[i] = v
+	}
+	oldRos, err := load(vv[0])
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer f1.Close()
-
-	gz1, err := gzip.NewReader(f1)
+	newRos, err := load(vv[1])
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer gz1.Close()
-
-	f2, err := os.Open("ros-" + vv[1] + ".json.gz")
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer f2.Close()
-
-	gz2, err := gzip.NewReader(f2)
-	if err != nil {
-		log.Fatal(err)
-	}
-	defer gz2.Close()
 
 	if *markdown {
 		fmt.Println("```diff")
 	}
 
 	fmt.Printf("%v <=> %v\n", color.RedString("-"+vv[0]), color.GreenString("+"+vv[1]))
-
-	var schema = Schema{}
-	err = json.NewDecoder(gz1).Decode(&schema)
-	if err != nil {
-		log.Fatal(err)
-	}
 
 	var localFilter []string
 	if *filter != "" {
@@ -92,17 +109,11 @@ func main() {
 		localFilter = []string{}
 	}
 
-	oldSchema := Go(schema, "", localFilter)
+	oldSchema := Go(oldRos, "", localFilter)
 	sort.Strings(oldSchema)
 	oldSchema = slices.Compact(oldSchema)
 
-	schema = Schema{}
-	err = json.NewDecoder(gz2).Decode(&schema)
-	if err != nil {
-		log.Fatal(err)
-	}
-
-	newSchema := Go(schema, "", localFilter)
+	newSchema := Go(newRos, "", localFilter)
 	sort.Strings(newSchema)
 	newSchema = slices.Compact(newSchema)
 

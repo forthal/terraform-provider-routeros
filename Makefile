@@ -97,7 +97,8 @@ testenv-down:
 	@$(TESTENV_VARS) $(TESTENV) down
 
 testacc:
-	@set -e; eval "$$($(TESTENV_VARS) $(TESTENV) env)"; \
+	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
+	if [ -z "$$ROS_TEST_REST_PORT" ]; then echo "testacc: no test router, run make testenv-up first" >&2; exit 1; fi; \
 	echo "RouterOS $$ROS_VERSION at $$ROS_HOSTURL (api $$ROS_TEST_API_PORT, api-ssl $$ROS_TEST_APIS_PORT)"; \
 	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
 	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')

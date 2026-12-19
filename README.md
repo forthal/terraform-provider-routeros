@@ -107,7 +107,8 @@ disposable RouterOS CHR in QEMU, provisions it and points the tests at it
 
 Prerequisites: [QEMU](https://www.qemu.org/) (`brew install qemu`, or
 `apt install qemu-system-x86 qemu-utils`; for `ARCH=arm64` on Linux also
-`qemu-system-arm qemu-efi-aarch64`), Go, Terraform, `curl` and `unzip`.
+`qemu-system-arm qemu-efi-aarch64`), Go and Terraform. The make targets run
+`go run ./tools/testenv`, which can also be called directly.
 
 ```sh
 make testenv-versions                   # version behind each channel: long-term, stable, testing, development

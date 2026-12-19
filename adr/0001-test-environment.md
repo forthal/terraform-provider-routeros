@@ -3,6 +3,8 @@
 **Status:** Accepted
 **Date:** 2026-12-19
 **Deciders:** forthal
+**Amended:** 2026-12-19 — `tools/testenv` is a Go program, not a shell script
+(decision 1).
 
 ## Context
 
@@ -52,9 +54,14 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 
 ## Decision
 
-1. **One script starts routers everywhere**: `tools/testenv` (shell, invoked via
+1. **One tool starts routers everywhere**: `tools/testenv`, a Go program using
+   only the standard library (`go run ./tools/testenv`, invoked via
    `make testenv-up` / `testenv-down` / `testenv-env` / `testacc`). It runs
-   QEMU directly — no container, no third-party image.
+   QEMU directly — no container, no third-party image. A first version was a
+   bash script; Go replaced it because it behaves the same on macOS and Linux
+   (no bash 3.2 vs 5 or BSD vs GNU tool differences), talks
+   JSON to the REST API instead of matching text, is unit-tested, needs no
+   `curl`/`unzip`/`sha256sum`, and is the language of the rest of the repo.
 2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
    (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches CI and was the
    faster of the two under emulation.
@@ -76,10 +83,10 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    forwarded ports.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
-9. **Test harness accepts non-default ports**: keep the port from the URL (or
-   take `ROS_TEST_REST_PORT` / `ROS_TEST_APIS_PORT`), including in
+9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
+   `ROS_TEST_API_PORT` and `ROS_TEST_APIS_PORT` (defaults unchanged), including in
    `mikrotik_client_transport_test.go`. Small change, worth offering upstream.
-10. **CI runs the same script** on `ubuntu-latest` (x86_64 with KVM).
+10. **CI runs the same tool** on `ubuntu-latest` (x86_64 with KVM).
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -114,9 +121,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 ### A. QEMU on the host, x86_64 CHR (chosen)
 | Dimension | Assessment |
 |---|---|
-| Complexity | Low — one shell script, QEMU from Homebrew/apt |
+| Complexity | Low — one small Go program, QEMU from Homebrew/apt |
 | Speed | TCG locally (~22 ms/call), KVM in CI |
-| Parity with CI | Same image, same script, same architecture |
+| Parity with CI | Same image, same tool, same architecture |
 | Isolation | Fresh overlay per instance, many instances in parallel |
 
 **Pros:** no third-party image; any RouterOS version the day it is released;
@@ -136,14 +143,14 @@ Third-party, newest tag 7.22, we cannot add 7.25.
 
 ### E. Remote Linux host with KVM (e.g. homelab)
 Fastest, but needs network access and a machine most contributors do not
-have. May be added later as an optional target of the same script.
+have. May be added later as an optional target of the same tool.
 
 ## Trade-off analysis
 
 The decisive facts are that HVF cannot boot CHR at all, so every local option
 on Apple Silicon is emulated, and that emulation is fast enough (tens of
 milliseconds per call, minutes per full run). Given that, the simplest
-option that is identical to CI wins: x86_64 CHR, started by a script we own.
+option that is identical to CI wins: x86_64 CHR, started by a tool we own.
 Containers add a layer without adding isolation or speed.
 
 ## Consequences
@@ -151,7 +158,7 @@ Containers add a layer without adding isolation or speed.
 - Easier: testing any PR against any RouterOS version locally; running
   sessions in parallel, one router each; adding 7.25 (and later versions)
   to CI without waiting for someone else's image.
-- Harder: the script has to handle two hypervisor modes and port allocation;
+- Harder: the tool has to handle two hypervisor modes and port allocation;
   QEMU is a new prerequisite for contributors.
 - Revisit: if a future CHR arm64 boots under HVF, switch the local default to
   arm64 for native speed. Explain the REST `broken pipe` during the baseline

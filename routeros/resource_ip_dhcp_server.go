@@ -92,6 +92,8 @@ func ResourceDhcpServer() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Dynamic lease identifier",
+			// RouterOS 7.25 reports "client-mac,client-id" when it is not set.
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"support_broadband_tr101": {
 			Type:        schema.TypeBool,

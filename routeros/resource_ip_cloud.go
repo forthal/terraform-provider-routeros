@@ -44,7 +44,9 @@ func ResourceIpCloud() *schema.Resource {
 				"authentic MikroTik device. If all is OK, then the MikroTik's Cloud server will create a " +
 				"DDNS record for this device and send a response to the device. Every minute the IP/Cloud " +
 				"service on the router will check if WAN IP address matches the one sent to MikroTik's " +
-				"Cloud server and will send encrypted update to cloud server if IP address changes.",
+				"Cloud server and will send encrypted update to cloud server if IP address changes. " +
+				"RouterOS 7.24 and later also accept `auto` and report `yes`/`no` instead of `true`/`false`.",
+			DiffSuppressFunc: YesNoTrueFalseEqual,
 		},
 		"ddns_update_interval": {
 			Type:     schema.TypeString,

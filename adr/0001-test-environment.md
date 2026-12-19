@@ -160,14 +160,14 @@ Containers add a layer without adding isolation or speed.
 
 ## Action items
 
-1. [ ] `tools/testenv`: up/down/env/list/versions, KVM/TCG auto-detection,
+1. [x] `tools/testenv`: up/down/env/list/versions, KVM/TCG auto-detection,
        x86_64 + arm64, channel → version resolution, sha256-checked image
        cache, qcow2 overlays, port blocks, 4 NICs.
-2. [ ] REST-based provisioning with port parameter (replaces the hard-coded
-       port in `setup_routeros.go`).
-3. [ ] Harness: keep non-default ports (`provider_test.go`,
+2. [x] REST-based provisioning with port parameter, in `tools/testenv`
+       (`setup_routeros.go` stays until CI moves to `make`, item 6).
+3. [x] Harness: keep non-default ports (`provider_test.go`,
        `mikrotik_client_transport_test.go`).
-4. [ ] Makefile targets and a short "Running acceptance tests" section in the
+4. [x] Makefile targets and a short "Running acceptance tests" section in the
        README.
 5. [ ] Full baseline run on 7.25.3 (separate task).
 6. [ ] CI workflow on the same `make` targets, matrix = the four channels.

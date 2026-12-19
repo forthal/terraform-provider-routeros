@@ -1,9 +1,12 @@
 package routeros
 
 import (
+	"fmt"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testSystemCertificatesImportAddress = "routeros_system_certificate.external"
@@ -29,8 +32,13 @@ func TestAccSystemCertificatesTest_import(t *testing.T) {
 				Steps: []resource.TestStep{
 					{
 						Config: testAccSystemCertificatesImportConfig(),
+						// RouterOS deletes imported files (older versions a moment
+						// later), so the routeros_file resources are planned for
+						// creation again.
+						ExpectNonEmptyPlan: true,
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testSystemCertificatesImportAddress),
+							testCheckFilesRemoved("external.crt", "external.key"),
 							// external_crt
 							testCheckResourceExists("routeros_system_certificate.external", "/certificate", &externalCrt),
 							testCheckMikrotikItemAttr("routeros_system_certificate.external", &externalCrt, "name", "external.crt"),
@@ -93,4 +101,29 @@ resource "routeros_system_certificate" "external" {
 	depends_on = [routeros_file.key, routeros_file.cert]
 }
 `
+}
+
+// testCheckFilesRemoved waits until RouterOS has removed the imported files.
+func testCheckFilesRemoved(names ...string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		c := testAccProvider.Meta().(Client)
+		deadline := time.Now().Add(10 * time.Second)
+		for {
+			left := 0
+			for _, name := range names {
+				items, err := ReadItems(&ItemId{Name, name}, "/file", c)
+				if err != nil {
+					return err
+				}
+				left += len(*items)
+			}
+			if left == 0 {
+				return nil
+			}
+			if time.Now().After(deadline) {
+				return fmt.Errorf("RouterOS kept the imported files %v", names)
+			}
+			time.Sleep(500 * time.Millisecond)
+		}
+	}
 }

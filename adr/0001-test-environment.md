@@ -186,7 +186,7 @@ Containers add a layer without adding isolation or speed.
 - Harder: the tool has to handle two hypervisor modes and port allocation;
   QEMU is a new prerequisite for contributors.
 - Revisit: if a future CHR arm64 boots under HVF, switch the local default to
-  arm64 for native speed. The REST `broken pipe` seen in the baseline run
+  arm64 for native speed (7.25.3 still panics, checked 2026-12-20). The REST `broken pipe` seen in the baseline run
   was user-mode networking (decision 7, amended); drop the proxy if a later
   libslirp or another QEMU network backend fixes concurrent connections.
 

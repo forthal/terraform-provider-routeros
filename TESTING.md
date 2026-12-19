@@ -50,8 +50,9 @@ versions should work, but nobody checks them.
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
-| `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it. Fails on an attribute no supported release has, unless `tools/schema_changes/known.txt` lists it. See `tools/schema_changes/README.md`. |
+| `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. See `tools/schema_changes/README.md`. |
 | `make check` | starts its own | All of the above, on fresh routers of every channel |
+| `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
 run only those on the test routers, and the unit test run skips them.
@@ -64,6 +65,17 @@ warnings, so `make check` runs the acceptance tests with
 `ROS_STRICT_SCHEMA=1`, which turns the warning into an error. A new RouterOS
 release that adds a field therefore fails the tests until the schema has it.
 Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
+
+### Tests of arm64-only features
+
+x86 CHR has no ZeroTier package and no Back to Home. Their tests end in
+`_arm64` and start with `testRequireArch(t, "arm64")`, which skips them
+unless `ROS_ARCH` (set by the test environment) is `arm64`. `make check`
+lists them as skipped; `make check-arm64` runs them on an arm64 router.
+arm64 CHR always runs under TCG: it does not boot under HVF on Apple
+Silicon (ADR-0001, rechecked on 7.25.3), and GitHub's arm64 runners have no
+KVM. The arm64 menus of RouterBOARD buttons and USB exist in the schema but
+return an error on CHR, so they are not tested.
 
 ### Tests that cannot run on CHR
 
@@ -115,8 +127,10 @@ Actions for every pull request that touches code, examples or the test
 tools. Its first job resolves the version behind each channel and drops
 duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
 which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
-stable must pass, and jobs for testing and development may fail. The
-`Acceptance result` job fails only when a long-term or stable job failed, so
+stable must pass, and jobs for testing and development may fail. A second job per version, `arm64`,
+runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
+arm64 router. The
+`Acceptance result` job fails only when a long-term or stable job of either kind failed, so
 it is the check to require before merging. The logs of a failed job are
 uploaded as an artifact. Any job can be repeated locally with the same
 command.

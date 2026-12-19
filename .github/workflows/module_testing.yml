@@ -1,7 +1,8 @@
 # Runs `make check` on the newest RouterOS of every release channel, the way
-# TESTING.md describes. long-term and stable must pass; testing and
+# TESTING.md describes, and the tests of arm64-only features (names ending in
+# _arm64) on arm64 CHR. long-term and stable must pass; testing and
 # development only report. Every job can be repeated locally with
-# `make check VERSION=<version>`.
+# `make check VERSION=<version>` and `make check-arm64 VERSION=<version>`.
 name: Acceptance tests
 
 on:
@@ -109,12 +110,60 @@ jobs:
           path: ${{ runner.temp }}/check
           if-no-files-found: ignore
 
+  # ZeroTier and Back to Home exist only on arm64 CHR. GitHub's arm64
+  # runners have no KVM, so the guest runs under TCG on an x86 runner, and
+  # only the tests of what x86 lacks run here (with the smoke test).
+  arm64:
+    name: arm64 ${{ matrix.channels }} (${{ matrix.version }})
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    continue-on-error: ${{ !matrix.required }}
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false
+
+      - name: Install QEMU for arm64 guests
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-arm qemu-efi-aarch64 qemu-utils
+
+      - uses: actions/cache@v6
+        with:
+          path: ~/.cache/routeros-chr/${{ matrix.version }}
+          key: routeros-chr-arm64-guest-${{ matrix.version }}
+
+      - name: make check-arm64 VERSION=${{ matrix.version }}
+        id: check
+        run: make check-arm64 VERSION=${{ matrix.version }}
+        env:
+          OUT: ${{ runner.temp }}/check
+          TESTACC_TIMEOUT: 20m
+
+      - name: Upload logs
+        if: always() && steps.check.outcome != 'success'
+        uses: actions/upload-artifact@v7
+        with:
+          name: logs-arm64-${{ matrix.version }}
+          path: ${{ runner.temp }}/check
+          if-no-files-found: ignore
+
   # One name to require in branch protection: it fails only when a long-term
   # or stable job failed.
   result:
     name: Acceptance result
-    needs: check
+    needs: [check, arm64]
     if: always()
     runs-on: ubuntu-latest
     steps:
-      - run: test "${{ needs.check.result }}" = success
+      - run: test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success

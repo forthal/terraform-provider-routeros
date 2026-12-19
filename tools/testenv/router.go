@@ -494,17 +494,19 @@ func numericVersion(version string) string {
 
 // writeEnv prints the variables the provider and its tests read.
 // ROS_VERSION is numeric; ROS_VERSION_FULL keeps a pre-release suffix.
-func writeEnv(out io.Writer, version string, base int) {
+// ROS_ARCH (x86_64 or arm64) lets tests of arm64-only features skip on x86.
+func writeEnv(out io.Writer, version, arch string, base int) {
 	fmt.Fprintf(out, `export ROS_HOSTURL=https://127.0.0.1:%d
 export ROS_USERNAME=admin
 export ROS_PASSWORD=
 export ROS_INSECURE=true
 export ROS_VERSION=%s
 export ROS_VERSION_FULL=%s
+export ROS_ARCH=%s
 export ROS_TEST_REST_PORT=%d
 export ROS_TEST_API_PORT=%d
 export ROS_TEST_APIS_PORT=%d
-`, base+1, numericVersion(version), version, base+1, base+2, base+3)
+`, base+1, numericVersion(version), version, arch, base+1, base+2, base+3)
 }
 
 func cmdEnv(s *settings, out io.Writer) error {
@@ -519,7 +521,7 @@ func cmdEnv(s *settings, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	writeEnv(out, in.read("version"), base)
+	writeEnv(out, in.read("version"), in.read("arch"), base)
 	return nil
 }
 

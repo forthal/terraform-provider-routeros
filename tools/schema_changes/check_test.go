@@ -1,0 +1,60 @@
+package main
+
+import (
+	"bytes"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
+)
+
+func TestProviderArgs(t *testing.T) {
+	s := map[string]*schema.Schema{
+		routeros.MetaResourcePath: {Default: "/x"},
+		routeros.MetaTransformSet: {Default: `"basic_rates_ag: basic-rates-a/g"`},
+		routeros.MetaSkipFields:   {Default: `"skipped"`},
+		"basic_rates_ag":          {Type: schema.TypeString, Optional: true},
+		"skipped":                 {Type: schema.TypeString, Optional: true},
+		"read_only":               {Type: schema.TypeString, Computed: true},
+		"old":                     {Type: schema.TypeString, Optional: true, Deprecated: "gone"},
+		"renamed":                 {Type: schema.TypeString, Optional: true},
+		"output": {Type: schema.TypeList, Optional: true, MaxItems: 1, Elem: &schema.Resource{Schema: map[string]*schema.Schema{
+			"add_path": {Type: schema.TypeString, Optional: true},
+		}}},
+	}
+	got := providerArgs(s, map[string]string{"renamed": "new-name"})
+	want := map[string]string{"basic_rates_ag": "basic-rates-a/g", "renamed": "new-name", "output.add_path": "output.add-path"}
+	if len(got) != len(want) {
+		t.Fatalf("got %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("%s: got %q, want %q", k, got[k], v)
+		}
+	}
+}
+
+func TestReport(t *testing.T) {
+	results := []checkResult{
+		{unknown: map[string][]string{"/a": {"gone", "new", "known"}}, missingPaths: []string{"/hw"}},
+		{unknown: map[string][]string{"/a": {"gone", "known"}}, missingPaths: []string{"/hw"}},
+	}
+	known := filepath.Join(t.TempDir(), "known.txt")
+	if err := os.WriteFile(known, []byte("# comment\n/a known # reason\n/hw # hardware\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	k, err := loadKnown(known)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var buf bytes.Buffer
+	if n := report(&buf, []string{"7.24.8", "7.25.3"}, results, k, false, false); n != 1 {
+		t.Errorf("got %d problems, want 1 (/a gone):\n%s", n, buf.String())
+	}
+	if !strings.Contains(buf.String(), "/a gone: not in RouterOS 7.24.8, 7.25.3") {
+		t.Errorf("output:\n%s", buf.String())
+	}
+}

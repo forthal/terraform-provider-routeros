@@ -115,3 +115,9 @@ func parseRouterOSVersion(ros string) (version uint64, err error) {
 	}
 	return
 }
+
+// AttributeDrift returns the attributes of the resource at path that RouterOS
+// version ros names differently: Terraform name to RouterOS name.
+func AttributeDrift(ros, path string) map[string]string {
+	return driftAttributeSlice.GetDriftMap(ros, path, false)
+}

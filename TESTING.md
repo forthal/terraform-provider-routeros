@@ -50,6 +50,7 @@ versions should work, but nobody checks them.
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
+| `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it. Fails on an attribute no supported release has, unless `tools/schema_changes/known.txt` lists it. See `tools/schema_changes/README.md`. |
 | `make check` | starts its own | All of the above, on fresh routers of every channel |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
@@ -79,7 +80,7 @@ make check CHANNEL=stable               # one channel (or VERSION=7.25.3)
 make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 ```
 
-1. `go build`, `go vet`, unit tests, `make examples`.
+1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two

@@ -58,3 +58,25 @@ func TestReport(t *testing.T) {
 		t.Errorf("output:\n%s", buf.String())
 	}
 }
+
+func TestReportWildcardAndStale(t *testing.T) {
+	results := []checkResult{{unknown: map[string][]string{"/switch": {"a", "b"}}}}
+	known := map[string]string{"/switch *": "hardware", "/fixed x": "was a bug"}
+	var buf bytes.Buffer
+	if n := report(&buf, []string{"7.25.3"}, results, known, false, false); n != 1 {
+		t.Errorf("got %d problems, want 1 (the stale /fixed x):\n%s", n, buf.String())
+	}
+	if !strings.Contains(buf.String(), "/fixed x: in known.txt but no longer a mismatch") {
+		t.Errorf("output:\n%s", buf.String())
+	}
+}
+
+func TestMergeInto(t *testing.T) {
+	dst := map[string]any{"ip": map[string]any{"address": map[string]any{"set": map[string]any{"a": 1}}}}
+	src := map[string]any{"ip": map[string]any{"address": map[string]any{"set": map[string]any{"b": 2}}}, "zerotier": map[string]any{}}
+	mergeInto(dst, src)
+	set := dst["ip"].(map[string]any)["address"].(map[string]any)["set"].(map[string]any)
+	if len(set) != 2 || dst["zerotier"] == nil {
+		t.Errorf("merged: %v", dst)
+	}
+}

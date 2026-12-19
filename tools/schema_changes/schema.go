@@ -14,8 +14,13 @@ import (
 )
 
 // RouterOS command tree as /console/inspect describes it, with every package
-// installed, published by tikoci/restraml for every release.
-const inspectURL = "https://tikoci.dev/restraml/%s/extra/inspect.json"
+// installed, published by tikoci/restraml for every release: built on x86
+// CHR, and on arm64 CHR, which has some features x86 lacks (Back to Home,
+// ZeroTier, switch and RouterBOARD menus).
+var inspectURLs = []string{
+	"https://tikoci.dev/restraml/%s/extra/inspect.json",
+	"https://tikoci.dev/restraml/%s/extra/deep-inspect.arm64.json",
+}
 
 type Schema map[string]any
 
@@ -54,23 +59,48 @@ func cacheDir() string {
 	return filepath.Join(home, ".cache", "routeros-chr", "schema")
 }
 
-// load returns the schema of a RouterOS version, downloading it once.
+// load returns the schema of a RouterOS version, the union of the x86 and
+// arm64 trees, downloading each once.
 func load(version string) (Schema, error) {
-	path := filepath.Join(cacheDir(), version+".json")
-	b, err := os.ReadFile(path)
-	if err != nil {
-		if b, err = download(fmt.Sprintf(inspectURL, version)); err != nil {
+	var merged Schema
+	for i, url := range inspectURLs {
+		path := filepath.Join(cacheDir(), fmt.Sprintf("%s.%d.json", version, i))
+		b, err := os.ReadFile(path)
+		if err != nil {
+			if b, err = download(fmt.Sprintf(url, version)); err != nil {
+				return nil, fmt.Errorf("schema of RouterOS %s: %w", version, err)
+			}
+			if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
+				_ = os.WriteFile(path, b, 0o644)
+			}
+		}
+		var s Schema
+		if err := json.Unmarshal(b, &s); err != nil {
 			return nil, fmt.Errorf("schema of RouterOS %s: %w", version, err)
 		}
-		if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
-			_ = os.WriteFile(path, b, 0o644)
+		if merged == nil {
+			merged = s
+		} else {
+			mergeInto(merged, s)
 		}
 	}
-	var s Schema
-	if err := json.Unmarshal(b, &s); err != nil {
-		return nil, fmt.Errorf("schema of RouterOS %s: %w", version, err)
+	return merged, nil
+}
+
+// mergeInto adds to dst what only src has.
+func mergeInto(dst, src map[string]any) {
+	for k, v := range src {
+		d, ok := dst[k]
+		if !ok {
+			dst[k] = v
+			continue
+		}
+		dm, ok1 := d.(map[string]any)
+		sm, ok2 := v.(map[string]any)
+		if ok1 && ok2 {
+			mergeInto(dm, sm)
+		}
 	}
-	return s, nil
 }
 
 func download(url string) ([]byte, error) {

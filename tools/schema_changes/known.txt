@@ -1,16 +1,18 @@
 # Provider resource paths and attributes that the RouterOS schema of no
 # supported version has (make schema-check). "hardware" entries exist only on
-# RouterBOARD hardware, which the CHR-built schema does not cover. "TODO"
-# entries are provider attributes RouterOS no longer takes, or never took
-# under that name: fix them and remove the line.
+# RouterBOARD hardware, which the schema built on CHR (x86 and arm64) does not
+# cover; "path *" covers every attribute of a path. "compat" entries are
+# attributes the provider sends under another name (mikrotik_compatibility.go),
+# "command" entries arguments of a command other than add and set. "TODO"
+# entries are provider attributes RouterOS does not take: fix them. A line
+# that no longer matches fails the check: remove it.
 #
 # path [terraform_attribute]                                 # reason
-/caps-man/access-list mac_mask                               # TODO RouterOS has mac-address-mask
-/caps-man/channel width                                      # TODO removed from RouterOS or wrong name
-/container auto_restart_interval                             # TODO RouterOS has restart-interval
-/container mounts                                            # TODO RouterOS has mount and mountlists
-/container/mounts name                                       # TODO removed from RouterOS or wrong name
-/interface/bridge add_dhcp_option82                          # TODO removed from RouterOS or wrong name
+/interface/ethernet/switch *                                 # hardware: switch chip or RouterBOARD settings, not on CHR
+/interface/ethernet/switch/port *                            # hardware: switch chip or RouterBOARD settings, not on CHR
+/interface/ethernet/switch/rule *                            # hardware: switch chip or RouterBOARD settings, not on CHR
+/interface/ethernet/switch/vlan *                            # hardware: switch chip or RouterBOARD settings, not on CHR
+/system/routerboard/settings *                               # hardware: switch chip or RouterBOARD settings, not on CHR
 /interface/bridge/mlag                                       # hardware: not in the x86 CHR schema
 /interface/ethernet bandwidth                                # hardware: not in the x86 CHR schema
 /interface/ethernet full_duplex                              # hardware: not in the x86 CHR schema
@@ -22,15 +24,26 @@
 /interface/ethernet power_cycle_ping_address                 # hardware: not in the x86 CHR schema
 /interface/ethernet power_cycle_ping_enabled                 # hardware: not in the x86 CHR schema
 /interface/ethernet power_cycle_ping_timeout                 # hardware: not in the x86 CHR schema
-/interface/ethernet/switch                                   # hardware: not in the x86 CHR schema
 /interface/ethernet/switch/egress-vlan-tag                   # hardware: not in the x86 CHR schema
 /interface/ethernet/switch/egress-vlan-translation           # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/host                              # hardware: not in the x86 CHR schema
 /interface/ethernet/switch/ingress-vlan-translation          # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/port                              # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/port-isolation                    # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/rule                              # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/vlan                              # hardware: not in the x86 CHR schema
+/interface/vlan hw_offloaded                                 # hardware: not in the x86 CHR schema
+/interface/w60g                                              # hardware: not in the x86 CHR schema
+/interface/w60g/station                                      # hardware: not in the x86 CHR schema
+/interface/wireless periodic_calibration                     # hardware: not in the x86 CHR schema
+/interface/wireless periodic_calibration_interval            # hardware: not in the x86 CHR schema
+/interface/wireless proprietary_extensions                   # hardware: not in the x86 CHR schema
+/ip/firewall/filter hw_offload                               # hardware: not in the x86 CHR schema
+/ip/neighbor/discovery-settings lldp_dcbx                    # hardware: not in the x86 CHR schema
+/ip/neighbor/discovery-settings lldp_poe_power               # hardware: not in the x86 CHR schema
+/ip/route suppress_hw_offload                                # hardware: not in the x86 CHR schema
+/ipv6/route suppress_hw_offload                              # hardware: not in the x86 CHR schema
+/caps-man/access-list mac_mask                               # TODO RouterOS has mac-address-mask
+/caps-man/channel width                                      # TODO removed from RouterOS or wrong name
+/container auto_restart_interval                             # TODO RouterOS has restart-interval
+/container mounts                                            # TODO RouterOS has mount and mountlists
+/container/mounts name                                       # TODO removed from RouterOS or wrong name
+/interface/bridge add_dhcp_option82                          # TODO removed from RouterOS or wrong name
 /interface/lte/apn number                                    # TODO removed from RouterOS or wrong name
 /interface/lte/apn passthrough_subnet_selection              # TODO removed from RouterOS or wrong name
 /interface/macvlan loop_protect_status                       # TODO removed from RouterOS or wrong name
@@ -46,29 +59,17 @@
 /interface/pppoe-server one_session_per_host                 # TODO attributes of /interface/pppoe-server/server
 /interface/pppoe-server pppoe_over_vlan_range                # TODO attributes of /interface/pppoe-server/server
 /interface/pppoe-server service_name                         # TODO attributes of /interface/pppoe-server/server
-/interface/vlan hw_offloaded                                 # hardware: not in the x86 CHR schema
 /interface/vxlan/vteps port                                  # TODO removed from RouterOS or wrong name
-/interface/w60g                                              # hardware: not in the x86 CHR schema
-/interface/w60g/station                                      # hardware: not in the x86 CHR schema
 /interface/wifi deprioritize_unii_3_4                        # TODO RouterOS has channel.deprioritize-unii-3-4
 /interface/wifi/configuration deprioritize_unii_3_4          # TODO RouterOS has channel.deprioritize-unii-3-4
 /interface/wifi/interworking 3gpp_raw                        # TODO RouterOS has 3gpp-info-raw
 /interface/wifi/interworking asra                            # TODO removed from RouterOS or wrong name
-/interface/wireless periodic_calibration                     # hardware: not in the x86 CHR schema
-/interface/wireless periodic_calibration_interval            # hardware: not in the x86 CHR schema
-/interface/wireless proprietary_extensions                   # hardware: not in the x86 CHR schema
 /ip/address vrf                                              # TODO removed from RouterOS or wrong name
-/ip/cloud back_to_home_vpn                                   # TODO removed from RouterOS or wrong name
-/ip/cloud vpn_prefer_relay_code                              # TODO removed from RouterOS or wrong name
 /ip/dhcp-client use_reconfigure                              # TODO RouterOS has allow-reconfigure
 /ip/dhcp-client/option raw_value                             # TODO RouterOS has value
-/ip/firewall/filter hw_offload                               # hardware: not in the x86 CHR schema
 /ip/firewall/filter routing_table                            # TODO removed from RouterOS or wrong name
 /ip/hotspot/profile https_redirect                           # TODO removed from RouterOS or wrong name
 /ip/ipsec/key/rsa key_size                                   # TODO removed from RouterOS or wrong name
-/ip/neighbor/discovery-settings lldp_dcbx                    # hardware: not in the x86 CHR schema
-/ip/neighbor/discovery-settings lldp_poe_power               # hardware: not in the x86 CHR schema
-/ip/route suppress_hw_offload                                # hardware: not in the x86 CHR schema
 /ip/settings route_cache                                     # TODO removed from RouterOS or wrong name
 /ip/traffic-flow/ipfix ip_total_lenght                       # TODO typo: RouterOS has ip-total-length
 /ipv6/address vrf                                            # TODO removed from RouterOS or wrong name
@@ -77,7 +78,6 @@
 /ipv6/firewall/nat randomise_ports                           # TODO removed from RouterOS or wrong name
 /ipv6/firewall/nat ttl                                       # TODO removed from RouterOS or wrong name
 /ipv6/nd dns_servers                                         # TODO removed from RouterOS or wrong name
-/ipv6/route suppress_hw_offload                              # hardware: not in the x86 CHR schema
 /routing/bgp/connection add_path_out                         # TODO mapped to output.add-path by mikrotik_compatibility.go
 /routing/bgp/template add_path_out                           # TODO mapped to output.add-path by mikrotik_compatibility.go
 /routing/bgp/template as_override                            # TODO RouterOS has output.as-override
@@ -89,13 +89,5 @@
 /routing/ospf/interface-template vlink_neighbor_id           # TODO removed from RouterOS or wrong name
 /routing/ospf/interface-template vlink_transit_area          # TODO removed from RouterOS or wrong name
 /system/leds modem_signal_treshold                           # TODO typo: RouterOS has modem-signal-threshold
-/system/routerboard/mode-button                              # hardware: not in the x86 CHR schema
-/system/routerboard/reset-button                             # hardware: not in the x86 CHR schema
-/system/routerboard/settings                                 # hardware: not in the x86 CHR schema
-/system/routerboard/usb                                      # hardware: not in the x86 CHR schema
-/system/routerboard/wps-button                               # hardware: not in the x86 CHR schema
 /tool/netwatch http_code_max                                 # TODO RouterOS has http-codes
 /tool/netwatch http_code_min                                 # TODO RouterOS has http-codes
-/zerotier                                                    # hardware: not in the x86 CHR schema
-/zerotier/controller                                         # hardware: not in the x86 CHR schema
-/zerotier/interface                                          # hardware: not in the x86 CHR schema

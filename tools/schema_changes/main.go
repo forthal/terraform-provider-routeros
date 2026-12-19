@@ -57,8 +57,8 @@ func main() {
 			log.Fatal(err)
 		}
 		if n := report(os.Stdout, versions, results, known, *uncovered, *verbose); n > 0 {
-			log.Fatalf("%d provider resource path(s) or attribute(s) unknown to RouterOS %s and not in %s",
-				n, strings.Join(versions, ", "), *knownFile)
+			log.Fatalf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
+				strings.Join(versions, ", "), *knownFile)
 		}
 		return
 	}

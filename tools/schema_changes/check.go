@@ -154,10 +154,19 @@ func report(out io.Writer, versions []string, results []checkResult, known map[s
 	}
 	sort.Strings(keys)
 	problems := 0
+	used := map[string]bool{}
 	for _, k := range keys {
 		in := missing[k]
 		what := k + ": not in RouterOS " + strings.Join(in, ", ")
-		reason, isKnown := known[strings.Fields(k)[0]+" "+attrName(k)]
+		knownKey := strings.Fields(k)[0] + " " + attrName(k)
+		reason, isKnown := known[knownKey]
+		if !isKnown && attrName(k) != "" {
+			knownKey = strings.Fields(k)[0] + " *"
+			reason, isKnown = known[knownKey]
+		}
+		if isKnown {
+			used[knownKey] = true
+		}
 		switch {
 		case len(in) < len(versions):
 			if verbose {
@@ -171,6 +180,18 @@ func report(out io.Writer, versions []string, results []checkResult, known map[s
 			fmt.Fprintln(out, what)
 			problems++
 		}
+	}
+	// An entry nothing matches any more was fixed: it must go.
+	var stale []string
+	for k := range known {
+		if !used[k] {
+			stale = append(stale, strings.TrimSpace(k))
+		}
+	}
+	sort.Strings(stale)
+	for _, k := range stale {
+		fmt.Fprintf(out, "%s: in known.txt but no longer a mismatch, remove the line\n", k)
+		problems++
 	}
 	if uncovered {
 		for i, r := range results {
@@ -195,7 +216,8 @@ func attrName(key string) string {
 	return f[1]
 }
 
-// loadKnown reads the known mismatches: lines of "path [attribute] # reason".
+// loadKnown reads the known mismatches: lines of "path [attribute] # reason";
+// attribute * stands for every attribute of the path.
 func loadKnown(path string) (map[string]string, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {

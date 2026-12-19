@@ -10,7 +10,13 @@ func ResourceInterfaceVlan() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/interface/vlan"),
 		MetaId:           PropId(Id),
 
-		KeyArp:                     PropArpRw,
+		KeyArp: PropArpRw,
+		"arp_accept": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `arp-accept` setting of the interface.",
+		},
 		KeyArpTimeout:              PropArpTimeoutRw,
 		KeyComment:                 PropCommentRw,
 		KeyDisabled:                PropDisabledRw,

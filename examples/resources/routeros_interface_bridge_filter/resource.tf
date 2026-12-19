@@ -2,7 +2,7 @@ variable "bridge_filter_rule" {
   type = list(object({
     chain              = string
     action             = string
-    connection_state   = optional(string)
+    mac_protocol       = optional(string)
     in_interface_list  = optional(string, "all")
     out_interface_list = optional(string)
     src_address        = optional(string)
@@ -10,7 +10,7 @@ variable "bridge_filter_rule" {
     src_port           = optional(string)
     dst_port           = optional(string)
     jump_target        = optional(string)
-    protocol           = optional(string)
+    ip_protocol        = optional(string)
     comment            = optional(string, "(terraform-defined)")
     log                = optional(bool, false)
     log_prefix         = optional(string, "")
@@ -36,10 +36,10 @@ resource "routeros_interface_bridge_filter" "rules" {
   log               = each.value.log
   log_prefix        = each.value.log_prefix
   disabled          = each.value.disabled
-  connection_state  = each.value.connection_state
+  mac_protocol      = each.value.mac_protocol
   in_interface_list = each.value.in_interface_list
   dst_port          = each.value.dst_port
-  protocol          = each.value.protocol
+  ip_protocol       = each.value.ip_protocol
   src_address       = each.value.src_address
   jump_target       = each.value.jump_target
 }

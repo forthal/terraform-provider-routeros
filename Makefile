@@ -70,9 +70,9 @@ clean:
 #   make testenv-down [NAME=...]
 #
 # VERSION above also names the release of this repository, so it reaches the
-# script only when given on the make command line.
+# tool only when given on the make command line.
 
-TESTENV := tools/testenv/testenv
+TESTENV := go run ./tools/testenv
 TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line,$(origin VERSION)),VERSION='$(VERSION)') \
 	$(if $(ARCH),ARCH='$(ARCH)') $(if $(NAME),NAME='$(NAME)') \

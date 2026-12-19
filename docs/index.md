@@ -12,6 +12,12 @@ description: |-
 To get started with the provider, you first need to enable the REST API on your router. [You can follow the Mikrotik documentation on this](https://help.mikrotik.com/docs/display/ROS/REST+API), but the gist is to create an SSL cert (in `/system/certificates`) and enable the `web-ssl` service (in `/ip/services`) which uses that certificate.
 
 
+## Supported versions
+
+Only the newest release of each RouterOS 7 release channel is supported and tested. Every test must pass on **long-term** and **stable**. **testing** and **development** are tested as an early warning. Older RouterOS releases are not tested and get no workarounds: the provider follows the behaviour of the current long-term release and newer.
+
+The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
+
 ## Example Usage
 
 ```terraform

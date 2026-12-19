@@ -1,5 +1,5 @@
 # routeros_ovpn_server (Resource)
-##### *<span style="color:red">This resource requires a minimum version of RouterOS 7.8!</span>*
+
 
 ## Example Usage
 ```terraform
@@ -73,11 +73,12 @@ resource "routeros_interface_ovpn_server" "user1" {
 - `mac_address` (String) Automatically generated MAC address of the server.
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation.
 - `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap)
-- `name` (String) Name of the OVPN server instance (RouterOS 7.17 and later, where several servers can exist). Without a name the resource manages the only server, and adds one named `ovpn-server1` if there is none.
+- `name` (String) Name of the OVPN server instance. Without a name the resource manages the only server, and adds one named `ovpn-server1` if there is none.
 - `netmask` (Number) Subnet mask to be applied to the client.
 - `port` (Number) Port to run the server on.
 - `protocol` (String) indicates the protocol to use when connecting with the remote endpoint.
 - `push_routes` (Set of String) Push routes to the VPN client (available since RouterOS 7.14).
+- `push_routes_ipv6` (Set of String) RouterOS `push-routes-ipv6` setting of the server.
 - `redirect_gateway` (Set of String) Specifies what kind of routes the OVPN client must add to the routing table.
   * def1 – Use this flag to override the default gateway by using 0.0.0.0/1 and  128.0.0.0/1 rather than 0.0.0.0/0. This has the benefit of overriding  but not wiping out the original default gateway.
   * disabled - Do not send redirect-gateway flags to the OVPN client.
@@ -86,10 +87,13 @@ resource "routeros_interface_ovpn_server" "user1" {
 - `require_client_certificate` (Boolean) If set to yes, then the server checks whether the client's certificate belongs to the same certificate chain.
 - `tls_version` (String) Specifies which TLS versions to allow.
 - `tun_server_ipv6` (String) IPv6 prefix address which will be used when generating the OVPN interface on the server side.
+- `user_auth_method` (String) Authentication method for users.
+- `vrf` (String) The VRF table this resource operates on.
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+- `inactive` (Boolean)
 
 ## Import
 Import is supported using the following syntax:

@@ -24,8 +24,10 @@ resource "routeros_ipv6_pool" "test" {
 
 ### Read-Only
 
+- `actual_prefix` (String) Read-only `actual-prefix` value RouterOS reports.
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
+- `inactive` (Boolean)
 
 ## Import
 Import is supported using the following syntax:

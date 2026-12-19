@@ -3,6 +3,12 @@
 
 ## Example Usage
 ```terraform
+resource "routeros_interface_veth" "busybox" {
+  name    = "veth-busybox"
+  address = ["172.17.0.2/24"]
+  gateway = "172.17.0.1"
+}
+
 resource "routeros_container" "busybox" {
   remote_image  = "library/busybox:1.35.0"
   cmd           = "/bin/httpd -f -p 8080"

@@ -3,6 +3,10 @@
 
 ## Example Usage
 ```terraform
+provider "routeros" {
+  alias = "router"
+}
+
 data "routeros_ip_services" "router" {
   provider = routeros.router
 }

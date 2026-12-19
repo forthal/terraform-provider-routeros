@@ -33,5 +33,7 @@ Read-Only:
 - `invalid` (Boolean)
 - `mac_address` (String)
 - `published` (Boolean)
+- `status` (String)
+- `vrf` (String)
 
 

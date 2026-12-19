@@ -21,6 +21,7 @@ data "routeros_system_resource" "data" {}
 - `cpu_count` (Number)
 - `factory_software` (String)
 - `id` (String) The ID of this resource.
+- `minimum_version` (String)
 - `platform` (String)
 - `total_hdd_space` (Number)
 - `total_memory` (Number)

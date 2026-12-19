@@ -295,6 +295,12 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 			RequiredWith:     []string{"igmp_snooping", "multicast_querier"},
 		},
+		"querier_uses_bridge_address": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `querier-uses-bridge-address` setting of the bridge.",
+		},
 		"query_interval": {
 			Type:     schema.TypeString,
 			Optional: true,

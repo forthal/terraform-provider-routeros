@@ -94,6 +94,12 @@ func ResourceDhcpClient() *schema.Resource {
 		},
 		KeyInterface: PropInterfaceRw,
 		KeyInvalid:   PropInvalidRo,
+		KeyName: {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Name of the DHCP client.",
+		},
 		"primary_dns": {
 			Type:        schema.TypeString,
 			Computed:    true,

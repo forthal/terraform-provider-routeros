@@ -33,3 +33,11 @@
   /container/envs:
     - tf: name
       mt: list
+7.24:
+  /ip/service:
+    - tf: address
+      mt: available-from
+7.25:
+  /interface/bridge:
+    - tf: last_member_interval
+      mt: last-member-query-interval

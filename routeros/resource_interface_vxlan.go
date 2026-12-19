@@ -46,6 +46,7 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyArp:        PropArpRw,
+		KeyArpAccept:  PropArpAcceptRw,
 		KeyArpTimeout: PropArpTimeoutRw,
 		KeyComment:    PropCommentRw,
 		"checksum": {

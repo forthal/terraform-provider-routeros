@@ -22,8 +22,8 @@ import (
 // https://help.mikrotik.com/docs/display/ROS/Container
 func ResourceInterfaceVeth() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath:   PropResourcePath("/interface/veth"),
-		MetaId:             PropId(Id),
+		MetaResourcePath: PropResourcePath("/interface/veth"),
+		MetaId:           PropId(Id),
 
 		"address": {
 			Type:        schema.TypeSet,
@@ -34,6 +34,13 @@ func ResourceInterfaceVeth() *schema.Resource {
 				ValidateFunc: validation.IsCIDR,
 			},
 		},
+		"container_mac_address": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `container-mac-address` setting of the interface.",
+			ValidateFunc: validation.IsMACAddress,
+		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"dhcp": {
@@ -41,6 +48,11 @@ func ResourceInterfaceVeth() *schema.Resource {
 			Optional:         true,
 			Description:      "",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"dhcp_address": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `dhcp-address` value RouterOS reports.",
 		},
 		"gateway": {
 			Type:         schema.TypeString,

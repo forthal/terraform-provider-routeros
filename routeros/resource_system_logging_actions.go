@@ -78,6 +78,11 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Optional:    true,
 			Description: "Email address where logs are sent, applicable only if `action=email`.",
 		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` value RouterOS reports.",
+		},
 		"memory_lines": {
 			Type:             schema.TypeInt,
 			Optional:         true,

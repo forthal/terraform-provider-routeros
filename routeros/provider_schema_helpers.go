@@ -28,6 +28,7 @@ const (
 	KeyActualMtu               = "actual_mtu"
 	KeyAllowFastPath           = "allow_fast_path"
 	KeyArp                     = "arp"
+	KeyArpAccept               = "arp_accept"
 	KeyArpTimeout              = "arp_timeout"
 	KeyClampTcpMss             = "clamp_tcp_mss"
 	KeyComment                 = "comment"
@@ -246,6 +247,12 @@ var (
 		ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled", "local-proxy-arp", "proxy-arp",
 			"reply-only"}, false),
 		DiffSuppressFunc: AlwaysPresentNotUserProvided,
+	}
+	PropArpAcceptRw = &schema.Schema{
+		Type:        schema.TypeBool,
+		Optional:    true,
+		Computed:    true,
+		Description: "RouterOS `arp-accept` setting of the interface.",
 	}
 	PropArpTimeoutRw = &schema.Schema{
 		Type:     schema.TypeString,

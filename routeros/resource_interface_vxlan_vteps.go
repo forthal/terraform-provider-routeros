@@ -22,6 +22,7 @@ func ResourceInterfaceVxlanVteps() *schema.Resource {
 
 		KeyComment:     PropCommentRw,
 		KeyDisabled:    PropDisabledRw,
+		KeyDynamic:     PropDynamicRo,
 		KeyHwOffloaded: PropHwOffloadedRo,
 		KeyInterface:   PropInterfaceRw,
 		"port": {

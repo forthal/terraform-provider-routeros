@@ -250,6 +250,11 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Computed:    true,
 			Description: "Shows whether the port is capable of learning MAC addresses.",
 		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` value RouterOS reports.",
+		},
 		"multicast_router": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -422,6 +427,24 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 				"Mainly used to limit unauthorized servers to provide malicious information for users. " +
 				"This property only has effect when dhcp-snooping is set to yes.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"trusted_arp": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-arp` setting of the port.",
+		},
+		"trusted_dhcpv6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-dhcpv6` setting of the port.",
+		},
+		"trusted_ra": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-ra` setting of the port.",
 		},
 		"unknown_multicast_flood": {
 			Type:             schema.TypeBool,

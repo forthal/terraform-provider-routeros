@@ -42,6 +42,11 @@ func ResourceSystemLogging() *schema.Resource {
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
 		KeyInvalid:  PropInvalidRo,
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` value RouterOS reports.",
+		},
 		"prefix": {
 			Type:        schema.TypeString,
 			Optional:    true,

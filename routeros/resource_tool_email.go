@@ -23,6 +23,13 @@ func ResourceToolEmail() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/e-mail"),
 		MetaId:           PropId(Id),
 
+		"certificate_verification": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `certificate-verification` setting.",
+			ValidateFunc: validation.StringInSlice([]string{"no", "yes", "yes-without-crl"}, false),
+		},
 		"from": {
 			Type:             schema.TypeString,
 			Optional:         true,

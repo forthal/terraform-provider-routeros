@@ -22,10 +22,10 @@ func ResourceIpSSHServer() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"allow_none_crypto": {
-			Type:         schema.TypeBool,
-			Optional:     true,
-			Description:  "Whether to allow connection if cryptographic algorithms are set to none.",
-			ExactlyOneOf: []string{"allow_none_crypto", "strong_crypto"},
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Deprecated:  DeprecatedInfo("7.17"),
+			Description: "Whether to allow connection if cryptographic algorithms are set to none.",
 		},
 		"always_allow_password_login": {
 			Type:     schema.TypeBool,
@@ -77,10 +77,9 @@ func ResourceIpSSHServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"strong_crypto": {
-			Type:         schema.TypeBool,
-			Optional:     true,
-			Description:  "Use stronger encryption.",
-			ExactlyOneOf: []string{"allow_none_crypto", "strong_crypto"},
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Description: "Use stronger encryption.",
 		},
 	}
 

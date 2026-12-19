@@ -10,10 +10,6 @@ import (
 const testInterfaceWirelessAccessList = "routeros_interface_wireless_access_list.test"
 
 func TestAccInterfaceWirelessAccessListTest_basic(t *testing.T) {
-	if !testCheckMaxVersion(t, testCapsManChannelMaxVersion) {
-		t.Logf("Test skipped, the maximum supported version is %v", testCapsManChannelMaxVersion)
-		return
-	}
 
 	// t.Parallel()
 	for _, name := range testNames {

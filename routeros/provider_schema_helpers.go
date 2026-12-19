@@ -530,7 +530,7 @@ func PropMtuRw() *schema.Schema {
 
 // Unified information on attribute deprecation
 func DeprecatedInfo(ros string) string {
-	return "Deprecated since ROS v" + ros
+	return "RouterOS " + ros + " removed this parameter; the provider ignores it."
 }
 
 // Properties validation.

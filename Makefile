@@ -68,6 +68,10 @@ clean:
 #   make testenv-list
 #   make testacc [NAME=...] [RUN=regex] [TESTACC_TIMEOUT=120m]
 #   make testenv-down [NAME=...]
+#   make check [SHARDS=4] [CHANNEL=... | VERSION=...] [RUN=regex]
+#       build, vet, unit tests, then the acceptance suite on SHARDS fresh
+#       routers in parallel (tools/testenv/shards.sh); the routers are
+#       removed afterwards
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -79,8 +83,9 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(ACCEL),ACCEL='$(ACCEL)') \
 	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)')
 TESTACC_TIMEOUT ?= 120m
+SHARDS ?= 4
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc check
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -103,3 +108,10 @@ testacc:
 	echo "RouterOS $$ROS_VERSION at $$ROS_HOSTURL (api $$ROS_TEST_API_PORT, api-ssl $$ROS_TEST_APIS_PORT)"; \
 	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
 	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')
+
+check:
+	go build ./...
+	go vet ./...
+	go test -count=1 ./tools/...
+	env -u TF_ACC go test -count=1 ./routeros
+	@$(TESTENV_VARS) SHARDS='$(SHARDS)' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(RUN),RUN='$(RUN)') tools/testenv/shards.sh

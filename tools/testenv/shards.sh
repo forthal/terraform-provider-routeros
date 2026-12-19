@@ -1,0 +1,72 @@
+#!/usr/bin/env bash
+# Runs the whole acceptance suite on fresh test routers, split into shards
+# that run in parallel, one router each. Used by `make check`.
+#
+#   tools/testenv/shards.sh
+#
+# Settings (environment):
+#   SHARDS   number of routers/shards (default 4)
+#   NAME     prefix of the router names (default check): NAME-1 .. NAME-SHARDS
+#   RUN      regex of the tests to run (default: every TestAcc test)
+#   OUT      directory for logs (default: a new temporary directory)
+#   CHANNEL, VERSION, ARCH, ACCEL, PACKAGES   as for `testenv up`
+#   TESTACC_TIMEOUT   go test timeout per shard (default 120m)
+#
+# The routers are removed at the end, also when the run is interrupted.
+# Exit status 1 when a test failed.
+set -euo pipefail
+
+cd "$(dirname "$0")/../.."
+shards=${SHARDS:-4}
+prefix=${NAME:-check}
+run=${RUN:-^TestAcc}
+timeout=${TESTACC_TIMEOUT:-120m}
+out=${OUT:-$(mktemp -d "${TMPDIR:-/tmp}/testacc.XXXXXX")}
+mkdir -p "$out"
+unset NAME
+
+# One build of each, shared by the shards.
+go build -o "$out/testenv" ./tools/testenv
+go test -c -o "$out/routeros.test" ./routeros
+
+down() {
+	for i in $(seq 1 "$shards"); do
+		NAME="$prefix-$i" "$out/testenv" down >/dev/null 2>&1 || true
+	done
+}
+trap down EXIT
+
+# Round-robin the tests over the shards.
+(cd routeros && "$out/routeros.test" -test.list "$run") | grep '^TestAcc' |
+	awk -v d="$out" -v n="$shards" '{print > (d "/shard-" ((NR-1)%n+1) ".tests")}'
+
+echo "Acceptance tests: $(cat "$out"/shard-*.tests | wc -l | tr -d ' ') in $shards shards, logs in $out"
+start=$(date +%s)
+for i in $(seq 1 "$shards"); do
+	[ -s "$out/shard-$i.tests" ] || continue
+	(
+		if ! NAME="$prefix-$i" "$out/testenv" up >"$out/shard-$i.up.log" 2>&1; then
+			echo "shard $i: test router did not start, see $out/shard-$i.up.log"
+			echo "--- FAIL: router $prefix-$i did not start" >"$out/shard-$i.log"
+			exit 0
+		fi
+		envs=$(NAME="$prefix-$i" "$out/testenv" env)
+		eval "$envs"
+		export TF_ACC=1
+		(cd routeros && "$out/routeros.test" -test.v -test.count=1 -test.timeout "$timeout" \
+			-test.run "^($(paste -sd'|' "$out/shard-$i.tests"))\$") >"$out/shard-$i.log" 2>&1 || true
+		NAME="$prefix-$i" "$out/testenv" down >/dev/null 2>&1 || true
+		echo "shard $i: done (RouterOS $ROS_VERSION_FULL)"
+	) &
+	sleep 2 # stagger the boots
+done
+wait
+
+pass=$(cat "$out"/shard-*.log | grep -c '^--- PASS' || true)
+skip=$(cat "$out"/shard-*.log | grep -c '^--- SKIP' || true)
+fail=$(cat "$out"/shard-*.log | grep -c '^--- FAIL' || true)
+echo "Acceptance tests: $pass passed, $fail failed, $skip skipped in $(($(date +%s) - start))s"
+if [ "$fail" -gt 0 ]; then
+	grep -h -A1 -- '--- FAIL' "$out"/shard-*.log | grep -v '^--$' || true
+	exit 1
+fi

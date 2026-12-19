@@ -14,8 +14,8 @@ test:
 
 docs:
 	go generate ./...
-	# !!! GNU Sed
-	find docs -type f -exec sed -i -E '/^.*__[[:alpha:]_]+__/d' {} \;
+	find docs -type f -name '*.md' -exec sed -i.bak -E '/^.*__[[:alpha:]_]+__/d' {} +
+	find docs -type f -name '*.md.bak' -delete
 
 tfformat:
 	terraform fmt -recursive examples/

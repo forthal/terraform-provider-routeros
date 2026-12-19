@@ -37,6 +37,7 @@ func ResourceIpIpsecKey() *schema.Resource {
 	}
 
 	return &schema.Resource{
+		Description: "RSA keys (/ip/ipsec/key/rsa).",
 		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			return ResourceCreateAndWait(ctxSetCrudMethod(ctx, crudGenerateKey), resSchema, d, m, d.Timeout(schema.TimeoutCreate))
 		},

@@ -5,6 +5,8 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -131,11 +133,8 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			},
 		}
 
-		if useTLS {
-			api.Client, err = routeros.DialTLS(api.HostURL, api.Username, api.Password, &tlsConf)
-		} else {
-			api.Client, err = routeros.Dial(api.HostURL, api.Username, api.Password)
-		}
+		api.Client, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS, &tlsConf,
+			time.Duration(d.Get("rest_timeout").(int))*time.Second)
 		if err != nil {
 			return nil, diag.FromErr(err)
 		}
@@ -256,4 +255,52 @@ func GetRouterOSVersion(m interface{}) (string, diag.Diagnostics) {
 	}
 
 	return re.FindString(version), nil
+}
+
+// dialAPI connects and logs in over the API. A read or write the router does
+// not complete within timeout fails, as an HTTP request does with REST;
+// without it a router that stops answering blocks the provider forever.
+func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Config,
+	timeout time.Duration) (*routeros.Client, error) {
+	dialer := &net.Dialer{Timeout: timeout}
+	var conn net.Conn
+	var err error
+	if useTLS {
+		conn, err = tls.DialWithDialer(dialer, "tcp", address, tlsConf)
+	} else {
+		conn, err = dialer.Dial("tcp", address)
+	}
+	if err != nil {
+		return nil, fmt.Errorf("could not connect to router os: %w", err)
+	}
+	c, err := routeros.NewClient(deadlineConn{conn, timeout})
+	if err != nil {
+		conn.Close()
+		return nil, fmt.Errorf("could not connect to router os: %w", err)
+	}
+	if err := c.Login(username, password); err != nil {
+		c.Close()
+		return nil, fmt.Errorf("could not login: %w", err)
+	}
+	return c, nil
+}
+
+// deadlineConn gives every read and write a deadline of timeout from its start.
+type deadlineConn struct {
+	net.Conn
+	timeout time.Duration
+}
+
+func (c deadlineConn) Read(b []byte) (int, error) {
+	if err := c.SetReadDeadline(time.Now().Add(c.timeout)); err != nil {
+		return 0, err
+	}
+	return c.Conn.Read(b)
+}
+
+func (c deadlineConn) Write(b []byte) (int, error) {
+	if err := c.SetWriteDeadline(time.Now().Add(c.timeout)); err != nil {
+		return 0, err
+	}
+	return c.Conn.Write(b)
 }

@@ -105,7 +105,7 @@ func Provider() *schema.Provider {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Default:      59,
-				Description:  "HTTP Client Timeout",
+				Description:  "Seconds a request to the router may take, over REST and over the API.",
 				ValidateFunc: validation.IntAtLeast(5),
 			},
 		},

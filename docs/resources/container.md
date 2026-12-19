@@ -28,7 +28,6 @@ resource "routeros_container" "busybox" {
 
 ### Optional
 
-- `auto_restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
 - `check_certificate` (Boolean) Enables trust chain validation from local certificate store.
 - `cmd` (String) The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.
 - `comment` (String)
@@ -41,8 +40,9 @@ resource "routeros_container" "busybox" {
 - `hostname` (String) Container host name
 - `logging` (Boolean) if set to yes, all container-generated output will be shown in the RouterOS log
 - `memory_high` (String) RAM usage limit in bytes for a specific container (string value).
-- `mounts` (Set of String) Mounts from /container/mounts/ sub-menu to be used with this container
+- `mounts` (Set of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses.
 - `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...)
+- `restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
 - `root_dir` (String) Used to save container store outside main memory
 - `running` (Boolean) Container state.
 - `start_on_boot` (Boolean) Start the container on boot

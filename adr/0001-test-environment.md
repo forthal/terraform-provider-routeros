@@ -81,6 +81,14 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    test router has `admin` with an empty password; it must never be reachable
    from the LAN. Four virtio NICs give `ether1`–`ether4`; only `ether1` has
    forwarded ports.
+   *Amended 2026-12-19 (baseline run):* libslirp resets one of two
+   connections opened at the same moment (a capture of the guest NIC shows
+   the router answering both and slirp sending RST), and the provider opens
+   connections in parallel. QEMU therefore forwards to internal ports
+   (`base+5`…`base+9`), and a small proxy started by `up` (`testenv proxy`,
+   stdlib only) serves the public ports `base+0`…`base+4`, letting one new
+   connection through at a time until it has carried the router's first
+   reply. A port block is now 10 ports.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
@@ -161,9 +169,9 @@ Containers add a layer without adding isolation or speed.
 - Harder: the tool has to handle two hypervisor modes and port allocation;
   QEMU is a new prerequisite for contributors.
 - Revisit: if a future CHR arm64 boots under HVF, switch the local default to
-  arm64 for native speed. Explain the REST `broken pipe` during the baseline
-  run: user-mode networking, or a provider bug with reused keep-alive
-  connections.
+  arm64 for native speed. The REST `broken pipe` seen in the baseline run
+  was user-mode networking (decision 7, amended); drop the proxy if a later
+  libslirp or another QEMU network backend fixes concurrent connections.
 
 ## Action items
 
@@ -176,5 +184,5 @@ Containers add a layer without adding isolation or speed.
        `mikrotik_client_transport_test.go`).
 4. [x] Makefile targets and a short "Running acceptance tests" section in the
        README.
-5. [ ] Full baseline run on 7.25.3 (separate task).
+5. [x] Full baseline run on 7.25.3 (separate task).
 6. [ ] CI workflow on the same `make` targets, matrix = the four channels.

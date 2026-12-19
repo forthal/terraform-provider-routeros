@@ -124,6 +124,9 @@ make testenv-down                       # stop the router and delete its disk
 - `NAME` defaults to the name of the current directory (git worktree), so
   several checkouts can each run their own router at the same time. Every
   router gets its own block of ports, on 127.0.0.1 only.
+  A small proxy process (`testenv proxy`, started by `up`, stopped by `down`)
+  serves these ports in front of QEMU's port forwarding, which resets
+  connections opened at the same moment.
 - `eval "$(make -s testenv-env)"` exports `ROS_HOSTURL`, `ROS_USERNAME`,
   `ROS_PASSWORD`, `ROS_VERSION` and the `ROS_TEST_*_PORT` variables, for running
   `go test` yourself.

@@ -68,6 +68,11 @@ func (do *driftObjects) index(version uint64) int {
 // Obtaining a map to match TF attributes and MT parameters for further transformation.
 // Direct output (for TF to MT serialization) and reverse output (MT to TF) are provided.
 func (do *driftObjects) GetDriftMap(ros, resName string, reverse bool) (res map[string]string) {
+	res = map[string]string{}
+	// Unknown version (e.g. the provider is not configured yet): no drift.
+	if ros == "" {
+		return
+	}
 	version, err := parseRouterOSVersion(ros)
 	if err != nil {
 		log.Fatal(err)

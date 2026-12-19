@@ -1,0 +1,157 @@
+# Testing
+
+How the provider is tested, what each layer catches, and how to run and debug
+it. The design of the test routers is in
+[ADR-0001](adr/0001-test-environment.md).
+
+## Supported versions
+
+**RouterOS.** Only the newest release of each RouterOS 7
+[release channel](https://upgrade.mikrotik.com/routeros/NEWESTa7.stable)
+is supported and tested:
+
+| Channel | Tests must pass | Meaning |
+|---|---|---|
+| long-term | yes | supported |
+| stable | yes | supported |
+| testing | no | early warning |
+| development | no | early warning |
+
+A failure on long-term or stable blocks a merge. A failure on testing or
+development is reported only. A fix for one of those is welcome, and may be
+merged before that version reaches stable, as long as long-term and stable
+still pass.
+
+Older releases get no workarounds. When RouterOS changes a parameter, the
+provider follows the behaviour of the current long-term release and newer.
+Renames that RouterOS made before the current long-term release stay in
+`routeros/mikrotik_resource_drift.yaml`. The conversions for parameters that
+RouterOS removed or replaced are in `routeros/mikrotik_compatibility.go`. They
+let configurations written for older releases keep working, and they apply on
+every version.
+
+`make testenv-versions` shows the version behind each channel today.
+
+**Terraform.** The provider speaks plugin protocol 5
+(terraform-plugin-sdk/v2), which every Terraform since 0.12 and OpenTofu
+understands. Tests run only on the newest Terraform 1.x, the `terraform` on
+`PATH`. To test another binary, set `TF_ACC_TERRAFORM_PATH` for the acceptance
+tests and `TERRAFORM` for `make smoke` and `make examples`. Older Terraform
+versions should work, but nobody checks them.
+
+**Go.** The version in `go.mod`.
+
+## Layers
+
+| Command | Needs a router | What it checks |
+|---|---|---|
+| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
+| `go test ./tools/...` | no | The test environment tool itself |
+| `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
+| `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
+| `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
+| `make check` | starts its own | All of the above, on fresh routers of every channel |
+
+### Fields missing from the schema
+
+When RouterOS reports a field that a resource schema lacks, the provider
+warns "Field ... not found in the schema". Terraform's test framework ignores
+warnings, so `make check` runs the acceptance tests with
+`ROS_STRICT_SCHEMA=1`, which turns the warning into an error. A new RouterOS
+release that adds a field therefore fails the tests until the schema has it.
+Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
+
+### Tests that cannot run on CHR
+
+A few tests need real hardware, so they skip on a virtual router:
+`TestAccInterfaceWirelessTest_basic` (a wireless card, even with the
+`wireless` package installed), and the ethernet switch, w60g, bridge MLAG and
+RouterBOARD tests.
+
+## make check
+
+```sh
+make check                              # every channel in parallel
+make check CHANNEL=stable               # one channel (or VERSION=7.25.3)
+make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
+```
+
+1. `go build`, `go vet`, unit tests, `make examples`.
+2. Without `CHANNEL` or `VERSION`, `tools/testenv/channels.sh` runs
+   `tools/testenv/shards.sh` once per version, all versions at the same time.
+   A version shared by two channels runs once. Each version gets `SHARDS`
+   routers (default 2).
+3. `shards.sh` builds the test binary once, splits the acceptance tests
+   round-robin over the shards, and starts one fresh router per shard. It then
+   runs that shard's tests and removes the router. Shard 1 also runs the smoke
+   test after its tests. The routers are removed even when the run is
+   interrupted.
+4. The summary prints one line per version:
+
+   ```
+   CHANNEL                VERSION    STATUS           TESTS
+   long-term              7.24.8     ok               184 passed, 0 failed, 1 skipped in 412s; Smoke test: OK
+   stable                 7.25.3     ok               184 passed, 0 failed, 1 skipped in 405s; Smoke test: OK
+   testing,development    7.26rc2    fail (allowed)   183 passed, 1 failed, 1 skipped in 398s; Smoke test: OK
+   ```
+
+   The exit status is 1 only when long-term or stable failed. The failing
+   tests are listed below the table, and the logs stay in the directory the
+   first line names (`OUT=` sets it).
+
+A full run of all channels takes about 10 minutes on an M1 Max with emulated
+CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
+5 minutes.
+
+## Test routers
+
+`tools/testenv` (`go run ./tools/testenv`, or the `make testenv-*` targets)
+runs RouterOS CHR in QEMU:
+
+- **Image**: downloaded from download.mikrotik.com, checked against the
+  published sha256, and cached in `~/.cache/routeros-chr/<version>/`.
+- **Disposable**: each router runs on a qcow2 overlay of the cached image,
+  so every `up` starts from factory state. `down` deletes the overlay.
+- **Packages**: `up` installs `container`, `wireless`, `user-manager` and
+  `zerotier` by default. They come from MikroTik's `all_packages` zip for
+  that version, which is checked and cached the same way as the image. A
+  default package that does not exist for the architecture is skipped
+  (zerotier is arm64 only). `PACKAGES=none` skips all of them,
+  `PACKAGES=a,b` picks others, and `PACKAGES=all` installs everything except
+  the hardware drivers (wifi-qcom, switch-marvell, extra-nic; wifi-qcom
+  also conflicts with `wireless`). Installing packages costs one reboot, about 35 s.
+- **Several at once**: every router has a `NAME` (default: the directory
+  name, so each git worktree gets its own) and its own block of 10 ports on
+  127.0.0.1. `make testenv-list` shows them.
+- **Proxy**: QEMU's user-mode networking resets connections opened at the
+  same moment. A small proxy (`testenv proxy`, started by `up`) serves the
+  router's ports and lets new connections through one at a time.
+- **Provisioning**: over REST after boot: certificate, `www-ssl` and
+  `api-ssl` services, and the objects the tests expect (bridge, pool,
+  WireGuard interface, interface list).
+- **Speed**: KVM when `/dev/kvm` is usable, otherwise CPU emulation (macOS):
+  a router is ready in about 25 s, or about 60 s with packages.
+
+## Working on a test
+
+```sh
+make testenv-up CHANNEL=stable              # one router for this checkout
+make testacc RUN='^TestAccIpPoolTest_basic$'
+eval "$(make -s testenv-env)"               # or export ROS_* and run go test yourself
+TF_ACC=1 TF_LOG=DEBUG go test ./routeros -run '^TestAccIpPoolTest_basic$' -v
+make smoke
+make testenv-down
+```
+
+- `TF_LOG=DEBUG` shows every request the provider sends and the router's
+  answers.
+- To look at the router itself, open REST in a browser or with curl
+  (`curl -k -u admin: https://127.0.0.1:<port>/rest/ip/pool`, port from
+  `make testenv-list`). To see a menu's parameters, use
+  `POST /rest/console/inspect` with `{"request":"child","path":"ip,pool,add"}`.
+- A test that leaves the router changed (renames an interface, changes a
+  global setting) has to restore it, so the tests that run after it on the
+  same router still pass. See `testAccInterfaceEthernetRestoreConfig`.
+- Version-specific checks: `testCheckMinVersion` and `testCheckMaxVersion` in
+  `routeros/provider_test.go`. Use them only for a difference between the
+  supported channels, for example a feature new in testing.

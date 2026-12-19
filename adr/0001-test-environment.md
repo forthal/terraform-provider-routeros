@@ -96,6 +96,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    127.0.0.1 only while it downloads) and activated by a reboot (about +30 s
    per router). Device mode is untouched: veth works without
    `container=yes`.
+   *Amended 2026-12-19 (support policy):* packages now come from MikroTik's
+   `all_packages-<arch>-<version>.zip` (one sha256-checked download per
+   version, about 10 MB), and the default set is `container`, `wireless`,
+   `user-manager`, `zerotier`. A default package missing on an architecture
+   is skipped. `PACKAGES=all` installs everything but hardware drivers.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
@@ -112,8 +117,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     - The CI matrix is the four channels, resolved in a first job and
       de-duplicated (today `testing` and `development` are the same build).
     - `long-term` and `stable` failures block a merge; `testing` and
-      `development` run as non-blocking early warnings. Which older versions
-      we keep supporting beyond the channels is ADR-0003.
+      `development` run as non-blocking early warnings.
+    - *Amended 2026-12-19:* no older versions are supported beyond the
+      channels, and the code keeps no workarounds for them (TESTING.md,
+      "Supported versions"). `make check` runs all channels in parallel
+      (`tools/testenv/channels.sh`).
     - The resolved version is printed in every run and exported as
       `ROS_VERSION`, so the version-gated tests (`testCheckMinVersion`) see
       the real version.
@@ -193,3 +201,5 @@ Containers add a layer without adding isolation or speed.
        README.
 5. [x] Full baseline run on 7.25.3 (separate task).
 6. [ ] CI workflow on the same `make` targets, matrix = the four channels.
+       `.github/workflows/module_testing.yml` still runs 7.12, 7.15 and 7.16,
+       which are no longer supported.

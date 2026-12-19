@@ -119,7 +119,9 @@ make testenv-down                       # stop the router and delete its disk
 ```
 
 - Images are downloaded from download.mikrotik.com, checked against the
-  published sha256 and cached in `~/.cache/routeros-chr/`. Each router runs
+  published sha256 and cached in `~/.cache/routeros-chr/`. So are extra
+  packages: `container` is installed by default (`routeros_interface_veth`
+  needs it); `PACKAGES=none` skips it, `PACKAGES=a,b` picks others. Each router runs
   on a throw-away overlay, so every `testenv-up` starts from factory state.
 - `NAME` defaults to the name of the current directory (git worktree), so
   several checkouts can each run their own router at the same time. Every

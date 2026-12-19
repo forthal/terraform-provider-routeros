@@ -89,6 +89,13 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    stdlib only) serves the public ports `base+0`…`base+4`, letting one new
    connection through at a time until it has carried the router's first
    reply. A port block is now 10 ports.
+   *Amended 2026-12-19:* `up` also installs extra packages (default
+   `container`, which `routeros_interface_veth` needs; `PACKAGES=none` skips
+   it). The `.npk` is checked against MikroTik's sha256, cached next to the
+   image, fetched by the router from the host (`10.0.2.2`, served on
+   127.0.0.1 only while it downloads) and activated by a reboot (about +30 s
+   per router). Device mode is untouched: veth works without
+   `container=yes`.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,

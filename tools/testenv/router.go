@@ -357,6 +357,14 @@ func cmdUp(ctx context.Context, s *settings) error {
 	if err != nil {
 		return err
 	}
+	pkgFiles := map[string]string{}
+	for _, pkg := range s.packages {
+		path, err := ensurePackage(ctx, s.cacheDir, pkg, ver, arch)
+		if err != nil {
+			return err
+		}
+		pkgFiles[pkg] = path
+	}
 
 	// Leftovers of a router that is no longer running: start from scratch.
 	if err := os.RemoveAll(in.dir); err != nil {
@@ -379,7 +387,8 @@ func cmdUp(ctx context.Context, s *settings) error {
 	if err != nil {
 		return err
 	}
-	for f, v := range map[string]string{"version": ver, "arch": arch, "accel": accel, "port_base": strconv.Itoa(base)} {
+	for f, v := range map[string]string{"version": ver, "arch": arch, "accel": accel, "port_base": strconv.Itoa(base),
+		"packages": strings.Join(s.packages, ",")} {
 		if err := in.write(f, v); err != nil {
 			return err
 		}
@@ -438,6 +447,12 @@ func cmdUp(ctx context.Context, s *settings) error {
 			logf("--- console.log (tail) ---\n%s", tail)
 		}
 		return err
+	}
+	if len(pkgFiles) > 0 {
+		logf("REST ready after %s. Installing packages: %s", time.Since(t0).Round(time.Second), strings.Join(s.packages, ", "))
+		if err := rc.installPackages(ctx, pkgFiles, s.bootTimeout, in.running); err != nil {
+			return err
+		}
 	}
 	boot := time.Since(t0)
 	logf("REST ready after %s. Provisioning:", boot.Round(time.Second))

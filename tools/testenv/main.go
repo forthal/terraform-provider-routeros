@@ -18,6 +18,7 @@
 //	NAME      instance name (default: name of the git worktree or directory)
 //	ACCEL     kvm | tcg (default: kvm if /dev/kvm is usable, else tcg)
 //	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
+//	PACKAGES  extra packages, comma-separated, or none (default: container)
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //
@@ -51,7 +52,7 @@ commands:
   proxy      (internal) serve the router's public ports; started by up
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
-ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
+PACKAGES, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
 `
 
 // settings holds everything read from the environment.
@@ -65,6 +66,7 @@ type settings struct {
 	cacheDir    string
 	efiCode     string
 	efiVars     string
+	packages    []string // extra packages to install
 }
 
 func loadSettings() (*settings, error) {
@@ -77,6 +79,8 @@ func loadSettings() (*settings, error) {
 		efiCode: os.Getenv("QEMU_EFI_CODE"),
 		efiVars: os.Getenv("QEMU_EFI_VARS"),
 	}
+	pkgs, set := os.LookupEnv("PACKAGES")
+	s.packages = parsePackages(pkgs, set)
 	s.bootTimeout = 300 * time.Second
 	if v := os.Getenv("BOOT_TIMEOUT"); v != "" {
 		n, err := strconv.Atoi(v)

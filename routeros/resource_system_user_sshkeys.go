@@ -51,6 +51,11 @@ func ResourceUserSshKeys() *schema.Resource {
 			Computed:    true,
 			Description: "key type",
 		},
+		"info": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `info` value RouterOS reports for the key.",
+		},
 		"key_owner": {
 			Type:        schema.TypeString,
 			Computed:    true,

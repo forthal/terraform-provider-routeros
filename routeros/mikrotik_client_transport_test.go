@@ -58,7 +58,7 @@ func newRestClient(ctx context.Context, hostUrl, user, pass string) *RestClient 
 	}
 }
 
-func TestClientTransport_SendRequest(t *testing.T) {
+func TestAccClientTransport_SendRequest(t *testing.T) {
 	// It needs a router, like the acceptance tests.
 	if os.Getenv("TF_ACC") == "" {
 		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")

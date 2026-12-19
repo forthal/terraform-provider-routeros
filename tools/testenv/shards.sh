@@ -53,11 +53,21 @@ for i in $(seq 1 "$shards"); do
 			echo "--- FAIL: router $prefix-$i did not start" >"$out/shard-$i.log"
 			exit 0
 		fi
-		envs=$(NAME="$prefix-$i" "$out/testenv" env)
+		if ! envs=$(NAME="$prefix-$i" "$out/testenv" env 2>&1); then
+			echo "--- FAIL: router $prefix-$i: $envs" >"$out/shard-$i.log"
+			NAME="$prefix-$i" "$out/testenv" down >/dev/null 2>&1 || true
+			exit 0
+		fi
 		eval "$envs"
 		export TF_ACC=1 ROS_STRICT_SCHEMA=${ROS_STRICT_SCHEMA-1}
+		rc=0
 		(cd routeros && "$out/routeros.test" -test.v -test.count=1 -test.timeout "$timeout" \
-			-test.run "^($(paste -sd'|' "$out/shard-$i.tests"))\$") >"$out/shard-$i.log" 2>&1 || true
+			-test.run "^($(paste -sd'|' "$out/shard-$i.tests"))\$") >"$out/shard-$i.log" 2>&1 || rc=$?
+		# A timeout or crash ends the run without a final FAIL line, and the
+		# tests that did not run report nothing: count it as a failure.
+		if [ $rc -ne 0 ] && ! grep -qx FAIL "$out/shard-$i.log"; then
+			echo "--- FAIL: shard $i: test binary exited with status $rc (timeout or crash)" >>"$out/shard-$i.log"
+		fi
 		if [ "$i" -eq 1 ] && [ -z "${RUN:-}" ]; then
 			NAME="$prefix-$i" OUT="$out/smoke" tools/testenv/smoke.sh >"$out/smoke.log" 2>&1 || true
 		fi

@@ -80,3 +80,21 @@ func TestMergeInto(t *testing.T) {
 		t.Errorf("merged: %v", dst)
 	}
 }
+
+func TestDeviceImport(t *testing.T) {
+	in := "spawn ssh ...\nA interface,ethernet,set poe-out\nA interface,ethernet,print proplist\nA interface,ethernet,switch,port,set l3-hw-offloading\nE ip,foo\n"
+	s, err := deviceImport(strings.NewReader(in))
+	if err != nil {
+		t.Fatal(err)
+	}
+	args, ok := s.args("/interface/ethernet")
+	if !ok || !args["poe-out"] || args["proplist"] {
+		t.Errorf("/interface/ethernet: %v", args)
+	}
+	if args, _ := s.args("/interface/ethernet/switch/port"); !args["l3-hw-offloading"] {
+		t.Errorf("/interface/ethernet/switch/port: %v", args)
+	}
+	if _, err := deviceImport(strings.NewReader("nothing\n")); err == nil {
+		t.Error("no error for an input without arguments")
+	}
+}

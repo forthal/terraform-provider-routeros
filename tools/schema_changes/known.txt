@@ -1,44 +1,30 @@
 # Provider resource paths and attributes that the RouterOS schema of no
 # supported version has (make schema-check). "hardware" entries exist only on
-# RouterBOARD hardware, which the schema built on CHR (x86 and arm64) does not
-# cover; "path *" covers every attribute of a path. "compat" entries are
-# attributes the provider sends under another name (mikrotik_compatibility.go),
-# "command" entries arguments of a command other than add and set. Anything
-# else is a provider attribute RouterOS does not take: fix it rather than
-# adding it here. A line that no longer matches fails the check: remove it.
+# hardware that neither the CHR schemas (x86, arm64) nor the device schemas in
+# devices/ cover; "path *" covers every attribute of a path. "compat" entries
+# are attributes the provider sends under another name
+# (mikrotik_compatibility.go), "command" entries arguments of a command other
+# than add and set. Anything else is a provider attribute RouterOS does not
+# take: fix it rather than adding it here. A line that no longer matches fails
+# the check: remove it.
 #
 # path [terraform_attribute]                                 # reason
-/interface/ethernet/switch *                                 # hardware: switch chip or RouterBOARD settings, not on CHR
-/interface/ethernet/switch/port *                            # hardware: switch chip or RouterBOARD settings, not on CHR
-/interface/ethernet/switch/rule *                            # hardware: switch chip or RouterBOARD settings, not on CHR
-/interface/ethernet/switch/vlan *                            # hardware: switch chip or RouterBOARD settings, not on CHR
-/system/routerboard/settings *                               # hardware: switch chip or RouterBOARD settings, not on CHR
-/interface/bridge/mlag                                       # hardware: not in the x86 CHR schema
-/interface/ethernet bandwidth                                # hardware: not in the x86 CHR schema
-/interface/ethernet full_duplex                              # hardware: not in the x86 CHR schema
-/interface/ethernet poe_lldp_enabled                         # hardware: not in the x86 CHR schema
-/interface/ethernet poe_out                                  # hardware: not in the x86 CHR schema
-/interface/ethernet poe_priority                             # hardware: not in the x86 CHR schema
-/interface/ethernet poe_voltage                              # hardware: not in the x86 CHR schema
-/interface/ethernet power_cycle_interval                     # hardware: not in the x86 CHR schema
-/interface/ethernet power_cycle_ping_address                 # hardware: not in the x86 CHR schema
-/interface/ethernet power_cycle_ping_enabled                 # hardware: not in the x86 CHR schema
-/interface/ethernet power_cycle_ping_timeout                 # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/egress-vlan-tag                   # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/egress-vlan-translation           # hardware: not in the x86 CHR schema
-/interface/ethernet/switch/ingress-vlan-translation          # hardware: not in the x86 CHR schema
+/interface/ethernet/switch *                                 # hardware: CRS1xx/CRS2xx switch chip settings (routeros_interface_ethernet_switch_crs)
+/interface/ethernet/switch/vlan *                            # hardware: CRS1xx/CRS2xx switch chip VLAN table
+/interface/ethernet/switch/egress-vlan-tag                   # hardware: CRS1xx/CRS2xx switch chip
+/interface/ethernet/switch/egress-vlan-translation           # hardware: CRS1xx/CRS2xx switch chip
+/interface/ethernet/switch/ingress-vlan-translation          # hardware: CRS1xx/CRS2xx switch chip
+/interface/bridge/mlag                                       # hardware: MLAG, CRS3xx/CRS5xx/CCR2xxx with MLAG support
+/interface/ethernet poe_lldp_enabled                         # hardware: PoE devices with LLDP power negotiation
+/interface/w60g                                              # hardware: 60 GHz radios
+/interface/w60g/station                                      # hardware: 60 GHz radios
+/interface/wireless periodic_calibration                     # hardware: legacy wireless radios
+/interface/wireless periodic_calibration_interval            # hardware: legacy wireless radios
+/interface/wireless proprietary_extensions                   # hardware: legacy wireless radios
+/system/routerboard/settings *                               # hardware: settings of other RouterBOARD models (cpu-mode, memory-frequency)
 /interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
-/interface/vlan hw_offloaded                                 # hardware: not in the x86 CHR schema
-/interface/w60g                                              # hardware: not in the x86 CHR schema
-/interface/w60g/station                                      # hardware: not in the x86 CHR schema
-/interface/wireless periodic_calibration                     # hardware: not in the x86 CHR schema
-/interface/wireless periodic_calibration_interval            # hardware: not in the x86 CHR schema
-/interface/wireless proprietary_extensions                   # hardware: not in the x86 CHR schema
-/ip/firewall/filter hw_offload                               # hardware: not in the x86 CHR schema
 /ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add
-/ip/neighbor/discovery-settings lldp_dcbx                    # hardware: not in the x86 CHR schema
-/ip/neighbor/discovery-settings lldp_poe_power               # hardware: not in the x86 CHR schema
-/ip/route suppress_hw_offload                                # hardware: not in the x86 CHR schema
-/ipv6/route suppress_hw_offload                              # hardware: not in the x86 CHR schema
 /routing/bgp/connection add_path_out                         # compat: sent as output.add-path by mikrotik_compatibility.go
 /routing/bgp/template add_path_out                           # compat: sent as output.add-path by mikrotik_compatibility.go
+/interface/ethernet full_duplex                              # hardware: older ethernet chips
+/interface/vlan hw_offloaded                                 # hardware: status of CRS3xx VLAN offload

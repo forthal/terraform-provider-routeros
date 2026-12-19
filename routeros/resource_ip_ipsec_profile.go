@@ -93,6 +93,13 @@ func ResourceIpIpsecProfile() *schema.Resource {
 				"with NAT.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"ppk": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ppk` setting of the profile.",
+			ValidateFunc: validation.StringInSlice([]string{"default", "no", "psk", "psk-ike-initial", "qkd"}, false),
+		},
 		"prf_algorithm": {
 			Type:         schema.TypeString,
 			Optional:     true,

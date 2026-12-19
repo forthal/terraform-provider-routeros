@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -93,6 +94,20 @@ func ResourceIpSettings() *schema.Resource {
 			Description: "Enable/disable packet forwarding between interfaces. Resets all configuration parameters " +
 				"to defaults according to RFC1812 for routers.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ipv4_fragment_time": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ipv4-fragment-time` setting.",
+			ValidateFunc: validation.IntAtLeast(0),
+		},
+		"ipv4_high_fragment_thresh": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ipv4-high-fragment-thresh` setting.",
+			ValidateFunc: validation.IntAtLeast(0),
 		},
 		"ipv4_multipath_hash_policy": {
 			Type:     schema.TypeString,

@@ -32,6 +32,11 @@ func DatasourceIPv6Addresses() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"auto_link_local": {
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: "RouterOS `auto-link-local` setting of the address.",
+						},
 						"advertise": {
 							Type:     schema.TypeBool,
 							Computed: true,
@@ -76,9 +81,24 @@ func DatasourceIPv6Addresses() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"preferred": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Preferred lifetime of the address.",
+						},
 						"slave": {
 							Type:     schema.TypeBool,
 							Computed: true,
+						},
+						"valid": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "Valid lifetime of the address.",
+						},
+						"vrf": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "VRF of the address.",
 						},
 					},
 				},

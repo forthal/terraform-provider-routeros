@@ -59,6 +59,12 @@ func ResourceSNMPCommunity() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
+		"denied_oids": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `denied-oids` setting of the community.",
+		},
 		"encryption_password": {
 			Type:        schema.TypeString,
 			Optional:    true,

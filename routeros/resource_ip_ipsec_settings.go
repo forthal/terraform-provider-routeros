@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -21,6 +22,13 @@ func ResourceIpIpsecSettings() *schema.Resource {
 				"(`auth-method=eap-radius`) or pre-shared key with XAuth authentication method " +
 				"(`auth-method=pre-shared-key-xauth`) is used.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ddos_cookie_threshold": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ddos-cookie-threshold` setting.",
+			ValidateFunc: validation.IntAtLeast(0),
 		},
 		"interim_update": {
 			Type:     schema.TypeString,

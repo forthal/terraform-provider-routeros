@@ -79,7 +79,8 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Default:     false,
 			Description: "Specifies if IPv6 IP tunneling mode should be possible with this OVPN server.",
 		},
-		KeyEnabled: PropEnabled("Defines whether the OVPN server is enabled or not."),
+		KeyEnabled:  PropEnabled("Defines whether the OVPN server is enabled or not."),
+		KeyInactive: PropInactiveRo,
 		"ipv6_prefix_len": {
 			Type:     schema.TypeInt,
 			Optional: true,
@@ -156,6 +157,13 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Description:      "Push routes to the VPN client (available since RouterOS 7.14).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"push_routes_ipv6": {
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Computed:    true,
+			Elem:        &schema.Schema{Type: schema.TypeString},
+			Description: "RouterOS `push-routes-ipv6` setting of the server.",
+		},
 		"redirect_gateway": {
 			Type:     schema.TypeSet,
 			Optional: true,
@@ -199,6 +207,14 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Description: "IPv6 prefix address which will be used when generating the OVPN interface on the server " +
 				"side.",
 		},
+		"user_auth_method": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Computed:     true,
+			Description:  "Authentication method for users.",
+			ValidateFunc: validation.StringInSlice([]string{"mschap2", "pap"}, false),
+		},
+		KeyVrf: PropVrfRw,
 	}
 
 	return &schema.Resource{

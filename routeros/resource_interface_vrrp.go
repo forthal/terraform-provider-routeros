@@ -187,6 +187,12 @@ func ResourceInterfaceVrrp() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"ipv4", "ipv6"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"v3_checksum_as_v2": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `v3-checksum-as-v2` setting of the VRRP interface.",
+		},
 		"version": {
 			Type:             schema.TypeInt,
 			Optional:         true,

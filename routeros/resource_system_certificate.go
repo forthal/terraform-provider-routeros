@@ -370,6 +370,12 @@ func ResourceSystemCertificate() *schema.Resource {
 			Description:      "SANs (subject alternative names).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"trust_store": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Components that trust the certificate (`all` or a comma-separated list).",
+		},
 		"trusted": {
 			Type:             schema.TypeBool,
 			Optional:         true,

@@ -82,6 +82,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyArp:        PropArpRw,
+		KeyArpAccept:  PropArpAcceptRw,
 		KeyArpTimeout: PropArpTimeoutRw,
 		"auto_negotiation": {
 			Type:     schema.TypeBool,

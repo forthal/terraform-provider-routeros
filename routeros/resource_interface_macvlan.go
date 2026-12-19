@@ -12,6 +12,7 @@ func ResourceInterfaceMacVlan() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		KeyArp:                     PropArpRw,
+		KeyArpAccept:               PropArpAcceptRw,
 		KeyArpTimeout:              PropArpTimeoutRw,
 		KeyComment:                 PropCommentRw,
 		KeyDisabled:                PropDisabledRw,

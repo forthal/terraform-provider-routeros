@@ -14,6 +14,7 @@ func ResourceInterfaceGre6() *schema.Resource {
 		KeyClampTcpMss:   PropClampTcpMssRw,
 		KeyComment:       PropCommentRw,
 		KeyDisabled:      PropDisabledRw,
+		KeyDontFragment:  PropDontFragmentRw,
 		KeyDscp:          PropDscpRw,
 		KeyIpsecSecret:   PropIpsecSecretRw,
 		KeyKeepalive:     PropKeepaliveRw,

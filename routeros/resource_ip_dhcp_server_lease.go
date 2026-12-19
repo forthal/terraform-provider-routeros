@@ -11,6 +11,16 @@ func ResourceDhcpServerLease() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/dhcp-server/lease"),
 		MetaId:           PropId(Id),
 
+		"active_agent_circuit_id": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `active-agent-circuit-id` value RouterOS reports.",
+		},
+		"active_agent_remote_id": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `active-agent-remote-id` value RouterOS reports.",
+		},
 		"active_address": {
 			Type:        schema.TypeString,
 			Computed:    true,

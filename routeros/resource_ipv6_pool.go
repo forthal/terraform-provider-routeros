@@ -22,8 +22,14 @@ func ResourceIpv6Pool() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("expire_time"),
 
-		KeyDynamic: PropDynamicRo,
-		KeyName:    PropName("Descriptive name of the pool."),
+		"actual_prefix": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `actual-prefix` value RouterOS reports.",
+		},
+		KeyDynamic:  PropDynamicRo,
+		KeyInactive: PropInactiveRo,
+		KeyName:     PropName("Descriptive name of the pool."),
 		"prefix": {
 			Type:             schema.TypeString,
 			Optional:         true,

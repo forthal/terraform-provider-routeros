@@ -128,6 +128,12 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"cdp_version": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `cdp-version` setting (RouterOS 7.26 and later), e.g. `auto`.",
+		},
 	}
 
 	return &schema.Resource{

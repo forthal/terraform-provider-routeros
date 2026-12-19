@@ -31,9 +31,11 @@ resource "routeros_ip_traffic_flow_ipfix" "test" {
 - `is_multicast` (String) Indicates whether the flow is a multicast flow.
 - `last_forwarded` (String) Timestamp of the last packet forwarded in a flow.
 - `nat_dst_address` (String) Translated destination IP address by NAT.
+- `nat_dst_address6` (Boolean) Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later).
 - `nat_dst_port` (String) Translated destination port number by NAT.
 - `nat_events` (String) Events related to Network Address Translation for the flow.
 - `nat_src_address` (String) Translated source IP address by NAT.
+- `nat_src_address6` (Boolean) Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later).
 - `nat_src_port` (String) Translated source port number by NAT.
 - `out_interface` (String) Interface through which packets of the flow are sent out.
 - `packets` (String) Number of packets processed in the flow.

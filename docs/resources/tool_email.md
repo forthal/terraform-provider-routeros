@@ -17,6 +17,7 @@
   * yes - sends STARTTLS and drops the session if TLS is not available on the server
   * no - do not send STARTTLS
   * starttls - sends STARTTLS and continue without TLS if a server responds that TLS is not available
+- `tls_version` (String) Lowest TLS version to use (RouterOS `tls-version`, 7.26 and later), e.g. `min-1.2`.
 - `user` (String) The username used for authenticating to an SMTP server.
 - `vrf` (String) The VRF table this resource operates on.
 

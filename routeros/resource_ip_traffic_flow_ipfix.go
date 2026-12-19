@@ -267,6 +267,18 @@ func ResourceIpTrafficFlowIpfix() *schema.Resource {
 			Description:      "Length of the UDP payload.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"nat_src_address6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later).",
+		},
+		"nat_dst_address6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later).",
+		},
 	}
 
 	return &schema.Resource{

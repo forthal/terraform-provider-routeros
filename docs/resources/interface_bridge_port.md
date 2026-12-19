@@ -46,6 +46,7 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 - `trusted` (Boolean) When enabled, it allows to forward DHCP packets towards DHCP server through this port. Mainly used to limit unauthorized servers to provide malicious information for users. This property only has effect when dhcp-snooping is set to yes.
 - `trusted_arp` (Boolean) RouterOS `trusted-arp` setting of the port.
 - `trusted_dhcpv6` (Boolean) RouterOS `trusted-dhcpv6` setting of the port.
+- `trusted_ipsg` (Boolean) RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later).
 - `trusted_ra` (Boolean) RouterOS `trusted-ra` setting of the port.
 - `unknown_multicast_flood` (Boolean) When enabled, bridge floods unknown multicast traffic to all bridge egress ports.
 - `unknown_unicast_flood` (Boolean) When enabled, bridge floods unknown unicast traffic to all bridge egress ports.

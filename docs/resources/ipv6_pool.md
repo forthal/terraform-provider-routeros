@@ -20,6 +20,7 @@ resource "routeros_ipv6_pool" "test" {
 
 ### Optional
 
+- `address_lists` (String) RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).
 - `prefix` (String) Ipv6 address prefix.
 
 ### Read-Only

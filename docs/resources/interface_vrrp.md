@@ -51,6 +51,7 @@ resource "routeros_interface_vrrp" "interface_vrrp" {
 
 ### Read-Only
 
+- `hw_offloaded` (Boolean) Indicates whether the route is eligible to be hardware offloaded on supported hardware.
 - `id` (String) The ID of this resource.
 - `invalid` (Boolean)
 - `mac_address` (String) Current mac address.

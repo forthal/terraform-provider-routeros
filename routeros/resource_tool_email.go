@@ -78,6 +78,12 @@ func ResourceToolEmail() *schema.Resource {
 			Description: "The username used for authenticating to an SMTP server.",
 		},
 		"vrf": PropVrfRw,
+		"tls_version": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Lowest TLS version to use (RouterOS `tls-version`, 7.26 and later), e.g. `min-1.2`.",
+		},
 	}
 
 	return &schema.Resource{

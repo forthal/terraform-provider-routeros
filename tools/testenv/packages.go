@@ -13,12 +13,8 @@ import (
 	"time"
 )
 
-// Extra packages. A CHR image carries only the routeros package; some
-// resources need more. MikroTik publishes every package of a release for an
-// architecture in one zip (all_packages-<x86|arm64>-<version>.zip) with a
-// sha256 next to it; the zip is downloaded once, checked and cached next to
-// the image, and the packages are fetched by the router from the host during
-// up and activated by a reboot.
+// Extra packages come from the release's all_packages zip, cached next to
+// the image; the router fetches them from the host and reboots.
 
 // defaultPackages are the packages provider resources use: container
 // (routeros_container*, routeros_interface_veth), wireless (routeros_capsman_*,
@@ -54,15 +50,13 @@ func packagesZip(version, arch string) string {
 	return "all_packages-x86-" + version + ".zip"
 }
 
-// packageName is the package an .npk in the zip holds:
-// container-7.25.3.npk and container-7.25.3-arm64.npk hold container.
+// packageName: container-7.25.3.npk and container-7.25.3-arm64.npk hold container.
 func packageName(file, version string) string {
 	name := strings.TrimSuffix(strings.TrimSuffix(file, ".npk"), "-arm64")
 	return strings.TrimSuffix(name, "-"+version)
 }
 
-// ensurePackages returns the .npk file of each wanted package, extracted from
-// the checked packages zip of the release.
+// ensurePackages returns the .npk file of each wanted package.
 func ensurePackages(ctx context.Context, cacheDir string, wanted []string, version, arch string) (map[string]string, error) {
 	files := map[string]string{}
 	if len(wanted) == 0 {
@@ -129,8 +123,7 @@ func ensurePackages(ctx context.Context, cacheDir string, wanted []string, versi
 	return files, nil
 }
 
-// qemuHostAddr is the host as seen from a QEMU user-mode guest; it reaches
-// the host's 127.0.0.1.
+// qemuHostAddr is the host's 127.0.0.1 as seen from a QEMU user-mode guest.
 const qemuHostAddr = "10.0.2.2"
 
 // installPackages serves files on 127.0.0.1 for as long as the router needs

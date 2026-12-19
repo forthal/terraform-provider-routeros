@@ -14,19 +14,12 @@ import (
 	"time"
 )
 
-// The router's ports are not forwarded by QEMU directly. QEMU user-mode
-// networking (libslirp) resets one of two connections that are opened at the
-// same moment: the guest answers both, then slirp sends RST (seen in a packet
-// capture of the guest NIC, 7.25.3, QEMU 11.2, libslirp 4.9.8, macOS). The
-// provider opens several connections at once whenever Terraform creates
-// resources in parallel, so the acceptance tests failed with "write: broken
-// pipe" and "connection reset by peer".
-//
-// So QEMU forwards to internal ports (base+5..base+9) and a small proxy,
-// started by up as a background process, listens on the public ports
-// (base+0..base+4). It lets one new connection through at a time: the next
-// one is dialled once the previous one has carried its first reply from the
-// router (or after setupHold). Established connections run in parallel.
+// QEMU's user-mode networking (libslirp) resets one of two connections
+// opened at the same moment, and the provider opens connections in parallel.
+// So QEMU forwards to internal ports (base+5..base+9) and this proxy, on the
+// public ports (base+0..base+4), lets one new connection through at a time:
+// the next is dialled once the previous has carried the router's first reply
+// (or after setupHold). Established connections run in parallel.
 
 // setupHold bounds how long one connection's setup holds back the next.
 const setupHold = 300 * time.Millisecond
@@ -104,8 +97,7 @@ func closeWrite(c net.Conn) {
 	}
 }
 
-// serveProxy listens on every public port and forwards to its internal one
-// until ctx ends.
+// serveProxy forwards every public port to its internal one until ctx ends.
 func serveProxy(ctx context.Context, pairs map[int]int, hold time.Duration) error {
 	d := &serialDialer{hold: hold}
 	var listeners []net.Listener

@@ -74,7 +74,7 @@ fail=$(cat "$out"/shard-*.log | grep -c '^--- FAIL' || true)
 echo "Acceptance tests: $pass passed, $fail failed, $skip skipped in $(($(date +%s) - start))s"
 status=0
 if [ "$fail" -gt 0 ]; then
-	grep -h -A1 -- '--- FAIL' "$out"/shard-*.log | grep -v '^--$' || true
+	grep -h -- '--- FAIL' "$out"/shard-*.log || true
 	status=1
 fi
 if [ -f "$out/smoke.log" ]; then

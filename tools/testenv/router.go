@@ -18,12 +18,14 @@ import (
 	"time"
 )
 
-// Port blocks: base+0 -> 80, +1 -> 443, +2 -> 8728, +3 -> 8729, +4 -> 22.
+// Port blocks: base+0 -> 80, +1 -> 443, +2 -> 8728, +3 -> 8729, +4 -> 22 are
+// the public ports, served by the proxy (proxy.go); base+5..base+9 are the
+// same router ports forwarded by QEMU, used only by the proxy.
 // 20000-32749 stays below the ephemeral port ranges of Linux and macOS.
 const (
 	portMin    = 20000
-	portBlock  = 5
-	portBlocks = 2550
+	portBlock  = 10
+	portBlocks = 1275
 )
 
 // guestPorts are the router's ports, in the order of a port block.
@@ -58,7 +60,11 @@ func (i instance) pid() int {
 // running reports whether the QEMU of the instance is alive. It checks the
 // command name too, so a recycled PID is never mistaken for our router.
 func (i instance) running() bool {
-	pid := i.pid()
+	return processAlive(i.pid(), "qemu")
+}
+
+// processAlive reports whether pid runs a command whose name contains comm.
+func processAlive(pid int, comm string) bool {
 	if pid <= 0 {
 		return false
 	}
@@ -67,11 +73,12 @@ func (i instance) running() bool {
 		return false
 	}
 	out, err := exec.Command("ps", "-p", strconv.Itoa(pid), "-o", "comm=").Output()
-	return err == nil && strings.Contains(string(out), "qemu")
+	return err == nil && strings.Contains(string(out), comm)
 }
 
-// stop terminates QEMU, politely first.
+// stop terminates the proxy and QEMU, politely first.
 func (i instance) stop() {
+	i.stopProxy()
 	if !i.running() {
 		return
 	}
@@ -226,8 +233,9 @@ func findEFI(s *settings, qemu string) (code, vars string, err error) {
 }
 
 // qemuArgs builds the QEMU command line. Only the first NIC (ether1) has
-// forwarded ports, all bound to 127.0.0.1; ether2-ether4 exist for the tests
-// and are isolated.
+// forwarded ports, all bound to 127.0.0.1 at base+5..base+9 (the internal
+// half of the port block, behind the proxy); ether2-ether4 exist for the
+// tests and are isolated.
 func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 	var args []string
 	if arch == "x86_64" {
@@ -250,7 +258,7 @@ func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 	}
 	fwd := make([]string, len(guestPorts))
 	for i, gp := range guestPorts {
-		fwd[i] = fmt.Sprintf("hostfwd=tcp:127.0.0.1:%d-:%d", base+i, gp)
+		fwd[i] = fmt.Sprintf("hostfwd=tcp:127.0.0.1:%d-:%d", base+len(guestPorts)+i, gp)
 	}
 	args = append(args, "-smp", "2", "-m", "1024",
 		"-drive", "if=none,id=d0,file="+filepath.Join(dir, "disk.qcow2")+",format=qcow2",
@@ -416,6 +424,12 @@ func cmdUp(ctx context.Context, s *settings) error {
 			in.stop()
 		}
 	}()
+	if err := startProxy(in); err != nil {
+		return err
+	}
+	if err := waitPorts(ctx, base, 10*time.Second); err != nil {
+		return err
+	}
 
 	rc := newRouterClient(base)
 	logf("Waiting for REST on %s ...", rc.base)
@@ -435,8 +449,8 @@ func cmdUp(ctx context.Context, s *settings) error {
 		return err
 	}
 	ready = true
-	logf("Ready: RouterOS %s %s '%s' (boot %s, provisioning %s, pid %d).",
-		ver, arch, in.name, boot.Round(time.Second), time.Since(t1).Round(time.Second), in.pid())
+	logf("Ready: RouterOS %s %s '%s' (boot %s, provisioning %s, pid %d, proxy pid %d).",
+		ver, arch, in.name, boot.Round(time.Second), time.Since(t1).Round(time.Second), in.pid(), in.proxyPid())
 	logf("Use it: eval \"$(make -s testenv-env NAME=%s)\"  or  make testacc NAME=%s RUN=<regex>", in.name, in.name)
 	return nil
 }
@@ -484,7 +498,7 @@ func cmdEnv(s *settings, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	if !in.running() {
+	if !in.running() || !in.proxyRunning() {
 		return fmt.Errorf("router '%s' is not running (make testenv-up NAME=%s)", in.name, in.name)
 	}
 	base, err := in.portBase()
@@ -502,8 +516,11 @@ func cmdList(s *settings, out io.Writer) error {
 	for _, in := range list {
 		base, _ := in.portBase()
 		state := "stopped"
-		if in.running() {
+		switch {
+		case in.running() && in.proxyRunning():
 			state = "running"
+		case in.running():
+			state = "noproxy"
 		}
 		fmt.Fprintf(out, format, in.name, in.read("version"), in.read("arch"), in.read("accel"), state,
 			base, base+1, base+2, base+3, base+4)
@@ -525,8 +542,8 @@ func cmdDown(s *settings) error {
 	}
 	if in.running() {
 		logf("Stopping '%s' (QEMU pid %d) ...", in.name, in.pid())
-		in.stop()
 	}
+	in.stop()
 	if err := os.RemoveAll(in.dir); err != nil {
 		return err
 	}

@@ -21,8 +21,10 @@
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //
-// Every forwarded port listens on 127.0.0.1 only: the router has user admin
-// with an empty password and must never be reachable from the network.
+// The ports are served by a small proxy process in front of QEMU's port
+// forwarding (see proxy.go). Every port listens on 127.0.0.1 only: the router
+// has user admin with an empty password and must never be reachable from the
+// network.
 package main
 
 import (
@@ -46,6 +48,7 @@ commands:
   env        print the export ROS_* lines for the router
   list       list routers: name, version, arch, state, ports
   down       stop the router and delete its overlay and state
+  proxy      (internal) serve the router's public ports; started by up
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
@@ -138,6 +141,8 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdList(s, out)
 	case "down":
 		return cmdDown(s)
+	case "proxy":
+		return cmdProxy(ctx, s)
 	default:
 		return usageError{}
 	}

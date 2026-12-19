@@ -118,6 +118,17 @@ make testenv-list                       # routers and their ports
 make testenv-down                       # stop the router and delete its disk
 ```
 
+To check everything at once, provider and code:
+
+```sh
+make check                              # build, vet, unit tests, then the whole acceptance suite
+make check CHANNEL=long-term SHARDS=6   # on another RouterOS version, more routers in parallel
+```
+
+`make check` runs the acceptance suite on `SHARDS` (default 4) fresh routers
+in parallel and removes them afterwards; it takes about 5 minutes with
+emulation. `go test ./routeros` without `TF_ACC` runs only the unit tests.
+
 - Images are downloaded from download.mikrotik.com, checked against the
   published sha256 and cached in `~/.cache/routeros-chr/`. So are extra
   packages: `container` is installed by default (`routeros_interface_veth`
@@ -133,7 +144,8 @@ make testenv-down                       # stop the router and delete its disk
   `ROS_PASSWORD`, `ROS_VERSION` and the `ROS_TEST_*_PORT` variables, for running
   `go test` yourself.
 - KVM is used when `/dev/kvm` is available; elsewhere (e.g. macOS) QEMU
-  emulates the CPU, which is slower but works: a router boots in about 25 s.
+  emulates the CPU, which is slower but works: a router boots in about 25 s
+  (about 60 s with the `container` package, which needs a reboot).
 
 ### Fixing RouterOS property drift
 

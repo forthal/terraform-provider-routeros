@@ -22,7 +22,7 @@ func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/vpn", "routeros_routing_bgp_vpn"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccRoutingBgpVpnConfig(),
+						Config: testAccRoutingBgpVpnConfig(t),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testRoutingBgpVpn),
 							resource.TestCheckResourceAttr(testRoutingBgpVpn, "disabled", "false"),
@@ -38,10 +38,23 @@ func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
 	}
 }
 
-func testAccRoutingBgpVpnConfig() string {
+// testAccRoutingBgpVpnConfig: since RouterOS 7.20 a VPN names a
+// /routing/bgp/instance.
+func testAccRoutingBgpVpnConfig(t *testing.T) string {
+	var instance, ref string
+	if testCheckMinVersion(t, rosBgpInstance) {
+		instance = `
+resource "routeros_routing_bgp_instance" "test" {
+  as   = "65000"
+  name = "bgp-vpn-instance-test"
+}
+`
+		ref = `
+  instance = routeros_routing_bgp_instance.test.name`
+	}
 	return fmt.Sprintf(`%v
-
-resource "routeros_routing_bgp_vpn" "test" {
+%v
+resource "routeros_routing_bgp_vpn" "test" {%v
   disabled = false
   export {
     redistribute  = "connected"
@@ -55,5 +68,5 @@ resource "routeros_routing_bgp_vpn" "test" {
   route_distinguisher     = "1.2.3.4:1"
   vrf                     = "main"
 }
-`, providerConfig)
+`, providerConfig, instance, ref)
 }

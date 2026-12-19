@@ -50,6 +50,12 @@ func TestAccInterfaceEthernetTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "running", "true"),
 						),
 					},
+					{
+						// Destroy only forgets the port, so put ether2 back as
+						// other tests (routing_bfd_configuration) expect it.
+						Config: testAccInterfaceEthernetRestoreConfig(),
+						Check:  resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "name", "ether2"),
+					},
 				},
 			})
 		})
@@ -104,6 +110,19 @@ resource "routeros_interface_ethernet" "test" {
   mdix_enable               = false
   sfp_shutdown_temperature  = 60
   speed                     = "10G-baseT"
+}
+`
+}
+
+func testAccInterfaceEthernetRestoreConfig() string {
+	return providerConfig + `
+
+resource "routeros_interface_ethernet" "test" {
+  factory_name     = "ether2"
+  name             = "ether2"
+  mtu              = "1500"
+  arp              = "enabled"
+  auto_negotiation = true
 }
 `
 }

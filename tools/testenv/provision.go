@@ -113,7 +113,7 @@ func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, aliv
 	}
 }
 
-// provision applies the same setup as .github/scripts/setup_routeros.go.
+// provision prepares a fresh router for the acceptance tests.
 func (c *routerClient) provision(ctx context.Context) error {
 	if err := c.rest(ctx, "POST", "/certificate/add",
 		map[string]string{"name": "ssl", "common-name": "router", "key-size": "prime256v1"}); err != nil {

@@ -103,6 +103,19 @@ A full run of all channels takes about 10 minutes on an M1 Max with emulated
 CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 5 minutes.
 
+## CI
+
+`.github/workflows/module_testing.yml` runs the same `make check` on GitHub
+Actions for every pull request that touches code, examples or the test
+tools. Its first job resolves the version behind each channel and drops
+duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
+which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
+stable must pass, and jobs for testing and development may fail. The
+`Acceptance result` job fails only when a long-term or stable job failed, so
+it is the check to require before merging. The logs of a failed job are
+uploaded as an artifact. Any job can be repeated locally with the same
+command.
+
 ## Test routers
 
 `tools/testenv` (`go run ./tools/testenv`, or the `make testenv-*` targets)

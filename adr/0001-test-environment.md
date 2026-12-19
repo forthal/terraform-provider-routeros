@@ -194,12 +194,11 @@ Containers add a layer without adding isolation or speed.
        x86_64 + arm64, channel → version resolution, sha256-checked image
        cache, qcow2 overlays, port blocks, 4 NICs.
 2. [x] REST-based provisioning with port parameter, in `tools/testenv`
-       (`setup_routeros.go` stays until CI moves to `make`, item 6).
+       (`.github/scripts/setup_routeros.*` removed with item 6).
 3. [x] Harness: keep non-default ports (`provider_test.go`,
        `mikrotik_client_transport_test.go`).
 4. [x] Makefile targets and a short "Running acceptance tests" section in the
        README.
 5. [x] Full baseline run on 7.25.3 (separate task).
-6. [ ] CI workflow on the same `make` targets, matrix = the four channels.
-       `.github/workflows/module_testing.yml` still runs 7.12, 7.15 and 7.16,
-       which are no longer supported.
+6. [x] CI workflow on the same `make` targets, matrix = the four channels
+       (`.github/workflows/module_testing.yml`, see TESTING.md, "CI").

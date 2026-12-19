@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -422,9 +423,7 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 			// For development.
 			// panic("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: " + terraformSnakeName)
 			diags = append(diags, diag.Diagnostic{
-				// TODO Waiting for TestStep.ExpectWarning https://github.com/hashicorp/terraform-plugin-testing/pull/17
-				// The test response to Warnings has not yet been implemented.
-				Severity: diag.Warning,
+				Severity: lostFieldSeverity(),
 				Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 				Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: ▷ '%s': '%s' ◁",
 					terraformSnakeName, mikrotikValue),
@@ -714,7 +713,7 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 				// For development.
 				//panic("[MikrotikResourceDataToTerraformDatasource] the field was lost during development.: " + terraformSnakeName)
 				diags = append(diags, diag.Diagnostic{
-					Severity: diag.Warning,
+					Severity: lostFieldSeverity(),
 					Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 					Detail: fmt.Sprintf("[MikrotikResourceDataToTerraformDatasource] the field was lost during the Schema development: ▷ '%s': '%s' ◁",
 						terraformSnakeName, mikrotikValue),
@@ -826,4 +825,14 @@ func PrefixedUniqueId(prefix string) string {
 	defer idMutex.Unlock()
 	idCounter++
 	return fmt.Sprintf("%s%s%08x", prefix, timestamp, idCounter)
+}
+
+// lostFieldSeverity is the severity of "field not found in the schema": a
+// warning for users, an error with ROS_STRICT_SCHEMA set (the test runs), so
+// that a field RouterOS added and the schema lacks fails the tests.
+func lostFieldSeverity() diag.Severity {
+	if os.Getenv("ROS_STRICT_SCHEMA") != "" {
+		return diag.Error
+	}
+	return diag.Warning
 }

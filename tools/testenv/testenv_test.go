@@ -343,19 +343,33 @@ func TestParsePackages(t *testing.T) {
 		set  bool
 		want string
 	}{
-		{"", false, "container"},
+		{"", false, "container,wireless,user-manager,zerotier"},
 		{"none", true, ""},
 		{"", true, ""},
 		{"container, iot", true, "container,iot"},
+		{"all", true, "all"},
 	} {
 		if got := strings.Join(parsePackages(tc.v, tc.set), ","); got != tc.want {
 			t.Errorf("parsePackages(%q, %v) = %q, want %q", tc.v, tc.set, got, tc.want)
 		}
 	}
-	if got := packageFile("container", "7.25.3", "arm64"); got != "container-7.25.3-arm64.npk" {
-		t.Errorf("packageFile arm64 = %q", got)
+	for file, want := range map[string]string{
+		"container-7.25.3.npk":          "container",
+		"wifi-qcom-be-7.25.3-arm64.npk": "wifi-qcom-be",
+		"user-manager-7.26rc2.npk":      "user-manager",
+	} {
+		version := "7.25.3"
+		if strings.Contains(file, "rc2") {
+			version = "7.26rc2"
+		}
+		if got := packageName(file, version); got != want {
+			t.Errorf("packageName(%q) = %q, want %q", file, got, want)
+		}
 	}
-	if got := packageFile("container", "7.25.3", "x86_64"); got != "container-7.25.3.npk" {
-		t.Errorf("packageFile x86_64 = %q", got)
+	if got := packagesZip("7.25.3", "arm64"); got != "all_packages-arm64-7.25.3.zip" {
+		t.Errorf("packagesZip arm64 = %q", got)
+	}
+	if got := packagesZip("7.25.3", "x86_64"); got != "all_packages-x86-7.25.3.zip" {
+		t.Errorf("packagesZip x86_64 = %q", got)
 	}
 }

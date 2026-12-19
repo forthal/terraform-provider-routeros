@@ -6,12 +6,14 @@ import (
 	"fmt"
 	"hash/crc32"
 	"io"
+	"maps"
 	"net"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
 	"runtime"
+	"slices"
 	"strconv"
 	"strings"
 	"syscall"
@@ -357,14 +359,11 @@ func cmdUp(ctx context.Context, s *settings) error {
 	if err != nil {
 		return err
 	}
-	pkgFiles := map[string]string{}
-	for _, pkg := range s.packages {
-		path, err := ensurePackage(ctx, s.cacheDir, pkg, ver, arch)
-		if err != nil {
-			return err
-		}
-		pkgFiles[pkg] = path
+	pkgFiles, err := ensurePackages(ctx, s.cacheDir, s.packages, ver, arch)
+	if err != nil {
+		return err
 	}
+	pkgNames := slices.Sorted(maps.Keys(pkgFiles))
 
 	// Leftovers of a router that is no longer running: start from scratch.
 	if err := os.RemoveAll(in.dir); err != nil {
@@ -388,7 +387,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 		return err
 	}
 	for f, v := range map[string]string{"version": ver, "arch": arch, "accel": accel, "port_base": strconv.Itoa(base),
-		"packages": strings.Join(s.packages, ",")} {
+		"packages": strings.Join(pkgNames, ",")} {
 		if err := in.write(f, v); err != nil {
 			return err
 		}
@@ -449,7 +448,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 		return err
 	}
 	if len(pkgFiles) > 0 {
-		logf("REST ready after %s. Installing packages: %s", time.Since(t0).Round(time.Second), strings.Join(s.packages, ", "))
+		logf("REST ready after %s. Installing packages: %s", time.Since(t0).Round(time.Second), strings.Join(pkgNames, ", "))
 		if err := rc.installPackages(ctx, pkgFiles, s.bootTimeout, in.running); err != nil {
 			return err
 		}

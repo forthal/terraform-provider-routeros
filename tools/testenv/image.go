@@ -137,43 +137,10 @@ func ensureImage(ctx context.Context, cacheDir, version, arch string) (string, e
 		return "", err
 	}
 
-	body, err := httpGet(ctx, url+".sha256", 30*time.Second)
+	want, err := ensureZip(ctx, url, zipPath)
 	if err != nil {
-		return "", fmt.Errorf("cannot fetch the checksum (does RouterOS %s exist?): %w", version, err)
+		return "", fmt.Errorf("%w (does RouterOS %s exist?)", err, version)
 	}
-	f := strings.Fields(string(body))
-	if len(f) == 0 || len(f[0]) != 64 {
-		return "", fmt.Errorf("unexpected checksum file at %s.sha256", url)
-	}
-	want := strings.ToLower(f[0])
-
-	if got, err := sha256File(zipPath); err == nil && got == want {
-		logf("Image:   %s (cached)", zipPath)
-	} else {
-		logf("Download: %s", url)
-		// A temporary file of its own, so routers started at the same time
-		// (one per worktree) never write to the same file; the rename is
-		// atomic and every winner carries the same checked content.
-		part, err := tempPath(zipPath)
-		if err != nil {
-			return "", err
-		}
-		defer os.Remove(part)
-		if err := download(ctx, url, part); err != nil {
-			return "", err
-		}
-		got, err := sha256File(part)
-		if err != nil {
-			return "", err
-		}
-		if got != want {
-			return "", fmt.Errorf("sha256 mismatch for %s: got %s, want %s", name, got, want)
-		}
-		if err := os.Rename(part, zipPath); err != nil {
-			return "", err
-		}
-	}
-	logf("sha256:  %s OK", want)
 
 	if err := unzipEntry(zipPath, filepath.Base(img), img); err != nil {
 		return "", err
@@ -183,6 +150,48 @@ func ensureImage(ctx context.Context, cacheDir, version, arch string) (string, e
 	}
 	logf("Image:   %s", img)
 	return img, nil
+}
+
+// ensureZip makes sure zipPath holds the file at url and matches the sha256
+// MikroTik publishes next to it (url + ".sha256"); it returns that sha256.
+func ensureZip(ctx context.Context, url, zipPath string) (string, error) {
+	name := filepath.Base(zipPath)
+	body, err := httpGet(ctx, url+".sha256", 30*time.Second)
+	if err != nil {
+		return "", fmt.Errorf("cannot fetch the checksum of %s: %w", name, err)
+	}
+	f := strings.Fields(string(body))
+	if len(f) == 0 || len(f[0]) != 64 {
+		return "", fmt.Errorf("unexpected checksum file at %s.sha256", url)
+	}
+	want := strings.ToLower(f[0])
+	if got, err := sha256File(zipPath); err == nil && got == want {
+		logf("Cached:  %s", zipPath)
+		return want, nil
+	}
+	logf("Download: %s", url)
+	// A temporary file of its own, so routers started at the same time never
+	// write to the same file; the rename is atomic.
+	part, err := tempPath(zipPath)
+	if err != nil {
+		return "", err
+	}
+	defer os.Remove(part)
+	if err := download(ctx, url, part); err != nil {
+		return "", err
+	}
+	got, err := sha256File(part)
+	if err != nil {
+		return "", err
+	}
+	if got != want {
+		return "", fmt.Errorf("sha256 mismatch for %s: got %s, want %s", name, got, want)
+	}
+	if err := os.Rename(part, zipPath); err != nil {
+		return "", err
+	}
+	logf("sha256:  %s OK", want)
+	return want, nil
 }
 
 func download(ctx context.Context, url, dst string) error {

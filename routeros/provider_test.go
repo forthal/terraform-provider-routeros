@@ -117,15 +117,29 @@ func TestCheckMinVersion(t *testing.T) {
 	}
 }
 
+// testHostPort returns host with the port from the environment variable env,
+// or with port def when env is unset (no port at all when def is empty).
+// This lets the tests reach a router whose services are forwarded to
+// non-default ports, e.g. several local routers at once (tools/testenv).
+func testHostPort(host, env, def string) string {
+	if p := os.Getenv(env); p != "" {
+		return host + ":" + p
+	}
+	if def == "" {
+		return host
+	}
+	return host + ":" + def
+}
+
 func testSetTransportEnv(t *testing.T, testName string) {
 	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))
 	switch {
 	case strings.Contains(testName, "API"):
-		if err := os.Setenv("ROS_HOSTURL", "apis://"+host[1]); err != nil {
+		if err := os.Setenv("ROS_HOSTURL", "apis://"+testHostPort(host[1], "ROS_TEST_APIS_PORT", "")); err != nil {
 			t.Error(err)
 		}
 	case strings.Contains(testName, "REST"):
-		if err := os.Setenv("ROS_HOSTURL", "https://"+host[1]); err != nil {
+		if err := os.Setenv("ROS_HOSTURL", "https://"+testHostPort(host[1], "ROS_TEST_REST_PORT", "")); err != nil {
 			t.Error(err)
 		}
 	default:

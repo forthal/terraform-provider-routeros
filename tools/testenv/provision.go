@@ -1,0 +1,190 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"crypto/tls"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// routerClient talks to a fresh router's REST API over plain HTTP, user admin
+// with an empty password.
+type routerClient struct {
+	base string // http://127.0.0.1:<port>
+	http *http.Client
+}
+
+func newRouterClient(httpPort int) *routerClient {
+	return &routerClient{
+		base: "http://127.0.0.1:" + strconv.Itoa(httpPort),
+		http: &http.Client{
+			Timeout: time.Minute,
+			Transport: &http.Transport{
+				// The router's certificate is self-signed and local.
+				TLSClientConfig: &tls.Config{InsecureSkipVerify: true},
+			},
+		},
+	}
+}
+
+// call sends a REST request and decodes a JSON answer into result (if not nil).
+func (c *routerClient) call(ctx context.Context, method, url string, body any, result any) error {
+	var r io.Reader
+	var js []byte
+	if body != nil {
+		var err error
+		if js, err = json.Marshal(body); err != nil {
+			return err
+		}
+		r = bytes.NewReader(js)
+	}
+	req, err := http.NewRequestWithContext(ctx, method, url, r)
+	if err != nil {
+		return err
+	}
+	req.SetBasicAuth("admin", "")
+	if body != nil {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := c.http.Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	answer, _ := io.ReadAll(res.Body)
+	if res.StatusCode/100 != 2 {
+		return fmt.Errorf("%s %s %s -> %d: %s", method, url, js, res.StatusCode, bytes.TrimSpace(answer))
+	}
+	if result != nil {
+		return json.Unmarshal(answer, result)
+	}
+	return nil
+}
+
+func (c *routerClient) rest(ctx context.Context, method, path string, body map[string]string) error {
+	if err := c.call(ctx, method, c.base+"/rest"+path, body, nil); err != nil {
+		return err
+	}
+	js, _ := json.Marshal(body)
+	logf("  %s %s %s", method, path, js)
+	return nil
+}
+
+// sleep waits d, or returns the context's error.
+func sleep(ctx context.Context, d time.Duration) error {
+	select {
+	case <-ctx.Done():
+		return ctx.Err()
+	case <-time.After(d):
+		return nil
+	}
+}
+
+// waitREST polls /rest/system/resource until it answers 200, giving up when
+// the timeout passes or alive reports that QEMU is gone.
+func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, alive func() bool) error {
+	deadline := time.Now().Add(timeout)
+	probe := &http.Client{Timeout: 5 * time.Second}
+	for {
+		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/system/resource", nil)
+		req.SetBasicAuth("admin", "")
+		if res, err := probe.Do(req); err == nil {
+			res.Body.Close()
+			if res.StatusCode == http.StatusOK {
+				return nil
+			}
+		}
+		if !alive() {
+			return errors.New("QEMU exited during boot")
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("router not ready after %s", timeout)
+		}
+		if err := sleep(ctx, 2*time.Second); err != nil {
+			return err
+		}
+	}
+}
+
+// provision applies the same setup as .github/scripts/setup_routeros.go.
+func (c *routerClient) provision(ctx context.Context) error {
+	if err := c.rest(ctx, "POST", "/certificate/add",
+		map[string]string{"name": "ssl", "common-name": "router", "key-size": "prime256v1"}); err != nil {
+		return err
+	}
+	if err := c.rest(ctx, "POST", "/certificate/sign", map[string]string{".id": "ssl"}); err != nil {
+		return err
+	}
+	if err := c.waitCertificate(ctx, "ssl", 2*time.Minute); err != nil {
+		return err
+	}
+	steps := []struct {
+		method, path string
+		body         map[string]string
+	}{
+		{"POST", "/ip/service/set", map[string]string{".id": "www-ssl", "disabled": "no", "certificate": "ssl"}},
+		{"POST", "/ip/service/set", map[string]string{".id": "api-ssl", "disabled": "no", "certificate": "ssl"}},
+		{"PUT", "/interface/bridge", map[string]string{"name": "bridge"}},
+		{"PUT", "/ip/pool", map[string]string{"name": "dhcp", "ranges": "192.168.88.100-192.168.88.200"}},
+		{"PUT", "/interface/wireguard", map[string]string{"name": "wg1"}},
+		{"PUT", "/interface/list", map[string]string{"name": "list"}},
+	}
+	for _, st := range steps {
+		if err := c.rest(ctx, st.method, st.path, st.body); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// waitCertificate waits until the named certificate carries a private key and
+// a fingerprint: certificate/sign answers before the signed certificate
+// exists (seen on arm64 under TCG).
+func (c *routerClient) waitCertificate(ctx context.Context, name string, timeout time.Duration) error {
+	t0 := time.Now()
+	for {
+		var certs []map[string]string
+		err := c.call(ctx, http.MethodGet, c.base+"/rest/certificate?name="+name, nil, &certs)
+		if err == nil && len(certs) == 1 && certs[0]["private-key"] == "true" && certs[0]["fingerprint"] != "" {
+			logf("  certificate '%s' signed after %s", name, time.Since(t0).Round(time.Second))
+			return nil
+		}
+		if time.Since(t0) > timeout {
+			return fmt.Errorf("certificate '%s' not signed after %s (%v)", name, timeout, err)
+		}
+		if err := sleep(ctx, time.Second); err != nil {
+			return err
+		}
+	}
+}
+
+// waitTLS waits until www-ssl answers over HTTPS and api-ssl accepts
+// connections.
+func (c *routerClient) waitTLS(ctx context.Context, httpsPort, apisPort int, timeout time.Duration) error {
+	deadline := time.Now().Add(timeout)
+	url := "https://127.0.0.1:" + strconv.Itoa(httpsPort) + "/rest/system/resource"
+	for {
+		err := c.call(ctx, http.MethodGet, url, nil, nil)
+		if err == nil {
+			var conn net.Conn
+			conn, err = net.DialTimeout("tcp", "127.0.0.1:"+strconv.Itoa(apisPort), 3*time.Second)
+			if err == nil {
+				conn.Close()
+				return nil
+			}
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("www-ssl/api-ssl not reachable after provisioning: %v", err)
+		}
+		if err := sleep(ctx, time.Second); err != nil {
+			return err
+		}
+	}
+}

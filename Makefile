@@ -59,3 +59,46 @@ checksum:
 
 clean:
 	rm terraform-provider-routeros_${VERSION}
+
+# --- Local RouterOS test environment (adr/0001-test-environment.md) ---------
+#
+#   make testenv-versions
+#   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...]
+#   make testenv-env [NAME=...]          eval "$(make -s testenv-env)"
+#   make testenv-list
+#   make testacc [NAME=...] [RUN=regex] [TESTACC_TIMEOUT=120m]
+#   make testenv-down [NAME=...]
+#
+# VERSION above also names the release of this repository, so it reaches the
+# tool only when given on the make command line.
+
+TESTENV := go run ./tools/testenv
+TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
+	$(if $(filter command line,$(origin VERSION)),VERSION='$(VERSION)') \
+	$(if $(ARCH),ARCH='$(ARCH)') $(if $(NAME),NAME='$(NAME)') \
+	$(if $(ACCEL),ACCEL='$(ACCEL)')
+TESTACC_TIMEOUT ?= 120m
+
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc
+
+testenv-versions:
+	@$(TESTENV) versions
+
+testenv-up:
+	@$(TESTENV_VARS) $(TESTENV) up
+
+testenv-env:
+	@$(TESTENV_VARS) $(TESTENV) env
+
+testenv-list:
+	@$(TESTENV) list
+
+testenv-down:
+	@$(TESTENV_VARS) $(TESTENV) down
+
+testacc:
+	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
+	if [ -z "$$ROS_TEST_REST_PORT" ]; then echo "testacc: no test router, run make testenv-up first" >&2; exit 1; fi; \
+	echo "RouterOS $$ROS_VERSION at $$ROS_HOSTURL (api $$ROS_TEST_API_PORT, api-ssl $$ROS_TEST_APIS_PORT)"; \
+	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
+	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')

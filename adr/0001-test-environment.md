@@ -1,0 +1,180 @@
+# ADR-0001: Test environment — RouterOS CHR in QEMU, locally and in CI
+
+**Status:** Accepted
+**Date:** 2026-12-19
+**Deciders:** forthal
+**Amended:** 2026-12-19 — `tools/testenv` is a Go program, not a shell script
+(decision 1).
+
+## Context
+
+The provider has 185 acceptance tests (`TestAcc*`), each run twice: over the
+binary API (`apis://`, port 8729) and over REST (`https://`, port 443). They
+need a real RouterOS instance.
+
+Today:
+
+- CI (`.github/workflows/module_testing.yml`) runs RouterOS 7.12, 7.15 and 7.16
+  only, using a third-party image `vaerhme/routeros` (amd64 only, newest tag
+  7.22, not under our control). 7.25 — the current stable — is never tested.
+- There is no documented way to run the tests locally.
+- `.github/scripts/setup_routeros.go` prepares the router (self-signed cert,
+  `www-ssl`, `api-ssl`, `bridge`, pool `dhcp`, `wg1`, interface list `list`)
+  but dials port 8728 hard-coded.
+- The test harness drops any port from `ROS_HOSTURL`
+  (`reHost` in `routeros/provider_test.go`), and
+  `routeros/mikrotik_client_transport_test.go` hard-codes 8728/8729. So only one
+  router per host, on default ports, is possible.
+- Tests reference `ether1`–`ether4`, so the router needs four NICs.
+
+We want: each contributor can start a clean router of any RouterOS version in
+seconds; several isolated routers at once (one per work session / git
+worktree); and CI running the same setup, so a local pass means a CI pass.
+
+Main development machine: Apple Silicon (M1 Max, 64 GB), macOS, QEMU 11.2.
+
+### Measurements (2026-12-19, CHR 7.25.3, M1 Max, QEMU 11.2, 2 vCPU, 1 GB)
+
+| Variant | Boots? | REST ready | REST call (PUT/GET/DELETE avg) | cert add+sign |
+|---|---|---|---|---|
+| arm64 CHR, HVF (`-accel hvf -cpu host`) | **No** — kernel panic "No working init found" within 0.1 s, reboot loop | — | — | — |
+| arm64 CHR, TCG (`-cpu cortex-a72`) | Yes | 25 s | 26.3 ms | 3.2 s |
+| x86_64 CHR, TCG (`-cpu max`, q35) | Yes | 25 s | 22.2 ms | 1.2 s |
+
+The HVF failure happens on the same image that boots fine under TCG with a
+Cortex-A72 model, which points at a CPU feature the hardware lacks. Our
+hypothesis is 32-bit (AArch32) userland binaries in RouterOS: Apple Silicon has
+no AArch32 support. Not confirmed; the outcome is the same either way.
+
+A sample of 22 acceptance subtests (bridge, VLAN, IP pool, DHCP server, …) ran
+in about 30 s against x86_64/TCG. 16 passed; 6 failed with what look like real
+7.25 incompatibilities (`priority` on bridge port rejected, DHCP server plan not
+empty after apply) plus one `write: broken pipe` on a REST call to be explained.
+Extrapolated, a full run takes roughly 5–10 minutes per router.
+
+## Decision
+
+1. **One tool starts routers everywhere**: `tools/testenv`, a Go program using
+   only the standard library (`go run ./tools/testenv`, invoked via
+   `make testenv-up` / `testenv-down` / `testenv-env` / `testacc`). It runs
+   QEMU directly — no container, no third-party image. A first version was a
+   bash script; Go replaced it because it behaves the same on macOS and Linux
+   (no bash 3.2 vs 5 or BSD vs GNU tool differences), talks
+   JSON to the REST API instead of matching text, is unit-tested, needs no
+   `curl`/`unzip`/`sha256sum`, and is the language of the rest of the repo.
+2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
+   (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches CI and was the
+   faster of the two under emulation.
+3. **Acceleration chosen automatically**: KVM when `/dev/kvm` is usable
+   (Linux, CI), otherwise TCG. HVF is not used (see measurements).
+4. **Images** come from `download.mikrotik.com/routeros/<ver>/`, are checked
+   against MikroTik's published `.sha256`, and cached read-only in
+   `~/.cache/routeros-chr/<ver>/` (CI: `actions/cache`).
+5. **Every instance is disposable**: a qcow2 overlay on the cached image, so a
+   new router starts from factory state in seconds and nothing leaks between
+   runs. State lives in `~/.cache/routeros-chr/instances/<name>/`.
+6. **Several instances at once**: each instance has a name (default: current
+   worktree directory name) and a block of host ports
+   (`base+0` → 80, `+1` → 443, `+2` → 8728, `+3` → 8729, `+4` → 22). The base is
+   derived from the name and stored in the instance directory.
+7. **Network: QEMU user-mode networking, forwarded to 127.0.0.1 only.** The
+   test router has `admin` with an empty password; it must never be reachable
+   from the LAN. Four virtio NICs give `ether1`–`ether4`; only `ether1` has
+   forwarded ports.
+8. **Provisioning over REST** with the port as a parameter, replacing the
+   hard-coded port in `setup_routeros.go` (the commands stay the same).
+9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
+   `ROS_TEST_API_PORT` and `ROS_TEST_APIS_PORT` (defaults unchanged), including in
+   `mikrotik_client_transport_test.go`. Small change, worth offering upstream.
+10. **CI runs the same tool** on `ubuntu-latest` (x86_64 with KVM).
+11. **Versions come from MikroTik's release channels, not from a hand-kept
+    list.** MikroTik publishes the newest version of each RouterOS 7 channel at
+    `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
+    the response). Channels: `long-term`, `stable`, `testing`, `development`.
+    On 2026-12-19 they resolved to 7.24.8, 7.25.3, 7.26rc2 and 7.26rc2.
+    - `CHANNEL=<name>` resolves to a version at start-up; `VERSION=<x.y.z>`
+      pins one exactly (for bisecting or reproducing a report).
+    - The CI matrix is the four channels, resolved in a first job and
+      de-duplicated (today `testing` and `development` are the same build).
+    - `long-term` and `stable` failures block a merge; `testing` and
+      `development` run as non-blocking early warnings. Which older versions
+      we keep supporting beyond the channels is ADR-0003.
+    - The resolved version is printed in every run and exported as
+      `ROS_VERSION`, so the version-gated tests (`testCheckMinVersion`) see
+      the real version.
+12. **Everything is runnable and visible by hand.** The `Makefile` already
+    exists, so it is the entry point (no new tool such as Taskfile). Each
+    target prints the QEMU command and the versions it uses; CI calls the same
+    targets, so a CI run can be repeated locally line by line:
+
+    | Target | Does |
+    |---|---|
+    | `make testenv-versions` | Prints the version behind each channel |
+    | `make testenv-up [CHANNEL=stable \| VERSION=7.25.3] [ARCH=x86_64\|arm64] [NAME=…]` | Downloads/verifies the image if needed, boots, provisions, waits until ready |
+    | `make testenv-env [NAME=…]` | Prints the `export ROS_*` lines for that router |
+    | `make testenv-list` | Running routers: name, version, ports |
+    | `make testacc [NAME=…] [RUN=regex]` | Runs acceptance tests against the router |
+    | `make testenv-down [NAME=…]` | Stops the router and deletes its overlay |
+
+## Options considered
+
+### A. QEMU on the host, x86_64 CHR (chosen)
+| Dimension | Assessment |
+|---|---|
+| Complexity | Low — one small Go program, QEMU from Homebrew/apt |
+| Speed | TCG locally (~22 ms/call), KVM in CI |
+| Parity with CI | Same image, same tool, same architecture |
+| Isolation | Fresh overlay per instance, many instances in parallel |
+
+**Pros:** no third-party image; any RouterOS version the day it is released;
+identical in CI. **Cons:** emulation on Apple Silicon; QEMU must be installed.
+
+### B. arm64 CHR with HVF (native speed on Apple Silicon)
+Rejected: does not boot (kernel panic, reproducible).
+
+### C. arm64 CHR with TCG
+Works, slightly slower than x86_64 under TCG, and differs from CI.
+Kept as an option for arm64-specific checks, not the default.
+
+### D. Docker image (`vaerhme/routeros`) under OrbStack / Docker Desktop
+Rejected: amd64-only image running a VM inside a container; on Apple Silicon
+there is no nested virtualisation, so it is emulation inside emulation.
+Third-party, newest tag 7.22, we cannot add 7.25.
+
+### E. Remote Linux host with KVM (e.g. homelab)
+Fastest, but needs network access and a machine most contributors do not
+have. May be added later as an optional target of the same tool.
+
+## Trade-off analysis
+
+The decisive facts are that HVF cannot boot CHR at all, so every local option
+on Apple Silicon is emulated, and that emulation is fast enough (tens of
+milliseconds per call, minutes per full run). Given that, the simplest
+option that is identical to CI wins: x86_64 CHR, started by a tool we own.
+Containers add a layer without adding isolation or speed.
+
+## Consequences
+
+- Easier: testing any PR against any RouterOS version locally; running
+  sessions in parallel, one router each; adding 7.25 (and later versions)
+  to CI without waiting for someone else's image.
+- Harder: the tool has to handle two hypervisor modes and port allocation;
+  QEMU is a new prerequisite for contributors.
+- Revisit: if a future CHR arm64 boots under HVF, switch the local default to
+  arm64 for native speed. Explain the REST `broken pipe` during the baseline
+  run: user-mode networking, or a provider bug with reused keep-alive
+  connections.
+
+## Action items
+
+1. [x] `tools/testenv`: up/down/env/list/versions, KVM/TCG auto-detection,
+       x86_64 + arm64, channel → version resolution, sha256-checked image
+       cache, qcow2 overlays, port blocks, 4 NICs.
+2. [x] REST-based provisioning with port parameter, in `tools/testenv`
+       (`setup_routeros.go` stays until CI moves to `make`, item 6).
+3. [x] Harness: keep non-default ports (`provider_test.go`,
+       `mikrotik_client_transport_test.go`).
+4. [x] Makefile targets and a short "Running acceptance tests" section in the
+       README.
+5. [ ] Full baseline run on 7.25.3 (separate task).
+6. [ ] CI workflow on the same `make` targets, matrix = the four channels.

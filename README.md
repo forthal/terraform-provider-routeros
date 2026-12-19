@@ -99,6 +99,36 @@ go build -o terraform-provider-routeros *.go
 ```
 in order for Terraform to find it.
 
+### Running acceptance tests locally
+
+The acceptance tests (`TestAcc*`) need a real router. `make` starts a
+disposable RouterOS CHR in QEMU, provisions it and points the tests at it
+(design: [ADR-0001](adr/0001-test-environment.md)).
+
+Prerequisites: [QEMU](https://www.qemu.org/) (`brew install qemu`, or
+`apt install qemu-system-x86 qemu-utils`; for `ARCH=arm64` on Linux also
+`qemu-system-arm qemu-efi-aarch64`), Go, Terraform, `curl` and `unzip`.
+
+```sh
+make testenv-versions                   # version behind each channel: long-term, stable, testing, development
+make testenv-up CHANNEL=stable          # or VERSION=7.25.3; optionally ARCH=arm64, NAME=other
+make testacc RUN='TestAccIpPoolTest'    # TF_ACC=1 go test ./routeros against that router
+make testenv-list                       # routers and their ports
+make testenv-down                       # stop the router and delete its disk
+```
+
+- Images are downloaded from download.mikrotik.com, checked against the
+  published sha256 and cached in `~/.cache/routeros-chr/`. Each router runs
+  on a throw-away overlay, so every `testenv-up` starts from factory state.
+- `NAME` defaults to the name of the current directory (git worktree), so
+  several checkouts can each run their own router at the same time. Every
+  router gets its own block of ports, on 127.0.0.1 only.
+- `eval "$(make -s testenv-env)"` exports `ROS_HOSTURL`, `ROS_USERNAME`,
+  `ROS_PASSWORD`, `ROS_VERSION` and the `ROS_TEST_*_PORT` variables, for running
+  `go test` yourself.
+- KVM is used when `/dev/kvm` is available; elsewhere (e.g. macOS) QEMU
+  emulates the CPU, which is slower but works: a router boots in about 25 s.
+
 ### Fixing RouterOS property drift
 
 Sometimes RouterOS might introduce a breaking change on a property. You can easilfy contribute to the provider by following these intructions:

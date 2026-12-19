@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -26,6 +27,20 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testBGPConnectionAddress),
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "name", "neighbor-test"),
 						),
+					},
+					{
+						// add_path_out maps to output.add-path, also on refresh.
+						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
+							`add_path_out            = "all"`, 1),
+						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
+					{
+						// A change on the router shows up in the plan.
+						PreConfig: func() { testBGPConnectionSet(t, "neighbor-test", "output.add-path", "") },
+						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
+							`add_path_out            = "all"`, 1),
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
 					},
 				},
 			})
@@ -100,4 +115,20 @@ resource "routeros_routing_bgp_connection" "test" {
 	vrf           = "main"
 }	  
 `
+}
+
+// testBGPConnectionSet changes a parameter of a BGP connection on the router,
+// outside Terraform.
+func testBGPConnectionSet(t *testing.T, name, param, value string) {
+	t.Helper()
+	const path = "/routing/bgp/connection"
+	c := testAccProvider.Meta().(Client)
+	items, err := ReadItemsFiltered([]string{"name=" + name}, path, c)
+	if err != nil || len(*items) != 1 {
+		t.Fatalf("BGP connection %s: %v %v", name, items, err)
+	}
+	id := (*items)[0].GetID(Id)
+	if _, err := UpdateItem(&ItemId{Id, id}, path, MikrotikItem{param: value}, c); err != nil {
+		t.Fatal(err)
+	}
 }

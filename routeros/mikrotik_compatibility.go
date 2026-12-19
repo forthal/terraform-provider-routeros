@@ -43,12 +43,16 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 
 	case "/ip/ssh":
 		delete(item, "allow-none-crypto") // removed in 7.17
-		// 7.21: always-allow-password-login became password-authentication.
+		// 7.21: always-allow-password-login became password-authentication,
+		// which also takes no (never). The old attribute maps to yes or
+		// yes-if-no-key unless password_authentication is configured.
 		if v, ok := item["always-allow-password-login"]; ok {
 			delete(item, "always-allow-password-login")
-			item["password-authentication"] = "yes-if-no-key"
-			if BoolFromMikrotikJSON(v) {
-				item["password-authentication"] = "yes"
+			if !attributeConfigured(d, "password_authentication") {
+				item["password-authentication"] = "yes-if-no-key"
+				if BoolFromMikrotikJSON(v) {
+					item["password-authentication"] = "yes"
+				}
 			}
 		}
 
@@ -64,10 +68,11 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) MikrotikItem {
 	switch path {
 	case "/routing/bgp/connection", "/routing/bgp/template":
-		if attributeConfigured(d, "add_path_out") {
+		// Not only when add_path_out is configured: a refresh has no config.
+		if v, ok := item["output.add-path"]; ok {
 			item = maps.Clone(item)
 			item["add-path-out"] = "none"
-			if strings.Contains(item["output.add-path"], "ip") {
+			if strings.Contains(v, "ip") {
 				item["add-path-out"] = "all"
 			}
 			delete(item, "output.add-path")
@@ -76,7 +81,6 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 	case "/ip/ssh":
 		if v, ok := item["password-authentication"]; ok {
 			item = maps.Clone(item)
-			delete(item, "password-authentication")
 			item["always-allow-password-login"] = BoolToMikrotikJSON(v == "yes")
 		}
 

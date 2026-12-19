@@ -36,6 +36,21 @@ func TestAccIpSSHServerSettingsTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIpSSHServerSettings, "always_allow_password_login", "false"),
 							resource.TestCheckResourceAttr(testIpSSHServerSettings, "forwarding_enabled", "no"),
 							resource.TestCheckResourceAttr(testIpSSHServerSettings, "host_key_size", "2048"),
+							resource.TestCheckResourceAttr(testIpSSHServerSettings, "password_authentication", "yes-if-no-key"),
+						),
+					},
+					{
+						Config: testAccIpSSHServerPasswordAuthConfig("no"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testIpSSHServerSettings, "password_authentication", "no"),
+							resource.TestCheckResourceAttr(testIpSSHServerSettings, "always_allow_password_login", "false"),
+						),
+					},
+					{
+						Config: testAccIpSSHServerPasswordAuthConfig("yes"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testIpSSHServerSettings, "password_authentication", "yes"),
+							resource.TestCheckResourceAttr(testIpSSHServerSettings, "always_allow_password_login", "true"),
 						),
 					},
 				},
@@ -54,4 +69,16 @@ resource "routeros_ip_ssh_server" "test" {
 	host_key_size               = %v
 }
 `, providerConfig, !b, b, fwd, kSize)
+}
+
+func testAccIpSSHServerPasswordAuthConfig(auth string) string {
+	return fmt.Sprintf(`%v
+
+resource "routeros_ip_ssh_server" "test" {
+	strong_crypto           = true
+	password_authentication = "%v"
+	forwarding_enabled      = "no"
+	host_key_size           = 2048
+}
+`, providerConfig, auth)
 }

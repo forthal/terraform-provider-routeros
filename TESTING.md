@@ -80,22 +80,23 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`.
-2. Without `CHANNEL` or `VERSION`, `tools/testenv/channels.sh` runs
-   `tools/testenv/shards.sh` once per version, all versions at the same time.
-   A version shared by two channels runs once. Each version gets `SHARDS`
-   routers (default 2).
-3. `shards.sh` builds the test binary once, splits the acceptance tests
-   round-robin over the shards, and starts one fresh router per shard. It then
-   runs that shard's tests and removes the router. Shard 1 also runs the smoke
-   test after its tests. The routers are removed even when the run is
-   interrupted.
+2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
+   binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
+   every channel, all versions at the same time; a version shared by two
+   channels runs once. Each version gets `SHARDS` routers (default 2, or 4
+   for one version).
+3. The acceptance tests are split round-robin over the shards, and each
+   shard starts one fresh router, runs its tests and removes the router.
+   Shard 1 also runs the smoke test after its tests. A shard whose router
+   does not start, or whose test binary times out or crashes, counts as a
+   failure. The routers are removed even when the run is interrupted.
 4. The summary prints one line per version:
 
    ```
    CHANNEL                VERSION    STATUS           TESTS
-   long-term              7.24.8     ok               184 passed, 0 failed, 1 skipped in 412s; Smoke test: OK
-   stable                 7.25.3     ok               184 passed, 0 failed, 1 skipped in 405s; Smoke test: OK
-   testing,development    7.26rc2    fail (allowed)   183 passed, 1 failed, 1 skipped in 398s; Smoke test: OK
+   long-term              7.24.8     ok               184 passed, 0 failed, 1 skipped in 412s; smoke test: OK
+   stable                 7.25.3     ok               184 passed, 0 failed, 1 skipped in 405s; smoke test: OK
+   testing,development    7.26rc2    fail (allowed)   183 passed, 1 failed, 1 skipped in 398s; smoke test: OK
    ```
 
    The exit status is 1 only when long-term or stable failed. The failing

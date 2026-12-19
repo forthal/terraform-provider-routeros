@@ -4,7 +4,9 @@
 **Date:** 2026-12-19
 **Deciders:** forthal
 **Amended:** 2026-12-19 — `tools/testenv` is a Go program, not a shell script
-(decision 1).
+(decision 1); the test runner, smoke test and examples check are `testenv`
+commands too (`check`, `smoke`, `examples`), so the suite needs no bash or
+python.
 
 ## Context
 
@@ -121,7 +123,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     - *Amended 2026-12-19:* no older versions are supported beyond the
       channels, and the code keeps no workarounds for them (TESTING.md,
       "Supported versions"). `make check` runs all channels in parallel
-      (`tools/testenv/channels.sh`).
+      (`testenv check`).
     - The resolved version is printed in every run and exported as
       `ROS_VERSION`, so the version-gated tests (`testCheckMinVersion`) see
       the real version.

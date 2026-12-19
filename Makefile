@@ -73,9 +73,8 @@ clean:
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex]
 #       build, vet, unit tests, examples, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
-#       at once (2 routers each, tools/testenv/channels.sh; only long-term
-#       and stable must pass), otherwise on that version (4 routers,
-#       tools/testenv/shards.sh). See TESTING.md.
+#       at once (2 routers each; only long-term and stable must pass),
+#       otherwise on that version (4 routers). See TESTING.md.
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -113,16 +112,16 @@ testacc:
 	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')
 
 examples:
-	@tools/testenv/examples.sh
+	@$(TESTENV) examples
 
 smoke:
-	@$(TESTENV_VARS) tools/testenv/smoke.sh
+	@$(TESTENV_VARS) $(TESTENV) smoke
 
 check:
 	go build ./...
 	go vet ./...
 	go test -count=1 ./tools/...
 	env -u TF_ACC go test -count=1 ./routeros
-	env -u OUT tools/testenv/examples.sh
+	$(TESTENV) examples
 	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
-		tools/testenv/$(if $(or $(CHANNEL),$(filter command line,$(origin VERSION))),shards.sh,channels.sh)
+		$(TESTENV) check

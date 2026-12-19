@@ -59,7 +59,9 @@ jobs:
     name: ${{ matrix.channels }} (${{ matrix.version }})
     needs: versions
     runs-on: ubuntu-latest
-    timeout-minutes: 90
+    # A shard takes about 5 minutes under KVM; TESTACC_TIMEOUT below stops a
+    # hanging test binary well before this, with a stack dump in its log.
+    timeout-minutes: 40
     continue-on-error: ${{ !matrix.required }}
     strategy:
       fail-fast: false
@@ -92,12 +94,15 @@ jobs:
           key: routeros-chr-${{ runner.arch }}-${{ matrix.version }}
 
       - name: make check VERSION=${{ matrix.version }}
+        id: check
         run: make check VERSION=${{ matrix.version }}
         env:
           OUT: ${{ runner.temp }}/check
+          TESTACC_TIMEOUT: 20m
 
+      # Also after a job timeout, which cancels the step instead of failing it.
       - name: Upload logs
-        if: failure()
+        if: always() && steps.check.outcome != 'success'
         uses: actions/upload-artifact@v7
         with:
           name: logs-${{ matrix.version }}

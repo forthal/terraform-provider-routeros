@@ -4,7 +4,7 @@ Resource for managing CRS (Cloud Router Switch) series device properties.
 ## Example Usage
 ```terraform
 resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
-  ports   = ["ether1"]
+  ports   = "ether1"
   vlan_id = 10
 }
 ```

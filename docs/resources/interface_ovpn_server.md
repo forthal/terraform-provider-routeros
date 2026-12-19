@@ -3,6 +3,10 @@
 
 ## Example Usage
 ```terraform
+resource "routeros_ovpn_server" "server" {
+  enabled = true
+}
+
 resource "routeros_interface_ovpn_server" "user1" {
   name       = "ovpn-in1"
   user       = "user1"

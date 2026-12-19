@@ -22,6 +22,7 @@ resource "routeros_interface_veth" "test" {
 
 - `address` (Set of String) Ip address.
 - `comment` (String)
+- `container_mac_address` (String) RouterOS `container-mac-address` setting of the interface.
 - `dhcp` (Boolean)
 - `disabled` (Boolean)
 - `gateway` (String) Gateway IP address.
@@ -30,6 +31,7 @@ resource "routeros_interface_veth" "test" {
 
 ### Read-Only
 
+- `dhcp_address` (String) Read-only `dhcp-address` value RouterOS reports.
 - `id` (String) The ID of this resource.
 - `running` (Boolean)
 

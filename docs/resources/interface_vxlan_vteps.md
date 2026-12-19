@@ -30,6 +30,7 @@ resource "routeros_interface_vxlan_vteps" "test" {
 
 ### Read-Only
 
+- `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `hw_offloaded` (Boolean) Indicates whether the route is eligible to be hardware offloaded on supported hardware.
 - `id` (String) The ID of this resource.
 

@@ -30,6 +30,7 @@ resource "routeros_system_logging" "log_snmp_disk" {
 - `default` (Boolean) It's the default item.
 - `id` (String) The ID of this resource.
 - `invalid` (Boolean)
+- `managed` (Boolean) Read-only `managed` value RouterOS reports.
 
 ## Import
 Import is supported using the following syntax:

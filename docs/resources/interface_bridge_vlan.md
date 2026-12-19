@@ -15,17 +15,17 @@ resource "routeros_interface_bridge_vlan" "bridge_vlan" {
   ]
 }
 
-resource "routeros_interface_bridge_vlan" "bridge_vlan" {
+resource "routeros_interface_bridge_vlan" "vlans" {
   bridge   = "bridge"
   vlan_ids = ["4", "10", "20", "50", "100", "101", "102", "103", "112", "201", "202", "220", "254"]
 }
 
-resource "routeros_interface_bridge_vlan" "bridge_vlan" {
+resource "routeros_interface_bridge_vlan" "vlans_with_range" {
   bridge   = "bridge"
   vlan_ids = ["4", "10", "20", "50", "100-103", "112", "201", "202", "220", "254"]
 }
 
-resource "routeros_interface_bridge_vlan" "bridge_vlan" {
+resource "routeros_interface_bridge_vlan" "vlan_ranges" {
   bridge   = "bridge"
   vlan_ids = ["100-115", "120", "122", "128-130"]
 }
@@ -53,6 +53,7 @@ resource "routeros_interface_bridge_vlan" "bridge_vlan" {
 - `current_untagged` (List of String)
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
+- `managed` (Boolean) Read-only `managed` value RouterOS reports.
 
 ## Import
 Import is supported using the following syntax:

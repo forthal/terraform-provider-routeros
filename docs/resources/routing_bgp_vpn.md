@@ -3,7 +3,13 @@
 
 ## Example Usage
 ```terraform
+resource "routeros_routing_bgp_instance" "main" {
+  name = "bgp-instance-1"
+  as   = "65000"
+}
+
 resource "routeros_routing_bgp_vpn" "test" {
+  instance = routeros_routing_bgp_instance.main.name
   disabled = false
   export {
     redistribute  = "connected"

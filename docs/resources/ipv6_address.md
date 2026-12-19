@@ -38,7 +38,9 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `id` (String) The ID of this resource.
 - `invalid` (Boolean)
 - `link_local` (Boolean) Whether address is link local.
+- `preferred` (String) Preferred lifetime of the address.
 - `slave` (Boolean) Whether address belongs to an interface which is a slave port to some other master interface
+- `valid` (String) Valid lifetime of the address.
 
 ## Import
 Import is supported using the following syntax:

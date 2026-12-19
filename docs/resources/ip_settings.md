@@ -21,6 +21,8 @@ resource "routeros_ip_settings" "settings" {
 - `icmp_rate_limit` (Number) Limit the maximum rates for sending ICMP packets whose type matches icmp-rate-mask to specific targets. `0` disables any limiting, other values indicate the minimum space between responses in milliseconds.
 - `icmp_rate_mask` (String) Mask made of ICMP types for which rates are being limited.
 - `ip_forward` (Boolean) Enable/disable packet forwarding between interfaces. Resets all configuration parameters to defaults according to RFC1812 for routers.
+- `ipv4_fragment_time` (Number) RouterOS `ipv4-fragment-time` setting.
+- `ipv4_high_fragment_thresh` (Number) RouterOS `ipv4-high-fragment-thresh` setting.
 - `ipv4_multipath_hash_policy` (String) IPv4 Hash policy used for ECMP routing in `/ip/settings` menu
   * l3 -- layer-3 hashing of src IP, dst IP
   * l3-inner -- layer-3 hashing or inner layer-3 hashing if available

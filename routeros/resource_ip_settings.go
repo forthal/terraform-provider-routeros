@@ -135,13 +135,6 @@ func ResourceIpSettings() *schema.Resource {
 				"running of the garbage-collector when the ARP table is not close to being full.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"route_cache": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Disable or enable the Linux route cache. Note that disabling the route cache, will also " +
-				"disable the fast path.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
 		"rp_filter": {
 			Type:     schema.TypeString,
 			Optional: true,

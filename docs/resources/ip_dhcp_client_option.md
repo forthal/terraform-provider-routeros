@@ -19,12 +19,12 @@ resource "routeros_ip_dhcp_client_option" "option" {
 
 ### Optional
 
-- `raw_value` (String) raw_value is computed from value.
 - `value` (String) The dhcp-client option
 
 ### Read-Only
 
 - `id` (String) The ID of this resource.
+- `raw_value` (String) The option value as sent, computed from value.
 
 ## Import
 Import is supported using the following syntax:

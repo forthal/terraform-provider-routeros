@@ -26,6 +26,8 @@ func TestAccIPv6FirewallMangleTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIPv6FirewallMangle, "chain", "prerouting"),
 							resource.TestCheckResourceAttr(testIPv6FirewallMangle, "action", "mark-connection"),
 							resource.TestCheckResourceAttr(testIPv6FirewallMangle, "new_connection_mark", "test-mark"),
+							resource.TestCheckResourceAttr(testIPv6FirewallMangle, "hop_limit", "greater-than:1"),
+							resource.TestCheckResourceAttr("routeros_ipv6_firewall_mangle.hop_limit", "new_hop_limit", "set:64"),
 						),
 					},
 				},
@@ -42,7 +44,15 @@ resource "routeros_ipv6_firewall_mangle" "data" {
 	chain = "prerouting"	
 	action = "mark-connection"
 	new_connection_mark = "test-mark"
+	hop_limit = "greater-than:1"
 	comment = "new-mangle-rule"
+}
+
+resource "routeros_ipv6_firewall_mangle" "hop_limit" {
+	chain = "postrouting"
+	action = "change-hop-limit"
+	new_hop_limit = "set:64"
+	comment = "hop-limit-rule"
 }
 
 `

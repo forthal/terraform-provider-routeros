@@ -51,15 +51,10 @@ func ResourceWifiInterworking() *schema.Resource {
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			Description: "Cellular network advertisement information - country and network codes.",
 		},
-		"3gpp_raw": {
+		"3gpp_info_raw": {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Cellular network advertisement information - country and network codes.",
-		},
-		"asra": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "An option to enable Additional Steps Required for Access.",
 		},
 		"authentication_types": {
 			Type:        schema.TypeList,

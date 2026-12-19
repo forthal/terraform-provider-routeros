@@ -12,14 +12,6 @@ func ResourceInterfaceBridge() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		KeyActualMtu: PropActualMtuRo,
-		"add_dhcp_option82": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Whether to add DHCP Option-82 information (Agent Remote ID and Agent Circuit ID) to DHCP " +
-				"packets. Can be used together with Option-82 capable DHCP server to assign IP addresses and implement " +
-				"policies. This property only has effect when dhcp-snooping is set to yes.",
-			RequiredWith: []string{"dhcp_snooping"},
-		},
 		"admin_mac": {
 			Type:        schema.TypeString,
 			Computed:    true,

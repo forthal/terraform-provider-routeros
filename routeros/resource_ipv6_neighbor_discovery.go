@@ -51,11 +51,6 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 		KeyComment: PropCommentRw,
 		KeyDefault: PropDefaultRo,
-		"dns_servers": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Specify a single IPv6 address or list of addresses that will be provided to hosts for DNS server configuration.",
-		},
 		"dns": {
 			Type:        schema.TypeString,
 			Optional:    true,

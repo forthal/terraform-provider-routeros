@@ -130,12 +130,6 @@ func ResourceIpTrafficFlowIpfix() *schema.Resource {
 			Description:      "Total length of the IP packet.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"ip_total_lenght": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Length of the IP packet in bytes.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
 		"ipv6_flow_label": {
 			Type:             schema.TypeString,
 			Optional:         true,

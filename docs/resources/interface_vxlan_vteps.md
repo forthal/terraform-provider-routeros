@@ -25,7 +25,6 @@ resource "routeros_interface_vxlan_vteps" "test" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `port` (Number) Used UDP port number.
 - `remote_ip` (String) The IPv4 or IPv6 destination address of remote VTEP.
 
 ### Read-Only

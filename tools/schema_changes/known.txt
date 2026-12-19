@@ -3,9 +3,9 @@
 # RouterBOARD hardware, which the schema built on CHR (x86 and arm64) does not
 # cover; "path *" covers every attribute of a path. "compat" entries are
 # attributes the provider sends under another name (mikrotik_compatibility.go),
-# "command" entries arguments of a command other than add and set. "TODO"
-# entries are provider attributes RouterOS does not take: fix them. A line
-# that no longer matches fails the check: remove it.
+# "command" entries arguments of a command other than add and set. Anything
+# else is a provider attribute RouterOS does not take: fix it rather than
+# adding it here. A line that no longer matches fails the check: remove it.
 #
 # path [terraform_attribute]                                 # reason
 /interface/ethernet/switch *                                 # hardware: switch chip or RouterBOARD settings, not on CHR
@@ -27,6 +27,7 @@
 /interface/ethernet/switch/egress-vlan-tag                   # hardware: not in the x86 CHR schema
 /interface/ethernet/switch/egress-vlan-translation           # hardware: not in the x86 CHR schema
 /interface/ethernet/switch/ingress-vlan-translation          # hardware: not in the x86 CHR schema
+/interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
 /interface/vlan hw_offloaded                                 # hardware: not in the x86 CHR schema
 /interface/w60g                                              # hardware: not in the x86 CHR schema
 /interface/w60g/station                                      # hardware: not in the x86 CHR schema
@@ -34,47 +35,10 @@
 /interface/wireless periodic_calibration_interval            # hardware: not in the x86 CHR schema
 /interface/wireless proprietary_extensions                   # hardware: not in the x86 CHR schema
 /ip/firewall/filter hw_offload                               # hardware: not in the x86 CHR schema
+/ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add
 /ip/neighbor/discovery-settings lldp_dcbx                    # hardware: not in the x86 CHR schema
 /ip/neighbor/discovery-settings lldp_poe_power               # hardware: not in the x86 CHR schema
 /ip/route suppress_hw_offload                                # hardware: not in the x86 CHR schema
 /ipv6/route suppress_hw_offload                              # hardware: not in the x86 CHR schema
-/caps-man/access-list mac_mask                               # TODO RouterOS has mac-address-mask
-/caps-man/channel width                                      # TODO removed from RouterOS or wrong name
-/container auto_restart_interval                             # TODO RouterOS has restart-interval
-/interface/bridge add_dhcp_option82                          # TODO removed from RouterOS or wrong name
-/interface/lte/apn number                                    # TODO removed from RouterOS or wrong name
-/interface/lte/apn passthrough_subnet_selection              # TODO removed from RouterOS or wrong name
-/interface/macvlan loop_protect_status                       # TODO removed from RouterOS or wrong name
-/interface/ovpn-server/server enabled                        # TODO RouterOS has disabled
-/interface/vxlan/vteps port                                  # TODO removed from RouterOS or wrong name
-/interface/wifi deprioritize_unii_3_4                        # TODO RouterOS has channel.deprioritize-unii-3-4
-/interface/wifi/configuration deprioritize_unii_3_4          # TODO RouterOS has channel.deprioritize-unii-3-4
-/interface/wifi/interworking 3gpp_raw                        # TODO RouterOS has 3gpp-info-raw
-/interface/wifi/interworking asra                            # TODO removed from RouterOS or wrong name
-/ip/address vrf                                              # TODO removed from RouterOS or wrong name
-/ip/dhcp-client use_reconfigure                              # TODO RouterOS has allow-reconfigure
-/ip/dhcp-client/option raw_value                             # TODO RouterOS has value
-/ip/firewall/filter routing_table                            # TODO removed from RouterOS or wrong name
-/ip/hotspot/profile https_redirect                           # TODO removed from RouterOS or wrong name
-/ip/ipsec/key/rsa key_size                                   # TODO removed from RouterOS or wrong name
-/ip/settings route_cache                                     # TODO removed from RouterOS or wrong name
-/ip/traffic-flow/ipfix ip_total_lenght                       # TODO typo: RouterOS has ip-total-length
-/ipv6/address vrf                                            # TODO removed from RouterOS or wrong name
-/ipv6/firewall/mangle new_ttl                                # TODO removed from RouterOS or wrong name
-/ipv6/firewall/mangle ttl                                    # TODO removed from RouterOS or wrong name
-/ipv6/firewall/nat randomise_ports                           # TODO removed from RouterOS or wrong name
-/ipv6/firewall/nat ttl                                       # TODO removed from RouterOS or wrong name
-/ipv6/nd dns_servers                                         # TODO removed from RouterOS or wrong name
-/routing/bgp/connection add_path_out                         # TODO mapped to output.add-path by mikrotik_compatibility.go
-/routing/bgp/template add_path_out                           # TODO mapped to output.add-path by mikrotik_compatibility.go
-/routing/bgp/template as_override                            # TODO RouterOS has output.as-override
-/routing/bgp/template input.accept_comunities                # TODO typo: RouterOS has input.accept-communities
-/routing/bgp/template input.accept_large_comunities          # TODO typo: RouterOS has input.accept-large-communities
-/routing/bgp/template remove_private_as                      # TODO RouterOS has output.remove-private-as
-/routing/bgp/vpn import.router_id                            # TODO removed from RouterOS or wrong name
-/routing/ospf/interface-template authentication_key          # TODO RouterOS has auth-key
-/routing/ospf/interface-template vlink_neighbor_id           # TODO removed from RouterOS or wrong name
-/routing/ospf/interface-template vlink_transit_area          # TODO removed from RouterOS or wrong name
-/system/leds modem_signal_treshold                           # TODO typo: RouterOS has modem-signal-threshold
-/tool/netwatch http_code_max                                 # TODO RouterOS has http-codes
-/tool/netwatch http_code_min                                 # TODO RouterOS has http-codes
+/routing/bgp/connection add_path_out                         # compat: sent as output.add-path by mikrotik_compatibility.go
+/routing/bgp/template add_path_out                           # compat: sent as output.add-path by mikrotik_compatibility.go

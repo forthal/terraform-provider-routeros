@@ -25,13 +25,6 @@ func ResourceInterfaceVxlanVteps() *schema.Resource {
 		KeyDynamic:     PropDynamicRo,
 		KeyHwOffloaded: PropHwOffloadedRo,
 		KeyInterface:   PropInterfaceRw,
-		"port": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Used UDP port number.",
-			ValidateFunc:     Validation64k,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
 		"remote_ip": {
 			Type:         schema.TypeString,
 			Optional:     true,

@@ -69,11 +69,6 @@ func ResourceInterfaceLteApn() *schema.Resource {
 			Description: "Interface on which to advertise IPv6 prefix.",
 		},
 		KeyName: PropName("APN profile name"),
-		"number": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Description: "APN profile number.",
-		},
 		"passthrough_interface": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -84,14 +79,6 @@ func ResourceInterfaceLteApn() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "If set to auto, then will learn MAC from the first packet.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
-		"passthrough_subnet_selection": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "`auto` selects the smallest possible subnet to be used for the passthrough interface. `p2p` " +
-				"sets the passthrough interface subnet as `/32` and picks gateway address from `10.177.0.0/16` range. " +
-				"The gateway address stays the same until the apn configuration is changed.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"password": {

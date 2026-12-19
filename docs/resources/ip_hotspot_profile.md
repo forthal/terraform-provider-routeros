@@ -25,7 +25,6 @@ resource "routeros_ip_hotspot_profile" "test" {
 - `html_directory_override` (String) Alternative path for hotspot html files. It should be used only if customized hotspot html files are stored on external storage(attached usb, hdd, etc). If configured then hotspot will switch to this html path as soon at it becomes available and switch back to html-directory path if override path becomes non-available for some reason.
 - `http_cookie_lifetime` (String) HTTP cookie validity time, the option is related to cookie HotSpot login method.
 - `http_proxy` (String) Address and port of the proxy server for HotSpot service, when default value is used all request are resolved by the local `/ip proxy`.
-- `https_redirect` (Boolean) Whether to redirect unauthenticated user to hotspot login page, if he is visiting a https:// url. Since certificate domain name will mismatch, often this leads to errors, so you can set this parameter to `no` and all https requests will simply be rejected and user will have to visit a http page.
 - `install_hotspot_queue` (Boolean) RouterOS `install-hotspot-queue` setting of the profile.
 - `login_by` (Set of String) Used HotSpot authentication method
  * mac-cookie - enables login by mac cookie method.

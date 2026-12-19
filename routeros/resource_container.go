@@ -39,7 +39,7 @@ func ResourceContainer() *schema.Resource {
 			Computed:    true,
 			Description: "The architecture of the container image",
 		},
-		"auto_restart_interval": {
+		"restart_interval": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Specify an interval at which Container will be restarted on Container failure.",
@@ -117,7 +117,7 @@ func ResourceContainer() *schema.Resource {
 			Type:        schema.TypeSet,
 			Optional:    true,
 			Elem:        &schema.Schema{Type: schema.TypeString},
-			Description: "Mounts from /container/mounts/ sub-menu to be used with this container",
+			Description: "Mount lists (the `name` of `routeros_container_mounts`) the container uses.",
 		},
 		"name": {
 			Type:        schema.TypeString,

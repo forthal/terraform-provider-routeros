@@ -41,8 +41,6 @@
 /caps-man/access-list mac_mask                               # TODO RouterOS has mac-address-mask
 /caps-man/channel width                                      # TODO removed from RouterOS or wrong name
 /container auto_restart_interval                             # TODO RouterOS has restart-interval
-/container mounts                                            # TODO RouterOS has mount and mountlists
-/container/mounts name                                       # TODO removed from RouterOS or wrong name
 /interface/bridge add_dhcp_option82                          # TODO removed from RouterOS or wrong name
 /interface/lte/apn number                                    # TODO removed from RouterOS or wrong name
 /interface/lte/apn passthrough_subnet_selection              # TODO removed from RouterOS or wrong name

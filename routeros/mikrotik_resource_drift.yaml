@@ -27,10 +27,15 @@
   /container:
     - tf: envlist
       mt: envlists
+    - tf: mounts
+      mt: mountlists
   /container/config:
     - tf: ram_high
       mt: memory-high
   /container/envs:
+    - tf: name
+      mt: list
+  /container/mounts:
     - tf: name
       mt: list
 7.24:

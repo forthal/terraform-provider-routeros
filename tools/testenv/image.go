@@ -151,18 +151,25 @@ func ensureImage(ctx context.Context, cacheDir, version, arch string) (string, e
 		logf("Image:   %s (cached)", zipPath)
 	} else {
 		logf("Download: %s", url)
-		if err := download(ctx, url, zipPath+".part"); err != nil {
+		// A temporary file of its own, so routers started at the same time
+		// (one per worktree) never write to the same file; the rename is
+		// atomic and every winner carries the same checked content.
+		part, err := tempPath(zipPath)
+		if err != nil {
 			return "", err
 		}
-		got, err := sha256File(zipPath + ".part")
+		defer os.Remove(part)
+		if err := download(ctx, url, part); err != nil {
+			return "", err
+		}
+		got, err := sha256File(part)
 		if err != nil {
 			return "", err
 		}
 		if got != want {
-			os.Remove(zipPath + ".part")
 			return "", fmt.Errorf("sha256 mismatch for %s: got %s, want %s", name, got, want)
 		}
-		if err := os.Rename(zipPath+".part", zipPath); err != nil {
+		if err := os.Rename(part, zipPath); err != nil {
 			return "", err
 		}
 	}
@@ -233,8 +240,12 @@ func unzipEntry(zipPath, entry, dst string) error {
 			return err
 		}
 		defer in.Close()
-		os.Remove(dst + ".part")
-		out, err := os.Create(dst + ".part")
+		part, err := tempPath(dst)
+		if err != nil {
+			return err
+		}
+		defer os.Remove(part) // no-op after the rename
+		out, err := os.OpenFile(part, os.O_WRONLY|os.O_TRUNC, 0)
 		if err != nil {
 			return err
 		}
@@ -245,11 +256,23 @@ func unzipEntry(zipPath, entry, dst string) error {
 		if err != nil {
 			return err
 		}
-		if err := os.Chmod(dst+".part", 0o444); err != nil {
+		if err := os.Chmod(part, 0o444); err != nil {
 			return err
 		}
-		os.Remove(dst)
-		return os.Rename(dst+".part", dst)
+		// rename replaces dst atomically; QEMUs already using the old file
+		// keep their open handle.
+		return os.Rename(part, dst)
 	}
 	return fmt.Errorf("%s not found in %s", entry, zipPath)
+}
+
+// tempPath creates an empty, uniquely named file next to path and returns
+// its name.
+func tempPath(path string) (string, error) {
+	f, err := os.CreateTemp(filepath.Dir(path), filepath.Base(path)+".*.part")
+	if err != nil {
+		return "", err
+	}
+	name := f.Name()
+	return name, f.Close()
 }

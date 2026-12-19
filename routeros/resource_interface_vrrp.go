@@ -207,6 +207,7 @@ func ResourceInterfaceVrrp() *schema.Resource {
 			ValidateFunc:     validation.IntBetween(1, 255),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		KeyHwOffloaded: PropHwOffloadedRo,
 	}
 
 	return &schema.Resource{

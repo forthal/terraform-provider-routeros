@@ -18,6 +18,7 @@ resource "routeros_ip_neighbor_discovery_settings" "test" {
 
 - `add_dns_entries` (Boolean) RouterOS `add-dns-entries` setting.
 - `add_dns_entries_suffix` (String) RouterOS `add-dns-entries-suffix` setting (1..64 characters).
+- `cdp_version` (String) RouterOS `cdp-version` setting (RouterOS 7.26 and later), e.g. `auto`.
 - `discover_interface_list` (String) Interface list on which members the discovery protocol will run on.
 - `discover_interval` (String) An option to adjust the frequency at which neighbor discovery packets are transmitted. The setting is available since RouterOS version 7.16.
 - `dying_gasp` (Boolean) RouterOS `dying-gasp` setting.

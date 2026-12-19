@@ -43,6 +43,12 @@ func ResourceIpv6Pool() *schema.Resource {
 			Description:  "The option represents the prefix size that will be given out to the client.",
 			ValidateFunc: validation.IntBetween(1, 128),
 		},
+		"address_lists": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).",
+		},
 	}
 
 	return &schema.Resource{

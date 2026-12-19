@@ -458,6 +458,12 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Description:      "When enabled, bridge floods unknown unicast traffic to all bridge egress ports.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"trusted_ipsg": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later).",
+		},
 	}
 
 	return &schema.Resource{

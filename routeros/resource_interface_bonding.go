@@ -251,6 +251,12 @@ func ResourceInterfaceBonding() *schema.Resource {
 				"compliant.",
 			ValidateFunc: validation.StringInSlice([]string{"layer-2", "layer-2-and-3", "layer-3-and-4"}, false),
 		},
+		"lacp_strict": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `lacp-strict` setting of the bonding (RouterOS 7.26 and later).",
+		},
 	}
 
 	return &schema.Resource{

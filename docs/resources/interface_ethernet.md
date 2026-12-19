@@ -45,7 +45,6 @@ resource "routeros_interface_ethernet" "test" {
 			Default value is 'yes' because older NICs do not support it. (only applicable to x86)
 - `disabled` (Boolean)
 - `fec_mode` (String) Changes Forward Error Correction (FEC) mode for SFP28, QSFP+ and QSFP28 interfaces. Same mode should be used on both link ends, otherwise FEC mismatch could result in non-working link or even false link-ups.
-- `full_duplex` (Boolean) Defines whether the transmission of data appears in two directions simultaneously, only applies when auto-negotiation is disabled.
 - `l2mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
 - `loop_protect` (String)
 - `loop_protect_disable_time` (String)

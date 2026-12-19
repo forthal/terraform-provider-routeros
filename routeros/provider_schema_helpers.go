@@ -768,6 +768,21 @@ var (
 		return true
 	}
 
+	// YesNoTrueFalseEqual treats yes/true and no/false as the same value: RouterOS reports some former boolean
+	// settings as yes/no (e.g. /ip/cloud ddns-enabled since 7.24, which also takes auto).
+	YesNoTrueFalseEqual = func(k, old, new string, d *schema.ResourceData) bool {
+		norm := func(s string) string {
+			switch s {
+			case "true", "yes":
+				return "yes"
+			case "false", "no":
+				return "no"
+			}
+			return s
+		}
+		return norm(old) == norm(new)
+	}
+
 	HexEqual = func(k, old, new string, d *schema.ResourceData) bool {
 		if old == "" {
 			return false

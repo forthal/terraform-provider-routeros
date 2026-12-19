@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -83,6 +84,10 @@ policy = ["ftp", "read", "write"]
 			Type:        schema.TypeString,
 			Required:    true,
 			Description: "Script source code.",
+			// RouterOS 7.25 stores every tab as four spaces.
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return old == new || old == strings.ReplaceAll(new, "\t", "    ")
+			},
 		},
 	}
 

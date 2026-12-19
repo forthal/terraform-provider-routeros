@@ -92,8 +92,10 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"dhcp_options": {
-			Type:        schema.TypeSet,
-			Optional:    true,
+			Type:     schema.TypeSet,
+			Optional: true,
+			// RouterOS 7.25 sends "fqdn" when no options are set.
+			Computed:    true,
 			Description: "Options that are sent to the DHCP server.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,

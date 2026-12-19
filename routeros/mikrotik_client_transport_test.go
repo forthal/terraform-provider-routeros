@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"net/http"
 	"os"
+	"sync"
 	"testing"
 	"time"
 )
@@ -26,12 +27,11 @@ func newApiClientTimeout(ctx context.Context, hostUrl, user, pass string, useTLS
 		timeout:   timeout,
 	}
 	var err error
-	api.Client, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
+	api.Client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
 		&tls.Config{InsecureSkipVerify: true}, timeout)
 	if err != nil {
 		return nil, err
 	}
-	api.Async()
 	return api, nil
 }
 
@@ -155,5 +155,47 @@ func TestAccClientTransport_IdleAPI(t *testing.T) {
 			}
 		}
 		api.Close()
+	}
+}
+
+// Requests from many goroutines on one connection each get their own reply,
+// as Terraform sends them when it applies resources in parallel.
+func TestAccClientTransport_ConcurrentAPI(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	testAccPreCheck(t)
+	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))[1]
+	api, err := newApiClientTimeout(context.Background(), testHostPort(host, "ROS_TEST_APIS_PORT", "8729"),
+		os.Getenv("ROS_USERNAME"), os.Getenv("ROS_PASSWORD"), true, 20*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer api.Close()
+	paths := []string{"/system/identity", "/system/resource", "/ip/address", "/interface", "/ip/service"}
+	errs := make(chan error, 200)
+	var wg sync.WaitGroup
+	for g := 0; g < 20; g++ {
+		wg.Add(1)
+		go func(g int) {
+			defer wg.Done()
+			for i := 0; i < 10; i++ {
+				path := paths[(g+i)%len(paths)]
+				var res []MikrotikItem
+				if err := api.SendRequest(crudRead, &URL{Path: path}, nil, &res); err != nil {
+					errs <- fmt.Errorf("%s: %w", path, err)
+					return
+				}
+				if len(res) == 0 {
+					errs <- fmt.Errorf("%s: empty reply", path)
+					return
+				}
+			}
+		}(g)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
 	}
 }

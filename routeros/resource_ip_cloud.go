@@ -46,7 +46,9 @@ func ResourceIpCloud() *schema.Resource {
 				"service on the router will check if WAN IP address matches the one sent to MikroTik's " +
 				"Cloud server and will send encrypted update to cloud server if IP address changes. " +
 				"RouterOS 7.24 and later also accept `auto` and report `yes`/`no` instead of `true`/`false`.",
-			DiffSuppressFunc: YesNoTrueFalseEqual,
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return AlwaysPresentNotUserProvided(k, old, new, d) || YesNoTrueFalseEqual(k, old, new, d)
+			},
 		},
 		"ddns_update_interval": {
 			Type:     schema.TypeString,

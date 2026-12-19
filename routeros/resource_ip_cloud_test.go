@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"fmt"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -75,4 +76,44 @@ resource "routeros_ip_cloud" "test" {
 }`,
 	}
 	return providerConfig + conf[n]
+}
+
+// Back to Home is in /ip/cloud on arm64 CHR only. It stays revoked and
+// disabled; only the preferred relay changes.
+func TestAccIpCloudTest_arm64(t *testing.T) {
+	testRequireArch(t, "arm64")
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: testAccIpCloudBackToHomeConfig("eu"),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testIpCloudAddress),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "back_to_home_vpn", "revoked-and-disabled"),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "vpn_prefer_relay_code", "eu"),
+						),
+					},
+					{
+						Config: testAccIpCloudBackToHomeConfig(""),
+						Check:  resource.TestCheckResourceAttr(testIpCloudAddress, "vpn_prefer_relay_code", ""),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccIpCloudBackToHomeConfig(relay string) string {
+	return providerConfig + fmt.Sprintf(`
+resource "routeros_ip_cloud" "test" {
+  ddns_update_interval  = "none"
+  back_to_home_vpn      = "revoked-and-disabled"
+  vpn_prefer_relay_code = %q
+}`, relay)
 }

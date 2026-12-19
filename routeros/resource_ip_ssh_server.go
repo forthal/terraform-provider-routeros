@@ -30,8 +30,13 @@ func ResourceIpSSHServer() *schema.Resource {
 		"always_allow_password_login": {
 			Type:     schema.TypeBool,
 			Optional: true,
+			Computed: true,
+			Deprecated: "RouterOS 7.21 replaced this parameter with `password_authentication`; `true` means " +
+				"`yes` and `false` means `yes-if-no-key`.",
 			Description: "Whether to allow password login at the same time when public key authorization is " +
-				"configured for a user.",
+				"configured for a user. Use `password_authentication` instead: `true` sets `yes`, `false` sets " +
+				"`yes-if-no-key`.",
+			ConflictsWith: []string{"password_authentication"},
 		},
 		"ciphers": {
 			Type:             schema.TypeString,
@@ -81,6 +86,15 @@ func ResourceIpSSHServer() *schema.Resource {
 			Optional:    true,
 			Computed:    true,
 			Description: "RouterOS `known-hosts-validation` setting.",
+		},
+		"password_authentication": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Password login: `yes` (always), `yes-if-no-key` (only for users without a public " +
+				"key) or `no` (never).",
+			ValidateFunc:  validation.StringInSlice([]string{"yes", "yes-if-no-key", "no"}, false),
+			ConflictsWith: []string{"always_allow_password_login"},
 		},
 		"publickey_authentication_options": {
 			Type:     schema.TypeString,

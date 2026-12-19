@@ -52,7 +52,7 @@ func devProvider(ctx context.Context, root, dir string) ([]string, error) {
 	rc := filepath.Join(dir, "terraformrc")
 	conf := fmt.Sprintf(`provider_installation {
   dev_overrides {
-    "terraform-routeros/routeros" = %q
+    "forthal/routeros" = %q
   }
   direct {}
 }

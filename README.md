@@ -1,6 +1,15 @@
 # Terraform Provider RouterOS
 
-![module testing workflow](https://github.com/GNewbury1/terraform-provider-routeros/actions/workflows/release.yml/badge.svg?branch=main)
+![module testing workflow](https://github.com/forthal/terraform-provider-routeros/actions/workflows/module_testing.yml/badge.svg?branch=main)
+
+This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published as `forthal/routeros`. It is tested on the current RouterOS release of every MikroTik channel (long-term, stable, testing, development); see [TESTING.md](TESTING.md).
+
+To move existing state from the upstream provider, change `source` to `forthal/routeros`, then run:
+
+```sh
+terraform state replace-provider terraform-routeros/routeros forthal/routeros
+terraform init -upgrade
+```
 
 **Note**: In release 1.43, the resource schemas have been changed:
 * `routeros_routing_bgp_connection`
@@ -24,7 +33,7 @@ To get started with the provider, you first need to enable the REST API on your 
 terraform {
   required_providers {
     routeros = {
-      source = "terraform-routeros/routeros"
+      source = "forthal/routeros"
     }
   }
 }
@@ -37,7 +46,7 @@ provider "routeros" {
 
 ```
 
-For more in-depth documentation about each of the resources and datasources, please read the [documentation on Hashicorp's Provider registry](https://registry.terraform.io/providers/terraform-routeros/routeros/latest/docs)
+For more in-depth documentation about each of the resources and datasources, please read the [documentation on Hashicorp's Provider registry](https://registry.terraform.io/providers/forthal/routeros/latest/docs)
 
 ### Supported versions
 
@@ -78,7 +87,7 @@ mv main ~/.terraform.d/plugins/terraform.local/local/routeros/1.0.0/$(uname -s |
 ```hcl
 required_providers {
   routeros = {
-    source  = "terraform-routeros/routeros"
+    source  = "forthal/routeros"
     version = "1.85.1"
   }
 }
@@ -98,7 +107,7 @@ required_providers {
 ```hcl
 provider_installation {
   dev_overrides {
-     "terraform-routeros/routeros" = "/path/to/your/git/clone"
+     "forthal/routeros" = "/path/to/your/git/clone"
   }
 
   direct {

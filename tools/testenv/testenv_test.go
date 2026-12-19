@@ -373,3 +373,40 @@ func TestParsePackages(t *testing.T) {
 		t.Errorf("packagesZip x86_64 = %q", got)
 	}
 }
+
+func TestStreamDiagnostics(t *testing.T) {
+	out := []byte(`{"type":"version"}
+{"type":"diagnostic","diagnostic":{"severity":"warning","summary":"Provider development overrides are in effect"}}
+not json
+{"type":"diagnostic","diagnostic":{"severity":"warning","summary":"Deprecated attribute","detail":"use x\nmore","range":{"filename":"main.tf"}}}
+`)
+	d := streamDiagnostics(out)
+	if len(d) != 1 {
+		t.Fatalf("got %d diagnostics, want 1: %v", len(d), d)
+	}
+	if got, want := d[0].String(), "warning: Deprecated attribute (main.tf). use x"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestCheckSummary(t *testing.T) {
+	targets := []checkTarget{
+		{version: "7.24.8", channels: []string{"long-term"}},
+		{version: "7.26rc2", channels: []string{"testing", "development"}},
+	}
+	var buf bytes.Buffer
+	err := printCheckSummary(&buf, targets, []checkResult{{pass: 3}, {pass: 2, fail: 1, failures: []string{"--- FAIL: TestAccX"}}})
+	if err != nil {
+		t.Errorf("a failure on testing/development failed the run: %v", err)
+	}
+	if !strings.Contains(buf.String(), "fail (allowed)") || !strings.Contains(buf.String(), "--- FAIL: TestAccX") {
+		t.Errorf("summary:\n%s", buf.String())
+	}
+	buf.Reset()
+	if err := printCheckSummary(&buf, targets[:1], []checkResult{{smoke: "FAILED"}}); err == nil {
+		t.Errorf("a failed smoke test on long-term passed:\n%s", buf.String())
+	}
+	if !(checkTarget{version: "7.25.3"}).required() {
+		t.Error("a pinned VERSION is not required")
+	}
+}

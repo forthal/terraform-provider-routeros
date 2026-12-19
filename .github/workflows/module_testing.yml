@@ -71,7 +71,7 @@ jobs:
         with:
           go-version-file: go.mod
 
-      # The wrapper rewrites terraform's output, which smoke.sh parses.
+      # The wrapper rewrites terraform's output, which the smoke test parses.
       - uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false

@@ -9,6 +9,9 @@
 //	eval "$(NAME=foo go run ./tools/testenv env)"
 //	go run ./tools/testenv list
 //	NAME=foo go run ./tools/testenv down
+//	go run ./tools/testenv check      (CHANNEL=stable for one channel)
+//	NAME=foo go run ./tools/testenv smoke
+//	go run ./tools/testenv examples
 //
 // Settings come from environment variables:
 //
@@ -51,9 +54,15 @@ commands:
   list       list routers: name, version, arch, state, ports
   down       stop the router and delete its overlay and state
   proxy      (internal) serve the router's public ports; started by up
+  check      acceptance tests and smoke test on fresh routers of every
+             channel (or of CHANNEL/VERSION); see check.go for settings
+  smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
+  examples   terraform validate of every example (no router)
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
-PACKAGES, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
+PACKAGES, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
+SHARDS, RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
+TERRAFORM
 `
 
 // settings holds everything read from the environment.
@@ -148,6 +157,12 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdDown(s)
 	case "proxy":
 		return cmdProxy(ctx, s)
+	case "check":
+		return cmdCheck(ctx, s, out)
+	case "smoke":
+		return cmdSmoke(ctx, s, out)
+	case "examples":
+		return cmdExamples(ctx, out)
 	default:
 		return usageError{}
 	}

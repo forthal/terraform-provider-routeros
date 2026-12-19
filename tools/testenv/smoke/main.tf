@@ -1,4 +1,4 @@
-# Smoke test configuration for tools/testenv/smoke.sh: a small but typical
+# Smoke test configuration for `testenv smoke` (smoke.go): a small but typical
 # router setup, applied with the provider built from this checkout. The
 # connection comes from ROS_HOSTURL, ROS_USERNAME, ROS_PASSWORD, ROS_INSECURE.
 
@@ -13,7 +13,7 @@ terraform {
 provider "routeros" {}
 
 variable "transport" {
-  description = "Set by smoke.sh: the provider runs once over REST and once over the API."
+  description = "Set by the smoke test: the provider runs once over REST and once over the API."
   type        = string
 }
 

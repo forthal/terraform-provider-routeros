@@ -46,7 +46,10 @@ Main development machine: Apple Silicon (M1 Max, 64 GB), macOS, QEMU 11.2.
 The HVF failure happens on the same image that boots fine under TCG with a
 Cortex-A72 model, which points at a CPU feature the hardware lacks. Our
 hypothesis is 32-bit (AArch32) userland binaries in RouterOS: Apple Silicon has
-no AArch32 support. Not confirmed; the outcome is the same either way.
+no AArch32 support. Confirmed on 7.25.3 (2026-12-20): under TCG with
+`-cpu a64fx`, a CPU without AArch32, the image panics the same way, while
+`-cpu cortex-a72` boots it. HVF on Apple Silicon can therefore never run
+arm64 CHR, whatever the QEMU settings.
 
 A sample of 22 acceptance subtests (bridge, VLAN, IP pool, DHCP server, …) ran
 in about 30 s against x86_64/TCG. 16 passed; 6 failed with what look like real
@@ -185,8 +188,8 @@ Containers add a layer without adding isolation or speed.
   to CI without waiting for someone else's image.
 - Harder: the tool has to handle two hypervisor modes and port allocation;
   QEMU is a new prerequisite for contributors.
-- Revisit: if a future CHR arm64 boots under HVF, switch the local default to
-  arm64 for native speed (7.25.3 still panics, checked 2026-12-20). The REST `broken pipe` seen in the baseline run
+- Revisit: if MikroTik ships an arm64 CHR without 32-bit binaries, switch the
+  local default to arm64 under HVF for native speed. The REST `broken pipe` seen in the baseline run
   was user-mode networking (decision 7, amended); drop the proxy if a later
   libslirp or another QEMU network backend fixes concurrent connections.
 

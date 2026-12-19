@@ -72,9 +72,9 @@ x86 CHR has no ZeroTier package and no Back to Home. Their tests end in
 `_arm64` and start with `testRequireArch(t, "arm64")`, which skips them
 unless `ROS_ARCH` (set by the test environment) is `arm64`. `make check`
 lists them as skipped; `make check-arm64` runs them on an arm64 router.
-arm64 CHR always runs under TCG: it does not boot under HVF on Apple
-Silicon (ADR-0001, rechecked on 7.25.3), and GitHub's arm64 runners have no
-KVM. The arm64 menus of RouterBOARD buttons and USB exist in the schema but
+arm64 CHR always runs under TCG: its init is a 32-bit (AArch32) binary,
+which Apple Silicon cannot run, so it does not boot under HVF (ADR-0001), and
+GitHub's arm64 runners have no KVM. The arm64 menus of RouterBOARD buttons and USB exist in the schema but
 return an error on CHR, so they are not tested.
 
 ### Tests that cannot run on CHR

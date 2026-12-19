@@ -143,6 +143,11 @@ func fileDelete(ctx context.Context, id string, m interface{}) diag.Diagnostics 
 	}
 
 	if err := m.(Client).SendRequest(crudRemove, url, data, nil); err != nil {
+		// RouterOS removes some files on its own, e.g. a moment after they
+		// were imported as a certificate. Gone is what was asked for.
+		if items, rerr := ReadItems(&ItemId{Id, id}, "/file", m.(Client)); rerr == nil && len(*items) == 0 {
+			return nil
+		}
 		ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgDelete, err))
 		return diag.FromErr(err)
 	}

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"encoding/json"
 	"flag"
 	"fmt"
 	"log"
@@ -24,12 +25,37 @@ var (
 	filter       = flag.String("f", "", "Filter [/routing/bgp]")
 	all          = flag.Bool("all", false, "Show all changes")
 	markdown     = flag.Bool("markdown", false, "Markdown")
+	devScript    = flag.Bool("device-script", false, "Print RouterOS commands that read the provider's menus from a device")
+	devImport    = flag.String("device-import", "", "Read the output of those commands from stdin into "+devicesDir+"/<name>.json")
 )
 
 func main() {
 	flag.Parse()
 
+	if *devScript {
+		deviceScript(os.Stdout, 25)
+		return
+	}
+	if *devImport != "" {
+		s, err := deviceImport(os.Stdin)
+		if err != nil {
+			log.Fatal(err)
+		}
+		b, err := json.MarshalIndent(s, "", " ")
+		if err != nil {
+			log.Fatal(err)
+		}
+		if err := os.WriteFile(path.Join(devicesDir, *devImport+".json"), append(b, '\n'), 0o644); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
 	if *checkVersion != "" {
+		devices, deviceNames, err := loadDevices()
+		if err != nil {
+			log.Fatal(err)
+		}
 		var versions []string
 		var results []checkResult
 		for _, v := range strings.Split(*checkVersion, ",") {
@@ -46,6 +72,9 @@ func main() {
 				log.Printf("skipped: %v", err)
 				continue
 			}
+			for _, d := range devices {
+				mergeInto(ros, d)
+			}
 			versions = append(versions, version)
 			results = append(results, check(ros, version))
 		}
@@ -55,6 +84,9 @@ func main() {
 		known, err := loadKnown(*knownFile)
 		if err != nil {
 			log.Fatal(err)
+		}
+		if len(deviceNames) > 0 {
+			fmt.Printf("Device schemas: %s\n", strings.Join(deviceNames, ", "))
 		}
 		if n := report(os.Stdout, versions, results, known, *uncovered, *verbose); n > 0 {
 			log.Fatalf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,

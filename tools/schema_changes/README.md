@@ -28,6 +28,22 @@ has (`path *` covers every attribute of a path); attributes the provider sends
 under another name (`mikrotik_compatibility.go`); and arguments of a command
 other than add and set. Anything else is a provider bug: fix it instead.
 
+No CHR has a switch chip, PoE or RouterBOARD settings, so the check also
+merges the schemas of real devices in `devices/`, which hold the add and set
+arguments of the provider's menus. To add or refresh one, run the commands
+that `-device-script` prints on the device as a user with only the `read`
+policy (they only read), and import their output:
+
+```
+go run ./tools/schema_changes -device-script > device.rsc
+# run each line of device.rsc on the device, e.g. over SSH, into device.txt
+go run ./tools/schema_changes -device-import crs310-8g-2s-7.25.2 < device.txt
+```
+
+The devices are an RB5009UPr+S+ (PoE out, RouterBOARD settings) and a
+CRS310-8G+2S+ (CRS3xx switch chip). CRS1xx/CRS2xx switch chips, wireless and
+60 GHz radios stay in `known.txt`.
+
 Compare two releases, for the provider's resources only:
 
 ```

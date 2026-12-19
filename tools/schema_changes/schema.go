@@ -16,7 +16,7 @@ import (
 // RouterOS command tree as /console/inspect describes it, with every package
 // installed, published by tikoci/restraml for every release: built on x86
 // CHR, and on arm64 CHR, which has some features x86 lacks (Back to Home,
-// ZeroTier, switch and RouterBOARD menus).
+// ZeroTier, some RouterBOARD menus). Real devices add the rest: device.go.
 var inspectURLs = []string{
 	"https://tikoci.dev/restraml/%s/extra/inspect.json",
 	"https://tikoci.dev/restraml/%s/extra/deep-inspect.arm64.json",

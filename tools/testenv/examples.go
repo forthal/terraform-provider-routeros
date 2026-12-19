@@ -107,7 +107,7 @@ func validateExample(ctx context.Context, env []string, root, dir, workRoot stri
 		}
 	}
 	if !declared {
-		provider := "terraform {\n  required_providers {\n    routeros = { source = \"terraform-routeros/routeros\" }\n  }\n}\n"
+		provider := "terraform {\n  required_providers {\n    routeros = { source = \"forthal/routeros\" }\n  }\n}\n"
 		if err := os.WriteFile(filepath.Join(work, "_provider.tf"), []byte(provider), 0o644); err != nil {
 			return []string{err.Error()}
 		}

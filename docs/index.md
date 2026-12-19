@@ -24,7 +24,7 @@ The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu ca
 terraform {
   required_providers {
     routeros = {
-      source = "terraform-routeros/routeros"
+      source = "forthal/routeros"
     }
   }
 }

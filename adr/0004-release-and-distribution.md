@@ -1,0 +1,114 @@
+# ADR-0004: Releasing and distributing the fork
+
+**Status:** Accepted
+**Date:** 2026-12-20
+**Deciders:** forthal
+
+Records how 2.0.0 was released (pull requests #3, #7 and #9).
+
+## Context
+
+The fork has to be released so that anyone can use it from the Terraform
+Registry. Upstream's release setup did not fit:
+
+- The provider is published as `terraform-routeros/routeros`, a namespace the
+  fork does not own.
+- The release workflow pushed with a personal access token
+  (`ROUTEROS_ACTIONS`), had no environment and used actions pinned to tags.
+- semantic-release released every push to `main` and `devel`, and `devel` was
+  a stale branch from 2023.
+- `package.json` named the upstream repository, so semantic-release would
+  have targeted upstream.
+- Upstream issue #1043 asks MikroTik to take over the provider; nothing
+  suggests upstream will release again soon.
+
+## Decision
+
+1. **Registry address `forthal/routeros`.** Resource and data source names
+   stay as upstream's, so configurations change only `source`. The new address
+   is a breaking change, which made the first stable release 2.0.0; users move
+   their state with `terraform state replace-provider` (README and the
+   migration guide). The Go module path stays
+   `github.com/terraform-routeros/terraform-provider-routeros`: it is not a
+   public Go API, and keeping it keeps ports from upstream cheap.
+2. **Versions from commits.** semantic-release picks the version from
+   conventional commits and writes `CHANGELOG.md`; `main` makes releases,
+   `devel` makes prereleases (`x.y.z-devel.N`).
+3. **Branches.** Pull requests go to `main`, and every merge is released.
+   `devel` is only for a large, risky or breaking change that should ship as a
+   prerelease first; `main` is merged into `devel` before use, and `devel`
+   comes back through a release pull request. Pull requests are merged with a
+   merge commit only, because GitHub cannot sign commits a rebase creates. A
+   ruleset forbids deleting or force-pushing `main` and `devel`, with no
+   bypass, so merging a release pull request cannot delete `devel` (it did
+   once, after pull request #7). Tags `v*` cannot be changed or deleted except
+   by an admin.
+4. **Signing.** GoReleaser v2 builds a zip per platform and `SHA256SUMS`,
+   signed with a GPG key used only for releases (`63AD5F00F0027A07`, not the
+   maintainer's personal key). Its public key is registered in the Terraform
+   Registry.
+5. **The release job is the only place with secrets.** The key and its
+   passphrase are secrets of the `release` environment, which needs the
+   maintainer's approval for every run. The job pushes the release commit and
+   tag with its own `GITHUB_TOKEN` (`contents: write`; the workflow default is
+   no permissions), so no personal token exists. Third-party actions are
+   pinned to a commit, checkout does not keep credentials, and no workflow
+   runs on `pull_request_target`. Workflows from outside contributors' pull
+   requests wait for approval; secret scanning and push protection are on.
+
+## Options considered
+
+### Registry address
+
+| Option | Assessment |
+|---|---|
+| Keep `terraform-routeros/routeros` | Impossible: the namespace belongs to upstream |
+| `forthal/routeros` (chosen) | One-line `source` change and a state command for users |
+| No Registry release | Users would have to build the provider themselves |
+
+### Push credentials
+
+| Option | Assessment |
+|---|---|
+| Personal access token (upstream) | Long-lived, wide scope, tied to a person |
+| Job `GITHUB_TOKEN` (chosen) | Expires with the job, scoped to this repository; its pushes do not start other workflows, which the release does not need |
+
+### Signing key
+
+| Option | Assessment |
+|---|---|
+| Maintainer's personal key | A leak exposes the maintainer's identity everywhere |
+| Dedicated release key (chosen) | Can be revoked and replaced without touching anything else |
+
+### Branch flow
+
+| Option | Assessment |
+|---|---|
+| All work through `devel`, release pull requests to `main` | Every change waits for a release pull request; `devel` must be synced after each release |
+| Pull requests to `main`, `devel` for prereleases only (chosen) | Fixes ship on merge; risky changes still get a prerelease |
+
+## Consequences
+
+- Users switch with one `source` change and one state command; 2.0.0 and
+  every later release are in the Registry.
+- Every merge to `main` publishes a release once the maintainer approves the
+  run, so `main` must always be releasable; breaking changes should go
+  through `devel` first.
+- A stolen GitHub token cannot release: the signing key is only in the
+  `release` environment, behind approval.
+- The Terraform Registry does not publish a new provider whose only GitHub
+  release is a prerelease ("release is a draft or pre-release"); the first
+  publish needs a release that is not marked as one.
+
+## Action items
+
+1. [x] Rewrite `release.yml` with `GITHUB_TOKEN`, the `release` environment
+   and pinned actions (`c26ff2f`).
+2. [x] Publish as `forthal/routeros` (`880568a`, breaking) and document the
+   switch from upstream.
+3. [x] Release 2.0.0.
+4. [ ] Replace the deprecated `archives.format` in `.goreleaser.yml`
+   (GoReleaser deprecation).
+5. [ ] Limit the `release` environment to the `main` and `devel` branches, so
+   a workflow started on another branch cannot reach its secrets even with
+   approval.

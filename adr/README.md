@@ -6,9 +6,9 @@ Each record is immutable once **Accepted**; a later decision supersedes it with 
 | ADR | Title | Status |
 |-----|-------|--------|
 | [0001](0001-test-environment.md) | Test environment: RouterOS CHR in QEMU, locally and in CI; versions from release channels | Accepted |
-| 0002 | Reviewing and integrating upstream pull requests | Planned |
-| 0003 | Support policy: oldest supported RouterOS version, versions beyond the channels | Planned |
-| 0004 | Releasing and distributing the fork | Planned |
+| [0002](0002-upstream-pull-requests.md) | Reviewing and integrating upstream pull requests | Accepted |
+| [0003](0003-supported-routeros-versions.md) | Supported RouterOS versions: the current release of each channel | Accepted |
+| [0004](0004-release-and-distribution.md) | Releasing and distributing the fork | Accepted |
 
 ## Process
 

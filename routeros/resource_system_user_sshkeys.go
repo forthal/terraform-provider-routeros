@@ -53,8 +53,11 @@ func ResourceUserSshKeys() *schema.Resource {
 		},
 		"info": {
 			Type:        schema.TypeString,
+			Optional:    true,
 			Computed:    true,
-			Description: "Read-only `info` value RouterOS reports for the key.",
+			ForceNew:    true,
+			Description: "Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. " +
+				"RouterOS cannot change a key, so changing it replaces the key.",
 		},
 		"key_owner": {
 			Type:        schema.TypeString,

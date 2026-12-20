@@ -311,7 +311,14 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			}
 			item[mikrotikKebabName] = ListToString(value.(*schema.Set).List())
 		case schema.TypeMap:
+			// Only send the keys the user configured. Keys read back from the router (inherited or
+			// default values) are kept in state and hidden from the diff by AlwaysPresentNotUserProvided;
+			// writing them back would pin stale copies as inline settings on the device.
+			configured, filter := configuredMapKeys(rawConfig, terraformSnakeName)
 			for k, v := range value.(map[string]interface{}) {
+				if _, ok := configured[k]; filter && !ok {
+					continue
+				}
 				// channel + "." + config
 				k = SnakeToKebab(mikrotikKebabName + "." + k)
 				// Field transformation: "channel.config" ---> "channel".
@@ -335,6 +342,32 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 	compatWriteFields(item, meta.Path, d)
 	return item, meta
+}
+
+// configuredMapKeys returns the keys the user set for the map attribute name in the raw configuration.
+// filter is false when the configuration is unavailable or not yet known, in which case the caller
+// should fall back to sending the whole map.
+func configuredMapKeys(rawConfig cty.Value, name string) (keys map[string]struct{}, filter bool) {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() ||
+		!rawConfig.Type().HasAttribute(name) {
+		return nil, false
+	}
+
+	attr := rawConfig.GetAttr(name)
+	if attr.IsNull() {
+		// The attribute is not configured at all: nothing to send.
+		return map[string]struct{}{}, true
+	}
+	if !attr.IsKnown() || !(attr.Type().IsMapType() || attr.Type().IsObjectType()) {
+		return nil, false
+	}
+
+	keys = make(map[string]struct{})
+	for it := attr.ElementIterator(); it.Next(); {
+		k, _ := it.Element()
+		keys[k.AsString()] = struct{}{}
+	}
+	return keys, true
 }
 
 // MikrotikResourceDataToTerraform Unmarshal Mikrotik resource (incoming data: JSON, etc.) to TF resource schema.

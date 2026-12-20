@@ -35,6 +35,13 @@ func ResourceRoutingRule() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"drop", "lookup", "lookup-only-in-table", "unreachable"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"chain": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Routing decision chain of the rule: `user` (default), or one of the built-in chains " +
+				"`local`, `main`, `mangle`, `vrf-lookup`, `vrf-unreach`.",
+		},
 		KeyComment: PropCommentRw,
 		"dst_address": {
 			Type:        schema.TypeString,
@@ -53,6 +60,11 @@ func ResourceRoutingRule() *schema.Resource {
 			Optional: true,
 			Description: "Equivalent to Linux IP rule `suppress_prefixlength`. For example to suppress the default route " +
 				"in the routing decision set the value to 0.",
+		},
+		"realm": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Routing realm to match.",
 		},
 		"routing_mark": {
 			Type:        schema.TypeString,

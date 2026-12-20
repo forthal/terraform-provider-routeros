@@ -28,6 +28,7 @@ func TestAccIpv6PoolTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIpv6Pool, "name", "test-pool"),
 							resource.TestCheckResourceAttr(testIpv6Pool, "prefix", "2001:db8:12::/48"),
 							resource.TestCheckResourceAttr(testIpv6Pool, "prefix_length", "64"),
+							resource.TestCheckResourceAttr("routeros_ipv6_pool.child", "from_pool", "test-pool"),
 						),
 					},
 				},
@@ -43,6 +44,12 @@ func testAccIpv6PoolConfig() string {
 resource "routeros_ipv6_pool" "test" {
   name          = "test-pool"
   prefix        = "2001:db8:12::/48"
+  prefix_length = 64
+}
+
+resource "routeros_ipv6_pool" "child" {
+  name          = "test-pool-child"
+  from_pool     = routeros_ipv6_pool.test.name
   prefix_length = 64
 }
 `, providerConfig)

@@ -22,6 +22,12 @@ func ResourceSystemLed() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/system/leds"),
 		MetaId:           PropId(Id),
 
+		"color": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Color of the LED, on devices with multi-color LEDs.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
 		"interface": {

@@ -37,6 +37,11 @@ func TestAccUserSshKeyTest_basic(t *testing.T) {
 						Check: resource.TestCheckResourceAttr(testUserAddress2, "info", "laptop"),
 					},
 					{
+						// RouterOS cannot change a key, so a new comment replaces it.
+						Config: strings.Replace(testUserSshKeyConfig(), `comment     = "Test User"`, `comment     = "Test User 2"`, 1),
+						Check:  resource.TestCheckResourceAttr(testUserAddress2, "comment", "Test User 2"),
+					},
+					{
 						// A key with a comment: RouterOS reports the comment as info.
 						Config: testUserSshKeyCommentConfig(""),
 						Check: resource.ComposeTestCheckFunc(
@@ -49,7 +54,7 @@ func TestAccUserSshKeyTest_basic(t *testing.T) {
 						// different info would replace the key on every apply.
 						Config:      testUserSshKeyCommentConfig(`info = "laptop"`),
 						PlanOnly:    true,
-						ExpectError: regexp.MustCompile(`info "laptop" differs from the comment "tester@example"`),
+						ExpectError: regexp.MustCompile(`info "laptop" differs from the comment of key`),
 					},
 					{
 						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
@@ -99,4 +104,20 @@ resource "routeros_system_user_sshkeys" "test" {
   ` + extra + `
 }
 `
+}
+
+func TestSshKeyComment(t *testing.T) {
+	for key, want := range map[string]string{
+		"ssh-ed25519 AAAAC3Nz":                          "",
+		"ssh-ed25519 AAAAC3Nz tester@example":           "tester@example",
+		"  ssh-ed25519\tAAAAC3Nz   two  spaces kept \n": "two  spaces kept",
+		"ecdsa-sha2-nistp256 AAAAE2Vj host key":         "host key",
+		"---- BEGIN SSH2 PUBLIC KEY ----":               "",
+		"AAAAC3Nz tester@example":                       "",
+		"":                                              "",
+	} {
+		if got := sshKeyComment(key); got != want {
+			t.Errorf("sshKeyComment(%q) = %q, want %q", key, got, want)
+		}
+	}
 }

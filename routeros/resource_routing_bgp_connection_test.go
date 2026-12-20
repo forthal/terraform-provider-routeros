@@ -56,6 +56,15 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						Config: testAccBGPConnectionAddPathConfig(),
 						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
 					},
+					{
+						// Removing add_path from the output block turns it off.
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", ""),
+					},
+					{
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
+					},
 				},
 			})
 		})

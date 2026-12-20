@@ -63,7 +63,7 @@ clean:
 # --- Local RouterOS test environment (adr/0001-test-environment.md) ---------
 #
 #   make testenv-versions
-#   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...] [PACKAGES=container|none]
+#   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...] [PACKAGES=all|none|a,b,...]
 #                   [DEVICE_MODE=container]
 #   make testenv-env [NAME=...]          eval "$(make -s testenv-env)"
 #   make testenv-list

@@ -76,6 +76,12 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			if strings.Contains(v, "ip") {
 				item["add-path-out"] = "all"
 			}
+		} else if _, ok := item["add-path-out"]; !ok && item[".id"] != "" {
+			// An item the router reports (with .id; the API's set returns nothing) without output.add-path
+			// (an output block removed, or add_path_out = "none") has no add-path either; without this
+			// add_path_out keeps its last value.
+			item = maps.Clone(item)
+			item["add-path-out"] = "none"
 		}
 
 	case "/ip/ssh":
@@ -118,4 +124,52 @@ func outputAddPathNotUserProvided(k, old, new string, d *schema.ResourceData) bo
 	}
 	output := config.GetAttr("output")
 	return !output.IsKnown() || output.IsNull() || output.LengthInt() == 0
+}
+
+// outputOnlyFromAddPathOut suppresses the removal of the output block that the read builds from
+// output.add-path while the deprecated add_path_out sets it and the configuration has no output block.
+// Without it every plan removes the block and every apply sends output.add-path again. A block that holds
+// any other field (set outside Terraform) is not suppressed.
+func outputOnlyFromAddPathOut(k, old, new string, d *schema.ResourceData) bool {
+	if !attributeConfigured(d, "add_path_out") {
+		return false
+	}
+	config := d.GetRawConfig()
+	if config.Type().HasAttribute("output") {
+		if output := config.GetAttr("output"); !output.IsKnown() || (!output.IsNull() && output.LengthInt() > 0) {
+			return false
+		}
+	}
+	prior, _ := d.GetChange("output")
+	list, _ := prior.([]interface{})
+	if len(list) != 1 {
+		return false
+	}
+	block, _ := list[0].(map[string]interface{})
+	for field, value := range block {
+		if field != "add_path" && !isZeroValue(value) {
+			return false
+		}
+	}
+	return true
+}
+
+func isZeroValue(v interface{}) bool {
+	switch v := v.(type) {
+	case nil:
+		return true
+	case string:
+		return v == ""
+	case bool:
+		return !v
+	case int:
+		return v == 0
+	case float64:
+		return v == 0
+	case []interface{}:
+		return len(v) == 0
+	case *schema.Set:
+		return v.Len() == 0
+	}
+	return false
 }

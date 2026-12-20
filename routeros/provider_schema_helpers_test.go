@@ -5,6 +5,8 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 func TestValidationDurationAtLeast(t *testing.T) {
@@ -219,6 +221,52 @@ func TestImplicitSingleHostCIDR4(t *testing.T) {
 		t.Run(tt.name, func(t *testing.T) {
 			if got := ImplicitSingleHostCIDR4("", tt.args.old, tt.args.new, nil); got != tt.want {
 				t.Errorf("ImplicitSingleHostCIDR4() suppress diff = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// A diff suppressor that panics takes the whole plugin down, failing every resource in flight. Values that do not
+// parse must show up as a diff instead (upstream issue #1011).
+func TestDiffSuppressUnparseableValues(t *testing.T) {
+	res := &schema.Resource{Schema: map[string]*schema.Schema{
+		"v": {Type: schema.TypeString, Optional: true},
+	}}
+	d := res.Data(&terraform.InstanceState{
+		ID:         "*1",
+		Attributes: map[string]string{"id": "*1", "v": "old"},
+		RawConfig:  rawConfigFor(res, map[string]cty.Value{"v": cty.StringVal("new")}),
+	})
+
+	tests := []struct {
+		name     string
+		f        schema.SchemaDiffSuppressFunc
+		old, new string
+		want     bool
+	}{
+		{"bits: unparseable old", BitsEqual, "30x", "30000000", false},
+		{"bits: unparseable new", BitsEqual, "30000000", "30m", false},
+		{"bits: lowercase kilo", BitsEqual, "37050000", "37050k", true},
+		{"bits: equal values", BitsEqual, "30000000/10000000", "30M/10M", true},
+		{"bytes: unparseable old", BytesEqual, "64x", "64M", false},
+		{"bytes: unparseable new", BytesEqual, "67108864", "64.0M", false},
+		{"bytes: equal values", BytesEqual, "67108864", "64M", true},
+		{"time: unparseable old", TimeEqual, "10q", "10s", false},
+		{"time: unparseable new", TimeEqual, "10s", "10q", false},
+		{"time: equal values", TimeEqual, "1m", "60s", true},
+		{"hex: unparseable old", HexEqual, "0xZZ", "1", false},
+		{"hex: unparseable new", HexEqual, "0x10", "sixteen", false},
+		{"hex: equal values", HexEqual, "0x10", "16", true},
+		{"keepalive: no retries", PropKeepaliveRw.DiffSuppressFunc, "10s,10", "10s", false},
+		{"keepalive: unparseable old interval", PropKeepaliveRw.DiffSuppressFunc, "10q,10", "10s,10", false},
+		{"keepalive: unparseable new interval", PropKeepaliveRw.DiffSuppressFunc, "10s,10", "10q,10", false},
+		{"keepalive: equal values", PropKeepaliveRw.DiffSuppressFunc, "10,10", "10s,10", true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if got := tt.f("v", tt.old, tt.new, d); got != tt.want {
+				t.Errorf("suppress(%q, %q) = %v, want %v", tt.old, tt.new, got, tt.want)
 			}
 		})
 	}

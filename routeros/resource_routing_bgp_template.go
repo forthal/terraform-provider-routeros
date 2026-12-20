@@ -118,10 +118,11 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 				"keepalive messages.",
 		},
 		"input": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP input.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with BGP input. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
@@ -322,10 +323,13 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"default", "force-self", "propagate"}, false),
 		},
 		"output": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP output.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with BGP output. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
+			// The read builds the block from the output.add-path that add_path_out sets.
+			DiffSuppressFunc: outputOnlyFromAddPathOut,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {

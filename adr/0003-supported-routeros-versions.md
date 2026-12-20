@@ -3,6 +3,9 @@
 **Status:** Accepted
 **Date:** 2026-12-20
 **Deciders:** forthal
+**Amended:** 2026-12-20 — nested blocks that are not `Computed` are an
+exception to decision 8: a block left out of the configuration is cleared on
+the router.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -68,6 +71,13 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 8. **Attributes left out of a configuration do not reset the router.** A
    resource changes only what the configuration sets; changing that would
    change behaviour for every user and is a breaking change.
+   *Amended 2026-12-20:* nested blocks that are not `Computed` (for example
+   `output` of `routeros_routing_bgp_connection`) are an exception. When a
+   block is left out of the configuration, the plan shows its removal
+   (`- output {...}`), and the apply clears the block's fields on the router.
+   This also applies to a block that was never in the configuration, for
+   example after an import. Before, the apply panicked. The descriptions of
+   the blocks of the BGP connection, template, VPN and EVPN say so.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

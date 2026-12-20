@@ -3,7 +3,6 @@ package routeros
 import (
 	"context"
 	"fmt"
-	"reflect"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -39,22 +38,38 @@ func stateMigrationNameToId(resourcePath string) schema.StateUpgradeFunc {
 func stateMigrationScalarToList(keys ...string) schema.StateUpgradeFunc {
 	return func(ctx context.Context, rawState map[string]interface{}, m interface{}) (map[string]interface{}, error) {
 		for _, key := range keys {
-			if rawState[key] == nil {
-				continue
-			}
+			switch value := rawState[key].(type) {
+			case nil:
+				// Attribute absent from the recorded state.
+			case []interface{}:
+				// Already migrated.
+			case string:
+				if value == "" {
+					rawState[key] = []interface{}{}
+					break
+				}
 
-			value := reflect.ValueOf(rawState[key])
-			if value.IsZero() {
-				rawState[key] = []interface{}{}
+				parts := strings.Split(value, ",")
+				list := make([]interface{}, 0, len(parts))
+				for _, part := range parts {
+					// "a,,b" and "a," leave no empty element.
+					if part = strings.TrimSpace(part); part != "" {
+						list = append(list, part)
+					}
+				}
+				rawState[key] = list
+			case float64, bool:
+				// A number (JSON state decodes it as float64) or a bool. The state stores an unset
+				// Optional+Computed one as its zero value, like an unset string as "", so that is an empty
+				// list too.
+				if value == float64(0) || value == false {
+					rawState[key] = []interface{}{}
+					break
+				}
+				rawState[key] = []interface{}{value}
+			default:
+				rawState[key] = []interface{}{value}
 			}
-
-			if reflect.ValueOf(value).Kind() == reflect.String {
-				rawState[key] = strings.Split(rawState[key].(string), ",")
-			}
-
-			slice := reflect.MakeSlice(reflect.SliceOf(value.Type()), 0, 1)
-			reflect.Append(slice, value)
-			rawState[key] = slice.Interface()
 		}
 
 		return rawState, nil

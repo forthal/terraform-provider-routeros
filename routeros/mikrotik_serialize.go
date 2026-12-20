@@ -114,6 +114,48 @@ func ListToString(v any) (res string) {
 	return
 }
 
+// removedBlocks returns the blocks (a TypeList of a resource) that the plan removes: the state has the block,
+// the plan does not. TerraformResourceDataToMikrotik skips them; removedBlockUnsets unsets their fields.
+func removedBlocks(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
+	for name, prop := range s {
+		if _, ok := prop.Elem.(*schema.Resource); prop.Type != schema.TypeList || !ok || !d.HasChange(name) {
+			continue
+		}
+		old, planned := d.GetChange(name)
+		if o := old.([]interface{}); len(o) == 0 || o[0] == nil {
+			continue
+		}
+		if p := planned.([]interface{}); len(p) > 0 && p[0] != nil {
+			continue
+		}
+		names = append(names, name)
+	}
+	return names
+}
+
+// removedBlockUnsets returns the unset commands ("!output.filter-chain") for the fields of the removed blocks
+// that current, the item as the router reports it, has. RouterOS has no command that unsets a whole block, and
+// the state cannot tell a field the router reports as "false" or "" from one it does not report, nor which
+// fields a RouterOS release knows, so the router's item is the list to unset. Settable fields only.
+func removedBlockUnsets(s map[string]*schema.Schema, blocks []string, current MikrotikItem) MikrotikItem {
+	unsets := MikrotikItem{}
+	for _, name := range blocks {
+		block := s[name].Elem.(*schema.Resource)
+		prefix := SnakeToKebab(name) + "."
+		for key := range current {
+			if !strings.HasPrefix(key, prefix) {
+				continue
+			}
+			field, ok := block.Schema[KebabToSnake(strings.TrimPrefix(key, prefix))]
+			if !ok || (field.Computed && !field.Optional) {
+				continue
+			}
+			unsets["!"+key] = ""
+		}
+	}
+	return unsets
+}
+
 // TerraformResourceDataToMikrotik Marshal Mikrotik resource from TF resource schema.
 func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.ResourceData) (MikrotikItem, *MikrotikItemMetadata) {
 	item := MikrotikItem{}
@@ -249,13 +291,21 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 			case *schema.Resource:
 
-				// skip if object is empty
-				if value.([]interface{})[0] == nil {
+				// Skip an empty or omitted block: the planned value can be an empty list (the block was
+				// removed from the configuration, see removedBlocks), and the configuration can be null,
+				// unknown or empty while the state keeps the block (lifecycle.ignore_changes, or a block read
+				// from the router that the configuration never set). Indexing [0] panicked in these cases.
+				nested := value.([]interface{})
+				if len(nested) == 0 || nested[0] == nil {
+					continue
+				}
+				cfg := rawConfig.GetAttr(terraformSnakeName)
+				if cfg.IsNull() || !cfg.IsKnown() || cfg.LengthInt() == 0 {
 					continue
 				}
 
-				list := value.([]interface{})[0].(map[string]interface{})
-				ctyList := rawConfig.GetAttr(terraformSnakeName).AsValueSlice()[0]
+				list := nested[0].(map[string]interface{})
+				ctyList := cfg.AsValueSlice()[0]
 
 				for fieldName, value := range list {
 					// "output.0.affinity"

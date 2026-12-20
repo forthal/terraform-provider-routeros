@@ -30,10 +30,11 @@ func ResourceRoutingBgpEvpn() *schema.Resource {
 			Description: "BGP instance this EVPN is assigned to.",
 		},
 		"export": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with the route export.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the route export. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"route_targets": {
@@ -48,10 +49,11 @@ func ResourceRoutingBgpEvpn() *schema.Resource {
 			},
 		},
 		"import": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with the route import.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the route import. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"route_targets": {

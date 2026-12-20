@@ -28,6 +28,8 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.accept_large_communities", "test-large-communities"),
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.as_override", "true"),
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.remove_private_as", "true"),
+							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.add_path", "ip"),
+							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.add_path", "ipv6"),
 						),
 					},
 				},
@@ -47,6 +49,7 @@ resource "routeros_routing_bgp_template" "test" {
 	limit_process_routes_ipv6 = 5
 	accept_communities        = "test-communities"
 	accept_large_communities  = "test-large-communities"
+	add_path                  = "ipv6"
   }
   output {
     affinity             = "alone"
@@ -54,6 +57,7 @@ resource "routeros_routing_bgp_template" "test" {
     default_originate    = "never"
     as_override          = true
     remove_private_as    = true
+    add_path             = "ip"
   }
   // save_to = "bgp.dump"
 }

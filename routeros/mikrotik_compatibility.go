@@ -68,14 +68,14 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) MikrotikItem {
 	switch path {
 	case "/routing/bgp/connection", "/routing/bgp/template":
-		// Not only when add_path_out is configured: a refresh has no config.
+		// add_path_out follows output.add-path, also when only output.add_path
+		// is configured, and on a refresh, which has no config.
 		if v, ok := item["output.add-path"]; ok {
 			item = maps.Clone(item)
 			item["add-path-out"] = "none"
 			if strings.Contains(v, "ip") {
 				item["add-path-out"] = "all"
 			}
-			delete(item, "output.add-path")
 		}
 
 	case "/ip/ssh":

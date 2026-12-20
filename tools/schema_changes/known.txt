@@ -24,5 +24,3 @@
 /system/routerboard/settings *                               # hardware: settings of other RouterBOARD models (cpu-mode, memory-frequency)
 /interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
 /ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add
-/routing/bgp/connection add_path_out                         # compat: sent as output.add-path by mikrotik_compatibility.go
-/routing/bgp/template add_path_out                           # compat: sent as output.add-path by mikrotik_compatibility.go

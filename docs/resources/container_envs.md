@@ -21,6 +21,8 @@ resource "routeros_container_envs" "test_envs" {
 
 ### Optional
 
+- `comment` (String)
+- `disabled` (Boolean)
 
 ### Read-Only
 

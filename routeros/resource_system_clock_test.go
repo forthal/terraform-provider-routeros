@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 	"time"
 
@@ -43,18 +44,27 @@ func makeSteps(name string) (res []resource.TestStep) {
 		},
 	}
 
-	for k, v := range params[name] {
+	// The time comes first: the clock keeps running, so later refreshes read
+	// a later time. ignore_changes keeps that out of the plan; on create the
+	// configured time is still sent.
+	for _, k := range []string{"time", "date", "time_zone_name"} {
+		v := params[name][k]
+		lifecycle, check := "", resource.TestCheckResourceAttr(testSystemClockTask, k, v)
+		if k == "time" {
+			lifecycle = "lifecycle {\n\t\t\t\t\tignore_changes = [time]\n\t\t\t\t}"
+			check = resource.TestMatchResourceAttr(testSystemClockTask, k, regexp.MustCompile(`^`+v[:6]))
+		}
 		res = append(res, resource.TestStep{
 			Config: fmt.Sprintf(`%v
 			resource "routeros_system_clock" "set" {
 				%v = "%v"
-			}`, providerConfig, k, v),
+				%v
+			}`, providerConfig, k, v, lifecycle),
 			Check: resource.ComposeTestCheckFunc(
 				testResourcePrimaryInstanceId(testSystemClockTask),
-				resource.TestCheckResourceAttr(testSystemClockTask, k, v),
+				check,
 			),
 		})
-
 	}
 	return
 }

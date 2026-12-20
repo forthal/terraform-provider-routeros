@@ -52,7 +52,10 @@ func stateMigrationScalarToList(keys ...string) schema.StateUpgradeFunc {
 				parts := strings.Split(value, ",")
 				list := make([]interface{}, 0, len(parts))
 				for _, part := range parts {
-					list = append(list, strings.TrimSpace(part))
+					// "a,,b" and "a," leave no empty element.
+					if part = strings.TrimSpace(part); part != "" {
+						list = append(list, part)
+					}
 				}
 				rawState[key] = list
 			case float64, bool:

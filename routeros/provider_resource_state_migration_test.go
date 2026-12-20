@@ -33,6 +33,16 @@ func TestStateMigrationScalarToList(t *testing.T) {
 			want:  map[string]interface{}{"servers": []interface{}{"192.168.1.1", "1.1.1.1"}},
 		},
 		{
+			name:  "empty parts are dropped",
+			state: map[string]interface{}{"servers": "192.168.1.1,, 1.1.1.1,"},
+			want:  map[string]interface{}{"servers": []interface{}{"192.168.1.1", "1.1.1.1"}},
+		},
+		{
+			name:  "only separators become an empty list",
+			state: map[string]interface{}{"servers": " , "},
+			want:  map[string]interface{}{"servers": []interface{}{}},
+		},
+		{
 			name:  "empty string becomes an empty list",
 			state: map[string]interface{}{"servers": ""},
 			want:  map[string]interface{}{"servers": []interface{}{}},

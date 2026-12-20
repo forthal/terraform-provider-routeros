@@ -219,8 +219,9 @@ func importIpServiceState(ctx context.Context, d *schema.ResourceData, m interfa
 // PrefixListEqual is a DiffSuppressFunc for comma-separated lists of IPv4 and
 // IPv6 prefixes. The lists are compared as sets: a host may be written with or
 // without its full prefix length (192.0.2.1 equals 192.0.2.1/32, 2001:db8::1
-// equals 2001:db8::1/128), and host bits are masked (192.0.2.1/24 equals
-// 192.0.2.0/24). Elements that are not addresses are compared as written.
+// equals 2001:db8::1/128). Host bits are kept: 192.0.2.1/24 differs from
+// 192.0.2.0/24, so a mistyped prefix shows as a change (and RouterOS rejects
+// it). Elements that are not addresses are compared as written.
 func PrefixListEqual(k, oldValue, newValue string, d *schema.ResourceData) bool {
 	normalize := func(s string) []string {
 		var res []string
@@ -230,7 +231,7 @@ func PrefixListEqual(k, oldValue, newValue string, d *schema.ResourceData) bool 
 				continue
 			}
 			if p, err := netip.ParsePrefix(e); err == nil {
-				e = p.Masked().String()
+				e = p.String()
 			} else if a, err := netip.ParseAddr(e); err == nil {
 				e = netip.PrefixFrom(a, a.BitLen()).String()
 			}

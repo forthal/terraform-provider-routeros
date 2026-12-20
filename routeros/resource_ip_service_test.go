@@ -213,7 +213,7 @@ func TestPrefixListEqual(t *testing.T) {
 		{"Identical", "192.0.2.0/24", "192.0.2.0/24", true},
 		{"IPv4 host without prefix", "192.0.2.20", "192.0.2.20/32", true},
 		{"IPv6 host without prefix", "2001:db8::1", "2001:db8::1/128", true},
-		{"Host bits masked", "192.0.2.0/24", "192.0.2.1/24", true},
+		{"Host bits kept", "192.0.2.0/24", "192.0.2.1/24", false},
 		{"Order", "198.51.100.0/24,192.0.2.20", "192.0.2.20/32,198.51.100.0/24", true},
 		{"Whitespace", "192.0.2.0/24,198.51.100.7", "192.0.2.0/24, 198.51.100.7/32", true},
 		{"Different prefix", "192.0.2.0/24", "192.0.2.0/25", false},

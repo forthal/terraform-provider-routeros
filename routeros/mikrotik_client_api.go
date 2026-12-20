@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"fmt"
 	"net"
@@ -27,8 +28,11 @@ type ApiClient struct {
 	// that arrives first, so the request waits forever (go-routeros v3.0.1).
 	mu   sync.Mutex
 	conn net.Conn // under the client, for the deadline of a request
-	// broken is the error that left the connection mid-reply.
-	broken error
+	// broken is the error that left the connection mid-reply; the next
+	// request connects again.
+	broken  error
+	useTLS  bool
+	tlsConf *tls.Config
 	// client is reached only through run, never directly.
 	client *routeros.Client
 }
@@ -120,14 +124,29 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 	return nil
 }
 
+// connect dials the router and logs in.
+func (c *ApiClient) connect() error {
+	client, conn, err := dialAPI(c.HostURL, c.Username, c.Password, c.useTLS, c.tlsConf, c.timeout)
+	if err != nil {
+		return err
+	}
+	c.client, c.conn = client, conn
+	return nil
+}
+
 // run sends one request and reads its reply. A request the router does not
-// answer within timeout fails, as over REST; the connection is then unusable,
-// and later requests fail at once.
+// answer within timeout fails, as over REST. An error other than one the
+// router reports (!trap) can leave part of the reply unread, so the next
+// request opens a new connection.
 func (c *ApiClient) run(cmd []string) (*routeros.Reply, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
 	if c.broken != nil {
-		return nil, fmt.Errorf("API connection lost after an earlier error: %w", c.broken)
+		c.client.Close()
+		if err := c.connect(); err != nil {
+			return nil, fmt.Errorf("reconnecting to the API after %v: %w", c.broken, err)
+		}
+		c.broken = nil
 	}
 	if c.conn != nil && c.timeout > 0 {
 		if err := c.conn.SetDeadline(time.Now().Add(c.timeout)); err != nil {
@@ -136,8 +155,8 @@ func (c *ApiClient) run(cmd []string) (*routeros.Reply, error) {
 		defer c.conn.SetDeadline(time.Time{})
 	}
 	resp, err := c.client.RunArgs(cmd)
-	var netErr net.Error
-	if errors.As(err, &netErr) || errors.Is(err, net.ErrClosed) {
+	var deviceErr *routeros.DeviceError
+	if err != nil && !errors.As(err, &deviceErr) {
 		c.broken = err
 	}
 	return resp, err

@@ -30,8 +30,9 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/firewall/mangle"),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("bytes", "packets"),
-		MetaSetUnsetFields: PropSetUnsetFields("dst_address_list", "src_address_list", "in_interface", "in_interface_list",
-			"out_interface", "out_interface_list", "in_bridge_port_list", "out_bridge_port_list"),
+		MetaSetUnsetFields: PropSetUnsetFields("dst_address", "dst_address_list", "src_address", "src_address_list",
+			"in_interface", "in_interface_list", "out_interface", "out_interface_list", "in_bridge_port_list",
+			"out_bridge_port_list", "dst_port", "src_port", "port"),
 
 		"action": {
 			Type:        schema.TypeString,

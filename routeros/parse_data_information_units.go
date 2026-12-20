@@ -6,6 +6,10 @@ import (
 )
 
 var bitUnitMap = map[byte]uint64{
+	// RouterOS takes kilo in either case (max-limit=30k is stored as 30000), but
+	// only upper case for the larger units: 30m is an "invalid trailing char"
+	// error, 30M is 30000000.
+	'k': 1e3,
 	'K': 1e3,
 	'M': 1e6,
 	'G': 1e9,
@@ -22,7 +26,7 @@ func ParseBitValues(s string) (uint64, error) {
 		return 0, nil
 	}
 	if s == "" {
-		return 0, fmt.Errorf(`bits: invalid value "%v"`, s)
+		return 0, fmt.Errorf(`bits: invalid value %q`, s)
 	}
 
 	// Cut 'bps'.
@@ -38,18 +42,18 @@ func ParseBitValues(s string) (uint64, error) {
 				var ok bool
 				unit, ok = bitUnitMap[s[i]]
 				if !ok {
-					return 0, fmt.Errorf(`bits: unknown unit "%v" in value "%v"`, s[i], s)
+					return 0, fmt.Errorf(`bits: unknown unit %q in value %q`, string(s[i]), s)
 				}
 				s = s[:i]
 			} else {
-				return 0, fmt.Errorf(`bits: invalid value "%v"`, s)
+				return 0, fmt.Errorf(`bits: invalid value %q`, s)
 			}
 		}
 	}
 
 	d, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf(`bits: invalid value "%v"`, s)
+		return 0, fmt.Errorf(`bits: invalid value %q`, s)
 	}
 
 	// We do not control overflow on multiplication!
@@ -73,7 +77,7 @@ func ParseByteValues(s string) (uint64, error) {
 		return 0, nil
 	}
 	if s == "" {
-		return 0, fmt.Errorf(`bytes: invalid value "%v"`, s)
+		return 0, fmt.Errorf(`bytes: invalid value %q`, s)
 	}
 
 	// Cut 'Bps'.
@@ -89,18 +93,18 @@ func ParseByteValues(s string) (uint64, error) {
 				var ok bool
 				unit, ok = byteUnitMap[s[i]]
 				if !ok {
-					return 0, fmt.Errorf(`bytes: unknown unit "%v" in value "%v"`, s[i], s)
+					return 0, fmt.Errorf(`bytes: unknown unit %q in value %q`, string(s[i]), s)
 				}
 				s = s[:i]
 			} else {
-				return 0, fmt.Errorf(`bytes: invalid value "%v"`, s)
+				return 0, fmt.Errorf(`bytes: invalid value %q`, s)
 			}
 		}
 	}
 
 	d, err := strconv.ParseUint(s, 10, 64)
 	if err != nil {
-		return 0, fmt.Errorf(`bytes: invalid value "%v"`, s)
+		return 0, fmt.Errorf(`bytes: invalid value %q`, s)
 	}
 
 	// We do not control overflow on multiplication!

@@ -246,6 +246,7 @@ func TestDiffSuppressUnparseableValues(t *testing.T) {
 	}{
 		{"bits: unparseable old", BitsEqual, "30x", "30000000", false},
 		{"bits: unparseable new", BitsEqual, "30000000", "30m", false},
+		{"bits: lowercase kilo", BitsEqual, "37050000", "37050k", true},
 		{"bits: equal values", BitsEqual, "30000000/10000000", "30M/10M", true},
 		{"bytes: unparseable old", BytesEqual, "64x", "64M", false},
 		{"bytes: unparseable new", BytesEqual, "67108864", "64.0M", false},

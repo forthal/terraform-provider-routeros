@@ -78,8 +78,10 @@ func ResourceIpService() *schema.Resource {
 			Required: true,
 			Description: "The name of the service whose settings will be changed ( api, api-ssl, ftp, ssh, telnet, " +
 				"winbox, www, www-ssl ).",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"api", "api-ssl", "ftp", "ssh", "telnet", "winbox",
-				"www", "www-ssl"}, false, false),
+			// Changing the service replaces the resource: Delete only removes it from the state.
+			ForceNew: true,
+			ValidateFunc: validation.StringInSlice([]string{"api", "api-ssl", "ftp", "ssh", "telnet", "winbox",
+				"www", "www-ssl"}, false),
 		},
 		"port": {
 			Type:         schema.TypeInt,

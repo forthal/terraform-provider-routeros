@@ -25,11 +25,10 @@ func newApiClientTimeout(ctx context.Context, hostUrl, user, pass string, useTLS
 		Password:  pass,
 		Transport: TransportAPI,
 		timeout:   timeout,
+		useTLS:    useTLS,
+		tlsConf:   &tls.Config{InsecureSkipVerify: true},
 	}
-	var err error
-	api.client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
-		&tls.Config{InsecureSkipVerify: true}, timeout)
-	if err != nil {
+	if err := api.connect(); err != nil {
 		return nil, err
 	}
 	return api, nil
@@ -155,6 +154,33 @@ func TestAccClientTransport_IdleAPI(t *testing.T) {
 			}
 		}
 		api.Close()
+	}
+}
+
+// A request that times out fails, and the next one works over a new
+// connection instead of reading the late reply.
+func TestAccClientTransport_ReconnectAPI(t *testing.T) {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("Acceptance tests skipped unless env 'TF_ACC' set")
+	}
+	testAccPreCheck(t)
+	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))[1]
+	api, err := newApiClientTimeout(context.Background(), testHostPort(host, "ROS_TEST_APIS_PORT", "8729"),
+		os.Getenv("ROS_USERNAME"), os.Getenv("ROS_PASSWORD"), true, 2*time.Second)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer api.Close()
+	// Five pings a second apart take longer than the timeout.
+	if _, err := api.run([]string{"/ping", "=address=127.0.0.1", "=count=5"}); err == nil {
+		t.Fatal("a request longer than the timeout succeeded")
+	}
+	var res []MikrotikItem
+	if err := api.SendRequest(crudRead, &URL{Path: "/system/identity"}, nil, &res); err != nil {
+		t.Fatalf("request after the timeout: %v", err)
+	}
+	if len(res) != 1 || res[0]["name"] == "" {
+		t.Fatalf("request after the timeout got %v", res)
 	}
 }
 

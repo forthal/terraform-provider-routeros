@@ -134,8 +134,8 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		}
 
 		api.timeout = time.Duration(d.Get("rest_timeout").(int)) * time.Second
-		api.client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS, &tlsConf, api.timeout)
-		if err != nil {
+		api.useTLS, api.tlsConf = useTLS, &tlsConf
+		if err = api.connect(); err != nil {
 			return nil, diag.FromErr(err)
 		}
 

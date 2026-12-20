@@ -58,7 +58,7 @@ jobs:
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
   check:
-    name: ${{ matrix.channels }} (${{ matrix.version }})
+    name: x86 ${{ matrix.channels }} (${{ matrix.version }})
     needs: versions
     runs-on: ubuntu-latest
     # A shard takes about 5 minutes under KVM; TESTACC_TIMEOUT below stops a
@@ -107,7 +107,7 @@ jobs:
         if: always() && steps.check.outcome != 'success'
         uses: actions/upload-artifact@v7
         with:
-          name: logs-${{ matrix.version }}
+          name: logs-x86-${{ matrix.version }}
           path: ${{ runner.temp }}/check
           if-no-files-found: ignore
 

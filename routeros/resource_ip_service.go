@@ -48,7 +48,9 @@ func ResourceIpService() *schema.Resource {
 			Default:  "",
 			Description: "Comma-separated list of IP/IPv6 prefixes from which the service is accessible. Empty " +
 				"means any address. RouterOS 7.24 and newer call this property `available-from`; the provider " +
-				"maps `address` to it.",
+				"maps `address` to it. **Warning:** when `address` is not set, the provider sends an empty value " +
+				"and removes any restriction set on the router, so the service accepts connections from any " +
+				"address. Set `address` explicitly, also after an import.",
 			DiffSuppressFunc: PrefixListEqual,
 		},
 		"certificate": {

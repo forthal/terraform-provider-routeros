@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
+	"net/url"
 	"slices"
 	"strings"
 
@@ -143,7 +144,17 @@ func ResourceIpService() *schema.Resource {
 
 // findIpService returns the static /ip/service row whose field equals value.
 // It returns nil when there is none.
+// field is a Terraform attribute name or a RouterOS property name; an
+// attribute that RouterOS renamed (address -> available-from on 7.24+) is
+// mapped to the name the router uses.
 func findIpService(field, value string, c Client) (MikrotikItem, error) {
+	if mt, ok := AttributeDrift(RouterOSVersion, "/ip/service")[strings.ReplaceAll(field, "-", "_")]; ok {
+		field = mt
+	}
+	if c.GetTransport() == TransportREST {
+		// The REST client joins the query as written: escape '&', '+', spaces and the like.
+		value = strings.ReplaceAll(url.QueryEscape(value), "+", "%20")
+	}
 	res, err := ReadItemsFiltered([]string{SnakeToKebab(field) + "=" + value, "dynamic=false"}, "/ip/service", c)
 	if err != nil {
 		return nil, err

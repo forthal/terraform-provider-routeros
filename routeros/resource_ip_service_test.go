@@ -54,6 +54,16 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 						}),
 					},
 					{
+						// By a field that RouterOS 7.24 and newer call available-from; the value
+						// holds '/' and ',', which the REST query must escape. RouterOS keeps the
+						// /32 and /128 it added, so the imported address differs from the config.
+						ResourceName:            testIpServiceAddress,
+						ImportState:             true,
+						ImportStateId:           "address=192.0.2.0/24,198.51.100.20/32,2001:db8::1/128",
+						ImportStateVerify:       true,
+						ImportStateVerifyIgnore: []string{"address"},
+					},
+					{
 						Config: testAccIpServiceConfig(""),
 						Check:  resource.TestCheckResourceAttr(testIpServiceAddress, "address", ""),
 					},
@@ -99,6 +109,13 @@ func TestAccIpServiceTest_dynamicRows(t *testing.T) {
 						ResourceName:      testIpServiceApi,
 						ImportState:       true,
 						ImportStateId:     "name=api",
+						ImportStateVerify: true,
+					},
+					{
+						// By a field other than the name: only the static row is matched.
+						ResourceName:      testIpServiceApi,
+						ImportState:       true,
+						ImportStateId:     "port=8728",
 						ImportStateVerify: true,
 					},
 					{

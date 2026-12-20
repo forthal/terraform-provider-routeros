@@ -72,6 +72,8 @@ func TestAccFirewallRuleUnsetTest(t *testing.T) {
 }
 
 // Interfaces of an IPv6 filter rule, and the targets of IPv4 and IPv6 NAT rules.
+// A NAT rule matches one unused port: without it, dst-nat would redirect the
+// test's own API and REST connections and cut the router off.
 func TestAccFirewallRuleUnsetTest_interfacesNatTargets(t *testing.T) {
 	cases := []struct {
 		resource, path, chain, action string
@@ -80,13 +82,13 @@ func TestAccFirewallRuleUnsetTest_interfacesNatTargets(t *testing.T) {
 		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter", "forward", "accept",
 			nil, []string{`in_interface = "ether1"`, `out_interface = "ether2"`}},
 		{"routeros_ip_firewall_nat", "/ip/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `to_addresses = "192.0.2.10"`}, []string{`to_ports = "8080"`}},
+			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_addresses = "192.0.2.10"`}, []string{`to_ports = "8080"`}},
 		{"routeros_ip_firewall_nat", "/ip/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `to_ports = "8080"`}, []string{`to_addresses = "192.0.2.10"`}},
+			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_ports = "8080"`}, []string{`to_addresses = "192.0.2.10"`}},
 		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `to_address = "2001:db8::10/128"`}, []string{`to_ports = "8080"`}},
+			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_address = "2001:db8::10/128"`}, []string{`to_ports = "8080"`}},
 		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `to_ports = "8080"`}, []string{`to_address = "2001:db8::10/128"`}},
+			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_ports = "8080"`}, []string{`to_address = "2001:db8::10/128"`}},
 	}
 
 	for _, c := range cases {

@@ -49,8 +49,8 @@ resource "routeros_interface_bridge_vlan" "vlan_ranges" {
 
 ### Read-Only
 
-- `current_tagged` (List of String)
-- `current_untagged` (List of String)
+- `current_tagged` (List of String) Ports currently tagged in this VLAN, sorted by name.
+- `current_untagged` (List of String) Ports currently untagged in this VLAN, sorted by name.
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
 - `managed` (Boolean) Read-only `managed` value RouterOS reports.

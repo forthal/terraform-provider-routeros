@@ -221,7 +221,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"rate-set is configured.",
 			Elem: &schema.Schema{
 				Type:             schema.TypeString,
-				ValidateDiagFunc: ValidationMultiValInSlice([]string{"1Mbps", "2Mbps", "5Mbps", "11Mbps"}, false, false),
+				ValidateDiagFunc: ValidationMultiValInSlice([]string{"1Mbps", "2Mbps", "5.5Mbps", "11Mbps"}, false, false),
 			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -778,7 +778,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"value of rate-set is configured.",
 			Elem: &schema.Schema{
 				Type:             schema.TypeString,
-				ValidateDiagFunc: ValidationMultiValInSlice([]string{"1Mbps", "2Mbps", "5Mbps", "11Mbps"}, false, false),
+				ValidateDiagFunc: ValidationMultiValInSlice([]string{"1Mbps", "2Mbps", "5.5Mbps", "11Mbps"}, false, false),
 			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

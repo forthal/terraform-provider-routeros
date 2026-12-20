@@ -24,7 +24,6 @@ resource "routeros_tool_netwatch" "test" {
   * ipv6 
   * ipv6@vrf
   * ipv6-linklocal%interface
-- `name` (String) Task name.
 
 ### Optional
 
@@ -37,6 +36,7 @@ resource "routeros_tool_netwatch" "test" {
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
 - `http_codes` (String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
 - `interval` (String) The time interval between probe tests.
+- `name` (String) Task name.
 - `packet_count` (Number) Total count of ICMP packets to send out within a single test.
 - `packet_interval` (String) The time between ICMP-request packet send.
 - `packet_size` (Number) The total size of the IP ICMP packet.

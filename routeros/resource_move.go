@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -34,10 +35,10 @@ func ResourceMoveItems() *schema.Resource {
 			Type:     schema.TypeList,
 			Required: true,
 			Description: "List identifiers in the required sequence. To locate the ```sequence``` before an " +
-				"existing rule, add its ```id``` to the last element of the ```sequence```.",
+				"existing rule, add its ```id``` to the last element of the ```sequence```. With fewer than two " +
+				"elements there is nothing to move.",
 			Elem: &schema.Schema{
-				Type:     schema.TypeString,
-				MinItems: 2,
+				Type: schema.TypeString,
 			},
 		},
 		// "anchor_rule": {
@@ -64,12 +65,8 @@ func ResourceMoveItems() *schema.Resource {
 			return diag.FromErr(err)
 		}
 
-		// Resource not found.
-		if len(*res) == 0 {
-			d.SetId("")
-			return nil
-		}
-
+		// An empty table is not a missing resource: the sequence is then empty, which is a diff only if the
+		// configuration lists rules.
 		var conf = make(map[string]struct{})
 		for _, v := range d.Get("sequence").([]any) {
 			conf[v.(string)] = struct{}{}
@@ -97,6 +94,24 @@ func ResourceMoveItems() *schema.Resource {
 			list = append(list, v.(string))
 		}
 
+		path := resPath(d)
+		id := strings.ReplaceAll(strings.TrimLeft(path, "/"), "/", ".")
+
+		// The last element is the destination, the others are moved before it. A sequence built from a list of
+		// rules that can be empty or hold one rule (upstream issue #854) leaves nothing to move. RouterOS takes a
+		// move of nothing as a no-op, so this is a warning rather than an error that would break such configs.
+		if len(list) < 2 {
+			d.SetId(id)
+			diags := resRead(ctx, d, m)
+			return append(diags, diag.Diagnostic{
+				Severity: diag.Warning,
+				Summary:  "Nothing to move",
+				Detail: fmt.Sprintf("The sequence has %d element(s); at least two are needed to move rules "+
+					"(the last one is the destination).", len(list)),
+				AttributePath: cty.GetAttrPath("sequence"),
+			})
+		}
+
 		// if anchor, ok := d.GetOk("anchor_rule"); ok {
 		// 	item = MikrotikItem{
 		// 		"numbers":     strings.Join(list, ","),
@@ -108,9 +123,6 @@ func ResourceMoveItems() *schema.Resource {
 			"destination": list[len(list)-1],
 		}
 		// }
-
-		path := resPath(d)
-		id := strings.ReplaceAll(strings.TrimLeft(path, "/"), "/", ".")
 
 		if m.(Client).GetTransport() == TransportREST {
 			path += "/move"

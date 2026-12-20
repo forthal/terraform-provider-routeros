@@ -47,15 +47,18 @@ func ResourceMoveItems() *schema.Resource {
 		// 		"the rules will be placed before the last element of the ```sequence```.",
 		// },
 	}
-	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		path, ok := d.GetOk("resource_path")
-		if !ok {
-			path = d.Get("resource_name")
-			path = strings.TrimPrefix(path.(string), "routeros_")
-			path = strings.ReplaceAll(path.(string), "_", "/")
+	// resPath is the menu path of the rules: resource_path, or resource_name converted to a path. The API needs
+	// the leading slash ("/ip/firewall/mangle/move"); without it the router answers "no such command prefix".
+	resPath := func(d *schema.ResourceData) string {
+		if path, ok := d.GetOk("resource_path"); ok {
+			return path.(string)
 		}
+		path := strings.TrimPrefix(d.Get("resource_name").(string), "routeros_")
+		return "/" + strings.ReplaceAll(path, "_", "/")
+	}
 
-		res, err := ReadItems(nil, path.(string), m.(Client))
+	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		res, err := ReadItems(nil, resPath(d), m.(Client))
 		if err != nil {
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
 			return diag.FromErr(err)
@@ -106,23 +109,19 @@ func ResourceMoveItems() *schema.Resource {
 		}
 		// }
 
-		path, ok := d.GetOk("resource_path")
-		if !ok {
-			path = d.Get("resource_name")
-			path = strings.TrimPrefix(path.(string), "routeros_")
-			path = strings.ReplaceAll(path.(string), "_", "/")
-		}
+		path := resPath(d)
+		id := strings.ReplaceAll(strings.TrimLeft(path, "/"), "/", ".")
 
 		if m.(Client).GetTransport() == TransportREST {
-			path = path.(string) + "/move"
+			path += "/move"
 		}
-		err := m.(Client).SendRequest(crudMove, &URL{Path: path.(string)}, item, nil)
+		err := m.(Client).SendRequest(crudMove, &URL{Path: path}, item, nil)
 		if err != nil {
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPut, err))
 			return diag.FromErr(err)
 		}
 
-		d.SetId(strings.ReplaceAll(strings.TrimLeft(path.(string), "/"), "/", "."))
+		d.SetId(id)
 
 		return resRead(ctx, d, m)
 	}

@@ -22,7 +22,7 @@ terraform {
     routeros = {
       # was: source = "terraform-routeros/routeros"
       source  = "forthal/routeros"
-      version = "2.0.0-devel.1"
+      version = "~> 2.0"
     }
   }
 }
@@ -34,22 +34,15 @@ module of yours has its own `required_providers`, change it there too.
 ### Which version to pin
 
 The fork starts at 2.0.0, so that it never collides with the 1.x versions
-of the upstream provider. Check the published versions on the
-[Registry page](https://registry.terraform.io/providers/forthal/routeros/latest)
-or with:
+of the upstream provider. Use `version = "~> 2.0"`: it takes every 2.x
+release, which adds features and fixes, and stops before 3.0.0, the next
+release with breaking changes. The published versions are on the
+[Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
 
-```shell
-curl -s https://registry.terraform.io/v1/providers/forthal/routeros/versions
-```
-
-- While only prereleases are published (such as `2.0.0-devel.1`), pin the
-  exact version: `version = "2.0.0-devel.1"`. Terraform never picks a
-  prerelease on its own: without `version`, or with `~> 2.0` or `>= 2.0.0-devel.1`,
-  `terraform init` fails with `no available releases match the given
-  constraints`.
-- Once 2.0.0 is released, use `version = "~> 2.0"`. It takes new 2.x
-  releases, which add features and fixes, and stops before 3.0.0, the next
-  release with breaking changes.
+Prereleases built from the `devel` branch (`2.x.y-devel.N`) are published
+too, for testing a fix before it is released. Terraform installs a
+prerelease only when the version is pinned exactly, for example
+`version = "2.1.0-devel.1"`; `~> 2.0` and `>=` constraints never select one.
 
 ## 2. Move the state to the fork
 
@@ -147,10 +140,7 @@ RouterOS 7.22 replaced add-path-out with output.add-path: use
 
 `routeros_bridge_mlag` cannot be applied on RouterOS 7.22 and newer, which
 is every supported release: move its settings to the bridge and remove it
-from the configuration. The warnings for `add_path_out` and
-`routeros_bridge_mlag` come with the releases after 2.0.0-devel.1; that
-release already translates `add_path_out` for RouterOS 7.22 without a
-warning.
+from the configuration.
 
 ## Going back
 

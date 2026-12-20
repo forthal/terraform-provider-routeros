@@ -146,4 +146,12 @@ func TestInterfaceEthernetPowerCyclePingAddressValidation(t *testing.T) {
 			t.Errorf("%q accepted", v)
 		}
 	}
+	// RouterOS reports a MAC address in upper case.
+	suppress := ResourceInterfaceEthernet().Schema["power_cycle_ping_address"].DiffSuppressFunc
+	if !suppress("power_cycle_ping_address", "AA:BB:CC:DD:EE:FF", "aa:bb:cc:dd:ee:ff", nil) {
+		t.Error("a MAC address in lower case shows a diff")
+	}
+	if suppress("power_cycle_ping_address", "AA:BB:CC:DD:EE:FF", "AA:BB:CC:DD:EE:00", nil) {
+		t.Error("a different MAC address shows no diff")
+	}
 }

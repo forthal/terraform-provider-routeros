@@ -216,6 +216,10 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			Description:  "An IP or MAC address to monitor.",
 			ValidateFunc: validation.Any(validation.IsIPAddress, validation.IsMACAddress),
 			RequiredWith: []string{"power_cycle_ping_enabled"},
+			// RouterOS reports MAC addresses in upper case.
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return strings.EqualFold(old, new)
+			},
 		},
 		"power_cycle_ping_timeout": {
 			Type:        schema.TypeString,

@@ -52,22 +52,22 @@ func sshKeyIdentity(d *schema.ResourceData, item MikrotikItem) string {
 	return ""
 }
 
-// identityMismatch reads the object at the saved .id and returns why it is not
-// the saved one, or "" if it is, or if it no longer exists (the default
-// functions handle that).
-func identityMismatch(s map[string]*schema.Schema, check identityFunc, d *schema.ResourceData, m interface{}) (string, error) {
+// identityLookup reads the object at the saved .id. It returns the object, or
+// nil if it no longer exists, and why it is not the saved one, or "" if it is.
+func identityLookup(s map[string]*schema.Schema, check identityFunc, d *schema.ResourceData, m interface{}) (MikrotikItem, string, error) {
 	path := GetMetadata(s).Path
 	res, err := ReadItems(&ItemId{Id, d.Id()}, path, m.(Client))
 	if err != nil {
-		return "", err
+		return nil, "", err
 	}
 	if len(*res) == 0 {
-		return "", nil
+		return nil, "", nil
 	}
-	if reason := check(d, (*res)[0]); reason != "" {
-		return fmt.Sprintf("%s %s is not the object in the state: %s", path, d.Id(), reason), nil
+	item := (*res)[0]
+	if reason := check(d, item); reason != "" {
+		return item, fmt.Sprintf("%s %s is not the object in the state: %s", path, d.Id(), reason), nil
 	}
-	return "", nil
+	return item, "", nil
 }
 
 // The saved object no longer exists, so it is dropped from the state (and
@@ -81,37 +81,53 @@ func identityGone(d *schema.ResourceData, reason string) diag.Diagnostics {
 	}}
 }
 
+// identityRead does what ResourceRead does with the object it has already read.
 func identityRead(s map[string]*schema.Schema, check identityFunc) schema.ReadContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		reason, err := identityMismatch(s, check, d, m)
+		item, reason, err := identityLookup(s, check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
+		}
+		if item == nil {
+			d.SetId("")
+			return nil
 		}
 		if reason != "" {
 			return identityGone(d, reason)
 		}
-		return ResourceRead(ctx, s, d, m)
+		d.SetId(item.GetID(Id))
+		return MikrotikResourceDataToTerraform(item, s, d)
 	}
 }
 
 // An update reaches a reused ID only when the plan was made without a refresh
 // (or the object changed since), so it stops instead of changing the other object.
+//
+// When an update returns an error, the SDK saves the planned values in the state
+// unless d.Partial is on. A rename that RouterOS refuses would then leave the new
+// name in the state, and the next refresh would take the user for another one and
+// drop it. So the state keeps its values until the update succeeds.
 func identityUpdate(s map[string]*schema.Schema, check identityFunc) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		reason, err := identityMismatch(s, check, d, m)
+		d.Partial(true)
+		_, reason, err := identityLookup(s, check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
 		}
 		if reason != "" {
 			return diag.Errorf("%s; refresh the state (terraform apply without -refresh=false) to drop the missing object", reason)
 		}
-		return ResourceUpdate(ctx, s, d, m)
+		diags := ResourceUpdate(ctx, s, d, m)
+		if !diags.HasError() {
+			d.Partial(false)
+		}
+		return diags
 	}
 }
 
 func identityDelete(s map[string]*schema.Schema, check identityFunc) schema.DeleteContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		reason, err := identityMismatch(s, check, d, m)
+		_, reason, err := identityLookup(s, check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
 		}

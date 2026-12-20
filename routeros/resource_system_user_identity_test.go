@@ -16,6 +16,7 @@ type identityTestClient struct {
 	transport TransportType
 	items     []MikrotikItem
 	writes    int
+	updateErr error
 }
 
 func (c *identityTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
@@ -26,6 +27,9 @@ func (c *identityTestClient) SendRequest(method crudMethod, _ *URL, item Mikroti
 		*result.(*[]MikrotikItem) = append([]MikrotikItem{}, c.items...)
 	case crudUpdate:
 		c.writes++
+		if c.updateErr != nil {
+			return c.updateErr
+		}
 		res := MikrotikItem{}
 		for k, v := range c.items[0] {
 			res[k] = v
@@ -85,25 +89,7 @@ var identityTestSame = []identityTestCase{
 func identityTestRun(t *testing.T, tc identityTestCase, transport TransportType, op string, items []MikrotikItem) (*schema.ResourceData, *identityTestClient, diag.Diagnostics) {
 	t.Helper()
 	r := tc.resource()
-	// Update serializes the configuration, so the state carries one: the saved
-	// strings, everything else unset.
-	config := map[string]cty.Value{}
-	for k, f := range r.Schema {
-		switch f.Type {
-		case schema.TypeString:
-			config[k] = cty.NullVal(cty.String)
-			if v, ok := tc.state[k]; ok {
-				config[k] = cty.StringVal(v)
-			}
-		case schema.TypeBool:
-			config[k] = cty.NullVal(cty.Bool)
-		case schema.TypeInt:
-			config[k] = cty.NullVal(cty.Number)
-		default:
-			t.Fatalf("%s: unexpected type %v", k, f.Type)
-		}
-	}
-	state := &terraform.InstanceState{ID: "*3", Attributes: tc.state, RawConfig: cty.ObjectVal(config)}
+	state := &terraform.InstanceState{ID: "*3", Attributes: tc.state, RawConfig: identityTestConfig(t, r, tc.state)}
 	d := r.Data(state)
 	c := &identityTestClient{transport: transport, items: items}
 	var diags diag.Diagnostics
@@ -116,6 +102,29 @@ func identityTestRun(t *testing.T, tc identityTestCase, transport TransportType,
 		diags = r.DeleteContext(context.Background(), d, c)
 	}
 	return d, c, diags
+}
+
+// identityTestConfig returns a configuration with the given strings and
+// everything else unset: Update serializes the configuration.
+func identityTestConfig(t *testing.T, r *schema.Resource, values map[string]string) cty.Value {
+	t.Helper()
+	config := map[string]cty.Value{}
+	for k, f := range r.Schema {
+		switch f.Type {
+		case schema.TypeString:
+			config[k] = cty.NullVal(cty.String)
+			if v, ok := values[k]; ok {
+				config[k] = cty.StringVal(v)
+			}
+		case schema.TypeBool:
+			config[k] = cty.NullVal(cty.Bool)
+		case schema.TypeInt:
+			config[k] = cty.NullVal(cty.Number)
+		default:
+			t.Fatalf("%s: unexpected type %v", k, f.Type)
+		}
+	}
+	return cty.ObjectVal(config)
 }
 
 func identityTestSetVersion(t *testing.T) {
@@ -185,6 +194,65 @@ func TestUserIdentityMissingObject(t *testing.T) {
 				d, c, diags := identityTestRun(t, tc, TransportREST, op, nil)
 				if diags.HasError() || c.writes != 0 || d.Id() != "" {
 					t.Fatalf("diagnostics %v, writes %d, ID %q", diags, c.writes, d.Id())
+				}
+			})
+		}
+	}
+}
+
+// An update that fails leaves the state as it was. The SDK would otherwise save
+// the planned name, and the next refresh would take the user for another one and
+// drop it from the state.
+func TestUserIdentityFailedUpdateKeepsState(t *testing.T) {
+	identityTestSetVersion(t)
+	cases := []struct {
+		name      string
+		router    MikrotikItem
+		updateErr error
+		config    map[string]string
+	}{
+		{"rename refused", MikrotikItem{".id": "*3", "name": "alice", "group": "read"},
+			fmt.Errorf("failure: user name can't be changed"), map[string]string{"name": "bob", "group": "read"}},
+		{"reused ID", MikrotikItem{".id": "*3", "name": "bob", "group": "full"},
+			nil, map[string]string{"name": "alice", "group": "write"}},
+	}
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		for _, tc := range cases {
+			t.Run(fmt.Sprintf("%v/%s", transport, tc.name), func(t *testing.T) {
+				ctx := context.Background()
+				r := ResourceUser()
+				prior := map[string]string{"name": "alice", "group": "read"}
+				state := &terraform.InstanceState{ID: "*3", Attributes: prior, RawConfig: identityTestConfig(t, r, prior)}
+				raw := map[string]interface{}{}
+				for k, v := range tc.config {
+					raw[k] = v
+				}
+				c := &identityTestClient{transport: transport, items: []MikrotikItem{tc.router}, updateErr: tc.updateErr}
+				diff, err := r.Diff(ctx, state, terraform.NewResourceConfigRaw(raw), c)
+				if err != nil || diff == nil {
+					t.Fatalf("diff %v, error %v", diff, err)
+				}
+				diff.RawConfig = identityTestConfig(t, r, tc.config)
+
+				applied, diags := r.Apply(ctx, state, diff, c)
+				if !diags.HasError() {
+					t.Fatal("the update did not fail")
+				}
+				for k, v := range prior {
+					if applied.Attributes[k] != v {
+						t.Fatalf("the failed update saved %s=%q in the state, want %q", k, applied.Attributes[k], v)
+					}
+				}
+				if applied.ID != "*3" {
+					t.Fatalf("ID %q, want *3", applied.ID)
+				}
+
+				// The next refresh of the refused rename still finds alice.
+				if tc.updateErr != nil {
+					d := r.Data(applied)
+					if diags := r.ReadContext(ctx, d, c); len(diags) != 0 || d.Id() != "*3" {
+						t.Fatalf("refresh after the failed update: diagnostics %v, ID %q", diags, d.Id())
+					}
 				}
 			})
 		}

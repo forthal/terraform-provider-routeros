@@ -40,8 +40,12 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   (long-term, stable, testing, development). Failures on long-term or stable
   block a change; testing and development only warn. See TESTING.md.
 - Prefer keeping an attribute working over removing it: a parameter that
-  RouterOS renamed or removed is translated in
-  `routeros/mikrotik_compatibility.go` or `routeros/mikrotik_resource_drift.yaml`.
+  RouterOS renamed or removed, while a supported release still takes the old
+  name, is translated in `routeros/mikrotik_compatibility.go` or
+  `routeros/mikrotik_resource_drift.yaml`. An attribute that no supported
+  release takes (a misspelling, or a name RouterOS changed before the oldest
+  supported release) never worked, so it is not translated: rename or remove
+  it, and Terraform then rejects it at plan instead of the router at apply.
   Removing or renaming a provider attribute is a breaking change.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it

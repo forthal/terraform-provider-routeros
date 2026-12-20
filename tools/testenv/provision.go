@@ -209,7 +209,13 @@ func (c *routerClient) enableDeviceMode(ctx context.Context, features []string, 
 	deadline := time.Now().Add(time.Minute)
 	for {
 		var mode map[string]string
-		if err := c.call(ctx, "GET", c.base+"/rest/system/device-mode", nil, &mode); err != nil {
+		err := c.call(ctx, "GET", c.base+"/rest/system/device-mode", nil, &mode)
+		// While the update waits, the www service answers every other
+		// request with "Session closed".
+		if err != nil && strings.Contains(err.Error(), "Session closed") {
+			break
+		}
+		if err != nil {
 			return err
 		}
 		if mode["attempt-count"] != "" && mode["attempt-count"] != "0" {

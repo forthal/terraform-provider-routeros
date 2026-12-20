@@ -58,7 +58,7 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	var data io.Reader
 
 	if item != nil {
-		b, err := json.Marshal(&item)
+		b, err := restRequestBody(item)
 		if err != nil {
 			return err
 		}
@@ -138,6 +138,33 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	}
 
 	return nil
+}
+
+// restQueryKey holds the query words of a print (PrintItems), as a JSON array
+// of strings: REST takes '.query' only as an array and ignores a string,
+// which would print every row.
+const restQueryKey = ".query"
+
+// restRequestBody marshals the item into a request body; '.query' is sent as
+// the JSON array it holds.
+func restRequestBody(item MikrotikItem) ([]byte, error) {
+	q, ok := item[restQueryKey]
+	if !ok {
+		return json.Marshal(&item)
+	}
+
+	var words []string
+	if err := json.Unmarshal([]byte(q), &words); err != nil {
+		return nil, fmt.Errorf("%s is not a JSON array of strings: %w", restQueryKey, err)
+	}
+
+	body := make(map[string]any, len(item))
+	for k, v := range item {
+		body[k] = v
+	}
+	body[restQueryKey] = words
+
+	return json.Marshal(body)
 }
 
 // isSlice The function returns information whether the passed parameter is a slice.

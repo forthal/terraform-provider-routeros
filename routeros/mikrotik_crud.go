@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 )
 
@@ -83,6 +84,43 @@ func ReadItemsFiltered(filter []string, resourcePath string, c Client) (*[]Mikro
 	err := c.SendRequest(crudRead, url, nil, &res)
 
 	return &res, err
+}
+
+// PrintItems runs print on a menu with arguments (count-only, .proplist, ...)
+// and query words in the form of the API without their '?' (type=ether, #|).
+// The API sends '/menu/print' with the words as they are. REST cannot take
+// arguments in a GET (RouterOS does not answer a GET with a body), so it
+// posts to '/menu/print' with the query words in '.query'.
+func PrintItems(resourcePath string, query []string, args MikrotikItem, c Client) ([]MikrotikItem, error) {
+	if resourcePath == "" {
+		return nil, errEmptyPath
+	}
+
+	item := MikrotikItem{}
+	for k, v := range args {
+		item[k] = v
+	}
+
+	var res []MikrotikItem
+	var err error
+	if c.GetTransport() == TransportREST {
+		if len(query) > 0 {
+			q, err := json.Marshal(query)
+			if err != nil {
+				return nil, err
+			}
+			item[restQueryKey] = string(q)
+		}
+		err = c.SendRequest(crudPost, &URL{Path: resourcePath + apiMethodName[crudRead]}, item, &res)
+	} else {
+		words := make([]string, len(query))
+		for i, q := range query {
+			words[i] = "?" + q
+		}
+		err = c.SendRequest(crudRead, &URL{Path: resourcePath, Query: words}, item, &res)
+	}
+
+	return res, err
 }
 
 func UpdateItem(id *ItemId, resourcePath string, item MikrotikItem, c Client) (MikrotikItem, error) {

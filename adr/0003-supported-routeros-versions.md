@@ -14,22 +14,23 @@ and development. In December 2026 they were 7.24.8, 7.25.3 and 7.26rc2
 (testing and development were the same release). ADR-0001 builds the CI matrix
 from these channels.
 
-Before the fork, the provider claimed to work with RouterOS from 7.8 up:
+Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 
-- 41 test files gated steps with `testCheckMinVersion`/`testCheckMaxVersion`
-  for releases from 7.8 to 7.20, and the provider had code paths for old
-  releases (a 404 fallback in `routeros_file`, a legacy path for the OVPN
-  server, aliases for old cipher names).
+- 29 test files gated steps with `testCheckMinVersion`/`testCheckMaxVersion`
+  for releases from 7.1 to 7.20, and the provider kept aliases for old cipher
+  names. While fixing 7.25 the fork added two more version paths (treating a
+  failed removal of a vanished file as success in `routeros_file`, and a
+  single-instance path for the OVPN server).
 - CI tested only 7.12, 7.15 and 7.16, so most of those paths were never run,
   and nothing tested the releases people were installing.
 - RouterOS renames and removes parameters between releases. Upstream pull
   requests sometimes removed the old attribute, which breaks configurations
-  that still set it; upstream's maintainer asked not to (upstream discussion
-  #958).
+  that still set it; upstream's maintainer proposed keeping removed
+  attributes in the schema as deprecated (upstream discussion #958).
 
 ## Decision
 
-1. **Supported releases** are the current release of each channel. Long-term
+1. **Tested releases** are the current release of each channel. Long-term
    and stable are supported: every test must pass, and a failure blocks a
    change. Testing and development are tested as an early warning: failures
    do not block a change.
@@ -38,18 +39,25 @@ Before the fork, the provider claimed to work with RouterOS from 7.8 up:
    stable still pass.
 3. **No workarounds for older releases.** The provider follows the behaviour
    of the current long-term release and newer. Version gates for releases
-   older than long-term were removed; gates stay only where supported releases
-   differ from each other (for example SSH keys, which 7.25 handles
-   differently from 7.24).
-4. **Renamed and removed parameters.** While a supported release still takes
-   the old name, the provider keeps the old attribute working: it is
-   translated in `routeros/mikrotik_compatibility.go` or
-   `routeros/mikrotik_resource_drift.yaml` and marked deprecated. An attribute
-   that no supported release takes never worked on them, so it is renamed or
-   removed; that is a breaking change and goes into a major release.
-5. **When long-term moves on,** translations for names that no supported
-   release takes any more may be dropped, again only in a major release.
-6. **Terraform.** The provider uses plugin protocol 5
+   older than long-term were removed (32 test files, the cipher aliases and
+   the two paths above); gates stay only where supported releases differ from
+   each other (for example SSH keys, which 7.25 handles differently from 7.24).
+   One exception: `routeros_bridge_mlag` is deprecated and keeps its pre-7.22
+   behaviour for users still on older releases until it is removed.
+4. **Renamed parameters.** A parameter RouterOS only renamed keeps its
+   Terraform name; `routeros/mikrotik_resource_drift.yaml` maps it to the
+   RouterOS name of each release, also for renames older than long-term. It
+   is not deprecated: the attribute means the same thing.
+5. **Removed or replaced parameters.** While a supported release still takes
+   the old parameter, the attribute keeps working: it is converted to the new
+   parameter in `routeros/mikrotik_compatibility.go` and marked deprecated.
+   When long-term moves past the last release that took it, it may be removed
+   in the next major release.
+6. **Attributes no supported release takes** (a misspelling, or a name
+   RouterOS changed before long-term without a drift entry) never worked on
+   them, so they are renamed or removed; that is a breaking change and goes
+   into a major release.
+7. **Terraform.** The provider uses plugin protocol 5
    (terraform-plugin-sdk/v2), so every Terraform since 0.12 and OpenTofu can
    load it. Tests run on the newest Terraform 1.x only.
 
@@ -75,9 +83,18 @@ channels already say which releases it maintains.
 
 | Dimension | Assessment |
 |---|---|
-| Test effort | One router per channel release (three in December 2026), on two architectures in CI (ADR-0001) |
-| Code | One code path; translations only for supported renames |
+| Test effort | One router per channel release (three in December 2026); CI runs x86_64 and arm64 (`module_testing.yml`, TESTING.md) |
+| Code | One code path per resource, except deprecated ones; conversions only for supported releases |
 | Value | Matches what MikroTik maintains and what users install |
+
+## Trade-off analysis
+
+C gives up users of releases older than long-term in exchange for tests that
+match what people install and code without version branches. MikroTik itself
+only maintains the channels, and long-term spans about a year, so the cut-off
+moves slowly. Keeping removed parameters as deprecated conversions until
+long-term moves on avoids breaking configurations in a minor release, at the
+cost of carrying the conversions for a while.
 
 ## Consequences
 
@@ -89,7 +106,7 @@ channels already say which releases it maintains.
   next run; new fields or changed behaviour show up there first, usually on
   testing and development.
 - Deprecations accumulate until long-term moves on; then a major release can
-  drop them.
+  drop them. Drift entries for plain renames stay.
 
 ## Action items
 

@@ -4,8 +4,8 @@
 **Date:** 2026-12-20
 **Deciders:** forthal
 
-Records the process the fork has followed since 2.0.0 (pull requests #4 and
-#6).
+Records the process the fork has followed since the work on 2.0.0 (pull
+requests #4 and #6).
 
 ## Context
 
@@ -23,8 +23,8 @@ arriving.
   versions the fork supports (ADR-0003).
 - Quality varies: some pull requests only hide new fields with `SkipFields`,
   mark everything `Computed`, or remove attributes that users still set. The
-  upstream maintainer asked contributors not to remove deprecated attributes
-  (upstream discussion #958).
+  upstream maintainer proposed keeping removed attributes in the schema as
+  deprecated (upstream discussion #958).
 - Other forks carry fixes of their own (for example
   `the-maldridge/terraform-provider-routeros`).
 - The authors of that work deserve credit, whether the fork takes their code
@@ -83,6 +83,15 @@ on the supported RouterOS versions.
 
 Rejected: upstream has merged nothing for nine months; users of RouterOS 7.25
 need the fixes now.
+
+## Trade-off analysis
+
+B costs a review and a test run per group instead of a click per pull request,
+but it is the only option that delivers the fixes now and tested on the
+releases users run. Grouping by files turns 32 conflicting pull requests into
+a handful of sequential branches. Re-implementing instead of merging loses the
+original commits, so credit has to be added by hand; `Co-authored-by` keeps it
+in the history and GitHub shows the authors on the commits.
 
 ## Consequences
 

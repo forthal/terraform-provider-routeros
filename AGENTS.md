@@ -46,9 +46,10 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 
 ## Changing the provider
 
-- RouterOS support: the current release of each MikroTik channel
-  (long-term, stable, testing, development). Failures on long-term or stable
-  block a change; testing and development only warn. See TESTING.md.
+- RouterOS: the current release of each MikroTik channel is tested
+  (long-term, stable, testing, development). Long-term and stable are
+  supported, and their failures block a change; testing and development only
+  warn. See TESTING.md and ADR-0003.
 - Prefer keeping an attribute working over removing it: a parameter that
   RouterOS renamed or removed, while a supported release still takes the old
   name, is translated in `routeros/mikrotik_compatibility.go` or

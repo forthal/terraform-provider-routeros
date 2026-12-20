@@ -116,7 +116,17 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 			*r = append(*r, m)
 		}
 
-		// !done @ [] is empty...
+		// A print that answers with one value instead of rows ('count-only')
+		// sends it in !done: !done @ [{`ret` `7`}]. REST answers {"ret":"7"},
+		// which it turns into one row, so this does the same. A print with no
+		// rows ends with an empty !done and gives no row.
+		if len(resp.Re) == 0 && resp.Done != nil && len(resp.Done.Map) > 0 {
+			m := MikrotikItem{}
+			for k, v := range resp.Done.Map {
+				m[k] = v
+			}
+			*r = append(*r, m)
+		}
 	default:
 		panic("[SendRequest] type " + reflect.TypeOf(result).String() + " is not supported for API response unmarshaling.")
 	}

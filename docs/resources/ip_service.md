@@ -55,7 +55,7 @@ resource "routeros_ip_service" "enabled" {
 
 ### Optional
 
-- `address` (String) List of IP/IPv6 prefixes from which the service is accessible.
+- `address` (String) Comma-separated list of IP/IPv6 prefixes from which the service is accessible. Empty means any address. RouterOS 7.24 and newer call this property `available-from`; the provider maps `address` to it. **Warning:** when `address` is not set, the provider sends an empty value and removes any restriction set on the router, so the service accepts connections from any address. Set `address` explicitly, also after an import.
 - `certificate` (String) The name of the certificate used by a particular service. Applicable only for services that depend on certificates ( www-ssl, api-ssl ).
 - `disabled` (Boolean)
 - `max_sessions` (Number) Maximum number of concurrent connections to a particular service. This option is available in RouterOS starting from version 7.16.
@@ -75,6 +75,11 @@ Import is supported using the following syntax:
 ```shell
 # Import with the name of the ip service in case of the example use www-ssl
 terraform import routeros_ip_service.www_ssl www-ssl
+# Or with its ID (/ip service print show-ids)
+terraform import routeros_ip_service.www_ssl '*6'
 #Or you can import a resource using one of its attributes
-terraform import routeros_ip_service.www_ssl "name=xxx"
+terraform import routeros_ip_service.www_ssl "name=www-ssl"
+# Warning: set `address` in the configuration to the list the router has
+# (`available-from` on RouterOS 7.24+). Without it, the next apply sends an
+# empty list and the service accepts connections from any address.
 ```

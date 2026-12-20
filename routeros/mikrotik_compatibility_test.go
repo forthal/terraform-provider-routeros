@@ -3,6 +3,9 @@ package routeros
 import (
 	"maps"
 	"testing"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 func TestCompatWriteFields(t *testing.T) {
@@ -78,8 +81,14 @@ func TestCompatReadFields(t *testing.T) {
 			MikrotikItem{"output.add-path": "", "name": "t"},
 			MikrotikItem{"output.add-path": "", "add-path-out": "none", "name": "t"}},
 		{"bgp no add-path", "/routing/bgp/connection",
-			MikrotikItem{"name": "c"},
-			MikrotikItem{"name": "c"}},
+			MikrotikItem{".id": "*1", "name": "c"},
+			MikrotikItem{".id": "*1", "add-path-out": "none", "name": "c"}},
+		{"bgp empty reply to a set over the API", "/routing/bgp/connection",
+			MikrotikItem{},
+			MikrotikItem{}},
+		{"bgp add-path-out before 7.22", "/routing/bgp/connection",
+			MikrotikItem{"add-path-out": "all", "name": "c"},
+			MikrotikItem{"add-path-out": "all", "name": "c"}},
 		{"ovpn server", "/interface/ovpn-server/server",
 			MikrotikItem{"disabled": "true", "name": "s"},
 			MikrotikItem{"enabled": "no", "name": "s"}},
@@ -93,6 +102,47 @@ func TestCompatReadFields(t *testing.T) {
 			}
 			if !maps.Equal(in, tt.in) {
 				t.Errorf("compatReadFields() changed its input: %v", in)
+			}
+		})
+	}
+}
+
+func TestOutputOnlyFromAddPathOut(t *testing.T) {
+	res := ResourceRoutingBgpConnection()
+	outputType := res.CoreConfigSchema().ImpliedType().AttributeType("output")
+	outputBlock := cty.ListVal([]cty.Value{cty.NullVal(outputType.ElementType())})
+
+	tests := []struct {
+		name   string
+		config map[string]cty.Value
+		state  map[string]string
+		want   bool
+	}{
+		{"add_path_out, no output block, block from output.add-path",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.as_override": "false"},
+			true},
+		{"add_path_out, no output block, block with another field",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.redistribute": "connected"},
+			false},
+		{"no add_path_out",
+			nil,
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			false},
+		{"output block configured",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all"), "output": outputBlock},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attrs := map[string]string{"id": "*1", "name": "c"}
+			maps.Copy(attrs, tt.state)
+			d := res.Data(&terraform.InstanceState{ID: "*1", Attributes: attrs,
+				RawConfig: rawConfigFor(res, tt.config)})
+			if got := outputOnlyFromAddPathOut("output.#", "1", "0", d); got != tt.want {
+				t.Errorf("outputOnlyFromAddPathOut() = %v, want %v", got, tt.want)
 			}
 		})
 	}

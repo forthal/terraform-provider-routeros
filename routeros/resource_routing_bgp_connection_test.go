@@ -1,10 +1,12 @@
 package routeros
 
 import (
+	"fmt"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testBGPConnectionAddress = "routeros_routing_bgp_connection.test"
@@ -70,6 +72,50 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 					{
 						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
 						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
+					},
+					{
+						// Removing the output block unsets its fields on the router (upstream issue #1010: the
+						// provider panicked).
+						Config: testAccBGPConnectionWithoutOutput(
+							strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1), ""),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.#", "0"),
+							testBGPConnectionHasNo("neighbor-test", "output."),
+						),
+					},
+					{
+						// add_path_out without an output block: the plan after the refresh does not remove the block
+						// the read builds from output.add-path.
+						Config: testAccBGPConnectionWithoutOutput(strings.Replace(testAccBGPConnectionConfig(),
+							`add_path_out            = "none"`, `add_path_out            = "all"`, 1), ""),
+						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
+					{
+						// Leaving out add_path_out too removes the block.
+						Config: testAccBGPConnectionWithoutOutput(testAccBGPConnectionAddPathConfig(), ""),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.#", "0"),
+							testBGPConnectionHasNo("neighbor-test", "output."),
+						),
+					},
+					{
+						// add_path_out follows the removed output.add-path on refresh instead of keeping "all".
+						Config: testAccBGPConnectionWithoutOutput(testAccBGPConnectionAddPathConfig(), ""),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
+					},
+					{
+						Config: testAccBGPConnectionConfig(),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.redistribute", "rip,bgp"),
+					},
+					{
+						// With ignore_changes, a block left out of the configuration stays on the router while
+						// another attribute changes.
+						Config: testAccBGPConnectionWithoutOutput(testAccBGPConnectionConfig(),
+							"\tcomment = \"t021\"\n\tlifecycle {\n\t\tignore_changes = [output]\n\t}\n"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "comment", "t021"),
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.redistribute", "rip,bgp"),
+						),
 					},
 				},
 			})
@@ -165,5 +211,33 @@ func testBGPConnectionSet(t *testing.T, name, param, value string) {
 	id := (*items)[0].GetID(Id)
 	if _, err := UpdateItem(&ItemId{Id, id}, path, MikrotikItem{param: value}, c); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// testAccBGPConnectionWithoutOutput removes the output block from the configuration c and adds extra to the
+// connection.
+func testAccBGPConnectionWithoutOutput(c, extra string) string {
+	start := strings.Index(c, "\toutput {\n")
+	end := start + strings.Index(c[start:], "\t}\n") + len("\t}\n")
+	return c[:start] + extra + c[end:]
+}
+
+// testBGPConnectionHasNo checks that the router reports no parameter starting with prefix for the BGP
+// connection.
+func testBGPConnectionHasNo(name, prefix string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		items, err := ReadItemsFiltered([]string{"name=" + name}, "/routing/bgp/connection", testAccProvider.Meta().(Client))
+		if err != nil {
+			return err
+		}
+		if len(*items) != 1 {
+			return fmt.Errorf("BGP connection %s: %d items", name, len(*items))
+		}
+		for k, v := range (*items)[0] {
+			if strings.HasPrefix(k, prefix) {
+				return fmt.Errorf("BGP connection %s still has %s=%q", name, k, v)
+			}
+		}
+		return nil
 	}
 }

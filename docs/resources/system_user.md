@@ -1,5 +1,5 @@
 # routeros_system_user (Resource)
-
+The provider checks that the user at the saved ID still has the saved name. If it has another name, because the user was renamed outside Terraform or because RouterOS gave the ID of a deleted user to a new one, refresh fails and says how to fix the state. A destroy then removes the user from the state and leaves the user on the router alone.
 
 ## Example Usage
 ```terraform

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -34,10 +35,10 @@ func ResourceMoveItems() *schema.Resource {
 			Type:     schema.TypeList,
 			Required: true,
 			Description: "List identifiers in the required sequence. To locate the ```sequence``` before an " +
-				"existing rule, add its ```id``` to the last element of the ```sequence```.",
+				"existing rule, add its ```id``` to the last element of the ```sequence```. With fewer than two " +
+				"elements there is nothing to move.",
 			Elem: &schema.Schema{
-				Type:     schema.TypeString,
-				MinItems: 2,
+				Type: schema.TypeString,
 			},
 		},
 		// "anchor_rule": {
@@ -47,26 +48,25 @@ func ResourceMoveItems() *schema.Resource {
 		// 		"the rules will be placed before the last element of the ```sequence```.",
 		// },
 	}
-	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		path, ok := d.GetOk("resource_path")
-		if !ok {
-			path = d.Get("resource_name")
-			path = strings.TrimPrefix(path.(string), "routeros_")
-			path = strings.ReplaceAll(path.(string), "_", "/")
+	// resPath is the menu path of the rules: resource_path, or resource_name converted to a path. The API needs
+	// the leading slash ("/ip/firewall/mangle/move"); without it the router answers "no such command prefix".
+	resPath := func(d *schema.ResourceData) string {
+		if path, ok := d.GetOk("resource_path"); ok {
+			return path.(string)
 		}
+		path := strings.TrimPrefix(d.Get("resource_name").(string), "routeros_")
+		return "/" + strings.ReplaceAll(path, "_", "/")
+	}
 
-		res, err := ReadItems(nil, path.(string), m.(Client))
+	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		res, err := ReadItems(nil, resPath(d), m.(Client))
 		if err != nil {
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
 			return diag.FromErr(err)
 		}
 
-		// Resource not found.
-		if len(*res) == 0 {
-			d.SetId("")
-			return nil
-		}
-
+		// An empty table is not a missing resource: the sequence is then empty, which is a diff only if the
+		// configuration lists rules.
 		var conf = make(map[string]struct{})
 		for _, v := range d.Get("sequence").([]any) {
 			conf[v.(string)] = struct{}{}
@@ -94,6 +94,24 @@ func ResourceMoveItems() *schema.Resource {
 			list = append(list, v.(string))
 		}
 
+		path := resPath(d)
+		id := strings.ReplaceAll(strings.TrimLeft(path, "/"), "/", ".")
+
+		// The last element is the destination, the others are moved before it. A sequence built from a list of
+		// rules that can be empty or hold one rule (upstream issue #854) leaves nothing to move. RouterOS takes a
+		// move of nothing as a no-op, so this is a warning rather than an error that would break such configs.
+		if len(list) < 2 {
+			d.SetId(id)
+			diags := resRead(ctx, d, m)
+			return append(diags, diag.Diagnostic{
+				Severity: diag.Warning,
+				Summary:  "Nothing to move",
+				Detail: fmt.Sprintf("The sequence has %d element(s); at least two are needed to move rules "+
+					"(the last one is the destination).", len(list)),
+				AttributePath: cty.GetAttrPath("sequence"),
+			})
+		}
+
 		// if anchor, ok := d.GetOk("anchor_rule"); ok {
 		// 	item = MikrotikItem{
 		// 		"numbers":     strings.Join(list, ","),
@@ -106,23 +124,16 @@ func ResourceMoveItems() *schema.Resource {
 		}
 		// }
 
-		path, ok := d.GetOk("resource_path")
-		if !ok {
-			path = d.Get("resource_name")
-			path = strings.TrimPrefix(path.(string), "routeros_")
-			path = strings.ReplaceAll(path.(string), "_", "/")
-		}
-
 		if m.(Client).GetTransport() == TransportREST {
-			path = path.(string) + "/move"
+			path += "/move"
 		}
-		err := m.(Client).SendRequest(crudMove, &URL{Path: path.(string)}, item, nil)
+		err := m.(Client).SendRequest(crudMove, &URL{Path: path}, item, nil)
 		if err != nil {
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPut, err))
 			return diag.FromErr(err)
 		}
 
-		d.SetId(strings.ReplaceAll(strings.TrimLeft(path.(string), "/"), "/", "."))
+		d.SetId(id)
 
 		return resRead(ctx, d, m)
 	}

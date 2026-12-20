@@ -39,6 +39,11 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 							"as   = 65521\n  address_families = \"ipv6,vpnv6,evpn\"", 1),
 						Check: resource.TestCheckResourceAttr(testBGPTemplateAddress, "address_families", "ipv6,vpnv6,evpn"),
 					},
+					{
+						// add_path_out without an output block: the plan after the refresh is empty.
+						Config: testAccBGPTemplateAddPathOutConfig(),
+						Check:  resource.TestCheckResourceAttr(testBGPTemplateAddress, "add_path_out", "all"),
+					},
 				},
 			})
 		})
@@ -67,6 +72,17 @@ resource "routeros_routing_bgp_template" "test" {
     add_path             = "ip"
   }
   // save_to = "bgp.dump"
+}
+`
+}
+
+func testAccBGPTemplateAddPathOutConfig() string {
+	return providerConfig + `
+
+resource "routeros_routing_bgp_template" "test" {
+  name         = "test-template"
+  as           = 65521
+  add_path_out = "all"
 }
 `
 }

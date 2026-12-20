@@ -11,7 +11,10 @@ on:
       - "devel"
     paths:
       - "main.go"
+      - "go.mod"
+      - "go.sum"
       - "routeros/*.go"
+      - ".github/workflows/go-mod-cache.yml"
 
 jobs:
   go-cache:

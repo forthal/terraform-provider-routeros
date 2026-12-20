@@ -19,6 +19,7 @@ on:
       - 'tools/**'
       - 'Makefile'
       - '.github/workflows/module_testing.yml'
+      - '!**/*.md'
   workflow_dispatch:
 
 concurrency:

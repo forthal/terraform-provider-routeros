@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
 	"strconv"
 
@@ -239,11 +240,12 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"last_topology_change": {
-			Type:        schema.TypeString,
-			Computed:    true,
-			Description: "Last topology change timer, records time since the last change. The provider no longer reads it.",
+			Type:     schema.TypeString,
+			Computed: true,
+			Description: "Last topology change timer, records time since the last change. The provider no longer " +
+				"reads it, so it is always empty.",
 			Deprecated: "The time since the last topology change grows every second, so the provider no longer " +
-				"reads it; the attribute keeps the last value read before and will be removed in the next major release.",
+				"reads it; the attribute is always empty and will be removed in the next major release.",
 		},
 		"learn": {
 			Type:             schema.TypeString,
@@ -474,14 +476,31 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: bridgePortClearLastTopologyChange(DefaultCreate(resSchema)),
+		ReadContext:   bridgePortClearLastTopologyChange(DefaultRead(resSchema)),
+		UpdateContext: bridgePortClearLastTopologyChange(DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
 		Schema: resSchema,
+	}
+}
+
+// bridgePortClearLastTopologyChange empties last_topology_change, which the
+// provider no longer reads; without it, state written by an older version
+// would keep a value that looks current but never changes again.
+func bridgePortClearLastTopologyChange(f func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics,
+) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		diags := f(ctx, d, m)
+		if diags.HasError() || d.Id() == "" {
+			return diags
+		}
+		if err := d.Set("last_topology_change", ""); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
+		return diags
 	}
 }

@@ -1,8 +1,11 @@
 package routeros
 
 import (
+	"context"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -70,5 +73,24 @@ func TestInterfaceBridgePortSkipsLastTopologyChange(t *testing.T) {
 	}
 	if v := d.Get("last_topology_change").(string); v != "" {
 		t.Errorf("last_topology_change = %q, want it not read", v)
+	}
+}
+
+// State written by an older version keeps a last_topology_change that never
+// changes again; a read empties it.
+func TestInterfaceBridgePortClearsLastTopologyChange(t *testing.T) {
+	res := ResourceInterfaceBridgePort()
+	d := res.TestResourceData()
+	d.SetId("*1")
+	_ = d.Set("last_topology_change", "6d9h2m17s")
+
+	read := bridgePortClearLastTopologyChange(func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+		return nil
+	})
+	if diags := read(context.Background(), d, nil); diags.HasError() {
+		t.Fatalf("read: %v", diags)
+	}
+	if v := d.Get("last_topology_change").(string); v != "" {
+		t.Errorf("last_topology_change = %q, want it empty", v)
 	}
 }

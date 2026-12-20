@@ -50,6 +50,12 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.
+- Every new or changed resource, attribute or behaviour gets an acceptance
+  test that sets it (or, for a read-only field, checks that it is read), and
+  every bug fix a test step that fails without the fix. Use the test router:
+  `PACKAGES` and `DEVICE_MODE` of `make testenv-up` cover packages and
+  device-mode features. Only what CHR cannot have (switch chip, LEDs, radios)
+  goes untested; the pull request names it and says why.
 - `make schema-check` compares the provider with the RouterOS schemas of
   every channel and of real devices. `tools/schema_changes/known.txt` lists
   accepted exceptions with a reason; fix the provider rather than adding to

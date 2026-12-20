@@ -142,6 +142,13 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 			ValidateFunc:     validation.IntBetween(1, 255),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"dns_none": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Computed: true,
+			Description: "Do not pass the DNS servers of the router to the clients when the server has none set " +
+				"(RouterOS `dns-none`, 7.26 and later).",
+		},
 		"use_radius": {
 			Type:        schema.TypeBool,
 			Optional:    true,

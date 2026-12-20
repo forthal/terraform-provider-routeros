@@ -1,8 +1,10 @@
 package routeros
 
 import (
+	"context"
 	"regexp"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -24,6 +26,11 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 				"accept", "add-dst-to-address-list", "add-src-to-address-list", "drop", "fasttrack-connection",
 				"jump", "log", "passthrough", "reject", "return",
 			}, false),
+		},
+		"address_list": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Name of the address list used in 'add-dst-to-address-list' and 'add-src-to-address-list' actions.",
 		},
 		// Mikrotik v7.7 response - 400: 'Bad Request' (invalid time value for argument address-list-timeout)
 		// request body:  {"action":"drop","address-list-timeout":"none-dynamic", ...}
@@ -352,7 +359,16 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+			// RouterOS takes place-before only when a rule is added.
+			skip := resSchema[MetaSkipFields].Default.(string)
+			resSchema[MetaSkipFields].Default = skip + `,"place_before"`
+			defer func() {
+				resSchema[MetaSkipFields].Default = skip
+			}()
+
+			return ResourceUpdate(ctx, resSchema, d, m)
+		},
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

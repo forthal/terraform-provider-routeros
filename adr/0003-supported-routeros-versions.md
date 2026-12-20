@@ -1,0 +1,140 @@
+# ADR-0003: Supported RouterOS versions
+
+**Status:** Accepted
+**Date:** 2026-12-20
+**Deciders:** forthal
+
+Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
+pull request #2).
+
+## Context
+
+MikroTik publishes RouterOS 7 in four channels: long-term, stable, testing
+and development. In December 2026 they were 7.24.8, 7.25.3 and 7.26rc2
+(testing and development were the same release). ADR-0001 builds the CI matrix
+from these channels.
+
+Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
+
+- At the fork point, 29 test files gated steps with `testCheckMinVersion`/`testCheckMaxVersion`
+  for releases from 7.1 to 7.20, and the provider kept aliases for old cipher
+  names. While fixing 7.25 the fork added two more version paths (treating a
+  failed removal of a vanished file as success in `routeros_file`, and a
+  single-instance path for the OVPN server).
+- CI tested only 7.12, 7.15 and 7.16, so most of those paths were never run,
+  and nothing tested the releases people were installing.
+- RouterOS renames and removes parameters between releases. Upstream pull
+  requests sometimes removed the old attribute, which breaks configurations
+  that still set it; upstream's maintainer proposed keeping removed
+  attributes in the schema as deprecated (upstream discussion #958).
+
+## Decision
+
+1. **Tested releases** are the current release of each channel. Long-term
+   and stable are supported: every test must pass, and the maintainer does
+   not merge a change while one fails (ADR-0004). Testing and development are tested as an early warning: failures
+   do not block a change.
+2. **Forward compatibility.** A fix for a testing or development release may
+   be merged before that release reaches stable, as long as long-term and
+   stable still pass.
+3. **No workarounds for older releases.** The provider follows the behaviour
+   of the current long-term release and newer. Version gates for releases
+   older than long-term were removed (`21dfa2a`: gates in 32 test files, by
+   then including the fork's own, the cipher aliases and the two paths
+   above); gates stay only where supported releases differ from
+   each other (for example SSH keys, which 7.25 handles differently from 7.24).
+   One exception: `routeros_bridge_mlag` is deprecated and keeps its pre-7.22
+   behaviour for users still on older releases until it is removed.
+4. **Renamed parameters.** A parameter RouterOS only renamed keeps its
+   Terraform name; `routeros/mikrotik_resource_drift.yaml` maps it to the
+   RouterOS name of each release, also for renames older than long-term. It
+   is not deprecated: the attribute means the same thing.
+5. **Removed or replaced parameters.** While a supported release still takes
+   the old parameter, the attribute keeps working: it is converted to the new
+   parameter in `routeros/mikrotik_compatibility.go` and marked deprecated.
+   The conversion applies on every RouterOS version, with no version check.
+   When long-term moves past the last release that took it, it may be removed
+   in the next major release.
+6. **Attributes no supported release takes** (a misspelling, or a name
+   RouterOS changed before long-term without a drift entry) never worked on
+   them, so they are renamed or removed; that is a breaking change and goes
+   into a major release.
+7. **Type changes.** Widening a type so that every existing configuration
+   still works (for example Int to String, so that `unlimited` or `disabled`
+   can be set) ships in a minor release with a state upgrader and a test of
+   the migration. A change that existing configurations cannot survive (for
+   example a string becoming a list) is breaking and waits for a major
+   release.
+8. **Attributes left out of a configuration do not reset the router.** A
+   resource changes only what the configuration sets; changing that would
+   change behaviour for every user and is a breaking change.
+9. **Schema completeness.** Every field RouterOS reports gets a schema entry
+   with the type and access RouterOS gives it (settable fields `Optional`,
+   status values `Computed`); `PropSkipFields` is only for counters and
+   transient values. `ROS_STRICT_SCHEMA=1` (ADR-0001) fails a test on a field
+   without an entry, and `make schema-check` compares the provider with the
+   schemas of every channel and of real devices (an RB5009 and a CRS310, read
+   through a read-only user); `tools/schema_changes/known.txt` lists the
+   accepted exceptions with a reason.
+10. **Terraform.** The provider uses plugin protocol 5
+   (terraform-plugin-sdk/v2), so every Terraform since 0.12 and OpenTofu can
+   load it. Tests run on the newest Terraform 1.x only.
+11. **Go.** The newest Go release, set in `go.mod`; workflows and the
+    development container take the version from there.
+
+## Options considered
+
+### A. A fixed oldest version (for example 7.12, as upstream CI did)
+
+| Dimension | Assessment |
+|---|---|
+| Test effort | High: every supported release needs a router in CI |
+| Code | Version gates and fallbacks in many resources |
+| Value | Low: old releases have known security fixes missing |
+
+Rejected: the combinations grow with every release, and the old paths were
+untested anyway.
+
+### B. The last N stable minor releases
+
+Rejected: "N" is arbitrary, and it still needs version gates. MikroTik's own
+channels already say which releases it maintains.
+
+### C. The current release of each channel (chosen)
+
+| Dimension | Assessment |
+|---|---|
+| Test effort | One router per channel release (three in December 2026); CI runs x86_64 and arm64 (`module_testing.yml`, TESTING.md) |
+| Code | One code path per resource, except deprecated ones; conversions only for supported releases |
+| Value | Matches what MikroTik maintains and what users install |
+
+## Trade-off analysis
+
+C gives up users of releases older than long-term in exchange for tests that
+match what people install and code without version branches. MikroTik itself
+only maintains the channels, and long-term spans about a year, so the cut-off
+moves slowly. Keeping removed parameters as deprecated conversions until
+long-term moves on avoids breaking configurations in a minor release, at the
+cost of carrying the conversions for a while.
+
+## Consequences
+
+- Users on releases older than long-term are not supported. The provider may
+  still work for them, but nothing tests it, and they should pin a version of
+  the provider that did.
+- The code lost its gates and fallbacks for 7.8–7.20 and is simpler.
+- Each time a channel moves to a new release, CI tests the new release on the
+  next run; new fields or changed behaviour show up there first, usually on
+  testing and development.
+- Deprecations accumulate until long-term moves on; then a major release can
+  drop them. Drift entries for plain renames stay.
+
+## Action items
+
+1. [x] Remove the version gates and fallbacks for releases older than
+   long-term (`21dfa2a`).
+2. [x] Rename or remove attributes no supported release takes (pull request
+   #2, breaking, 2.0.0).
+3. [x] Document the policy in `README.md`, `TESTING.md` and `AGENTS.md`.
+4. [ ] When long-term moves to 7.25, review the deprecated attributes for the
+   next major release.

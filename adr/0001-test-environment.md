@@ -7,6 +7,11 @@
 (decision 1); the test runner, smoke test and examples check are `testenv`
 commands too (`check`, `smoke`, `examples`), so the suite needs no bash or
 python.
+**Amended:** 2026-12-20 — CI also runs the arm64-only tests on arm64 CHR
+(decisions 2, 3, 10 and 11); `make check` runs the whole suite with
+`ROS_STRICT_SCHEMA=1` (decision 13); the full list of targets and settings is in
+decision 12; blocking failures are a maintainer rule that GitHub does not
+enforce (decision 11).
 
 ## Context
 
@@ -68,10 +73,15 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    JSON to the REST API instead of matching text, is unit-tested, needs no
    `curl`/`unzip`/`sha256sum`, and is the language of the rest of the repo.
 2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
-   (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches CI and was the
-   faster of the two under emulation.
+   (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches the main CI
+   jobs and was the faster of the two under emulation.
+   *Amended 2026-12-20:* CI also runs the arm64-only tests (names ending in
+   `_arm64`) and the smoke test on arm64 CHR, one job per version
+   (`make check-arm64`).
 3. **Acceleration chosen automatically**: KVM when `/dev/kvm` is usable
-   (Linux, CI), otherwise TCG. HVF is not used (see measurements).
+   (Linux, CI) and the guest architecture is the host's, otherwise TCG (so
+   arm64 CHR on an x86 runner uses TCG). HVF is not used (see measurements).
+   `ACCEL` overrides the choice.
 4. **Images** come from `download.mikrotik.com/routeros/<ver>/`, are checked
    against MikroTik's published `.sha256`, and cached read-only in
    `~/.cache/routeros-chr/<ver>/` (CI: `actions/cache`).
@@ -99,8 +109,10 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    it). The `.npk` is checked against MikroTik's sha256, cached next to the
    image, fetched by the router from the host (`10.0.2.2`, served on
    127.0.0.1 only while it downloads) and activated by a reboot (about +30 s
-   per router). Device mode is untouched: veth works without
-   `container=yes`.
+   per router). Device mode is untouched by default: veth works without
+   `container=yes`. *Amended 2026-12-20:* `DEVICE_MODE=container` turns on
+   container device-mode (an update plus a power cycle), for the container
+   tests.
    *Amended 2026-12-19 (support policy):* packages now come from MikroTik's
    `all_packages-<arch>-<version>.zip` (one sha256-checked download per
    version, about 10 MB), and the default set is `container`, `wireless`,
@@ -110,8 +122,16 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
    `ROS_TEST_API_PORT` and `ROS_TEST_APIS_PORT` (defaults unchanged), including in
-   `mikrotik_client_transport_test.go`. Small change, worth offering upstream.
+   `mikrotik_client_transport_test.go`. Small change; it could be offered
+   upstream if the fork's maintainer decides to (ADR-0002).
 10. **CI runs the same tool** on `ubuntu-latest` (x86_64 with KVM).
+    *Amended 2026-12-20:* each version gets an x86_64 job (`make check`) and
+    an arm64 job (`make check-arm64`, under TCG); a final job, "Acceptance
+    result", collects them. CI runs on pull requests to `main` and `devel`
+    that change the provider, tools, examples, `go.mod`, the `Makefile` or the
+    workflow, not on Markdown-only changes. A job may take 40 minutes;
+    `TESTACC_TIMEOUT=20m` stops a hanging test binary first with a stack dump,
+    and logs are uploaded after a failure or a timeout.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -122,14 +142,20 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     - The CI matrix is the four channels, resolved in a first job and
       de-duplicated (today `testing` and `development` are the same build).
     - `long-term` and `stable` failures block a merge; `testing` and
-      `development` run as non-blocking early warnings.
+      `development` run as non-blocking early warnings. *Amended
+      2026-12-20:* this is the maintainer's rule; GitHub does not enforce it.
+      A required status check or a pull-request rule on `main` would also
+      block the release job's push of the release commit, and a personal
+      repository cannot let GitHub Actions bypass a ruleset (ADR-0004).
     - *Amended 2026-12-19:* no older versions are supported beyond the
       channels, and the code keeps no workarounds for them (TESTING.md,
       "Supported versions"). `make check` runs all channels in parallel
       (`testenv check`).
     - The resolved version is printed in every run and exported as
-      `ROS_VERSION`, so the version-gated tests (`testCheckMinVersion`) see
-      the real version.
+      `ROS_VERSION` (numeric), so the version-gated tests
+      (`testCheckMinVersion`) see the real version. `ROS_VERSION_FULL` keeps a
+      pre-release suffix, `ROS_ARCH` lets arm64-only tests skip on x86_64,
+      and `ROS_DEVICE_MODE` names the device mode.
 12. **Everything is runnable and visible by hand.** The `Makefile` already
     exists, so it is the entry point (no new tool such as Taskfile). Each
     target prints the QEMU command and the versions it uses; CI calls the same
@@ -143,6 +169,19 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make testenv-list` | Running routers: name, version, ports |
     | `make testacc [NAME=…] [RUN=regex]` | Runs acceptance tests against the router |
     | `make testenv-down [NAME=…]` | Stops the router and deletes its overlay |
+    | `make check [CHANNEL=… \| VERSION=…]` | *(added)* Builds, vets, runs unit tests, examples and `schema-check`, then the acceptance tests on fresh routers (4 shards for one version, 2 each for all channels; the first shard also runs the smoke test) and removes the routers |
+    | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
+    | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
+    | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
+
+    Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
+    `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,
+    `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`. TESTING.md
+    describes each. `testenv proxy` is internal (decision 7).
+13. *(Added 2026-12-20.)* **Strict schema by default.** `make check`, and so
+    CI, sets `ROS_STRICT_SCHEMA=1`: a test fails when the router reports a
+    field the resource has no schema entry for, so new RouterOS fields show up
+    as soon as a channel ships them (ADR-0003).
 
 ## Options considered
 
@@ -151,7 +190,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 |---|---|
 | Complexity | Low — one small Go program, QEMU from Homebrew/apt |
 | Speed | TCG locally (~22 ms/call), KVM in CI |
-| Parity with CI | Same image, same tool, same architecture |
+| Parity with CI | Same image, same tool, same architecture (arm64 tests in CI under TCG) |
 | Isolation | Fresh overlay per instance, many instances in parallel |
 
 **Pros:** no third-party image; any RouterOS version the day it is released;
@@ -206,4 +245,5 @@ Containers add a layer without adding isolation or speed.
        README.
 5. [x] Full baseline run on 7.25.3 (separate task).
 6. [x] CI workflow on the same `make` targets, matrix = the four channels
-       (`.github/workflows/module_testing.yml`, see TESTING.md, "CI").
+       (`.github/workflows/module_testing.yml`, see TESTING.md, "CI"), with
+       an arm64 job per version.

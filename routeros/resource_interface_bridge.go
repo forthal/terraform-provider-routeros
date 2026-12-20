@@ -10,6 +10,8 @@ func ResourceInterfaceBridge() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/bridge"),
 		MetaId:           PropId(Id),
+		MetaSetUnsetFields: PropSetUnsetFields("dhcp_agent_circuit_id", "dhcp_agent_remote_id",
+			"dhcpv6_agent_circuit_id", "dhcpv6_agent_remote_id"),
 
 		KeyActualMtu: PropActualMtuRo,
 		"admin_mac": {
@@ -24,7 +26,14 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Description:      "How long a host's information will be kept in the bridge database.",
 			DiffSuppressFunc: TimeEqual,
 		},
-		KeyArp:        PropArpRw,
+		KeyArp: PropArpRw,
+		"arp_inspection": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Computed: true,
+			Description: "Drops ARP packets whose sender does not match a DHCP snooping lease or a static entry. " +
+				"Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.",
+		},
 		KeyArpTimeout: PropArpTimeoutRw,
 		"auto_mac": {
 			Type:     schema.TypeBool,
@@ -35,9 +44,33 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,
+		"dhcp_agent_circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCP Option 82 Agent Circuit ID added to DHCP packets. Takes effect only when " +
+				"`dhcp_snooping` is enabled.",
+		},
+		"dhcp_agent_remote_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCP Option 82 Agent Remote ID added to DHCP packets. Takes effect only when " +
+				"`dhcp_snooping` is enabled.",
+		},
 		"dhcp_snooping": {
 			Type:     schema.TypeBool,
 			Optional: true,
+		},
+		"dhcpv6_agent_circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only " +
+				"when `dhcpv6_snooping` is enabled.",
+		},
+		"dhcpv6_agent_remote_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when " +
+				"`dhcpv6_snooping` is enabled.",
 		},
 		"dhcpv6_snooping": {
 			Type:        schema.TypeBool,
@@ -108,6 +141,13 @@ func ResourceInterfaceBridge() *schema.Resource {
 				"vlan-filtering is set to yes.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			RequiredWith:     []string{"vlan_filtering"},
+		},
+		"ip_source_guard": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Computed: true,
+			Description: "Drops IP packets whose source does not match a DHCP snooping lease or a static entry. " +
+				"Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.",
 		},
 		KeyL2Mtu: PropL2MtuRo,
 		"last_member_interval": {

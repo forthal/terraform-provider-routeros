@@ -36,10 +36,15 @@ resource "routeros_interface_bridge" "mlag_bridge" {
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
   * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
+- `arp_inspection` (Boolean) Drops ARP packets whose sender does not match a DHCP snooping lease or a static entry. Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
 - `auto_mac` (Boolean) Automatically select one MAC address of bridge ports as a bridge MAC address, bridge MAC will be chosen from the first added bridge port. After a device reboot, the bridge MAC can change depending on the port-number.
 - `comment` (String)
+- `dhcp_agent_circuit_id` (String) DHCP Option 82 Agent Circuit ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
+- `dhcp_agent_remote_id` (String) DHCP Option 82 Agent Remote ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
 - `dhcp_snooping` (Boolean)
+- `dhcpv6_agent_circuit_id` (String) DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
+- `dhcpv6_agent_remote_id` (String) DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
 - `dhcpv6_snooping` (Boolean) Enables DHCPv6 snooping on the bridge.
 - `disabled` (Boolean)
 - `ether_type` (String) This property only has effect when vlan-filtering is set to yes.
@@ -50,6 +55,7 @@ resource "routeros_interface_bridge" "mlag_bridge" {
 - `igmp_snooping` (Boolean) Enables multicast group and port learning to prevent multicast traffic from flooding all interfaces in a bridge.
 - `igmp_version` (Number) Selects the IGMP version in which IGMP general membership queries will be generated. This property only has effect when igmp-snooping is set to yes.
 - `ingress_filtering` (Boolean) Enables or disables VLAN ingress filtering, which checks if the ingress port is a member of the received VLAN ID in the bridge VLAN table. Should be used with frame-types to specify if the ingress traffic should be tagged or untagged. This property only has effect when vlan-filtering is set to yes.
+- `ip_source_guard` (Boolean) Drops IP packets whose source does not match a DHCP snooping lease or a static entry. Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.
 - `last_member_interval` (String) If a port has fast-leave set to no and a bridge port receives a IGMP Leave message, then a IGMP Snooping enabled bridge will send a IGMP query to make sure that no devices has subscribed to a certain multicast stream on a bridge port.
 - `last_member_query_count` (Number) How many times should last-member-interval pass until a IGMP Snooping bridge will stop forwarding a certain multicast stream. This property only has effect when igmp-snooping is set to yes.
 - `max_hops` (Number) Bridge count which BPDU can pass in a MSTP enabled network in the same region before BPDU is being ignored. This property only has effect when protocol-mode is set to mstp.

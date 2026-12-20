@@ -732,7 +732,7 @@ var (
 		}
 	}
 
-	timeControlWords = []string{"immediately", "infinity", "none"}
+	timeControlWords = []string{"immediately", "infinity", "none", "disabled"}
 
 	timeEqual = func(k, old, new string, d *schema.ResourceData, baseUnits time.Duration) bool {
 		if old == "" {

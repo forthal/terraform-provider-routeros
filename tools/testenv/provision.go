@@ -241,10 +241,6 @@ func (c *routerClient) updateDeviceMode(ctx context.Context, features []string, 
 			return err
 		}
 	}
-	// Let the update settle before the power cycle.
-	if err := sleep(ctx, 3*time.Second); err != nil {
-		return err
-	}
 	logf("  device-mode update pending; power cycle")
 	if err := powerCycle(); err != nil {
 		return err

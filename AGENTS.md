@@ -35,9 +35,14 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   `main` only what is meant to be released.
 - Pull requests are merged with a merge commit only (the repository allows
   no squash or rebase merge): GitHub cannot sign the commits a rebase
-  creates, so they lose their Verified signature. Branch from `devel` and
-  open the pull request to `devel`; `devel` reaches `main` through a release
-  pull request, and after the release `main` is merged back into `devel`.
+  creates, so they lose their Verified signature.
+- Branch from `main` and open the pull request to `main`; each merge is
+  released.
+- `devel` is only for a change that should ship as a prerelease first: a
+  large or risky change, or a breaking one users should try. Merge `main`
+  into `devel` first, open the pull request to `devel`, and when it is ready
+  bring `devel` to `main` with a release pull request.
+- `main` and `devel` cannot be deleted or force-pushed, by admins either.
 
 ## Changing the provider
 

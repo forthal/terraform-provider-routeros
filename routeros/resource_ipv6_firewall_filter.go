@@ -1,10 +1,8 @@
 package routeros
 
 import (
-	"context"
 	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -360,20 +358,7 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			// RouterOS takes place-before only when a rule is added. The skip list
-			// goes into a copy of the schema: rules are updated in parallel, and
-			// changing the shared one could leave place_before skipped for creates.
-			s := make(map[string]*schema.Schema, len(resSchema))
-			for k, v := range resSchema {
-				s[k] = v
-			}
-			skip := *resSchema[MetaSkipFields]
-			skip.Default = skip.Default.(string) + `,"place_before"`
-			s[MetaSkipFields] = &skip
-
-			return ResourceUpdate(ctx, s, d, m)
-		},
+		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

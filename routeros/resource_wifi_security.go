@@ -213,6 +213,7 @@ func ResourceWifiSecurity() *schema.Resource {
 		"passphrase": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "Passphrase to use for PSK authentication types.",
 		},
 		"sae_anti_clogging_threshold": {

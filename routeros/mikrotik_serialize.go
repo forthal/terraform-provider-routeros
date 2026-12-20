@@ -17,7 +17,7 @@ import (
 
 var reMetadataFields = regexp.MustCompile(`^___\S+___$`)
 var reTransformSet = regexp.MustCompile(`"\s*?(\S+?)\s*?\s*?:\s*?\s*?(\S+?)\s*?"`)
-var reSkipFields = regexp.MustCompile(`"\s*?(\S+?)\s*?"\s*?`)
+var reSkipFields = regexp.MustCompile(`"\s*?([^"]+?)\s*?"\s*?`)
 
 // GetMetadata Get item metadata fields from resource schema.
 func GetMetadata(s map[string]*schema.Schema) *MikrotikItemMetadata {

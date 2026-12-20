@@ -2,6 +2,8 @@ package routeros
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -121,14 +123,83 @@ func ResourceIpService() *schema.Resource {
 
 	return &schema.Resource{
 		CreateContext: resCreateUpdate,
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+			return resourceIpServiceRead(resSchema, d, m.(Client))
+		},
 		UpdateContext: resCreateUpdate,
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importIpServiceState,
 		},
 
 		Schema: resSchema,
 	}
+}
+
+// Since RouterOS 7.20, /ip/service also lists a dynamic row for every open
+// connection to a service (for example one per SSH session), with the same
+// name as the service. Every lookup therefore asks for the static row only
+// (dynamic=false). The resource ID stays the service name.
+
+// findIpService returns the static /ip/service row whose field equals value.
+// It returns nil when there is none.
+func findIpService(field, value string, c Client) (MikrotikItem, error) {
+	res, err := ReadItemsFiltered([]string{SnakeToKebab(field) + "=" + value, "dynamic=false"}, "/ip/service", c)
+	if err != nil {
+		return nil, err
+	}
+	switch len(*res) {
+	case 0:
+		return nil, nil
+	case 1:
+		return (*res)[0], nil
+	default:
+		return nil, fmt.Errorf("more than one service found: %v=%v", field, value)
+	}
+}
+
+func resourceIpServiceRead(s map[string]*schema.Schema, d *schema.ResourceData, c Client) diag.Diagnostics {
+	item, err := findIpService("name", d.Id(), c)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+	if item == nil {
+		d.SetId("")
+		return nil
+	}
+
+	diags := MikrotikResourceDataToTerraform(item, s, d)
+	// "numbers" is not a field of the router; after an import it would stay empty.
+	if err := d.Set("numbers", item["name"]); err != nil {
+		diags = append(diags, diag.FromErr(err)...)
+	}
+	return diags
+}
+
+// importIpServiceState takes a service name ("ssh"), its ID ("*4") or a
+// field=value pair, and sets the resource ID to the service name.
+func importIpServiceState(ctx context.Context, d *schema.ResourceData, m interface{}) ([]*schema.ResourceData, error) {
+	field, value := "name", d.Id()
+	switch {
+	case value == "":
+		return nil, fmt.Errorf("empty import ID")
+	case value[0] == '*':
+		field = ".id"
+	default:
+		if f, v, ok := strings.Cut(value, "="); ok {
+			field, value = f, v
+		}
+	}
+
+	item, err := findIpService(field, value, m.(Client))
+	if err != nil {
+		return nil, err
+	}
+	if item == nil || item["name"] == "" {
+		return nil, fmt.Errorf("service not found: %v=%v", field, value)
+	}
+	d.SetId(item["name"])
+
+	return []*schema.ResourceData{d}, nil
 }

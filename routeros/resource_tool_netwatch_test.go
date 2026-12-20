@@ -68,3 +68,55 @@ resource "routeros_tool_netwatch" "http" {
 }
 `, providerConfig)
 }
+
+func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccToolNetwatchDnsHttpsConfig(),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId("routeros_tool_netwatch.dns"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.dns", "type", "dns"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.dns", "host", "example.com"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.dns", "dns_server", "192.0.2.53"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.dns", "record_type", "AAAA"),
+							testResourcePrimaryInstanceId("routeros_tool_netwatch.https"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "type", "https-get"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "host", "192.0.2.1"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "port", "443"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccToolNetwatchDnsHttpsConfig() string {
+	return fmt.Sprintf(`%v
+resource "routeros_tool_netwatch" "dns" {
+  name        = "watch-dns"
+  type        = "dns"
+  host        = "example.com"
+  dns_server  = "192.0.2.53"
+  record_type = "AAAA"
+  interval    = "1m"
+}
+
+resource "routeros_tool_netwatch" "https" {
+  name     = "watch-https"
+  type     = "https-get"
+  host     = "192.0.2.1"
+  port     = 443
+  interval = "1m"
+}
+`, providerConfig)
+}

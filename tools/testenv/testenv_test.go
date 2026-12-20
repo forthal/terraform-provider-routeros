@@ -134,7 +134,7 @@ func TestPickAccel(t *testing.T) {
 
 func TestWriteEnvPreRelease(t *testing.T) {
 	var b bytes.Buffer
-	writeEnv(&b, "7.26rc2", "x86_64", 21000)
+	writeEnv(&b, "7.26rc2", "x86_64", "", 21000)
 	for _, line := range []string{"export ROS_VERSION=7.26\n", "export ROS_VERSION_FULL=7.26rc2\n"} {
 		if !strings.Contains(b.String(), line) {
 			t.Errorf("missing %q in:\n%s", line, b.String())
@@ -144,11 +144,12 @@ func TestWriteEnvPreRelease(t *testing.T) {
 
 func TestWriteEnv(t *testing.T) {
 	var b bytes.Buffer
-	writeEnv(&b, "7.25.3", "arm64", 21000)
+	writeEnv(&b, "7.25.3", "arm64", "container", 21000)
 	for _, line := range []string{
 		"export ROS_HOSTURL=https://127.0.0.1:21001",
 		"export ROS_USERNAME=admin",
 		"export ROS_ARCH=arm64",
+		"export ROS_DEVICE_MODE=container",
 		"export ROS_PASSWORD=",
 		"export ROS_VERSION=7.25.3",
 		"export ROS_TEST_REST_PORT=21001",

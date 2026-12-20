@@ -23,6 +23,8 @@
 //	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
 //	PACKAGES  extra packages: comma-separated, all or none
 //	          (default: container,wireless,user-manager,zerotier)
+//	DEVICE_MODE  device-mode features to enable, comma-separated, e.g.
+//	          container (default: none). Each needs a power cycle of the VM.
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //
@@ -41,6 +43,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -60,7 +63,7 @@ commands:
   examples   terraform validate of every example (no router)
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
-PACKAGES, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
+PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
 SHARDS, RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
 TERRAFORM
 `
@@ -77,6 +80,7 @@ type settings struct {
 	efiCode     string
 	efiVars     string
 	packages    []string // extra packages to install
+	deviceMode  []string // device-mode features to enable
 }
 
 func loadSettings() (*settings, error) {
@@ -91,6 +95,11 @@ func loadSettings() (*settings, error) {
 	}
 	pkgs, set := os.LookupEnv("PACKAGES")
 	s.packages = parsePackages(pkgs, set)
+	for _, f := range strings.Split(os.Getenv("DEVICE_MODE"), ",") {
+		if f = strings.TrimSpace(f); f != "" && f != "none" {
+			s.deviceMode = append(s.deviceMode, f)
+		}
+	}
 	s.bootTimeout = 300 * time.Second
 	if v := os.Getenv("BOOT_TIMEOUT"); v != "" {
 		n, err := strconv.Atoi(v)

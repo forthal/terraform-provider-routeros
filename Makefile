@@ -64,6 +64,7 @@ clean:
 #
 #   make testenv-versions
 #   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...] [PACKAGES=container|none]
+#                   [DEVICE_MODE=container]
 #   make testenv-env [NAME=...]          eval "$(make -s testenv-env)"
 #   make testenv-list
 #   make testacc [NAME=...] [RUN=regex] [TESTACC_TIMEOUT=120m]
@@ -89,7 +90,8 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line,$(origin VERSION)),VERSION='$(VERSION)') \
 	$(if $(ARCH),ARCH='$(ARCH)') $(if $(NAME),NAME='$(NAME)') \
 	$(if $(ACCEL),ACCEL='$(ACCEL)') \
-	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)')
+	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)') \
+	$(if $(DEVICE_MODE),DEVICE_MODE='$(DEVICE_MODE)')
 TESTACC_TIMEOUT ?= 120m
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check check-arm64

@@ -455,6 +455,27 @@ func cmdUp(ctx context.Context, s *settings) error {
 			return err
 		}
 	}
+	if len(s.deviceMode) > 0 {
+		logf("REST ready after %s. Enabling device-mode: %s", time.Since(t0).Round(time.Second), strings.Join(s.deviceMode, ", "))
+		powerCycle := func() error {
+			if p, err := os.FindProcess(in.pid()); err == nil {
+				_ = p.Kill()
+			}
+			for n := 0; n < 20 && in.running(); n++ {
+				time.Sleep(500 * time.Millisecond)
+			}
+			if out, err := exec.Command(args[0], args[1:]...).CombinedOutput(); err != nil {
+				return fmt.Errorf("QEMU failed to start again: %v: %s", err, out)
+			}
+			return nil
+		}
+		if err := rc.enableDeviceMode(ctx, s.deviceMode, powerCycle, s.bootTimeout, in.running); err != nil {
+			return err
+		}
+		if err := in.write("device_mode", strings.Join(s.deviceMode, ",")); err != nil {
+			return err
+		}
+	}
 	boot := time.Since(t0)
 	logf("REST ready after %s. Provisioning:", boot.Round(time.Second))
 	t1 := time.Now()
@@ -497,7 +518,7 @@ func numericVersion(version string) string {
 // writeEnv prints the variables the provider and its tests read.
 // ROS_VERSION is numeric; ROS_VERSION_FULL keeps a pre-release suffix.
 // ROS_ARCH (x86_64 or arm64) lets tests of arm64-only features skip on x86.
-func writeEnv(out io.Writer, version, arch string, base int) {
+func writeEnv(out io.Writer, version, arch, deviceMode string, base int) {
 	fmt.Fprintf(out, `export ROS_HOSTURL=https://127.0.0.1:%d
 export ROS_USERNAME=admin
 export ROS_PASSWORD=
@@ -505,10 +526,11 @@ export ROS_INSECURE=true
 export ROS_VERSION=%s
 export ROS_VERSION_FULL=%s
 export ROS_ARCH=%s
+export ROS_DEVICE_MODE=%s
 export ROS_TEST_REST_PORT=%d
 export ROS_TEST_API_PORT=%d
 export ROS_TEST_APIS_PORT=%d
-`, base+1, numericVersion(version), version, arch, base+1, base+2, base+3)
+`, base+1, numericVersion(version), version, arch, deviceMode, base+1, base+2, base+3)
 }
 
 func cmdEnv(s *settings, out io.Writer) error {
@@ -523,7 +545,7 @@ func cmdEnv(s *settings, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	writeEnv(out, in.read("version"), in.read("arch"), base)
+	writeEnv(out, in.read("version"), in.read("arch"), in.read("device_mode"), base)
 	return nil
 }
 

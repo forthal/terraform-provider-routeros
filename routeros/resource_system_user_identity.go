@@ -17,9 +17,31 @@ import (
 // or delete it.
 //
 // identityFunc compares the object RouterOS returns for the saved .id with the
-// identity saved in the state. It returns why they differ, or "" if they match
+// identity saved in the state. It returns how they differ, or "" if they match
 // or the state holds no identity yet (an import).
 type identityFunc func(d *schema.ResourceData, item MikrotikItem) string
+
+// identity says how a resource tells its object from another one at the same .id.
+type identity struct {
+	check identityFunc
+	// ambiguous is set when a mismatch can also be a change made outside
+	// Terraform (a user renamed in WinBox), so the read fails with hint instead
+	// of dropping the object from the state. A key cannot be changed, so a key
+	// that differs is always another one and is dropped.
+	ambiguous bool
+	hint      string
+}
+
+var (
+	userIdentityCheck = identity{
+		check:     userIdentity,
+		ambiguous: true,
+		hint: "If the user was renamed outside Terraform, rename it back, or remove it from the state " +
+			"(terraform state rm) and import it again under its new name. If RouterOS gave the ID to another " +
+			"user after the saved one was deleted, remove the saved user from the state (terraform state rm)",
+	}
+	sshKeyIdentityCheck = identity{check: sshKeyIdentity}
+)
 
 // identityPrior returns the value of key before the planned change, so that a
 // planned rename is checked against the old name.
@@ -31,7 +53,7 @@ func identityPrior(d *schema.ResourceData, key string) string {
 
 func userIdentity(d *schema.ResourceData, item MikrotikItem) string {
 	if name := identityPrior(d, KeyName); name != "" && item[KeyName] != name {
-		return fmt.Sprintf("it is user %q, not %q", item[KeyName], name)
+		return fmt.Sprintf("now belongs to user %q, not %q", item[KeyName], name)
 	}
 	return ""
 }
@@ -43,11 +65,11 @@ func normalizeSshKeyFingerprint(s string) string {
 
 func sshKeyIdentity(d *schema.ResourceData, item MikrotikItem) string {
 	if user := identityPrior(d, "user"); user != "" && item["user"] != user {
-		return fmt.Sprintf("it is a key of user %q, not %q", item["user"], user)
+		return fmt.Sprintf("now belongs to a key of user %q, not of %q", item["user"], user)
 	}
 	fp := identityPrior(d, "fingerprint")
 	if fp != "" && normalizeSshKeyFingerprint(item["fingerprint"]) != normalizeSshKeyFingerprint(fp) {
-		return fmt.Sprintf("it is the key %q, not %q", item["fingerprint"], fp)
+		return fmt.Sprintf("now belongs to the key %q, not %q", item["fingerprint"], fp)
 	}
 	return ""
 }
@@ -65,9 +87,15 @@ func identityLookup(s map[string]*schema.Schema, check identityFunc, d *schema.R
 	}
 	item := (*res)[0]
 	if reason := check(d, item); reason != "" {
-		return item, fmt.Sprintf("%s %s is not the object in the state: %s", path, d.Id(), reason), nil
+		return item, fmt.Sprintf("%s ID %s %s", path, d.Id(), reason), nil
 	}
 	return item, "", nil
+}
+
+// mismatch fails when a change outside Terraform can explain the
+// mismatch, so that the person decides what to do.
+func (id identity) mismatch(reason string) diag.Diagnostics {
+	return diag.Errorf("%s. %s.", reason, id.hint)
 }
 
 // The saved object no longer exists, so it is dropped from the state (and
@@ -76,21 +104,24 @@ func identityGone(d *schema.ResourceData, reason string) diag.Diagnostics {
 	d.SetId("")
 	return diag.Diagnostics{{
 		Severity: diag.Warning,
-		Summary:  "RouterOS reused the ID for a different object",
-		Detail:   reason + ". The object in the state no longer exists and is removed from it; the other object is left alone.",
+		Summary:  "The object at the saved ID is a different one",
+		Detail:   reason + ". That object is left alone, and the saved one is removed from the state.",
 	}}
 }
 
 // identityRead does what ResourceRead does with the object it has already read.
-func identityRead(s map[string]*schema.Schema, check identityFunc) schema.ReadContextFunc {
+func identityRead(s map[string]*schema.Schema, id identity) schema.ReadContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		item, reason, err := identityLookup(s, check, d, m)
+		item, reason, err := identityLookup(s, id.check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
 		}
 		if item == nil {
 			d.SetId("")
 			return nil
+		}
+		if reason != "" && id.ambiguous {
+			return id.mismatch(reason)
 		}
 		if reason != "" {
 			return identityGone(d, reason)
@@ -107,12 +138,15 @@ func identityRead(s map[string]*schema.Schema, check identityFunc) schema.ReadCo
 // unless d.Partial is on. A rename that RouterOS refuses would then leave the new
 // name in the state, and the next refresh would take the user for another one and
 // drop it. So the state keeps its values until the update succeeds.
-func identityUpdate(s map[string]*schema.Schema, check identityFunc) schema.UpdateContextFunc {
+func identityUpdate(s map[string]*schema.Schema, id identity) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		d.Partial(true)
-		_, reason, err := identityLookup(s, check, d, m)
+		_, reason, err := identityLookup(s, id.check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
+		}
+		if reason != "" && id.ambiguous {
+			return id.mismatch(reason)
 		}
 		if reason != "" {
 			return diag.Errorf("%s; refresh the state (terraform apply without -refresh=false) to drop the missing object", reason)
@@ -125,9 +159,11 @@ func identityUpdate(s map[string]*schema.Schema, check identityFunc) schema.Upda
 	}
 }
 
-func identityDelete(s map[string]*schema.Schema, check identityFunc) schema.DeleteContextFunc {
+// A delete never touches the object at the saved .id when it is another one,
+// whatever the resource: the saved object is gone from the router either way.
+func identityDelete(s map[string]*schema.Schema, id identity) schema.DeleteContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		_, reason, err := identityLookup(s, check, d, m)
+		_, reason, err := identityLookup(s, id.check, d, m)
 		if err != nil {
 			return diag.FromErr(err)
 		}

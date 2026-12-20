@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -49,6 +50,8 @@ type identityTestCase struct {
 	resource func() *schema.Resource
 	state    map[string]string
 	router   MikrotikItem
+	// fails: a mismatch fails the read instead of dropping the object.
+	fails bool
 }
 
 const (
@@ -59,31 +62,31 @@ const (
 var identityTestReused = []identityTestCase{
 	{"user", ResourceUser,
 		map[string]string{"name": "alice", "group": "read"},
-		MikrotikItem{".id": "*3", "name": "bob", "group": "full"}},
+		MikrotikItem{".id": "*3", "name": "bob", "group": "full"}, true},
 	{"ssh key of another user", ResourceUserSshKeys,
 		map[string]string{"user": "alice", "fingerprint": identityTestFp},
-		MikrotikItem{".id": "*3", "user": "bob", "fingerprint": identityTestFp}},
+		MikrotikItem{".id": "*3", "user": "bob", "fingerprint": identityTestFp}, false},
 	{"another ssh key", ResourceUserSshKeys,
 		map[string]string{"user": "alice", "fingerprint": identityTestFp},
-		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestOtherFp}},
+		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestOtherFp}, false},
 }
 
 var identityTestSame = []identityTestCase{
 	{"user", ResourceUser,
 		map[string]string{"name": "alice", "group": "read"},
-		MikrotikItem{".id": "*3", "name": "alice", "group": "read"}},
+		MikrotikItem{".id": "*3", "name": "alice", "group": "read"}, false},
 	{"ssh key", ResourceUserSshKeys,
 		map[string]string{"user": "alice", "fingerprint": identityTestFp},
-		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestFp}},
+		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestFp}, false},
 	{"ssh key, 7.24 fingerprint in the state", ResourceUserSshKeys,
 		map[string]string{"user": "alice", "fingerprint": identityTestFp + "="},
-		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestFp}},
+		MikrotikItem{".id": "*3", "user": "alice", "fingerprint": identityTestFp}, false},
 	{"user import", ResourceUser,
 		map[string]string{},
-		MikrotikItem{".id": "*3", "name": "bob", "group": "full"}},
+		MikrotikItem{".id": "*3", "name": "bob", "group": "full"}, false},
 	{"ssh key import", ResourceUserSshKeys,
 		map[string]string{},
-		MikrotikItem{".id": "*3", "user": "bob", "fingerprint": identityTestOtherFp}},
+		MikrotikItem{".id": "*3", "user": "bob", "fingerprint": identityTestOtherFp}, false},
 }
 
 func identityTestRun(t *testing.T, tc identityTestCase, transport TransportType, op string, items []MikrotikItem) (*schema.ResourceData, *identityTestClient, diag.Diagnostics) {
@@ -134,7 +137,9 @@ func identityTestSetVersion(t *testing.T) {
 }
 
 // The object at the saved ID is another user or key: it is never written to or
-// copied into the state.
+// copied into the state. A user with another name may also be the saved user
+// renamed outside Terraform, so the read fails and says what to do; another key
+// is dropped from the state. A delete drops either from the state.
 func TestUserIdentityReusedId(t *testing.T) {
 	identityTestSetVersion(t)
 	for _, transport := range []TransportType{TransportAPI, TransportREST} {
@@ -145,9 +150,15 @@ func TestUserIdentityReusedId(t *testing.T) {
 					if c.writes != 0 {
 						t.Fatalf("%d writes to the other object", c.writes)
 					}
-					if op == "update" {
+					if op == "update" || op == "read" && tc.fails {
 						if !diags.HasError() {
-							t.Fatal("update of the other object did not fail")
+							t.Fatalf("%s of the other object did not fail", op)
+						}
+						if d.Id() != "*3" {
+							t.Fatalf("the object was dropped from the state")
+						}
+						if tc.fails && !strings.Contains(diags[0].Summary, "terraform state rm") {
+							t.Fatalf("the error does not say how to fix the state: %s", diags[0].Summary)
 						}
 						return
 					}

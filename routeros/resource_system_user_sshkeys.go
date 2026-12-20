@@ -87,9 +87,9 @@ func ResourceUserSshKeys() *schema.Resource {
 
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   identityRead(resSchema, sshKeyIdentity),
-		UpdateContext: identityUpdate(resSchema, sshKeyIdentity),
-		DeleteContext: identityDelete(resSchema, sshKeyIdentity),
+		ReadContext:   identityRead(resSchema, sshKeyIdentityCheck),
+		UpdateContext: identityUpdate(resSchema, sshKeyIdentityCheck),
+		DeleteContext: identityDelete(resSchema, sshKeyIdentityCheck),
 		CustomizeDiff: sshKeyInfoConflict,
 
 		Importer: &schema.ResourceImporter{

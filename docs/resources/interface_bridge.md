@@ -43,6 +43,7 @@ resource "routeros_interface_bridge" "mlag_bridge" {
 - `dhcp_agent_circuit_id` (String) DHCP Option 82 Agent Circuit ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
 - `dhcp_agent_remote_id` (String) DHCP Option 82 Agent Remote ID added to DHCP packets. Takes effect only when `dhcp_snooping` is enabled.
 - `dhcp_snooping` (Boolean)
+- `dhcp_snooping_option82_policy` (String) What DHCP snooping does with DHCP packets that already carry Option 82: `drop` them, `keep` the option or `replace` it. Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.26+.
 - `dhcpv6_agent_circuit_id` (String) DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
 - `dhcpv6_agent_remote_id` (String) DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when `dhcpv6_snooping` is enabled.
 - `dhcpv6_snooping` (Boolean) Enables DHCPv6 snooping on the bridge.

@@ -60,6 +60,15 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 		},
+		"dhcp_snooping_option82_policy": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "What DHCP snooping does with DHCP packets that already carry Option 82: `drop` them, " +
+				"`keep` the option or `replace` it. Takes effect only when `dhcp_snooping` is enabled. " +
+				"RouterOS 7.26+.",
+			ValidateFunc: validation.StringInSlice([]string{"drop", "keep", "replace"}, false),
+		},
 		"dhcpv6_agent_circuit_id": {
 			Type:     schema.TypeString,
 			Optional: true,

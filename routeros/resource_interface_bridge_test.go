@@ -103,6 +103,15 @@ func TestAccInterfaceBridgeTest_agentIds(t *testing.T) {
 							resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds, "dhcpv6_agent_remote_id", ""),
 						),
 					},
+					{
+						// RouterOS 7.26 takes dhcp_snooping_option82_policy; earlier releases do not have it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.26"), nil },
+						Config: testAccInterfaceBridgeAgentIdsConfig(`
+	dhcp_snooping                 = true
+	dhcp_snooping_option82_policy = "keep"`),
+						Check: resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds,
+							"dhcp_snooping_option82_policy", "keep"),
+					},
 				},
 			})
 		})

@@ -85,8 +85,8 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/bridge/port"),
 		MetaId:           PropId(Id),
-		MetaSkipFields: PropSkipFields("debug_info", "discard_transitions", "forward_transitions", "host_moves", "port_number",
-			"rx_bpdu", "rx_tc", "topology_changes", "tx_bpdu", "tx_tc"),
+		MetaSkipFields: PropSkipFields("debug_info", "discard_transitions", "forward_transitions", "host_moves",
+			"last_topology_change", "port_number", "rx_bpdu", "rx_tc", "topology_changes", "tx_bpdu", "tx_tc"),
 
 		"actual_path_cost": {
 			Type:        schema.TypeInt,
@@ -241,7 +241,9 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 		"last_topology_change": {
 			Type:        schema.TypeString,
 			Computed:    true,
-			Description: "Last topology change timer, records time since the last change.",
+			Description: "Last topology change timer, records time since the last change. The provider no longer reads it.",
+			Deprecated: "The time since the last topology change grows every second, so the provider no longer " +
+				"reads it; the attribute keeps the last value read before and will be removed in the next major release.",
 		},
 		"learn": {
 			Type:             schema.TypeString,

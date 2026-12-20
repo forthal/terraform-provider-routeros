@@ -52,3 +52,23 @@ resource "routeros_interface_bridge_port" "enabled" {
 
 `
 }
+
+// last-topology-change is the time since the last topology change, so it
+// grows every second; the provider does not read it. CHR reports it only after
+// a topology change, so this is a unit test.
+func TestInterfaceBridgePortSkipsLastTopologyChange(t *testing.T) {
+	res := ResourceInterfaceBridgePort()
+	d := res.TestResourceData()
+	item := MikrotikItem{
+		".id":                  "*1",
+		"bridge":               "bridge",
+		"interface":            "ether1",
+		"last-topology-change": "6d9h2m17s",
+	}
+	if diags := MikrotikResourceDataToTerraform(item, res.Schema, d); diags.HasError() {
+		t.Fatalf("read: %v", diags)
+	}
+	if v := d.Get("last_topology_change").(string); v != "" {
+		t.Errorf("last_topology_change = %q, want it not read", v)
+	}
+}

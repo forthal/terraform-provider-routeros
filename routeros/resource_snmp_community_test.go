@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -25,6 +26,17 @@ func TestAccSNMPCommunityTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testSNMPCommunityAddress),
 							resource.TestCheckResourceAttr(testSNMPCommunityAddress, "name", "private"),
 						),
+					},
+					{
+						// SHA-2 authentication, RouterOS 7.25 and newer.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config:   strings.Replace(testAccSNMPCommunityConfig(), `"MD5"`, `"SHA256"`, 1),
+						Check:    resource.TestCheckResourceAttr(testSNMPCommunityAddress, "authentication_protocol", "SHA256"),
+					},
+					{
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config:   strings.Replace(testAccSNMPCommunityConfig(), `"MD5"`, `"SHA512"`, 1),
+						Check:    resource.TestCheckResourceAttr(testSNMPCommunityAddress, "authentication_protocol", "SHA512"),
 					},
 				},
 			})

@@ -66,6 +66,8 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			"tx_collision", "tx_excessive_collision", "tx_late_collision", "tx_multiple_collision", "tx_single_collision", "tx_total_collision",
 			"tx_deferred", "tx_excessive_deferred", "tx_unicast", "tx_underrun", "rx_tcp_checksum_error", "rx_udp_checksum_error", "rx_ip_header_checksum_error",
 			"tx_carrier_sense_error",
+			// Switch chip counters (CRS1xx/CRS2xx).
+			"custom_drop_packet", "policy_drop_packet", "current_learned", "not_learned",
 		),
 
 		"advertise": {

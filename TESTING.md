@@ -84,6 +84,22 @@ A few tests need real hardware, so they skip on a virtual router:
 `wireless` package installed), and the ethernet switch, w60g, bridge MLAG and
 RouterBOARD tests.
 
+### Tests of device-mode features
+
+RouterOS keeps containers off on a fresh router (device-mode). Turning them
+on takes an update of `/system/device-mode` and a power cycle while that
+update waits for it. `DEVICE_MODE=container` makes `make testenv-up` (and
+`make check`) do both, which costs one more boot, and the test environment
+then exports `ROS_DEVICE_MODE=container`. `TestAccContainerTest_basic`
+skips without it (`testRequireDeviceMode`); it also pulls `busybox` from
+Docker Hub, so it needs internet access:
+
+```sh
+make testenv-up DEVICE_MODE=container
+make testacc RUN=TestAccContainer
+make check DEVICE_MODE=container
+```
+
 ## make check
 
 ```sh
@@ -152,6 +168,8 @@ runs RouterOS CHR in QEMU:
   `PACKAGES=a,b` picks others, and `PACKAGES=all` installs everything except
   the hardware drivers (wifi-qcom, switch-marvell, extra-nic; wifi-qcom
   also conflicts with `wireless`). Installing packages costs one reboot, about 35 s.
+- **Device-mode**: `DEVICE_MODE=container` (comma-separated features) turns
+  them on with a power cycle of the VM; see "Tests of device-mode features".
 - **Several at once**: every router has a `NAME` (default: the directory
   name, so each git worktree gets its own) and its own block of 10 ports on
   127.0.0.1. `make testenv-list` shows them.

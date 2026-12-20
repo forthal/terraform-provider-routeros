@@ -78,6 +78,26 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						),
 					},
 					{
+						// add_path_out without an output block: the plan after the refresh does not remove the block
+						// the read builds from output.add-path.
+						Config: testAccBGPConnectionWithoutOutput(strings.Replace(testAccBGPConnectionConfig(),
+							`add_path_out            = "none"`, `add_path_out            = "all"`, 1), ""),
+						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
+					{
+						// Leaving out add_path_out too removes the block.
+						Config: testAccBGPConnectionWithoutOutput(testAccBGPConnectionAddPathConfig(), ""),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.#", "0"),
+							testBGPConnectionHasNo("neighbor-test", "output."),
+						),
+					},
+					{
+						// add_path_out follows the removed output.add-path on refresh instead of keeping "all".
+						Config: testAccBGPConnectionWithoutOutput(testAccBGPConnectionAddPathConfig(), ""),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
+					},
+					{
 						Config: testAccBGPConnectionConfig(),
 						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.redistribute", "rip,bgp"),
 					},

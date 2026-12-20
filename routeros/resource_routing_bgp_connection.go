@@ -414,6 +414,8 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Optional:    true,
 			Description: "A group of parameters associated with BGP output.",
 			MaxItems:    1,
+			// The read builds the block from the output.add-path that add_path_out sets.
+			DiffSuppressFunc: outputOnlyFromAddPathOut,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {

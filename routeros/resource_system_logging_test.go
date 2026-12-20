@@ -28,6 +28,7 @@ func TestAccSystemLoggingTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testSystemSimpleLoggingTask, "prefix", "simple_prefix"),
 							resource.TestCheckResourceAttr(testSystemSimpleLoggingTask, "topics.0", "gsm"),
 							resource.TestCheckResourceAttr(testSystemSimpleLoggingTask, "topics.1", "snmp"),
+							resource.TestCheckResourceAttr(testSystemSimpleLoggingTask, "comment", "simple"),
 						),
 					},
 				},
@@ -42,6 +43,7 @@ func testAccSystemLoggingConfig() string {
 resource "routeros_system_logging" "simple_logging" {
     action = "echo"
     prefix = "simple_prefix"
+    comment = "simple"
     topics = ["snmp", "gsm"]
 }
 

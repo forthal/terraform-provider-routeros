@@ -85,6 +85,16 @@ func ResourceWifiCap() *schema.Resource {
 			Computed:    true,
 			Description: "Requested certificate.",
 		},
+		"mld_datapath": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Datapath of the multi-link (MLD) interfaces the CAP creates.",
+		},
+		"mld_static": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Description: "Whether the CAP creates static multi-link (MLD) interfaces.",
+		},
 		"slaves_datapath": {
 			Type:        schema.TypeString,
 			Optional:    true,

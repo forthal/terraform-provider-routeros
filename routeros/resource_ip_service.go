@@ -117,7 +117,7 @@ func ResourceIpService() *schema.Resource {
 			return diag.FromErr(err)
 		}
 
-		return ResourceRead(ctx, resSchema, d, m)
+		return resourceIpServiceRead(resSchema, d, m.(Client))
 	}
 
 	return &schema.Resource{

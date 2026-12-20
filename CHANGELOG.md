@@ -1,3 +1,9 @@
+## [2.1.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.0.0...v2.1.0) (2026-12-20)
+
+### Features
+
+* **interface_bridge:** add dhcp_snooping_option82_policy (RouterOS 7.26) ([70c3606](https://github.com/forthal/terraform-provider-routeros/commit/70c3606631f59ec91d270fc7290f81f530e6fb11))
+
 ## [2.0.0](https://github.com/forthal/terraform-provider-routeros/compare/v1.99.1...v2.0.0) (2026-12-20)
 
 ### ⚠ BREAKING CHANGES

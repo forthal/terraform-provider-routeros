@@ -297,3 +297,15 @@ func testRequireArch(t *testing.T, arch string) {
 		t.Skipf("needs a %s router (ROS_ARCH=%q)", arch, a)
 	}
 }
+
+// testRequireDeviceMode skips a test of a feature that RouterOS device-mode
+// keeps off on a fresh router (container). The test environment enables it
+// with DEVICE_MODE and reports it in ROS_DEVICE_MODE.
+func testRequireDeviceMode(t *testing.T, feature string) {
+	for _, f := range strings.Split(os.Getenv("ROS_DEVICE_MODE"), ",") {
+		if f == feature {
+			return
+		}
+	}
+	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
+}

@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -32,7 +33,10 @@ func ResourceContainer() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/container"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("running", "starting", "stopped", "passed_devs", "stopping", "extracting", "config_json"),
+		// The state flags are read into status and running (containerStatus).
+		MetaSkipFields: PropSkipFields("running", "starting", "starting_with_healthcheck", "stopped", "stopping",
+			"deleting", "extracting", "downloading/extracting", "download/extract failed", "healthy", "unhealthy",
+			"passed_devs", "config_json"),
 
 		"arch": {
 			Type:        schema.TypeString,
@@ -56,7 +60,99 @@ func ResourceContainer() *schema.Resource {
 			Optional:    true,
 			Description: "The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.",
 		},
+		"check_update_result": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Result of the last check for a newer remote image (RouterOS 7.26 and later).",
+		},
 		KeyComment: PropCommentRw,
+		"container_size": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Disk space the container uses.",
+		},
+		"cpu_list": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "CPU cores the container may use, for example `cpu0,cpu1`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"cpu_usage": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Current CPU usage of the container, in percent.",
+		},
+		"data_size": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Disk space the container's data uses.",
+		},
+		"default_cmd": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The CMD of the image.",
+		},
+		"default_dns": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "DNS server the container uses when `dns` is not set.",
+		},
+		"default_entrypoint": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The ENTRYPOINT of the image.",
+		},
+		"default_healthcheck_cmd": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The health check command of the image.",
+		},
+		"default_healthcheck_interval": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The health check interval of the image.",
+		},
+		"default_healthcheck_retries": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "The health check retries of the image.",
+		},
+		"default_healthcheck_start_interval": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The health check start interval of the image.",
+		},
+		"default_healthcheck_start_period": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The health check start period of the image.",
+		},
+		"default_healthcheck_timeout": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The health check timeout of the image.",
+		},
+		"default_shell": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The shell of the image.",
+		},
+		"default_stop_signal": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The stop signal of the image.",
+		},
+		"default_user": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The user of the image.",
+		},
+		"default_workdir": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The working directory of the image.",
+		},
 		"devices": {
 			Type:        schema.TypeSet,
 			Optional:    true,
@@ -76,10 +172,23 @@ func ResourceContainer() *schema.Resource {
 			Optional:    true,
 			Description: "Container NIS domain name",
 		},
+		KeyDynamic: PropDynamicRo,
 		"entrypoint": {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "An ENTRYPOINT allows to specify executable to run when starting container. Example: /bin/sh",
+		},
+		"env": {
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             &schema.Schema{Type: schema.TypeString},
+			Description:      "Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"env_current": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Environment variables the running container has.",
 		},
 		"envlist": {
 			Type:        schema.TypeString,
@@ -92,15 +201,93 @@ func ResourceContainer() *schema.Resource {
 			Description:  "container *tar.gz tarball if the container is imported from a file",
 			ExactlyOneOf: []string{"file", "remote_image"},
 		},
+		"healthcheck_cmd": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Command that checks the health of the container.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"healthcheck_interval": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Interval between health checks.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationTime,
+		},
+		"healthcheck_retries": {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      "Failed health checks after which the container is unhealthy.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"healthcheck_start_interval": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Interval between health checks during the start period.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationTime,
+		},
+		"healthcheck_start_period": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time after the start during which failed health checks do not count.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationTime,
+		},
+		"healthcheck_timeout": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time after which a health check counts as failed.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationTime,
+		},
 		"hostname": {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Container host name",
 		},
+		"hosts": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Extra `/etc/hosts` entries of the container, as `name:address` (RouterOS 7.21 and later).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ignore_remote_image_change": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Keep the downloaded image when the remote image changes.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"image_id": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "SHA-256 of the image in use.",
+		},
+		"image_labels": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Labels of the image (RouterOS 7.26 and later).",
+		},
 		"interface": {
 			Type:        schema.TypeString,
 			Required:    true,
 			Description: "veth interface to be used with the container",
+		},
+		"labels": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Labels of the container (RouterOS 7.26 and later).",
+		},
+		"layer_dir": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Directory of the image layers, instead of the one in `/container/config`.",
+		},
+		"layers": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Layer directories of the image.",
 		},
 		"logging": {
 			Type:        schema.TypeBool,
@@ -113,6 +300,24 @@ func ResourceContainer() *schema.Resource {
 			Description:      "RAM usage limit in bytes for a specific container (string value).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"memory_current": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "Memory the container uses, in bytes.",
+		},
+		"memory_max": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Hard memory limit of the container, in bytes, or `unlimited`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"mount": {
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             &schema.Schema{Type: schema.TypeString},
+			Description:      "Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"mounts": {
 			Type:        schema.TypeSet,
 			Optional:    true,
@@ -121,13 +326,20 @@ func ResourceContainer() *schema.Resource {
 		},
 		"name": {
 			Type:        schema.TypeString,
+			Optional:    true,
 			Computed:    true,
-			Description: "Assign a name to the container",
+			Description: "Name of the container. RouterOS picks one when it is not set.",
 		},
 		"os": {
 			Type:        schema.TypeString,
 			Computed:    true,
 			Description: "The OS of the container image",
+		},
+		"privileged": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Run the container with extended privileges.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"remote_image": {
 			Type:         schema.TypeString,
@@ -149,6 +361,24 @@ func ResourceContainer() *schema.Resource {
 				return old == new || old == new+":latest"
 			},
 		},
+		"restart_count": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "How many times the container was restarted.",
+		},
+		"restart_max_count": {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      "Restarts after which RouterOS stops restarting the container; 0 means no limit.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"restart_policy": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "When RouterOS restarts the container.",
+			ValidateFunc:     validation.StringInSlice([]string{"always", "no", "on-failure"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"root_dir": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -161,15 +391,28 @@ func ResourceContainer() *schema.Resource {
 			Description: "Container state.",
 			Default:     true,
 		},
+		"shell": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Shell that runs `cmd` and `healthcheck_cmd`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"shm_size": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Size of `/dev/shm` in bytes, or `unlimited`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"start_on_boot": {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Description: "Start the container on boot",
 		},
 		"status": {
-			Type:        schema.TypeString,
-			Computed:    true,
-			Description: "The status of the container",
+			Type:     schema.TypeString,
+			Computed: true,
+			Description: "The status of the container: `running`, `stopped`, `starting`, `stopping`, `extracting`, " +
+				"`deleting` or `error`.",
 		},
 		"stop_signal": {
 			Type:        schema.TypeString,
@@ -177,10 +420,40 @@ func ResourceContainer() *schema.Resource {
 			Default:     "15-SIGTERM",
 			Description: "Signal to stop the container.",
 		},
+		"stop_on_unhealthy": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Stop the container when it becomes unhealthy.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"stop_time": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time to wait after the stop signal before the container is killed.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationTime,
+		},
+		"swap_current": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "Swap the container uses, in bytes.",
+		},
+		"swap_max": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Swap limit of the container, in bytes, or `unlimited`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"tag": {
 			Type:        schema.TypeString,
 			Computed:    true,
 			Description: "The tag of the container image",
+		},
+		"tmpfs": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "tmpfs mounts of the container, as `dst:size[:mode]`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"user": {
 			Type:        schema.TypeString,
@@ -196,14 +469,35 @@ func ResourceContainer() *schema.Resource {
 	}
 
 	resRead := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		// Run DefaultRead.
-		diags := ResourceRead(ctx, resSchema, d, m)
+		metadata := GetMetadata(resSchema)
+		res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
+			return diag.FromErr(err)
+		}
+		// Resource not found.
+		if len(*res) == 0 {
+			d.SetId("")
+			return nil
+		}
+		item := (*res)[0]
+		d.SetId(item.GetID(metadata.IdType))
+
+		diags := MikrotikResourceDataToTerraform(item, resSchema, d)
 		if diags.HasError() {
 			return diags
 		}
 
+		// RouterOS reports the state as flags (running, stopped, ...); the
+		// releases before 7.21 reported a status field.
+		status := containerStatus(item)
+		d.Set("status", status)
+		d.Set("running", status == "running")
+
+		// Releases that do not report remote-image: derive it from the tag.
+		_, hasRemoteImage := item["remote-image"]
 		tag, ok := d.Get("tag").(string)
-		if ok && tag != "" {
+		if ok && tag != "" && !hasRemoteImage {
 			// Get Registry URL.
 			res, err := ReadItems(nil, "/container/config", m.(Client))
 			if err != nil {
@@ -247,11 +541,9 @@ func ResourceContainer() *schema.Resource {
 			tag = strings.TrimLeft(tag, ":/")
 
 			d.Set("remote_image", strings.TrimPrefix(tag, registryUrl))
-
-			d.Set("running", d.Get("status").(string) == "running")
 		}
 
-		return nil
+		return diags
 	}
 
 	resCreate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -262,10 +554,12 @@ func ResourceContainer() *schema.Resource {
 		}
 
 		if d.Get("running").(bool) {
-			startContainer(ctx, resSchema, d, m)
+			if diags := startContainer(ctx, resSchema, d, m); diags.HasError() {
+				return diags
+			}
 		}
 
-		return ResourceRead(ctx, resSchema, d, m)
+		return resRead(ctx, d, m)
 	}
 
 	resUpdate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -277,10 +571,12 @@ func ResourceContainer() *schema.Resource {
 			return diags
 		}
 		if d.Get("running").(bool) {
-			startContainer(ctx, resSchema, d, m)
+			if diags := startContainer(ctx, resSchema, d, m); diags.HasError() {
+				return diags
+			}
 		}
 
-		return ResourceRead(ctx, resSchema, d, m)
+		return resRead(ctx, d, m)
 	}
 
 	resDelete := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -312,17 +608,17 @@ func ResourceContainer() *schema.Resource {
 
 func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	stopStateConf := &retry.StateChangeConf{
-		Pending: []string{"pulling", "extracting"},
+		Pending: []string{"", "pulling", "extracting"},
 		Target:  []string{"stopped"},
 		Refresh: func() (result interface{}, state string, err error) {
 			metadata := GetMetadata(s)
 
 			res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
-			if err != nil {
-				return res, (*res)[0]["status"], err
+			if err != nil || res == nil || len(*res) == 0 {
+				return nil, "", err
 			}
 
-			return res, (*res)[0]["status"], nil
+			return res, containerStatus((*res)[0]), nil
 		},
 		Timeout: d.Timeout(schema.TimeoutCreate),
 	}
@@ -332,7 +628,7 @@ func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.
 		return diag.FromErr(err)
 	}
 
-	item := MikrotikItem{"number": d.Id()}
+	item := MikrotikItem{Id.String(): d.Id()}
 
 	// Start container
 	var resUrl = &URL{
@@ -348,17 +644,17 @@ func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.
 	}
 
 	startStateConf := &retry.StateChangeConf{
-		Pending: []string{"stopped"},
+		Pending: []string{"", "stopped", "starting"},
 		Target:  []string{"running"},
 		Refresh: func() (result interface{}, state string, err error) {
 			metadata := GetMetadata(s)
 
 			res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
-			if err != nil {
-				return res, (*res)[0]["status"], err
+			if err != nil || res == nil || len(*res) == 0 {
+				return nil, "", err
 			}
 
-			return res, (*res)[0]["status"], nil
+			return res, containerStatus((*res)[0]), nil
 		},
 		Timeout: d.Timeout(schema.TimeoutCreate),
 	}
@@ -372,7 +668,7 @@ func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.
 }
 
 func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	item := MikrotikItem{"number": d.Id()}
+	item := MikrotikItem{Id.String(): d.Id()}
 
 	var resUrl = &URL{
 		Path: s[MetaResourcePath].Default.(string),
@@ -387,17 +683,17 @@ func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.R
 	}
 
 	stopStateConf := &retry.StateChangeConf{
-		Pending: []string{"stopping"},
+		Pending: []string{"", "stopping"},
 		Target:  []string{"stopped"},
 		Refresh: func() (result interface{}, state string, err error) {
 			metadata := GetMetadata(s)
 
 			res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
-			if err != nil {
-				return res, (*res)[0]["status"], err
+			if err != nil || res == nil || len(*res) == 0 {
+				return nil, "", err
 			}
 
-			return res, (*res)[0]["status"], nil
+			return res, containerStatus((*res)[0]), nil
 		},
 		Timeout: d.Timeout(schema.TimeoutDelete),
 	}
@@ -407,4 +703,34 @@ func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.R
 		return diag.FromErr(err)
 	}
 	return nil
+}
+
+// containerStatus returns the state of a container. RouterOS reports it as
+// flags (running=true, stopped=true, ...); older releases had a status field.
+func containerStatus(item MikrotikItem) string {
+	flag := func(names ...string) bool {
+		for _, n := range names {
+			if BoolFromMikrotikJSON(item[n]) {
+				return true
+			}
+		}
+		return false
+	}
+	switch {
+	case flag("download/extract failed"):
+		return "error"
+	case flag("downloading/extracting", "extracting"):
+		return "extracting"
+	case flag("deleting"):
+		return "deleting"
+	case flag("stopping"):
+		return "stopping"
+	case flag("starting", "starting-with-healthcheck"):
+		return "starting"
+	case flag("running"):
+		return "running"
+	case flag("stopped"):
+		return "stopped"
+	}
+	return item["status"]
 }

@@ -88,7 +88,7 @@ mv main ~/.terraform.d/plugins/terraform.local/local/routeros/1.0.0/$(uname -s |
 required_providers {
   routeros = {
     source  = "forthal/routeros"
-    version = "1.85.1"
+    version = "~> 2"
   }
 }
 ```

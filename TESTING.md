@@ -81,7 +81,7 @@ return an error on CHR, so they are not tested.
 
 A few tests need real hardware, so they skip on a virtual router:
 `TestAccInterfaceWirelessTest_basic` (a wireless card, even with the
-`wireless` package installed), and the ethernet switch, w60g, bridge MLAG and
+`wireless` package installed), and the ethernet switch, w60g and
 RouterBOARD tests.
 
 ### Tests of device-mode features

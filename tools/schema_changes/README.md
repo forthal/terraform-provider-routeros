@@ -22,11 +22,13 @@ the versions have (new in stable, not yet in long-term) is fine. `-v` also
 prints the known mismatches and those of only some versions; `-uncovered`
 lists RouterOS arguments the provider has no attribute for.
 
-`known.txt` holds three kinds of exceptions: settings that exist only on
+`known.txt` holds four kinds of exceptions: settings that exist only on
 RouterBOARD hardware (switch chip, RouterBOARD settings), which no CHR schema
 has (`path *` covers every attribute of a path); attributes the provider sends
-under another name (`mikrotik_compatibility.go`); and arguments of a command
-other than add and set. Anything else is a provider bug: fix it instead.
+under another name (`mikrotik_compatibility.go`); arguments of a command
+other than add and set; and deprecated resources of a menu that no supported
+release has any more (`routeros_bridge_mlag`). Anything else is a provider
+bug: fix it instead. Deprecated attributes are not checked.
 
 No CHR has a switch chip, PoE or RouterBOARD settings, so the check also
 merges the schemas of real devices in `devices/`, which hold the add and set

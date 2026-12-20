@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -129,6 +130,16 @@ func ResourceIPv6Address() *schema.Resource {
 			Description: "Name of the pool from which prefix will be taken to construct IPv6 address taking last part " +
 				"of the address from address property.",
 			AtLeastOneOf: []string{"address", "from_pool"},
+		},
+		"from_pool_policy": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested " +
+				"subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; " +
+				"`without-acquire` leaves the requested subnet ID available to other subsystems. Removing the " +
+				"attribute keeps the policy on the router: set `recommended` to go back to the default.",
+			ValidateFunc: validation.StringInSlice([]string{"recommended", "strict", "without-acquire"}, false),
 		},
 		"global": { // RO
 			Type:        schema.TypeBool,

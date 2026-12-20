@@ -211,8 +211,8 @@ func ResourceInterfaceEthernet() *schema.Resource {
 		"power_cycle_ping_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "An address to monitor.",
-			ValidateFunc: validation.IsIPAddress,
+			Description:  "An IP or MAC address to monitor.",
+			ValidateFunc: validation.Any(validation.IsIPAddress, validation.IsMACAddress),
 			RequiredWith: []string{"power_cycle_ping_enabled"},
 		},
 		"power_cycle_ping_timeout": {

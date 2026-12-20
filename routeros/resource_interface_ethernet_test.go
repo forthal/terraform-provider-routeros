@@ -132,3 +132,18 @@ resource "routeros_interface_ethernet" "importtest" {
 }
 `
 }
+
+// power_cycle_ping_address takes an IP or a MAC address (PoE-out, not on CHR).
+func TestInterfaceEthernetPowerCyclePingAddressValidation(t *testing.T) {
+	validate := ResourceInterfaceEthernet().Schema["power_cycle_ping_address"].ValidateFunc
+	for _, v := range []string{"192.0.2.1", "2001:db8::1", "AA:BB:CC:DD:EE:FF", "aa:bb:cc:dd:ee:ff"} {
+		if _, errs := validate(v, "power_cycle_ping_address"); len(errs) > 0 {
+			t.Errorf("%q rejected: %v", v, errs)
+		}
+	}
+	for _, v := range []string{"router.example", "AA:BB:CC:DD:EE"} {
+		if _, errs := validate(v, "power_cycle_ping_address"); len(errs) == 0 {
+			t.Errorf("%q accepted", v)
+		}
+	}
+}

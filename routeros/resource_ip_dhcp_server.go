@@ -16,6 +16,12 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional:    true,
 			Description: "Whether to add dynamic ARP entry. ",
 		},
+		"add_dns_entries": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Whether to add DNS entries (`/ip/dns/static`) for the leases.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"add_dns_entries_suffix": {
 			Type:        schema.TypeString,
 			Optional:    true,

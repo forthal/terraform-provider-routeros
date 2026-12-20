@@ -123,6 +123,11 @@ func ResourceWifi() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the interface."),
+		"cap": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Identity of the CAP that provides this interface, for interfaces a CAPsMAN manages.",
+		},
 		"radio_mac": {
 			Type:        schema.TypeString,
 			Computed:    true,

@@ -88,6 +88,11 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 		MetaSkipFields: PropSkipFields("debug_info", "discard_transitions", "forward_transitions", "port_number",
 			"rx_bpdu", "rx_tc", "topology_changes", "tx_bpdu", "tx_tc"),
 
+		"actual_path_cost": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "Path cost of the port that STP uses, from `path_cost` or from the link speed.",
+		},
 		"nextid": {
 			Type:     schema.TypeString,
 			Computed: true,

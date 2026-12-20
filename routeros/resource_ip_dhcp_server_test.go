@@ -24,6 +24,7 @@ func TestAccIpDhcpServerTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpDhcpServerAddress),
 							resource.TestCheckResourceAttr(testIpDhcpServerAddress, "interface", "bridge"),
+							resource.TestCheckResourceAttr(testIpDhcpServerAddress, "add_dns_entries", "true"),
 						),
 					},
 				},
@@ -40,6 +41,7 @@ resource "routeros_ip_dhcp_server" "test_dhcp" {
 	interface    = "bridge"
 	disabled     = true
 	address_pool = "dhcp"
+	add_dns_entries = true
   }
 
 `

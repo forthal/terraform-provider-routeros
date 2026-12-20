@@ -21,13 +21,13 @@ resource "routeros_system_user_sshkeys" "test" {
 ### Optional
 
 - `comment` (String)
+- `info` (String) Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. RouterOS cannot change a key, so changing it replaces the key.
 
 ### Read-Only
 
 - `bits` (Number) key length
 - `fingerprint` (String) SSH key fingerprint
 - `id` (String) The ID of this resource.
-- `info` (String) Read-only `info` value RouterOS reports for the key.
 - `key_owner` (String) SSH key owner
 - `key_type` (String) key type
 - `rsa` (Boolean) key type is rsa

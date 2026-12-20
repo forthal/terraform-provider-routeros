@@ -23,6 +23,7 @@ resource "routeros_ip_dhcp_server" "server" {
 ### Optional
 
 - `add_arp` (Boolean) Whether to add dynamic ARP entry.
+- `add_dns_entries` (Boolean) Whether to add DNS entries (`/ip/dns/static`) for the leases.
 - `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for leases (1..64 characters).
 - `address_lists` (Set of String) Address list to which address will be added if lease is bound.
 - `address_pool` (String) IP pool, from which to take IP addresses for the clients. If set to static-only, then only the clients that have a static lease (added in lease submenu) will be allowed.

@@ -140,10 +140,11 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Computed: true,
 		},
 		"input": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP input.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with BGP input. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
@@ -330,10 +331,11 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Description: "Whether to listen for incoming connections.",
 		},
 		"local": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP input.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the local side of the BGP connection. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"address": {
@@ -410,10 +412,11 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"default", "force-self", "propagate"}, false),
 		},
 		"output": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP output.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with BGP output. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			// The read builds the block from the output.add-path that add_path_out sets.
 			DiffSuppressFunc: outputOnlyFromAddPathOut,
 			Elem: &schema.Resource{
@@ -520,10 +523,11 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			},
 		},
 		"remote": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with BGP input.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the remote side of the BGP connection. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"address": {

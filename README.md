@@ -26,11 +26,11 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    ```terraform
    routeros = {
      source  = "forthal/routeros"  # was "terraform-routeros/routeros"
-     version = "2.0.0-devel.1"
+     version = "~> 2.0"
    }
    ```
 
-   Only prereleases are published so far, and Terraform installs a prerelease only when the version is pinned exactly. Once 2.0.0 is released, use `version = "~> 2.0"`.
+   `~> 2.0` takes every 2.x release and stops before 3.0.0, the next one with breaking changes. Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
 
 2. Move the existing state to the fork and install it:
 
@@ -41,7 +41,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
 
 3. Run `terraform plan`. Resources that use none of the renamed or removed attributes (see the guide) show no changes.
 
-Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22; warned about in the releases after 2.0.0-devel.1) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
+Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
 
 ## Purpose
 
@@ -59,7 +59,7 @@ terraform {
   required_providers {
     routeros = {
       source  = "forthal/routeros"
-      version = "2.0.0-devel.1"
+      version = "~> 2.0"
     }
   }
 }
@@ -114,7 +114,7 @@ mv main ~/.terraform.d/plugins/terraform.local/local/routeros/1.0.0/$(uname -s |
 required_providers {
   routeros = {
     source  = "forthal/routeros"
-    version = "~> 2"
+    version = "~> 2.0"
   }
 }
 ```

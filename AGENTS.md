@@ -63,6 +63,12 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   `make smoke` and `make examples`) on a test router from `make testenv-up`.
 - `go test ./routeros` must pass without a router.
 - State in the pull request what you ran and on which RouterOS versions.
+- Review the whole pull request for bugs before asking for the merge, and
+  again after a larger change to it. Fix what the review finds, or say in the
+  pull request why a finding stays. A coding agent runs a code review itself;
+  its findings are not posted as pull request comments unless asked.
+- Keep the pull request description up to date with what the branch
+  changes, breaking changes first.
 
 ## Safety
 

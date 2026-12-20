@@ -69,9 +69,9 @@ func ResourceUser() *schema.Resource {
 
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
+		ReadContext:   identityRead(resSchema, userIdentity),
+		UpdateContext: identityUpdate(resSchema, userIdentity),
+		DeleteContext: identityDelete(resSchema, userIdentity),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

@@ -34,18 +34,25 @@ Registry. Upstream's release setup did not fit:
    public Go API, and keeping it keeps ports from upstream cheap.
 2. **Versions from commits.** semantic-release picks the version from
    conventional commits and writes `CHANGELOG.md`; `main` makes releases,
-   `devel` makes prereleases (`x.y.z-devel.N`).
+   `devel` makes prereleases (`x.y.z-devel.N`). A commit with the scope
+   `no-release` does not make a release.
 3. **Branches.** Pull requests go to `main`. Every merge starts a release
    run; merges with releasable commits (`feat`, `fix`, `perf` or breaking)
    publish a release once approved.
    `devel` is only for a large, risky or breaking change that should ship as a
    prerelease first; `main` is merged into `devel` before use, and `devel`
    comes back through a release pull request. Pull requests are merged with a
-   merge commit only, because GitHub cannot sign commits a rebase creates. A
-   ruleset forbids deleting or force-pushing `main` and `devel`, with no
+   merge commit only, so the history keeps each commit as it was pushed and
+   reviewed (and its signature, where it has one: signing is best-effort and
+   not enforced, since the release job's commits are unsigned). A branch that
+   is already pushed is never rebased or force-pushed; it catches up by
+   merging its base branch. A ruleset forbids deleting or force-pushing `main` and `devel`, with no
    bypass, so merging a release pull request cannot delete `devel` (it did
    once, after pull request #7). Tags `v*` cannot be changed or deleted except
-   by an admin.
+   by an admin. The ruleset does not require pull requests or status checks:
+   either would also stop the release job from pushing the release commit,
+   and a personal repository cannot let GitHub Actions bypass a ruleset. That
+   long-term and stable must pass before a merge is the maintainer's rule.
 4. **Signing.** GoReleaser v2 builds a zip per platform and `SHA256SUMS`,
    signed with a GPG key used only for releases (`63AD5F00F0027A07`, not the
    maintainer's personal key). Its public key is registered in the Terraform
@@ -59,6 +66,9 @@ Registry. Upstream's release setup did not fit:
    credentials; no workflow
    runs on `pull_request_target`. Workflows from outside contributors' pull
    requests wait for approval; secret scanning and push protection are on.
+6. **GoReleaser is checked before a release.** Pull requests that change
+   `.goreleaser.yml` or the release workflow run `goreleaser check`
+   (`goreleaser_check.yml`), which fails on errors and deprecations.
 
 ## Options considered
 
@@ -101,12 +111,14 @@ command, but it is the only way to publish at all. The job token and a
 dedicated key keep the blast radius of a leak small, at the cost of one manual
 approval per release. Releasing from `main` on merge makes fixes reach users
 quickly; the price is that `main` must always be releasable, which the
-acceptance tests on every pull request and the approval step guard.
+acceptance tests on every pull request (checked by the maintainer before the
+merge) and the approval step guard.
 
 ## Consequences
 
 - Users switch with one `source` change and one state command; 2.0.0 and
-  every later release are in the Registry.
+  every later release are in the Registry. The documentation pins
+  `version = "~> 2.0"`; prereleases install only when pinned exactly.
 - Every merge to `main` starts a release run, and one with releasable
   commits publishes a release once the maintainer approves it, so `main` must
   always be releasable; breaking changes should go through `devel` first.
@@ -124,8 +136,8 @@ acceptance tests on every pull request and the approval step guard.
 2. [x] Publish as `forthal/routeros` (`880568a`, breaking) and document the
    switch from upstream.
 3. [x] Release 2.0.0.
-4. [ ] Replace the deprecated `archives.format` in `.goreleaser.yml`
-   (GoReleaser deprecation).
+4. [x] Replace the deprecated `archives.format` in `.goreleaser.yml` and
+   check the configuration on pull requests (pull request #10).
 5. [ ] Limit the `release` environment to the `main` and `devel` branches, so
    a workflow started on another branch cannot reach its secrets even with
    approval.

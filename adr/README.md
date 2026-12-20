@@ -1,7 +1,7 @@
 # Architecture Decision Records
 
 Decisions about how this fork is tested, maintained and released.
-Each record is immutable once **Accepted**; a later decision supersedes it with a new record.
+Once **Accepted**, a record changes only by dated amendments that keep its decision and bring the details up to date ("*Amended YYYY-MM-DD:* …"); a decision that is reversed or replaced gets a new record that marks the old one **Superseded**.
 
 | ADR | Title | Status |
 |-----|-------|--------|
@@ -14,4 +14,5 @@ Each record is immutable once **Accepted**; a later decision supersedes it with 
 
 1. Copy the structure of an existing ADR, take the next number, status **Proposed**.
 2. Discuss and change it in a pull request; record measurements, not impressions.
-3. Merge as **Accepted**. Later changes need a new ADR that marks this one **Superseded**.
+3. Merge as **Accepted**.
+4. Later: a change that keeps the decision is a dated amendment in the same record, made in a pull request; a reversed or replaced decision needs a new ADR that marks this one **Superseded**.

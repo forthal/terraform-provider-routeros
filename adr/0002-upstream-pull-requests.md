@@ -48,7 +48,7 @@ arriving.
    failing-then-passing test step for every bug fix, `make check` green on
    long-term and stable, `make schema-check`, and a code review of the whole
    pull request. Attributes that a supported RouterOS release still takes keep
-   working (ADR-0003); a type change gets a state upgrader.
+   working, and type changes follow its rules (ADR-0003).
 5. **Credit.** Code taken from an upstream pull request keeps its author as
    `Co-authored-by: Name <email>`, with the address from the author's own
    commits. A problem solved independently names the upstream pull request and
@@ -57,6 +57,10 @@ arriving.
 6. **What CHR cannot test** (switch chip, radios, LEDs) is taken only if it
    cannot break the rest of the resource; the pull request names what stays
    untested and why.
+7. **AI assistants.** The fork is developed with AI coding assistants, and
+   the README says so once. Commits, branches and pull requests do not
+   mention them and carry no trailer or footer for them; every change passes
+   the same tests and review whoever wrote it.
 
 ## Options considered
 
@@ -78,6 +82,11 @@ on the supported RouterOS versions.
 | Effort | Medium: one review and test run per group |
 | Quality | Same bar as the fork's own changes |
 | Credit | `Co-authored-by` or a named mention |
+
+Cherry-picking upstream commits to keep their authorship was considered as
+the way to credit authors; it was dropped because the code is nearly always
+changed while it is adapted, and `Co-authored-by` credits the author without
+pretending the original commit is what ships.
 
 ### C. Contribute to upstream and wait for it to merge
 

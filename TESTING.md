@@ -17,7 +17,8 @@ is supported and tested:
 | testing | no | early warning |
 | development | no | early warning |
 
-A failure on long-term or stable blocks a merge. A failure on testing or
+A failure on long-term or stable blocks a merge (a rule of the maintainer;
+GitHub does not enforce it). A failure on testing or
 development is reported only. A fix for one of those is welcome, and may be
 merged before that version reaches stable, as long as long-term and stable
 still pass.

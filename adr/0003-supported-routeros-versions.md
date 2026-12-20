@@ -16,7 +16,7 @@ from these channels.
 
 Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 
-- 29 test files gated steps with `testCheckMinVersion`/`testCheckMaxVersion`
+- At the fork point, 29 test files gated steps with `testCheckMinVersion`/`testCheckMaxVersion`
   for releases from 7.1 to 7.20, and the provider kept aliases for old cipher
   names. While fixing 7.25 the fork added two more version paths (treating a
   failed removal of a vanished file as success in `routeros_file`, and a
@@ -31,16 +31,17 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 ## Decision
 
 1. **Tested releases** are the current release of each channel. Long-term
-   and stable are supported: every test must pass, and a failure blocks a
-   change. Testing and development are tested as an early warning: failures
+   and stable are supported: every test must pass, and the maintainer does
+   not merge a change while one fails (ADR-0004). Testing and development are tested as an early warning: failures
    do not block a change.
 2. **Forward compatibility.** A fix for a testing or development release may
    be merged before that release reaches stable, as long as long-term and
    stable still pass.
 3. **No workarounds for older releases.** The provider follows the behaviour
    of the current long-term release and newer. Version gates for releases
-   older than long-term were removed (32 test files, the cipher aliases and
-   the two paths above); gates stay only where supported releases differ from
+   older than long-term were removed (`21dfa2a`: gates in 32 test files, by
+   then including the fork's own, the cipher aliases and the two paths
+   above); gates stay only where supported releases differ from
    each other (for example SSH keys, which 7.25 handles differently from 7.24).
    One exception: `routeros_bridge_mlag` is deprecated and keeps its pre-7.22
    behaviour for users still on older releases until it is removed.
@@ -51,15 +52,35 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
 5. **Removed or replaced parameters.** While a supported release still takes
    the old parameter, the attribute keeps working: it is converted to the new
    parameter in `routeros/mikrotik_compatibility.go` and marked deprecated.
+   The conversion applies on every RouterOS version, with no version check.
    When long-term moves past the last release that took it, it may be removed
    in the next major release.
 6. **Attributes no supported release takes** (a misspelling, or a name
    RouterOS changed before long-term without a drift entry) never worked on
    them, so they are renamed or removed; that is a breaking change and goes
    into a major release.
-7. **Terraform.** The provider uses plugin protocol 5
+7. **Type changes.** Widening a type so that every existing configuration
+   still works (for example Int to String, so that `unlimited` or `disabled`
+   can be set) ships in a minor release with a state upgrader and a test of
+   the migration. A change that existing configurations cannot survive (for
+   example a string becoming a list) is breaking and waits for a major
+   release.
+8. **Attributes left out of a configuration do not reset the router.** A
+   resource changes only what the configuration sets; changing that would
+   change behaviour for every user and is a breaking change.
+9. **Schema completeness.** Every field RouterOS reports gets a schema entry
+   with the type and access RouterOS gives it (settable fields `Optional`,
+   status values `Computed`); `PropSkipFields` is only for counters and
+   transient values. `ROS_STRICT_SCHEMA=1` (ADR-0001) fails a test on a field
+   without an entry, and `make schema-check` compares the provider with the
+   schemas of every channel and of real devices (an RB5009 and a CRS310, read
+   through a read-only user); `tools/schema_changes/known.txt` lists the
+   accepted exceptions with a reason.
+10. **Terraform.** The provider uses plugin protocol 5
    (terraform-plugin-sdk/v2), so every Terraform since 0.12 and OpenTofu can
    load it. Tests run on the newest Terraform 1.x only.
+11. **Go.** The newest Go release, set in `go.mod`; workflows and the
+    development container take the version from there.
 
 ## Options considered
 

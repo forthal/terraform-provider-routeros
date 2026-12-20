@@ -13,7 +13,7 @@ This is a fork of [terraform-routeros/terraform-provider-routeros](https://githu
 
 AI coding assistants are used to develop this fork: to write code, tests and documentation and to review changes. Every change is checked the same way, whoever wrote it:
 
-- the acceptance tests (`make check`) run on a fresh router of every RouterOS channel; failures on long-term or stable block the merge;
+- the acceptance tests (`make check`) run on a fresh router of every RouterOS channel; the maintainer does not merge while long-term or stable fail;
 - `make schema-check` compares every resource and attribute with the RouterOS schemas of each channel and of real devices;
 - the whole pull request is reviewed for bugs before it is merged, and the maintainer merges.
 

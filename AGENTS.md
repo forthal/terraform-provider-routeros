@@ -27,9 +27,13 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
   `ci/`, `test/`).
 - Commit with the GitHub noreply address; pushes that expose a private email
-  are rejected.
+  are rejected. Sign commits where you can; it is not enforced, and the
+  release commits of the release job are unsigned.
 - Commits, branch names and pull requests do not mention AI assistants and
-  carry no co-author trailer for them.
+  carry no co-author trailer or "Generated with" line for them; the README
+  says once that AI assistants are used (ADR-0002).
+- Never rebase or force-push a branch that is already pushed; to catch up
+  with its base branch, merge the base branch into it.
 - Every push to `main` (release) and `devel` (prerelease) starts the release
   workflow, which waits for approval in the `release` environment. Merge to
   `main` only what is meant to be released.
@@ -48,8 +52,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 
 - RouterOS: the current release of each MikroTik channel is tested
   (long-term, stable, testing, development). Long-term and stable are
-  supported, and their failures block a change; testing and development only
-  warn. See TESTING.md and ADR-0003.
+  supported, and the maintainer does not merge while they fail (GitHub does
+  not enforce it); testing and development only warn. See TESTING.md and
+  ADR-0003.
 - Prefer keeping an attribute working over removing it: a parameter that
   RouterOS renamed or removed, while a supported release still takes the old
   name, is translated in `routeros/mikrotik_compatibility.go` or

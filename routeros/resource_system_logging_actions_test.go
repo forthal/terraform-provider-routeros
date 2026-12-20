@@ -36,6 +36,8 @@ func TestAccSystemLoggingActionTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testSystemLoggingAction, "check_certificate", "false"),
 							resource.TestCheckResourceAttr(testSystemLoggingAction, "comment", "action1"),
 							resource.TestCheckResourceAttr("routeros_system_logging_action.email", "email_cc", "cc@example.com"),
+							resource.TestCheckResourceAttr("routeros_system_logging_action.script", "target", "script"),
+							resource.TestCheckResourceAttr("routeros_system_logging_action.script", "script", "logscript"),
 						),
 					},
 				},
@@ -67,6 +69,17 @@ resource "routeros_system_logging_action" "email" {
 	target   = "email"
 	email_to = "log@example.com"
 	email_cc = "cc@example.com"
+}
+
+resource "routeros_system_script" "log" {
+	name   = "logscript"
+	source = ":log debug \"log action\""
+}
+
+resource "routeros_system_logging_action" "script" {
+	name   = "actionscript"
+	target = "script"
+	script = routeros_system_script.log.name
 }
 `
 }

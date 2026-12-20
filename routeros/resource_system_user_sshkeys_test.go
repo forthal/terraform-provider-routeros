@@ -31,7 +31,7 @@ func TestAccUserSshKeyTest_basic(t *testing.T) {
 					{
 						// RouterOS 7.25 takes info; earlier releases only report it.
 						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
-						Config:   strings.Replace(testUserSshKeyConfig(), `comment     = "Test User"`, `comment     = "Test User"
+						Config: strings.Replace(testUserSshKeyConfig(), `comment     = "Test User"`, `comment     = "Test User"
   info        = "laptop"`, 1),
 						Check: resource.TestCheckResourceAttr(testUserAddress2, "info", "laptop"),
 					},

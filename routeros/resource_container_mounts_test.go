@@ -1,10 +1,13 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testContainerMounts = "routeros_container_mounts.test"
@@ -36,9 +39,33 @@ func TestAccContainerMountsTest_basic(t *testing.T) {
 						Config: testAccContainerMountsConfig(name, "ro"),
 						Check:  resource.TestCheckResourceAttr(testContainerMounts, "mode", "ro"),
 					},
+					{
+						Config: testAccContainerMountsConfig(name, "ro"),
+						Check:  testContainerMountsNameId(name),
+					},
 				},
 			})
 		})
+	}
+}
+
+// testContainerMountsNameId reads a mount whose state has the ID earlier
+// versions kept, the list name: the mount of that list with the same dst
+// takes over.
+func testContainerMountsNameId(name string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		d := ResourceContainerMounts().TestResourceData()
+		d.SetId("mounts-" + name)
+		if err := d.Set("dst", "/config"); err != nil {
+			return err
+		}
+		if diags := ResourceContainerMounts().ReadContext(context.Background(), d, testAccProvider.Meta()); diags.HasError() {
+			return fmt.Errorf("%v", diags)
+		}
+		if !strings.HasPrefix(d.Id(), "*") || d.Get("src") != "/disk1/"+name+"/config" {
+			return fmt.Errorf("read by list name: id %q, src %q", d.Id(), d.Get("src"))
+		}
+		return nil
 	}
 }
 

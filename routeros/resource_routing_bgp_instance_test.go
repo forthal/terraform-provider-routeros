@@ -28,6 +28,7 @@ func TestAccRoutingBgpInstanceTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testRoutingBgpInstance),
 							resource.TestCheckResourceAttr(testRoutingBgpInstance, "as", "65000"),
 							resource.TestCheckResourceAttr(testRoutingBgpInstance, "name", "bgp-instance-1"),
+							resource.TestCheckResourceAttr(testRoutingBgpInstance, "multipath", "4"),
 						),
 					},
 				},
@@ -42,7 +43,8 @@ func testAccRoutingBgpInstanceConfig() string {
 
 resource "routeros_routing_bgp_instance" "test" {
   as   = "65000"
-  name = "bgp-instance-1"
+  name      = "bgp-instance-1"
+  multipath = 4
 }
 `, providerConfig)
 }

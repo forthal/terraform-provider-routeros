@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -44,7 +45,14 @@ func ResourceRoutingBgpInstance() *schema.Resource {
 			Description: "Whether to ignore the `AS_PATH` attribute in the BGP route selection algorithm. Works on input.",
 		},
 		KeyInactive: PropInactiveRo,
-		KeyName:     PropName("Instance name."),
+		"multipath": {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      "Maximum number of equal-cost BGP paths to install for a prefix.",
+			ValidateFunc:     validation.IntAtLeast(0),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyName: PropName("Instance name."),
 		"router_id": {
 			Type:     schema.TypeString,
 			Optional: true,

@@ -42,6 +42,20 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						PlanOnly:           true,
 						ExpectNonEmptyPlan: true,
 					},
+					{
+						// output.add_path and input.add_path, without add_path_out.
+						Config: testAccBGPConnectionAddPathConfig(),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", "ipv6"),
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "input.0.add_path", "ip,ipv6"),
+						),
+					},
+					{
+						// add_path_out follows output.add_path on refresh (the API's set
+						// returns nothing, so only a read updates it).
+						Config: testAccBGPConnectionAddPathConfig(),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
 				},
 			})
 		})
@@ -115,6 +129,12 @@ resource "routeros_routing_bgp_connection" "test" {
 	vrf           = "main"
 }	  
 `
+}
+
+func testAccBGPConnectionAddPathConfig() string {
+	c := strings.Replace(testAccBGPConnectionConfig(), "\tadd_path_out            = \"none\"\n", "", 1)
+	c = strings.Replace(c, "\tinput {\n", "\tinput {\n\t\tadd_path = \"ip,ipv6\"\n", 1)
+	return strings.Replace(c, "\toutput {\n", "\toutput {\n\t\tadd_path = \"ipv6\"\n", 1)
 }
 
 // testBGPConnectionSet changes a parameter of a BGP connection on the router,

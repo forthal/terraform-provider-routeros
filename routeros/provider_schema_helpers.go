@@ -849,6 +849,37 @@ var (
 		return false
 	}
 
+	// BlockAttributeNotUserProvided is AlwaysPresentNotUserProvided for an
+	// attribute inside a block (block.0.attribute): it walks into the block,
+	// which AlwaysPresentNotUserProvided does not.
+	BlockAttributeNotUserProvided = func(k, old, new string, d *schema.ResourceData) bool {
+		value := d.GetRawConfig()
+		for _, key := range strings.Split(k, ".") {
+			if value.IsNull() || !value.IsKnown() {
+				return true
+			}
+			switch t := value.Type(); {
+			case t.IsObjectType():
+				if !t.HasAttribute(key) {
+					return false
+				}
+				value = value.GetAttr(key)
+			case t.IsListType() && t.ElementType().IsObjectType():
+				i, err := strconv.Atoi(key)
+				if err != nil {
+					return false
+				}
+				if i >= value.LengthInt() {
+					return true
+				}
+				value = value.Index(cty.NumberIntVal(int64(i)))
+			default:
+				return false
+			}
+		}
+		return value.IsNull()
+	}
+
 	MacAddressEqual = func(k, old, new string, d *schema.ResourceData) bool {
 		return strings.EqualFold(old, new)
 	}

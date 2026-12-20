@@ -5,10 +5,9 @@ resource "routeros_routing_bgp_instance" "main" {
 }
 
 resource "routeros_routing_bgp_connection" "test" {
-  name         = "neighbor-test"
-  instance     = routeros_routing_bgp_instance.main.name
-  as           = "65550"
-  add_path_out = "none"
+  name     = "neighbor-test"
+  instance = routeros_routing_bgp_instance.main.name
+  as       = "65550"
   remote {
     address = "172.17.0.1"
     as      = "12345"
@@ -18,5 +17,6 @@ resource "routeros_routing_bgp_connection" "test" {
   }
   output {
     as_override = true
+    add_path    = "ip"
   }
 }

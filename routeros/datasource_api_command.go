@@ -41,7 +41,8 @@ func DatasourceApiCommand() *schema.Resource {
 			"counting the entries of a firewall address list. It only reads the router: the provider always " +
 			"sends `print`, and refuses arguments that make `print` write a file or never finish. The result is " +
 			"stored in the Terraform state like any data source: printing menus that hold secrets (`/ppp/secret`, " +
-			"`/interface/wireguard`) puts them in the state.",
+			"`/interface/wireguard`) puts them in the state, and in the `TF_LOG` output at `DEBUG`, where both " +
+			"transports log the answers they receive.",
 		Schema: map[string]*schema.Schema{
 			"path": {
 				Type:     schema.TypeString,

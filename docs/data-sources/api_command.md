@@ -1,5 +1,5 @@
 # routeros_api_command (Data Source)
-Runs `print` on any RouterOS menu and returns the rows it answers with, over REST and over the API alike. Use it for menus and queries that have no data source of their own, for example counting the entries of a firewall address list. It only reads the router: the provider always sends `print`, and refuses arguments that make `print` write a file or never finish. The result is stored in the Terraform state like any data source: printing menus that hold secrets (`/ppp/secret`, `/interface/wireguard`) puts them in the state.
+Runs `print` on any RouterOS menu and returns the rows it answers with, over REST and over the API alike. Use it for menus and queries that have no data source of their own, for example counting the entries of a firewall address list. It only reads the router: the provider always sends `print`, and refuses arguments that make `print` write a file or never finish. The result is stored in the Terraform state like any data source: printing menus that hold secrets (`/ppp/secret`, `/interface/wireguard`) puts them in the state, and in the `TF_LOG` output at `DEBUG`, where both transports log the answers they receive.
 
 ## Example Usage
 ```terraform

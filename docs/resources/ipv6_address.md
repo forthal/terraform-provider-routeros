@@ -26,6 +26,7 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `disabled` (Boolean)
 - `eui_64` (Boolean) Whether to calculate EUI-64 address and use it as last 64 bits of the IPv6 address.
 - `from_pool` (String) Name of the pool from which prefix will be taken to construct IPv6 address taking last part of the address from address property.
+- `from_pool_policy` (String) How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; `without-acquire` leaves the requested subnet ID available to other subsystems. Removing the attribute keeps the policy on the router: set `recommended` to go back to the default.
 - `no_dad` (Boolean) If set indicates that address is anycast address and Duplicate Address Detection should not be performed.
 
 ### Read-Only

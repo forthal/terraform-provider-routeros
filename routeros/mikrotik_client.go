@@ -170,6 +170,9 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		Timeout: time.Duration(d.Get("rest_timeout").(int)) * time.Second,
 		Transport: &http.Transport{
 			TLSClientConfig: &tlsConf,
+			// A custom transport loses the proxy settings of http.DefaultTransport;
+			// keep HTTP_PROXY, HTTPS_PROXY and NO_PROXY working.
+			Proxy: http.ProxyFromEnvironment,
 		},
 	}
 

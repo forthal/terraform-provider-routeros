@@ -168,12 +168,7 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		// but MT REST API timeout is in 60 seconds for any operation.
 		// Make the timeout smaller so that the lifetime of the context is less than the lifetime of the session.
 		Timeout: time.Duration(d.Get("rest_timeout").(int)) * time.Second,
-		Transport: &http.Transport{
-			TLSClientConfig: &tlsConf,
-			// A custom transport loses the proxy settings of http.DefaultTransport;
-			// keep HTTP_PROXY, HTTPS_PROXY and NO_PROXY working.
-			Proxy: http.ProxyFromEnvironment,
-		},
+		Transport: restTransport(&tlsConf, d.Get("proxy_from_environment").(bool)),
 	}
 
 	if RouterOSVersion == "" {
@@ -285,4 +280,15 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return c, conn, nil
+}
+
+// restTransport builds the transport of the REST client. A custom transport
+// does not have the proxy of http.DefaultTransport: the proxy environment
+// variables apply only when proxy_from_environment asks for them.
+func restTransport(tlsConf *tls.Config, proxyFromEnvironment bool) *http.Transport {
+	tr := &http.Transport{TLSClientConfig: tlsConf}
+	if proxyFromEnvironment {
+		tr.Proxy = http.ProxyFromEnvironment
+	}
+	return tr
 }

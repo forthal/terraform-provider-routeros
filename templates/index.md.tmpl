@@ -24,4 +24,8 @@ The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu ca
 
 {{tffile "examples/provider/provider.tf"}}
 
+## Proxy
+
+Over REST, the provider connects to the router directly and ignores the proxy environment variables. Set `proxy_from_environment = true` (or `ROS_PROXY_FROM_ENVIRONMENT=true`) to send REST requests through the proxy in `HTTP_PROXY` or `HTTPS_PROXY`, `socks5://` URLs included. Hosts in `NO_PROXY` are still reached directly. The setting applies to REST only: `api://` and `apis://` connections never use a proxy.
+
 {{ .SchemaMarkdown | trimspace }}

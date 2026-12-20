@@ -101,6 +101,17 @@ func Provider() *schema.Provider {
 				Description: "RouterOS version for which resource schemes will be adapted. The version obtained from " +
 					"MikroTik will be used if not specified (env: ROS_VERSION).",
 			},
+			"proxy_from_environment": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_PROXY_FROM_ENVIRONMENT"},
+					false,
+				),
+				Description: "Reach the router over REST through the proxy set in the HTTP_PROXY, HTTPS_PROXY and " +
+					"NO_PROXY environment variables. Applies to REST only, not to api:// or apis:// " +
+					"(env: ROS_PROXY_FROM_ENVIRONMENT).",
+			},
 			"rest_timeout": {
 				Type:         schema.TypeInt,
 				Optional:     true,

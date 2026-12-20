@@ -193,8 +193,21 @@ func (c *routerClient) waitTLS(ctx context.Context, httpsPort, apisPort int, tim
 // enableDeviceMode turns on device-mode features (container, ...). RouterOS
 // applies /system/device-mode/update only after a power cycle that happens
 // while the update request is still waiting for it, so the request is left
-// open while powerCycle kills and restarts QEMU on the same disk.
+// open while powerCycle kills and restarts QEMU on the same disk. An update
+// that did not take is tried again, up to three times.
 func (c *routerClient) enableDeviceMode(ctx context.Context, features []string, powerCycle func() error,
+	timeout time.Duration, alive func() bool) error {
+	var err error
+	for attempt := 1; attempt <= 3; attempt++ {
+		if err = c.updateDeviceMode(ctx, features, powerCycle, timeout, alive); err == nil || ctx.Err() != nil {
+			return err
+		}
+		logf("  device-mode attempt %d: %v", attempt, err)
+	}
+	return err
+}
+
+func (c *routerClient) updateDeviceMode(ctx context.Context, features []string, powerCycle func() error,
 	timeout time.Duration, alive func() bool) error {
 	body := map[string]string{}
 	for _, f := range features {
@@ -227,6 +240,10 @@ func (c *routerClient) enableDeviceMode(ctx context.Context, features []string, 
 		if err := sleep(ctx, time.Second); err != nil {
 			return err
 		}
+	}
+	// Let the update settle before the power cycle.
+	if err := sleep(ctx, 3*time.Second); err != nil {
+		return err
 	}
 	logf("  device-mode update pending; power cycle")
 	if err := powerCycle(); err != nil {

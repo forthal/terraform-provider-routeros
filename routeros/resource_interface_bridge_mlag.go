@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+	"regexp"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -10,6 +14,23 @@ import (
 	"peer-port":"stack-link"
 }
 */
+
+const bridgeMlagMoved = "RouterOS 7.22 moved the MLAG settings to the bridge: use the mlag_heartbeat, " +
+	"mlag_peer_port and mlag_priority attributes of routeros_interface_bridge instead of routeros_bridge_mlag"
+
+// routerOSVersionAtLeast reports whether the connected RouterOS is version
+// min or newer (7.26rc2 counts as 7.26).
+func routerOSVersionAtLeast(min string) (bool, error) {
+	current, err := parseRouterOSVersion(regexp.MustCompile(`^\d+(\.\d+)*`).FindString(RouterOSVersion))
+	if err != nil {
+		return false, err
+	}
+	want, err := parseRouterOSVersion(min)
+	if err != nil {
+		return false, err
+	}
+	return current >= want, nil
+}
 
 // https://help.mikrotik.com/docs/display/ROS/Multi-chassis+Link+Aggregation+Group
 func ResourceInterfaceBridgeMlag() *schema.Resource {
@@ -48,11 +69,69 @@ func ResourceInterfaceBridgeMlag() *schema.Resource {
 		},
 	}
 
+	// /interface/bridge/mlag no longer exists from RouterOS 7.22: creating or
+	// changing the resource fails with a pointer to the bridge attributes,
+	// reading keeps the state with a warning and deleting only forgets it,
+	// so the resource can be removed from a configuration.
+	moved := func() (bool, diag.Diagnostics) {
+		atLeast, err := routerOSVersionAtLeast("7.22")
+		if err != nil {
+			return false, diag.FromErr(err)
+		}
+		return atLeast, nil
+	}
+	createLegacyMlag := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if gone, diags := moved(); diags != nil || gone {
+			if gone {
+				return diag.Errorf("%s", bridgeMlagMoved)
+			}
+			return diags
+		}
+		return DefaultSystemCreate(resSchema)(ctx, d, m)
+	}
+	updateLegacyMlag := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if gone, diags := moved(); diags != nil || gone {
+			if gone {
+				return diag.Errorf("%s", bridgeMlagMoved)
+			}
+			return diags
+		}
+		return DefaultSystemUpdate(resSchema)(ctx, d, m)
+	}
+	readLegacyMlag := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		gone, diags := moved()
+		if diags != nil {
+			return diags
+		}
+		if gone {
+			return diag.Diagnostics{{
+				Severity: diag.Warning,
+				Summary:  "routeros_bridge_mlag does not work on RouterOS 7.22 and later",
+				Detail:   bridgeMlagMoved + ", and remove routeros_bridge_mlag from the configuration.",
+			}}
+		}
+		return DefaultSystemRead(resSchema)(ctx, d, m)
+	}
+	deleteLegacyMlag := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		gone, diags := moved()
+		if diags != nil {
+			return diags
+		}
+		if gone {
+			d.SetId("")
+			return nil
+		}
+		return DefaultSystemDelete(resSchema)(ctx, d, m)
+	}
+
 	return &schema.Resource{
-		CreateContext: DefaultSystemCreate(resSchema),
-		ReadContext:   DefaultSystemRead(resSchema),
-		UpdateContext: DefaultSystemUpdate(resSchema),
-		DeleteContext: DefaultSystemDelete(resSchema),
+		Description: "MLAG settings for RouterOS before 7.22. RouterOS 7.22 and later have them on the bridge: " +
+			"use `mlag_heartbeat`, `mlag_peer_port` and `mlag_priority` of `routeros_interface_bridge`.",
+		DeprecationMessage: bridgeMlagMoved + ".",
+		CreateContext:      createLegacyMlag,
+		ReadContext:        readLegacyMlag,
+		UpdateContext:      updateLegacyMlag,
+		DeleteContext:      deleteLegacyMlag,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: schema.ImportStatePassthroughContext,

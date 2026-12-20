@@ -4,7 +4,8 @@
 # devices/ cover; "path *" covers every attribute of a path. "compat" entries
 # are attributes the provider sends under another name
 # (mikrotik_compatibility.go), "command" entries arguments of a command other
-# than add and set. Anything else is a provider attribute RouterOS does not
+# than add and set, "removed" entries deprecated resources of a menu that no
+# supported release has. Anything else is a provider attribute RouterOS does not
 # take: fix it rather than adding it here. A line that no longer matches fails
 # the check: remove it.
 #
@@ -14,7 +15,7 @@
 /interface/ethernet/switch/egress-vlan-tag                   # hardware: CRS1xx/CRS2xx switch chip
 /interface/ethernet/switch/egress-vlan-translation           # hardware: CRS1xx/CRS2xx switch chip
 /interface/ethernet/switch/ingress-vlan-translation          # hardware: CRS1xx/CRS2xx switch chip
-/interface/bridge/mlag                                       # hardware: MLAG, CRS3xx/CRS5xx/CCR2xxx with MLAG support
+/interface/bridge/mlag                                       # removed: gone since 7.22 (MLAG is on /interface/bridge); routeros_bridge_mlag is deprecated and refuses to create
 /interface/ethernet poe_lldp_enabled                         # hardware: PoE devices with LLDP power negotiation
 /interface/w60g                                              # hardware: 60 GHz radios
 /interface/w60g/station                                      # hardware: 60 GHz radios

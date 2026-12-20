@@ -4,7 +4,9 @@
 **Date:** 2026-12-19
 **Deciders:** forthal
 **Amended:** 2026-12-19 — `tools/testenv` is a Go program, not a shell script
-(decision 1).
+(decision 1); the test runner, smoke test and examples check are `testenv`
+commands too (`check`, `smoke`, `examples`), so the suite needs no bash or
+python.
 
 ## Context
 
@@ -44,7 +46,10 @@ Main development machine: Apple Silicon (M1 Max, 64 GB), macOS, QEMU 11.2.
 The HVF failure happens on the same image that boots fine under TCG with a
 Cortex-A72 model, which points at a CPU feature the hardware lacks. Our
 hypothesis is 32-bit (AArch32) userland binaries in RouterOS: Apple Silicon has
-no AArch32 support. Not confirmed; the outcome is the same either way.
+no AArch32 support. Confirmed on 7.25.3 (2026-12-20): under TCG with
+`-cpu a64fx`, a CPU without AArch32, the image panics the same way, while
+`-cpu cortex-a72` boots it. HVF on Apple Silicon can therefore never run
+arm64 CHR, whatever the QEMU settings.
 
 A sample of 22 acceptance subtests (bridge, VLAN, IP pool, DHCP server, …) ran
 in about 30 s against x86_64/TCG. 16 passed; 6 failed with what look like real
@@ -81,6 +86,26 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    test router has `admin` with an empty password; it must never be reachable
    from the LAN. Four virtio NICs give `ether1`–`ether4`; only `ether1` has
    forwarded ports.
+   *Amended 2026-12-19 (baseline run):* libslirp resets one of two
+   connections opened at the same moment (a capture of the guest NIC shows
+   the router answering both and slirp sending RST), and the provider opens
+   connections in parallel. QEMU therefore forwards to internal ports
+   (`base+5`…`base+9`), and a small proxy started by `up` (`testenv proxy`,
+   stdlib only) serves the public ports `base+0`…`base+4`, letting one new
+   connection through at a time until it has carried the router's first
+   reply. A port block is now 10 ports.
+   *Amended 2026-12-19:* `up` also installs extra packages (default
+   `container`, which `routeros_interface_veth` needs; `PACKAGES=none` skips
+   it). The `.npk` is checked against MikroTik's sha256, cached next to the
+   image, fetched by the router from the host (`10.0.2.2`, served on
+   127.0.0.1 only while it downloads) and activated by a reboot (about +30 s
+   per router). Device mode is untouched: veth works without
+   `container=yes`.
+   *Amended 2026-12-19 (support policy):* packages now come from MikroTik's
+   `all_packages-<arch>-<version>.zip` (one sha256-checked download per
+   version, about 10 MB), and the default set is `container`, `wireless`,
+   `user-manager`, `zerotier`. A default package missing on an architecture
+   is skipped. `PACKAGES=all` installs everything but hardware drivers.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,
@@ -97,8 +122,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     - The CI matrix is the four channels, resolved in a first job and
       de-duplicated (today `testing` and `development` are the same build).
     - `long-term` and `stable` failures block a merge; `testing` and
-      `development` run as non-blocking early warnings. Which older versions
-      we keep supporting beyond the channels is ADR-0003.
+      `development` run as non-blocking early warnings.
+    - *Amended 2026-12-19:* no older versions are supported beyond the
+      channels, and the code keeps no workarounds for them (TESTING.md,
+      "Supported versions"). `make check` runs all channels in parallel
+      (`testenv check`).
     - The resolved version is printed in every run and exported as
       `ROS_VERSION`, so the version-gated tests (`testCheckMinVersion`) see
       the real version.
@@ -160,10 +188,10 @@ Containers add a layer without adding isolation or speed.
   to CI without waiting for someone else's image.
 - Harder: the tool has to handle two hypervisor modes and port allocation;
   QEMU is a new prerequisite for contributors.
-- Revisit: if a future CHR arm64 boots under HVF, switch the local default to
-  arm64 for native speed. Explain the REST `broken pipe` during the baseline
-  run: user-mode networking, or a provider bug with reused keep-alive
-  connections.
+- Revisit: if MikroTik ships an arm64 CHR without 32-bit binaries, switch the
+  local default to arm64 under HVF for native speed. The REST `broken pipe` seen in the baseline run
+  was user-mode networking (decision 7, amended); drop the proxy if a later
+  libslirp or another QEMU network backend fixes concurrent connections.
 
 ## Action items
 
@@ -171,10 +199,11 @@ Containers add a layer without adding isolation or speed.
        x86_64 + arm64, channel → version resolution, sha256-checked image
        cache, qcow2 overlays, port blocks, 4 NICs.
 2. [x] REST-based provisioning with port parameter, in `tools/testenv`
-       (`setup_routeros.go` stays until CI moves to `make`, item 6).
+       (`.github/scripts/setup_routeros.*` removed with item 6).
 3. [x] Harness: keep non-default ports (`provider_test.go`,
        `mikrotik_client_transport_test.go`).
 4. [x] Makefile targets and a short "Running acceptance tests" section in the
        README.
-5. [ ] Full baseline run on 7.25.3 (separate task).
-6. [ ] CI workflow on the same `make` targets, matrix = the four channels.
+5. [x] Full baseline run on 7.25.3 (separate task).
+6. [x] CI workflow on the same `make` targets, matrix = the four channels
+       (`.github/workflows/module_testing.yml`, see TESTING.md, "CI").

@@ -4,6 +4,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -130,6 +131,16 @@ func ResourceIPv6Address() *schema.Resource {
 				"of the address from address property.",
 			AtLeastOneOf: []string{"address", "from_pool"},
 		},
+		"from_pool_policy": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested " +
+				"subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; " +
+				"`without-acquire` leaves the requested subnet ID available to other subsystems. Removing the " +
+				"attribute keeps the policy on the router: set `recommended` to go back to the default.",
+			ValidateFunc: validation.StringInSlice([]string{"recommended", "strict", "without-acquire"}, false),
+		},
 		"global": { // RO
 			Type:        schema.TypeBool,
 			Computed:    true,
@@ -148,12 +159,26 @@ func ResourceIPv6Address() *schema.Resource {
 			Description: "If set indicates that address is anycast address and Duplicate Address Detection should " +
 				"not be performed.",
 		},
+		"preferred": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Preferred lifetime of the address.",
+		},
 		"slave": {
 			Type:        schema.TypeBool,
 			Computed:    true,
 			Description: "Whether address belongs to an interface which is a slave port to some other master interface",
 		},
-		KeyVrf: PropVrfRw,
+		"valid": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Valid lifetime of the address.",
+		},
+		KeyVrf: {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The VRF table of the interface the address is on.",
+		},
 	}
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),

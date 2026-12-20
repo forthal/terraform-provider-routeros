@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -94,6 +95,20 @@ func ResourceIpSettings() *schema.Resource {
 				"to defaults according to RFC1812 for routers.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"ipv4_fragment_time": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ipv4-fragment-time` setting.",
+			ValidateFunc: validation.IntAtLeast(0),
+		},
+		"ipv4_high_fragment_thresh": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "RouterOS `ipv4-high-fragment-thresh` setting.",
+			ValidateFunc: validation.IntAtLeast(0),
+		},
 		"ipv4_multipath_hash_policy": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -118,13 +133,6 @@ func ResourceIpSettings() *schema.Resource {
 				"cache for an indefinite period of time. This will only happen if the number of entries in the cache is " +
 				"less than one-fourth of the maximum number allowed. The reason for this is to prevent the unnecessary " +
 				"running of the garbage-collector when the ARP table is not close to being full.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
-		"route_cache": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Disable or enable the Linux route cache. Note that disabling the route cache, will also " +
-				"disable the fast path.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"rp_filter": {

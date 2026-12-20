@@ -28,6 +28,7 @@ const (
 	KeyActualMtu               = "actual_mtu"
 	KeyAllowFastPath           = "allow_fast_path"
 	KeyArp                     = "arp"
+	KeyArpAccept               = "arp_accept"
 	KeyArpTimeout              = "arp_timeout"
 	KeyClampTcpMss             = "clamp_tcp_mss"
 	KeyComment                 = "comment"
@@ -246,6 +247,12 @@ var (
 		ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled", "local-proxy-arp", "proxy-arp",
 			"reply-only"}, false),
 		DiffSuppressFunc: AlwaysPresentNotUserProvided,
+	}
+	PropArpAcceptRw = &schema.Schema{
+		Type:        schema.TypeBool,
+		Optional:    true,
+		Computed:    true,
+		Description: "RouterOS `arp-accept` setting of the interface.",
 	}
 	PropArpTimeoutRw = &schema.Schema{
 		Type:     schema.TypeString,
@@ -530,7 +537,7 @@ func PropMtuRw() *schema.Schema {
 
 // Unified information on attribute deprecation
 func DeprecatedInfo(ros string) string {
-	return "Deprecated since ROS v" + ros
+	return "RouterOS " + ros + " removed this parameter; the provider ignores it."
 }
 
 // Properties validation.
@@ -725,7 +732,7 @@ var (
 		}
 	}
 
-	timeControlWords = []string{"immediately", "infinity", "none"}
+	timeControlWords = []string{"immediately", "infinity", "none", "disabled"}
 
 	timeEqual = func(k, old, new string, d *schema.ResourceData, baseUnits time.Duration) bool {
 		if old == "" {
@@ -766,6 +773,21 @@ var (
 		}
 
 		return true
+	}
+
+	// YesNoTrueFalseEqual treats yes/true and no/false as the same value: RouterOS reports some former boolean
+	// settings as yes/no (e.g. /ip/cloud ddns-enabled since 7.24, which also takes auto).
+	YesNoTrueFalseEqual = func(k, old, new string, d *schema.ResourceData) bool {
+		norm := func(s string) string {
+			switch s {
+			case "true", "yes":
+				return "yes"
+			case "false", "no":
+				return "no"
+			}
+			return s
+		}
+		return norm(old) == norm(new)
 	}
 
 	HexEqual = func(k, old, new string, d *schema.ResourceData) bool {
@@ -825,6 +847,37 @@ var (
 		}
 
 		return false
+	}
+
+	// BlockAttributeNotUserProvided is AlwaysPresentNotUserProvided for an
+	// attribute inside a block (block.0.attribute): it walks into the block,
+	// which AlwaysPresentNotUserProvided does not.
+	BlockAttributeNotUserProvided = func(k, old, new string, d *schema.ResourceData) bool {
+		value := d.GetRawConfig()
+		for _, key := range strings.Split(k, ".") {
+			if value.IsNull() || !value.IsKnown() {
+				return true
+			}
+			switch t := value.Type(); {
+			case t.IsObjectType():
+				if !t.HasAttribute(key) {
+					return false
+				}
+				value = value.GetAttr(key)
+			case t.IsListType() && t.ElementType().IsObjectType():
+				i, err := strconv.Atoi(key)
+				if err != nil {
+					return false
+				}
+				if i >= value.LengthInt() {
+					return true
+				}
+				value = value.Index(cty.NumberIntVal(int64(i)))
+			default:
+				return false
+			}
+		}
+		return value.IsNull()
 	}
 
 	MacAddressEqual = func(k, old, new string, d *schema.ResourceData) bool {
@@ -911,10 +964,10 @@ var (
 // the ROS API omits it for single hosts. ImplicitSingleHostCIDR should only be used where ROS does otherwise
 // admit a prefix length, i.e. `192.168.1.2/24` would both write and read back as such for the same parameter.
 func ImplicitSingleHostCIDR4(k, old, new string, d *schema.ResourceData) bool {
-	return new == old + "/32"
+	return new == old+"/32"
 }
 func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
-	return new == old + "/128"
+	return new == old+"/128"
 }
 
 func buildReadFilter(m map[string]any) []string {

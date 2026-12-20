@@ -31,6 +31,13 @@ func ResourceSystemLoggingAction() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/system/logging/action"),
 		MetaId:           PropId(Id),
 
+		"add_topics_string": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to add the topics of a message to it as a string, applicable if " +
+				"`remote_log_format = syslog`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"bsd_syslog": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -43,6 +50,13 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Description:      "Option helps remote syslog to distinguish between individual events within sent batch",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"check_certificate": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Whether to check the certificate of the remote server, applicable if `remote_protocol = tls`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyComment: PropCommentRw,
 		KeyDefault: PropDefaultRo,
 		"disk_file_count": {
 			Type:             schema.TypeInt,
@@ -68,6 +82,11 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Description: "Whether to stop to save log messages to disk after the specified disk-lines-per-file " +
 				"and disk-file-count number is reached, applicable only if `action=disk`.",
 		},
+		"email_cc": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Email addresses that get a copy of the logs, applicable only if `action=email`.",
+		},
 		"email_start_tls": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -77,6 +96,11 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Email address where logs are sent, applicable only if `action=email`.",
+		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` value RouterOS reports.",
 		},
 		"memory_lines": {
 			Type:             schema.TypeInt,
@@ -122,8 +146,13 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Protocol for remote logging messages.",
-			ValidateFunc:     validation.StringInSlice([]string{"tcp", "udp"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"tcp", "tls", "udp"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"script": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Script (`/system/script`) that gets the log messages, applicable if `target = script`.",
 		},
 		"src_address": {
 			Type:             schema.TypeString,
@@ -159,7 +188,7 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Type:             schema.TypeString,
 			Required:         true,
 			Description:      "Storage facility or target of log messages.",
-			ValidateFunc:     validation.StringInSlice([]string{"disk", "echo", "email", "memory", "remote"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"disk", "echo", "email", "memory", "remote", "script"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyVrf: PropVrfRw,

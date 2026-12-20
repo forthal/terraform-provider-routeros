@@ -10,10 +10,6 @@ const testSystemCertificatesImportAddress = "routeros_system_certificate.externa
 
 func TestAccSystemCertificatesTest_import(t *testing.T) {
 	// ROS 7.12.x does not return IDs for created files.
-	if !testCheckMinVersion(t, testFileMinVersion) {
-		t.Logf("Test skipped, the minimum required version is %v", testFileMinVersion)
-		return
-	}
 
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -29,6 +25,9 @@ func TestAccSystemCertificatesTest_import(t *testing.T) {
 				Steps: []resource.TestStep{
 					{
 						Config: testAccSystemCertificatesImportConfig(),
+						// RouterOS deletes imported files, so the routeros_file
+						// resources are planned for creation again.
+						ExpectNonEmptyPlan: true,
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testSystemCertificatesImportAddress),
 							// external_crt

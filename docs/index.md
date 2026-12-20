@@ -9,8 +9,16 @@ description: |-
 
 # RouterOS Provider
 
+This provider is a fork of [terraform-routeros/routeros](https://registry.terraform.io/providers/terraform-routeros/routeros/latest), published as `forthal/routeros`. It supports the current release of each RouterOS channel and is tested on all of them; see the [repository](https://github.com/forthal/terraform-provider-routeros). To move an existing configuration and its state from `terraform-routeros/routeros`, follow [Switching from terraform-routeros/routeros](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/migrate_from_upstream).
+
 To get started with the provider, you first need to enable the REST API on your router. [You can follow the Mikrotik documentation on this](https://help.mikrotik.com/docs/display/ROS/REST+API), but the gist is to create an SSL cert (in `/system/certificates`) and enable the `web-ssl` service (in `/ip/services`) which uses that certificate.
 
+
+## Supported versions
+
+Only the newest release of each RouterOS 7 release channel is supported and tested. Every test must pass on **long-term** and **stable**. **testing** and **development** are tested as an early warning. Older RouterOS releases are not tested and get no workarounds: the provider follows the behaviour of the current long-term release and newer.
+
+The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
 
 ## Example Usage
 
@@ -18,7 +26,7 @@ To get started with the provider, you first need to enable the REST API on your 
 terraform {
   required_providers {
     routeros = {
-      source = "terraform-routeros/routeros"
+      source = "forthal/routeros"
     }
   }
 }
@@ -65,6 +73,6 @@ resource "routeros_interface_gre" "gre_hq" {
 - `ca_certificate` (String) Path to MikroTik's certificate authority file (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
 - `insecure` (Boolean) Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
-- `rest_timeout` (Number) HTTP Client Timeout
+- `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
 - `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION).
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).

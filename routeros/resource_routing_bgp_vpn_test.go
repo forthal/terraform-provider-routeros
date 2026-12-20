@@ -41,7 +41,13 @@ func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
 func testAccRoutingBgpVpnConfig() string {
 	return fmt.Sprintf(`%v
 
+resource "routeros_routing_bgp_instance" "test" {
+  as   = "65000"
+  name = "bgp-vpn-instance-test"
+}
+
 resource "routeros_routing_bgp_vpn" "test" {
+  instance = routeros_routing_bgp_instance.test.name
   disabled = false
   export {
     redistribute  = "connected"

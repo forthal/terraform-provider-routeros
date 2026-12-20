@@ -58,11 +58,14 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"add_path_out": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "",
-			Default:      "none",
-			ValidateFunc: validation.StringInSlice([]string{"all", "none"}, false),
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Whether to advertise additional paths: `all` sends `output.add_path = \"ip,ipv6\"`, " +
+				"`none` an empty `output.add_path`. RouterOS 7.22 replaced it with `output.add_path`.",
+			ValidateFunc:  validation.StringInSlice([]string{"all", "none"}, false),
+			ConflictsWith: []string{"output.0.add_path"},
+			Deprecated:    "RouterOS 7.22 replaced add-path-out with output.add-path: use `output.add_path` instead.",
 		},
 		"address_families": {
 			Type:     schema.TypeString,
@@ -80,13 +83,6 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 				"formats. The parameter is also used to set up the BGP confederation, in the following " +
 				"format: confederation_as/as . For example, if your AS is 34 and your confederation AS is " +
 				"43, then as configuration should be as =43/34.",
-		},
-		"as_override": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "If set, then all instances of the remote peer's AS number in the BGP AS-PATH attribute " +
-				"are replaced with the local AS number before sending a route update to that peer. " +
-				"Happens before routing filters and prepending.",
 		},
 		"cisco_vpls_nlri_len_fmt": {
 			Type:         schema.TypeString,
@@ -128,7 +124,14 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			MaxItems:    1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
-					"accept_comunities": {
+					"add_path": {
+						Type:             schema.TypeString,
+						Optional:         true,
+						Description:      "Address families (`ip`, `ipv6`) for which additional paths are accepted.",
+						ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6"}, false, false),
+						DiffSuppressFunc: BlockAttributeNotUserProvided,
+					},
+					"accept_communities": {
 						Type:     schema.TypeString,
 						Optional: true,
 						Description: "A quick way to filter incoming updates with specific communities. It allows filtering " +
@@ -147,7 +150,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 							"/routing route table as 'not active, filtered'. Changes to be applied required session " +
 							"refresh.",
 					},
-					"accept_large_comunities": {
+					"accept_large_communities": {
 						Type:     schema.TypeString,
 						Optional: true,
 						Description: "A quick way to filter incoming updates with specific large communities. It allows " +
@@ -325,6 +328,14 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			MaxItems:    1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
+					"add_path": {
+						Type:     schema.TypeString,
+						Optional: true,
+						Description: "Address families (`ip`, `ipv6`) for which additional paths are advertised. " +
+							"Removing it from the `output` block turns them off.",
+						ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6"}, false, false),
+						DiffSuppressFunc: outputAddPathNotUserProvided,
+					},
 					// May be "0" ?!?
 					// affinity (afi | alone | instance | main | remote-as | vrf; Default: )
 					"affinity": {
@@ -338,6 +349,14 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 							"performance on single-core even possibly on multicore devices with small amount of " +
 							"cores) input - run output in the same process as input (can be set only for output " +
 							"affinity).",
+					},
+					"as_override": {
+						Type:     schema.TypeBool,
+						Optional: true,
+						Description: "If set, then all instances of the remote peer's AS number in the BGP AS-PATH attribute " +
+							"are replaced with the local AS number before sending a route update to that peer. " +
+							"Happens before routing filters and prepending.",
+						DiffSuppressFunc: AlwaysPresentNotUserProvided,
 					},
 					"default_originate": {
 						Type:         schema.TypeString,
@@ -399,15 +418,16 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 							"bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn",
 						}, false, false),
 					},
+					"remove_private_as": {
+						Type:     schema.TypeBool,
+						Optional: true,
+						Description: "If set, then the BGP AS-PATH attribute is removed before sending out route updates if " +
+							"the attribute contains only private AS numbers. The removal process happens before " +
+							"routing filters are applied and before the local, AS number is prepended to the AS path.",
+						DiffSuppressFunc: AlwaysPresentNotUserProvided,
+					},
 				},
 			},
-		},
-		"remove_private_as": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "If set, then the BGP AS-PATH attribute is removed before sending out route updates if " +
-				"the attribute contains only private AS numbers. The removal process happens before " +
-				"routing filters are applied and before the local, AS number is prepended to the AS path.",
 		},
 		"router_id": {
 			Type:     schema.TypeString,

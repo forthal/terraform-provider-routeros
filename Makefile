@@ -14,8 +14,8 @@ test:
 
 docs:
 	go generate ./...
-	# !!! GNU Sed
-	find docs -type f -exec sed -i -E '/^.*__[[:alpha:]_]+__/d' {} \;
+	find docs -type f -name '*.md' -exec sed -i.bak -E '/^.*__[[:alpha:]_]+__/d' {} +
+	find docs -type f -name '*.md.bak' -delete
 
 tfformat:
 	terraform fmt -recursive examples/
@@ -63,11 +63,24 @@ clean:
 # --- Local RouterOS test environment (adr/0001-test-environment.md) ---------
 #
 #   make testenv-versions
-#   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...]
+#   make testenv-up [CHANNEL=stable | VERSION=7.25.3] [ARCH=x86_64|arm64] [NAME=...] [PACKAGES=container|none]
+#                   [DEVICE_MODE=container]
 #   make testenv-env [NAME=...]          eval "$(make -s testenv-env)"
 #   make testenv-list
 #   make testacc [NAME=...] [RUN=regex] [TESTACC_TIMEOUT=120m]
 #   make testenv-down [NAME=...]
+#   make examples                        terraform validate of examples/ (no router)
+#   make smoke [NAME=...]                terraform apply/plan/destroy on a test router
+#   make schema-check                    provider attributes against the RouterOS schema
+#                                        of every channel (tools/schema_changes)
+#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex]
+#       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
+#       smoke test on fresh routers: without CHANNEL/VERSION on every channel
+#       at once (2 routers each; only long-term and stable must pass),
+#       otherwise on that version (4 routers). See TESTING.md.
+#   make check-arm64 [CHANNEL=... | VERSION=...]
+#       the tests of arm64-only features (names ending in _arm64) and the
+#       smoke test on one arm64 router, under TCG
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -76,10 +89,12 @@ TESTENV := go run ./tools/testenv
 TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line,$(origin VERSION)),VERSION='$(VERSION)') \
 	$(if $(ARCH),ARCH='$(ARCH)') $(if $(NAME),NAME='$(NAME)') \
-	$(if $(ACCEL),ACCEL='$(ACCEL)')
+	$(if $(ACCEL),ACCEL='$(ACCEL)') \
+	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)') \
+	$(if $(DEVICE_MODE),DEVICE_MODE='$(DEVICE_MODE)')
 TESTACC_TIMEOUT ?= 120m
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check check-arm64
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -102,3 +117,27 @@ testacc:
 	echo "RouterOS $$ROS_VERSION at $$ROS_HOSTURL (api $$ROS_TEST_API_PORT, api-ssl $$ROS_TEST_APIS_PORT)"; \
 	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
 	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')
+
+examples:
+	@$(TESTENV) examples
+
+smoke:
+	@$(TESTENV_VARS) $(TESTENV) smoke
+
+# Tests of arm64-only features (names ending in _arm64) on arm64 CHR, under
+# TCG: ZeroTier and Back to Home, which x86 CHR lacks.
+check-arm64:
+	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-arm64) ARCH=arm64 SHARDS=1 RUN='_arm64$$' SMOKE=1 TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
+
+schema-check:
+	go run ./tools/schema_changes -check long-term,stable,testing,development
+
+check:
+	go build ./...
+	go vet ./...
+	go test -count=1 ./tools/...
+	env -u TF_ACC go test -count=1 ./routeros
+	$(TESTENV) examples
+	go run ./tools/schema_changes -check long-term,stable,testing,development
+	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
+		$(TESTENV) check

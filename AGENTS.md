@@ -1,0 +1,95 @@
+# Working on this repository
+
+Rules for anyone changing this repository, people and coding agents alike.
+How to run the tests is in [TESTING.md](TESTING.md); decisions are in
+[adr/](adr/README.md).
+
+## The fork
+
+- This repository is a fork of
+  `terraform-routeros/terraform-provider-routeros`, published as
+  `forthal/routeros`. `origin` is the fork, `upstream` the original.
+- Open pull requests, issues and comments on the fork only
+  (`gh ... -R forthal/terraform-provider-routeros`). Nothing is posted
+  upstream unless the maintainer of the fork asks for it.
+- Before fixing something, look for an upstream pull request or issue about
+  it. Taking its code: add `Co-authored-by: Name <email>` of its author to
+  the commit. Fixing it independently: name the upstream pull request in the
+  pull request description, so the changelog can credit it.
+
+## Commits and branches
+
+- Conventional commits: `type(scope): summary`, for example
+  `fix(ovpn_server): ...`. semantic-release picks the next version from them;
+  `!` after the type or a `BREAKING CHANGE:` footer makes a major release.
+  `chore(release)` is reserved for the release commit.
+- A breaking change says in its footer what users have to change.
+- Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
+  `ci/`, `test/`).
+- Commit with the GitHub noreply address; pushes that expose a private email
+  are rejected.
+- Commits, branch names and pull requests do not mention AI assistants and
+  carry no co-author trailer for them.
+- Every push to `main` (release) and `devel` (prerelease) starts the release
+  workflow, which waits for approval in the `release` environment. Merge to
+  `main` only what is meant to be released.
+- Pull requests are merged with a merge commit only (the repository allows
+  no squash or rebase merge): GitHub cannot sign the commits a rebase
+  creates, so they lose their Verified signature. Branch from `devel` and
+  open the pull request to `devel`; `devel` reaches `main` through a release
+  pull request, and after the release `main` is merged back into `devel`.
+
+## Changing the provider
+
+- RouterOS support: the current release of each MikroTik channel
+  (long-term, stable, testing, development). Failures on long-term or stable
+  block a change; testing and development only warn. See TESTING.md.
+- Prefer keeping an attribute working over removing it: a parameter that
+  RouterOS renamed or removed, while a supported release still takes the old
+  name, is translated in `routeros/mikrotik_compatibility.go` or
+  `routeros/mikrotik_resource_drift.yaml`. An attribute that no supported
+  release takes (a misspelling, or a name RouterOS changed before the oldest
+  supported release) never worked, so it is not translated: rename or remove
+  it, and Terraform then rejects it at plan instead of the router at apply.
+  Removing or renaming a provider attribute is a breaking change.
+- A field RouterOS reports gets a schema entry with the type and access
+  RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
+  with `PropSkipFields` only for counters and transient values.
+- Every new or changed resource, attribute or behaviour gets an acceptance
+  test that sets it (or, for a read-only field, checks that it is read), and
+  every bug fix a test step that fails without the fix. Use the test router:
+  `PACKAGES` and `DEVICE_MODE` of `make testenv-up` cover packages and
+  device-mode features. Only what CHR cannot have (switch chip, LEDs, radios)
+  goes untested; the pull request names it and says why.
+- `make schema-check` compares the provider with the RouterOS schemas of
+  every channel and of real devices. `tools/schema_changes/known.txt` lists
+  accepted exceptions with a reason; fix the provider rather than adding to
+  it.
+- `docs/` is generated: change the schema descriptions, `templates/` or
+  `examples/`, then run `make docs`.
+
+## Before a pull request
+
+- `make check` (or at least `make testacc` for the resources you changed,
+  `make smoke` and `make examples`) on a test router from `make testenv-up`.
+- `go test ./routeros` must pass without a router.
+- State in the pull request what you ran and on which RouterOS versions.
+- Review the whole pull request for bugs before asking for the merge, and
+  again after a larger change to it. Fix what the review finds, or say in the
+  pull request why a finding stays. A coding agent runs a code review itself;
+  its findings are not posted as pull request comments unless asked.
+- Keep the pull request description up to date with what the branch
+  changes, breaking changes first.
+
+## Safety
+
+- Test routers listen on 127.0.0.1 only; never expose them to a network.
+- Only the release job sees the signing key. Do not add workflows that run
+  on `pull_request_target` or give secrets to code from pull requests.
+- Pin third-party actions in `release.yml` to a commit.
+
+## Decisions
+
+A decision that changes how the project works (supported versions, testing,
+releases) gets an ADR in `adr/`, numbered in order and listed in
+`adr/README.md`.

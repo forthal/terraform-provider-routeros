@@ -4,9 +4,10 @@
 ## Example Usage
 ```terraform
 resource "routeros_container_mounts" "caddyfile" {
-  name = "Caddyfile"
+  name = "caddy"
   src  = "/usb1-part1/containers/caddy/Caddyfile"
   dst  = "/etc/caddy/Caddyfile"
+  mode = "ro"
 }
 ```
 
@@ -16,11 +17,14 @@ resource "routeros_container_mounts" "caddyfile" {
 ### Required
 
 - `dst` (String) Specifies destination path of the mount, which points to defined location in container
-- `name` (String) Name of the mount.
+- `name` (String) Name of the mount list (RouterOS `list`); a container uses the lists named in its `mounts`. Several mounts can share a list.
 - `src` (String) Specifies source path of the mount, which points to a RouterOS location
 
 ### Optional
 
+- `comment` (String)
+- `disabled` (Boolean)
+- `mode` (String) Access of the container to the mount: `rw` (read-write) or `ro` (read-only).
 
 ### Read-Only
 
@@ -29,8 +33,7 @@ resource "routeros_container_mounts" "caddyfile" {
 ## Import
 Import is supported using the following syntax:
 ```shell
-# Import with the name of the container mount in case of the example use Caddyfile
-terraform import routeros_container_mounts.caddyfile Caddyfile
-#Or you can import a resource using one of its attributes
-terraform import routeros_container_mounts.caddyfile "name=xxx"
+#The ID can be found via API or the terminal
+#The command for the terminal is -> :put [/container/mounts get [print show-ids]]
+terraform import routeros_container_mounts.caddyfile *1
 ```

@@ -12,7 +12,7 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
   managed_address_configuration = true
   mtu                           = 9000
   other_configuration           = true
-  pref64_prefixes               = []
+  pref64                        = []
   ra_delay                      = "3s"
   ra_interval                   = "3m20s-10m"
   ra_lifetime                   = "30m"
@@ -36,7 +36,6 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `dns` (String) Specify a single IPv6 address or comma separated list of addresses that will be provided to hosts for DNS server configuration.
-- `dns_servers` (String) Specify a single IPv6 address or list of addresses that will be provided to hosts for DNS server configuration.
 - `hop_limit` (Number) The default value that should be placed in the Hop Count field of the IP header for outgoing (unicast) IP packets.
 - `managed_address_configuration` (Boolean) Name of the IPv6 pool in which received IPv6 prefix will be added
 - `mtu` (Number) The flag indicates whether hosts should use stateful autoconfiguration (DHCPv6) to obtain addresses

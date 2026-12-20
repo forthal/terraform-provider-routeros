@@ -1,11 +1,16 @@
 # routeros_wifi_security_multi_passphrase (Resource)
-*<span style="color:red">This resource requires a minimum version of RouterOS 7.17beta1.</span>*
+
 
 ## Example Usage
 ```terraform
+variable "wifi_passphrase" {
+  type      = string
+  sensitive = true
+}
+
 resource "routeros_wifi_security_multi_passphrase" "test" {
   group      = "gr-123"
-  passphrase = data.vault_kv_secret_v2.wifi_security.data["test"]
+  passphrase = var.wifi_passphrase
 }
 ```
 

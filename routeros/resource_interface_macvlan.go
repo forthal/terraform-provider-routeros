@@ -12,6 +12,7 @@ func ResourceInterfaceMacVlan() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		KeyArp:                     PropArpRw,
+		KeyArpAccept:               PropArpAcceptRw,
 		KeyArpTimeout:              PropArpTimeoutRw,
 		KeyComment:                 PropCommentRw,
 		KeyDisabled:                PropDisabledRw,
@@ -20,10 +21,9 @@ func ResourceInterfaceMacVlan() *schema.Resource {
 		KeyLoopProtectDisableTime:  PropLoopProtectDisableTimeRw,
 		KeyLoopProtectSendInterval: PropLoopProtectSendIntervalRw,
 		"loop_protect_status": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      "Loop protect status",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Loop protect status.",
 		},
 		"mode": {
 			Type:     schema.TypeString,

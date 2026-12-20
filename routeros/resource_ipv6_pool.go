@@ -22,12 +22,25 @@ func ResourceIpv6Pool() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("expire_time"),
 
-		KeyDynamic: PropDynamicRo,
-		KeyName:    PropName("Descriptive name of the pool."),
+		"actual_prefix": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `actual-prefix` value RouterOS reports.",
+		},
+		KeyDynamic:  PropDynamicRo,
+		KeyInactive: PropInactiveRo,
+		KeyName:     PropName("Descriptive name of the pool."),
+		"from_pool": {
+			Type:         schema.TypeString,
+			Optional:     true,
+			Description:  "Name of another IPv6 pool from which this pool takes its prefix.",
+			AtLeastOneOf: []string{"prefix", "from_pool"},
+		},
 		"prefix": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Ipv6 address prefix.",
+			AtLeastOneOf:     []string{"prefix", "from_pool"},
 			ValidateFunc:     validation.IsCIDR,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -36,6 +49,12 @@ func ResourceIpv6Pool() *schema.Resource {
 			Required:     true,
 			Description:  "The option represents the prefix size that will be given out to the client.",
 			ValidateFunc: validation.IntBetween(1, 128),
+		},
+		"address_lists": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).",
 		},
 	}
 

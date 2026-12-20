@@ -1,18 +1,51 @@
 # Terraform Provider RouterOS
 
-![module testing workflow](https://github.com/GNewbury1/terraform-provider-routeros/actions/workflows/release.yml/badge.svg?branch=main)
+![module testing workflow](https://github.com/forthal/terraform-provider-routeros/actions/workflows/module_testing.yml/badge.svg?branch=main)
 
-**Note**: In release 1.43, the resource schemas have been changed:
-* `routeros_routing_bgp_connection`
-* `routeros_ipv6_neighbor_discovery`
-* `routeros_interface_wireguard_peer`
+This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published in the Terraform Registry as [`forthal/routeros`](https://registry.terraform.io/providers/forthal/routeros/latest). It keeps the resource and data source names of upstream, so most configurations work with it unchanged. What is different:
 
-For the first two to work correctly, you must remove the resource state (`terraform state rm <name>`) and import it again (`terraform import [options] <name> <id>`).
+- **RouterOS support.** It supports the current release of each MikroTik channel: long-term, stable, testing and development (in December 2026: 7.24.8, 7.25.3 and 7.26rc2; `make testenv-versions` shows the current ones). Parameters that RouterOS renamed or removed are translated, and attributes that no supported release takes were renamed or removed. Older RouterOS releases are not tested.
+- **Testing.** Every change is tested on RouterOS CHR in QEMU, on the newest release of every channel: `make check` starts the routers on your machine, and CI runs the same on every pull request that changes the provider. See [TESTING.md](TESTING.md).
+- **Upstream pull requests.** Open pull requests from upstream that fix or extend the provider are reviewed, tested and taken over. Their authors are credited as co-authors of the commits, or named in the pull request and the changelog when the fix was written independently.
+- **Versions.** Releases start at 2.0.0 and include breaking changes; see [CHANGELOG.md](CHANGELOG.md).
+
+### Development with AI assistants
+
+AI coding assistants are used to develop this fork: to write code, tests and documentation and to review changes. Every change is checked the same way, whoever wrote it:
+
+- the acceptance tests (`make check`) run on a fresh router of every RouterOS channel; failures on long-term or stable block the merge;
+- `make schema-check` compares every resource and attribute with the RouterOS schemas of each channel and of real devices;
+- the whole pull request is reviewed for bugs before it is merged, and the maintainer merges.
+
+### Switching from terraform-routeros/routeros
+
+The full guide, with breaking changes and deprecations, is [Switching from terraform-routeros/routeros](docs/guides/migrate_from_upstream.md). In short:
+
+1. Change `source` in `required_providers` and pin a version of the fork:
+
+   ```terraform
+   routeros = {
+     source  = "forthal/routeros"  # was "terraform-routeros/routeros"
+     version = "~> 2.0"
+   }
+   ```
+
+   `~> 2.0` takes every 2.x release and stops before 3.0.0, the next one with breaking changes. Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
+
+2. Move the existing state to the fork and install it:
+
+   ```sh
+   terraform state replace-provider registry.terraform.io/terraform-routeros/routeros registry.terraform.io/forthal/routeros
+   terraform init -upgrade
+   ```
+
+3. Run `terraform plan`. Resources that use none of the renamed or removed attributes (see the guide) show no changes.
+
+Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
 
 ## Purpose
 
 This provider allows you to configure Mikrotik routers using [old API](https://help.mikrotik.com/docs/display/ROS/API) or [REST API](https://help.mikrotik.com/docs/display/ROS/REST+API), using or not using TLS.
-Compatibility testing is only performed within ROS version 7.x.
 
 From version 1.0.0, the provider has been rewritten by [vaerh](https://github.com/vaerh), and their [fork](https://github.com/vaerh/terraform-provider-routeros) has now been merged. This version drastically improves adding new endpoints to the provider, enabling significantly easier development. [vaerh](https://github.com/vaerh) has been added as a maintainer to this project.
 
@@ -25,7 +58,8 @@ To get started with the provider, you first need to enable the REST API on your 
 terraform {
   required_providers {
     routeros = {
-      source = "terraform-routeros/routeros"
+      source  = "forthal/routeros"
+      version = "~> 2.0"
     }
   }
 }
@@ -38,11 +72,25 @@ provider "routeros" {
 
 ```
 
-For more in-depth documentation about each of the resources and datasources, please read the [documentation on Hashicorp's Provider registry](https://registry.terraform.io/providers/terraform-routeros/routeros/latest/docs)
+For more in-depth documentation about each of the resources and datasources, please read the [documentation on Hashicorp's Provider registry](https://registry.terraform.io/providers/forthal/routeros/latest/docs)
 
-### Versions tested
+### Supported versions
 
-- go 1.24.2 and ROS 7.12, 7.15, 7.16 (stable)
+Only the newest release of each RouterOS 7 release channel is supported and
+tested:
+
+- **long-term** and **stable**: supported; every test must pass.
+- **testing** and **development**: tested as an early warning; failures do not
+  block a change. A fix for them may be merged before that version reaches
+  stable, as long as long-term and stable still pass.
+
+Older RouterOS releases are not tested and get no workarounds: the provider
+follows the behaviour of the current long-term release and newer.
+`make testenv-versions` shows the version behind each channel.
+
+Terraform: the provider uses plugin protocol 5 (terraform-plugin-sdk/v2), so
+any Terraform since 0.12 and OpenTofu can load it; tests run on the newest
+Terraform 1.x only. See [TESTING.md](TESTING.md).
 
 ## Changelog
 
@@ -65,8 +113,8 @@ mv main ~/.terraform.d/plugins/terraform.local/local/routeros/1.0.0/$(uname -s |
 ```hcl
 required_providers {
   routeros = {
-    source  = "terraform-routeros/routeros"
-    version = "1.85.1"
+    source  = "forthal/routeros"
+    version = "~> 2.0"
   }
 }
 ```
@@ -85,7 +133,7 @@ required_providers {
 ```hcl
 provider_installation {
   dev_overrides {
-     "terraform-routeros/routeros" = "/path/to/your/git/clone"
+     "forthal/routeros" = "/path/to/your/git/clone"
   }
 
   direct {
@@ -99,36 +147,23 @@ go build -o terraform-provider-routeros *.go
 ```
 in order for Terraform to find it.
 
-### Running acceptance tests locally
+### Running the tests
 
-The acceptance tests (`TestAcc*`) need a real router. `make` starts a
-disposable RouterOS CHR in QEMU, provisions it and points the tests at it
-(design: [ADR-0001](adr/0001-test-environment.md)).
-
-Prerequisites: [QEMU](https://www.qemu.org/) (`brew install qemu`, or
-`apt install qemu-system-x86 qemu-utils`; for `ARCH=arm64` on Linux also
-`qemu-system-arm qemu-efi-aarch64`), Go and Terraform. The make targets run
-`go run ./tools/testenv`, which can also be called directly.
+The acceptance tests (`TestAcc*`) need a real router. `make` starts disposable
+RouterOS CHR routers in QEMU (`brew install qemu`, or `apt install
+qemu-system-x86 qemu-utils`), provisions them and points the tests at them.
 
 ```sh
-make testenv-versions                   # version behind each channel: long-term, stable, testing, development
-make testenv-up CHANNEL=stable          # or VERSION=7.25.3; optionally ARCH=arm64, NAME=other
-make testacc RUN='TestAccIpPoolTest'    # TF_ACC=1 go test ./routeros against that router
-make testenv-list                       # routers and their ports
-make testenv-down                       # stop the router and delete its disk
+make check                              # everything, on every RouterOS channel in parallel
+make check CHANNEL=stable               # everything, on one channel
+make testenv-up CHANNEL=stable          # one router for this checkout
+make testacc RUN='TestAccIpPoolTest'    # some acceptance tests against it
+make smoke                              # terraform apply/plan/destroy against it
+make testenv-down
 ```
 
-- Images are downloaded from download.mikrotik.com, checked against the
-  published sha256 and cached in `~/.cache/routeros-chr/`. Each router runs
-  on a throw-away overlay, so every `testenv-up` starts from factory state.
-- `NAME` defaults to the name of the current directory (git worktree), so
-  several checkouts can each run their own router at the same time. Every
-  router gets its own block of ports, on 127.0.0.1 only.
-- `eval "$(make -s testenv-env)"` exports `ROS_HOSTURL`, `ROS_USERNAME`,
-  `ROS_PASSWORD`, `ROS_VERSION` and the `ROS_TEST_*_PORT` variables, for running
-  `go test` yourself.
-- KVM is used when `/dev/kvm` is available; elsewhere (e.g. macOS) QEMU
-  emulates the CPU, which is slower but works: a router boots in about 25 s.
+[TESTING.md](TESTING.md) describes the test layers, the support policy, the
+test routers and how to debug a test.
 
 ### Fixing RouterOS property drift
 

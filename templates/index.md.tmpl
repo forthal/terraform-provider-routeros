@@ -9,8 +9,16 @@ description: |-
 
 # RouterOS Provider
 
+This provider is a fork of [terraform-routeros/routeros](https://registry.terraform.io/providers/terraform-routeros/routeros/latest), published as `forthal/routeros`. It supports the current release of each RouterOS channel and is tested on all of them; see the [repository](https://github.com/forthal/terraform-provider-routeros). To move an existing configuration and its state from `terraform-routeros/routeros`, follow [Switching from terraform-routeros/routeros](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/migrate_from_upstream).
+
 To get started with the provider, you first need to enable the REST API on your router. [You can follow the Mikrotik documentation on this](https://help.mikrotik.com/docs/display/ROS/REST+API), but the gist is to create an SSL cert (in `/system/certificates`) and enable the `web-ssl` service (in `/ip/services`) which uses that certificate.
 
+
+## Supported versions
+
+Only the newest release of each RouterOS 7 release channel is supported and tested. Every test must pass on **long-term** and **stable**. **testing** and **development** are tested as an early warning. Older RouterOS releases are not tested and get no workarounds: the provider follows the behaviour of the current long-term release and newer.
+
+The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
 
 ## Example Usage
 

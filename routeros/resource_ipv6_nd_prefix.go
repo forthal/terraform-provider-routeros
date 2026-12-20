@@ -42,7 +42,13 @@ func ResourceIpv6NdPrefix() *schema.Resource {
 				"prefix information is silently ignored.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		KeyComment:  PropCommentRw,
+		KeyComment: PropCommentRw,
+		"dhcp6_pd_preferred": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `dhcp6-pd-preferred` setting of the prefix.",
+		},
 		KeyDisabled: PropDisabledRw,
 		KeyInterface: {
 			Type:        schema.TypeString,

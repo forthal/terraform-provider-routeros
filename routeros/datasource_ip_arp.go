@@ -62,6 +62,16 @@ func DatasourceIpArp() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"status": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "ARP entry status.",
+						},
+						"vrf": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "VRF of the ARP entry.",
+						},
 					},
 				},
 			},

@@ -24,6 +24,8 @@ func TestAccInterfaceBridgePortTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceBridgePortAddress),
 							resource.TestCheckResourceAttr(testInterfaceBridgePortAddress, "bridge", "bridge"),
+							// Only an enabled port reports actual_path_cost.
+							resource.TestCheckResourceAttrSet("routeros_interface_bridge_port.enabled", "actual_path_cost"),
 						),
 					},
 				},
@@ -41,6 +43,11 @@ resource "routeros_interface_bridge_port" "test_port" {
 	pvid 	  = 200
 	disabled  = true
 	priority  = "80"
+  }
+
+resource "routeros_interface_bridge_port" "enabled" {
+	bridge    = "bridge"
+	interface = "ether3"
   }
 
 `

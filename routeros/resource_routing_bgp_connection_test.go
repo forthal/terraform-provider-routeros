@@ -1,19 +1,15 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const testBGPConnectionMinVersion = "7.12"
 const testBGPConnectionAddress = "routeros_routing_bgp_connection.test"
 
 func TestAccBGPConnectionTest_basic(t *testing.T) {
-	if !testCheckMinVersion(t, testBGPConnectionMinVersion) {
-		t.Logf("Test skipped, the minimum required version is %v", testBGPConnectionMinVersion)
-		return
-	}
 
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -32,6 +28,43 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "name", "neighbor-test"),
 						),
 					},
+					{
+						// add_path_out maps to output.add-path, also on refresh.
+						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
+							`add_path_out            = "all"`, 1),
+						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
+					{
+						// A change on the router shows up in the plan.
+						PreConfig: func() { testBGPConnectionSet(t, "neighbor-test", "output.add-path", "") },
+						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
+							`add_path_out            = "all"`, 1),
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					{
+						// output.add_path and input.add_path, without add_path_out.
+						Config: testAccBGPConnectionAddPathConfig(),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", "ipv6"),
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "input.0.add_path", "ip,ipv6"),
+						),
+					},
+					{
+						// add_path_out follows output.add_path on refresh (the API's set
+						// returns nothing, so only a read updates it).
+						Config: testAccBGPConnectionAddPathConfig(),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "all"),
+					},
+					{
+						// Removing add_path from the output block turns it off.
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", ""),
+					},
+					{
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
+						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
+					},
 				},
 			})
 		})
@@ -40,12 +73,18 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 
 func testAccBGPConnectionConfig() string {
 	return providerConfig + `
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65550"
+	name      = "bgp-instance-test"
+	router_id = "0.0.0.1"
+}
+
 resource "routeros_routing_bgp_connection" "test" {
 	add_path_out            = "none"
 	address_families        = "ip"
-	as                      = "65550/5"
+	as                      = "65550"
 	cisco_vpls_nlri_len_fmt = "auto-bits"
-	cluster_id              = "0.0.0.0"
+	instance                = routeros_routing_bgp_instance.test.name
 	connect                 = true
 	hold_time               = "infinity"
 	input {
@@ -53,11 +92,9 @@ resource "routeros_routing_bgp_connection" "test" {
 		accept_ext_communities    = "222"
 		accept_large_communities  = "444"
 		accept_nlri               = ""
-		accept_unknown            = ""
 		affinity                  = "alone"
 		allow_as                  = "0"
 		filter                    = ""
-		ignore_as_path_len        = true
 		limit_process_routes_ipv4 = 5
 		limit_process_routes_ipv6 = 2
 	}
@@ -89,11 +126,10 @@ resource "routeros_routing_bgp_connection" "test" {
 	remote {
 		address    = "172.17.0.1"
 		allowed_as = "1111"
-		as         = "12345/5"
+		as         = "12345"
 		port       = "11223"
 		ttl        = "5"
 	}
-	router_id     = "0.0.0.1"
 	routing_table = "main"
 	save_to       = "bgp.dump"
 	tcp_md5_key   = "poipoipoipoipoi"
@@ -102,4 +138,26 @@ resource "routeros_routing_bgp_connection" "test" {
 	vrf           = "main"
 }	  
 `
+}
+
+func testAccBGPConnectionAddPathConfig() string {
+	c := strings.Replace(testAccBGPConnectionConfig(), "\tadd_path_out            = \"none\"\n", "", 1)
+	c = strings.Replace(c, "\tinput {\n", "\tinput {\n\t\tadd_path = \"ip,ipv6\"\n", 1)
+	return strings.Replace(c, "\toutput {\n", "\toutput {\n\t\tadd_path = \"ipv6\"\n", 1)
+}
+
+// testBGPConnectionSet changes a parameter of a BGP connection on the router,
+// outside Terraform.
+func testBGPConnectionSet(t *testing.T, name, param, value string) {
+	t.Helper()
+	const path = "/routing/bgp/connection"
+	c := testAccProvider.Meta().(Client)
+	items, err := ReadItemsFiltered([]string{"name=" + name}, path, c)
+	if err != nil || len(*items) != 1 {
+		t.Fatalf("BGP connection %s: %v %v", name, items, err)
+	}
+	id := (*items)[0].GetID(Id)
+	if _, err := UpdateItem(&ItemId{Id, id}, path, MikrotikItem{param: value}, c); err != nil {
+		t.Fatal(err)
+	}
 }

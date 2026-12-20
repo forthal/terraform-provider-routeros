@@ -78,15 +78,7 @@ func ResourceWifi() *schema.Resource {
 		},
 		KeyComment:     PropCommentRw,
 		KeyDefaultName: PropDefaultNameRo("The interface's default name."),
-		"deprioritize_unii_3_4": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Whether to assign lower priority to channels with a control frequency of 5720 or 5825-5885 " +
-				"MHz. These channels are unsupported by some client devices, making their automatic selection " +
-				"undesirable. Defaults to `yes` in ETSI regulatory domains, elsewhere to `no`.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
-		KeyDisabled: PropDisabledRw,
+		KeyDisabled:    PropDisabledRw,
 		"disable_running_check": {
 			Type:             schema.TypeBool,
 			Optional:         true,
@@ -131,6 +123,11 @@ func ResourceWifi() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the interface."),
+		"cap": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Identity of the CAP that provides this interface, for interfaces a CAPsMAN manages.",
+		},
 		"radio_mac": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -160,7 +157,6 @@ func ResourceWifi() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   `*<span style="color:red">This resource requires a minimum version of RouterOS 7.13.</span>*`,
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

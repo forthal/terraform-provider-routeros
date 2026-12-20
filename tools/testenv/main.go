@@ -9,6 +9,9 @@
 //	eval "$(NAME=foo go run ./tools/testenv env)"
 //	go run ./tools/testenv list
 //	NAME=foo go run ./tools/testenv down
+//	go run ./tools/testenv check      (CHANNEL=stable for one channel)
+//	NAME=foo go run ./tools/testenv smoke
+//	go run ./tools/testenv examples
 //
 // Settings come from environment variables:
 //
@@ -18,11 +21,17 @@
 //	NAME      instance name (default: name of the git worktree or directory)
 //	ACCEL     kvm | tcg (default: kvm if /dev/kvm is usable, else tcg)
 //	BOOT_TIMEOUT  seconds to wait for the router to boot (default: 300)
+//	PACKAGES  extra packages: comma-separated, all or none
+//	          (default: container,wireless,user-manager,zerotier)
+//	DEVICE_MODE  device-mode features to enable, comma-separated, e.g.
+//	          container (default: none). Each needs a power cycle of the VM.
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //
-// Every forwarded port listens on 127.0.0.1 only: the router has user admin
-// with an empty password and must never be reachable from the network.
+// The ports are served by a small proxy process in front of QEMU's port
+// forwarding (see proxy.go). Every port listens on 127.0.0.1 only: the router
+// has user admin with an empty password and must never be reachable from the
+// network.
 package main
 
 import (
@@ -34,6 +43,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"syscall"
 	"time"
 )
@@ -46,9 +56,16 @@ commands:
   env        print the export ROS_* lines for the router
   list       list routers: name, version, arch, state, ports
   down       stop the router and delete its overlay and state
+  proxy      (internal) serve the router's public ports; started by up
+  check      acceptance tests and smoke test on fresh routers of every
+             channel (or of CHANNEL/VERSION); see check.go for settings
+  smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
+  examples   terraform validate of every example (no router)
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
-ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS
+PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
+SHARDS, RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
+TERRAFORM
 `
 
 // settings holds everything read from the environment.
@@ -62,6 +79,8 @@ type settings struct {
 	cacheDir    string
 	efiCode     string
 	efiVars     string
+	packages    []string // extra packages to install
+	deviceMode  []string // device-mode features to enable
 }
 
 func loadSettings() (*settings, error) {
@@ -73,6 +92,13 @@ func loadSettings() (*settings, error) {
 		accel:   os.Getenv("ACCEL"),
 		efiCode: os.Getenv("QEMU_EFI_CODE"),
 		efiVars: os.Getenv("QEMU_EFI_VARS"),
+	}
+	pkgs, set := os.LookupEnv("PACKAGES")
+	s.packages = parsePackages(pkgs, set)
+	for _, f := range strings.Split(os.Getenv("DEVICE_MODE"), ",") {
+		if f = strings.TrimSpace(f); f != "" && f != "none" {
+			s.deviceMode = append(s.deviceMode, f)
+		}
 	}
 	s.bootTimeout = 300 * time.Second
 	if v := os.Getenv("BOOT_TIMEOUT"); v != "" {
@@ -138,6 +164,14 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdList(s, out)
 	case "down":
 		return cmdDown(s)
+	case "proxy":
+		return cmdProxy(ctx, s)
+	case "check":
+		return cmdCheck(ctx, s, out)
+	case "smoke":
+		return cmdSmoke(ctx, s, out)
+	case "examples":
+		return cmdExamples(ctx, out)
 	default:
 		return usageError{}
 	}

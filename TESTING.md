@@ -1,0 +1,207 @@
+# Testing
+
+How the provider is tested, what each layer catches, and how to run and debug
+it. The design of the test routers is in
+[ADR-0001](adr/0001-test-environment.md).
+
+## Supported versions
+
+**RouterOS.** Only the newest release of each RouterOS 7
+[release channel](https://upgrade.mikrotik.com/routeros/NEWESTa7.stable)
+is supported and tested:
+
+| Channel | Tests must pass | Meaning |
+|---|---|---|
+| long-term | yes | supported |
+| stable | yes | supported |
+| testing | no | early warning |
+| development | no | early warning |
+
+A failure on long-term or stable blocks a merge. A failure on testing or
+development is reported only. A fix for one of those is welcome, and may be
+merged before that version reaches stable, as long as long-term and stable
+still pass.
+
+Older releases get no workarounds. When RouterOS changes a parameter, the
+provider follows the behaviour of the current long-term release and newer.
+Renames that RouterOS made before the current long-term release stay in
+`routeros/mikrotik_resource_drift.yaml`. The conversions for parameters that
+RouterOS removed or replaced are in `routeros/mikrotik_compatibility.go`. They
+let configurations written for older releases keep working, and they apply on
+every version.
+
+`make testenv-versions` shows the version behind each channel today.
+
+**Terraform.** The provider speaks plugin protocol 5
+(terraform-plugin-sdk/v2), which every Terraform since 0.12 and OpenTofu
+understands. Tests run only on the newest Terraform 1.x, the `terraform` on
+`PATH`. To test another binary, set `TF_ACC_TERRAFORM_PATH` for the acceptance
+tests and `TERRAFORM` for `make smoke` and `make examples`. Older Terraform
+versions should work, but nobody checks them.
+
+**Go.** The version in `go.mod`.
+
+## Layers
+
+| Command | Needs a router | What it checks |
+|---|---|---|
+| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
+| `go test ./tools/...` | no | The test environment tool itself |
+| `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
+| `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
+| `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
+| `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. See `tools/schema_changes/README.md`. |
+| `make check` | starts its own | All of the above, on fresh routers of every channel |
+| `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
+
+Every test that needs a router must be named `TestAcc*`: `make check` and CI
+run only those on the test routers, and the unit test run skips them.
+
+### Fields missing from the schema
+
+When RouterOS reports a field that a resource schema lacks, the provider
+warns "Field ... not found in the schema". Terraform's test framework ignores
+warnings, so `make check` runs the acceptance tests with
+`ROS_STRICT_SCHEMA=1`, which turns the warning into an error. A new RouterOS
+release that adds a field therefore fails the tests until the schema has it.
+Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
+
+### Tests of arm64-only features
+
+x86 CHR has no ZeroTier package and no Back to Home. Their tests end in
+`_arm64` and start with `testRequireArch(t, "arm64")`, which skips them
+unless `ROS_ARCH` (set by the test environment) is `arm64`. `make check`
+lists them as skipped; `make check-arm64` runs them on an arm64 router.
+arm64 CHR always runs under TCG: its init is a 32-bit (AArch32) binary,
+which Apple Silicon cannot run, so it does not boot under HVF (ADR-0001), and
+GitHub's arm64 runners have no KVM. The arm64 menus of RouterBOARD buttons and USB exist in the schema but
+return an error on CHR, so they are not tested.
+
+### Tests that cannot run on CHR
+
+A few tests need real hardware, so they skip on a virtual router:
+`TestAccInterfaceWirelessTest_basic` (a wireless card, even with the
+`wireless` package installed), and the ethernet switch, w60g and
+RouterBOARD tests.
+
+### Tests of device-mode features
+
+RouterOS keeps containers off on a fresh router (device-mode). Turning them
+on takes an update of `/system/device-mode` and a power cycle while that
+update waits for it. `DEVICE_MODE=container` makes `make testenv-up` (and
+`make check`) do both, which costs one more boot, and the test environment
+then exports `ROS_DEVICE_MODE=container`. `TestAccContainerTest_basic`
+skips without it (`testRequireDeviceMode`); it also pulls `busybox` from
+Docker Hub, so it needs internet access:
+
+```sh
+make testenv-up DEVICE_MODE=container
+make testacc RUN=TestAccContainer
+make check DEVICE_MODE=container
+```
+
+## make check
+
+```sh
+make check                              # every channel in parallel
+make check CHANNEL=stable               # one channel (or VERSION=7.25.3)
+make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
+```
+
+1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
+2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
+   binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
+   every channel, all versions at the same time; a version shared by two
+   channels runs once. Each version gets `SHARDS` routers (default 2, or 4
+   for one version).
+3. The acceptance tests are split round-robin over the shards, and each
+   shard starts one fresh router, runs its tests and removes the router.
+   Shard 1 also runs the smoke test after its tests. A shard whose router
+   does not start, or whose test binary times out or crashes, counts as a
+   failure. The routers are removed even when the run is interrupted.
+4. The summary prints one line per version:
+
+   ```
+   CHANNEL                VERSION    STATUS           TESTS
+   long-term              7.24.8     ok               184 passed, 0 failed, 1 skipped in 412s; smoke test: OK
+   stable                 7.25.3     ok               184 passed, 0 failed, 1 skipped in 405s; smoke test: OK
+   testing,development    7.26rc2    fail (allowed)   183 passed, 1 failed, 1 skipped in 398s; smoke test: OK
+   ```
+
+   The exit status is 1 only when long-term or stable failed. The failing
+   tests are listed below the table, and the logs stay in the directory the
+   first line names (`OUT=` sets it).
+
+A full run of all channels takes about 10 minutes on an M1 Max with emulated
+CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
+5 minutes.
+
+## CI
+
+`.github/workflows/module_testing.yml` runs the same `make check` on GitHub
+Actions for every pull request that touches code, examples or the test
+tools. Its first job resolves the version behind each channel and drops
+duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
+which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
+stable must pass, and jobs for testing and development may fail. A second job per version, `arm64`,
+runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
+arm64 router. The
+`Acceptance result` job fails only when a long-term or stable job of either kind failed, so
+it is the check to require before merging. The logs of a failed job are
+uploaded as an artifact. Any job can be repeated locally with the same
+command.
+
+## Test routers
+
+`tools/testenv` (`go run ./tools/testenv`, or the `make testenv-*` targets)
+runs RouterOS CHR in QEMU:
+
+- **Image**: downloaded from download.mikrotik.com, checked against the
+  published sha256, and cached in `~/.cache/routeros-chr/<version>/`.
+- **Disposable**: each router runs on a qcow2 overlay of the cached image,
+  so every `up` starts from factory state. `down` deletes the overlay.
+- **Packages**: `up` installs `container`, `wireless`, `user-manager` and
+  `zerotier` by default. They come from MikroTik's `all_packages` zip for
+  that version, which is checked and cached the same way as the image. A
+  default package that does not exist for the architecture is skipped
+  (zerotier is arm64 only). `PACKAGES=none` skips all of them,
+  `PACKAGES=a,b` picks others, and `PACKAGES=all` installs everything except
+  the hardware drivers (wifi-qcom, switch-marvell, extra-nic; wifi-qcom
+  also conflicts with `wireless`). Installing packages costs one reboot, about 35 s.
+- **Device-mode**: `DEVICE_MODE=container` (comma-separated features) turns
+  them on with a power cycle of the VM; see "Tests of device-mode features".
+- **Several at once**: every router has a `NAME` (default: the directory
+  name, so each git worktree gets its own) and its own block of 10 ports on
+  127.0.0.1. `make testenv-list` shows them.
+- **Proxy**: QEMU's user-mode networking resets connections opened at the
+  same moment. A small proxy (`testenv proxy`, started by `up`) serves the
+  router's ports and lets new connections through one at a time.
+- **Provisioning**: over REST after boot: certificate, `www-ssl` and
+  `api-ssl` services, and the objects the tests expect (bridge, pool,
+  WireGuard interface, interface list).
+- **Speed**: KVM when `/dev/kvm` is usable, otherwise CPU emulation (macOS):
+  a router is ready in about 25 s, or about 60 s with packages.
+
+## Working on a test
+
+```sh
+make testenv-up CHANNEL=stable              # one router for this checkout
+make testacc RUN='^TestAccIpPoolTest_basic$'
+eval "$(make -s testenv-env)"               # or export ROS_* and run go test yourself
+TF_ACC=1 TF_LOG=DEBUG go test ./routeros -run '^TestAccIpPoolTest_basic$' -v
+make smoke
+make testenv-down
+```
+
+- `TF_LOG=DEBUG` shows every request the provider sends and the router's
+  answers.
+- To look at the router itself, open REST in a browser or with curl
+  (`curl -k -u admin: https://127.0.0.1:<port>/rest/ip/pool`, port from
+  `make testenv-list`). To see a menu's parameters, use
+  `POST /rest/console/inspect` with `{"request":"child","path":"ip,pool,add"}`.
+- A test that leaves the router changed (renames an interface, changes a
+  global setting) has to restore it, so the tests that run after it on the
+  same router still pass. See `testAccInterfaceEthernetRestoreConfig`.
+- Version-specific checks: `testCheckMinVersion` and `testCheckMaxVersion` in
+  `routeros/provider_test.go`. Use them only for a difference between the
+  supported channels, for example a feature new in testing.

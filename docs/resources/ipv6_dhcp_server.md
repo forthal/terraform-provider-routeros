@@ -28,6 +28,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
 
 ### Optional
 
+- `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters).
 - `address_lists` (Set of String) Firewall address lists to which the allocated addresses and prefixes will be added if the lease is bound.
 - `address_pool` (String) IPv6 pool, from which to take IPv6 address for the clients. The prefix length of the pool must be 128.
 - `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, and uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly.
@@ -40,6 +41,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
 - `comment` (String)
 - `dhcp_option` (Set of String) Add additional DHCP options from option list.
 - `disabled` (Boolean)
+- `dns_none` (Boolean) Do not pass the DNS servers of the router to the clients when the server has none set (RouterOS `dns-none`, 7.26 and later).
 - `ignore_ia_na_bindings` (Boolean) Do not reply to DHCPv6 address requests and process only prefixes. Without this setting even if server does not have address-pool configured, it has to respond to client that there is no address available for the client. That can lead up to the situation when DHCPv6 client requests address and prefix in a loop.
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with a rate-limit parameter set.
 - `lease_time` (String) The time that a client may use the assigned address. The client will try to renew this address after half of this time and will request a new address after the time limit expires.

@@ -213,6 +213,7 @@ func ResourceWifiSecurity() *schema.Resource {
 		"passphrase": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "Passphrase to use for PSK authentication types.",
 		},
 		"sae_anti_clogging_threshold": {
@@ -240,7 +241,6 @@ func ResourceWifiSecurity() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   `*<span style="color:red">This resource requires a minimum version of RouterOS 7.13.</span>*`,
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

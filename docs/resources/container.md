@@ -3,6 +3,12 @@
 
 ## Example Usage
 ```terraform
+resource "routeros_interface_veth" "busybox" {
+  name    = "veth-busybox"
+  address = ["172.17.0.2/24"]
+  gateway = "172.17.0.1"
+}
+
 resource "routeros_container" "busybox" {
   remote_image  = "library/busybox:1.35.0"
   cmd           = "/bin/httpd -f -p 8080"
@@ -22,36 +28,84 @@ resource "routeros_container" "busybox" {
 
 ### Optional
 
-- `auto_restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
 - `check_certificate` (Boolean) Enables trust chain validation from local certificate store.
 - `cmd` (String) The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.
 - `comment` (String)
+- `cpu_list` (String) CPU cores the container may use, for example `cpu0,cpu1`.
+- `default_dns` (String) DNS server the container uses when `dns` is not set.
 - `devices` (Set of String) Passes through physical device to the container.
 - `dns` (String) Set custom DNS servers
 - `domain_name` (String) Container NIS domain name
 - `entrypoint` (String) An ENTRYPOINT allows to specify executable to run when starting container. Example: /bin/sh
+- `env` (Set of String) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
 - `envlist` (String) list of environmental variables (configured under /container envs ) to be used with container
 - `file` (String) container *tar.gz tarball if the container is imported from a file
+- `healthcheck_cmd` (String) Command that checks the health of the container.
+- `healthcheck_interval` (String) Interval between health checks.
+- `healthcheck_retries` (Number) Failed health checks after which the container is unhealthy.
+- `healthcheck_start_interval` (String) Interval between health checks during the start period.
+- `healthcheck_start_period` (String) Time after the start during which failed health checks do not count.
+- `healthcheck_timeout` (String) Time after which a health check counts as failed.
 - `hostname` (String) Container host name
+- `hosts` (String) Extra `/etc/hosts` entries of the container, as `name:address` (RouterOS 7.21 and later).
+- `ignore_remote_image_change` (Boolean) Keep the downloaded image when the remote image changes.
+- `labels` (String) Labels of the container (RouterOS 7.26 and later).
+- `layer_dir` (String) Directory of the image layers, instead of the one in `/container/config`.
 - `logging` (Boolean) if set to yes, all container-generated output will be shown in the RouterOS log
 - `memory_high` (String) RAM usage limit in bytes for a specific container (string value).
-- `mounts` (Set of String) Mounts from /container/mounts/ sub-menu to be used with this container
+- `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`.
+- `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later).
+- `mounts` (Set of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses.
+- `name` (String) Name of the container. RouterOS picks one when it is not set.
+- `privileged` (Boolean) Run the container with extended privileges.
 - `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...)
+- `restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
+- `restart_max_count` (Number) Restarts after which RouterOS stops restarting the container; 0 means no limit.
+- `restart_policy` (String) When RouterOS restarts the container.
 - `root_dir` (String) Used to save container store outside main memory
 - `running` (Boolean) Container state.
+- `shell` (String) Shell that runs `cmd` and `healthcheck_cmd`.
+- `shm_size` (String) Size of `/dev/shm` in bytes, or `unlimited`.
 - `start_on_boot` (Boolean) Start the container on boot
+- `stop_on_unhealthy` (Boolean) Stop the container when it becomes unhealthy.
 - `stop_signal` (String) Signal to stop the container.
+- `stop_time` (String) Time to wait after the stop signal before the container is killed.
+- `swap_max` (String) Swap limit of the container, in bytes, or `unlimited`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
+- `tmpfs` (String) tmpfs mounts of the container, as `dst:size[:mode]`.
 - `user` (String) Sets the username used
 - `workdir` (String) The working directory for cmd entrypoint
 
 ### Read-Only
 
 - `arch` (String) The architecture of the container image
+- `check_update_result` (String) Result of the last check for a newer remote image (RouterOS 7.26 and later).
+- `container_size` (String) Disk space the container uses.
+- `cpu_usage` (String) Current CPU usage of the container, in percent.
+- `data_size` (String) Disk space the container's data uses.
+- `default_cmd` (String) The CMD of the image.
+- `default_entrypoint` (String) The ENTRYPOINT of the image.
+- `default_healthcheck_cmd` (String) The health check command of the image.
+- `default_healthcheck_interval` (String) The health check interval of the image.
+- `default_healthcheck_retries` (Number) The health check retries of the image.
+- `default_healthcheck_start_interval` (String) The health check start interval of the image.
+- `default_healthcheck_start_period` (String) The health check start period of the image.
+- `default_healthcheck_timeout` (String) The health check timeout of the image.
+- `default_shell` (String) The shell of the image.
+- `default_stop_signal` (String) The stop signal of the image.
+- `default_user` (String) The user of the image.
+- `default_workdir` (String) The working directory of the image.
+- `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
+- `env_current` (String) Environment variables the running container has.
 - `id` (String) The ID of this resource.
-- `name` (String) Assign a name to the container
+- `image_id` (String) SHA-256 of the image in use.
+- `image_labels` (String) Labels of the image (RouterOS 7.26 and later).
+- `layers` (String) Layer directories of the image.
+- `memory_current` (Number) Memory the container uses, in bytes.
 - `os` (String) The OS of the container image
-- `status` (String) The status of the container
+- `restart_count` (Number) How many times the container was restarted.
+- `status` (String) The status of the container: `running`, `stopped`, `starting`, `stopping`, `extracting`, `deleting` or `error`.
+- `swap_current` (Number) Swap the container uses, in bytes.
 - `tag` (String) The tag of the container image
 
 <a id="nestedblock--timeouts"></a>

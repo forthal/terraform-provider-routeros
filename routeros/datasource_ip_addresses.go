@@ -57,6 +57,11 @@ func DatasourceIPAddresses() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"vrf": {
+							Type:        schema.TypeString,
+							Computed:    true,
+							Description: "VRF of the address.",
+						},
 					},
 				},
 			},

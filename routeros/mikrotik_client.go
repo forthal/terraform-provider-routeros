@@ -5,6 +5,8 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"fmt"
+	"net"
 	"net/http"
 	"net/url"
 	"os"
@@ -131,18 +133,11 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			},
 		}
 
-		if useTLS {
-			api.Client, err = routeros.DialTLS(api.HostURL, api.Username, api.Password, &tlsConf)
-		} else {
-			api.Client, err = routeros.Dial(api.HostURL, api.Username, api.Password)
-		}
-		if err != nil {
+		api.timeout = time.Duration(d.Get("rest_timeout").(int)) * time.Second
+		api.useTLS, api.tlsConf = useTLS, &tlsConf
+		if err = api.connect(); err != nil {
 			return nil, diag.FromErr(err)
 		}
-
-		// The synchronous client has an infinite wait issue
-		// when an error occurs while creating multiple resources.
-		api.Async()
 
 		if RouterOSVersion == "" {
 			ros, diags := GetRouterOSVersion(api)
@@ -256,4 +251,35 @@ func GetRouterOSVersion(m interface{}) (string, diag.Diagnostics) {
 	}
 
 	return re.FindString(version), nil
+}
+
+// dialAPI connects and logs in over the API within timeout. It returns the
+// client and the connection under it, for the deadline of each request.
+func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Config,
+	timeout time.Duration) (*routeros.Client, net.Conn, error) {
+	dialer := &net.Dialer{Timeout: timeout}
+	var conn net.Conn
+	var err error
+	if useTLS {
+		conn, err = tls.DialWithDialer(dialer, "tcp", address, tlsConf)
+	} else {
+		conn, err = dialer.Dial("tcp", address)
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("could not connect to router os: %w", err)
+	}
+	if timeout > 0 {
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+	}
+	c, err := routeros.NewClient(conn)
+	if err != nil {
+		conn.Close()
+		return nil, nil, fmt.Errorf("could not connect to router os: %w", err)
+	}
+	if err := c.Login(username, password); err != nil {
+		c.Close()
+		return nil, nil, fmt.Errorf("could not login: %w", err)
+	}
+	_ = conn.SetDeadline(time.Time{})
+	return c, conn, nil
 }

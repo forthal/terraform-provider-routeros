@@ -20,6 +20,18 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/neighbor/discovery-settings"),
 		MetaId:           PropId(Id),
 
+		"add_dns_entries": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `add-dns-entries` setting.",
+		},
+		"add_dns_entries_suffix": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `add-dns-entries-suffix` setting (1..64 characters).",
+		},
 		"discover_interface_list": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -32,6 +44,12 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 			Description: "An option to adjust the frequency at which neighbor discovery packets are transmitted. " +
 				"The setting is available since RouterOS version 7.16.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"dying_gasp": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `dying-gasp` setting.",
 		},
 		"lldp_dcbx": {
 			Type:     schema.TypeBool,
@@ -56,6 +74,12 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 			Description: "Whether to send Maximum Frame Size TLV in LLDP, which indicates the maximum frame size capability" +
 				" of the interface in bytes (`l2mtu + 18`). Only applies to the Ethernet interfaces.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"lldp_med": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `lldp-med` setting.",
 		},
 		"lldp_med_net_policy_vlan": {
 			Type:     schema.TypeString,
@@ -103,6 +127,12 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 				ValidateFunc: validation.StringInSlice([]string{"cdp", "lldp", "mndp"}, false),
 			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"cdp_version": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `cdp-version` setting (RouterOS 7.26 and later), e.g. `auto`.",
 		},
 	}
 

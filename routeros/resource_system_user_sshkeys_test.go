@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -8,7 +9,7 @@ import (
 
 const testUserAddress2 = "routeros_system_user_sshkeys.test"
 
-func TestUserSshKeyTest_basic(t *testing.T) {
+func TestAccUserSshKeyTest_basic(t *testing.T) {
 	// t.Parallel()
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -26,6 +27,13 @@ func TestUserSshKeyTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testUserAddress2),
 							resource.TestCheckResourceAttr(testUserAddress2, "key_type", "rsa"),
 						),
+					},
+					{
+						// RouterOS 7.25 takes info; earlier releases only report it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testUserSshKeyConfig(), `comment     = "Test User"`, `comment     = "Test User"
+  info        = "laptop"`, 1),
+						Check: resource.TestCheckResourceAttr(testUserAddress2, "info", "laptop"),
 					},
 				},
 			})

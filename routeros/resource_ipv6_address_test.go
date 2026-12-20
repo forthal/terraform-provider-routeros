@@ -61,3 +61,55 @@ resource "routeros_ip_route" "d2_rmark_isp22" {
 }
 `
 }
+
+const testIPv6AddressFromPoolPolicy = "routeros_ipv6_address.test_from_pool_policy"
+
+func TestAccInterfaceIPv6AddressTest_fromPoolPolicy(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ipv6/address", "routeros_ipv6_address"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccIPv6AddressFromPoolPolicyConfig(`from_pool_policy = "strict"`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testIPv6AddressFromPoolPolicy),
+							resource.TestCheckResourceAttr(testIPv6AddressFromPoolPolicy, "from_pool_policy", "strict"),
+						),
+					},
+					{
+						Config: testAccIPv6AddressFromPoolPolicyConfig(`from_pool_policy = "without-acquire"`),
+						Check: resource.TestCheckResourceAttr(testIPv6AddressFromPoolPolicy, "from_pool_policy",
+							"without-acquire"),
+					},
+					{
+						// RouterOS does not report the default.
+						Config: testAccIPv6AddressFromPoolPolicyConfig(`from_pool_policy = "recommended"`),
+						Check: resource.TestCheckResourceAttr(testIPv6AddressFromPoolPolicy, "from_pool_policy",
+							"recommended"),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccIPv6AddressFromPoolPolicyConfig(policy string) string {
+	return providerConfig + `
+resource "routeros_interface_bridge" "test_from_pool_policy" {
+	name = "test_from_pool_policy"
+}
+
+resource "routeros_ipv6_address" "test_from_pool_policy" {
+	interface = routeros_interface_bridge.test_from_pool_policy.name
+	address   = "fd00:18::1/64"
+	advertise = true
+	` + policy + `
+}
+`
+}

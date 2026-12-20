@@ -67,6 +67,13 @@ func ResourceIpIpsecPeer() *schema.Resource {
 				"if remote peer uses the non-default port.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"ppk_secret": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `ppk-secret` setting of the peer.",
+			Sensitive:   true,
+		},
 		"profile": {
 			Type:             schema.TypeString,
 			Optional:         true,

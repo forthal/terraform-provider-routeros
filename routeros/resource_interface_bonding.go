@@ -105,6 +105,13 @@ func ResourceInterfaceBonding() *schema.Resource {
 				"occurred in the network. LACP tries to adapt tothese changes providing failover.",
 			ValidateFunc: validation.StringInSlice([]string{"1sec", "30secs"}, false),
 		},
+		"lacp_system_priority": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "LACP system priority (1..65535).",
+			ValidateFunc: validation.IntBetween(1, 65535),
+		},
 		"lacp_user_key": {
 			Type:     schema.TypeInt,
 			Optional: true,
@@ -243,6 +250,12 @@ func ResourceInterfaceBonding() *schema.Resource {
 				"same as for the layer2 transmit hashpolicy. This algorithm is not fully 802.3ad " +
 				"compliant.",
 			ValidateFunc: validation.StringInSlice([]string{"layer-2", "layer-2-and-3", "layer-3-and-4"}, false),
+		},
+		"lacp_strict": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `lacp-strict` setting of the bonding (RouterOS 7.26 and later).",
 		},
 	}
 

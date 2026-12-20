@@ -20,12 +20,16 @@ resource "routeros_ipv6_pool" "test" {
 
 ### Optional
 
+- `address_lists` (String) RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).
+- `from_pool` (String) Name of another IPv6 pool from which this pool takes its prefix.
 - `prefix` (String) Ipv6 address prefix.
 
 ### Read-Only
 
+- `actual_prefix` (String) Read-only `actual-prefix` value RouterOS reports.
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
+- `inactive` (Boolean)
 
 ## Import
 Import is supported using the following syntax:

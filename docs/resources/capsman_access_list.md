@@ -3,7 +3,7 @@
 
 ## Example Usage
 ```terraform
-resource "routeros_capsman_datapath" "test_rule" {
+resource "routeros_capsman_access_list" "test_rule" {
   comment                   = "Catch-all"
   interface                 = "cap1"
   signal_range              = "-120..-85"
@@ -26,7 +26,7 @@ resource "routeros_capsman_datapath" "test_rule" {
 - `disabled` (Boolean)
 - `interface` (String) Interface name to compare with an interface to which the client actually connects to.
 - `mac_address` (String) MAC address of the client.
-- `mac_mask` (String) MAC address mask to apply when comparing clients' addresses.
+- `mac_address_mask` (String) MAC address mask to apply when comparing clients' addresses.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).

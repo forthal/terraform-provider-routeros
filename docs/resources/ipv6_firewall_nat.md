@@ -36,6 +36,7 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `dst_address_type` (String) Matches destination address type.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
 - `dst_port` (String) List of destination port numbers or port number ranges.
+- `hop_limit` (String) Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `in_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as in-bridge-port.
@@ -61,7 +62,6 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `priority` (Number) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `random` (Number) Matches packets randomly with a given probability.
-- `randomise_ports` (Boolean) Randomize to which public port connections will be mapped.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.
@@ -72,7 +72,6 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `time` (String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date.
 - `to_address` (String) Replace original address with specified one. Applicable if action is dst-nat, netmap, same, src-nat.
 - `to_ports` (String) Replace the original port with the specified one. Applicable if action is dst-nat, redirect, masquerade, netmap, same, src-nat.
-- `ttl` (String) Matches packets TTL value.
 
 ### Read-Only
 

@@ -1,3 +1,82 @@
+## [2.0.0-devel.1](https://github.com/forthal/terraform-provider-routeros/compare/v1.99.1...v2.0.0-devel.1) (2026-12-20)
+
+### ⚠ BREAKING CHANGES
+
+* the provider source is forthal/routeros. Change source
+in required_providers and move existing state with
+terraform state replace-provider terraform-routeros/routeros forthal/routeros.
+* routeros_interface_ethernet no longer has full_duplex,
+and hw_offloaded can no longer be set on routeros_interface_vlan.
+* configurations that use the old names or the removed
+attributes must be changed; see the list above.
+* routeros_container_mounts is imported by .id instead of
+name, and a mount in state under its name is recreated.
+* routeros_interface_pppoe_server no longer has
+authentication, default_profile, keepalive_timeout, max_mru, max_mtu,
+max_sessions, mrru, one_session_per_host, pppoe_over_vlan_range and
+service_name; configure the server with routeros_pppoe_server.
+* RouterOS older than the current long-term release is no
+longer supported.
+
+### Features
+
+* add routeros_pppoe_server for the PPPoE server settings ([916026e](https://github.com/forthal/terraform-provider-routeros/commit/916026ec31c52201dd0a19200b0fb62147e7f254))
+* Add routeros_routing_id resource with schema and example usage ([d8d90b5](https://github.com/forthal/terraform-provider-routeros/commit/d8d90b53c3cbfb5c339d0d1431f3fb1befb81d5d))
+* add the fields RouterOS 7.26 reports ([57058dd](https://github.com/forthal/terraform-provider-routeros/commit/57058dd2c9c72660e685424359ed3c4cb9a17636))
+* Implement resource_interface_l2tp_server ([decbbd5](https://github.com/forthal/terraform-provider-routeros/commit/decbbd5f450320b6357d9dd4c59cff4893370184)), closes [#952](https://github.com/forthal/terraform-provider-routeros/issues/952)
+* **ipv6_dhcp_server:** add dns_none of RouterOS 7.26 ([dcc76c7](https://github.com/forthal/terraform-provider-routeros/commit/dcc76c7104b8286c7249bb4eaaca02f2a8b10540))
+* **testenv:** install extra packages, container by default ([74cf52e](https://github.com/forthal/terraform-provider-routeros/commit/74cf52ecc751c2f9f2df3361f3dda4934ee18b46))
+* **testenv:** local RouterOS CHR test environment (ADR-0001) ([#1](https://github.com/forthal/terraform-provider-routeros/issues/1)) ([82f3a53](https://github.com/forthal/terraform-provider-routeros/commit/82f3a53e42bcc6048c5e80e0d2de3711e7381c85))
+* **testenv:** take packages from the all_packages zip ([0cf4648](https://github.com/forthal/terraform-provider-routeros/commit/0cf4648eca17fb98a191b43cf3dfb4cf05725a64))
+* **tools:** check against the arm64 schema too and fail on stale known entries ([f19cc76](https://github.com/forthal/terraform-provider-routeros/commit/f19cc764b70380c39877f7f942dbf73ec5209d13))
+* **tools:** check the provider against the RouterOS schema of every channel ([76d8461](https://github.com/forthal/terraform-provider-routeros/commit/76d84610a7876ee4c30d29c735a00bf4bd23528e))
+* **tools:** check the provider against the schemas of real devices too ([ad8bd58](https://github.com/forthal/terraform-provider-routeros/commit/ad8bd5857e42e75c4bccb18da7f38463b4bb5e8b))
+* **tools:** read the device schemas from RouterOS 7.25.3 ([44f0db2](https://github.com/forthal/terraform-provider-routeros/commit/44f0db24eb91e413fd10e085de5ce223a6315878))
+
+### Bug Fixes
+
+* accept disabled as a time value in the diff check ([9d53ad6](https://github.com/forthal/terraform-provider-routeros/commit/9d53ad6515dc147d03c294f981500d04c307f017))
+* Add attributes to ipv6_address and ip_ssh_server [7.21] ([5698c77](https://github.com/forthal/terraform-provider-routeros/commit/5698c77e97555ebe3f29cbcec304f178738d2e35)), closes [#935](https://github.com/forthal/terraform-provider-routeros/issues/935)
+* add fields RouterOS 7.25 reports and map two renames ([719ae73](https://github.com/forthal/terraform-provider-routeros/commit/719ae738981a06301fc6457973643a53466ae858))
+* add fields RouterOS 7.25 reports for bridge, VLAN and DHCP server ([a585453](https://github.com/forthal/terraform-provider-routeros/commit/a58545378709de2b9e473f5855b6dc5070ac13b3))
+* add four more fields RouterOS 7.24 and 7.25 report ([9e6f184](https://github.com/forthal/terraform-provider-routeros/commit/9e6f184a0dd9fa31d47cb6029ae7eb174ab6f8fd))
+* add password_authentication to the SSH server; map BGP add-path on refresh ([62ac14a](https://github.com/forthal/terraform-provider-routeros/commit/62ac14ac8f42fe7203a102a4faf6b14c9da9e81b))
+* add zerotier backup_priorities and keep an unset ip cloud ddns_enabled ([b1c8a19](https://github.com/forthal/terraform-provider-routeros/commit/b1c8a19919c9198f1cdac3ed567bcbf00da7c001))
+* always-allow-password-login rename [7.21] ([bc06c3f](https://github.com/forthal/terraform-provider-routeros/commit/bc06c3f227fc13795c2c480458222044ef7f9bfd))
+* **container_mounts:** take over mounts kept in state under their name ([ef3a3cd](https://github.com/forthal/terraform-provider-routeros/commit/ef3a3cdc74be65d4f8dd4cd74b9a6b215ab54fde))
+* convert parameters RouterOS 7.17-7.25 removed or changed ([8bbc9e3](https://github.com/forthal/terraform-provider-routeros/commit/8bbc9e32911d7a603bf32beeb1f9cbe7959d87df))
+* drop interface ethernet full_duplex, make interface vlan hw_offloaded read-only ([52d1ca0](https://github.com/forthal/terraform-provider-routeros/commit/52d1ca07b70dddd8fdb6c0987e16186ff03a53a9))
+* drop or rename provider attributes RouterOS does not take ([3f21808](https://github.com/forthal/terraform-provider-routeros/commit/3f2180840e0683e958dd3682cd25965cc34e19fd))
+* **file:** treat a file RouterOS already removed as deleted ([246a8d9](https://github.com/forthal/terraform-provider-routeros/commit/246a8d9f7508c98ea92e7ff58b9b090204f4e1d7))
+* Fix continual +/32 diffs, where ROS reads back without ([aed2eb4](https://github.com/forthal/terraform-provider-routeros/commit/aed2eb4a917284118728ffe74cd690eea260da5c)), closes [#916](https://github.com/forthal/terraform-provider-routeros/issues/916)
+* **importer:** require forthal/routeros 2.x ([94cabea](https://github.com/forthal/terraform-provider-routeros/commit/94cabea38dd6a870cdcd1136fad48c2a0a404f6e))
+* **interface_ethernet_switch_port:** Add the hw offloading attribute ([2892320](https://github.com/forthal/terraform-provider-routeros/commit/2892320bf1748319b1b810cfc928f488b353d836)), closes [#895](https://github.com/forthal/terraform-provider-routeros/issues/895)
+* **ip_ipsec_key:** use /ip/ipsec/key/rsa on RouterOS 7.20+ ([b965658](https://github.com/forthal/terraform-provider-routeros/commit/b96565864408dea774b7b2a20bfd71cad1537156))
+* manage container mounts as mount lists on RouterOS 7.20+ ([b1b8d25](https://github.com/forthal/terraform-provider-routeros/commit/b1b8d25235ab6993b834d8fbd8c4907379be9c02))
+* **ovpn_server:** manage a server instance on RouterOS 7.17+ ([93a9599](https://github.com/forthal/terraform-provider-routeros/commit/93a95995059686ee36bda691bddff614fc07a1b4))
+* **queue_tree:** Fix the resource "routeros_queue_tree" crashes when refreshing state ([15869a0](https://github.com/forthal/terraform-provider-routeros/commit/15869a040a5d4327beebedd4045b05bb1164bc36)), closes [#925](https://github.com/forthal/terraform-provider-routeros/issues/925)
+* reach the API connection only through the request lock ([d3c83d6](https://github.com/forthal/terraform-provider-routeros/commit/d3c83d65dfc57cbfb911a369fdfb24604c3418e9))
+* reconnect the API after a request leaves the connection mid-reply ([eef0fce](https://github.com/forthal/terraform-provider-routeros/commit/eef0fce80180662b7e1475a79aaa4e1482c860a5))
+* rename the OVPN server instead of adding a second one ([8e19ee7](https://github.com/forthal/terraform-provider-routeros/commit/8e19ee761658298ceca235b5127b86762802e6f5))
+* **routing_bgp_connections:** Unable to unset bgp connection keepalive time ([d2d3a82](https://github.com/forthal/terraform-provider-routeros/commit/d2d3a8260c9e4070bde01fa76c73cec67a9c8cce)), closes [#904](https://github.com/forthal/terraform-provider-routeros/issues/904)
+* send API requests one at a time in sync mode ([1a3a800](https://github.com/forthal/terraform-provider-routeros/commit/1a3a80085bdf63680c922cbdc9baff7d7ec895f7))
+* suppress diffs from values RouterOS 7.25 reports on its own ([4490a41](https://github.com/forthal/terraform-provider-routeros/commit/4490a415dd405e5409ef1afb05aa35b86be95233))
+* **system_routerboard:** Field 'disable_pci' not found in the schema (7.20.6) ([45a8f99](https://github.com/forthal/terraform-provider-routeros/commit/45a8f992756356d45206682d442a4d5fc8d18d06)), closes [#902](https://github.com/forthal/terraform-provider-routeros/issues/902)
+* **testenv:** boot arm64 without the NIC boot ROM and retry package fetches ([fe42256](https://github.com/forthal/terraform-provider-routeros/commit/fe422563712c1f44b288410351927d11c123510b))
+* **testenv:** serve router ports through a connection-serialising proxy ([d8b3b34](https://github.com/forthal/terraform-provider-routeros/commit/d8b3b342561b4c4cb348549fe93a2545aefa3711))
+* time out an API request, not an idle API connection ([bea01f8](https://github.com/forthal/terraform-provider-routeros/commit/bea01f8def0e339dcf6af05fae2f17949e7a5aa4))
+* time out API requests like REST requests ([f407234](https://github.com/forthal/terraform-provider-routeros/commit/f40723481008a075eb2bec4f23e9414ef19ceafb))
+* **tool_sniffer:** routeros_tool_sniffer filter_ip_address field must support CIDR ([9d57561](https://github.com/forthal/terraform-provider-routeros/commit/9d57561c0cbfddeb7196661636478592f4329bcc)), closes [#938](https://github.com/forthal/terraform-provider-routeros/issues/938)
+* **traffic_flow:** Add the missing `enable` attribute ([e97e918](https://github.com/forthal/terraform-provider-routeros/commit/e97e9187fbdab147a8602313f6b39f8146af7993)), closes [#890](https://github.com/forthal/terraform-provider-routeros/issues/890)
+
+### Code Refactoring
+
+* support only the current long-term RouterOS and newer ([21dfa2a](https://github.com/forthal/terraform-provider-routeros/commit/21dfa2acc39f30928b1ddb1375da74ff3cda0f2b))
+
+### Build System
+
+* publish the provider as forthal/routeros ([880568a](https://github.com/forthal/terraform-provider-routeros/commit/880568a1e1857f80e69591d382d642822f60ac9d))
+
 ## [1.100.0](https://github.com/terraform-routeros/terraform-provider-routeros/compare/v1.99.1...v1.100.0) (2026-03-13)
 
 ### Features

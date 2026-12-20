@@ -85,6 +85,16 @@ func ResourceWifiCap() *schema.Resource {
 			Computed:    true,
 			Description: "Requested certificate.",
 		},
+		"mld_datapath": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Datapath of the multi-link (MLD) interfaces the CAP creates.",
+		},
+		"mld_static": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Description: "Whether the CAP creates static multi-link (MLD) interfaces.",
+		},
 		"slaves_datapath": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -98,7 +108,6 @@ func ResourceWifiCap() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   `*<span style="color:red">This resource requires a minimum version of RouterOS 7.13.</span>*`,
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),

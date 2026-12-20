@@ -124,10 +124,10 @@ func ResourceIpTrafficFlowIpfix() *schema.Resource {
 			Description:      "Length of the IP header.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"ip_total_lenght": {
+		"ip_total_length": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "Length of the IP packet in bytes.",
+			Description:      "Total length of the IP packet.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ipv6_flow_label": {
@@ -266,6 +266,18 @@ func ResourceIpTrafficFlowIpfix() *schema.Resource {
 			Optional:         true,
 			Description:      "Length of the UDP payload.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"nat_src_address6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Whether to export the translated IPv6 source address (RouterOS `nat-src-address6`, 7.26 and later).",
+		},
+		"nat_dst_address6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Whether to export the translated IPv6 destination address (RouterOS `nat-dst-address6`, 7.26 and later).",
 		},
 	}
 

@@ -8,7 +8,7 @@ import (
 )
 
 // Generate the Terraform provider documentation using `tfplugindocs`:
-//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs
+//go:generate go run github.com/hashicorp/terraform-plugin-docs/cmd/tfplugindocs generate --provider-name routeros
 
 func main() {
 	var debug bool
@@ -19,7 +19,7 @@ func main() {
 	flag.Parse()
 
 	plugin.Serve(&plugin.ServeOpts{
-		ProviderAddr: "terraform-routeros/routeros",
+		ProviderAddr: "forthal/routeros",
 		ProviderFunc: routeros.NewProvider,
 		Debug:        debug,
 	})

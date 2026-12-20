@@ -22,16 +22,21 @@ func ResourceIpSSHServer() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"allow_none_crypto": {
-			Type:         schema.TypeBool,
-			Optional:     true,
-			Description:  "Whether to allow connection if cryptographic algorithms are set to none.",
-			ExactlyOneOf: []string{"allow_none_crypto", "strong_crypto"},
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Deprecated:  DeprecatedInfo("7.17"),
+			Description: "Whether to allow connection if cryptographic algorithms are set to none.",
 		},
 		"always_allow_password_login": {
 			Type:     schema.TypeBool,
 			Optional: true,
+			Computed: true,
+			Deprecated: "RouterOS 7.21 replaced this parameter with `password_authentication`; `true` means " +
+				"`yes` and `false` means `yes-if-no-key`.",
 			Description: "Whether to allow password login at the same time when public key authorization is " +
-				"configured for a user.",
+				"configured for a user. Use `password_authentication` instead: `true` sets `yes`, `false` sets " +
+				"`yes-if-no-key`.",
+			ConflictsWith: []string{"password_authentication"},
 		},
 		"ciphers": {
 			Type:             schema.TypeString,
@@ -51,6 +56,11 @@ func ResourceIpSSHServer() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"both", "local", "no", "remote"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"host_key_fingerprint": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Fingerprint of the SSH host key.",
+		},
 		"host_key_size": {
 			Type:             schema.TypeInt,
 			Optional:         true,
@@ -65,6 +75,27 @@ func ResourceIpSSHServer() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"rsa", "ed25519"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"known_hosts_trusted_subnets": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `known-hosts-trusted-subnets` setting.",
+		},
+		"known_hosts_validation": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `known-hosts-validation` setting.",
+		},
+		"password_authentication": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Password login: `yes` (always), `yes-if-no-key` (only for users without a public " +
+				"key) or `no` (never).",
+			ValidateFunc:  validation.StringInSlice([]string{"yes", "yes-if-no-key", "no"}, false),
+			ConflictsWith: []string{"always_allow_password_login"},
+		},
 		"publickey_authentication_options": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -77,10 +108,9 @@ func ResourceIpSSHServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"strong_crypto": {
-			Type:         schema.TypeBool,
-			Optional:     true,
-			Description:  "Use stronger encryption.",
-			ExactlyOneOf: []string{"allow_none_crypto", "strong_crypto"},
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Description: "Use stronger encryption.",
 		},
 	}
 

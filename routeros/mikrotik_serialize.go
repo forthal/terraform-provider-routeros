@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"slices"
 	"strconv"
@@ -16,7 +17,7 @@ import (
 
 var reMetadataFields = regexp.MustCompile(`^___\S+___$`)
 var reTransformSet = regexp.MustCompile(`"\s*?(\S+?)\s*?\s*?:\s*?\s*?(\S+?)\s*?"`)
-var reSkipFields = regexp.MustCompile(`"\s*?(\S+?)\s*?"\s*?`)
+var reSkipFields = regexp.MustCompile(`"\s*?([^"]+?)\s*?"\s*?`)
 
 // GetMetadata Get item metadata fields from resource schema.
 func GetMetadata(s map[string]*schema.Schema) *MikrotikItemMetadata {
@@ -310,7 +311,14 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			}
 			item[mikrotikKebabName] = ListToString(value.(*schema.Set).List())
 		case schema.TypeMap:
+			// Only send the keys the user configured. Keys read back from the router (inherited or
+			// default values) are kept in state and hidden from the diff by AlwaysPresentNotUserProvided;
+			// writing them back would pin stale copies as inline settings on the device.
+			configured, filter := configuredMapKeys(rawConfig, terraformSnakeName)
 			for k, v := range value.(map[string]interface{}) {
+				if _, ok := configured[k]; filter && !ok {
+					continue
+				}
 				// channel + "." + config
 				k = SnakeToKebab(mikrotikKebabName + "." + k)
 				// Field transformation: "channel.config" ---> "channel".
@@ -332,11 +340,39 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 	}
 
+	compatWriteFields(item, meta.Path, d)
 	return item, meta
+}
+
+// configuredMapKeys returns the keys the user set for the map attribute name in the raw configuration.
+// filter is false when the configuration is unavailable or not yet known, in which case the caller
+// should fall back to sending the whole map.
+func configuredMapKeys(rawConfig cty.Value, name string) (keys map[string]struct{}, filter bool) {
+	if rawConfig.IsNull() || !rawConfig.IsKnown() || !rawConfig.Type().IsObjectType() ||
+		!rawConfig.Type().HasAttribute(name) {
+		return nil, false
+	}
+
+	attr := rawConfig.GetAttr(name)
+	if attr.IsNull() {
+		// The attribute is not configured at all: nothing to send.
+		return map[string]struct{}{}, true
+	}
+	if !attr.IsKnown() || !(attr.Type().IsMapType() || attr.Type().IsObjectType()) {
+		return nil, false
+	}
+
+	keys = make(map[string]struct{})
+	for it := attr.ElementIterator(); it.Next(); {
+		k, _ := it.Element()
+		keys[k.AsString()] = struct{}{}
+	}
+	return keys, true
 }
 
 // MikrotikResourceDataToTerraform Unmarshal Mikrotik resource (incoming data: JSON, etc.) to TF resource schema.
 func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Schema, d *schema.ResourceData) diag.Diagnostics {
+	item = compatReadFields(item, s[MetaResourcePath].Default.(string), d)
 	var diags diag.Diagnostics
 	var err error
 	var transformSet map[string]string
@@ -420,9 +456,7 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 			// For development.
 			// panic("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: " + terraformSnakeName)
 			diags = append(diags, diag.Diagnostic{
-				// TODO Waiting for TestStep.ExpectWarning https://github.com/hashicorp/terraform-plugin-testing/pull/17
-				// The test response to Warnings has not yet been implemented.
-				Severity: diag.Warning,
+				Severity: lostFieldSeverity(),
 				Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 				Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: ▷ '%s': '%s' ◁",
 					terraformSnakeName, mikrotikValue),
@@ -712,7 +746,7 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 				// For development.
 				//panic("[MikrotikResourceDataToTerraformDatasource] the field was lost during development.: " + terraformSnakeName)
 				diags = append(diags, diag.Diagnostic{
-					Severity: diag.Warning,
+					Severity: lostFieldSeverity(),
 					Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 					Detail: fmt.Sprintf("[MikrotikResourceDataToTerraformDatasource] the field was lost during the Schema development: ▷ '%s': '%s' ◁",
 						terraformSnakeName, mikrotikValue),
@@ -824,4 +858,14 @@ func PrefixedUniqueId(prefix string) string {
 	defer idMutex.Unlock()
 	idCounter++
 	return fmt.Sprintf("%s%s%08x", prefix, timestamp, idCounter)
+}
+
+// lostFieldSeverity is the severity of "field not found in the schema": a
+// warning for users, an error with ROS_STRICT_SCHEMA set (the test runs), so
+// that a field RouterOS added and the schema lacks fails the tests.
+func lostFieldSeverity() diag.Severity {
+	if os.Getenv("ROS_STRICT_SCHEMA") != "" {
+		return diag.Error
+	}
+	return diag.Warning
 }

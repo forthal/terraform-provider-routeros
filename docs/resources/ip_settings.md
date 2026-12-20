@@ -21,6 +21,8 @@ resource "routeros_ip_settings" "settings" {
 - `icmp_rate_limit` (Number) Limit the maximum rates for sending ICMP packets whose type matches icmp-rate-mask to specific targets. `0` disables any limiting, other values indicate the minimum space between responses in milliseconds.
 - `icmp_rate_mask` (String) Mask made of ICMP types for which rates are being limited.
 - `ip_forward` (Boolean) Enable/disable packet forwarding between interfaces. Resets all configuration parameters to defaults according to RFC1812 for routers.
+- `ipv4_fragment_time` (Number) RouterOS `ipv4-fragment-time` setting.
+- `ipv4_high_fragment_thresh` (Number) RouterOS `ipv4-high-fragment-thresh` setting.
 - `ipv4_multipath_hash_policy` (String) IPv4 Hash policy used for ECMP routing in `/ip/settings` menu
   * l3 -- layer-3 hashing of src IP, dst IP
   * l3-inner -- layer-3 hashing or inner layer-3 hashing if available
@@ -32,7 +34,6 @@ The default values for certain RAM sizes:
   *  8192 for 256 MB,
   *  16384 for 512 MB or higher.
 The ARP cache stores ARP entries, and if some of these entries are incomplete, they can stay in the cache for an indefinite period of time. This will only happen if the number of entries in the cache is less than one-fourth of the maximum number allowed. The reason for this is to prevent the unnecessary running of the garbage-collector when the ARP table is not close to being full.
-- `route_cache` (Boolean) Disable or enable the Linux route cache. Note that disabling the route cache, will also disable the fast path.
 - `rp_filter` (String) Disables or enables source validation.
   *  no - No source validation.
   *  strict - Strict mode as defined in RFC3704 Strict Reverse Path. Each incoming packet is tested against the FIB and if the interface is not the best reverse path the packet check will fail. By default failed packets are discarded.

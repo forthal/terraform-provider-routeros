@@ -88,6 +88,11 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 		MetaSkipFields: PropSkipFields("debug_info", "discard_transitions", "forward_transitions", "port_number",
 			"rx_bpdu", "rx_tc", "topology_changes", "tx_bpdu", "tx_tc"),
 
+		"actual_path_cost": {
+			Type:        schema.TypeInt,
+			Computed:    true,
+			Description: "Path cost of the port that STP uses, from `path_cost` or from the link speed.",
+		},
 		"nextid": {
 			Type:     schema.TypeString,
 			Computed: true,
@@ -249,6 +254,11 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Type:        schema.TypeBool,
 			Computed:    true,
 			Description: "Shows whether the port is capable of learning MAC addresses.",
+		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` value RouterOS reports.",
 		},
 		"multicast_router": {
 			Type:     schema.TypeString,
@@ -423,6 +433,24 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 				"This property only has effect when dhcp-snooping is set to yes.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"trusted_arp": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-arp` setting of the port.",
+		},
+		"trusted_dhcpv6": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-dhcpv6` setting of the port.",
+		},
+		"trusted_ra": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-ra` setting of the port.",
+		},
 		"unknown_multicast_flood": {
 			Type:             schema.TypeBool,
 			Optional:         true,
@@ -434,6 +462,12 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Optional:         true,
 			Description:      "When enabled, bridge floods unknown unicast traffic to all bridge egress ports.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"trusted_ipsg": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `trusted-ipsg` setting of the port (RouterOS 7.26 and later).",
 		},
 	}
 

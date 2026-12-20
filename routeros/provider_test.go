@@ -43,6 +43,10 @@ func testCheckMinVersion(t *testing.T, version string) bool {
 	if RouterOSVersion == "" {
 		RouterOSVersion = os.Getenv("ROS_VERSION")
 	}
+	// No router (unit test run without TF_ACC): nothing to compare against.
+	if RouterOSVersion == "" {
+		t.Skip("RouterOS version unknown (set ROS_VERSION or run against a router with TF_ACC)")
+	}
 
 	current, err := parseRouterOSVersion(RouterOSVersion)
 	if err != nil {
@@ -63,6 +67,10 @@ func testCheckMaxVersion(t *testing.T, version string) bool {
 
 	if RouterOSVersion == "" {
 		RouterOSVersion = os.Getenv("ROS_VERSION")
+	}
+	// No router (unit test run without TF_ACC): nothing to compare against.
+	if RouterOSVersion == "" {
+		t.Skip("RouterOS version unknown (set ROS_VERSION or run against a router with TF_ACC)")
 	}
 
 	current, err := parseRouterOSVersion(RouterOSVersion)
@@ -201,7 +209,9 @@ func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCh
 			switch testTransport {
 			case TransportAPI:
 				cmd := []string{resourcePath + "/print", "?" + idName + "=" + id}
-				res, err := cApi.RunArgs(cmd)
+				// Through run, like the provider: one request at a time
+				// on the shared connection.
+				res, err := cApi.run(cmd)
 				if err != nil {
 					return nil
 				}
@@ -277,4 +287,25 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 
 		return nil
 	}
+}
+
+// testRequireArch skips a test of a feature that only RouterOS of another
+// architecture has (ZeroTier and Back to Home are arm64 only on CHR). The
+// test environment sets ROS_ARCH; without it the test is skipped too.
+func testRequireArch(t *testing.T, arch string) {
+	if a := os.Getenv("ROS_ARCH"); a != arch {
+		t.Skipf("needs a %s router (ROS_ARCH=%q)", arch, a)
+	}
+}
+
+// testRequireDeviceMode skips a test of a feature that RouterOS device-mode
+// keeps off on a fresh router (container). The test environment enables it
+// with DEVICE_MODE and reports it in ROS_DEVICE_MODE.
+func testRequireDeviceMode(t *testing.T, feature string) {
+	for _, f := range strings.Split(os.Getenv("ROS_DEVICE_MODE"), ",") {
+		if f == feature {
+			return
+		}
+	}
+	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
 }

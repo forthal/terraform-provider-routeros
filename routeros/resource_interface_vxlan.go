@@ -46,6 +46,7 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyArp:        PropArpRw,
+		KeyArpAccept:  PropArpAcceptRw,
 		KeyArpTimeout: PropArpTimeoutRw,
 		KeyComment:    PropCommentRw,
 		"checksum": {
@@ -93,6 +94,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 		"hw": {
 			Type:     schema.TypeBool,
 			Optional: true,
+			// RouterOS 7.25 reports hw=true when it is not set.
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyHwOffloaded: PropHwOffloadedRo,
 		"interface": {

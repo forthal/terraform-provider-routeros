@@ -1,5 +1,5 @@
 # routeros_ip_ipsec_key (Resource)
-
+RSA keys (/ip/ipsec/key/rsa).
 
 ## Example Usage
 ```terraform

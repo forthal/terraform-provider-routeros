@@ -54,7 +54,11 @@ func ResourceIPAddress() *schema.Resource {
 			Computed:    true,
 			Description: "Whether address belongs to an interface which is a slave port to some other master interface",
 		},
-		KeyVrf: PropVrfRw,
+		KeyVrf: {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "The VRF table of the interface the address is on.",
+		},
 	}
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),

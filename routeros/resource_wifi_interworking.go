@@ -51,15 +51,10 @@ func ResourceWifiInterworking() *schema.Resource {
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			Description: "Cellular network advertisement information - country and network codes.",
 		},
-		"3gpp_raw": {
+		"3gpp_info_raw": {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Cellular network advertisement information - country and network codes.",
-		},
-		"asra": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "An option to enable Additional Steps Required for Access.",
 		},
 		"authentication_types": {
 			Type:        schema.TypeList,
@@ -218,7 +213,6 @@ func ResourceWifiInterworking() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   `*<span style="color:red">This resource requires a minimum version of RouterOS 7.13.</span>*`,
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

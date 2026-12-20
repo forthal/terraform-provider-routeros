@@ -105,7 +105,7 @@ func Provider() *schema.Provider {
 				Type:         schema.TypeInt,
 				Optional:     true,
 				Default:      59,
-				Description:  "HTTP Client Timeout",
+				Description:  "Seconds a request to the router may take, over REST and over the API.",
 				ValidateFunc: validation.IntAtLeast(5),
 			},
 		},
@@ -334,6 +334,7 @@ func Provider() *schema.Provider {
 			"routeros_ip_ipsec_proposal":     ResourceIpIpsecProposal(),
 			"routeros_ip_ipsec_settings":     ResourceIpIpsecSettings(),
 			"routeros_ovpn_server":           ResourceOpenVPNServer(),
+			"routeros_pppoe_server":          ResourcePppoeServer(),
 
 			// PPP
 			"routeros_ppp_aaa":     ResourcePppAaa(),

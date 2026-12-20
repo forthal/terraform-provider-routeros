@@ -32,8 +32,8 @@ var (
 	providerTemplate = `terraform {
   required_providers {
     routeros = {
-      source  = "terraform-routeros/routeros"
-      version = "~> 1"
+      source  = "forthal/routeros"
+      version = "~> 2"
     }
   }
 }

@@ -2,16 +2,21 @@ package main
 
 import (
 	"archive/zip"
+	"bufio"
 	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"fmt"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 )
 
 func TestPickPortBase(t *testing.T) {
@@ -62,7 +67,7 @@ func TestQemuArgs(t *testing.T) {
 			t.Errorf("%s/%s: %d NICs, want 4", tc.arch, tc.accel, n)
 		}
 		for i, gp := range []string{"80", "443", "8728", "8729", "22"} {
-			fwd := "hostfwd=tcp:127.0.0.1:" + []string{"21000", "21001", "21002", "21003", "21004"}[i] + "-:" + gp
+			fwd := "hostfwd=tcp:127.0.0.1:" + []string{"21005", "21006", "21007", "21008", "21009"}[i] + "-:" + gp
 			if !strings.Contains(line, fwd) {
 				t.Errorf("%s/%s: missing %s", tc.arch, tc.accel, fwd)
 			}
@@ -129,7 +134,7 @@ func TestPickAccel(t *testing.T) {
 
 func TestWriteEnvPreRelease(t *testing.T) {
 	var b bytes.Buffer
-	writeEnv(&b, "7.26rc2", 21000)
+	writeEnv(&b, "7.26rc2", "x86_64", "", 21000)
 	for _, line := range []string{"export ROS_VERSION=7.26\n", "export ROS_VERSION_FULL=7.26rc2\n"} {
 		if !strings.Contains(b.String(), line) {
 			t.Errorf("missing %q in:\n%s", line, b.String())
@@ -139,10 +144,12 @@ func TestWriteEnvPreRelease(t *testing.T) {
 
 func TestWriteEnv(t *testing.T) {
 	var b bytes.Buffer
-	writeEnv(&b, "7.25.3", 21000)
+	writeEnv(&b, "7.25.3", "arm64", "container", 21000)
 	for _, line := range []string{
 		"export ROS_HOSTURL=https://127.0.0.1:21001",
 		"export ROS_USERNAME=admin",
+		"export ROS_ARCH=arm64",
+		"export ROS_DEVICE_MODE=container",
 		"export ROS_PASSWORD=",
 		"export ROS_VERSION=7.25.3",
 		"export ROS_TEST_REST_PORT=21001",
@@ -237,5 +244,171 @@ func TestEnsureImage(t *testing.T) {
 	}
 	if _, err := os.Stat(imagePath(cache, "7.99.2", "x86_64")); err == nil {
 		t.Error("image extracted despite the mismatch")
+	}
+}
+
+func TestProxyPairs(t *testing.T) {
+	got := proxyPairs(21000)
+	want := map[int]int{21000: 21005, 21001: 21006, 21002: 21007, 21003: 21008, 21004: 21009}
+	if len(got) != len(want) {
+		t.Fatalf("proxyPairs = %v, want %v", got, want)
+	}
+	for k, v := range want {
+		if got[k] != v {
+			t.Errorf("proxyPairs[%d] = %d, want %d", k, got[k], v)
+		}
+	}
+}
+
+// TestSerialDialer checks that concurrent clients all get through, that a
+// backend sees one connection setup at a time, and that data flows both ways.
+func TestSerialDialer(t *testing.T) {
+	backend, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer backend.Close()
+	var mu sync.Mutex
+	active, maxActive := 0, 0
+	go func() {
+		for {
+			c, err := backend.Accept()
+			if err != nil {
+				return
+			}
+			go func(c net.Conn) {
+				defer c.Close()
+				mu.Lock()
+				active++
+				if active > maxActive {
+					maxActive = active
+				}
+				mu.Unlock()
+				line, _ := bufio.NewReader(c).ReadString('\n')
+				time.Sleep(20 * time.Millisecond) // setup in progress
+				mu.Lock()
+				active--
+				mu.Unlock()
+				fmt.Fprintf(c, "echo %s", line)
+			}(c)
+		}
+	}()
+
+	front, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer front.Close()
+	d := &serialDialer{hold: time.Second}
+	go func() {
+		for {
+			c, err := front.Accept()
+			if err != nil {
+				return
+			}
+			go d.proxyConn(c, backend.Addr().String())
+		}
+	}()
+
+	var wg sync.WaitGroup
+	errs := make(chan error, 8)
+	for i := 0; i < 8; i++ {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			c, err := net.Dial("tcp", front.Addr().String())
+			if err != nil {
+				errs <- err
+				return
+			}
+			defer c.Close()
+			fmt.Fprintf(c, "hello %d\n", i)
+			got, err := bufio.NewReader(c).ReadString('\n')
+			if err != nil || got != fmt.Sprintf("echo hello %d\n", i) {
+				errs <- fmt.Errorf("client %d: got %q, %v", i, got, err)
+			}
+		}(i)
+	}
+	wg.Wait()
+	close(errs)
+	for err := range errs {
+		t.Error(err)
+	}
+	if maxActive != 1 {
+		t.Errorf("backend saw %d connection setups at once, want 1", maxActive)
+	}
+}
+
+func TestParsePackages(t *testing.T) {
+	for _, tc := range []struct {
+		v    string
+		set  bool
+		want string
+	}{
+		{"", false, "container,wireless,user-manager,zerotier"},
+		{"none", true, ""},
+		{"", true, ""},
+		{"container, iot", true, "container,iot"},
+		{"all", true, "all"},
+	} {
+		if got := strings.Join(parsePackages(tc.v, tc.set), ","); got != tc.want {
+			t.Errorf("parsePackages(%q, %v) = %q, want %q", tc.v, tc.set, got, tc.want)
+		}
+	}
+	for file, want := range map[string]string{
+		"container-7.25.3.npk":          "container",
+		"wifi-qcom-be-7.25.3-arm64.npk": "wifi-qcom-be",
+		"user-manager-7.26rc2.npk":      "user-manager",
+	} {
+		version := "7.25.3"
+		if strings.Contains(file, "rc2") {
+			version = "7.26rc2"
+		}
+		if got := packageName(file, version); got != want {
+			t.Errorf("packageName(%q) = %q, want %q", file, got, want)
+		}
+	}
+	if got := packagesZip("7.25.3", "arm64"); got != "all_packages-arm64-7.25.3.zip" {
+		t.Errorf("packagesZip arm64 = %q", got)
+	}
+	if got := packagesZip("7.25.3", "x86_64"); got != "all_packages-x86-7.25.3.zip" {
+		t.Errorf("packagesZip x86_64 = %q", got)
+	}
+}
+
+func TestStreamDiagnostics(t *testing.T) {
+	out := []byte(`{"type":"version"}
+{"type":"diagnostic","diagnostic":{"severity":"warning","summary":"Provider development overrides are in effect"}}
+not json
+{"type":"diagnostic","diagnostic":{"severity":"warning","summary":"Deprecated attribute","detail":"use x\nmore","range":{"filename":"main.tf"}}}
+`)
+	d := streamDiagnostics(out)
+	if len(d) != 1 {
+		t.Fatalf("got %d diagnostics, want 1: %v", len(d), d)
+	}
+	if got, want := d[0].String(), "warning: Deprecated attribute (main.tf). use x"; got != want {
+		t.Errorf("got %q, want %q", got, want)
+	}
+}
+
+func TestCheckSummary(t *testing.T) {
+	targets := []checkTarget{
+		{version: "7.24.8", channels: []string{"long-term"}},
+		{version: "7.26rc2", channels: []string{"testing", "development"}},
+	}
+	var buf bytes.Buffer
+	err := printCheckSummary(&buf, targets, []checkResult{{pass: 3}, {pass: 2, fail: 1, failures: []string{"--- FAIL: TestAccX"}}})
+	if err != nil {
+		t.Errorf("a failure on testing/development failed the run: %v", err)
+	}
+	if !strings.Contains(buf.String(), "fail (allowed)") || !strings.Contains(buf.String(), "--- FAIL: TestAccX") {
+		t.Errorf("summary:\n%s", buf.String())
+	}
+	buf.Reset()
+	if err := printCheckSummary(&buf, targets[:1], []checkResult{{smoke: "FAILED"}}); err == nil {
+		t.Errorf("a failed smoke test on long-term passed:\n%s", buf.String())
+	}
+	if !(checkTarget{version: "7.25.3"}).required() {
+		t.Error("a pinned VERSION is not required")
 	}
 }

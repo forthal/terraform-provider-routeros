@@ -3,11 +3,14 @@
 
 ## Example Usage
 ```terraform
-resource "zerotier_identity" "identity" {}
+variable "zerotier_identity" {
+  type      = string
+  sensitive = true
+}
 
 resource "routeros_zerotier" "zt1" {
   comment    = "ZeroTier Central"
-  identity   = zerotier_identity.identity.private_key
+  identity   = var.zerotier_identity
   interfaces = ["all"]
   name       = "zt1"
 }
@@ -22,6 +25,7 @@ resource "routeros_zerotier" "zt1" {
 
 ### Optional
 
+- `backup_priorities` (String) Priorities of the interfaces for backup paths, as comma-separated `interface:priority` pairs, e.g. `ether1:1,ether2:2`.
 - `comment` (String)
 - `disabled` (Boolean)
 - `identity` (String) The 40-bit unique instance address.

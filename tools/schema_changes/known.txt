@@ -1,0 +1,27 @@
+# Provider resource paths and attributes that the RouterOS schema of no
+# supported version has (make schema-check). "hardware" entries exist only on
+# hardware that neither the CHR schemas (x86, arm64) nor the device schemas in
+# devices/ cover; "path *" covers every attribute of a path. "compat" entries
+# are attributes the provider sends under another name
+# (mikrotik_compatibility.go), "command" entries arguments of a command other
+# than add and set, "removed" entries deprecated resources of a menu that no
+# supported release has. Anything else is a provider attribute RouterOS does not
+# take: fix it rather than adding it here. A line that no longer matches fails
+# the check: remove it.
+#
+# path [terraform_attribute]                                 # reason
+/interface/ethernet/switch *                                 # hardware: CRS1xx/CRS2xx switch chip settings (routeros_interface_ethernet_switch_crs)
+/interface/ethernet/switch/vlan *                            # hardware: CRS1xx/CRS2xx switch chip VLAN table
+/interface/ethernet/switch/egress-vlan-tag                   # hardware: CRS1xx/CRS2xx switch chip
+/interface/ethernet/switch/egress-vlan-translation           # hardware: CRS1xx/CRS2xx switch chip
+/interface/ethernet/switch/ingress-vlan-translation          # hardware: CRS1xx/CRS2xx switch chip
+/interface/bridge/mlag                                       # removed: gone since 7.22 (MLAG is on /interface/bridge); routeros_bridge_mlag is deprecated and refuses to create
+/interface/ethernet poe_lldp_enabled                         # hardware: PoE devices with LLDP power negotiation
+/interface/w60g                                              # hardware: 60 GHz radios
+/interface/w60g/station                                      # hardware: 60 GHz radios
+/interface/wireless periodic_calibration                     # hardware: legacy wireless radios
+/interface/wireless periodic_calibration_interval            # hardware: legacy wireless radios
+/interface/wireless proprietary_extensions                   # hardware: legacy wireless radios
+/system/routerboard/settings *                               # hardware: settings of other RouterBOARD models (cpu-mode, memory-frequency)
+/interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
+/ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add

@@ -16,6 +16,18 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional:    true,
 			Description: "Whether to add dynamic ARP entry. ",
 		},
+		"add_dns_entries": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Whether to add DNS entries (`/ip/dns/static`) for the leases.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"add_dns_entries_suffix": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Domain suffix of the DNS entries added for leases (1..64 characters).",
+		},
 		"address_pool": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -92,6 +104,8 @@ func ResourceDhcpServer() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Description: "Dynamic lease identifier",
+			// RouterOS 7.25 reports "client-mac,client-id" when it is not set.
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"support_broadband_tr101": {
 			Type:        schema.TypeBool,

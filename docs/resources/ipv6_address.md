@@ -26,8 +26,8 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `disabled` (Boolean)
 - `eui_64` (Boolean) Whether to calculate EUI-64 address and use it as last 64 bits of the IPv6 address.
 - `from_pool` (String) Name of the pool from which prefix will be taken to construct IPv6 address taking last part of the address from address property.
+- `from_pool_policy` (String) How the prefix is taken from `from_pool`: `recommended` (the default) uses the requested subnet ID or, if it is taken, a free one; `strict` fails if the requested subnet ID is taken; `without-acquire` leaves the requested subnet ID available to other subsystems. Removing the attribute keeps the policy on the router: set `recommended` to go back to the default.
 - `no_dad` (Boolean) If set indicates that address is anycast address and Duplicate Address Detection should not be performed.
-- `vrf` (String) The VRF table this resource operates on.
 
 ### Read-Only
 
@@ -38,7 +38,10 @@ resource "routeros_ipv6_address" "ipv6_address" {
 - `id` (String) The ID of this resource.
 - `invalid` (Boolean)
 - `link_local` (Boolean) Whether address is link local.
+- `preferred` (String) Preferred lifetime of the address.
 - `slave` (Boolean) Whether address belongs to an interface which is a slave port to some other master interface
+- `valid` (String) Valid lifetime of the address.
+- `vrf` (String) The VRF table of the interface the address is on.
 
 ## Import
 Import is supported using the following syntax:

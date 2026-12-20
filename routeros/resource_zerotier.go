@@ -28,6 +28,13 @@ func ResourceZerotier() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaTransformSet: PropTransformSet("identity_public: identity.public"),
 
+		"backup_priorities": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Priorities of the interfaces for backup paths, as comma-separated `interface:priority` " +
+				"pairs, e.g. `ether1:1,ether2:2`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"identity": {

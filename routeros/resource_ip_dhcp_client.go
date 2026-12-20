@@ -24,9 +24,10 @@ func ResourceDhcpClient() *schema.Resource {
 			Description: "IP address and netmask, which is assigned to DHCP Client from the Server.",
 		},
 		"allow_reconfigure": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      "",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to accept Reconfigure messages from the DHCP server, which make the client " +
+				"renew its configuration before the lease expires.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"check_gateway": {
@@ -94,6 +95,12 @@ func ResourceDhcpClient() *schema.Resource {
 		},
 		KeyInterface: PropInterfaceRw,
 		KeyInvalid:   PropInvalidRo,
+		KeyName: {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Name of the DHCP client.",
+		},
 		"primary_dns": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -145,12 +152,6 @@ func ResourceDhcpClient() *schema.Resource {
 			Default:  true,
 			Description: "Whether to accept the NTP settings advertised by DHCP Server (will override the settings " +
 				"put in the /system ntp client submenu).",
-		},
-		"use_reconfigure": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Allow the server to send Reconfigure messages to clients, prompting them to renew or " +
-				"update their configuration without waiting for their lease to expire.",
 		},
 		"vlan_priority": {
 			Type:     schema.TypeInt,

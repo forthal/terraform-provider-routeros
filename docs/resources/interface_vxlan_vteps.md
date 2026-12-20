@@ -25,11 +25,11 @@ resource "routeros_interface_vxlan_vteps" "test" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `port` (Number) Used UDP port number.
 - `remote_ip` (String) The IPv4 or IPv6 destination address of remote VTEP.
 
 ### Read-Only
 
+- `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `hw_offloaded` (Boolean) Indicates whether the route is eligible to be hardware offloaded on supported hardware.
 - `id` (String) The ID of this resource.
 

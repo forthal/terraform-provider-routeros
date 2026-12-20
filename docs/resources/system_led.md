@@ -15,10 +15,11 @@ resource "routeros_system_led" "sfp1" {
 
 ### Optional
 
+- `color` (String) Color of the LED, on devices with multi-color LEDs.
 - `disabled` (Boolean)
 - `interface` (String) An option to set the interface to which the LED is connected.
 - `leds` (List of String) An option to set the LED name.
-- `modem_signal_treshold` (Number) An option to set the signal strength threshold for the modem LED.
+- `modem_signal_threshold` (Number) An option to set the signal strength threshold for the modem LED.
 - `type` (String) An option to set the LED type.
 
 ### Read-Only

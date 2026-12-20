@@ -38,6 +38,10 @@ func DatasourceSystemResource() *schema.Resource {
 			Type:     schema.TypeString,
 			Computed: true,
 		},
+		"minimum_version": { // Sample = minimum-version: "7.1"
+			Type:     schema.TypeString,
+			Computed: true,
+		},
 		"platform": { // Sample = platform: "MikroTik"
 			Type:     schema.TypeString,
 			Computed: true,

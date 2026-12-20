@@ -21,6 +21,7 @@ resource "routeros_system_user_sshkeys" "test" {
 ### Optional
 
 - `comment` (String)
+- `info` (String) Free-text label of the key. RouterOS 7.25 and later take it; earlier releases only report it. RouterOS cannot change a key, so changing it replaces the key.
 
 ### Read-Only
 

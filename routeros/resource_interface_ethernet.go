@@ -82,6 +82,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyArp:        PropArpRw,
+		KeyArpAccept:  PropArpAcceptRw,
 		KeyArpTimeout: PropArpTimeoutRw,
 		"auto_negotiation": {
 			Type:     schema.TypeBool,
@@ -136,12 +137,6 @@ func ResourceInterfaceEthernet() *schema.Resource {
 				"Same mode should be used on both link ends, otherwise FEC mismatch could result in non-working link " +
 				"or even false link-ups. ",
 			ValidateFunc:     validation.StringInSlice([]string{"auto", "fec74", "fec91", "off"}, false),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
-		"full_duplex": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      `Defines whether the transmission of data appears in two directions simultaneously, only applies when auto-negotiation is disabled.`,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyL2Mtu:                   PropL2MtuRw,

@@ -139,10 +139,12 @@ func ResourceSystemCertificate() *schema.Resource {
 						Description: "Certificate in PEM format.",
 					},
 					"cert_file_name": {
-						Type:        schema.TypeString,
-						Optional:    true,
-						ForceNew:    true,
-						Description: "Certificate file name that will be imported.",
+						Type:     schema.TypeString,
+						Optional: true,
+						ForceNew: true,
+						Description: "Certificate file name that will be imported. RouterOS deletes the file once it is " +
+							"imported, so a `routeros_file` that created it is planned for creation again; " +
+							"`cert_file_content` avoids that.",
 					},
 					"key_file_content": {
 						Type:        schema.TypeString,
@@ -151,10 +153,12 @@ func ResourceSystemCertificate() *schema.Resource {
 						Description: "Key in PEM format.",
 					},
 					"key_file_name": {
-						Type:        schema.TypeString,
-						Optional:    true,
-						ForceNew:    true,
-						Description: "Key file name that will be imported.",
+						Type:     schema.TypeString,
+						Optional: true,
+						ForceNew: true,
+						Description: "Key file name that will be imported. RouterOS deletes the file once it is " +
+							"imported, so a `routeros_file` that created it is planned for creation again; " +
+							"`key_file_content` avoids that.",
 					},
 					"passphrase": {
 						Type:        schema.TypeString,
@@ -365,6 +369,12 @@ func ResourceSystemCertificate() *schema.Resource {
 			ForceNew:         true,
 			Description:      "SANs (subject alternative names).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"trust_store": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Components that trust the certificate (`all` or a comma-separated list).",
 		},
 		"trusted": {
 			Type:             schema.TypeBool,

@@ -44,6 +44,12 @@ func ResourceDhcpRelay() *schema.Resource {
 				"If set to 0.0.0.0 - the IP address will be chosen automatically",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"local_address_as_src_ip": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `local-address-as-src-ip` setting of the relay.",
+		},
 		KeyName: PropName("Descriptive name for the relay."),
 		"relay_info_remote_id": {
 			Type:     schema.TypeString,

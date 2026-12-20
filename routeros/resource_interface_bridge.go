@@ -10,16 +10,10 @@ func ResourceInterfaceBridge() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/bridge"),
 		MetaId:           PropId(Id),
+		MetaSetUnsetFields: PropSetUnsetFields("dhcp_agent_circuit_id", "dhcp_agent_remote_id",
+			"dhcpv6_agent_circuit_id", "dhcpv6_agent_remote_id"),
 
 		KeyActualMtu: PropActualMtuRo,
-		"add_dhcp_option82": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Whether to add DHCP Option-82 information (Agent Remote ID and Agent Circuit ID) to DHCP " +
-				"packets. Can be used together with Option-82 capable DHCP server to assign IP addresses and implement " +
-				"policies. This property only has effect when dhcp-snooping is set to yes.",
-			RequiredWith: []string{"dhcp_snooping"},
-		},
 		"admin_mac": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -32,7 +26,14 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Description:      "How long a host's information will be kept in the bridge database.",
 			DiffSuppressFunc: TimeEqual,
 		},
-		KeyArp:        PropArpRw,
+		KeyArp: PropArpRw,
+		"arp_inspection": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Computed: true,
+			Description: "Drops ARP packets whose sender does not match a DHCP snooping lease or a static entry. " +
+				"Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.",
+		},
 		KeyArpTimeout: PropArpTimeoutRw,
 		"auto_mac": {
 			Type:     schema.TypeBool,
@@ -43,9 +44,39 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,
+		"dhcp_agent_circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCP Option 82 Agent Circuit ID added to DHCP packets. Takes effect only when " +
+				"`dhcp_snooping` is enabled.",
+		},
+		"dhcp_agent_remote_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCP Option 82 Agent Remote ID added to DHCP packets. Takes effect only when " +
+				"`dhcp_snooping` is enabled.",
+		},
 		"dhcp_snooping": {
 			Type:     schema.TypeBool,
 			Optional: true,
+		},
+		"dhcpv6_agent_circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCPv6 relay agent Interface-ID (circuit ID) added to DHCPv6 packets. Takes effect only " +
+				"when `dhcpv6_snooping` is enabled.",
+		},
+		"dhcpv6_agent_remote_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DHCPv6 relay agent Remote-ID added to DHCPv6 packets. Takes effect only when " +
+				"`dhcpv6_snooping` is enabled.",
+		},
+		"dhcpv6_snooping": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Enables DHCPv6 snooping on the bridge.",
 		},
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
@@ -111,6 +142,13 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			RequiredWith:     []string{"vlan_filtering"},
 		},
+		"ip_source_guard": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Computed: true,
+			Description: "Drops IP packets whose source does not match a DHCP snooping lease or a static entry. " +
+				"Takes effect only when `dhcp_snooping` is enabled. RouterOS 7.25+.",
+		},
 		KeyL2Mtu: PropL2MtuRo,
 		"last_member_interval": {
 			Type:     schema.TypeString,
@@ -172,6 +210,42 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     validation.IntInSlice([]int{1, 2}),
 			RequiredWith:     []string{"igmp_snooping"},
+		},
+		"managed": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Read-only `managed` flag RouterOS reports for the bridge.",
+		},
+		"mlag_heartbeat": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "MLAG heartbeat interval (`none` or 1s..10s).",
+		},
+		"mlag_init_delay": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "MLAG initialization delay (1m..1h).",
+		},
+		"mlag_lacp_fallback": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `mlag-lacp-fallback` setting of the bridge.",
+		},
+		"mlag_peer_port": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Interface used as the MLAG peer port (`none` when unused).",
+		},
+		"mlag_priority": {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Computed:     true,
+			Description:  "MLAG priority (0..128).",
+			ValidateFunc: validation.IntBetween(0, 128),
 		},
 		"mtu": {
 			Type:     schema.TypeString,
@@ -253,6 +327,12 @@ func ResourceInterfaceBridge() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 			RequiredWith:     []string{"igmp_snooping", "multicast_querier"},
 		},
+		"querier_uses_bridge_address": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "RouterOS `querier-uses-bridge-address` setting of the bridge.",
+		},
 		"query_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -272,6 +352,12 @@ func ResourceInterfaceBridge() *schema.Resource {
 			RequiredWith:     []string{"igmp_snooping", "multicast_querier"},
 		},
 		KeyRunning: PropRunningRo,
+		"ra_guard": {
+			Type:        schema.TypeBool,
+			Optional:    true,
+			Computed:    true,
+			Description: "Enables IPv6 Router Advertisement guard on the bridge.",
+		},
 		"region_name": {
 			Type:        schema.TypeString,
 			Optional:    true,

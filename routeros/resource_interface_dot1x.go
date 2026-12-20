@@ -95,11 +95,13 @@ func ResourceInterfaceDot1xServer() *schema.Resource {
 		"auth_types": {
 			Type:     schema.TypeSet,
 			Optional: true,
+			Computed: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"dot1x", "mac-auth"}, false),
 			},
-			Description: "Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`.",
+			Description: "Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`. " +
+				"Removing the attribute keeps the types on the router: set `[\"dot1x\"]` to go back to the default.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -135,7 +137,7 @@ func ResourceInterfaceDot1xServer() *schema.Resource {
 		"reauth_timeout": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "An option that enables server port re-authentication.",
+			Description:      "An option that enables server port re-authentication. RouterOS calls it `reauth-period`.",
 			DiffSuppressFunc: TimeEqual,
 		},
 		"reject_vlan_id": {

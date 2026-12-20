@@ -20,14 +20,14 @@ resource "routeros_interface_dot1x_server" "ether2" {
 
 - `accounting` (Boolean) Whether to send RADIUS accounting requests to the authentication server.
 - `auth_timeout` (String) Total time available for EAP authentication.
-- `auth_types` (Set of String) Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`.
+- `auth_types` (Set of String) Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`. Removing the attribute keeps the types on the router: set `["dot1x"]` to go back to the default.
 - `comment` (String)
 - `disabled` (Boolean)
 - `guest_vlan_id` (Number) Assigned VLAN when end devices do not support dot1x authentication and no mac-auth fallback is configured.
 - `interim_update` (String) Interval between scheduled RADIUS Interim-Update messages.
 - `mac_auth_mode` (String) An option that allows to control User-Name and User-Password RADIUS attributes when using MAC authentication.
 - `radius_mac_format` (String) An option that controls how the MAC address of the client is encoded in the User-Name and User-Password attributes when using MAC authentication.
-- `reauth_timeout` (String) An option that enables server port re-authentication.
+- `reauth_timeout` (String) An option that enables server port re-authentication. RouterOS calls it `reauth-period`.
 - `reject_vlan_id` (Number) Assigned VLAN when authentication failed, and a RADIUS server responded with an Access-Reject message.
 - `retrans_timeout` (String) The time interval between message re-transmissions if no response is received from the supplicant.
 - `server_fail_vlan_id` (Number) Assigned VLAN when RADIUS server is not responding and request timed out.

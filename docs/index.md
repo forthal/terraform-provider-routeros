@@ -9,6 +9,8 @@ description: |-
 
 # RouterOS Provider
 
+This provider is a fork of [terraform-routeros/routeros](https://registry.terraform.io/providers/terraform-routeros/routeros/latest), published as `forthal/routeros`. It supports the current release of each RouterOS channel and is tested on all of them; see the [repository](https://github.com/forthal/terraform-provider-routeros). To move an existing configuration and its state from `terraform-routeros/routeros`, follow [Switching from terraform-routeros/routeros](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/migrate_from_upstream).
+
 To get started with the provider, you first need to enable the REST API on your router. [You can follow the Mikrotik documentation on this](https://help.mikrotik.com/docs/display/ROS/REST+API), but the gist is to create an SSL cert (in `/system/certificates`) and enable the `web-ssl` service (in `/ip/services`) which uses that certificate.
 
 

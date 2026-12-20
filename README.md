@@ -2,21 +2,46 @@
 
 ![module testing workflow](https://github.com/forthal/terraform-provider-routeros/actions/workflows/module_testing.yml/badge.svg?branch=main)
 
-This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published as `forthal/routeros`. It is tested on the current RouterOS release of every MikroTik channel (long-term, stable, testing, development); see [TESTING.md](TESTING.md).
+This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published in the Terraform Registry as [`forthal/routeros`](https://registry.terraform.io/providers/forthal/routeros/latest). It keeps the resource and data source names of upstream, so most configurations work with it unchanged. What is different:
 
-To move existing state from the upstream provider, change `source` to `forthal/routeros`, then run:
+- **RouterOS support.** It supports the current release of each MikroTik channel: long-term, stable, testing and development (in December 2026: 7.24.8, 7.25.3 and 7.26rc2; `make testenv-versions` shows the current ones). Parameters that RouterOS renamed or removed are translated, and attributes that no supported release takes were renamed or removed. Older RouterOS releases are not tested.
+- **Testing.** Every change is tested on RouterOS CHR in QEMU, on the newest release of every channel: `make check` starts the routers on your machine, and CI runs the same on every pull request that changes the provider. See [TESTING.md](TESTING.md).
+- **Upstream pull requests.** Open pull requests from upstream that fix or extend the provider are reviewed, tested and taken over. Their authors are credited as co-authors of the commits, or named in the pull request and the changelog when the fix was written independently.
+- **Versions.** Releases start at 2.0.0 and include breaking changes; see [CHANGELOG.md](CHANGELOG.md).
 
-```sh
-terraform state replace-provider terraform-routeros/routeros forthal/routeros
-terraform init -upgrade
-```
+### Development with AI assistants
 
-**Note**: In release 1.43, the resource schemas have been changed:
-* `routeros_routing_bgp_connection`
-* `routeros_ipv6_neighbor_discovery`
-* `routeros_interface_wireguard_peer`
+AI coding assistants are used to develop this fork: to write code, tests and documentation and to review changes. Every change is checked the same way, whoever wrote it:
 
-For the first two to work correctly, you must remove the resource state (`terraform state rm <name>`) and import it again (`terraform import [options] <name> <id>`).
+- the acceptance tests (`make check`) run on a fresh router of every RouterOS channel; failures on long-term or stable block the merge;
+- `make schema-check` compares every resource and attribute with the RouterOS schemas of each channel and of real devices;
+- the whole pull request is reviewed for bugs before it is merged, and the maintainer merges.
+
+### Switching from terraform-routeros/routeros
+
+The full guide, with breaking changes and deprecations, is [Switching from terraform-routeros/routeros](docs/guides/migrate_from_upstream.md). In short:
+
+1. Change `source` in `required_providers` and pin a version of the fork:
+
+   ```terraform
+   routeros = {
+     source  = "forthal/routeros"  # was "terraform-routeros/routeros"
+     version = "2.0.0-devel.1"
+   }
+   ```
+
+   Only prereleases are published so far, and Terraform installs a prerelease only when the version is pinned exactly. Once 2.0.0 is released, use `version = "~> 2.0"`.
+
+2. Move the existing state to the fork and install it:
+
+   ```sh
+   terraform state replace-provider registry.terraform.io/terraform-routeros/routeros registry.terraform.io/forthal/routeros
+   terraform init -upgrade
+   ```
+
+3. Run `terraform plan`. Resources that use none of the renamed or removed attributes (see the guide) show no changes.
+
+Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22; warned about in the releases after 2.0.0-devel.1) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
 
 ## Purpose
 
@@ -33,7 +58,8 @@ To get started with the provider, you first need to enable the REST API on your 
 terraform {
   required_providers {
     routeros = {
-      source = "forthal/routeros"
+      source  = "forthal/routeros"
+      version = "2.0.0-devel.1"
     }
   }
 }

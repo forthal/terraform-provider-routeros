@@ -27,7 +27,7 @@ func newApiClientTimeout(ctx context.Context, hostUrl, user, pass string, useTLS
 		timeout:   timeout,
 	}
 	var err error
-	api.Client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
+	api.client, api.conn, err = dialAPI(api.HostURL, api.Username, api.Password, useTLS,
 		&tls.Config{InsecureSkipVerify: true}, timeout)
 	if err != nil {
 		return nil, err

@@ -209,7 +209,9 @@ func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCh
 			switch testTransport {
 			case TransportAPI:
 				cmd := []string{resourcePath + "/print", "?" + idName + "=" + id}
-				res, err := cApi.RunArgs(cmd)
+				// Through run, like the provider: one request at a time
+				// on the shared connection.
+				res, err := cApi.run(cmd)
 				if err != nil {
 					return nil
 				}

@@ -29,7 +29,8 @@ type ApiClient struct {
 	conn net.Conn // under the client, for the deadline of a request
 	// broken is the error that left the connection mid-reply.
 	broken error
-	*routeros.Client
+	// client is reached only through run, never directly.
+	client *routeros.Client
 }
 
 var (
@@ -134,10 +135,15 @@ func (c *ApiClient) run(cmd []string) (*routeros.Reply, error) {
 		}
 		defer c.conn.SetDeadline(time.Time{})
 	}
-	resp, err := c.RunArgs(cmd)
+	resp, err := c.client.RunArgs(cmd)
 	var netErr net.Error
 	if errors.As(err, &netErr) || errors.Is(err, net.ErrClosed) {
 		c.broken = err
 	}
 	return resp, err
+}
+
+// Close closes the connection to the router.
+func (c *ApiClient) Close() error {
+	return c.client.Close()
 }

@@ -55,8 +55,16 @@ func stateMigrationScalarToList(keys ...string) schema.StateUpgradeFunc {
 					list = append(list, strings.TrimSpace(part))
 				}
 				rawState[key] = list
+			case float64, bool:
+				// A number (JSON state decodes it as float64) or a bool. The state stores an unset
+				// Optional+Computed one as its zero value, like an unset string as "", so that is an empty
+				// list too.
+				if value == float64(0) || value == false {
+					rawState[key] = []interface{}{}
+					break
+				}
+				rawState[key] = []interface{}{value}
 			default:
-				// A non-string scalar, e.g. a number (JSON state decodes it as float64).
 				rawState[key] = []interface{}{value}
 			}
 		}

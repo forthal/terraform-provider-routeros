@@ -48,6 +48,21 @@ func TestStateMigrationScalarToList(t *testing.T) {
 			want:  map[string]interface{}{"servers": []interface{}{"1.1.1.1"}},
 		},
 		{
+			name:  "number is wrapped",
+			state: map[string]interface{}{"servers": float64(2112)},
+			want:  map[string]interface{}{"servers": []interface{}{float64(2112)}},
+		},
+		{
+			name:  "zero number becomes an empty list",
+			state: map[string]interface{}{"servers": float64(0)},
+			want:  map[string]interface{}{"servers": []interface{}{}},
+		},
+		{
+			name:  "false becomes an empty list",
+			state: map[string]interface{}{"servers": false},
+			want:  map[string]interface{}{"servers": []interface{}{}},
+		},
+		{
 			name:  "non string scalar is wrapped",
 			state: map[string]interface{}{"servers": 5},
 			want:  map[string]interface{}{"servers": []interface{}{5}},
@@ -114,6 +129,14 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 			state:    `{"id":"*1","name":"channel1","frequency":2112,"secondary_frequency":"disabled"}`,
 			key:      "frequency",
 			want:     cty.ListVal([]cty.Value{cty.NumberIntVal(2112)}),
+		},
+		{
+			name:     "capsman_channel frequency unset",
+			resource: ResourceCapsManChannel(),
+			version:  1,
+			state:    `{"id":"*1","name":"channel1","frequency":0,"secondary_frequency":""}`,
+			key:      "frequency",
+			want:     cty.ListValEmpty(cty.Number),
 		},
 		{
 			name:     "capsman_channel secondary_frequency",

@@ -247,9 +247,13 @@ func ResourcePPPProfile() *schema.Resource {
 			Default:  "default",
 			Description: "Specifies whether to use data encryption or not. yes - enable data encryption no - " +
 				"disable data encryption default - derive this value from the interface default profile; " +
-				"same as no if this is the interface default profile require - explicitly requires " +
-				"encryption This setting does not work on OVPN and SSTP tunnels.",
-			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default", "require"}, false),
+				"same as no if this is the interface default profile required - explicitly requires " +
+				"encryption This setting does not work on OVPN and SSTP tunnels. RouterOS stores `require` " +
+				"as `required`; `require` is still accepted.",
+			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default", "required", "require"}, false),
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return old == new || old == "required" && new == "require"
+			},
 		},
 		"use_ipv6": {
 			Type:     schema.TypeString,

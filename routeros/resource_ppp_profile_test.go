@@ -26,6 +26,20 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testPPPProfile, "name", "profile1"),
 						),
 					},
+					{
+						// RouterOS stores both as "required".
+						Config: testAccPPPProfileEncryptionConfig("required"),
+						Check:  resource.TestCheckResourceAttr(testPPPProfile, "use_encryption", "required"),
+					},
+					{
+						// The old value stays accepted, without a diff.
+						Config: testAccPPPProfileEncryptionConfig("require"),
+						Check:  resource.TestCheckResourceAttr(testPPPProfile, "use_encryption", "required"),
+					},
+					{
+						Config:   testAccPPPProfileEncryptionConfig("require"),
+						PlanOnly: true,
+					},
 				},
 			})
 
@@ -40,6 +54,18 @@ func testAccPPPProfileConfig() string {
 		rate_limit  = "10M/200k"
 		use_upnp    = "no"
 		dns_server  = ["8.8.8.8", "1.1.1.1"]
+	}
+`
+}
+
+func testAccPPPProfileEncryptionConfig(useEncryption string) string {
+	return providerConfig + `
+	resource "routeros_ppp_profile" "test" {
+		name           = "profile1"
+		rate_limit     = "10M/200k"
+		use_upnp       = "no"
+		dns_server     = ["8.8.8.8", "1.1.1.1"]
+		use_encryption = "` + useEncryption + `"
 	}
 `
 }

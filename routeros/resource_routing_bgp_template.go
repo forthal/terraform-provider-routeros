@@ -329,11 +329,12 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
-						Type:             schema.TypeString,
-						Optional:         true,
-						Description:      "Address families (`ip`, `ipv6`) for which additional paths are advertised.",
+						Type:     schema.TypeString,
+						Optional: true,
+						Description: "Address families (`ip`, `ipv6`) for which additional paths are advertised. " +
+							"Removing it from the `output` block turns them off.",
 						ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6"}, false, false),
-						DiffSuppressFunc: BlockAttributeNotUserProvided,
+						DiffSuppressFunc: outputAddPathNotUserProvided,
 					},
 					// May be "0" ?!?
 					// affinity (afi | alone | instance | main | remote-as | vrf; Default: )

@@ -103,3 +103,19 @@ func attributeConfigured(d *schema.ResourceData, name string) bool {
 	return config.IsKnown() && !config.IsNull() && config.Type().HasAttribute(name) &&
 		!config.GetAttr(name).IsNull()
 }
+
+// outputAddPathNotUserProvided suppresses the diff of output.add_path while
+// the deprecated add_path_out sets it, or while there is no output block in
+// the configuration. In an output block without add_path the diff stays, so
+// removing add_path from the block clears output.add-path on the router.
+func outputAddPathNotUserProvided(k, old, new string, d *schema.ResourceData) bool {
+	if attributeConfigured(d, "add_path_out") {
+		return true
+	}
+	config := d.GetRawConfig()
+	if !config.IsKnown() || config.IsNull() || !config.Type().HasAttribute("output") {
+		return true
+	}
+	output := config.GetAttr("output")
+	return !output.IsKnown() || output.IsNull() || output.LengthInt() == 0
+}

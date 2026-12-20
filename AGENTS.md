@@ -33,6 +33,11 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 - Every push to `main` (release) and `devel` (prerelease) starts the release
   workflow, which waits for approval in the `release` environment. Merge to
   `main` only what is meant to be released.
+- Pull requests are merged with a merge commit only (the repository allows
+  no squash or rebase merge): GitHub cannot sign the commits a rebase
+  creates, so they lose their Verified signature. Branch from `devel` and
+  open the pull request to `devel`; `devel` reaches `main` through a release
+  pull request, and after the release `main` is merged back into `devel`.
 
 ## Changing the provider
 

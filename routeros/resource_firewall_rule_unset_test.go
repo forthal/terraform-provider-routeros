@@ -124,6 +124,35 @@ func TestAccFirewallRuleUnsetTest_interfacesNatTargets(t *testing.T) {
 	}
 }
 
+// An empty value written in the configuration is sent as an unset (!dst-port)
+// already when the rule is added; RouterOS accepts that.
+func TestAccFirewallRuleUnsetTest_emptyOnCreate(t *testing.T) {
+	for _, r := range []struct{ resource, path string }{
+		{"routeros_ip_firewall_filter", "/ip/firewall/filter"},
+		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter"},
+	} {
+		for _, name := range testNames {
+			t.Run(r.resource+"/"+name, func(t *testing.T) {
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, name)
+					},
+					ProviderFactories: testAccProviderFactories,
+					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					Steps: []resource.TestStep{
+						{
+							Config: testAccFirewallRuleUnsetConfig(r.resource, "forward", "accept")(
+								`protocol = "tcp"`, `dst_port = ""`, `in_interface = ""`),
+							Check: testCheckRouterNoFields(r.resource+".test", r.path, "dst-port", "in-interface"),
+						},
+					},
+				})
+			})
+		}
+	}
+}
+
 func testAccFirewallRuleUnsetConfig(resourceType, chain, action string) func(fields ...string) string {
 	return func(fields ...string) string {
 		return fmt.Sprintf(`%v

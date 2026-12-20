@@ -211,10 +211,11 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"power_cycle_ping_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "An IP or MAC address to monitor.",
-			ValidateFunc: validation.Any(validation.IsIPAddress, validation.IsMACAddress),
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "An IP or MAC address to monitor.",
+			ValidateFunc: validation.Any(validation.IsIPAddress, validation.StringMatch(
+				regexp.MustCompile(`^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$`), "expected a MAC address as AA:BB:CC:DD:EE:FF")),
 			RequiredWith: []string{"power_cycle_ping_enabled"},
 			// RouterOS reports MAC addresses in upper case.
 			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {

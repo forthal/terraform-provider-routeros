@@ -141,7 +141,8 @@ func TestInterfaceEthernetPowerCyclePingAddressValidation(t *testing.T) {
 			t.Errorf("%q rejected: %v", v, errs)
 		}
 	}
-	for _, v := range []string{"router.example", "AA:BB:CC:DD:EE"} {
+	for _, v := range []string{"router.example", "AA:BB:CC:DD:EE", "AA-BB-CC-DD-EE-FF", "aabb.ccdd.eeff",
+		"AA:BB:CC:DD:EE:FF:00:11:22"} {
 		if _, errs := validate(v, "power_cycle_ping_address"); len(errs) == 0 {
 			t.Errorf("%q accepted", v)
 		}

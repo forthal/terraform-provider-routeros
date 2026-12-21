@@ -38,6 +38,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			// DNS
 			"ip", "ip6", "mail_servers", "name_servers",
 		),
+		MetaSetUnsetFields: PropSetUnsetFields("certificate"),
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -116,6 +117,20 @@ func ResourceToolNetwatch() *schema.Resource {
 				"\n  *  simple - simplified ICMP probe, with fewer options than **ICMP** type, used for backward " +
 				"compatibility with the older Netwatch version",
 			ValidateFunc:     validation.StringInSlice([]string{"icmp", "tcp-conn", "http-get", "https-get", "dns", "simple"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ignore_initial_down": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to skip `down_script` when the probe state changes from unknown to down, for " +
+				"example after the probe is enabled or after a reboot.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ignore_initial_up": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to skip `up_script` when the probe state changes from unknown to up, for " +
+				"example after the probe is enabled or after a reboot.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"up_script": {
@@ -221,6 +236,20 @@ func ResourceToolNetwatch() *schema.Resource {
 			Optional: true,
 			Description: "HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any " +
 				"other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+
+		// HTTPS-GET probe options
+		"certificate": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Certificate from the local store to verify the host with (`https-get` probes). Leaving it " +
+				"out unsets it.",
+		},
+		"check_certificate": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Whether to validate the host's trust chain against the local certificate store (`https-get` probes).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 

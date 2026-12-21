@@ -81,7 +81,7 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccToolNetwatchDnsHttpsConfig(),
+						Config: testAccToolNetwatchDnsHttpsConfig(""),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId("routeros_tool_netwatch.dns"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.dns", "type", "dns"),
@@ -94,13 +94,38 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "port", "443"),
 						),
 					},
+					{
+						Config: testAccToolNetwatchDnsHttpsConfig(`
+  certificate         = "none"
+  check_certificate   = true
+  ignore_initial_down = true
+  ignore_initial_up   = true`),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "certificate", "none"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "check_certificate", "true"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_down", "true"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_up", "true"),
+						),
+					},
+					{
+						Config: testAccToolNetwatchDnsHttpsConfig(`
+  check_certificate   = false
+  ignore_initial_down = false
+  ignore_initial_up   = false`),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "certificate", ""),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "check_certificate", "false"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_down", "false"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_up", "false"),
+						),
+					},
 				},
 			})
 		})
 	}
 }
 
-func testAccToolNetwatchDnsHttpsConfig() string {
+func testAccToolNetwatchDnsHttpsConfig(httpsAttrs string) string {
 	return fmt.Sprintf(`%v
 resource "routeros_tool_netwatch" "dns" {
   name        = "watch-dns"
@@ -116,7 +141,7 @@ resource "routeros_tool_netwatch" "https" {
   type     = "https-get"
   host     = "192.0.2.1"
   port     = 443
-  interval = "1m"
+  interval = "1m"%v
 }
-`, providerConfig)
+`, providerConfig, httpsAttrs)
 }

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -374,15 +375,23 @@ func updateEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d
 	return readEthernetInterface(ctx, s, d, m)
 }
 
+// updateSchemaWithRouterCapabilities returns a copy of the schema that skips
+// the tx_queue${number}_packets counters of the item: read-only counters whose
+// number changes from router to router. The shared schema is not changed:
+// Terraform reads interfaces in parallel, and every read used to append the
+// same fields to the shared skip list again.
 func updateSchemaWithRouterCapabilities(s map[string]*schema.Schema, item MikrotikItem) map[string]*schema.Schema {
-	// Dynamic schema, counters for tx_queue${number}_packets, changes from router to router, read only counters.
-	// Just drop them as they don't have much sense in the context of a terraform provider
+	var fields []string
 	for key := range item {
 		if strings.HasPrefix(key, "tx-queue") {
-			s[MetaSkipFields].Default = skipFieldInSchema(s[MetaSkipFields].Default, KebabToSnake(key))
+			fields = append(fields, KebabToSnake(key))
 		}
 	}
-	return s
+	if len(fields) == 0 {
+		return s
+	}
+	sort.Strings(fields)
+	return schemaWithSkipFields(s, fields...)
 }
 
 func findInterfaceByDefaultName(s map[string]*schema.Schema, d *schema.ResourceData, c Client) (MikrotikItem, error) {
@@ -399,8 +408,4 @@ func findInterfaceByDefaultName(s map[string]*schema.Schema, d *schema.ResourceD
 
 	ethernetInterface := (*items)[0]
 	return ethernetInterface, nil
-}
-
-func skipFieldInSchema(defaults interface{}, field string) string {
-	return fmt.Sprintf("%s,\"%s\"", defaults, field)
 }

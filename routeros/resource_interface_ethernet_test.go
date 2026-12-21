@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -154,5 +155,38 @@ func TestInterfaceEthernetPowerCyclePingAddressValidation(t *testing.T) {
 	}
 	if suppress("power_cycle_ping_address", "AA:BB:CC:DD:EE:FF", "AA:BB:CC:DD:EE:00", nil) {
 		t.Error("a different MAC address shows no diff")
+	}
+}
+
+// A read skips the tx-queue counters of the interface through a copy of the
+// schema: the shared schema stays as it is, also when interfaces are read in
+// parallel (run with -race).
+func TestInterfaceEthernetSkipsTxQueueCountersInACopy(t *testing.T) {
+	s := ResourceInterfaceEthernet().Schema
+	before := s[MetaSkipFields].Default.(string)
+	item := MikrotikItem{"name": "ether1", "tx-queue0-packet": "1", "tx-queue1-packet": "2"}
+
+	var wg sync.WaitGroup
+	for i := 0; i < 20; i++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			c := updateSchemaWithRouterCapabilities(s, item)
+			skip := loadSkipFields(c[MetaSkipFields].Default.(string))
+			for _, f := range []string{"tx_queue0_packet", "tx_queue1_packet", "factory_name"} {
+				if _, ok := skip[f]; !ok {
+					t.Errorf("%s is not skipped", f)
+				}
+			}
+		}()
+	}
+	wg.Wait()
+
+	if got := s[MetaSkipFields].Default.(string); got != before {
+		t.Fatalf("shared skip list changed:\n%s\nwant\n%s", got, before)
+	}
+	// Without tx-queue counters the schema is used as it is.
+	if c := updateSchemaWithRouterCapabilities(s, MikrotikItem{"name": "ether1"}); c[MetaSkipFields] != s[MetaSkipFields] {
+		t.Fatal("schema copied for an item without tx-queue counters")
 	}
 }

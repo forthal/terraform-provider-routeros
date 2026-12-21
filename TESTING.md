@@ -94,20 +94,28 @@ update waits for it. `DEVICE_MODE=container` makes `make testenv-up` (and
 then exports `ROS_DEVICE_MODE=container`. `TestAccContainerTest_basic`
 skips without it (`testRequireDeviceMode`). Its image, `busybox`, needs no
 internet on the router: with `DEVICE_MODE=container`, `make testenv-up`
-downloads it on the host from Docker Hub (the registry API, the platform of
-the router: `amd64`, `arm64`), caches it as a `docker save` tar in
-`~/.cache/routeros-chr/containers/`, and has the router fetch it from the
-host as `testenv-busybox.tar`, after the power cycle. The test environment
-then exports `ROS_TEST_CONTAINER_FILE=testenv-busybox.tar` and the test
-creates the container with `file` from it. Without that variable (the
-download failed, which `up` reports as a warning, or another router) the
-test pulls `library/busybox:latest` with `remote_image`, which needs internet
-on the router. A cached image is used as it is, so a host that is offline
-too can start a router once it has the image:
+downloads it on the host from Docker Hub over the registry API, pinned by
+the digest of its index (`busybox:1.38.0@sha256:850f8d5d...` in
+`tools/testenv/container.go`) and checked against it and the digests of
+its manifest, config and layers, for the platform of the router (`amd64`,
+`arm64`). It caches it as a `docker save` tar in
+`~/.cache/routeros-chr/containers/`, which needs no internet on the host
+either once it is there, and has the router fetch it from the host after
+the power cycle as `testenv-busybox-<digest>.tar`, then checks its size on
+the router. The test environment exports `ROS_TEST_CONTAINER_FILE` with
+that name and the test creates the container with `file` from it. Without
+the variable the test skips; with it but no such file on the router it
+fails before it adds anything. A failed download is a warning of `up`.
+
+`TestAccContainerTest_remoteImage` pulls `library/busybox` with
+`remote_image` instead (the pull, `latest` left out, another image forcing
+a new container), so it needs internet on the router and runs only with
+`ROS_TEST_INTERNET=1`:
 
 ```sh
 make testenv-up DEVICE_MODE=container
 make testacc RUN=TestAccContainer
+ROS_TEST_INTERNET=1 make testacc RUN=TestAccContainer
 make check DEVICE_MODE=container
 ```
 

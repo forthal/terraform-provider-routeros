@@ -172,7 +172,7 @@ fail). Tests of what no CHR has run only where `ROS_HARDWARE` lists it
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
 ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
-ROS_TEST_CONTAINER_FILE=testenv-busybox.tar \
+ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5.tar \
 ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 ROS_TEST_API_PORT=8728 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
@@ -182,16 +182,23 @@ On the hAP ax3 everything passes but what needs a package it does not have
 
 The router needs no internet for the container test either:
 `provision-hardware` downloads `busybox` on the host for the router's
-architecture (`arm64`, or `arm/v7` on a 32-bit ARM router), caches it in
+architecture (`arm64`, or `arm/v7` on a 32-bit ARM router), pinned and
+checked by digest as for a CHR (TESTING.md), caches it in
 `~/.cache/routeros-chr/containers/` and has the router fetch it as
-`testenv-busybox.tar` from the host's address on the router's network
-(192.168.88.2 next to 192.168.88.1), unless the router has that file
-already. Add `ROS_TEST_CONTAINER_FILE=testenv-busybox.tar`, which it prints,
-to the variables above; without it the test pulls the image from Docker Hub.
-The test sets the container's `dns`: a router without internet has no DNS
+`testenv-busybox-<digest>.tar` from the host's address on the router's
+network (192.168.88.2 next to 192.168.88.1), unless the router has a file
+of that name and size already. The router fetches it over plain HTTP from
+a port the host opens for that time only, and cannot check a digest:
+`provision-hardware` checks its size on the router afterwards, so use it
+only on the cable to the test router. The host's firewall has to let the
+router connect to that port. Add the `ROS_TEST_CONTAINER_FILE=...` line it
+prints to the variables above; without it the container test skips. The
+test sets the container's `dns`: a router without internet has no DNS
 servers either, and RouterOS does not start a container without one.
-The host's firewall has to let the router connect to the port it serves the
-file on.
+`TestAccContainerTest_remoteImage` needs internet on the router and
+`ROS_TEST_INTERNET=1`. The image stays in the router's flash (4.4 MB);
+remove it when the router is done with tests:
+`/file remove [find name~"^testenv-busybox"]`.
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all

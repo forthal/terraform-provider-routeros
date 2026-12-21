@@ -114,8 +114,17 @@ func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, aliv
 	}
 }
 
+// testenvMarker names a certificate template every router of testenv has:
+// tools/schema_changes probes (changes) only a router that has it, as a
+// tunnel to another CHR is on 127.0.0.1 too. Nothing else uses it.
+const testenvMarker = "routeros-testenv"
+
 // provision prepares a fresh router for the acceptance tests.
 func (c *routerClient) provision(ctx context.Context) error {
+	if err := c.rest(ctx, "POST", "/certificate/add",
+		map[string]string{"name": testenvMarker, "common-name": testenvMarker}); err != nil {
+		return err
+	}
 	if err := c.rest(ctx, "POST", "/certificate/add",
 		map[string]string{"name": "ssl", "common-name": "router", "key-size": "prime256v1"}); err != nil {
 		return err

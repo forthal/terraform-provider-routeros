@@ -95,7 +95,6 @@
 /ip/pool next-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/pool/
 /ip/hotspot address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/
 /ip/hotspot/user/profile address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/user/profile/
-/ip/ipsec/mode-config address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
 /ip/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/mangle/
 /ipv6/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/mangle/
 /interface/wireguard vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireguard/
@@ -111,7 +110,6 @@
 /tool/netwatch host 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
 /tool/netwatch http-codes 200 301 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
 /tool/netwatch src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
-/tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
 /ipv6/pool prefix 2001:db8::/48 2001:db8:1::/48 # https://manual.mikrotik.com/docs/cli-reference/ipv6/pool/
 /ip/dns/forwarders dns-servers 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
 /ip/dns/forwarders doh-servers https://192.0.2.1/dns-query https://192.0.2.2/dns-query # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
@@ -119,13 +117,47 @@
 /system/logging/action remote 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
 /system/logging/action src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
 /container dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
-/container default-dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
 /container interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
-/container root-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
-/container layer-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
 /container file t012a.tar t012b.tar # https://manual.mikrotik.com/docs/cli-reference/container/
-/container mount t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
 /container/mounts src /t012a /t012b # https://manual.mikrotik.com/docs/cli-reference/container/mounts/
+
+# Second round: items of the probe's own (probeExtras: certificates with
+# their keys, interface lists, VXLANs, files, users, a ZeroTier instance),
+# settings needed first (with=, !arg unsets), and with -access the menus of
+# access to the router, on a CHR only. Tried on a CHR (RouterOS 7.25.3).
+/ip/ipsec/identity certificate t012-extra1 t012-extra2 with=auth-method=digital-signature,certificate=ssl # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/identity remote-certificate t012-extra1 t012-extra2 with=auth-method=digital-signature,certificate=ssl # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/hotspot/profile ssl-certificate t012-extra1 t012-extra2 with=login-by=https # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ip/ipsec/mode-config address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
+/interface/bonding primary ether3 ether4 with=mode=active-backup # https://manual.mikrotik.com/docs/cli-reference/interface/bonding/
+/interface/list/member list t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/list/member/
+/interface/vxlan/vteps interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
+/ip/dns/adlist file t012-extra1.txt t012-extra2.txt # https://manual.mikrotik.com/docs/cli-reference/ip/dns/adlist/
+/tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/system/scheduler policy read write # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/
+/container mount t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container layer-dir t012l1 t012l2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container root-dir t012r1 t012r2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container default-dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
+/zerotier/controller instance zt1 t012-extra1 # https://manual.mikrotik.com/docs/cli-reference/zerotier/controller/
+/zerotier/interface instance zt1 t012-extra1 # https://manual.mikrotik.com/docs/cli-reference/zerotier/interface/
+/zerotier backup-priorities ether3:10 ether4:20 # https://manual.mikrotik.com/docs/cli-reference/zerotier/
+/interface/wifi master-interface wifi1 wifi2 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/
+/interface/wireless master-interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/interface/wireless tx-power-mode all-rates-fixed default # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/interface/lte/apn passthrough-interface ether2 ether3 with=!ipv6-interface # https://manual.mikrotik.com/docs/cli-reference/interface/lte/apn/
+/ip/service certificate t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/ip/service vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/ip/service address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/user address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/user/
+/user/group policy read write # https://manual.mikrotik.com/docs/cli-reference/user/group/
+/user/ssh-keys user t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/user/ssh-keys/
+/ip/ssh known-hosts-trusted-subnets 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/ssh/
+/certificate key-size prime256v1 secp384r1 # https://manual.mikrotik.com/docs/cli-reference/certificate/
+/certificate subject-alt-name DNS:a.example DNS:b.example # https://manual.mikrotik.com/docs/cli-reference/certificate/
+/ip/ipsec/identity eap-methods eap-mschapv2 eap-peap with=auth-method=eap,username=t012-probe,password=t012-probe-secret # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/system/clock date 2027-01-01 2027-01-02 # https://manual.mikrotik.com/docs/cli-reference/system/clock/
+/system/clock time 01:02:03 04:05:06 # https://manual.mikrotik.com/docs/cli-reference/system/clock/
 
 # Queues: upload/download pairs, read back in bits per second.
 /queue/simple bucket-size 0.1/0.1 0.2/0.2 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/

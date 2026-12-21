@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"context"
 	"errors"
+	"flag"
 	"fmt"
 	"io/fs"
 	"log"
@@ -38,10 +39,41 @@ import (
 const listsDir = "tools/schema_changes/lists"
 
 // Paths the probe leaves alone: what keeps the test router reachable and
-// running, and users.
+// running, and users. With -access it probes those of accessPaths on a CHR.
 var probeSkipPaths = map[string]bool{
 	"/ip/service": true, "/user": true, "/user/group": true, "/user/settings": true, "/ip/ssh": true,
 	"/certificate": true, "/system/routerboard/settings": true, "/system/reboot": true, "/system/watchdog": true,
+}
+
+var accessProbe = flag.Bool("access", false, "With -list-probe on a CHR: also probe the menus of access to "+
+	"the router (/ip/service on www-ssl, users, groups and certificates of the probe's own, /ip/ssh, the "+
+	"clock); the probe itself goes over the plain API")
+
+// accessPaths are probed only with -access, and accessArgs of other menus:
+// changed on items of the probe's own (ownItemPaths, targetNames), never on
+// what the probe connects with or as.
+var (
+	accessPaths = map[string]bool{"/ip/service": true, "/user": true, "/user/group": true, "/ip/ssh": true,
+		"/certificate": true, "/user/ssh-keys": true}
+	accessArgs = map[string]bool{"/system/clock date": true, "/system/clock time": true}
+	// ownItemPaths: the probe always adds the item it changes. Not /file:
+	// a renamed file has another id, which the probe cannot follow.
+	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true}
+	// targetNames: the item the probe changes is this one, or none.
+	targetNames = map[string]string{"/ip/service": "www-ssl"}
+)
+
+// skipPath tells whether the probe leaves a path alone, and skipArg an
+// argument of a path it probes.
+func skipPath(path string) bool {
+	if accessPaths[path] {
+		return !*accessProbe
+	}
+	return probeSkipPaths[path]
+}
+
+func skipArg(path, arg string) bool {
+	return accessArgs[path+" "+arg] && !*accessProbe
 }
 
 // hardwareSkip is what the probe leaves alone on a real router (-hardware):
@@ -151,8 +183,9 @@ type probeTarget struct {
 	path, id string            // id "" for a menu without items (/ip/dns)
 	values   map[string]string // the item before the probe
 	created  bool
-	setup    []string       // items added for it (path id), removed after it
-	json     map[string]any // the item in print .json (7.26+), before the probe
+	addArgs  map[string]string // the arguments it was added with, when created
+	setup    []string          // items added for it (path id), removed after it
+	json     map[string]any    // the item in print .json (7.26+), before the probe
 }
 
 func (t *probeTarget) idArgs() []string {
@@ -231,7 +264,7 @@ var probeSetup = map[string]struct {
 		"remote-image": "library/busybox", "root-dir": "t012-probe-ct"}},
 	"/container/mounts":      {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
 	"/tool/netwatch":         {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
-	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3"}},
+	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3,ether4"}},
 	"/interface/list/member": {nil, map[string]string{"list": "list", "interface": "ether3"}},
 	// The name of a logging action takes letters and digits only, and the
 	// disk target wants a file name of its own: a remote one needs neither.
@@ -244,9 +277,18 @@ var probeSetup = map[string]struct {
 	// A virtual AP on the first radio of a real router (-hardware).
 	"/interface/wireless": {nil, map[string]string{"master-interface": "wlan1", "mode": "ap-bridge"}},
 	"/interface/wifi":     {nil, map[string]string{"master-interface": "wifi1"}},
-	// ZeroTier (ARM only) has the instance zt1 once its package is there.
+	// Items of the probe's own in the menus of access (-access): a user in
+	// the read group with a password of its own, a group, a certificate, an
+	// SSH key of a user of its own.
+	"/user":          {nil, map[string]string{"group": "read", "password": "t012-Probe-only-9x"}},
+	"/user/group":    {nil, map[string]string{"policy": "read"}},
+	"/certificate":   {nil, map[string]string{"common-name": "t012-probe", "key-size": "prime256v1"}},
+	"/user/ssh-keys": {[]probeItem{probeUser}, map[string]string{"user": "t012-probe-user", "key": probeSSHKey}},
+	// ZeroTier (ARM only) has the instance zt1 once its package is there. The
+	// network ID belongs to no network, like the documentation addresses:
+	// never a public one a router with internet would join.
 	"/zerotier/controller": {nil, map[string]string{"instance": "zt1"}},
-	"/zerotier/interface":  {nil, map[string]string{"instance": "zt1", "network": "8056c2e21c000001"}},
+	"/zerotier/interface":  {nil, map[string]string{"instance": "zt1", "network": "0000000000000001"}},
 }
 
 // probeExtras lists items the probe adds before it probes a menu, whether
@@ -260,27 +302,44 @@ var probeExtras = map[string][]probeItem{
 	"/ip/ipsec/mode-config":    extraPools,
 	"/ip/firewall/mangle":      extraTables,
 	"/ipv6/firewall/mangle":    extraTables,
-	"/interface/wireguard": {
-		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf1"}},
-		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf2"}},
-		{"/ip/vrf", map[string]string{"name": "t012-extra1", "interfaces": "t012-extra-vrf1"}},
-		{"/ip/vrf", map[string]string{"name": "t012-extra2", "interfaces": "t012-extra-vrf2"}},
-	},
-	"/ip/ipsec/identity": {
+	"/interface/wireguard":     extraVRFs,
+	"/ip/ipsec/identity": append([]probeItem{
 		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra1"}},
 		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra2"}},
+	}, extraCerts...),
+	"/ip/service":            append(slices.Clone(extraVRFs), extraCerts...),
+	"/system/logging/action": extraVRFs,
+	"/interface/list/member": {
+		{"/interface/list", map[string]string{"name": "t012-extra1"}},
+		{"/interface/list", map[string]string{"name": "t012-extra2"}},
 	},
+	"/interface/vxlan/vteps": {
+		{"/interface/vxlan", map[string]string{"name": "t012-extra1", "vni": "102"}},
+		{"/interface/vxlan", map[string]string{"name": "t012-extra2", "vni": "103"}},
+	},
+	"/ip/dns/adlist": {
+		{"/file", map[string]string{"name": "t012-extra1.txt", "contents": "0.0.0.0 example.net\n"}},
+		{"/file", map[string]string{"name": "t012-extra2.txt", "contents": "0.0.0.0 example.org\n"}},
+	},
+	"/user/ssh-keys": {
+		{"/user", map[string]string{"name": "t012-extra1", "group": "read", "password": "t012-Probe-only-9x"}},
+		{"/user", map[string]string{"name": "t012-extra2", "group": "read", "password": "t012-Probe-only-9x"}},
+	},
+	"/zerotier/controller": extraZeroTier,
+	"/zerotier/interface":  extraZeroTier,
 	"/ip/ipsec/policy": {
 		{"/ip/ipsec/proposal", map[string]string{"name": "t012-extra1"}},
 		{"/ip/ipsec/proposal", map[string]string{"name": "t012-extra2"}},
 	},
-	"/ip/hotspot/profile": {
+	"/ip/hotspot/profile": append([]probeItem{
 		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra1"}},
 		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra2"}},
-	},
+	}, extraCerts...),
 	"/container": {
 		{"/interface/veth", map[string]string{"name": "t012-extra1", "address": "192.0.2.21/24", "gateway": "192.0.2.1"}},
 		{"/interface/veth", map[string]string{"name": "t012-extra2", "address": "192.0.2.22/24", "gateway": "192.0.2.1"}},
+		{"/container/mounts", map[string]string{"list": "t012-extra1", "src": "/t012-extra1", "dst": "/t012a"}},
+		{"/container/mounts", map[string]string{"list": "t012-extra2", "src": "/t012-extra2", "dst": "/t012b"}},
 	},
 	"/ipv6/dhcp-server": {
 		{"/ipv6/dhcp-server/option", map[string]string{"name": "t012-extra1", "code": "23", "value": "'2001:db8::53'"}},
@@ -293,7 +352,20 @@ var (
 		{"/ip/pool", map[string]string{"name": "t012-extra1", "ranges": "198.51.100.1-198.51.100.10"}},
 		{"/ip/pool", map[string]string{"name": "t012-extra2", "ranges": "198.51.100.11-198.51.100.20"}},
 	}
-	extraTables = []probeItem{
+	extraVRFs = []probeItem{
+		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf1"}},
+		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf2"}},
+		{"/ip/vrf", map[string]string{"name": "t012-extra1", "interfaces": "t012-extra-vrf1"}},
+		{"/ip/vrf", map[string]string{"name": "t012-extra2", "interfaces": "t012-extra-vrf2"}},
+	}
+	// Certificates with their keys (addItem signs them), elliptic: signed
+	// in a moment.
+	extraCerts = []probeItem{
+		{"/certificate", map[string]string{"name": "t012-extra1", "common-name": "t012-extra1", "key-size": "prime256v1"}},
+		{"/certificate", map[string]string{"name": "t012-extra2", "common-name": "t012-extra2", "key-size": "prime256v1"}},
+	}
+	extraZeroTier = []probeItem{{"/zerotier", map[string]string{"name": "t012-extra1", "port": "9994"}}}
+	extraTables   = []probeItem{
 		{"/routing/table", map[string]string{"name": "t012-extra1", "fib": ""}},
 		{"/routing/table", map[string]string{"name": "t012-extra2", "fib": ""}},
 	}
@@ -313,8 +385,12 @@ var (
 		"exchange-mode": "ike2"}}
 	containerVeth = probeItem{"/interface/veth", map[string]string{"name": "t012-probe-ct",
 		"address": "192.0.2.20/24", "gateway": "192.0.2.1"}}
-	vxlanVtep    = probeItem{"/interface/vxlan", map[string]string{"name": "t012-probe-vx", "vni": "101"}}
-	adlistFile   = probeItem{"/file", map[string]string{"name": "t012-probe-adlist.txt", "contents": "0.0.0.0 example.com\n"}}
+	vxlanVtep  = probeItem{"/interface/vxlan", map[string]string{"name": "t012-probe-vx", "vni": "101"}}
+	adlistFile = probeItem{"/file", map[string]string{"name": "t012-probe-adlist.txt", "contents": "0.0.0.0 example.com\n"}}
+	probeUser  = probeItem{"/user", map[string]string{"name": "t012-probe-user", "group": "read",
+		"password": "t012-Probe-only-9x"}}
+	// A made-up public key, never a key of anyone's.
+	probeSSHKey  = "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIOaGdYo7Kc0fGnLsBo7uVhGqN0wQ7cH3d7pA1yH8rTk0 t012-probe"
 	umProfile    = probeItem{"/user-manager/profile", map[string]string{"name": "t012-probe"}}
 	umLimitation = probeItem{"/user-manager/limitation", map[string]string{"name": "t012-probe"}}
 )
@@ -336,6 +412,45 @@ func (p *prober) add(ctx context.Context, path string, args map[string]string) (
 	return done["ret"], nil
 }
 
+// argTargets: an argument probed on an item of its own, added with these
+// arguments next to the target (address-pool of a mode config, which
+// RouterOS refuses next to an address, which it cannot unset).
+var argTargets = map[string]map[string]string{
+	"/ip/ipsec/mode-config address-pool": {"name": "t012-probe-arg", "address-pool": "t012-extra2"},
+	// A virtual AP of its own: the radio itself (wifi1, wlan1) has none.
+	"/interface/wifi master-interface":     {"name": "t012-probe-arg", "master-interface": "wifi1", "disabled": "yes"},
+	"/interface/wireless master-interface": {"name": "t012-probe-arg", "master-interface": "wlan1", "mode": "ap-bridge", "disabled": "yes"},
+}
+
+// argTarget adds the item of argTargets for an argument.
+func (p *prober) argTarget(ctx context.Context, path string, args map[string]string) (*probeTarget, error) {
+	id, err := p.addItem(ctx, probeItem{path, args})
+	if err != nil {
+		return nil, err
+	}
+	t := &probeTarget{path: path, id: id, created: true, addArgs: maps.Clone(args)}
+	if t.values, err = p.item(ctx, t); err != nil {
+		p.cleanup(ctx, t)
+		return nil, err
+	}
+	t.json = p.jsonItem(ctx, t)
+	return t, nil
+}
+
+// addItem adds an item, and signs a certificate (a reference to one takes
+// only a certificate with its key).
+func (p *prober) addItem(ctx context.Context, it probeItem) (string, error) {
+	id, err := p.add(ctx, it.path, it.args)
+	if err != nil || it.path != "/certificate" {
+		return id, err
+	}
+	if _, _, err := p.r.run(ctx, "/certificate/sign", "=.id="+id); err != nil {
+		p.r.run(context.WithoutCancel(ctx), "/certificate/remove", "=.id="+id)
+		return "", fmt.Errorf("sign %s: %w", it.args["name"], err)
+	}
+	return id, nil
+}
+
 // target finds an item of the menu that the probe may change, or adds a
 // disabled one, filling the arguments RouterOS asks for with sample values.
 // The extra items of the menu (probeExtras) are added first either way.
@@ -346,7 +461,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		return nil, err
 	}
 	for _, it := range probeExtras[path] {
-		id, err := p.add(ctx, it.path, it.args)
+		id, err := p.addItem(ctx, it)
 		if err != nil {
 			return fail(fmt.Errorf("extra item %s: %w", it.path, err))
 		}
@@ -366,17 +481,23 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		return t, nil
 	}
 	for _, it := range rows {
+		if name, ok := targetNames[path]; ok && it["name"] != name || ownItemPaths[path] {
+			continue
+		}
 		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
 			t := &probeTarget{path: path, id: it[".id"], values: it, setup: added}
 			t.json = p.jsonItem(ctx, t)
 			return t, nil
 		}
 	}
+	if _, ok := targetNames[path]; ok {
+		return fail(fmt.Errorf("%s: no %s to change", path, targetNames[path]))
+	}
 	// No item to change: add one, disabled where the menu has disabled.
 	args := map[string]string{}
 	setup := probeSetup[path]
 	for _, it := range setup.items {
-		id, err := p.add(ctx, it.path, it.args)
+		id, err := p.addItem(ctx, it)
 		if err != nil {
 			return fail(err)
 		}
@@ -395,9 +516,9 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		args["name"] = "t012-probe"
 	}
 	for range 12 {
-		id, err := p.add(ctx, path, args)
+		id, err := p.addItem(ctx, probeItem{path, args})
 		if err == nil {
-			t := &probeTarget{path: path, id: id, created: true, setup: added}
+			t := &probeTarget{path: path, id: id, created: true, setup: added, addArgs: maps.Clone(args)}
 			if t.values, err = p.item(ctx, t); err != nil {
 				p.cleanup(ctx, t)
 				return nil, err
@@ -444,13 +565,57 @@ func safeToChange(it map[string]string) bool {
 
 var reSwitchCPU = regexp.MustCompile(`^switch\d*-cpu$`)
 
-// cleanup removes what the probe added for a target.
-func (p *prober) cleanup(ctx context.Context, t *probeTarget) {
-	remove := func(path, id string) {
-		if _, _, err := p.r.run(ctx, path+"/remove", "=.id="+id); err != nil {
-			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not removed: %v", path, id, err))
+// remove removes an item the probe added. A container leaves its root and
+// layer directories behind, which a new container cannot take again: they
+// go too.
+func (p *prober) remove(ctx context.Context, path, id string) {
+	var dirs []string
+	if path == "/container" {
+		p.settleContainer(ctx, id)
+		if it, err := p.item(ctx, &probeTarget{path: path, id: id}); err == nil {
+			for _, k := range []string{"root-dir", "layer-dir"} {
+				if d := strings.TrimPrefix(it[k], "/"); strings.HasPrefix(d, "t012") {
+					dirs = append(dirs, d)
+				}
+			}
 		}
 	}
+	if _, _, err := p.r.run(ctx, path+"/remove", "=.id="+id); err != nil {
+		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not removed: %v", path, id, err))
+		return
+	}
+	for _, d := range dirs {
+		p.r.run(ctx, "/file/remove", "=numbers="+d) // gone already, or never made: nothing to put back
+	}
+}
+
+// settleContainer waits until a container the probe added is neither
+// fetching, extracting nor starting (RouterOS refuses to remove it then),
+// stopping it if it runs, for up to two minutes. A router with internet may
+// pull the image of the target (remote-image); one without fails at once.
+func (p *prober) settleContainer(ctx context.Context, id string) {
+	for deadline := time.Now().Add(2 * time.Minute); time.Now().Before(deadline); {
+		it, err := p.item(ctx, &probeTarget{path: "/container", id: id})
+		if err != nil {
+			return
+		}
+		switch it["status"] {
+		case "", "stopped", "error":
+			return
+		case "running":
+			p.r.run(ctx, "/container/stop", "=.id="+id) // then wait for stopped
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(2 * time.Second):
+		}
+	}
+}
+
+// cleanup removes what the probe added for a target.
+func (p *prober) cleanup(ctx context.Context, t *probeTarget) {
+	remove := func(path, id string) { p.remove(ctx, path, id) }
 	if t.created {
 		remove(t.path, t.id)
 	}
@@ -569,6 +734,9 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	// and ignored it.
 	write := func(v string) (got string, hidden bool, why string) {
 		if err := p.set(ctx, t, arg, v); err != nil {
+			if reFixed.MatchString(err.Error()) {
+				b.Fixed = true
+			}
 			return "", false, fmt.Sprintf("%s refused: %v", v, err)
 		}
 		it, err := p.item(ctx, t)
@@ -606,6 +774,10 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		return b
 	}
 	got, hidden, why := write(samples[0])
+	if why != "" && (b.Fixed || b.Ignored) && t.created {
+		// Not changed after the add: add items with the values instead.
+		return p.atAdd(ctx, t, arg, samples, b, why)
+	}
 	if why != "" {
 		return finish(obsUnknown, why)
 	}
@@ -626,6 +798,10 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		return p.oneSample(ctx, t, arg, samples[0], got, hidden, finish)
 	}
 	got, hidden2, why := write(samples[1])
+	if why != "" && b.Fixed && t.created {
+		// The first sample was the value it was added with.
+		return p.atAdd(ctx, t, arg, samples, b, why)
+	}
 	if list {
 		// The verdict stands; the second value, if taken, gives the order.
 		if why == "" && !hidden2 {
@@ -656,6 +832,96 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		return finish(obsSingle, "")
 	}
 	return finish(obsUnknown, fmt.Sprintf("%s,%s written, %q read back", samples[0], samples[1], two))
+}
+
+// reFixed matches RouterOS refusing any change of an argument after the
+// add ("Can't change interface, please create new config" of a graphing
+// interface, "cannot change layer-dir" of a container), and a menu without
+// set (SSH keys), and "trying to change read only certificate parameter".
+var reFixed = regexp.MustCompile(`(?i)can't change|cannot change|create new config|no such command|read only`)
+
+// atAddArgs replace arguments the target was added with in the items atAdd
+// adds next to it, where two items cannot share them.
+var atAddArgs = map[string]map[string]string{
+	"/container": {"interface": "t012-extra2", "root-dir": "t012-probe-add"},
+}
+
+// atAdd decides on an argument RouterOS does not change after the add (or
+// takes and ignores) the way probeArg does, but on new items next to the
+// target, added with the target's arguments and a sample each, and removed
+// at once: "v1,v2" refused is one value; read back as the values one by one
+// read back, or an array in scripting, a list.
+func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples []string, b argBehavior,
+	why string) argBehavior {
+	b.Why = why
+	if t.addArgs == nil || len(samples) < 2 {
+		b.Obs = obsUnknown
+		if len(samples) < 2 {
+			b.Why = why + "; one sample value only, for a new item"
+		}
+		return b
+	}
+	cleanCtx := context.WithoutCancel(ctx)
+	add := func(v string) (read, ty string, err error) {
+		args := maps.Clone(t.addArgs)
+		for k, val := range atAddArgs[t.path] {
+			if k != arg {
+				args[k] = val
+			}
+		}
+		if _, ok := args["name"]; ok {
+			args["name"] = "t012-probe-add"
+		}
+		args[arg] = v
+		id, err := p.add(ctx, t.path, args)
+		if err != nil {
+			return "", "", err
+		}
+		defer p.remove(cleanCtx, t.path, id)
+		n := &probeTarget{path: t.path, id: id}
+		it, err := p.item(ctx, n)
+		if err != nil {
+			return "", "", err
+		}
+		ty, _ = p.typeOf(ctx, n, arg)
+		return it[arg], ty, nil
+	}
+	b.Obs = obsUnknown
+	var read []string
+	for _, v := range samples {
+		r, ty, err := add(v)
+		if err != nil {
+			b.Why = fmt.Sprintf("%s; a new item with %s refused: %v", why, v, err)
+			return b
+		}
+		if ty == "array" {
+			b.Obs, b.Why = obsList, ""
+		}
+		read = append(read, r)
+	}
+	b.Values = samples
+	if !slices.Equal(read, samples) {
+		b.Read = read
+	}
+	if b.Obs == obsList {
+		return b
+	}
+	two, ty, err := add(samples[0] + "," + samples[1])
+	switch {
+	case err != nil:
+		b.Obs, b.Why = obsSingle, ""
+	case ty == "array" || two == read[0]+","+read[1]:
+		b.Obs, b.Why = obsBoth, ""
+		if ty == "array" {
+			b.Obs = obsList
+		}
+	case two == read[0] || two == read[1] || strings.Contains(two, samples[0]+","+samples[1]):
+		// One of them, or both as one value (a path /a,b).
+		b.Obs, b.Why = obsSingle, ""
+	default:
+		b.Why = fmt.Sprintf("%s; a new item with %s,%s read back %q", why, samples[0], samples[1], two)
+	}
+	return b
 }
 
 // oneSample decides on an argument with one sample value v, which scripting
@@ -1006,12 +1272,12 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 			continue
 		}
 		path := p.Default.(string)
-		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || hardwareSkip(path, "") {
+		if !strings.HasPrefix(path, "/") || path == "/path" || skipPath(path) || hardwareSkip(path, "") {
 			continue
 		}
 		for tf, mt := range providerArgs(res.Schema, routeros.AttributeDrift(numeric, path)) {
 			a, ok := dump.get(path, mt)
-			if !ok || seen[path+" "+mt] || hardwareSkip(path, mt) {
+			if !ok || seen[path+" "+mt] || hardwareSkip(path, mt) || skipArg(path, mt) {
 				continue
 			}
 			attr := attrSchema(res.Schema, tf)
@@ -1066,7 +1332,7 @@ func freshPaths(dump syntaxDump) map[string]bool {
 			continue
 		}
 		path := p.Default.(string)
-		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || freshSkip[path] ||
+		if !strings.HasPrefix(path, "/") || path == "/path" || skipPath(path) || ownItemPaths[path] || freshSkip[path] ||
 			hardwareSkip(path, "") {
 			continue
 		}
@@ -1126,6 +1392,8 @@ func listProbeCmd(filter string) error {
 	switch {
 	case *hardware != "" && chr:
 		return errors.New("-hardware names a real router, this is a CHR: probe it without -hardware")
+	case *hardware != "" && *accessProbe:
+		return errors.New("-access changes the menus of access to the router: only on a CHR, not with -hardware")
 	case *hardware == "" && !chr:
 		// A tunnel to a real router is on 127.0.0.1 too.
 		return fmt.Errorf("the router is a %s, not a CHR: the probe changes the router, it runs only on a test "+
@@ -1219,7 +1487,14 @@ func listProbeCmd(filter string) error {
 			if v, ok := t.json[cand.arg]; ok {
 				b.JSON = jsonType(v)
 			}
-			if len(samples) > 0 {
+			if args, ok := argTargets[path+" "+cand.arg]; ok && len(samples) > 0 {
+				if own, err := p.argTarget(ctx, path, args); err != nil {
+					b.Why = fmt.Sprintf("no item of its own (%v)", err)
+				} else {
+					b = p.probeWith(ctx, own, cand.arg, samples, line.with)
+					p.cleanup(context.WithoutCancel(ctx), own)
+				}
+			} else if len(samples) > 0 {
 				b = p.probeWith(ctx, t, cand.arg, samples, line.with)
 			}
 			if b.Obs == obsUnknown {

@@ -46,6 +46,9 @@ type argBehavior struct {
 	Read       []string // what was read back after each; nil when as written
 	Hidden     bool     // taken, but not shown when read back
 	Ignored    bool     // taken, and read back as before
+	// RouterOS refuses a change after the add; the verdict, if any, comes
+	// from new items added with the values (atAdd).
+	Fixed bool
 }
 
 // verdict is the probe's verdict, or list where it has none and print
@@ -135,6 +138,9 @@ func (b argBehavior) line(key string) string {
 	if b.Ignored {
 		f = append(f, "ignored")
 	}
+	if b.Fixed {
+		f = append(f, "fixed")
+	}
 	line := strings.Join(f, " ")
 	if b.Obs == obsUnknown && b.Why != "" {
 		line += " # " + strings.Join(strings.Fields(b.Why), " ")
@@ -166,6 +172,8 @@ func parseBehavior(line string) (string, argBehavior, error) {
 			b.Hidden = true
 		case k == "ignored" && !hasValue:
 			b.Ignored = true
+		case k == "fixed" && !hasValue:
+			b.Fixed = true
 		case k == "json":
 			b.JSON, ok = v, slices.Contains(jsonValues, v)
 		case k == "order":

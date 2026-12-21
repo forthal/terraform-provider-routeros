@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path"
+	"slices"
 	"strings"
 )
 
@@ -66,8 +67,11 @@ func loadSamples(file string) ([]sampleLine, error) {
 			}
 			for _, kv := range strings.Split(w, ",") {
 				k, val, ok := strings.Cut(kv, "=")
-				if !ok || k == "" {
-					return nil, bad("with= wants arg=value[,arg=value]")
+				if name, unset := strings.CutPrefix(kv, "!"); unset && name != "" && !ok {
+					k, ok = kv, true // !arg: unset first
+				}
+				if !ok || k == "" || strings.HasPrefix(k, "!") && val != "" {
+					return nil, bad("with= wants arg=value or !arg[,...]")
 				}
 				s.with = append(s.with, [2]string{k, dumpUnescaper.Replace(val)})
 			}
@@ -101,26 +105,80 @@ func samplesFor(lines []sampleLine, menu, arg string) (sampleLine, bool) {
 }
 
 // probeWith sets the arguments a sample needs first, probes arg, and puts
-// them back afterwards (after arg, which may need them to be unset).
+// them back afterwards (after arg, which may need them to be unset). Those
+// written !arg are unset first, the others set in one set, as RouterOS may
+// take them only together (type=dns with a DNS name as host of netwatch),
+// and put back in one set too.
 func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samples []string, with [][2]string) argBehavior {
-	for i, kv := range with {
-		if _, shown := t.values[kv[0]]; !shown {
-			if v, err := p.get(ctx, t, kv[0]); err == nil && v != "" && v != "nil" {
+	if len(with) == 0 {
+		return p.probeArg(ctx, t, arg, samples)
+	}
+	var keys, unset, written []string
+	set := map[string]string{}
+	for _, kv := range with {
+		k, isUnset := strings.CutPrefix(kv[0], "!")
+		if _, shown := t.values[k]; !shown {
+			if v, err := p.get(ctx, t, k); err == nil && v != "" && v != "nil" {
 				t.values = maps.Clone(t.values)
-				t.values[kv[0]] = strings.ReplaceAll(v, ";", ",")
+				t.values[k] = strings.ReplaceAll(v, ";", ",")
 			}
 		}
-		if err := p.set(ctx, t, kv[0], kv[1]); err != nil {
-			for j := i; j >= 0; j-- {
-				p.restore(context.WithoutCancel(ctx), t, with[j][0])
-			}
-			return argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("%s=%s, needed first, refused: %v", kv[0], kv[1], err)}
+		keys = append(keys, k)
+		if isUnset {
+			unset = append(unset, k)
+			written = append(written, "!"+k)
+		} else {
+			set[k] = kv[1]
+			written = append(written, k+"="+kv[1])
 		}
 	}
-	defer func() {
-		for j := len(with) - 1; j >= 0; j-- {
-			p.restore(context.WithoutCancel(ctx), t, with[j][0])
+	restore := func() { p.restoreAll(context.WithoutCancel(ctx), t, keys) }
+	refused := func(err error) argBehavior {
+		restore()
+		return argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("%s, needed first, refused: %v", strings.Join(written, ","), err)}
+	}
+	for _, k := range unset {
+		q := []string{t.path + "/unset", "=value-name=" + k}
+		if t.id != "" {
+			q = append(q, "=numbers="+t.id)
 		}
-	}()
+		if _, _, err := p.r.run(ctx, q...); err != nil {
+			return refused(err)
+		}
+	}
+	if len(set) > 0 {
+		q := append([]string{t.path + "/set"}, t.idArgs()...)
+		for _, k := range slices.Sorted(maps.Keys(set)) {
+			q = append(q, "="+k+"="+set[k])
+		}
+		if _, _, err := p.r.run(ctx, q...); err != nil {
+			return refused(err)
+		}
+	}
+	defer restore()
 	return p.probeArg(ctx, t, arg, samples)
+}
+
+// restoreAll puts arguments back as they were before the probe: those that
+// had a value in one set (RouterOS may take them only together), then each
+// on its own where that set is refused, and those without a value unset.
+func (p *prober) restoreAll(ctx context.Context, t *probeTarget, keys []string) {
+	q := append([]string{t.path + "/set"}, t.idArgs()...)
+	var withValue []string
+	for _, k := range keys {
+		if v := t.values[k]; v != "" {
+			q = append(q, "="+k+"="+v)
+			withValue = append(withValue, k)
+		}
+	}
+	together := false
+	if len(withValue) > 1 {
+		_, _, err := p.r.run(ctx, q...)
+		together = err == nil
+	}
+	for i := len(keys) - 1; i >= 0; i-- {
+		if !together || t.values[keys[i]] == "" {
+			p.restore(ctx, t, keys[i])
+		}
+	}
 }

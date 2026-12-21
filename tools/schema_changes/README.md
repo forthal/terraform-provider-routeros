@@ -239,8 +239,38 @@ slave for a bonding, a host for netwatch, a remote target for a logging
 action, a VXLAN for its VTEPs. Where the default of a reference is not
 shown (`none`, `main`, `default`), the probe adds two items of its own to
 point at (`probeExtras`: pools, routing tables, VRFs, IPsec groups and
-proposals, hotspot user profiles, DHCPv6 options, `t012-extra1` and
-`t012-extra2`) and removes them after the menu.
+proposals, hotspot user profiles, DHCPv6 options, certificates with their
+keys, interface lists, VXLANs, files, container mounts, a ZeroTier instance,
+`t012-extra1` and `t012-extra2`) and removes them after the menu. An
+argument RouterOS refuses next to another one it cannot unset (`address-pool`
+of a mode config, next to `address`) is probed on an item of its own
+(`argTargets`).
+
+An argument RouterOS refuses to change after the add (graphing `interface`:
+"Can't change interface, please create new config"; a container's
+`layer-dir`; certificate parameters; SSH keys, which have no set) is marked
+`fixed`. On an item the probe added, it is then decided on new items added
+next to it with the same arguments and each sample value, removed at once
+(a container's directories too): `v1,v2` refused is one value, read back as
+the values one by one or an array in scripting a list. An argument that
+takes a value and reads back the one before (a container's `root-dir`) is
+decided the same way. `-types` reports a `fixed` argument whose attribute has
+no `ForceNew`: a change in the configuration fails to apply instead of
+replacing the item.
+
+`-access` (on a CHR only, never with `-hardware`) also probes the menus the
+probe otherwise leaves alone so as not to lose the router: `/ip/service` on
+`www-ssl` only (the probe goes over the plain API), a user, a group, a
+certificate and an SSH key of its own (`t012-probe*`, removed afterwards),
+`/ip/ssh`, and the clock's `date` and `time` (after the build date of
+RouterOS, which it refuses to go before; put back to the date and time read
+before, a few seconds late). A file name is not probed: a renamed file has
+another id. RouterBOARD settings, reboot and the watchdog are left alone
+always. It never changes the `api` service it goes over or the user it logs
+in as, and it writes each argument back right after probing it, before the
+next one: the service, the SSH settings, a user or a certificate are back
+before anything else could cut the session. One it could not write back is
+listed at the end, as for every menu.
 
 Where the syntax does not say what an argument takes (`Limit,Netmask`, an
 address with a mask, `see documentation`), `samples.txt` gives the values,
@@ -248,14 +278,16 @@ from the MikroTik manual (manual.mikrotik.com, CLI reference) and tried on a
 test router, as RouterOS reads them back (`2000000`, not `2M`):
 
 ```
-path argument value [value] [with=arg=value,arg=value] # source
+path argument value [value] [with=arg=value,!arg,...] # source
 /ip*/firewall/* tcp-flags syn ack with=protocol=tcp # https://manual.mikrotik.com/...
 ```
 
 `path` may be a pattern (`/ip*/firewall/*`); a line that names the menu wins
 over it. `with=` sets arguments the value needs first (`protocol=tcp` before
-`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`),
-which the probe puts back afterwards. `%20` is a space. The values are used
+`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`), all
+in one set, as RouterOS may take them only together (`type=dns` of netwatch
+with a DNS name as `host`), and `!arg` unsets one first
+(`!ipv6-interface`); the probe puts them back afterwards. `%20` is a space. The values are used
 for an argument the add of a new item asks for too (`route-distinguisher` of
 a BGP VPN). The manual also states a type for each argument (`multi` or
 `object` is a list, `super`, `composite` and `alt` one value), a weaker
@@ -287,7 +319,8 @@ The probe records more than the verdict, as fields of the same line
   default-small` for a queue); a space, comma, hash and percent sign are
   written `%20`, `%2C`, `%23`, `%25`;
 * `hidden`: taken, but not shown when read back (until another argument is
-  set); `ignored`: taken, and read back as before.
+  set); `ignored`: taken, and read back as before; `fixed`: refused after the
+  add, the verdict (if any) from new items.
 
 The probe also adds new items to every menu of the provider that has items
 (not `/container`, which would fetch an image) as a user would: with

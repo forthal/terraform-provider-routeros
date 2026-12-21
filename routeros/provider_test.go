@@ -325,3 +325,16 @@ func testRequireDeviceMode(t *testing.T, feature string) {
 	}
 	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
 }
+
+// testRequireHardware skips a test of hardware no CHR has (a switch chip, a
+// wireless card). ROS_HARDWARE lists what the router of the test has
+// (switch,wireless); a run against a real test router sets it (see
+// tools/schema_changes/README.md, -hardware). Without it the test is skipped.
+func testRequireHardware(t *testing.T, feature string) {
+	for _, f := range strings.Split(os.Getenv("ROS_HARDWARE"), ",") {
+		if f == feature {
+			return
+		}
+	}
+	t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
+}

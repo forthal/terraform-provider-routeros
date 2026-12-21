@@ -24,9 +24,11 @@ var testNames = []string{"API", "REST"}
 var reHost = regexp.MustCompile(`^(?:\S+://)?(\S+?)(?::\d+)*$`)
 var reVersion = regexp.MustCompile(`\d+`)
 
+// providerConfig leaves the connection to the environment: testenv exports
+// ROS_INSECURE=true for its CHRs, and ROS_CA_CERTIFICATE, which insecure
+// would conflict with, works too.
 var providerConfig = `
 provider "routeros" {
-	insecure = true
 }
 `
 

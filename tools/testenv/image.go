@@ -49,16 +49,8 @@ func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, er
 // channelVersion returns the newest RouterOS 7 version in a release channel,
 // published by MikroTik as "<version> <timestamp>".
 func channelVersion(ctx context.Context, channel string) (string, error) {
-	url := upgradeURL + "/NEWESTa7." + channel
-	body, err := httpGet(ctx, url, 20*time.Second)
-	if err != nil {
-		return "", fmt.Errorf("cannot resolve channel %q: %w", channel, err)
-	}
-	f := strings.Fields(string(body))
-	if len(f) == 0 || !reVersion.MatchString(f[0]) {
-		return "", fmt.Errorf("unexpected answer for channel %q from %s: %q", channel, url, body)
-	}
-	return f[0], nil
+	r, err := channelRelease(ctx, channel)
+	return r.version, err
 }
 
 // resolveVersion returns VERSION if set, else the newest version in CHANNEL

@@ -185,38 +185,25 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       actions: read # the conclusion of each matrix job
+      contents: read # checkout
     steps:
-      # The table of the run summary: each job's own conclusion, read from the
-      # API, since `needs` only has one result per matrix.
-      - name: Summary
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # The table of the run summary: channel, version, arch and result of
+      # each job (tools/testenv/ci.go). Not a reason to fail the run.
+      - name: testenv ci-summary
         continue-on-error: true
+        run: go run ./tools/testenv ci-summary
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
           MATRIX: ${{ needs.versions.outputs.matrix }}
-        run: |
-          set -euo pipefail
-          {
-            echo '### Acceptance tests'
-            echo
-            if [ -z "$MATRIX" ]; then
-              echo 'The channels could not be resolved; no tests ran.'
-              exit 0
-            fi
-            echo '| Channel | Version | Arch | Result |'
-            echo '|---|---|---|---|'
-            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/jobs?filter=latest&per_page=100" \
-                --paginate --jq '.jobs[] | {(.name): .conclusion}' |
-              jq -rs --argjson m "$MATRIX" '
-                add as $jobs
-                | $m.include[] as $e
-                | ("x86", "arm64") as $arch
-                | ($jobs["\($arch) \($e.channels) (\($e.version))"] // "not run") as $r
-                | "| \($e.channels | gsub(","; ", ")) | \($e.version) | \($arch) | \(
-                    if $r == "success" then "✅ passed"
-                    elif $r == "skipped" or $r == "not run" then "⏭️ \($r)"
-                    elif $e.required then "❌ \($r)"
-                    else "⚠️ \($r) (does not block)" end) |"'
-          } >> "$GITHUB_STEP_SUMMARY"
 
       - name: Long-term and stable passed
         run: test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success

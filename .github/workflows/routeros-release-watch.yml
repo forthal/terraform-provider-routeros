@@ -14,6 +14,9 @@
 # Only a scheduled or manual run on main starts the tests, in its own job
 # with the only write permission. On another branch, in a pull request that
 # changes this file, or with dry_run, the run only reports what it would do.
+# The logic is `testenv watch` (tools/testenv/ci.go).
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: RouterOS release watch
 
 on:
@@ -32,6 +35,7 @@ on:
       - 'devel'
     paths:
       - '.github/workflows/routeros-release-watch.yml'
+      - 'tools/testenv/**'
 
 permissions: {}
 
@@ -46,141 +50,28 @@ jobs:
     timeout-minutes: 20
     permissions:
       actions: read # the runs of module_testing.yml
+      contents: read # checkout
     outputs:
-      dispatch: ${{ steps.lookup.outputs.dispatch }}
-      reason: ${{ steps.lookup.outputs.reason }}
+      dispatch: ${{ steps.watch.outputs.dispatch }}
+      reason: ${{ steps.watch.outputs.reason }}
     steps:
-      - name: Read the newest version of each channel
-        id: versions
-        run: |
-          set -euo pipefail
-          {
-            echo '### RouterOS channels'
-            echo
-            echo '| Channel | Version | Published |'
-            echo '|---|---|---|'
-          } >> "$GITHUB_STEP_SUMMARY"
-          versions=()
-          for channel in long-term stable testing development; do
-            url="https://upgrade.mikrotik.com/routeros/NEWESTa7.$channel"
-            # curl retries timeouts, connection errors and every HTTP error
-            # (--retry-all-errors) five times, 20 s apart.
-            if ! body=$(curl --fail --silent --show-error --max-time 20 \
-                --retry 5 --retry-delay 20 --retry-all-errors "$url"); then
-              echo "::error::Cannot read $url; nothing was started."
-              echo "Cannot read \`$url\`; nothing was started." >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            # "<version> <unix time>", for example "7.25.3 1796645366".
-            read -r version published _ <<<"$body" || true
-            if [[ ! "${version:-}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?([a-z]+[0-9]+)?$ ]]; then
-              # One line, no workflow commands: the body is not ours.
-              safe=$(printf '%s' "$body" | head -c 200 | tr -c 'A-Za-z0-9 ._-' '?')
-              echo "::error::Unexpected answer from $url: $safe"
-              echo "Unexpected answer from \`$url\`; nothing was started." >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            when='?'
-            if [[ "${published:-}" =~ ^[0-9]+$ ]]; then
-              when=$(date -u -d "@$published" '+%Y-%m-%d %H:%M UTC')
-            fi
-            echo "$channel $version ($when)"
-            echo "| $channel | $version | $when |" >> "$GITHUB_STEP_SUMMARY"
-            versions+=("$channel $version")
-          done
-          list=$(printf '%s, ' "${versions[@]}")
-          echo "key=$(date -u +%G-W%V): ${list%, }" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - name: Look up the dispatched runs on main
-        id: lookup
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Logic and tests in tools/testenv/ci.go; `go run ./tools/testenv watch`
+      # shows the same report locally.
+      - name: testenv watch
+        id: watch
+        run: go run ./tools/testenv watch
         env:
-          GH_TOKEN: ${{ github.token }}
-          KEY: ${{ steps.versions.outputs.key }}
+          GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
-        run: |
-          set -euo pipefail
-          # Newest first. A week has far fewer than 100 dispatched runs, and
-          # the key contains the week, so older runs cannot match it.
-          for attempt in 1 2 3; do
-            if titles=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/workflows/module_testing.yml/runs" \
-                -f branch=main -f event=workflow_dispatch -F per_page=100 \
-                --jq '.workflow_runs[].display_title'); then
-              break
-            fi
-            if [ "$attempt" = 3 ]; then
-              echo "::error::Cannot list the runs of module_testing.yml; nothing was started."
-              echo "Cannot list the runs of module_testing.yml; nothing was started." >> "$GITHUB_STEP_SUMMARY"
-              exit 1
-            fi
-            sleep 20
-          done
-
-          # Keyed names: "Acceptance tests (2026-W52: long-term 7.24.8, ...; reason)".
-          keyed=$(grep -E '^Acceptance tests \([0-9]{4}-W[0-9]{2}: [^;]+;' <<<"$titles" || true)
-          new=true
-          if awk -v p="Acceptance tests ($KEY;" 'index($0, p) == 1 { found = 1 } END { exit !found }' <<<"$keyed"; then
-            new=false
-          fi
-
-          # What changed since the newest keyed run, for the run name.
-          previous=$(head -n 1 <<<"$keyed" | sed -E 's/^Acceptance tests \(([^;]+);.*/\1/')
-          if [ -z "$previous" ]; then
-            reason='first check'
-          else
-            old=${previous#*: }
-            now=${KEY#*: }
-            changed=()
-            while IFS= read -r entry; do
-              channel=${entry%% *}
-              version=${entry#* }
-              before=$(sed -n "s/^$channel //p" <<<"${old//, /$'\n'}")
-              if [ "$before" != "$version" ]; then
-                changed+=("$channel ${before:-?} → $version")
-              fi
-            done <<<"${now//, /$'\n'}"
-            if [ "${#changed[@]}" -gt 0 ]; then
-              reason=$(printf '%s, ' "${changed[@]}")
-              reason="new release: ${reason%, }"
-            else
-              reason='weekly run'
-            fi
-          fi
-
-          # The dispatch job checks the same conditions again.
-          dispatch=false
-          why=''
-          if [ "$new" = true ]; then
-            if [ "$GITHUB_REF" != refs/heads/main ]; then
-              why="this run is on $GITHUB_REF, not main"
-            elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
-              why="the event is $GITHUB_EVENT_NAME"
-            elif [ "$DRY_RUN" = true ]; then
-              why='dry_run is set'
-            else
-              dispatch=true
-            fi
-          fi
-
-          {
-            echo "dispatch=$dispatch"
-            echo "reason=$KEY; $reason"
-          } >> "$GITHUB_OUTPUT"
-
-          {
-            echo
-            echo "Key: \`$KEY\`"
-            echo
-            echo "Newest key tested on main: \`${previous:-none}\`"
-            echo
-            if [ "$new" = false ]; then
-              echo 'These versions were already tested this week; nothing to do.'
-            elif [ "$dispatch" = true ]; then
-              echo "Not tested yet ($reason)."
-            else
-              echo "Not tested yet ($reason). Would start the acceptance tests on main, but $why."
-            fi
-          } >> "$GITHUB_STEP_SUMMARY"
-          echo "new=$new dispatch=$dispatch reason=$reason${why:+ ($why)}"
 
   dispatch:
     name: Start the acceptance tests on main

@@ -129,7 +129,8 @@ func callOrClose[T any](timeout time.Duration, call func() (T, error), closeConn
 type prober struct {
 	r              probeRouter
 	failedRestores []string
-	json           bool // print takes .json (RouterOS 7.26+)
+	json           bool         // print takes .json (RouterOS 7.26+)
+	samples        []sampleLine // samples.txt
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -217,7 +218,9 @@ var (
 	bgpInstance  = probeItem{"/routing/bgp/instance", map[string]string{"name": "t012-probe", "as": "65000"}}
 	ospfInstance = probeItem{"/routing/ospf/instance", map[string]string{"name": "t012-probe"}}
 	ospfArea     = probeItem{"/routing/ospf/area", map[string]string{"name": "t012-probe", "instance": "t012-probe"}}
-	ipsecPeer    = probeItem{"/ip/ipsec/peer", map[string]string{"name": "t012-probe", "address": "192.0.2.1/32"}}
+	// IKEv2: an identity of an IKEv1 peer takes no my-id or remote-id but auto.
+	ipsecPeer = probeItem{"/ip/ipsec/peer", map[string]string{"name": "t012-probe", "address": "192.0.2.1/32",
+		"exchange-mode": "ike2"}}
 	umProfile    = probeItem{"/user-manager/profile", map[string]string{"name": "t012-probe"}}
 	umLimitation = probeItem{"/user-manager/limitation", map[string]string{"name": "t012-probe"}}
 )
@@ -309,7 +312,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 			if !ok {
 				return fail(err)
 			}
-			s := sampleValues(arg, a)
+			s := p.sampleValues(path, arg, a)
 			if len(s) == 0 {
 				return fail(fmt.Errorf("%w (no sample value for %s)", err, arg))
 			}
@@ -509,7 +512,7 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		if list {
 			return finish(obsList, "")
 		}
-		return finish(obsUnknown, "one sample value only")
+		return p.oneSample(ctx, t, arg, samples[0], got, hidden, finish)
 	}
 	got, hidden2, why := write(samples[1])
 	if list {
@@ -542,6 +545,32 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		return finish(obsSingle, "")
 	}
 	return finish(obsUnknown, fmt.Sprintf("%s,%s written, %q read back", samples[0], samples[1], two))
+}
+
+// oneSample decides on an argument with one sample value v, which scripting
+// does not read as an array (so not a list RouterOS keeps as one), by
+// writing "v,v". Refused: one value, as the lists RouterOS keeps as text
+// take a duplicate (they keep or drop it). Kept twice: such a list (both).
+// Read back as v alone: a list that drops the duplicate, or one value that
+// takes the comma and keeps one: no verdict.
+func (p *prober) oneSample(ctx context.Context, t *probeTarget, arg, v, got string, hidden bool,
+	finish func(listObservation, string) argBehavior) argBehavior {
+	if hidden {
+		return finish(obsUnknown, "one sample value only, not shown when read back")
+	}
+	if err := p.set(ctx, t, arg, v+","+v); err != nil {
+		return finish(obsSingle, "")
+	}
+	two, err := p.value(ctx, t, arg)
+	switch {
+	case err != nil:
+		return finish(obsUnknown, err.Error())
+	case strings.Count(strings.ToLower(two), strings.ToLower(got)) >= 2:
+		b := finish(obsBoth, "")
+		b.Dup = "kept"
+		return b
+	}
+	return finish(obsUnknown, fmt.Sprintf("one sample value only; %s,%s written, %q read back", v, v, two))
 }
 
 // order writes "b,a" and "a,a" to a list and says what RouterOS keeps of
@@ -688,7 +717,7 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 				fromSetup[n] = true
 			} else {
 				a, ok := dump.get(path, n)
-				s := sampleValues(n, a)
+				s := p.sampleValues(path, n, a)
 				if !ok || len(s) == 0 {
 					return menuFresh{Why: fmt.Sprintf("%v (no sample value for %s)", err, n)}, true
 				}
@@ -715,7 +744,7 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 	args2 := maps.Clone(args)
 	for k := range args {
 		if a, ok := dump.get(path, k); ok && k != "disabled" && !fromSetup[k] {
-			if s := sampleValues(k, a); len(s) >= 2 {
+			if s := p.sampleValues(path, k, a); len(s) >= 2 {
 				args2[k] = s[1]
 			}
 		}
@@ -768,6 +797,15 @@ var probeSamples = []struct {
 	{regexp.MustCompile(`ether1 \| ether2|ether2 \| ether3|Interface`), []string{"ether2", "ether3"}},
 	{regexp.MustCompile(`time interval`), []string{"10s", "20s"}},
 	{regexp.MustCompile(`string value`), []string{"t012a", "t012b"}},
+}
+
+// sampleValues returns the values of samples.txt for an argument, or else
+// those its syntax gives.
+func (p *prober) sampleValues(path, arg string, a argSyntax) []string {
+	if line, ok := samplesFor(p.samples, path, arg); ok {
+		return line.values
+	}
+	return sampleValues(arg, a)
 }
 
 // sampleValues returns two values the argument may take, or none.
@@ -967,6 +1005,9 @@ func listProbeCmd(filter string) error {
 	if err != nil {
 		return err
 	}
+	if p.samples, err = loadSamples(samplesFile); err != nil {
+		return err
+	}
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	var paths []string
@@ -1010,13 +1051,14 @@ func listProbeCmd(filter string) error {
 				break
 			}
 			a, _ := dump.get(path, cand.arg)
-			samples := sampleValues(cand.arg, a)
+			samples := p.sampleValues(path, cand.arg, a)
+			line, _ := samplesFor(p.samples, path, cand.arg)
 			b := argBehavior{Obs: obsUnknown, Why: "no sample value"}
 			if v, ok := t.json[cand.arg]; ok {
 				b.JSON = jsonType(v)
 			}
 			if len(samples) > 0 {
-				b = p.probeArg(ctx, t, cand.arg, samples)
+				b = p.probeWith(ctx, t, cand.arg, samples, line.with)
 			}
 			if b.Obs == obsUnknown {
 				unprobed = append(unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, b.Why))

@@ -110,7 +110,7 @@
 /interface/eoip loop-protect default=default
 /interface/eoip loop-protect-disable-time default=5m
 /interface/eoip loop-protect-send-interval default=5s
-/interface/eoip mac-address picked=FE:F3:CF:15:1F:D9
+/interface/eoip mac-address picked=FE:83:8E:01:27:9F
 /interface/eoip mtu default=auto
 /interface/eoip name picked=eoip1
 /interface/ethernet * unknown # from RouterOS device: no such command
@@ -183,7 +183,7 @@
 /interface/ovpn-client auth default=sha1
 /interface/ovpn-client certificate default=none
 /interface/ovpn-client cipher default=blowfish128
-/interface/ovpn-client mac-address picked=FE:6E:DA:90:F3:77
+/interface/ovpn-client mac-address picked=FE:42:06:14:DE:8F
 /interface/ovpn-client max-mtu default=1500
 /interface/ovpn-client mode default=ip
 /interface/ovpn-client name picked=ovpn-out1
@@ -204,7 +204,7 @@
 /interface/ovpn-server/server enable-tun-ipv6 default=false
 /interface/ovpn-server/server ipv6-prefix-len default=64
 /interface/ovpn-server/server keepalive-timeout default=60
-/interface/ovpn-server/server mac-address default=FE:13:01:E6:67:33
+/interface/ovpn-server/server mac-address default=FE:EE:48:C7:97:37
 /interface/ovpn-server/server max-mtu default=1500
 /interface/ovpn-server/server mode default=ip
 /interface/ovpn-server/server netmask default=24
@@ -326,10 +326,10 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=57767
+/interface/wireguard listen-port picked=56377
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
-/interface/wireguard private-key picked=tgg3x38CExAvt7Ul6QMPKmjiSv8vYwu3MJOGpOJSY5o=
+/interface/wireguard private-key picked=drh6yJsKJj0OebpZs+RgRNj2k3kkWcsUxV0X91U3GVg=
 /interface/wireguard/peers * required=allowed-address,interface filled=private-key,public-key compared
 /interface/wireguard/peers endpoint-port default=0
 /interface/wireguard/peers name picked=peer2
@@ -457,7 +457,7 @@
 /ip/hotspot/walled-garden action default=allow
 /ip/hotspot/walled-garden/ip * required= compared
 /ip/hotspot/walled-garden/ip action default=accept
-/ip/ipsec/identity * required=peer
+/ip/ipsec/identity * required=peer filled=secret
 /ip/ipsec/identity auth-method default=pre-shared-key
 /ip/ipsec/identity generate-policy default=no
 /ip/ipsec/key/rsa * unknown # from RouterOS device: no such command
@@ -677,7 +677,7 @@
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=17:13:19
+/system/scheduler start-time default=17:43:18
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1

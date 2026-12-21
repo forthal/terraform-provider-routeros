@@ -179,15 +179,29 @@ func TestProbeArg(t *testing.T) {
 	}
 }
 
-// One sample value tells a list (:typeof array), but not one value.
+// One sample value: a list when scripting reads an array; otherwise v,v
+// tells one value (refused) from a list kept as text (kept twice), and no
+// verdict when it reads back as v alone (a list that drops duplicates, or
+// one value).
 func TestProbeArgOneSample(t *testing.T) {
-	for behavior, want := range map[string]listObservation{"array": obsList, "text": obsUnknown} {
+	for behavior, want := range map[string]struct {
+		obs listObservation
+		why string
+	}{
+		"array":             {obsList, ""},
+		"text":              {obsBoth, ""},
+		"refuse-two":        {obsSingle, ""},
+		"text-dedup":        {obsUnknown, `one sample value only; s1,s1 written, "s1" read back`},
+		"hidden-refuse-two": {obsUnknown, "one sample value only, not shown when read back"},
+	} {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": behavior}}
 		b := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
 			values: map[string]string{"a": "old"}}, "a", []string{"s1"})
-		got, why := b.Obs, b.Why
-		if got != want || (got == obsUnknown && why != "one sample value only") {
-			t.Errorf("%s: got %q (%s), want %q", behavior, got, why, want)
+		if b.Obs != want.obs || b.Why != want.why {
+			t.Errorf("%s: got %q (%s), want %q (%s)", behavior, b.Obs, b.Why, want.obs, want.why)
+		}
+		if f.values["a"] != "old" {
+			t.Errorf("%s: not restored: %q", behavior, f.values["a"])
 		}
 	}
 }

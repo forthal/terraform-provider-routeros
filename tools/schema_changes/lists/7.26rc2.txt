@@ -12,12 +12,12 @@
 /caps-man/access-list mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /caps-man/access-list mac-address-mask single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /caps-man/access-list signal-range single json=number values=1,2
-/caps-man/access-list time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/caps-man/access-list time single json=string values=1h-2h%2Cmon,3h-4h%2Ctue
 /caps-man/access-list vlan-mode single json=string values=no-tag,use-service-tag
 /caps-man/channel band single json=string values=2ghz-b,2ghz-b/g
 /caps-man/channel control-channel-width single json=string values=10mhz,20mhz
 /caps-man/channel extension-channel single json=string values=Ce,Ceee
-/caps-man/channel frequency unknown # no sample value
+/caps-man/channel frequency list json=array order=kept dup=kept values=2412,2437
 /caps-man/channel reselect-interval single json=string values=10s,20s
 /caps-man/channel secondary-frequency list json=array values=disabled
 /caps-man/configuration country single json=string values=albania,algeria
@@ -26,19 +26,19 @@
 /caps-man/configuration hw-protection-mode single json=string values=cts-to-self,none
 /caps-man/configuration installation single json=string values=any,indoor
 /caps-man/configuration keepalive-frames single json=string values=disabled,enabled
-/caps-man/configuration mode unknown json=string values=ap # one sample value only
-/caps-man/configuration multicast-helper unknown json=string values=disabled # one sample value only
+/caps-man/configuration mode single json=string values=ap
+/caps-man/configuration multicast-helper single json=string values=disabled
 /caps-man/configuration rx-chains unknown # no sample value
 /caps-man/configuration tx-chains unknown # no sample value
 /caps-man/datapath arp single json=string values=disabled,enabled
-/caps-man/datapath bridge unknown json=string values=bridge # one sample value only
+/caps-man/datapath bridge single json=string values=bridge
 /caps-man/datapath interface-list single json=string values=all,dynamic
 /caps-man/datapath vlan-mode single json=string values=no-tag,use-service-tag
 /caps-man/interface mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/caps-man/interface master-interface unknown json=string values=none # one sample value only
+/caps-man/interface master-interface single json=string values=none
 /caps-man/interface radio-mac single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /caps-man/manager ca-certificate single json=string values=auto,none
-/caps-man/manager certificate unknown json=string # auto refused: from RouterOS device: failure: can not auto-generate certificate without CA certificate
+/caps-man/manager certificate single json=string values=none
 /caps-man/manager upgrade-policy single json=string values=none,require-same-version
 /caps-man/manager/interface interface single json=string values=ether2,ether3
 /caps-man/provisioning action single json=string values=create-disabled,create-dynamic-enabled
@@ -57,7 +57,7 @@
 /caps-man/security eap-methods list json=array order=kept dup=kept values=eap-tls,passthrough
 /caps-man/security encryption list json=array order=sorted dup=dropped values=aes-ccm,tkip
 /caps-man/security group-encryption single json=string values=aes-ccm,tkip
-/caps-man/security tls-certificate unknown json=string values=none # one sample value only
+/caps-man/security tls-certificate single json=string values=none
 /caps-man/security tls-mode single json=string values=dont-verify-certificate,no-certificates
 /certificate/scep-server ca-cert unknown # no item to probe (from RouterOS device: failure: Path must start with /scep/)
 /certificate/scep-server next-ca-cert unknown # no item to probe (from RouterOS device: failure: Path must start with /scep/)
@@ -84,19 +84,19 @@
 /container stop-signal unknown # no item to probe (from RouterOS device: input does not match any value of interface)
 /container swap-max unknown # no item to probe (from RouterOS device: input does not match any value of interface)
 /container tmpfs unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/container/config layer-dir unknown json=string # no sample value
-/container/config memory-high unknown json=number values=unlimited # one sample value only
-/container/config tmpdir unknown json=string # no sample value
+/container/config layer-dir both json=string order=other dup=other values=t012a,t012b read=/t012a,/t012b
+/container/config memory-high single json=number values=unlimited
+/container/config tmpdir both json=string order=other dup=other values=t012a,t012b read=/t012a,/t012b
 /container/mounts mode single json=string values=ro,ro%2Cnoexec
 /container/mounts src unknown json=string # no sample value
 /disk/settings auto-media-interface single json=string values=ether2,ether3
-/disk/settings auto-smb-user unknown json=string values=guest # one sample value only
+/disk/settings auto-smb-user both json=string dup=kept values=guest
 /file name unknown json=string # no sample value
 /interface/6to4 dont-fragment single json=string values=inherit,no
-/interface/6to4 dscp unknown json=number values=inherit # one sample value only
+/interface/6to4 dscp single json=number values=inherit
 /interface/6to4 keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10
 /interface/6to4 local-address single json=string values=192.0.2.1,192.0.2.2
-/interface/6to4 mtu unknown json=number values=auto # one sample value only
+/interface/6to4 mtu single json=number values=auto
 /interface/6to4 remote-address single json=string values=192.0.2.1,192.0.2.2
 /interface/bonding arp unknown # no item to probe (from RouterOS device: failure: need at least one slave interface)
 /interface/bonding arp-ip-targets unknown # no item to probe (from RouterOS device: failure: need at least one slave interface)
@@ -115,43 +115,43 @@
 /interface/bridge frame-types single values=admit-all,admit-only-untagged-and-priority-tagged hidden
 /interface/bridge max-learned-entries single json=string values=auto,unlimited
 /interface/bridge mlag-peer-port single json=string values=ether2,ether3
-/interface/bridge mtu unknown json=number values=auto # one sample value only
+/interface/bridge mtu single json=number values=auto
 /interface/bridge multicast-router single values=disabled,permanent hidden
 /interface/bridge port-cost-mode single json=string values=long,short
 /interface/bridge priority single json=number values=0x0000,0x1000
 /interface/bridge protocol-mode unknown json=string # mstp refused: from RouterOS device: failure: mstp requires vlan-filtering
 /interface/bridge/filter action single json=string values=accept,drop
-/interface/bridge/filter arp-dst-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument arp-dst-mac-address
+/interface/bridge/filter arp-dst-mac-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter arp-opcode unknown # arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-src-address unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument arp-src-address
-/interface/bridge/filter arp-src-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument arp-src-mac-address
-/interface/bridge/filter dst-address unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument dst-address
-/interface/bridge/filter dst-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument dst-mac-address
-/interface/bridge/filter dst-port unknown # no sample value
-/interface/bridge/filter in-bridge unknown json=string values=bridge # one sample value only
+/interface/bridge/filter arp-src-address single json=string values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/filter arp-src-mac-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter dst-address single json=string values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/filter dst-mac-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter dst-port single json=number values=80,443
+/interface/bridge/filter in-bridge single json=string values=bridge
 /interface/bridge/filter in-bridge-list single json=string values=all,dynamic
 /interface/bridge/filter in-interface single json=string values=ether2,ether3
 /interface/bridge/filter in-interface-list single json=string values=all,dynamic
 /interface/bridge/filter ip-protocol unknown # dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6
-/interface/bridge/filter limit unknown # 1 refused: from RouterOS device: invalid value for argument limit
+/interface/bridge/filter limit single json=string values=10%2C5,20%2C5
 /interface/bridge/filter mac-protocol single json=number values=802.2,arp
-/interface/bridge/filter new-packet-mark unknown values=no-mark hidden # one sample value only
-/interface/bridge/filter out-bridge unknown json=string values=bridge # one sample value only
+/interface/bridge/filter new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
+/interface/bridge/filter out-bridge single json=string values=bridge
 /interface/bridge/filter out-bridge-list single json=string values=all,dynamic
 /interface/bridge/filter out-interface single json=string values=ether2,ether3
 /interface/bridge/filter out-interface-list single json=string values=all,dynamic
 /interface/bridge/filter packet-type single json=string values=broadcast,host
-/interface/bridge/filter src-address unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument src-address
-/interface/bridge/filter src-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument src-mac-address
-/interface/bridge/filter src-port unknown # no sample value
+/interface/bridge/filter src-address single json=string values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/filter src-mac-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter src-port single json=number values=80,443
 /interface/bridge/filter stp-flags unknown # topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/filter stp-root-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument stp-root-address
-/interface/bridge/filter stp-sender-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument stp-sender-address
+/interface/bridge/filter stp-root-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-sender-address single json=string values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter stp-type unknown # config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/port bridge unknown json=string values=bridge # one sample value only
+/interface/bridge/port bridge single json=string values=bridge
 /interface/bridge/port edge single json=string values=auto,no
 /interface/bridge/port frame-types single json=string values=admit-all,admit-only-untagged-and-priority-tagged
-/interface/bridge/port horizon unknown json=number values=none # one sample value only
+/interface/bridge/port horizon single json=number values=none
 /interface/bridge/port interface single json=string values=all,dynamic
 /interface/bridge/port learn single json=string values=auto,no
 /interface/bridge/port multicast-router single json=string values=disabled,permanent
@@ -160,16 +160,16 @@
 /interface/bridge/port path-cost single json=number values=1,2
 /interface/bridge/port point-to-point single json=string values=auto,no
 /interface/bridge/port priority single json=number values=0x00,0x10
-/interface/bridge/vlan bridge unknown json=string values=bridge # one sample value only
+/interface/bridge/vlan bridge single json=string values=bridge
 /interface/bridge/vlan mvrp-forbidden list json=array order=kept dup=refused values=all,dynamic
 /interface/bridge/vlan tagged list json=array order=kept dup=refused values=all,dynamic
 /interface/bridge/vlan untagged unknown json=array # all refused: from RouterOS device: failure: interface cannot be in tagged and untagged at the same time
-/interface/bridge/vlan vlan-ids unknown json=array # no sample value
+/interface/bridge/vlan vlan-ids list json=array order=other dup=dropped values=200,201
 /interface/detect-internet detect-interface-list single json=string values=all,dynamic
 /interface/detect-internet internet-interface-list single json=string values=all,dynamic
 /interface/detect-internet lan-interface-list single json=string values=all,dynamic
 /interface/detect-internet wan-interface-list single json=string values=all,dynamic
-/interface/dot1x/client certificate unknown json=string values=none # one sample value only
+/interface/dot1x/client certificate single json=string values=none
 /interface/dot1x/client eap-methods list json=array order=kept dup=dropped values=eap-mschapv2,eap-peap
 /interface/dot1x/client interface single json=string values=ether2,ether3
 /interface/dot1x/server auth-types list json=array order=sorted dup=dropped values=dot1x,mac-auth
@@ -178,11 +178,11 @@
 /interface/dot1x/server radius-mac-format single values=XX-XX-XX-XX-XX-XX,XX:XX:XX:XX:XX:XX hidden
 /interface/eoip arp single json=string values=disabled,enabled
 /interface/eoip dont-fragment single json=string values=inherit,no
-/interface/eoip dscp unknown json=number values=inherit # one sample value only
+/interface/eoip dscp single json=number values=inherit
 /interface/eoip keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10
 /interface/eoip local-address single json=string values=192.0.2.1,192.0.2.2
 /interface/eoip loop-protect single json=string values=off,on
-/interface/eoip mtu unknown json=number values=auto # one sample value only
+/interface/eoip mtu single json=number values=auto
 /interface/eoip remote-address single json=string values=192.0.2.1,192.0.2.2
 /interface/ethernet advertise list json=array order=sorted dup=dropped values=100G-baseCR2,100G-baseCR4
 /interface/ethernet arp single json=string values=disabled,enabled
@@ -196,28 +196,28 @@
 /interface/ethernet speed single values=100G-baseCR2,100G-baseCR4 hidden
 /interface/ethernet tx-flow-control single values=auto,off hidden
 /interface/gre dont-fragment single json=string values=inherit,no
-/interface/gre dscp unknown json=number values=inherit # one sample value only
+/interface/gre dscp single json=number values=inherit
 /interface/gre keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10
 /interface/gre local-address single json=string values=192.0.2.1,192.0.2.2
-/interface/gre mtu unknown json=number values=auto # one sample value only
+/interface/gre mtu single json=number values=auto
 /interface/gre remote-address single json=string values=192.0.2.1,192.0.2.2
 /interface/gre6 dont-fragment single json=string values=inherit,no
-/interface/gre6 dscp unknown values=inherit hidden # one sample value only
+/interface/gre6 dscp unknown values=inherit hidden # one sample value only, not shown when read back
 /interface/gre6 keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10
-/interface/gre6 local-address unknown json=string # no sample value
-/interface/gre6 mtu unknown json=number values=auto # one sample value only
+/interface/gre6 local-address single json=string values=2001:db8::1,2001:db8::2
+/interface/gre6 mtu single json=number values=auto
 /interface/gre6 remote-address single json=string values=bridge,ether2
 /interface/ipip dont-fragment single json=string values=inherit,no
-/interface/ipip dscp unknown json=number values=inherit # one sample value only
+/interface/ipip dscp single json=number values=inherit
 /interface/ipip keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10
 /interface/ipip local-address single json=string values=192.0.2.1,192.0.2.2
-/interface/ipip mtu unknown json=number values=auto # one sample value only
+/interface/ipip mtu single json=number values=auto
 /interface/ipip remote-address single json=string values=192.0.2.1,192.0.2.2
 /interface/l2tp-client allow list json=array order=sorted dup=dropped values=chap,mschap1
 /interface/l2tp-client connect-to single json=string values=2001:db8::1,2001:db8::2
 /interface/l2tp-client l2tp-proto-version unknown json=string values=l2tpv2 # l2tpv3-ip refused: from RouterOS device: failure: circuit ID cannot be an empty value when using v3 protocol
 /interface/l2tp-client l2tpv3-digest-hash single json=string values=md5,none
-/interface/l2tp-client mrru unknown json=number values=disabled # one sample value only
+/interface/l2tp-client mrru single json=number values=disabled
 /interface/l2tp-client profile single json=string values=default,default-encryption
 /interface/l2tp-client src-address single json=string values=192.0.2.1,192.0.2.2
 /interface/l2tp-client use-peer-dns single json=string values=exclusively,no
@@ -226,12 +226,12 @@
 /interface/l2tp-server/server authentication list json=array order=sorted dup=dropped values=chap,mschap1
 /interface/l2tp-server/server caller-id-type single json=string values=ip-address,number
 /interface/l2tp-server/server default-profile single json=string values=default,default-encryption
-/interface/l2tp-server/server keepalive-timeout unknown json=string values=disabled # one sample value only
+/interface/l2tp-server/server keepalive-timeout single json=string values=disabled
 /interface/l2tp-server/server l2tpv3-cookie-length single json=string values=4-bytes,8-bytes
 /interface/l2tp-server/server l2tpv3-digest-hash single json=string values=md5,none
 /interface/l2tp-server/server l2tpv3-ether-interface-list single json=string values=all,dynamic
-/interface/l2tp-server/server max-sessions unknown json=number values=unlimited # one sample value only
-/interface/l2tp-server/server mrru unknown json=number values=disabled # one sample value only
+/interface/l2tp-server/server max-sessions single json=number values=unlimited
+/interface/l2tp-server/server mrru single json=number values=disabled
 /interface/list exclude list json=array order=kept dup=kept values=all,dynamic
 /interface/list include list json=array order=kept dup=kept values=all,dynamic
 /interface/list/member interface unknown # no item to probe (from RouterOS device: failure: cannot add to builtin list)
@@ -251,10 +251,10 @@
 /interface/macvlan interface single json=string values=bridge,ether2
 /interface/macvlan loop-protect single json=string values=off,on
 /interface/macvlan mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/interface/macvlan mode unknown json=string values=private # one sample value only
+/interface/macvlan mode single json=string values=private
 /interface/macvlan mtu single json=number values=68,69
 /interface/ovpn-client auth single json=string values=md5,null
-/interface/ovpn-client certificate unknown json=string values=none # one sample value only
+/interface/ovpn-client certificate single json=string values=none
 /interface/ovpn-client cipher single json=string values=aes128-cbc,aes128-gcm
 /interface/ovpn-client connect-to single json=string values=2001:db8::1,2001:db8::2
 /interface/ovpn-client mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -263,61 +263,61 @@
 /interface/ovpn-client protocol single json=string values=tcp,udp
 /interface/ovpn-client tls-version single json=string values=any,min-1.2
 /interface/ovpn-server/server auth list json=array order=sorted dup=dropped values=md5,null
-/interface/ovpn-server/server certificate unknown json=string values=ssl # one sample value only
+/interface/ovpn-server/server certificate single json=string values=ssl
 /interface/ovpn-server/server cipher list json=array order=sorted dup=dropped values=aes128-cbc,aes128-gcm
 /interface/ovpn-server/server default-profile single json=string values=default,default-encryption
-/interface/ovpn-server/server keepalive-timeout unknown json=string values=disabled # one sample value only
+/interface/ovpn-server/server keepalive-timeout single json=string values=disabled
 /interface/ovpn-server/server mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/ovpn-server/server mode single json=string values=ethernet,ip
 /interface/ovpn-server/server protocol single json=string values=tcp,udp
-/interface/ovpn-server/server push-routes unknown json=string # t012a refused: from RouterOS device: failure: invalid push-routes format (expected comma separated list of 'network/IP [netmask] [gateway] [metric]'), max 1400 characters
-/interface/ovpn-server/server push-routes-ipv6 unknown json=string # t012a refused: from RouterOS device: failure: invalid push-routes-ipv6 format (expected comma separated list of 'ipv6addr/bits [gateway] [metric]'), max 1400 characters
+/interface/ovpn-server/server push-routes both json=string order=kept dup=kept values=198.51.100.0%20255.255.255.0,203.0.113.0%20255.255.255.0
+/interface/ovpn-server/server push-routes-ipv6 both json=string order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /interface/ovpn-server/server redirect-gateway list json=array order=other dup=dropped values=def1,disabled
 /interface/ovpn-server/server tls-version single json=string values=any,min-1.2
-/interface/ovpn-server/server tun-server-ipv6 unknown json=string # no sample value
+/interface/ovpn-server/server tun-server-ipv6 single json=string values=2001:db8::1,2001:db8::2
 /interface/ovpn-server/server user-auth-method single json=string values=mschap2,pap
-/interface/ovpn-server/server vrf unknown json=string values=main # one sample value only
+/interface/ovpn-server/server vrf single json=string values=main
 /interface/pppoe-client allow list json=array order=sorted dup=dropped values=chap,mschap1
 /interface/pppoe-client interface list json=array order=kept dup=kept values=bridge,ether2
-/interface/pppoe-client keepalive-timeout unknown json=string values=disabled # one sample value only
-/interface/pppoe-client max-mru unknown json=number values=auto # one sample value only
-/interface/pppoe-client max-mtu unknown json=number values=auto # one sample value only
-/interface/pppoe-client mrru unknown json=number values=disabled # one sample value only
+/interface/pppoe-client keepalive-timeout single json=string values=disabled
+/interface/pppoe-client max-mru single json=number values=auto
+/interface/pppoe-client max-mtu single json=number values=auto
+/interface/pppoe-client mrru single json=number values=disabled
 /interface/pppoe-client profile single json=string values=default,default-encryption
 /interface/pppoe-server/server authentication list json=array order=sorted dup=dropped values=chap,mschap1
 /interface/pppoe-server/server default-profile single json=string values=default,default-encryption
 /interface/pppoe-server/server interface single json=string values=ether2,ether3
-/interface/pppoe-server/server keepalive-timeout unknown json=string values=disabled # one sample value only
-/interface/pppoe-server/server max-mru unknown json=number values=auto # one sample value only
-/interface/pppoe-server/server max-mtu unknown json=number values=auto # one sample value only
-/interface/pppoe-server/server max-sessions unknown json=number values=unlimited # one sample value only
-/interface/pppoe-server/server mrru unknown json=number values=disabled # one sample value only
+/interface/pppoe-server/server keepalive-timeout single json=string values=disabled
+/interface/pppoe-server/server max-mru single json=number values=auto
+/interface/pppoe-server/server max-mtu single json=number values=auto
+/interface/pppoe-server/server max-sessions single json=number values=unlimited
+/interface/pppoe-server/server mrru single json=number values=disabled
 /interface/pppoe-server/server pado-delay single json=number values=1,2
-/interface/pppoe-server/server pppoe-over-vlan-range unknown json=array # no sample value
+/interface/pppoe-server/server pppoe-over-vlan-range list json=array order=kept dup=kept values=100,200
 /interface/sstp-client authentication list json=array order=sorted dup=dropped values=chap,mschap1
-/interface/sstp-client certificate unknown json=string values=none # one sample value only
+/interface/sstp-client certificate single json=string values=none
 /interface/sstp-client ciphers list json=array order=sorted dup=dropped values=aes256-gcm-sha384,aes256-sha
 /interface/sstp-client connect-to single json=string values=2001:db8::1,2001:db8::2
 /interface/sstp-client default-route-distance single values=1,2 hidden
 /interface/sstp-client http-proxy single json=string values=192.0.2.1,192.0.2.2
-/interface/sstp-client keepalive-timeout unknown json=string values=disabled # one sample value only
-/interface/sstp-client mrru unknown json=number values=disabled # one sample value only
+/interface/sstp-client keepalive-timeout single json=string values=disabled
+/interface/sstp-client mrru single json=number values=disabled
 /interface/sstp-client port single json=number values=1,2
 /interface/sstp-client profile single json=string values=default,default-encryption
 /interface/sstp-client proxy-port single json=number values=1,2
 /interface/sstp-client tls-version single json=string values=any,min-1.2
 /interface/sstp-server/server authentication list json=array order=sorted dup=dropped values=chap,mschap1
-/interface/sstp-server/server certificate unknown json=string values=none # one sample value only
+/interface/sstp-server/server certificate single json=string values=none
 /interface/sstp-server/server ciphers list json=array order=sorted dup=dropped values=aes256-gcm-sha384,aes256-sha
 /interface/sstp-server/server default-profile single json=string values=default,default-encryption
-/interface/sstp-server/server keepalive-timeout unknown json=string values=disabled # one sample value only
-/interface/sstp-server/server mrru unknown json=number values=disabled # one sample value only
+/interface/sstp-server/server keepalive-timeout single json=string values=disabled
+/interface/sstp-server/server mrru single json=number values=disabled
 /interface/sstp-server/server port single json=number values=1,2
 /interface/sstp-server/server tls-version single json=string values=any,min-1.2
 /interface/veth address list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /interface/veth container-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/veth gateway single json=string values=192.0.2.1,192.0.2.2
-/interface/veth gateway6 unknown json=string # 2001:db8::1 refused: from RouterOS device: failure: gateway6 not reachable
+/interface/veth gateway6 unknown # address=2001:db8::10/64, needed first, refused: from RouterOS device: failure: gateway not reachable
 /interface/veth mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/vlan arp single json=string values=disabled,enabled
 /interface/vlan forced-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -336,17 +336,17 @@
 /interface/vrrp remote-address single values=192.0.2.1,192.0.2.2 hidden
 /interface/vrrp v3-protocol single json=string values=ipv4,ipv6
 /interface/vxlan arp single json=string values=disabled,enabled
-/interface/vxlan bridge unknown json=string values=bridge # one sample value only
+/interface/vxlan bridge single json=string values=bridge
 /interface/vxlan dont-fragment single json=string values=auto,disabled
-/interface/vxlan group unknown json=string # 192.0.2.1 refused: from RouterOS device: failure: Group must be a multicast address
+/interface/vxlan group single json=string values=239.0.0.2,239.0.0.3
 /interface/vxlan interface single json=string values=bridge,ether2
-/interface/vxlan local-address unknown # 2001:db8::1 refused: from RouterOS device: failure: Group ip version must match vteps ip version
+/interface/vxlan local-address single json=string values=192.0.2.1,192.0.2.2
 /interface/vxlan loop-protect single json=string values=off,on
 /interface/vxlan mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/vxlan mtu single json=number values=68,69
 /interface/vxlan rem-csum single json=string values=both,none
-/interface/vxlan ttl unknown json=number values=auto # one sample value only
-/interface/vxlan vtep-vrf unknown json=string values=main # one sample value only
+/interface/vxlan ttl single json=number values=auto
+/interface/vxlan vtep-vrf single json=string values=main
 /interface/vxlan vteps-ip-version unknown json=string values=ipv4 # ipv6 refused: from RouterOS device: failure: Group ip version must match vteps ip version
 /interface/vxlan/vteps interface unknown # no item to probe (from RouterOS device: input does not match any value of interface)
 /interface/vxlan/vteps remote-ip unknown # no item to probe (from RouterOS device: input does not match any value of interface)
@@ -358,20 +358,20 @@
 /interface/wifi/access-list mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/access-list mac-address-mask single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/access-list signal-range single json=number values=1,2
-/interface/wifi/access-list time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/interface/wifi/access-list time single json=string values=1h-2h,3h-4h
 /interface/wifi/cap caps-man-addresses list json=array order=kept dup=kept values=bridge,ether2
 /interface/wifi/cap caps-man-certificate-common-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wifi/cap caps-man-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wifi/cap certificate single json=string values=none,request
 /interface/wifi/cap discovery-interfaces list json=array order=kept dup=kept values=all,dynamic
 /interface/wifi/capsman ca-certificate single json=string values=auto,none
-/interface/wifi/capsman certificate unknown json=string values=auto # one sample value only
+/interface/wifi/capsman certificate single json=string values=auto
 /interface/wifi/capsman interfaces list json=array order=kept dup=kept values=all,dynamic
 /interface/wifi/capsman upgrade-policy single json=string values=none,require-same-version
 /interface/wifi/channel band single json=string values=2ghz-ax,2ghz-be
-/interface/wifi/channel frequency unknown # no sample value
+/interface/wifi/channel frequency list json=array order=kept dup=kept values=2412,2437
 /interface/wifi/channel reselect-interval single json=string values=10s,20s
-/interface/wifi/channel reselect-time unknown # no sample value
+/interface/wifi/channel reselect-time single json=string values=01:00:00..01:30:00,02:00:00..02:30:00
 /interface/wifi/channel secondary-frequency list json=array order=kept dup=kept values=1,2
 /interface/wifi/channel skip-dfs-channels single json=string values=10min-cac,all
 /interface/wifi/channel width single json=string values=1/2/4/8mhz,1/2/4mhz
@@ -382,12 +382,12 @@
 /interface/wifi/configuration multicast-enhance single json=string values=disabled,enabled
 /interface/wifi/configuration qos-classifier single json=string values=dscp-high-3-bits,priority
 /interface/wifi/configuration tx-chains unknown # no sample value
-/interface/wifi/datapath bridge unknown json=string values=none # one sample value only
+/interface/wifi/datapath bridge single json=string values=none
 /interface/wifi/datapath bridge-cost single json=number values=1,2
-/interface/wifi/datapath bridge-horizon unknown json=number values=none # one sample value only
+/interface/wifi/datapath bridge-horizon single json=number values=none
 /interface/wifi/datapath interface-list single json=string values=all,dynamic
 /interface/wifi/datapath traffic-processing single json=string values=on-cap,on-capsman
-/interface/wifi/interworking 3gpp-info unknown # t012a refused: from RouterOS device: value of 3gpp-mcc should not be longer than 3
+/interface/wifi/interworking 3gpp-info list json=array order=kept dup=kept values=260/01,260/02
 /interface/wifi/interworking authentication-types list json=array order=kept dup=kept values=dns-redirection,https-redirection
 /interface/wifi/interworking connection-capabilities list json=array order=kept dup=kept values=1,2
 /interface/wifi/interworking domain-names list json=array order=kept dup=kept values=t012a,t012b
@@ -398,13 +398,13 @@
 /interface/wifi/interworking operational-classes list json=array order=kept dup=kept values=1,2
 /interface/wifi/interworking operator-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wifi/interworking realms list json=array order=kept dup=kept values=t012a,t012b
-/interface/wifi/interworking realms-raw unknown # t012a refused: from RouterOS device: incorrectly formed hexadecimal value of realm-raw
+/interface/wifi/interworking realms-raw list json=array order=kept dup=kept values=00045465737401020d00,00045465737501020d00 read=00045465737401020D00,00045465737501020D00
 /interface/wifi/interworking roaming-ois list json=array order=kept dup=kept values=t012a,t012b
 /interface/wifi/interworking venue single json=string values=assembly-amphitheater,assembly-amusement-park
 /interface/wifi/interworking venue-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wifi/interworking wan-status single json=string values=down,reserved
 /interface/wifi/provisioning action single json=string values=create-disabled,create-dynamic-enabled
-/interface/wifi/provisioning address-ranges unknown # 2001:db8::1 refused: from RouterOS device: invalid value for argument address-range
+/interface/wifi/provisioning address-ranges list json=array order=kept dup=kept values=192.0.2.1-192.0.2.10,192.0.2.20-192.0.2.30
 /interface/wifi/provisioning radio-mac single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/provisioning slave-configurations unknown # no sample value
 /interface/wifi/provisioning supported-bands list json=array order=kept dup=kept values=2ghz-ax,2ghz-be
@@ -413,21 +413,21 @@
 /interface/wifi/security dh-groups unknown # no sample value
 /interface/wifi/security eap-certificate-mode single json=string values=dont-verify-certificate,no-certificates
 /interface/wifi/security eap-methods list json=array order=kept dup=kept values=peap,tls
-/interface/wifi/security eap-tls-certificate unknown json=string values=ssl # one sample value only
+/interface/wifi/security eap-tls-certificate single json=string values=ssl
 /interface/wifi/security encryption list json=array order=sorted dup=dropped values=ccmp,ccmp-256
 /interface/wifi/security ft-mobility-domain single json=number values=1,2 read=0x1,0x2
 /interface/wifi/security group-encryption single json=string values=ccmp,ccmp-256
 /interface/wifi/security management-encryption single json=string values=cmac,cmac-256
 /interface/wifi/security management-protection single json=string values=allowed,disabled
-/interface/wifi/security owe-transition-interface unknown json=string values=auto # one sample value only
-/interface/wifi/security sae-anti-clogging-threshold unknown json=number values=disabled # one sample value only
-/interface/wifi/security sae-max-failure-rate unknown json=number values=disabled # one sample value only
+/interface/wifi/security owe-transition-interface single json=string values=auto
+/interface/wifi/security sae-anti-clogging-threshold single json=number values=disabled
+/interface/wifi/security sae-max-failure-rate single json=number values=disabled
 /interface/wifi/security sae-pwe single json=string values=both,hash-to-element
 /interface/wifi/security wps single json=string values=disable,push-button
-/interface/wifi/security/multi-passphrase expires unknown # no sample value
+/interface/wifi/security/multi-passphrase expires single json=string values=2030-01-01%2000:00:00,2030-01-02%2000:00:00
 /interface/wifi/steering neighbor-group list json=array order=kept dup=kept values=t012a,t012b
-/interface/wireguard mtu unknown json=number values=auto # one sample value only
-/interface/wireguard vrf unknown values=main hidden # one sample value only
+/interface/wireguard mtu single json=number values=auto
+/interface/wireguard vrf unknown values=main hidden # one sample value only, not shown when read back
 /interface/wireguard/peers allowed-address list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /interface/wireguard/peers client-address list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /interface/wireguard/peers client-allowed-address list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
@@ -435,7 +435,7 @@
 /interface/wireguard/peers client-endpoint both json=string order=kept dup=kept values=2001:db8::1,2001:db8::2
 /interface/wireguard/peers endpoint-address both json=string order=kept dup=kept values=2001:db8::1,2001:db8::2
 /interface/wireguard/peers endpoint-port single json=number values=1,2
-/interface/wireguard/peers interface unknown json=string values=wg1 # one sample value only
+/interface/wireguard/peers interface single json=string values=wg1
 /interface/wireless adaptive-noise-immunity unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless ampdu-priorities unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless antenna-mode unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
@@ -496,10 +496,10 @@
 /interface/wireless/access-list mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wireless/access-list private-algo unknown json=string # 104bit-wep refused: from RouterOS device: failure: too short key
 /interface/wireless/access-list signal-range single json=number values=1,2
-/interface/wireless/access-list time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/interface/wireless/access-list time single json=string values=1h-2h%2Cmon,3h-4h%2Ctue
 /interface/wireless/access-list vlan-mode single json=string values=no-tag,use-service-tag
-/interface/wireless/cap bridge unknown json=string values=none # one sample value only
-/interface/wireless/cap caps-man-addresses unknown json=array # no sample value
+/interface/wireless/cap bridge single json=string values=none
+/interface/wireless/cap caps-man-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
 /interface/wireless/cap caps-man-certificate-common-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wireless/cap caps-man-names list json=array order=kept dup=kept values=t012a,t012b
 /interface/wireless/cap certificate single json=string values=none,request
@@ -530,7 +530,7 @@
 /interface/wireless/security-profiles eap-methods list json=array order=kept dup=kept values=eap-tls,eap-ttls-mschapv2
 /interface/wireless/security-profiles group-ciphers list json=array order=sorted dup=dropped values=aes-ccm,tkip
 /interface/wireless/security-profiles management-protection single json=string values=allowed,disabled
-/interface/wireless/security-profiles mode unknown json=string # dynamic-keys refused: from RouterOS device: failure: need at least one authentication method
+/interface/wireless/security-profiles mode single json=string values=dynamic-keys,none
 /interface/wireless/security-profiles radius-called-format single json=string values=mac,mac:ssid
 /interface/wireless/security-profiles radius-mac-format single json=string values=XX%20XX%20XX%20XX%20XX%20XX,XX-XX-XX-XX-XX-XX
 /interface/wireless/security-profiles radius-mac-mode single json=string values=as-username,as-username-and-password
@@ -540,7 +540,7 @@
 /interface/wireless/security-profiles static-algo-3 unknown json=string # 104bit-wep refused: from RouterOS device: failure: too short key
 /interface/wireless/security-profiles static-sta-private-algo unknown json=string # 104bit-wep refused: from RouterOS device: failure: too short key
 /interface/wireless/security-profiles static-transmit-key single json=string values=key-0,key-1
-/interface/wireless/security-profiles tls-certificate unknown json=string values=none # one sample value only
+/interface/wireless/security-profiles tls-certificate single json=string values=none
 /interface/wireless/security-profiles tls-mode single json=string values=dont-verify-certificate,no-certificates
 /interface/wireless/security-profiles unicast-ciphers list json=array order=sorted dup=dropped values=aes-ccm,tkip
 /ip/address address single json=string values=192.0.2.1,192.0.2.2 read=192.0.2.1/32,192.0.2.2/32
@@ -554,38 +554,38 @@
 /ip/dhcp-client interface single json=string values=bridge,ether2
 /ip/dhcp-client use-broadcast single json=string values=always,both
 /ip/dhcp-relay dhcp-server list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
-/ip/dhcp-relay dhcp-server-vrf unknown json=string values=main # one sample value only
+/ip/dhcp-relay dhcp-server-vrf single json=string values=main
 /ip/dhcp-relay interface single json=string values=bridge,ether2
 /ip/dhcp-relay local-address single json=string values=192.0.2.1,192.0.2.2
 /ip/dhcp-server address-lists list json=array order=kept dup=kept values=t012a,t012b
-/ip/dhcp-server address-pool unknown json=string values=static-only # one sample value only
+/ip/dhcp-server address-pool single json=string values=static-only
 /ip/dhcp-server authoritative single json=string values=after-10sec-delay,after-2sec-delay
 /ip/dhcp-server bootp-support single json=string values=dynamic,none
-/ip/dhcp-server dhcp-option-set unknown values=none hidden # one sample value only
+/ip/dhcp-server dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server dynamic-lease-identifiers list json=array order=sorted dup=dropped values=client-id,client-mac
 /ip/dhcp-server insert-queue-before single json=string values=bottom,first hidden
 /ip/dhcp-server interface single json=string values=bridge,ether2
-/ip/dhcp-server parent-queue unknown values=none hidden # one sample value only
+/ip/dhcp-server parent-queue unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server relay single json=string values=192.0.2.1,192.0.2.2
 /ip/dhcp-server server-address single json=string values=192.0.2.1,192.0.2.2
 /ip/dhcp-server use-radius single json=string values=accounting,no
-/ip/dhcp-server/lease address unknown json=string values=dhcp # one sample value only
+/ip/dhcp-server/lease address single json=string values=dhcp
 /ip/dhcp-server/lease address-lists list json=array order=kept dup=kept values=t012a,t012b
-/ip/dhcp-server/lease dhcp-option-set unknown values=none hidden # one sample value only
+/ip/dhcp-server/lease dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/lease insert-queue-before single json=string values=bottom,first
 /ip/dhcp-server/lease mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/dhcp-server/lease parent-queue unknown json=string values=none # one sample value only
+/ip/dhcp-server/lease parent-queue single json=string values=none
 /ip/dhcp-server/lease queue-type single json=string values=default-small,ethernet-default
 /ip/dhcp-server/lease routes list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
-/ip/dhcp-server/lease server unknown values=all hidden # one sample value only
-/ip/dhcp-server/matcher address-pool unknown json=string values=static-only # one sample value only
+/ip/dhcp-server/lease server unknown values=all hidden # one sample value only, not shown when read back
+/ip/dhcp-server/matcher address-pool single json=string values=static-only
 /ip/dhcp-server/matcher matching-type single json=string values=exact,substring
-/ip/dhcp-server/matcher option-set unknown values=none hidden # one sample value only
-/ip/dhcp-server/matcher server unknown values=all hidden # one sample value only
-/ip/dhcp-server/network address unknown json=string # 192.0.2.1 refused: from RouterOS device: failure: invalid network
+/ip/dhcp-server/matcher option-set unknown values=none hidden # one sample value only, not shown when read back
+/ip/dhcp-server/matcher server unknown values=all hidden # one sample value only, not shown when read back
+/ip/dhcp-server/network address single json=string values=198.51.100.0/24,203.0.113.0/24
 /ip/dhcp-server/network caps-manager list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network dhcp-option unknown json=array # no sample value
-/ip/dhcp-server/network dhcp-option-set unknown values=none hidden # one sample value only
+/ip/dhcp-server/network dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/network dns-server both json=string order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network gateway list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network next-server single json=string values=192.0.2.1,192.0.2.2
@@ -593,30 +593,30 @@
 /ip/dhcp-server/network wins-server list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dns mdns-repeat-ifaces list json=array order=kept dup=kept values=bridge,ether2
 /ip/dns servers list json=array order=kept dup=kept values=2001:db8::1,2001:db8::2
-/ip/dns vrf unknown json=string values=main # one sample value only
+/ip/dns vrf single json=string values=main
 /ip/dns/adlist file unknown # no item to probe (from RouterOS device: failure: error adding adlist source)
 /ip/dns/forwarders dns-servers unknown # no item to probe (from RouterOS device: failure: no DoH or DNS servers)
 /ip/dns/forwarders doh-servers unknown # no item to probe (from RouterOS device: failure: no DoH or DNS servers)
 /ip/dns/static address single json=string values=192.0.2.1,192.0.2.2
 /ip/dns/static forward-to both json=string order=kept dup=kept values=192.0.2.1,192.0.2.2
-/ip/dns/static srv-weight unknown # 1 refused: from RouterOS device: failure: bad SRV data
-/ip/dns/static type unknown json=string values=A # AAAA refused: from RouterOS device: failure: bad AAAA data: IPv6 address expected
+/ip/dns/static srv-weight single json=number values=1,2
+/ip/dns/static type unknown json=string # A refused: from RouterOS device: failure: bad A data: IPv4 address expected
 /ip/firewall/address-list address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/connection/tracking enabled single json=string values=auto,no
 /ip/firewall/filter action single json=string values=accept,add-dst-to-address-list
 /ip/firewall/filter connection-bytes single json=number values=1,2
-/ip/firewall/filter connection-limit unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument connection-limit
+/ip/firewall/filter connection-limit single json=string values=100%2C32,200%2C24
 /ip/firewall/filter connection-nat-state both json=string order=sorted dup=dropped values=dstnat,ein-dnat
-/ip/firewall/filter connection-rate unknown # no sample value
+/ip/firewall/filter connection-rate single json=string values=0-1000,1000-2000
 /ip/firewall/filter connection-state both json=string order=sorted dup=dropped values=established,invalid
 /ip/firewall/filter connection-type single json=string values=ftp,h323
 /ip/firewall/filter dscp single json=number values=1,2
 /ip/firewall/filter dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/filter dst-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
-/ip/firewall/filter dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ip/firewall/filter dst-port unknown # no sample value
+/ip/firewall/filter dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ip/firewall/filter dst-port both json=number order=kept dup=kept values=80,443
 /ip/firewall/filter hotspot list json=array order=sorted dup=dropped values=auth,from-client
-/ip/firewall/filter icmp-options unknown # no sample value
+/ip/firewall/filter icmp-options single json=string values=8:0,0:0
 /ip/firewall/filter in-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/filter in-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/filter in-interface single json=string values=all-ethernet,all-ppp
@@ -625,43 +625,43 @@
 /ip/firewall/filter ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
 /ip/firewall/filter ipv4-options single json=string values=any,loose-source-routing
 /ip/firewall/filter layer7-protocol unknown # no sample value
-/ip/firewall/filter limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ip/firewall/filter nth unknown # no sample value
+/ip/firewall/filter limit single json=string values=10%2C5:packet,20%2C5:packet
+/ip/firewall/filter nth single json=string values=2%2C1,3%2C1
 /ip/firewall/filter out-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/filter out-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/filter out-interface single json=string values=all-ethernet,all-ppp
 /ip/firewall/filter out-interface-list single json=string values=all,dynamic
-/ip/firewall/filter packet-size unknown # no sample value
-/ip/firewall/filter per-connection-classifier unknown # no sample value
-/ip/firewall/filter port unknown # no sample value
+/ip/firewall/filter packet-size single json=string values=100-200,300-400
+/ip/firewall/filter per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ip/firewall/filter port both json=number order=kept dup=kept values=80,443
 /ip/firewall/filter priority single json=number values=1,2
 /ip/firewall/filter protocol single json=string values=dccp,ddp
-/ip/firewall/filter psd unknown # 1 refused: from RouterOS device: invalid value for argument psd
+/ip/firewall/filter psd single json=string values=21%2C3s%2C3%2C1,30%2C3s%2C3%2C1
 /ip/firewall/filter random single json=number values=1,2
 /ip/firewall/filter reject-with single values=icmp-admin-prohibited,icmp-host-prohibited hidden
-/ip/firewall/filter routing-mark unknown json=string values=main # one sample value only
+/ip/firewall/filter routing-mark single json=string values=main
 /ip/firewall/filter src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/filter src-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
 /ip/firewall/filter src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/firewall/filter src-port unknown # no sample value
-/ip/firewall/filter tcp-flags unknown # no sample value
-/ip/firewall/filter tcp-mss unknown # no sample value
+/ip/firewall/filter src-port both json=number order=kept dup=kept values=80,443
+/ip/firewall/filter tcp-flags both json=string order=sorted dup=dropped values=syn,ack
+/ip/firewall/filter tcp-mss single json=string values=100-200,300-400
 /ip/firewall/filter time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/filter ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/mangle action single json=string values=accept,add-dst-to-address-list
 /ip/firewall/mangle connection-bytes single json=number values=1,2
-/ip/firewall/mangle connection-limit unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument connection-limit
+/ip/firewall/mangle connection-limit single json=string values=100%2C32,200%2C24
 /ip/firewall/mangle connection-nat-state both json=string order=sorted dup=dropped values=dstnat,srcnat
-/ip/firewall/mangle connection-rate unknown # no sample value
+/ip/firewall/mangle connection-rate single json=string values=0-1000,1000-2000
 /ip/firewall/mangle connection-state both json=string order=sorted dup=dropped values=established,invalid
 /ip/firewall/mangle connection-type single json=string values=ftp,h323
 /ip/firewall/mangle dscp single json=number values=1,2
 /ip/firewall/mangle dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/mangle dst-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
-/ip/firewall/mangle dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ip/firewall/mangle dst-port unknown # no sample value
+/ip/firewall/mangle dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ip/firewall/mangle dst-port both json=number order=kept dup=kept values=80,443
 /ip/firewall/mangle hotspot list json=array order=sorted dup=dropped values=auth,from-client
-/ip/firewall/mangle icmp-options unknown # no sample value
+/ip/firewall/mangle icmp-options single json=string values=8:0,0:0
 /ip/firewall/mangle in-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/mangle in-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/mangle in-interface single json=string values=all-ethernet,all-ppp
@@ -670,46 +670,46 @@
 /ip/firewall/mangle ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
 /ip/firewall/mangle ipv4-options single json=string values=any,loose-source-routing
 /ip/firewall/mangle layer7-protocol unknown # no sample value
-/ip/firewall/mangle limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ip/firewall/mangle new-connection-mark unknown values=no-mark hidden # one sample value only
+/ip/firewall/mangle limit single json=string values=10%2C5:packet,20%2C5:packet
+/ip/firewall/mangle new-connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ip/firewall/mangle new-mss single values=40,41 hidden
-/ip/firewall/mangle new-packet-mark unknown values=no-mark hidden # one sample value only
+/ip/firewall/mangle new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ip/firewall/mangle new-priority single values=from-dscp,from-dscp-high-3-bits hidden
-/ip/firewall/mangle new-routing-mark unknown values=main hidden # one sample value only
+/ip/firewall/mangle new-routing-mark unknown values=main hidden # one sample value only, not shown when read back
 /ip/firewall/mangle new-ttl unknown # decrement refused: from RouterOS device: invalid value for argument new-ttl
-/ip/firewall/mangle nth unknown # no sample value
+/ip/firewall/mangle nth single json=string values=2%2C1,3%2C1
 /ip/firewall/mangle out-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/mangle out-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/mangle out-interface single json=string values=all-ethernet,all-ppp
 /ip/firewall/mangle out-interface-list single json=string values=all,dynamic
-/ip/firewall/mangle packet-size unknown # no sample value
-/ip/firewall/mangle per-connection-classifier unknown # no sample value
-/ip/firewall/mangle port unknown # no sample value
+/ip/firewall/mangle packet-size single json=string values=100-200,300-400
+/ip/firewall/mangle per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ip/firewall/mangle port both json=number order=kept dup=kept values=80,443
 /ip/firewall/mangle protocol single json=string values=dccp,ddp
-/ip/firewall/mangle psd unknown # 1 refused: from RouterOS device: invalid value for argument psd
+/ip/firewall/mangle psd single json=string values=21%2C3s%2C3%2C1,30%2C3s%2C3%2C1
 /ip/firewall/mangle random single json=number values=1,2
 /ip/firewall/mangle route-dst single values=192.0.2.1,192.0.2.2 hidden
-/ip/firewall/mangle routing-mark unknown json=string values=main # one sample value only
+/ip/firewall/mangle routing-mark single json=string values=main
 /ip/firewall/mangle src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/mangle src-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
 /ip/firewall/mangle src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/firewall/mangle src-port unknown # no sample value
-/ip/firewall/mangle tcp-flags unknown # no sample value
-/ip/firewall/mangle tcp-mss unknown # no sample value
+/ip/firewall/mangle src-port both json=number order=kept dup=kept values=80,443
+/ip/firewall/mangle tcp-flags both json=string order=sorted dup=dropped values=syn,ack
+/ip/firewall/mangle tcp-mss single json=string values=100-200,300-400
 /ip/firewall/mangle time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/mangle ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/nat action single json=string values=accept,add-dst-to-address-list
 /ip/firewall/nat connection-bytes single json=number values=1,2
-/ip/firewall/nat connection-limit unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument connection-limit
-/ip/firewall/nat connection-rate unknown # no sample value
+/ip/firewall/nat connection-limit single json=string values=100%2C32,200%2C24
+/ip/firewall/nat connection-rate single json=string values=0-1000,1000-2000
 /ip/firewall/nat connection-type single json=string values=ftp,h323
 /ip/firewall/nat dscp single json=number values=1,2
 /ip/firewall/nat dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/nat dst-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
-/ip/firewall/nat dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ip/firewall/nat dst-port unknown # no sample value
+/ip/firewall/nat dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ip/firewall/nat dst-port both json=number order=kept dup=kept values=80,443
 /ip/firewall/nat hotspot list json=array order=sorted dup=dropped values=auth,from-client
-/ip/firewall/nat icmp-options unknown # no sample value
+/ip/firewall/nat icmp-options single json=string values=8:0,0:0
 /ip/firewall/nat in-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/nat in-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/nat in-interface single json=string values=all-ethernet,all-ppp
@@ -718,39 +718,39 @@
 /ip/firewall/nat ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
 /ip/firewall/nat ipv4-options single json=string values=any,loose-source-routing
 /ip/firewall/nat layer7-protocol unknown # no sample value
-/ip/firewall/nat limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ip/firewall/nat nth unknown # no sample value
+/ip/firewall/nat limit single json=string values=10%2C5:packet,20%2C5:packet
+/ip/firewall/nat nth single json=string values=2%2C1,3%2C1
 /ip/firewall/nat out-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/nat out-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/nat out-interface single json=string values=all-ethernet,all-ppp
 /ip/firewall/nat out-interface-list single json=string values=all,dynamic
-/ip/firewall/nat packet-size unknown # no sample value
-/ip/firewall/nat per-connection-classifier unknown # no sample value
-/ip/firewall/nat port unknown # no sample value
+/ip/firewall/nat packet-size single json=string values=100-200,300-400
+/ip/firewall/nat per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ip/firewall/nat port both json=number order=kept dup=kept values=80,443
 /ip/firewall/nat priority single json=number values=1,2
 /ip/firewall/nat protocol single json=string values=dccp,ddp
-/ip/firewall/nat psd unknown # 1 refused: from RouterOS device: invalid value for argument psd
+/ip/firewall/nat psd single json=string values=21%2C3s%2C3%2C1,30%2C3s%2C3%2C1
 /ip/firewall/nat random single json=number values=1,2
-/ip/firewall/nat routing-mark unknown json=string values=main # one sample value only
+/ip/firewall/nat routing-mark single json=string values=main
 /ip/firewall/nat socks5-server single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/nat socksify-service single json=number values=1,2
 /ip/firewall/nat src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/nat src-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
 /ip/firewall/nat src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/firewall/nat src-port unknown # no sample value
-/ip/firewall/nat tcp-mss unknown # no sample value
+/ip/firewall/nat src-port both json=number order=kept dup=kept values=80,443
+/ip/firewall/nat tcp-mss single json=string values=100-200,300-400
 /ip/firewall/nat time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/nat to-addresses single json=string values=192.0.2.1,192.0.2.2
-/ip/firewall/nat to-ports unknown # 1 refused: from RouterOS device: failure: to-ports valid only for tcp/udp/sctp/dccp
+/ip/firewall/nat to-ports single json=number values=8080,8081
 /ip/firewall/nat ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/raw action single json=string values=accept,add-dst-to-address-list
 /ip/firewall/raw dscp single json=number values=1,2
 /ip/firewall/raw dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/raw dst-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
-/ip/firewall/raw dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ip/firewall/raw dst-port unknown # no sample value
+/ip/firewall/raw dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ip/firewall/raw dst-port both json=number order=kept dup=kept values=80,443
 /ip/firewall/raw hotspot list json=array order=sorted dup=dropped values=auth,from-client
-/ip/firewall/raw icmp-options unknown # no sample value
+/ip/firewall/raw icmp-options single json=string values=8:0,0:0
 /ip/firewall/raw in-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/raw in-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/raw in-interface single json=string values=all-ethernet,all-ppp
@@ -758,58 +758,58 @@
 /ip/firewall/raw ingress-priority single json=number values=1,2
 /ip/firewall/raw ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
 /ip/firewall/raw ipv4-options single json=string values=any,loose-source-routing
-/ip/firewall/raw limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ip/firewall/raw nth unknown # no sample value
+/ip/firewall/raw limit single json=string values=10%2C5:packet,20%2C5:packet
+/ip/firewall/raw nth single json=string values=2%2C1,3%2C1
 /ip/firewall/raw out-bridge-port single json=string values=all-ethernet,all-ppp
 /ip/firewall/raw out-bridge-port-list single json=string values=all,dynamic
 /ip/firewall/raw out-interface single json=string values=all-ethernet,all-ppp
 /ip/firewall/raw out-interface-list single json=string values=all,dynamic
-/ip/firewall/raw packet-size unknown # no sample value
-/ip/firewall/raw per-connection-classifier unknown # no sample value
-/ip/firewall/raw port unknown # no sample value
+/ip/firewall/raw packet-size single json=string values=100-200,300-400
+/ip/firewall/raw per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ip/firewall/raw port both json=number order=kept dup=kept values=80,443
 /ip/firewall/raw priority single json=number values=1,2
 /ip/firewall/raw protocol single json=string values=dccp,ddp
-/ip/firewall/raw psd unknown # 1 refused: from RouterOS device: invalid value for argument psd
+/ip/firewall/raw psd single json=string values=21%2C3s%2C3%2C1,30%2C3s%2C3%2C1
 /ip/firewall/raw random single json=number values=1,2
 /ip/firewall/raw src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/firewall/raw src-address-type both json=string order=sorted dup=dropped values=blackhole,broadcast
 /ip/firewall/raw src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/firewall/raw src-port unknown # no sample value
-/ip/firewall/raw tcp-flags unknown # no sample value
-/ip/firewall/raw tcp-mss unknown # no sample value
+/ip/firewall/raw src-port both json=number order=kept dup=kept values=80,443
+/ip/firewall/raw tcp-flags both json=string order=sorted dup=dropped values=syn,ack
+/ip/firewall/raw tcp-mss single json=string values=100-200,300-400
 /ip/firewall/raw time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/raw ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
-/ip/hotspot address-pool unknown values=none hidden # one sample value only
-/ip/hotspot addresses-per-mac unknown json=string values=unlimited # one sample value only
+/ip/hotspot address-pool unknown values=none hidden # one sample value only, not shown when read back
+/ip/hotspot addresses-per-mac single json=string values=unlimited
 /ip/hotspot interface single json=string values=bridge,ether2
-/ip/hotspot profile unknown json=string values=default # one sample value only
+/ip/hotspot profile single json=string values=default
 /ip/hotspot/ip-binding address single json=string values=192.0.2.1,192.0.2.2
 /ip/hotspot/ip-binding mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ip/hotspot/ip-binding server unknown json=string values=all # one sample value only
+/ip/hotspot/ip-binding server single json=string values=all
 /ip/hotspot/ip-binding to-address single json=string values=192.0.2.1,192.0.2.2
 /ip/hotspot/ip-binding type single json=string values=blocked,bypassed
 /ip/hotspot/profile hotspot-address single json=string values=192.0.2.1,192.0.2.2
-/ip/hotspot/profile html-directory unknown json=string # no sample value
-/ip/hotspot/profile html-directory-override unknown json=string # no sample value
+/ip/hotspot/profile html-directory both json=string order=kept dup=kept values=t012a,t012b
+/ip/hotspot/profile html-directory-override both json=string order=kept dup=kept values=t012a,t012b
 /ip/hotspot/profile http-proxy single json=string values=192.0.2.1,192.0.2.2 read=192.0.2.1:0,192.0.2.2:0
 /ip/hotspot/profile login-by list json=array order=sorted dup=dropped values=cookie,http-chap
 /ip/hotspot/profile mac-auth-mode single values=mac-as-username,mac-as-username-and-password hidden
 /ip/hotspot/profile nas-port-type single values=cable,ethernet hidden
 /ip/hotspot/profile radius-mac-format single values=XX%20XX%20XX%20XX%20XX%20XX,XX-XX-XX-XX-XX-XX hidden
 /ip/hotspot/profile smtp-server single json=string values=192.0.2.1,192.0.2.2
-/ip/hotspot/profile ssl-certificate unknown values=none hidden # one sample value only
-/ip/hotspot/profile trial-user-profile unknown values=default hidden # one sample value only
-/ip/hotspot/user profile unknown json=string values=default # one sample value only
-/ip/hotspot/user server unknown json=string values=all # one sample value only
-/ip/hotspot/user/profile address-pool unknown values=none hidden # one sample value only
+/ip/hotspot/profile ssl-certificate unknown values=none hidden # one sample value only, not shown when read back
+/ip/hotspot/profile trial-user-profile unknown values=default hidden # one sample value only, not shown when read back
+/ip/hotspot/user profile single json=string values=default
+/ip/hotspot/user server single json=string values=all
+/ip/hotspot/user/profile address-pool unknown values=none hidden # one sample value only, not shown when read back
 /ip/hotspot/user/profile advertise-interval unknown values=10s,20s hidden # taken, but not shown when read back
 /ip/hotspot/user/profile insert-queue-before single json=string values=bottom,first
 /ip/hotspot/user/profile on-login both json=string order=kept dup=kept values=t012a,t012b
 /ip/hotspot/user/profile on-logout both json=string order=kept dup=kept values=t012a,t012b
 /ip/hotspot/user/profile open-status-page single values=always,http-login hidden
-/ip/hotspot/user/profile parent-queue unknown json=string values=none # one sample value only
+/ip/hotspot/user/profile parent-queue single json=string values=none
 /ip/hotspot/user/profile queue-type single json=string values=default-small,ethernet-default
-/ip/hotspot/user/profile shared-users unknown json=string values=unlimited # one sample value only
+/ip/hotspot/user/profile shared-users single json=string values=unlimited
 /ip/hotspot/walled-garden action single json=string values=allow,deny
 /ip/hotspot/walled-garden dst-port unknown # no sample value
 /ip/hotspot/walled-garden method both json=string order=kept dup=kept values=CONNECT,DELETE
@@ -817,41 +817,41 @@
 /ip/hotspot/walled-garden src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/hotspot/walled-garden/ip action single json=string values=accept,drop
 /ip/hotspot/walled-garden/ip dst-address single json=string values=192.0.2.1,192.0.2.2
-/ip/hotspot/walled-garden/ip dst-port unknown # no sample value
+/ip/hotspot/walled-garden/ip dst-port single json=number values=80,443
 /ip/hotspot/walled-garden/ip protocol single json=string values=dccp,ddp
 /ip/hotspot/walled-garden/ip server unknown # no sample value
 /ip/hotspot/walled-garden/ip src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/ipsec/identity auth-method unknown json=string # digital-signature refused: from RouterOS device: failure: certificate not set
-/ip/ipsec/identity certificate unknown values=ssl hidden # one sample value only
+/ip/ipsec/identity certificate unknown values=ssl hidden # one sample value only, not shown when read back
 /ip/ipsec/identity eap-methods unknown values=eap-mschapv2,eap-peap hidden # taken, but not shown when read back
 /ip/ipsec/identity generate-policy single json=string values=no,port-override
 /ip/ipsec/identity match-by unknown # certificate refused: from RouterOS device: failure: certificate mathing can only be used for RSA authentication
 /ip/ipsec/identity mode-config single values=none,request-only hidden
-/ip/ipsec/identity my-id unknown values=auto hidden # dn refused: from RouterOS device: failure: address ID must be used in main mode or use my-id=auto!
-/ip/ipsec/identity policy-template-group unknown values=default hidden # one sample value only
-/ip/ipsec/identity remote-certificate unknown values=none hidden # one sample value only
-/ip/ipsec/identity remote-id unknown values=auto hidden # dn refused: from RouterOS device: failure: remote-id can't be used to provide or match identity by IKEv1
+/ip/ipsec/identity my-id both json=string order=kept dup=kept values=fqdn:a.example,fqdn:b.example
+/ip/ipsec/identity policy-template-group unknown values=default hidden # one sample value only, not shown when read back
+/ip/ipsec/identity remote-certificate unknown values=none hidden # one sample value only, not shown when read back
+/ip/ipsec/identity remote-id both json=string order=kept dup=kept values=fqdn:a.example,fqdn:b.example
 /ip/ipsec/mode-config address single json=string values=192.0.2.1,192.0.2.2
-/ip/ipsec/mode-config address-pool unknown values=none hidden # one sample value only
-/ip/ipsec/mode-config connection-mark unknown values=no-mark hidden # one sample value only
+/ip/ipsec/mode-config address-pool unknown values=none hidden # one sample value only, not shown when read back
+/ip/ipsec/mode-config connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ip/ipsec/mode-config split-dns list json=array order=kept dup=kept values=t012a,t012b
 /ip/ipsec/mode-config split-include list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /ip/ipsec/mode-config static-dns unknown values=192.0.2.1,192.0.2.2 hidden # taken, but not shown when read back
 /ip/ipsec/mode-config use-responder-dns single values=exclusively,no hidden
 /ip/ipsec/peer address single json=string values=2001:db8:1::/64,2001:db8:2::/64
-/ip/ipsec/peer exchange-mode unknown json=string # aggressive refused: from RouterOS device: failure: Only one DH group supported in aggresive mode!
+/ip/ipsec/peer exchange-mode single json=string values=main,ike2
 /ip/ipsec/peer local-address single json=string values=192.0.2.1,192.0.2.2
-/ip/ipsec/peer profile unknown json=string values=default # one sample value only
+/ip/ipsec/peer profile single json=string values=default
 /ip/ipsec/policy action unknown json=string values=discard # encrypt refused: from RouterOS device: failure: Peer not set!
 /ip/ipsec/policy dst-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
-/ip/ipsec/policy dst-port unknown json=number values=any # one sample value only
-/ip/ipsec/policy group unknown json=string values=default # one sample value only
+/ip/ipsec/policy dst-port single json=number values=any
+/ip/ipsec/policy group single json=string values=default
 /ip/ipsec/policy ipsec-protocols single json=string values=ah,esp hidden
-/ip/ipsec/policy level single json=string values=require,unique
-/ip/ipsec/policy proposal unknown json=string values=default hidden # one sample value only
+/ip/ipsec/policy level single json=string values=require,unique hidden
+/ip/ipsec/policy proposal unknown json=string values=default hidden # one sample value only, not shown when read back
 /ip/ipsec/policy protocol single json=string values=all,dccp
 /ip/ipsec/policy src-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
-/ip/ipsec/policy src-port unknown json=number values=any # one sample value only
+/ip/ipsec/policy src-port single json=number values=any
 /ip/ipsec/profile dh-group list json=array order=sorted dup=dropped values=ecp256,ecp384
 /ip/ipsec/profile enc-algorithm list json=array order=sorted dup=dropped values=3des,aes-128
 /ip/ipsec/profile hash-algorithm single json=string values=md5,sha1
@@ -864,18 +864,18 @@
 /ip/nat-pmp/interfaces forced-ip single json=string values=192.0.2.1,192.0.2.2
 /ip/nat-pmp/interfaces interface single json=string values=bridge,ether2
 /ip/nat-pmp/interfaces type single json=string values=external,internal
-/ip/neighbor/discovery-settings cdp-version unknown json=string values=auto # one sample value only
+/ip/neighbor/discovery-settings cdp-version single json=string values=auto
 /ip/neighbor/discovery-settings discover-interface-list single json=string values=all,dynamic
 /ip/neighbor/discovery-settings lldp-med-net-policy-vlan single json=number values=1,2
 /ip/neighbor/discovery-settings mode single json=string values=rx-only,tx-and-rx
 /ip/neighbor/discovery-settings protocol list json=array order=sorted dup=dropped values=cdp,lldp
-/ip/pool next-pool unknown values=none hidden # one sample value only
+/ip/pool next-pool unknown values=none hidden # one sample value only, not shown when read back
 /ip/pool ranges list json=array order=kept dup=refused values=192.0.2.1,192.0.2.2
 /ip/route check-gateway single json=string values=arp,bfd
 /ip/route dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
 /ip/route gateway single json=string values=bridge,ether2
 /ip/route pref-src single json=string values=192.0.2.1,192.0.2.2
-/ip/route routing-table unknown json=string values=main # one sample value only
+/ip/route routing-table single json=string values=main
 /ip/route vrf-interface single json=string values=bridge,ether2
 /ip/settings icmp-rate-mask single json=number values=1,2 read=0x1,0x2
 /ip/settings ipv4-multipath-hash-policy single json=string values=l3,l3-inner
@@ -889,19 +889,19 @@
 /ip/traffic-flow interfaces list json=array order=refused dup=refused values=all,dynamic
 /ip/traffic-flow/target dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/traffic-flow/target src-address single json=string values=192.0.2.1,192.0.2.2
-/ip/traffic-flow/target version unknown json=string values=ipfix # one sample value only
+/ip/traffic-flow/target version single json=string values=ipfix
 /ip/upnp/interfaces forced-ip single json=string values=192.0.2.1,192.0.2.2
 /ip/upnp/interfaces interface single json=string values=bridge,ether2
 /ip/upnp/interfaces type single json=string values=external,internal
 /ip/vrf interfaces list json=array order=sorted dup=dropped values=all,dynamic
-/ipv6/address address unknown json=string # no sample value
+/ipv6/address address single json=string values=2001:db8:1::1/64,2001:db8:2::1/64
 /ipv6/address from-pool-policy single values=recommended,strict hidden
 /ipv6/address interface single json=string values=bridge,ether2
 /ipv6/dhcp-client check-gateway single json=string values=arp,bfd
 /ipv6/dhcp-client custom-iana-id single json=number values=1,2
 /ipv6/dhcp-client custom-iapd-id single json=number values=1,2
 /ipv6/dhcp-client default-route-tables list json=array order=sorted dup=kept values=default,default
-/ipv6/dhcp-client dhcp-options unknown json=array # no sample value
+/ipv6/dhcp-client dhcp-options list json=array values=fqdn
 /ipv6/dhcp-client interface single json=string values=bridge,ether2
 /ipv6/dhcp-client prefix-address-lists list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /ipv6/dhcp-client prefix-hint single json=string values=2001:db8:1::/64,2001:db8:2::/64
@@ -911,138 +911,138 @@
 /ipv6/dhcp-server dhcp-option unknown json=array # no sample value
 /ipv6/dhcp-server insert-queue-before single json=string values=bottom,first hidden
 /ipv6/dhcp-server interface single json=string values=bridge,ether2
-/ipv6/dhcp-server parent-queue unknown values=none hidden # one sample value only
+/ipv6/dhcp-server parent-queue unknown values=none hidden # one sample value only, not shown when read back
 /ipv6/dhcp-server/option/sets options unknown # no item to probe (from RouterOS device: missing =options= (no sample value for options))
 /ipv6/firewall/address-list address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/filter action single json=string values=accept,add-dst-to-address-list
 /ipv6/firewall/filter connection-bytes single json=number values=1,2
-/ipv6/firewall/filter connection-limit unknown # 192.0.2.0/24 refused: from RouterOS device: invalid value for argument connection-limit
-/ipv6/firewall/filter connection-rate unknown # no sample value
+/ipv6/firewall/filter connection-limit single json=string values=100%2C64,200%2C48
+/ipv6/firewall/filter connection-rate single json=string values=0-1000,1000-2000
 /ipv6/firewall/filter connection-state both json=string order=sorted dup=dropped values=established,invalid
 /ipv6/firewall/filter connection-type single json=string values=ftp,h323
 /ipv6/firewall/filter dscp single json=number values=1,2
 /ipv6/firewall/filter dst-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/filter dst-address-type both json=string order=sorted dup=dropped values=anycast,multicast
-/ipv6/firewall/filter dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ipv6/firewall/filter dst-port unknown # no sample value
+/ipv6/firewall/filter dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ipv6/firewall/filter dst-port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/filter headers unknown # no sample value
 /ipv6/firewall/filter hop-limit unknown # equal refused: from RouterOS device: invalid value for argument hop-limit
-/ipv6/firewall/filter icmp-options unknown # no sample value
+/ipv6/firewall/filter icmp-options single json=string values=128:0,129:0
 /ipv6/firewall/filter in-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/filter in-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/filter in-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/filter in-interface-list single json=string values=all,dynamic
 /ipv6/firewall/filter ingress-priority single json=number values=1,2
 /ipv6/firewall/filter ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
-/ipv6/firewall/filter limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ipv6/firewall/filter nth unknown # no sample value
+/ipv6/firewall/filter limit single json=string values=10%2C5:packet,20%2C5:packet
+/ipv6/firewall/filter nth single json=string values=2%2C1,3%2C1
 /ipv6/firewall/filter out-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/filter out-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/filter out-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/filter out-interface-list single json=string values=all,dynamic
-/ipv6/firewall/filter packet-size unknown # no sample value
-/ipv6/firewall/filter per-connection-classifier unknown # no sample value
-/ipv6/firewall/filter port unknown # no sample value
+/ipv6/firewall/filter packet-size single json=string values=100-200,300-400
+/ipv6/firewall/filter per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ipv6/firewall/filter port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/filter priority single json=number values=1,2
 /ipv6/firewall/filter protocol single json=string values=dccp,ddp
 /ipv6/firewall/filter random single json=number values=1,2
 /ipv6/firewall/filter reject-with single values=icmp-address-unreachable,icmp-admin-prohibited hidden
-/ipv6/firewall/filter routing-mark unknown json=string values=main # one sample value only
+/ipv6/firewall/filter routing-mark single json=string values=main
 /ipv6/firewall/filter src-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/filter src-address-type both json=string order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/filter src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ipv6/firewall/filter src-port unknown # no sample value
-/ipv6/firewall/filter tcp-flags unknown # no sample value
-/ipv6/firewall/filter tcp-mss unknown # no sample value
+/ipv6/firewall/filter src-port both json=number order=kept dup=kept values=80,443
+/ipv6/firewall/filter tcp-flags both json=string order=sorted dup=dropped values=syn,ack
+/ipv6/firewall/filter tcp-mss single json=string values=100-200,300-400
 /ipv6/firewall/filter time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/mangle action single json=string values=accept,add-dst-to-address-list
 /ipv6/firewall/mangle connection-bytes single json=number values=1,2
-/ipv6/firewall/mangle connection-limit unknown # 192.0.2.0/24 refused: from RouterOS device: invalid value for argument connection-limit
+/ipv6/firewall/mangle connection-limit single json=string values=100%2C64,200%2C48
 /ipv6/firewall/mangle connection-nat-state both json=string order=sorted dup=dropped values=dstnat,srcnat
-/ipv6/firewall/mangle connection-rate unknown # no sample value
+/ipv6/firewall/mangle connection-rate single json=string values=0-1000,1000-2000
 /ipv6/firewall/mangle connection-state both json=string order=sorted dup=dropped values=established,invalid
 /ipv6/firewall/mangle connection-type single json=string values=ftp,h323
 /ipv6/firewall/mangle dscp single json=number values=1,2
 /ipv6/firewall/mangle dst-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/mangle dst-address-type both json=string order=sorted dup=dropped values=anycast,multicast
-/ipv6/firewall/mangle dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ipv6/firewall/mangle dst-port unknown # no sample value
+/ipv6/firewall/mangle dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ipv6/firewall/mangle dst-port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/mangle hop-limit unknown # equal refused: from RouterOS device: invalid value for argument hop-limit
-/ipv6/firewall/mangle icmp-options unknown # no sample value
+/ipv6/firewall/mangle icmp-options single json=string values=128:0,129:0
 /ipv6/firewall/mangle in-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/mangle in-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/mangle in-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/mangle in-interface-list single json=string values=all,dynamic
 /ipv6/firewall/mangle ingress-priority single json=number values=1,2
 /ipv6/firewall/mangle ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
-/ipv6/firewall/mangle limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ipv6/firewall/mangle new-connection-mark unknown values=no-mark hidden # one sample value only
+/ipv6/firewall/mangle limit single json=string values=10%2C5:packet,20%2C5:packet
+/ipv6/firewall/mangle new-connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ipv6/firewall/mangle new-hop-limit unknown # decrement refused: from RouterOS device: invalid value for argument new-hop-limit
 /ipv6/firewall/mangle new-mss single values=40,41 hidden
-/ipv6/firewall/mangle new-packet-mark unknown values=no-mark hidden # one sample value only
+/ipv6/firewall/mangle new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ipv6/firewall/mangle new-priority single values=from-dscp,from-dscp-high-3-bits hidden
-/ipv6/firewall/mangle new-routing-mark unknown values=main hidden # one sample value only
-/ipv6/firewall/mangle nth unknown # no sample value
+/ipv6/firewall/mangle new-routing-mark unknown values=main hidden # one sample value only, not shown when read back
+/ipv6/firewall/mangle nth single json=string values=2%2C1,3%2C1
 /ipv6/firewall/mangle out-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/mangle out-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/mangle out-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/mangle out-interface-list single json=string values=all,dynamic
-/ipv6/firewall/mangle packet-size unknown # no sample value
-/ipv6/firewall/mangle per-connection-classifier unknown # no sample value
-/ipv6/firewall/mangle port unknown # no sample value
+/ipv6/firewall/mangle packet-size single json=string values=100-200,300-400
+/ipv6/firewall/mangle per-connection-classifier single json=string values=both-addresses:2/0,both-addresses:2/1
+/ipv6/firewall/mangle port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/mangle priority single json=number values=1,2
 /ipv6/firewall/mangle protocol single json=string values=dccp,ddp
 /ipv6/firewall/mangle random single json=number values=1,2
-/ipv6/firewall/mangle routing-mark unknown json=string values=main # one sample value only
+/ipv6/firewall/mangle routing-mark single json=string values=main
 /ipv6/firewall/mangle src-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/mangle src-address-type both json=string order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/mangle src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ipv6/firewall/mangle src-port unknown # no sample value
-/ipv6/firewall/mangle tcp-flags unknown # no sample value
-/ipv6/firewall/mangle tcp-mss unknown # no sample value
+/ipv6/firewall/mangle src-port both json=number order=kept dup=kept values=80,443
+/ipv6/firewall/mangle tcp-flags both json=string order=sorted dup=dropped values=syn,ack
+/ipv6/firewall/mangle tcp-mss single json=string values=100-200,300-400
 /ipv6/firewall/mangle time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/nat action single json=string values=accept,add-dst-to-address-list
 /ipv6/firewall/nat connection-bytes single json=number values=1,2
-/ipv6/firewall/nat connection-limit unknown # 192.0.2.0/24 refused: from RouterOS device: invalid value for argument connection-limit
-/ipv6/firewall/nat connection-rate unknown # no sample value
+/ipv6/firewall/nat connection-limit single json=string values=100%2C64,200%2C48
+/ipv6/firewall/nat connection-rate single json=string values=0-1000,1000-2000
 /ipv6/firewall/nat connection-type single json=string values=ftp,h323
 /ipv6/firewall/nat dscp single json=number values=1,2
 /ipv6/firewall/nat dst-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat dst-address-type both json=string order=sorted dup=dropped values=anycast,multicast
-/ipv6/firewall/nat dst-limit unknown # 1 refused: from RouterOS device: invalid value for argument dst-limit
-/ipv6/firewall/nat dst-port unknown # no sample value
+/ipv6/firewall/nat dst-limit single json=string values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ipv6/firewall/nat dst-port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/nat hop-limit unknown # equal refused: from RouterOS device: invalid value for argument hop-limit
-/ipv6/firewall/nat icmp-options unknown # no sample value
+/ipv6/firewall/nat icmp-options single json=string values=128:0,129:0
 /ipv6/firewall/nat in-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/nat in-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/nat in-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/nat in-interface-list single json=string values=all,dynamic
 /ipv6/firewall/nat ingress-priority single json=number values=1,2
 /ipv6/firewall/nat ipsec-policy unknown # in refused: from RouterOS device: invalid value for argument ipsec-policy
-/ipv6/firewall/nat limit unknown # 10s refused: from RouterOS device: invalid value for argument limit
-/ipv6/firewall/nat nth unknown # no sample value
+/ipv6/firewall/nat limit single json=string values=10%2C5:packet,20%2C5:packet
+/ipv6/firewall/nat nth single json=string values=2%2C1,3%2C1
 /ipv6/firewall/nat out-bridge-port single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/nat out-bridge-port-list single json=string values=all,dynamic
 /ipv6/firewall/nat out-interface single json=string values=all-ethernet,all-ppp
 /ipv6/firewall/nat out-interface-list single json=string values=all,dynamic
-/ipv6/firewall/nat packet-size unknown # no sample value
-/ipv6/firewall/nat port unknown # no sample value
+/ipv6/firewall/nat packet-size single json=string values=100-200,300-400
+/ipv6/firewall/nat port both json=number order=kept dup=kept values=80,443
 /ipv6/firewall/nat priority single json=number values=1,2
 /ipv6/firewall/nat protocol single json=string values=dccp,ddp
 /ipv6/firewall/nat random single json=number values=1,2
-/ipv6/firewall/nat routing-mark unknown json=string values=main # one sample value only
+/ipv6/firewall/nat routing-mark single json=string values=main
 /ipv6/firewall/nat src-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat src-address-type both json=string order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/nat src-mac-address single json=string values=02:00:00:00:01:01,02:00:00:00:01:02
-/ipv6/firewall/nat src-port unknown # no sample value
-/ipv6/firewall/nat tcp-mss unknown # no sample value
+/ipv6/firewall/nat src-port both json=number order=kept dup=kept values=80,443
+/ipv6/firewall/nat tcp-mss single json=string values=100-200,300-400
 /ipv6/firewall/nat time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/nat to-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
-/ipv6/firewall/nat to-ports unknown # 1 refused: from RouterOS device: failure: to-ports valid only for tcp/udp/sctp/dccp
+/ipv6/firewall/nat to-ports single json=number values=8080,8081
 /ipv6/nd dns list json=array order=kept dup=kept values=2001:db8::1,2001:db8::2
 /ipv6/nd interface single json=string values=ether2,ether3
 /ipv6/nd pref64 list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
-/ipv6/nd ra-interval unknown json=string # 10s refused: from RouterOS device: failure: minimum advertisement interval value out of bounds
+/ipv6/nd ra-interval single json=string values=20s-1m,30s-1m30s
 /ipv6/nd ra-preference single json=string values=high,low
 /ipv6/nd/prefix 6to4-interface single json=string values=ether2,ether3
 /ipv6/nd/prefix interface single json=string values=bridge,ether2
@@ -1050,10 +1050,10 @@
 /ipv6/pool address-lists unknown # no item to probe (from RouterOS device: failure: prefix length can not be smaller than prefix)
 /ipv6/pool prefix unknown # no item to probe (from RouterOS device: failure: prefix length can not be smaller than prefix)
 /ipv6/route check-gateway single json=string values=arp,bfd
-/ipv6/route dst-address unknown # 192.0.2.0/24 refused: from RouterOS device: invalid or unexpected argument base
+/ipv6/route dst-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/route gateway single json=string values=bridge,ether2
 /ipv6/route pref-src single json=string values=2001:db8::1,2001:db8::2
-/ipv6/route routing-table unknown json=string values=main # one sample value only
+/ipv6/route routing-table single json=string values=main
 /ipv6/route vrf-interface single json=string values=bridge,ether2
 /ipv6/settings accept-redirects single json=string values=no,yes-if-forwarding-disabled
 /ipv6/settings accept-router-advertisements single json=string values=no,yes
@@ -1061,19 +1061,19 @@
 /ipv6/settings multipath-hash-policy single json=string values=l3,l3-inner
 /ipv6/settings stale-neighbor-detect-interval single json=number values=1,2
 /ipv6/settings stale-neighbor-timeout single json=number values=1,2
-/ppp/profile bridge unknown json=string values=bridge # one sample value only
+/ppp/profile bridge single json=string values=bridge
 /ppp/profile bridge-learning single json=string values=no,yes
 /ppp/profile change-tcp-mss single json=string values=no,yes
 /ppp/profile dns-server list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ppp/profile insert-queue-before single json=string values=bottom,first
 /ppp/profile interface-list single json=string values=all,dynamic
-/ppp/profile local-address unknown json=string values=dhcp # one sample value only
+/ppp/profile local-address single json=string values=dhcp
 /ppp/profile on-down both json=string order=kept dup=kept values=t012a,t012b
 /ppp/profile on-up both json=string order=kept dup=kept values=t012a,t012b
 /ppp/profile only-one single json=string values=no,yes
-/ppp/profile parent-queue unknown json=string values=none # one sample value only
+/ppp/profile parent-queue single json=string values=none
 /ppp/profile queue-type single json=string values=default-small,ethernet-default read=default-small/default-small,ethernet-default/default-small
-/ppp/profile remote-address unknown json=string values=dhcp # one sample value only
+/ppp/profile remote-address single json=string values=dhcp
 /ppp/profile use-compression single json=string values=no,yes
 /ppp/profile use-encryption single json=string values=no,required
 /ppp/profile use-ipv6 single json=string values=no,required
@@ -1087,15 +1087,15 @@
 /ppp/secret remote-ipv6-prefix single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /ppp/secret routes both json=string order=kept dup=kept values=t012a,t012b
 /ppp/secret service single json=string values=any,async
-/queue/simple bucket-size unknown json=string # no sample value
-/queue/simple burst-limit unknown json=string # 1 refused: from RouterOS device: failure: no upload-burst-time
+/queue/simple bucket-size single json=string values=0.1/0.1,0.2/0.2
+/queue/simple burst-limit single json=string values=2000000/2000000,3000000/3000000
 /queue/simple burst-threshold single json=string values=1,2 read=1/0,2/0
 /queue/simple burst-time single json=string values=10s,20s read=10s/0s,20s/0s
 /queue/simple dst single json=string values=bridge,ether2
-/queue/simple limit-at unknown json=string # 1 refused: from RouterOS device: failure: upload-max-limit less than upload-limit
+/queue/simple limit-at single json=string values=100000/100000,200000/200000
 /queue/simple max-limit single json=string values=1,2 read=1/0,2/0
 /queue/simple packet-marks list json=array order=kept dup=refused values=t012a,t012b
-/queue/simple parent unknown json=string values=none # one sample value only
+/queue/simple parent single json=string values=none
 /queue/simple priority single json=string values=1,2 read=1/8,2/8
 /queue/simple queue single json=string values=default-small,ethernet-default read=default-small/default-small,ethernet-default/default-small
 /queue/simple target list json=array order=kept dup=kept values=bridge,ether2
@@ -1118,21 +1118,21 @@
 /queue/type kind single json=string values=bfifo,cake
 /queue/type pcq-classifier unknown values=dst-address,dst-port hidden # taken, but not shown when read back
 /radius address single json=string values=2001:db8::1,2001:db8::2
-/radius certificate unknown json=string values=none # one sample value only
+/radius certificate single json=string values=none
 /radius protocol single json=string values=radsec,udp
 /radius require-message-auth single json=string values=no,yes-for-request-resp
 /radius service list json=array order=sorted dup=dropped values=dot1x,hotspot
 /radius src-address single json=string values=192.0.2.1,192.0.2.2
-/radius/incoming vrf unknown json=string values=main # one sample value only
+/radius/incoming vrf single json=string values=main
 /routing/bfd/configuration addresses list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /routing/bfd/configuration interfaces list json=array order=kept dup=kept values=all,dynamic
-/routing/bfd/configuration vrf unknown json=string values=main # one sample value only
+/routing/bfd/configuration vrf single json=string values=main
 /routing/bgp/connection afi list json=array order=sorted dup=dropped values=evpn,ip
 /routing/bgp/connection as single json=number values=1,2
 /routing/bgp/connection cisco-vpls-nlri-len-fmt single json=string values=auto-bits,auto-bytes
 /routing/bgp/connection input.add-path list json=array order=sorted dup=dropped values=ip,ipv6
 /routing/bgp/connection input.affinity single json=string values=afi,alone
-/routing/bgp/connection input.attr-error-handling unknown json=string values=revised # one sample value only
+/routing/bgp/connection input.attr-error-handling single json=string values=revised
 /routing/bgp/connection local.address single json=string values=bridge,ether2
 /routing/bgp/connection local.role single json=string values=ebgp,ebgp-customer
 /routing/bgp/connection nexthop-choice single json=string values=force-self,propagate
@@ -1142,55 +1142,55 @@
 /routing/bgp/connection output.redistribute list json=array order=sorted dup=dropped values=bgp,bgp-mpls-vpn
 /routing/bgp/connection remote.address single json=string values=bridge,ether2
 /routing/bgp/connection remote.as single json=number values=1,2
-/routing/bgp/connection routing-table unknown json=string values=main # one sample value only
+/routing/bgp/connection routing-table single json=string values=main
 /routing/bgp/connection templates list json=array values=default
-/routing/bgp/connection vrf unknown json=string values=main # one sample value only
-/routing/bgp/evpn export.route-targets unknown # no sample value
-/routing/bgp/evpn import.route-targets unknown # no sample value
-/routing/bgp/evpn rd unknown # no sample value
-/routing/bgp/evpn vrf unknown json=string values=main # one sample value only
+/routing/bgp/connection vrf single json=string values=main
+/routing/bgp/evpn export.route-targets list json=array order=kept dup=kept values=65000:1,65000:2
+/routing/bgp/evpn import.route-targets list json=array order=kept dup=kept values=65000:1,65000:2
+/routing/bgp/evpn rd single json=string values=65000:1,65000:2
+/routing/bgp/evpn vrf single json=string values=main
 /routing/bgp/instance as single json=number values=1,2
 /routing/bgp/instance cluster-id single json=string values=192.0.2.1,192.0.2.2
-/routing/bgp/instance router-id unknown json=string values=main # one sample value only
-/routing/bgp/instance routing-table unknown json=string values=main # one sample value only
-/routing/bgp/instance vrf unknown json=string values=main # one sample value only
+/routing/bgp/instance router-id single json=string values=main
+/routing/bgp/instance routing-table single json=string values=main
+/routing/bgp/instance vrf single json=string values=main
 /routing/bgp/template afi list json=array order=sorted dup=dropped values=evpn,ip
 /routing/bgp/template as single json=number values=1,2
 /routing/bgp/template cisco-vpls-nlri-len-fmt single json=string values=auto-bits,auto-bytes
 /routing/bgp/template input.add-path list json=array order=sorted dup=dropped values=ip,ipv6
 /routing/bgp/template input.affinity single json=string values=afi,alone
-/routing/bgp/template input.attr-error-handling unknown json=string values=revised # one sample value only
+/routing/bgp/template input.attr-error-handling single json=string values=revised
 /routing/bgp/template nexthop-choice single json=string values=force-self,propagate
 /routing/bgp/template output.add-path list json=array order=sorted dup=dropped values=ip,ipv6
 /routing/bgp/template output.affinity single json=string values=afi,alone
 /routing/bgp/template output.default-originate single json=string values=always,if-installed
 /routing/bgp/template output.redistribute list json=array order=sorted dup=dropped values=bgp,bgp-mpls-vpn
-/routing/bgp/template routing-table unknown json=string values=main # one sample value only
+/routing/bgp/template routing-table single json=string values=main
 /routing/bgp/template templates list json=array values=default
-/routing/bgp/template vrf unknown json=string values=main # one sample value only
+/routing/bgp/template vrf single json=string values=main
 /routing/bgp/vpn export.redistribute list json=array order=sorted dup=dropped values=bgp,connected
-/routing/bgp/vpn export.route-targets unknown # no sample value
-/routing/bgp/vpn import.route-targets unknown # no sample value
+/routing/bgp/vpn export.route-targets list json=array order=kept dup=kept values=65000:1,65000:2
+/routing/bgp/vpn import.route-targets list json=array order=kept dup=kept values=65000:1,65000:2
 /routing/bgp/vpn label-allocation-policy single json=string values=per-prefix,per-vrf
-/routing/bgp/vpn vrf unknown json=string values=main # one sample value only
-/routing/filter/rule rule unknown json=string # no sample value
+/routing/bgp/vpn vrf single json=string values=main
+/routing/filter/rule rule both json=string order=kept dup=kept values=accept,reject
 /routing/id id single json=string values=192.0.2.1,192.0.2.2
 /routing/id select-dynamic-id list json=array order=sorted dup=dropped values=any,lowest
-/routing/id select-from-vrf unknown json=string values=main # one sample value only
-/routing/igmp-proxy/interface alternative-subnets unknown json=array # 192.0.2.1 refused: from RouterOS device: invalid value for argument numbers
+/routing/id select-from-vrf single json=string values=main
+/routing/igmp-proxy/interface alternative-subnets list json=array order=kept dup=dropped values=192.0.2.0/24,198.51.100.0/24
 /routing/igmp-proxy/interface interface single json=string values=ether2,ether3
 /routing/ospf/area area-id single json=string values=192.0.2.1,192.0.2.2
 /routing/ospf/area nssa-translator single json=string values=candidate,no
 /routing/ospf/area type single json=string values=nssa,stub
 /routing/ospf/area/range prefix single json=string values=192.0.2.0/24,198.51.100.0/24
-/routing/ospf/instance domain-id unknown # no sample value
+/routing/ospf/instance domain-id single json=string values=65000:1,65000:2
 /routing/ospf/instance mpls-te-address single json=string values=2001:db8::1,2001:db8::2
 /routing/ospf/instance mpls-te-area single json=string values=192.0.2.1,192.0.2.2
 /routing/ospf/instance originate-default single json=string values=always,if-installed
 /routing/ospf/instance redistribute list json=array order=sorted dup=dropped values=bgp,bgp-mpls-vpn
-/routing/ospf/instance router-id unknown json=string values=main # one sample value only
-/routing/ospf/instance routing-table unknown json=string values=main # one sample value only
-/routing/ospf/instance vrf unknown json=string values=main # one sample value only
+/routing/ospf/instance router-id single json=string values=main
+/routing/ospf/instance routing-table single json=string values=main
+/routing/ospf/instance vrf single json=string values=main
 /routing/ospf/interface-template auth single json=string values=md5,sha1
 /routing/ospf/interface-template interfaces list json=array order=kept dup=kept values=all,dynamic
 /routing/ospf/interface-template networks list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
@@ -1200,18 +1200,18 @@
 /routing/rule dst-address single json=string values=bridge,ether2
 /routing/rule interface single json=string values=bridge,ether2
 /routing/rule realm single json=number values=1,2
-/routing/rule routing-mark unknown json=string values=main # one sample value only
+/routing/rule routing-mark single json=string values=main
 /routing/rule src-address single json=string values=bridge,ether2
 /routing/rule table single json=string values=local,main
 /snmp src-address single json=string values=192.0.2.1,192.0.2.2
-/snmp trap-community unknown json=string values=public # one sample value only
+/snmp trap-community single json=string values=public
 /snmp trap-generators list json=array order=kept dup=dropped values=interfaces,start-trap
 /snmp trap-interfaces list json=array order=sorted dup=dropped values=ether2,ether3
 /snmp trap-target list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
-/snmp vrf unknown json=string values=main # one sample value only
+/snmp vrf single json=string values=main
 /snmp/community addresses list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /snmp/community authentication-protocol single json=string values=MD5,SHA1
-/snmp/community denied-oids unknown json=array # t012a refused: from RouterOS device: failure: invalid denied-oids value: t012a
+/snmp/community denied-oids list json=array order=kept dup=kept values=1.3.6.1.2.1.1,1.3.6.1.2.1.2
 /snmp/community encryption-protocol single json=string values=AES,AES256
 /snmp/community security unknown json=string # authorized refused: from RouterOS device: failure: authentication password minimum length is 8 symbols
 /system/clock date unknown json=string # no sample value
@@ -1235,14 +1235,14 @@
 /system/logging/action vrf unknown # no item to probe (from RouterOS device: failure: action type can only be created by CMR)
 /system/ntp/client mode single json=string values=broadcast,manycast
 /system/ntp/client servers list json=array order=sorted dup=dropped values=2001:db8::1,2001:db8::2
-/system/ntp/client vrf unknown json=string values=main # one sample value only
-/system/ntp/server auth-key unknown json=string values=none # one sample value only
+/system/ntp/client vrf single json=string values=main
+/system/ntp/server auth-key single json=string values=none
 /system/ntp/server broadcast-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2
-/system/ntp/server vrf unknown json=string values=main # one sample value only
+/system/ntp/server vrf single json=string values=main
 /system/scheduler on-event both json=string order=kept dup=kept values=t012a,t012b
 /system/scheduler policy unknown json=array # api written, "" read back
-/system/scheduler start-date unknown json=string # no sample value
-/system/scheduler start-time unknown json=string values=startup # one sample value only
+/system/scheduler start-date single json=string values=2030-01-01,2030-01-02
+/system/scheduler start-time single json=string values=startup
 /system/script policy list json=array order=sorted dup=dropped values=ftp,password
 /tool/bandwidth-server allowed-addresses4 list json=array order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /tool/bandwidth-server allowed-addresses6 list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
@@ -1251,22 +1251,22 @@
 /tool/e-mail server both json=string order=kept dup=kept values=192.0.2.1,192.0.2.2
 /tool/e-mail tls single json=string values=no,starttls
 /tool/e-mail tls-version single json=string values=any,min-1.2
-/tool/e-mail vrf unknown json=string values=main # one sample value only
+/tool/e-mail vrf single json=string values=main
 /tool/graphing/interface allow-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /tool/graphing/interface interface unknown json=string # ether2 refused: from RouterOS device: failure: Can't change interface, please create new config
 /tool/graphing/queue allow-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
-/tool/graphing/queue simple-queue unknown json=string values=all # one sample value only
+/tool/graphing/queue simple-queue single json=string values=all
 /tool/graphing/resource allow-address single json=string values=2001:db8:1::/64,2001:db8:2::/64
 /tool/mac-server allowed-interface-list single json=string values=all,dynamic
 /tool/mac-server/mac-winbox allowed-interface-list single json=string values=all,dynamic
-/tool/netwatch certificate unknown json=string values=none # one sample value only
+/tool/netwatch certificate single json=string values=none
 /tool/netwatch dns-server single json=string values=2001:db8::1,2001:db8::2
 /tool/netwatch host single json=string values=bridge,ether2
 /tool/netwatch http-codes unknown # no sample value
 /tool/netwatch record-type single json=string values=A,AAAA
 /tool/netwatch src-address single json=string values=2001:db8::1,2001:db8::2
 /tool/netwatch type single json=string values=dns,http-get
-/tool/sniffer file-name unknown json=string # no sample value
+/tool/sniffer file-name both json=string order=kept dup=kept values=t012a,t012b
 /tool/sniffer filter-cpu list json=array order=kept dup=kept values=1,2
 /tool/sniffer filter-direction single json=string values=any,rx
 /tool/sniffer filter-dst-ip-address list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2 read=192.0.2.1/32,192.0.2.2/32
@@ -1281,28 +1281,28 @@
 /tool/sniffer filter-mac-protocol list json=array order=kept dup=kept values=802.2,arp
 /tool/sniffer filter-operator-between-entries single json=string values=and,or
 /tool/sniffer filter-port list json=array order=kept dup=kept values=acap,activision
-/tool/sniffer filter-size unknown json=array # no sample value
+/tool/sniffer filter-size list json=array order=kept dup=kept values=100-200,300-400
 /tool/sniffer filter-src-ip-address list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2 read=192.0.2.1/32,192.0.2.2/32
 /tool/sniffer filter-src-ipv6-address list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /tool/sniffer filter-src-mac-address list json=array order=kept dup=kept values=02:00:00:00:01:01,02:00:00:00:01:02 read=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /tool/sniffer filter-src-port list json=array order=kept dup=kept values=acap,activision
 /tool/sniffer filter-vlan list json=array order=kept dup=kept values=1,2
 /tool/sniffer streaming-server single json=string values=192.0.2.1,192.0.2.2 read=192.0.2.1:37008,192.0.2.2:37008
-/user-manager certificate unknown json=string values=none # one sample value only
+/user-manager certificate single json=string values=none
 /user-manager require-message-auth single json=string values=no,yes-access-request
 /user-manager/attribute packet-types list json=array order=sorted dup=dropped values=access-accept,access-challenge
 /user-manager/attribute value-type single json=string values=hex,ip-address
 /user-manager/attribute vendor-id single json=string values=Cisco,Microsoft
-/user-manager/limitation reset-counters-start-time unknown json=string # no sample value
+/user-manager/limitation reset-counters-start-time single json=string values=2030-01-01%2000:00:00,2030-01-02%2000:00:00
 /user-manager/profile override-shared-users single json=string values=off,unlimited
 /user-manager/profile starts-when single json=string values=assigned,first-auth
 /user-manager/profile-limitation weekdays unknown # no item to probe (from RouterOS device: missing =validity=)
 /user-manager/router address single json=string values=192.0.2.0/24,198.51.100.0/24
-/user-manager/user attributes unknown json=array # Acct-Interim-Interval refused: from RouterOS device: invalid value for argument attribute-value
-/user-manager/user caller-id unknown json=string values=bind # one sample value only
+/user-manager/user attributes list json=array order=kept dup=kept values=Framed-IP-Address:192.0.2.1,Framed-IP-Address:192.0.2.2
+/user-manager/user caller-id both json=string dup=kept values=bind
 /user-manager/user group single json=string values=default,default-anonymous
-/user-manager/user shared-users unknown json=string values=unlimited # one sample value only
-/user-manager/user/group attributes unknown json=array # Acct-Interim-Interval refused: from RouterOS device: invalid value for argument attribute-value
+/user-manager/user shared-users single json=string values=unlimited
+/user-manager/user/group attributes list json=array order=kept dup=kept values=Framed-IP-Address:192.0.2.1,Framed-IP-Address:192.0.2.2
 /user-manager/user/group inner-auths unknown values=peap-mschap2,ttls-chap hidden # taken, but not shown when read back
 /user-manager/user/group outer-auths unknown values=chap,eap-mschap2 hidden # taken, but not shown when read back
 /user/aaa default-group single json=string values=full,read

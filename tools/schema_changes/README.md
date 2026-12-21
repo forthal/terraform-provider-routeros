@@ -104,7 +104,12 @@ it sets the second value alone, so that a refusal of the two is the comma's
 and not a bad second value, then both (`v1,v2`): refused, or taken and not
 kept, means one value (`single`); both read back means a list RouterOS keeps
 as text, or one value that may hold commas (`both`, which the check takes
-for either); no verdict is `unknown`. It changes the router, so it runs only
+for either); no verdict is `unknown`. With one sample value only (the
+syntax names one keyword or item) it writes it twice (`v,v`): refused means
+one value, as the lists RouterOS keeps as text take a duplicate (they keep
+or drop it) and the others are arrays to `:typeof`; kept twice means
+`both`; read back once is `unknown` (a list that drops the duplicate, or
+one value). It changes the router, so it runs only
 on a CHR (`board-name`) on 127.0.0.1, over the API as the dump. It puts back
 what it changed and reports what it could not: an old value it cannot write
 back counts, even when an unset works, as that would leave the default. Ctrl-C
@@ -120,6 +125,25 @@ make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
 make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
 make testenv-down NAME=probe
 ```
+
+Where the syntax does not say what an argument takes (`Limit,Netmask`, an
+address with a mask, `see documentation`), `samples.txt` gives the values,
+from the MikroTik manual (manual.mikrotik.com, CLI reference) and tried on a
+test router, as RouterOS reads them back (`2000000`, not `2M`):
+
+```
+path argument value [value] [with=arg=value,arg=value] # source
+/ip*/firewall/* tcp-flags syn ack with=protocol=tcp # https://manual.mikrotik.com/...
+```
+
+`path` may be a pattern (`/ip*/firewall/*`); a line that names the menu wins
+over it. `with=` sets arguments the value needs first (`protocol=tcp` before
+`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`),
+which the probe puts back afterwards. `%20` is a space. The values are used
+for an argument the add of a new item asks for too (`route-distinguisher` of
+a BGP VPN). The manual also states a type for each argument (`multi` or
+`object` is a list, `super`, `composite` and `alt` one value), a weaker
+source than a router.
 
 The probe records more than the verdict, as fields of the same line
 (`path argument verdict [field...] [# why]`):

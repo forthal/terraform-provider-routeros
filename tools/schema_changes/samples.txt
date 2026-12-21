@@ -1,0 +1,110 @@
+# Values for the list probe (-list-probe) where the syntax does not say what
+# an argument takes, from the MikroTik manual (manual.mikrotik.com, CLI
+# reference) and tried on a test router (RouterOS 7.26rc2): each value is
+# written as RouterOS reads it back (2000000, not 2M), as the probe compares
+# the two. See README.md.
+#
+# path argument value [value] [with=arg=value,arg=value] # source
+#
+# path may be a pattern (/ip/firewall/*); a line that names the menu wins.
+# with= sets arguments the value needs first (protocol=tcp before
+# tcp-flags); the probe puts them back afterwards. %20 is a space, %23 a #.
+
+# Firewall matchers: one compound value each, except tcp-flags.
+/ip/firewall/* connection-limit 100,32 200,24 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ipv6/firewall/* connection-limit 100,64 200,48 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/filter/
+/ip*/firewall/* connection-rate 0-1000 1000-2000 # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* dst-limit 10,5,dst-address/1m 20,5,src-address/1m # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip/firewall/* icmp-options 8:0 0:0 with=protocol=icmp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ipv6/firewall/* icmp-options 128:0 129:0 with=protocol=icmpv6 # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/filter/
+/ip*/firewall/* limit 10,5:packet 20,5:packet # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* nth 2,1 3,1 # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* packet-size 100-200 300-400 # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* per-connection-classifier both-addresses:2/0 both-addresses:2/1 # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* psd 21,3s,3,1 30,3s,3,1 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* tcp-flags syn ack with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* tcp-mss 100-200 300-400 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* dst-port 80 443 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* src-port 80 443 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/* port 80 443 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
+/ip*/firewall/nat to-ports 8080 8081 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/nat/
+
+# Bridge filter: IP matchers need mac-protocol=ip, ARP ones arp, STP ones
+# the STP destination; MAC addresses go with a mask.
+/interface/bridge/* arp-dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* arp-src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* arp-src-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* arp-dst-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* src-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=ip # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* dst-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=ip # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* src-port 80 443 with=mac-protocol=ip,ip-protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* dst-port 80 443 with=mac-protocol=ip,ip-protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* limit 10,5 20,5 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-root-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-sender-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/vlan vlan-ids 200 201 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/vlan/
+/interface/pppoe-server/server pppoe-over-vlan-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/pppoe-server/server/
+
+# Wireless and WiFi.
+/caps-man/access-list time 1h-2h,mon 3h-4h,tue # https://manual.mikrotik.com/docs/cli-reference/caps-man/access-list/
+/interface/wireless/access-list time 1h-2h,mon 3h-4h,tue # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/access-list/
+/interface/wifi/access-list time 1h-2h 3h-4h # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/access-list/
+/caps-man/channel frequency 2412 2437 # https://manual.mikrotik.com/docs/cli-reference/caps-man/channel/
+/caps-man/manager certificate none # https://manual.mikrotik.com/docs/cli-reference/caps-man/manager/
+/interface/wifi/channel frequency 2412 2437 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/channel/
+/interface/wifi/channel reselect-time 01:00:00..01:30:00 02:00:00..02:30:00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/channel/
+/interface/wifi/interworking 3gpp-info 260/01 260/02 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
+/interface/wifi/interworking realms-raw 00045465737401020d00 00045465737501020d00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/interworking/
+/interface/wifi/provisioning address-ranges 192.0.2.1-192.0.2.10 192.0.2.20-192.0.2.30 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/provisioning/
+/interface/wifi/security/multi-passphrase expires 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/security/multi-passphrase/
+/interface/wireless/cap caps-man-addresses 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/cap/
+
+# Tunnels and containers.
+/interface/gre6 local-address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/interface/gre6/
+/interface/ovpn-server/server push-routes 198.51.100.0%20255.255.255.0 203.0.113.0%20255.255.255.0 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
+/interface/ovpn-server/server push-routes-ipv6 2001:db8:1::/64 2001:db8:2::/64 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
+/interface/ovpn-server/server tun-server-ipv6 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/interface/ovpn-server/server/
+/interface/vxlan group 239.0.0.2 239.0.0.3 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
+/interface/vxlan local-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
+/interface/veth gateway 192.0.2.1 192.0.2.2 with=address=192.0.2.10/24 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
+/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
+/container/config tmpdir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
+/container/config layer-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
+
+# IP, IPv6, IPsec.
+/ip/dhcp-server/network address 198.51.100.0/24 203.0.113.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/dhcp-server/network/
+/ip/hotspot/profile html-directory t012a t012b # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ip/hotspot/profile html-directory-override t012a t012b # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ip/hotspot/walled-garden/ip dst-port 80 443 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/walled-garden/ip/
+/ip/ipsec/identity my-id fqdn:a.example fqdn:b.example with=secret=t012-probe-secret # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/identity remote-id fqdn:a.example fqdn:b.example with=secret=t012-probe-secret # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/peer exchange-mode main ike2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/peer/
+/ipv6/address address 2001:db8:1::1/64 2001:db8:2::1/64 # https://manual.mikrotik.com/docs/cli-reference/ipv6/address/
+/ipv6/dhcp-client dhcp-options fqdn # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-client/
+/ipv6/nd ra-interval 20s-1m 30s-1m30s # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/
+/ipv6/route dst-address 2001:db8:1::/64 2001:db8:2::/64 # https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
+
+# Queues: upload/download pairs, read back in bits per second.
+/queue/simple bucket-size 0.1/0.1 0.2/0.2 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/
+/queue/simple burst-limit 2000000/2000000 3000000/3000000 with=max-limit=1000000/1000000,burst-time=10s/10s,burst-threshold=500000/500000 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/
+/queue/simple limit-at 100000/100000 200000/200000 with=max-limit=1000000/1000000 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/
+
+# Routing.
+/routing/bgp/* route-distinguisher 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
+/routing/bgp/* rd 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/evpn/
+/routing/bgp/* import.route-targets 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
+/routing/bgp/* export.route-targets 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/bgp/vpn/
+/routing/ospf/instance domain-id 65000:1 65000:2 # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/instance/
+/routing/filter/rule rule accept reject # https://manual.mikrotik.com/docs/cli-reference/routing/filter/rule/
+/routing/igmp-proxy/interface alternative-subnets 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/routing/igmp-proxy/interface/
+
+# System and tools.
+/snmp/community denied-oids 1.3.6.1.2.1.1 1.3.6.1.2.1.2 # https://manual.mikrotik.com/docs/cli-reference/snmp/community/
+/system/scheduler start-date 2030-01-01 2030-01-02 # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/
+/tool/sniffer filter-size 100-200 300-400 # https://manual.mikrotik.com/docs/cli-reference/tool/sniffer/
+/tool/sniffer file-name t012a t012b # https://manual.mikrotik.com/docs/cli-reference/tool/sniffer/
+/user-manager/limitation reset-counters-start-time 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # https://manual.mikrotik.com/docs/cli-reference/user-manager/limitation/
+/user-manager/user attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/user-manager/user/
+/user-manager/user/group attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/user-manager/user/group/

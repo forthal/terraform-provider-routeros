@@ -78,6 +78,11 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   it.
 - `docs/` is generated: change the schema descriptions, `templates/` or
   `examples/`, then run `make docs`.
+- Prefer a standard, maintained library to custom code, in the provider and
+  in `tools/` alike (for example `go-github` for the GitHub API,
+  `go-githubactions` for Actions outputs, `go-retryablehttp` for retries).
+  Write custom code only for what is specific to this project (ADR-0001,
+  decision 1).
 
 ## Before a pull request
 

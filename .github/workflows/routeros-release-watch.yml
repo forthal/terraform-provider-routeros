@@ -1,0 +1,98 @@
+# Starts the acceptance tests (module_testing.yml) on main when MikroTik
+# publishes a new RouterOS release. MikroTik has no webhooks and its RSS feeds
+# miss the testing channel, so this reads
+# https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel> every hour, the
+# source tools/testenv resolves channels from.
+#
+# The ISO week and the versions of the four channels form a key, which the
+# dispatched run carries in its name ("Acceptance tests (<key>)"). The run
+# history of module_testing.yml on main is the only state: when no
+# dispatched run on main has that name, the tests start. A failing release
+# is therefore tested once, not every hour, and the week in the key adds a
+# control run in the first hour of every week (Monday, UTC).
+#
+# Only a scheduled or manual run on main starts the tests, in its own job
+# with the only write permission. On another branch, in a pull request that
+# changes the watcher (this file, tools/ci, tools/internal or the Go
+# dependencies), or with dry_run, the run only reports what it would do.
+# The logic is `go run ./tools/ci watch` (tools/ci).
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: RouterOS release watch
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only report what would happen; start no tests
+        type: boolean
+        default: false
+  # Checks a change to this file without starting anything.
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - '.github/workflows/routeros-release-watch.yml'
+      - 'tools/ci/**'
+      - 'tools/internal/**'
+      - 'go.mod'
+      - 'go.sum'
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  watch:
+    name: Check RouterOS releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: read # the runs of module_testing.yml
+      contents: read # checkout
+    outputs:
+      dispatch: ${{ steps.watch.outputs.dispatch }}
+      key: ${{ steps.watch.outputs.key }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Logic and tests in tools/ci; `go run ./tools/ci watch` shows the same
+      # report locally.
+      - name: go run ./tools/ci watch
+        id: watch
+        run: go run ./tools/ci watch
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          DRY_RUN: ${{ inputs.dry_run }}
+
+  dispatch:
+    name: Start the acceptance tests on main
+    needs: watch
+    if: >-
+      needs.watch.outputs.dispatch == 'true'
+      && github.ref == 'refs/heads/main'
+      && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch')
+      && !inputs.dry_run
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: write # gh workflow run
+    steps:
+      - name: gh workflow run module_testing.yml --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ needs.watch.outputs.key }}
+        # The key becomes the run name, where tools/ci looks for it.
+        run: gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$KEY"

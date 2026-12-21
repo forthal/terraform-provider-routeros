@@ -47,7 +47,7 @@ versions should work, but nobody checks them.
 | Command | Needs a router | What it checks |
 |---|---|---|
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
-| `go test ./tools/...` | no | The test environment tool itself |
+| `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
@@ -110,6 +110,8 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
+   `TOOL_TESTS=0` skips the unit tests of `tools/` (`go test ./tools/...`);
+   CI does that in the CHR jobs, because `tool_testing.yml` runs them once.
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two
@@ -139,9 +141,23 @@ CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 
 ## CI
 
-`.github/workflows/module_testing.yml` runs the same `make check` on GitHub
-Actions for every pull request that touches code, examples or the test
-tools. Its first job resolves the version behind each channel and drops
+Two workflows test pull requests to `main` and `devel`:
+
+- `.github/workflows/tool_testing.yml` ("Tool tests") runs `go vet` and
+  `go test ./tools/...` and checks the workflows with `actionlint`, in one
+  short job, when a pull request changes `tools/`, `go.mod`, `go.sum` or a
+  workflow. None of it needs a router or depends on the architecture.
+- `.github/workflows/module_testing.yml` ("Acceptance tests") runs
+  `make check` on RouterOS CHR when a pull request changes the provider,
+  the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a
+  router use (`tools/testenv`, `tools/schema_changes`,
+  `tools/internal`). A change to `tools/ci` alone does not start it, and
+  its jobs skip the tool unit tests (`make check TOOL_TESTS=0`).
+- A new push to a pull request cancels the older acceptance run. Runs on
+  `main` wait in line instead, so a manual run and one started by the
+  release watch never cancel each other.
+
+The acceptance tests' first job resolves the version behind each channel and drops
 duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
 which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
 stable must pass, and jobs for testing and development may fail. A second job per version, `arm64`,
@@ -150,7 +166,46 @@ arm64 router. The
 `Acceptance result` job fails only when a long-term or stable job of either kind failed, so
 it is the check to require before merging. The logs of a failed job are
 uploaded as an artifact. Any job can be repeated locally with the same
-command.
+command. The summary of each run has a table of every job: channel, version,
+architecture and result.
+
+### New RouterOS releases
+
+`.github/workflows/routeros-release-watch.yml` runs the acceptance tests on
+`main` when MikroTik publishes a new release, which also keeps the README
+badge (runs of `module_testing.yml` on `main`) current. MikroTik has no
+webhooks, and its RSS feeds have no testing channel, so the watcher reads
+`https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` of the four
+channels every hour, at minute 17, like `make testenv-versions`.
+
+- The ISO week and the four versions form a key, for example
+  `2026-W52: long-term 7.24.8, stable 7.25.3, testing 7.26rc2, development 7.26rc2`.
+  The watcher starts `module_testing.yml` on `main` (`workflow_dispatch`)
+  with the key as the run name: `Acceptance tests (<key>)`. Comparing the
+  names of two runs shows what changed.
+- The run history is the only state: when no dispatched run of
+  `module_testing.yml` on `main` has the key in its name, the watcher starts
+  one. A release whose tests fail is tested once, not every hour; after a
+  fix, start the tests by hand.
+- The week in the key starts one control run at the beginning of every week
+  (Monday, UTC), release or not, so while the schedule is active the badge
+  shows a result at most about a week old.
+- When MikroTik or the GitHub API cannot be read after retries, the run
+  fails and starts nothing; the next hour tries again.
+- Only a scheduled or manual run on `main` starts the tests, from a
+  separate job that alone has `actions: write`; the job that reads has
+  `actions: read`. A manual run with `dry_run`, a run on another branch and a
+  pull request that changes the watcher only write to the run summary what
+  they would do.
+- The logic is `go run ./tools/ci watch` (`tools/ci`, with unit tests); run
+  without Actions it prints the same report and starts nothing. The table in
+  the summary of an acceptance run comes from `go run ./tools/ci summary`.
+- Start it by hand from the Actions tab (*RouterOS release watch*, *Run
+  workflow*) or with
+  `gh workflow run routeros-release-watch.yml -R forthal/terraform-provider-routeros`.
+- GitHub turns off scheduled workflows in a repository without activity for
+  60 days (the Actions tab then offers to turn it back on), and may delay or
+  drop scheduled runs under load.
 
 ## Test routers
 

@@ -1,0 +1,54 @@
+# Unit tests of the tools under tools/ and a check of the workflows. None of
+# it needs a router or depends on the architecture, so it is one short job;
+# the RouterOS CHR matrix (module_testing.yml) runs only for changes that
+# can affect the tests on a router. Repeat it locally with
+# `go test ./tools/...` (also part of `make check`).
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Tool tests
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - 'tools/**'
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/**'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Tool tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: go vet ./tools/...
+        run: go vet ./tools/...
+
+      # As if this were a run on main started by the release watch: the tests
+      # must not take the run's own GITHUB_* variables for theirs.
+      - name: go test ./tools/...
+        run: env GITHUB_REF=refs/heads/main GITHUB_EVENT_NAME=workflow_dispatch go test -count=1 ./tools/...
+
+      # Lints every workflow, with shellcheck (installed on the runner).
+      - name: actionlint
+        run: go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12

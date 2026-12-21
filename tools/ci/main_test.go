@@ -1,0 +1,198 @@
+package main
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+	"time"
+)
+
+const key52 = "2026-W52: long-term 7.24.8, stable 7.25.4, testing 7.26rc3, development 7.26rc3"
+
+// fakeCI serves the four channel files and one GitHub API path with its
+// query, and points the command and the Actions variables at them. A status
+// other than 200 fails every API call. It returns the number of API calls
+// and the output and summary files.
+//
+// It first clears every Actions variable of the process: the tests run in
+// Actions too, also on main (make check), and must not see that run's
+// GITHUB_REF or GITHUB_EVENT_NAME.
+func fakeCI(t *testing.T, apiPath, query string, status int, body any) (calls *int, output, summary string) {
+	t.Helper()
+	for _, kv := range os.Environ() {
+		k, _, _ := strings.Cut(kv, "=")
+		if strings.HasPrefix(k, "GITHUB_") || strings.HasPrefix(k, "RUNNER_") || k == "DRY_RUN" || k == "MATRIX" {
+			t.Setenv(k, "")
+		}
+	}
+	old := retryWait
+	retryWait = 0
+	oldNow := now
+	now = func() time.Time { return time.Date(2026, 12, 21, 8, 17, 0, 0, time.UTC) } // 2026-W52
+	t.Cleanup(func() { retryWait, now = old, oldNow })
+
+	calls = new(int)
+	mux := http.NewServeMux()
+	for ch, v := range map[string]string{"long-term": "7.24.8", "stable": "7.25.4", "testing": "7.26rc3", "development": "7.26rc3"} {
+		mux.HandleFunc("/NEWESTa7."+ch, func(w http.ResponseWriter, _ *http.Request) { w.Write([]byte(v + " 1796645366\n")) })
+	}
+	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
+		*calls++
+		if r.URL.Path != "/api"+apiPath || r.URL.Query().Encode() != query {
+			t.Errorf("GET %s?%s, want /api%s?%s", r.URL.Path, r.URL.Query().Encode(), apiPath, query)
+		}
+		if got := r.Header.Get("Authorization"); got != "Bearer tok" {
+			t.Errorf("Authorization = %q", got)
+		}
+		w.WriteHeader(status)
+		json.NewEncoder(w).Encode(body)
+	})
+	srv := httptest.NewServer(mux)
+	t.Cleanup(srv.Close)
+	oldURL := upgradeURL
+	upgradeURL = srv.URL
+	t.Cleanup(func() { upgradeURL = oldURL })
+
+	dir := t.TempDir()
+	output, summary = filepath.Join(dir, "output"), filepath.Join(dir, "summary")
+	for k, v := range map[string]string{
+		"GITHUB_API_URL": srv.URL + "/api", "GITHUB_TOKEN": "tok", "GITHUB_REPOSITORY": "o/r",
+		"GITHUB_OUTPUT": output, "GITHUB_STEP_SUMMARY": summary,
+	} {
+		t.Setenv(k, v)
+	}
+	return calls, output, summary
+}
+
+func readFile(t *testing.T, path string) string {
+	t.Helper()
+	b, err := os.ReadFile(path)
+	if err != nil && !os.IsNotExist(err) {
+		t.Fatal(err)
+	}
+	return string(b)
+}
+
+func runs(titles ...string) map[string]any {
+	var r []map[string]string
+	for _, t := range titles {
+		r = append(r, map[string]string{"display_title": t})
+	}
+	return map[string]any{"total_count": len(r), "workflow_runs": r}
+}
+
+func TestWatch(t *testing.T) {
+	const path = "/repos/o/r/actions/workflows/module_testing.yml/runs"
+	// Only runs dispatched on main count; PR runs are named after the PR.
+	const query = "branch=main&event=workflow_dispatch&per_page=100"
+	older := runs("Acceptance tests", "Acceptance tests (2026-W52: long-term 7.24.8, stable 7.25.3, testing 7.26rc2, development 7.26rc2)")
+	for _, tc := range []struct {
+		name, ref, event, dryRun string
+		runs                     any
+		dispatch, summary        string
+	}{
+		{"new release", "refs/heads/main", "schedule", "", older, "true", "starting the acceptance tests"},
+		{"by hand", "refs/heads/main", "workflow_dispatch", "false", runs(), "true", "starting the acceptance tests"},
+		{"tested", "refs/heads/main", "schedule", "", runs(runTitle(key52)), "false", "Already tested this week."},
+		{"dry run", "refs/heads/main", "workflow_dispatch", "true", older, "false", "but dry_run is set"},
+		{"branch", "refs/heads/ci/x", "workflow_dispatch", "", older, "false", "but this is not a run on main"},
+		{"pull request", "refs/pull/3/merge", "pull_request", "", older, "false", "but this is not a run on main"},
+		{"other event on main", "refs/heads/main", "push", "", older, "false", "but the event is push"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			_, output, summary := fakeCI(t, path, query, http.StatusOK, tc.runs)
+			t.Setenv("GITHUB_REF", tc.ref)
+			t.Setenv("GITHUB_EVENT_NAME", tc.event)
+			t.Setenv("DRY_RUN", tc.dryRun)
+			if err := cmdWatch(context.Background(), &bytes.Buffer{}); err != nil {
+				t.Fatal(err)
+			}
+			out := readFile(t, output)
+			if !strings.Contains(out, "\n"+tc.dispatch+"\n") || !strings.Contains(out, "\n"+key52+"\n") {
+				t.Errorf("output:\n%s\nwant dispatch=%s and key %q", out, tc.dispatch, key52)
+			}
+			if got := readFile(t, summary); !strings.Contains(got, tc.summary) || !strings.Contains(got, key52) {
+				t.Errorf("summary %q, want %q and the key", got, tc.summary)
+			}
+		})
+	}
+
+	t.Run("GitHub API fails", func(t *testing.T) {
+		calls, output, _ := fakeCI(t, path, query, http.StatusBadGateway, nil)
+		t.Setenv("GITHUB_REF", "refs/heads/main")
+		t.Setenv("GITHUB_EVENT_NAME", "schedule")
+		if err := cmdWatch(context.Background(), &bytes.Buffer{}); err == nil {
+			t.Error("no error")
+		}
+		if *calls != 3 {
+			t.Errorf("%d calls, want 3", *calls)
+		}
+		if got := readFile(t, output); got != "" {
+			t.Errorf("outputs set on failure: %q", got)
+		}
+	})
+
+	t.Run("by hand outside Actions", func(t *testing.T) {
+		fakeCI(t, path, query, http.StatusOK, older)
+		t.Setenv("GITHUB_OUTPUT", "")
+		t.Setenv("GITHUB_STEP_SUMMARY", "")
+		var out bytes.Buffer
+		if err := cmdWatch(context.Background(), &out); err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(out.String(), "but this is not a run on main") {
+			t.Errorf("got %q", out.String())
+		}
+	})
+}
+
+func TestSummary(t *testing.T) {
+	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", "filter=latest&per_page=100", http.StatusOK, map[string]any{
+		"total_count": 6,
+		"jobs": []map[string]any{
+			{"name": "Resolve channels", "conclusion": "success"},
+			{"name": "x86 long-term (7.24.8)", "conclusion": "success"},
+			{"name": "arm64 long-term (7.24.8)", "conclusion": "failure"},
+			{"name": "x86 stable (7.25.3)", "conclusion": "cancelled"},
+			{"name": "arm64 stable (7.25.3)", "conclusion": "skipped"},
+			{"name": "x86 testing,development (7.26rc2)", "conclusion": "failure"},
+		},
+	})
+	t.Setenv("GITHUB_RUN_ID", "42")
+	t.Setenv("MATRIX", `{"include":[`+
+		`{"version":"7.24.8","channels":"long-term","required":true},`+
+		`{"version":"7.25.3","channels":"stable","required":true},`+
+		`{"version":"7.26rc2","channels":"testing,development","required":false}]}`)
+	if err := cmdSummary(context.Background(), &bytes.Buffer{}); err != nil {
+		t.Fatal(err)
+	}
+	got := readFile(t, summary)
+	for _, row := range []string{
+		"| long-term | 7.24.8 | x86 | ✅ passed |",
+		"| long-term | 7.24.8 | arm64 | ❌ failure |",
+		"| stable | 7.25.3 | x86 | ❌ cancelled |",
+		"| stable | 7.25.3 | arm64 | ⏭️ not run |",
+		"| testing, development | 7.26rc2 | x86 | ⚠️ failure (does not block) |",
+		"| testing, development | 7.26rc2 | arm64 | ⏭️ not run |",
+	} {
+		if !strings.Contains(got, row) {
+			t.Errorf("missing %q in:\n%s", row, got)
+		}
+	}
+
+	t.Run("no matrix", func(t *testing.T) {
+		t.Setenv("MATRIX", "")
+		if err := cmdSummary(context.Background(), &bytes.Buffer{}); err != nil {
+			t.Fatal(err)
+		}
+		if got := readFile(t, summary); !strings.Contains(got, "could not be resolved") {
+			t.Errorf("got %q", got)
+		}
+	})
+}

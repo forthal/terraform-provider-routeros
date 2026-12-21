@@ -175,16 +175,16 @@
 /interface/ethernet/switch/port vlan-header single values=add-if-missing,always-strip
 /interface/ethernet/switch/port vlan-mode single values=check,disabled
 /interface/ethernet/switch/port-isolation forwarding-override list order=kept dup=refused duperr=failure:%20port%20ether2%20multiple%20times values=ether2,ether3
-/interface/ethernet/switch/rule dst-address unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument dst-address
-/interface/ethernet/switch/rule dst-address6 unknown # no sample value
-/interface/ethernet/switch/rule dst-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument dst-mac-address
+/interface/ethernet/switch/rule dst-address single values=192.0.2.1/255.255.255.255,10.0.0.0/255.0.0.0
+/interface/ethernet/switch/rule dst-address6 single values=2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff,2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+/interface/ethernet/switch/rule dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/ethernet/switch/rule mac-protocol single values=802.2,arp
-/interface/ethernet/switch/rule new-dst-ports unknown # all refused: from RouterOS device: failure: all not supported
+/interface/ethernet/switch/rule new-dst-ports list order=kept dup=refused duperr=failure:%20port%20ether3%20multiple%20times values=ether3,ether4
 /interface/ethernet/switch/rule ports list order=kept dup=refused duperr=failure:%20port%20ether2%20multiple%20times values=ether2,ether3
 /interface/ethernet/switch/rule protocol single values=dccp,ddp
-/interface/ethernet/switch/rule src-address unknown # 192.0.2.1 refused: from RouterOS device: invalid value for argument src-address
-/interface/ethernet/switch/rule src-address6 unknown # no sample value
-/interface/ethernet/switch/rule src-mac-address unknown # 02:00:00:00:01:01 refused: from RouterOS device: invalid value for argument src-mac-address
+/interface/ethernet/switch/rule src-address single values=192.0.2.1/255.255.255.255,10.0.0.0/255.0.0.0
+/interface/ethernet/switch/rule src-address6 single values=2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff,2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
+/interface/ethernet/switch/rule src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/ethernet/switch/rule switch single values=switch1
 /interface/ethernet/switch/rule vlan-header single values=not-present,present
 /interface/ethernet/switch/vlan ports list order=kept dup=refused duperr=failure:%20port%20ether2%20multiple%20times values=ether2,ether3
@@ -473,10 +473,10 @@
 /interface/wireless supported-rates-b unknown # no sample value
 /interface/wireless tx-chains unknown # no sample value
 /interface/wireless tx-power-mode unknown values=all-rates-fixed # card-rates refused: from RouterOS device: failure: tx-power-mode not supported
-/interface/wireless vht-basic-mcs unknown values=mcs0-7,mcs0-8 hidden # taken, but not shown when read back
+/interface/wireless vht-basic-mcs unknown # mcs0-7 refused: from RouterOS device: failure: supported VHT MCS set does not include all basic
 /interface/wireless vht-supported-mcs unknown values=mcs0-7,mcs0-8 hidden # taken, but not shown when read back
 /interface/wireless vlan-mode single values=no-tag,use-service-tag
-/interface/wireless wds-cost-range unknown # no sample value
+/interface/wireless wds-cost-range single values=100,200
 /interface/wireless wds-default-bridge single values=none
 /interface/wireless wds-mode single values=disabled,dynamic
 /interface/wireless wireless-protocol single values=802.11,any
@@ -494,28 +494,28 @@
 /interface/wireless/cap caps-man-names list order=kept dup=kept values=t012a,t012b
 /interface/wireless/cap certificate single values=none,request
 /interface/wireless/cap discovery-interfaces list order=kept dup=kept values=bridge,ether2
-/interface/wireless/cap interfaces unknown # ether2 refused: from RouterOS device: input does not match any value of interface
-/interface/wireless/connect-list interface unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list interworking unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-asra unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-authentication-types unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-connection-capabilities unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-esr unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-hessid unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-hotspot20 unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-hotspot20-dgaf unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-internet unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-ipv4-availability unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-ipv6-availability unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-network-type unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-realms unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-roaming-ois unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-uesa unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list iw-venue unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list mac-address unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list security-profile unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list signal-range unknown # no item to probe (from RouterOS device: input does not match any value of interface)
-/interface/wireless/connect-list wireless-protocol unknown # no item to probe (from RouterOS device: input does not match any value of interface)
+/interface/wireless/cap interfaces list order=kept dup=kept values=wlan1,wlan2
+/interface/wireless/connect-list interface single values=wlan1,wlan2
+/interface/wireless/connect-list interworking single values=any,no
+/interface/wireless/connect-list iw-asra single values=any,no
+/interface/wireless/connect-list iw-authentication-types list order=kept dup=kept values=dns-redirection,https-redirection
+/interface/wireless/connect-list iw-connection-capabilities list order=kept dup=kept values=6:80,17:500
+/interface/wireless/connect-list iw-esr single values=any,no
+/interface/wireless/connect-list iw-hessid single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wireless/connect-list iw-hotspot20 single values=any,no
+/interface/wireless/connect-list iw-hotspot20-dgaf single values=any,no
+/interface/wireless/connect-list iw-internet single values=any,no
+/interface/wireless/connect-list iw-ipv4-availability single values=any,double-nated
+/interface/wireless/connect-list iw-ipv6-availability single values=any,available
+/interface/wireless/connect-list iw-network-type single values=emergency-only,personal-device
+/interface/wireless/connect-list iw-realms list order=kept dup=kept values=t012a:not-specified,t012b:not-specified
+/interface/wireless/connect-list iw-roaming-ois list order=kept dup=kept values=t012a,t012b
+/interface/wireless/connect-list iw-uesa single values=any,no
+/interface/wireless/connect-list iw-venue single values=any,assembly
+/interface/wireless/connect-list mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wireless/connect-list security-profile single values=none
+/interface/wireless/connect-list signal-range single values=1,2
+/interface/wireless/connect-list wireless-protocol single values=802.11,any
 /interface/wireless/security-profiles authentication-types list order=sorted dup=dropped values=wpa-eap,wpa-psk
 /interface/wireless/security-profiles eap-methods list order=kept dup=kept values=eap-tls,eap-ttls-mschapv2
 /interface/wireless/security-profiles group-ciphers list order=sorted dup=dropped values=aes-ccm,tkip

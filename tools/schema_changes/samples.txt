@@ -109,3 +109,19 @@
 /user-manager/limitation reset-counters-start-time 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # https://manual.mikrotik.com/docs/cli-reference/user-manager/limitation/
 /user-manager/user attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/user-manager/user/
 /user-manager/user/group attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/user-manager/user/group/
+# Tried on a hAP ac3 LTE6 (RouterOS 7.25.3, -hardware hapac3). Switch rule
+# addresses are read back with a netmask (192.0.2.1/32 as
+# 192.0.2.1/255.255.255.255).
+/interface/ethernet/switch/rule switch switch1 # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule dst-address 192.0.2.1/255.255.255.255 10.0.0.0/255.0.0.0 # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule src-address 192.0.2.1/255.255.255.255 10.0.0.0/255.0.0.0 # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule dst-address6 2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule src-address6 2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule new-dst-ports ether3 ether4 # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/wireless/connect-list interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
+/interface/wireless/connect-list iw-realms t012a:not-specified t012b:not-specified # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
+/interface/wireless/connect-list iw-connection-capabilities 6:80 17:500 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
+/interface/wireless/cap interfaces wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/cap/
+/interface/wireless wds-cost-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/

@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"sort"
 	"strconv"
@@ -123,7 +124,28 @@ func (in inspector) syntaxOf(ctx context.Context, cmd, path string) (argSyntax, 
 	for _, v := range a.Completion {
 		sort.Strings(v)
 	}
-	return a, nil
+	return redactMACs(a), nil
+}
+
+// reMAC is a MAC address. RouterOS offers those of the router itself as
+// completions (the radios of a real router as labels of /interface/wifi):
+// redactMACs puts macPlaceholder in their place, in the syntax and the
+// completions, so a dump keeps no address of the router.
+var reMAC = regexp.MustCompile(`\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b`)
+
+const macPlaceholder = "redacted-mac"
+
+func redactMACs(a argSyntax) argSyntax {
+	for i := range a.Syntax {
+		a.Syntax[i].Text = reMAC.ReplaceAllString(a.Syntax[i].Text, macPlaceholder)
+	}
+	for k, v := range a.Completion {
+		for i := range v {
+			v[i] = reMAC.ReplaceAllString(v[i], macPlaceholder)
+		}
+		a.Completion[k] = v
+	}
+	return a
 }
 
 // argPath is one argument of an add or set command to read.
@@ -172,7 +194,7 @@ func (in inspector) walk(ctx context.Context, path string, out *[]argPath) error
 // dumpSyntax reads the syntax of every add and set argument of the router at
 // address and returns it with the router's version.
 func dumpSyntax(ctx context.Context, address, user, password string, workers int) (string, syntaxDump, error) {
-	c, err := routeros.DialContext(ctx, address, user, password)
+	c, err := dialAPI(ctx, address, user, password)
 	if err != nil {
 		return "", nil, err
 	}

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"crypto/tls"
 	"errors"
 	"flag"
 	"fmt"
@@ -9,6 +10,8 @@ import (
 	"os"
 	"regexp"
 	"strings"
+
+	"github.com/go-routeros/routeros/v3"
 )
 
 // The probe and the syntax dump on a real router, for the menus a CHR has
@@ -25,7 +28,9 @@ var hardware = flag.String("hardware", "", "With -list-probe or -syntax-dump: pr
 
 var reHardwareName = regexp.MustCompile(`^[a-z0-9]+$`)
 
-// hardwareAddress is the API address of the real router of -hardware.
+// hardwareAddress is the API address of the real router of -hardware: api-ssl
+// (8729), which make testenv-provision-hardware turns on, so the password
+// does not cross the network in clear text.
 func hardwareAddress(name string) (string, error) {
 	if !reHardwareName.MatchString(name) {
 		return "", fmt.Errorf("-hardware %q: lower case letters and digits only (hapac3)", name)
@@ -38,7 +43,23 @@ func hardwareAddress(name string) (string, error) {
 	if !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
 		return "", fmt.Errorf("-hardware: %s is not an address of a private network", host)
 	}
-	return net.JoinHostPort(host, "8728"), nil
+	return net.JoinHostPort(host, "8729"), nil
+}
+
+// dialAPI connects to the router of the probe or the syntax dump: the CHR of
+// make testenv-up over the API on 127.0.0.1, a real router (-hardware) over
+// api-ssl. Its certificate is the self-signed one of provisioning, so it is
+// not verified: TLS keeps the password off the cable, the address and
+// routeros-testenv say it is the test router.
+func dialAPI(ctx context.Context, address, user, password string) (*routeros.Client, error) {
+	if *hardware == "" {
+		return routeros.DialContext(ctx, address, user, password)
+	}
+	c, err := routeros.DialTLSContext(ctx, address, user, password, &tls.Config{InsecureSkipVerify: true})
+	if err != nil {
+		return nil, fmt.Errorf("api-ssl of %s (make testenv-provision-hardware turns it on): %w", address, err)
+	}
+	return c, nil
 }
 
 // hardwareVersion names the files of a real router: its version and the

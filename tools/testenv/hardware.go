@@ -25,14 +25,25 @@ func cmdProvisionHardware(ctx context.Context) error {
 		return fmt.Errorf("ROS_PROBE_HOST=%q: not an IP address of a private network", host)
 	}
 	c := &routerClient{
-		base:     "http://" + net.JoinHostPort(host, "80"),
+		base:     "https://" + net.JoinHostPort(host, "443"),
 		user:     os.Getenv("ROS_USERNAME"),
 		password: os.Getenv("ROS_PASSWORD"),
+		// The certificate is the self-signed one provisioning makes.
 		http: &http.Client{Timeout: time.Minute,
 			Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}},
 	}
 	if c.user == "" {
 		c.user = "admin"
+	}
+	// A router reset without its default configuration has no certificate
+	// and no www-ssl yet: the first provisioning, which makes them, goes over
+	// plain HTTP on the cable to the router; any later one over HTTPS.
+	probe, cancel := context.WithTimeout(ctx, 10*time.Second)
+	err := c.call(probe, "GET", c.base+"/rest/system/resource", nil, nil)
+	cancel()
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "no HTTPS on %s yet (%v): provisioning over plain HTTP\n", host, err)
+		c.base = "http://" + net.JoinHostPort(host, "80")
 	}
 	return provisionHardware(ctx, c)
 }

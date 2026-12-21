@@ -336,7 +336,7 @@
 /interface/wireguard listen-port picked=59715
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg4
-/interface/wireguard private-key picked=rFEb0APkUvtAELkeKeJ0txSPv+yZVif7RDph5/Swys0=
+/interface/wireguard private-key picked=redacted
 /interface/wireguard/peers * required=allowed-address,interface filled=private-key,public-key compared
 /interface/wireguard/peers endpoint-port default=0
 /interface/wireguard/peers name picked=peer6

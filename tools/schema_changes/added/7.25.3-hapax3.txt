@@ -300,7 +300,7 @@
 /interface/wireguard listen-port picked=59694
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
-/interface/wireguard private-key picked=WCppdDn404Ijj2vztMo8VEy6IBRBc0yLr4x3P4fO9tQ=
+/interface/wireguard private-key picked=redacted
 /interface/wireguard/peers * required=allowed-address,interface filled=private-key,public-key compared
 /interface/wireguard/peers endpoint-port default=0
 /interface/wireguard/peers name picked=peer2

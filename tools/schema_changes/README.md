@@ -145,7 +145,12 @@ rules (the default configuration): it leaves alone only what names ether1.
 them the completions of a bare router (`all, dynamic, none, static` for an
 interface list) look like keywords, and with the default configuration its
 names (`defconf`, `default-dhcp`) would. The names of its interfaces
-(`wlan1`, `lte1`) are references too.
+(`wlan1`, `lte1`) are references too. It talks HTTPS to a router that has
+`www-ssl`, plain HTTP the first time, when the router has no certificate
+yet; the dump and the probe of a real router use `api-ssl` (8729), which it
+turns on. With `-hardware` the probe leaves PoE and power-cycle alone, and
+never changes the CPU port of a switch chip (`switch1-cpu`), through which
+ether1 reaches the router.
 
 The check takes the files of a real router as one more release
 (`7.25.3-hapac3`), and a verdict of its probe settles `not-probed` for every
@@ -157,15 +162,20 @@ there and leaves about 20 values it cannot unset (wireless `antenna-mode`,
 ethernet `speed`, bridge `admin-mac`). The second is a hAP ax3
 (C53UiG+5HPaxD2HPaxD, arm64, `wifi-qcom`, PoE out, an IPQ-PPE switch chip
 without a VLAN table) with `container`, `user-manager` and `zerotier`
-added, in `devices/` as `c53uig-5hpaxd2hpaxd-7.25.3.json`; it leaves 21
-values (bridge `admin-mac`, ethernet `poe-out` and `speed`, wifi CAP
-`certificate`). The dump of a real router over the API now and then waits
+added, in `devices/` as `c53uig-5hpaxd2hpaxd-7.25.3.json`; it left 21
+values (bridge `admin-mac`, ethernet `poe-out`, now left alone, and
+`speed`, wifi CAP `certificate`). A dump keeps no MAC address of the router
+(`redacted-mac`), an added file no key RouterOS picked (`redacted`). The dump of a real router over the API now and then waits
 for an answer that never comes, with no output: stop it and run it again.
 
 Run the acceptance tests on such a router before the probe, which leaves
 those values behind (the CAP `certificate` it sets makes the wifi CAP test
-fail). Tests of what no CHR has run only where `ROS_HARDWARE` lists it
-(`switch`, `switch-vlan` for a chip with a VLAN table, `wireless`):
+fail). They change the router (ether1 in a bridge, VRRP and PPPoE on it,
+services, users), so they refuse one that is not a CHR unless
+`ROS_HARDWARE` is set and it has the marker `routeros-testenv`: never point
+them at a router in use, whose factory address is 192.168.88.1 too. Tests of
+what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
+`switch-vlan` for a chip with a VLAN table, `wireless`):
 
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
@@ -176,7 +186,11 @@ TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles) or the
-internet (a container image).
+internet (a container image). The tests of ports and settings put back what
+they change (ether2, the switch chip, port isolation, the wifi CAP), also
+when they fail, but not all of a run is undone: after one, reset the router
+(`/system reset-configuration no-defaults=yes`) before the probe or another
+run.
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
@@ -221,7 +235,7 @@ The probe records more than the verdict, as fields of the same line
   RouterOS takes and ignores does not read as sorted. A kept order is
   written once more the other way round over `a,b`: read back as `a,b` it
   is `ignored`, RouterOS keeps the order written but ignores a write that
-  only reorders the values (servers of the NTP client); The values
+  only reorders the values (servers of the NTP client); the values
   read back of each alone are the reference, so a value RouterOS writes in
   another form still tells the order;
 * `values=` the samples written, `read=` what RouterOS read back of each

@@ -341,6 +341,11 @@ func TestSafeToChange(t *testing.T) {
 		{map[string]string{"dynamic": "true"}, false},
 		{map[string]string{"builtin": "true"}, false},
 		{map[string]string{"default": "false"}, true},
+		{map[string]string{"ports": "ether1,ether2"}, false},
+		{map[string]string{"ports": "ether2,ether3"}, true},
+		{map[string]string{"name": "switch1-cpu"}, false},
+		{map[string]string{"name": "switch-cpu"}, false},
+		{map[string]string{"name": "ether10"}, true},
 	} {
 		if got := safeToChange(tt.item); got != tt.want {
 			t.Errorf("%v: got %v", tt.item, got)
@@ -403,5 +408,50 @@ func TestCallOrClose(t *testing.T) {
 	}, func() { close(closed) })
 	if !errors.Is(err, errNoAnswer) {
 		t.Errorf("got %v, want errNoAnswer", err)
+	}
+}
+
+// The refusals of a value given twice that the routers gave (the duperr= of
+// the lists files) count as one; "does not exist" does not.
+func TestReDuplicate(t *testing.T) {
+	for msg, want := range map[string]bool{
+		"failure: port ether2 multiple times":                true,
+		"failure: each interface can appear only once":       true,
+		"failure: pool has overlapping ranges":               true,
+		"failure: duplicate interface":                       true,
+		"failure: cannot have duplicate flows":               true,
+		"failure: item already exists":                       true,
+		"failure: interface does not exist":                  false,
+		"input does not match any value of interface":        false,
+		"failure: all cannot be set together with other ...": false,
+	} {
+		if got := reDuplicate.MatchString(msg); got != want {
+			t.Errorf("%q: %v, want %v", msg, got, want)
+		}
+	}
+}
+
+// With -hardware the probe leaves PoE and power-cycle alone.
+func TestHardwareSkip(t *testing.T) {
+	defer func(h string) { *hardware = h }(*hardware)
+	*hardware = ""
+	if hardwareSkip("/interface/ethernet", "poe-out") {
+		t.Error("poe-out skipped on a CHR")
+	}
+	*hardware = "hapax3"
+	for _, c := range []struct {
+		path, arg string
+		want      bool
+	}{
+		{"/interface/ethernet", "poe-out", true},
+		{"/interface/ethernet", "poe-voltage", true},
+		{"/interface/ethernet", "power-cycle-ping-address", true},
+		{"/interface/ethernet/poe", "", true},
+		{"/interface/ethernet", "mtu", false},
+		{"/interface/bridge", "poe-out", false},
+	} {
+		if got := hardwareSkip(c.path, c.arg); got != c.want {
+			t.Errorf("%s %s: %v, want %v", c.path, c.arg, got, c.want)
+		}
 	}
 }

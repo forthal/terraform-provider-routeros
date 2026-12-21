@@ -221,7 +221,8 @@ adds), which a CHR thrown away afterwards can live with.
    item to (containers, bonding without ports, the rest of the switch chip,
    W60G), values the router does not show, and menus the probe leaves alone
    on purpose (`/ip/service`, `/ip/ssh`, `/user/group`, the clock, files).
-   A hAP ax3 (the `wifi` driver) is next.
+   A hAP ax3 (the `wifi` driver, an IPQ-PPE switch chip, containers,
+   `user-manager`, `zerotier`) took them to 92.
 3. [ ] Acceptance tests for the list attributes (decision 5), generated from
    the probe files: the generator and the first six attributes are in pull
    request #23 (`routeros_dns` `servers`, `routeros_ip_dhcp_server_network`

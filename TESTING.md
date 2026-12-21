@@ -165,9 +165,8 @@ channels every hour, at minute 17, like `make testenv-versions`.
 - The ISO week and the four versions form a key, for example
   `2026-W52: long-term 7.24.8, stable 7.25.3, testing 7.26rc2, development 7.26rc2`.
   The watcher starts `module_testing.yml` on `main` (`workflow_dispatch`)
-  with the key and the reason in the run name:
-  `Acceptance tests (<key>; new release: stable 7.25.3 → 7.25.4)`, or
-  `weekly run`.
+  with the key as the run name: `Acceptance tests (<key>)`. Comparing the
+  names of two runs shows what changed.
 - The run history is the only state: when no dispatched run of
   `module_testing.yml` on `main` has the key in its name, the watcher starts
   one. A release whose tests fail is tested once, not every hour; after a

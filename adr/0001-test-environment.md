@@ -14,7 +14,8 @@ decision 12; blocking failures are a maintainer rule that GitHub does not
 enforce (decision 11).
 **Amended:** 2026-12-21 — CI also runs on `main` when MikroTik publishes a
 new release, and once a week (decision 10); the run summary lists each job's
-result.
+result. Maintained libraries are preferred to custom code; the standard
+library alone is no longer a rule (decision 1).
 
 ## Context
 
@@ -75,6 +76,13 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    (no bash 3.2 vs 5 or BSD vs GNU tool differences), talks
    JSON to the REST API instead of matching text, is unit-tested, needs no
    `curl`/`unzip`/`sha256sum`, and is the language of the rest of the repo.
+   *Amended 2026-12-21:* using only the standard library is not a goal.
+   Where a standard, maintained library does the job (for example
+   `sethvargo/go-githubactions` for outputs and the run summary,
+   `google/go-github` for the GitHub API, `hashicorp/go-retryablehttp` for
+   retries), the tool uses it instead of custom code; custom code is for what
+   is specific to this project. The CI commands `watch` and `ci-summary`
+   (decision 10) use these three.
 2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
    (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches the main CI
    jobs and was the faster of the two under emulation.
@@ -154,7 +162,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     The run summary of `module_testing.yml` has a table of channel,
     version, architecture and result of every job. Both are `testenv`
     commands (`watch`, `ci-summary`), in Go with unit tests like the rest of
-    the tool (decision 1), not shell in the workflows.
+    the tool (decision 1), not shell in the workflows, and built on
+    maintained libraries for the GitHub API, the Actions files and retries.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

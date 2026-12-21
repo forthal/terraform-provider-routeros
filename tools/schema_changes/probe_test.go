@@ -20,6 +20,8 @@ type fakeRouter struct {
 	behavior map[string]string // see the cases of run
 	failSet  string            // an argument whose writes all fail (restore too)
 	json     bool              // print takes .json (RouterOS 7.26+)
+	// pairTaken: a value with a comma was stored (text-one-pair).
+	pairTaken bool
 }
 
 // stored is what the fake keeps of a list written to an argument whose
@@ -45,6 +47,14 @@ func stored(b, v string) (string, error) {
 		}
 	}
 	return strings.Join(vals, ","), nil
+}
+
+// sameValues tells whether two lists hold the same values in any order.
+func sameValues(a, b string) bool {
+	x, y := strings.Split(a, ","), strings.Split(b, ",")
+	slices.Sort(x)
+	slices.Sort(y)
+	return slices.Equal(x, y)
 }
 
 func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
@@ -99,12 +109,17 @@ func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]st
 				return nil, nil, errors.New("failure: invalid value")
 			case v == "old": // the restore
 				f.values[k] = v
+			case strings.HasSuffix(b, "-reorder-ignored") && v != f.values[k] && sameValues(v, f.values[k]):
+				// The same values in another order: taken, nothing changes.
+			case b == "text-one-pair" && two && f.pairTaken:
+				// Takes the first pair; any later one is taken and ignored.
 			case strings.HasPrefix(b, "array") || strings.HasPrefix(b, "text"):
 				st, err := stored(b, v)
 				if err != nil {
 					return nil, nil, err
 				}
 				f.values[k] = st
+				f.pairTaken = f.pairTaken || two
 			case b == "upper":
 				f.values[k] = strings.ToUpper(v)
 			case two && b == "ignore-two":
@@ -188,10 +203,12 @@ func TestProbeArgOneSample(t *testing.T) {
 		obs listObservation
 		why string
 	}{
-		"array":             {obsList, ""},
-		"text":              {obsBoth, ""},
-		"refuse-two":        {obsSingle, ""},
-		"text-dedup":        {obsUnknown, `one sample value only; s1,s1 written, "s1" read back`},
+		"array":      {obsList, ""},
+		"text":       {obsBoth, ""},
+		"refuse-two": {obsSingle, ""},
+		"text-dedup": {obsUnknown, `one sample value only; s1,s1 written, "s1" read back`},
+		// A list that refuses duplicates says so: not one value.
+		"text-refuse-dup":   {obsUnknown, "one sample value only; s1,s1 refused as a duplicate: failure: duplicate value"},
 		"hidden-refuse-two": {obsUnknown, "one sample value only, not shown when read back"},
 	} {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": behavior}}

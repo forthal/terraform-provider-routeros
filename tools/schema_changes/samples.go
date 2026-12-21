@@ -25,8 +25,9 @@ type sampleLine struct {
 }
 
 // loadSamples reads lines of "path argument value [value] [with=a=v,b=v] #
-// source". A value cannot hold a space or #; a later line of the same path
-// and argument is refused, as only the first would count.
+// source". Values are escaped as in the probe files (%20 a space, %2C a
+// comma, %23 #, %25 %), so a value of with= can hold a comma; a later line
+// of the same path and argument is refused, as only the first would count.
 func loadSamples(file string) ([]sampleLine, error) {
 	f, err := os.Open(file)
 	if err != nil {
@@ -60,7 +61,7 @@ func loadSamples(file string) ([]sampleLine, error) {
 				if len(s.with) > 0 {
 					return nil, bad("values go before with=")
 				}
-				s.values = append(s.values, strings.NewReplacer("%20", " ", "%23", "#").Replace(v))
+				s.values = append(s.values, dumpUnescaper.Replace(v))
 				continue
 			}
 			for _, kv := range strings.Split(w, ",") {
@@ -68,7 +69,7 @@ func loadSamples(file string) ([]sampleLine, error) {
 				if !ok || k == "" {
 					return nil, bad("with= wants arg=value[,arg=value]")
 				}
-				s.with = append(s.with, [2]string{k, val})
+				s.with = append(s.with, [2]string{k, dumpUnescaper.Replace(val)})
 			}
 		}
 		if len(s.values) == 0 || len(s.values) > 2 {

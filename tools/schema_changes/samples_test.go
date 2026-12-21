@@ -16,6 +16,7 @@ func TestLoadSamples(t *testing.T) {
 /ip/firewall/* tcp-flags syn ack with=protocol=tcp,dst-port=80 # manual
 /ip/firewall/nat tcp-flags fin # the menu wins over the pattern
 /m expires 2030-01-01%2000:00:00 # manual
+/m rate 10%2C5 with=limit=1%2C2,note=100%25 # escaped as in the probe files
 `), 0o644)
 	lines, err := loadSamples(f)
 	if err != nil {
@@ -30,6 +31,7 @@ func TestLoadSamples(t *testing.T) {
 		{"/ip/firewall/filter", "tcp-flags", []string{"syn", "ack"}, [][2]string{{"protocol", "tcp"}, {"dst-port", "80"}}},
 		{"/ip/firewall/nat", "tcp-flags", []string{"fin"}, nil},
 		{"/m", "expires", []string{"2030-01-01 00:00:00"}, nil},
+		{"/m", "rate", []string{"10,5"}, [][2]string{{"limit", "1,2"}, {"note", "100%"}}},
 	} {
 		s, ok := samplesFor(lines, c.menu, c.arg)
 		if !ok || !slices.Equal(s.values, c.values) || !slices.Equal(s.with, c.with) {

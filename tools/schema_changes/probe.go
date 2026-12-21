@@ -150,9 +150,10 @@ func (t *probeTarget) idArgs() []string {
 }
 
 var (
-	reMissing  = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
-	reRequired = regexp.MustCompile(`(?:^|: )([a-z][\w.-]*) required$`)
-	reArgWord  = regexp.MustCompile(`[a-z][a-z0-9-]*`)
+	reDuplicate = regexp.MustCompile(`(?i)duplicate|already|exists?\b`)
+	reMissing   = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
+	reRequired  = regexp.MustCompile(`(?:^|: )([a-z][\w.-]*) required$`)
+	reArgWord   = regexp.MustCompile(`[a-z][a-z0-9-]*`)
 )
 
 // missingArgs reads the arguments an add refused to go without from its
@@ -519,7 +520,7 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		// The verdict stands; the second value, if taken, gives the order.
 		if why == "" && !hidden2 {
 			read = append(read, got)
-			b.Order, b.Dup = p.order(ctx, t, arg, samples, read)
+			b.Order, b.Dup, b.DupErr = p.order(ctx, t, arg, samples, read)
 		}
 		return finish(obsList, "")
 	}
@@ -538,7 +539,7 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	case err != nil:
 		return finish(obsUnknown, err.Error())
 	case holds(two, samples[0]) && holds(two, samples[1]):
-		b.Order, b.Dup = p.order(ctx, t, arg, samples, read)
+		b.Order, b.Dup, b.DupErr = p.order(ctx, t, arg, samples, read)
 		return finish(obsBoth, "")
 	case two == got || two == samples[0] || two == samples[1]:
 		// Taken but not made, or made as one of the values: one value.
@@ -559,6 +560,11 @@ func (p *prober) oneSample(ctx context.Context, t *probeTarget, arg, v, got stri
 		return finish(obsUnknown, "one sample value only, not shown when read back")
 	}
 	if err := p.set(ctx, t, arg, v+","+v); err != nil {
+		if reDuplicate.MatchString(err.Error()) {
+			// A list that refuses duplicates (ranges of a pool) says so.
+			return finish(obsUnknown, fmt.Sprintf("one sample value only; %s,%s refused as a duplicate: %s",
+				v, v, routerMessage(err)))
+		}
 		return finish(obsSingle, "")
 	}
 	two, err := p.value(ctx, t, arg)
@@ -574,30 +580,43 @@ func (p *prober) oneSample(ctx context.Context, t *probeTarget, arg, v, got stri
 }
 
 // order writes "b,a" and "a,a" to a list and says what RouterOS keeps of
-// them: the order (kept, sorted, other, refused) and the duplicate (kept,
-// dropped, refused, other). read is what RouterOS read back of a and b
-// alone, as it may write a value in another form (192.0.2.1/32). An order
-// that looks kept is written the other way round too: RouterOS may sort in
-// an order of its own that happens to be b,a.
-func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read []string) (order, dup string) {
+// them: the order (kept, sorted, ignored, other, refused) and the duplicate
+// (kept, dropped, refused, other). read is what RouterOS read back of a and
+// b alone, as it may write a value in another form (192.0.2.1/32). Each pair
+// is written after one value alone, as RouterOS may ignore a write of the
+// same values in another order. An order that looks kept is written the
+// other way round too: RouterOS may sort in an order of its own that
+// happens to be b,a; and then b,a once more over a,b, which RouterOS may
+// ignore (ignored: kept as written, but a reorder does nothing).
+func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read []string) (order, dup, dupErr string) {
+	var lastErr error
 	try := func(v string) (string, bool) {
-		if err := p.set(ctx, t, arg, v); err != nil {
+		if lastErr = p.set(ctx, t, arg, v); lastErr != nil {
 			return "", false
 		}
 		got, err := p.value(ctx, t, arg)
 		return got, err == nil
 	}
 	ab, ba, aa := read[0]+","+read[1], read[1]+","+read[0], read[0]+","+read[0]
+	// b alone first: an item that holds a,b already (the path of both)
+	// would read a "b,a" RouterOS ignored as sorted.
+	try(s[1])
 	got, ok := try(s[1] + "," + s[0])
 	switch {
 	case !ok:
 		order = "refused"
 	case strings.EqualFold(got, ba):
 		order = "kept"
+		try(s[0]) // as above: an ignored "a,b" must not read as sorted
 		if again, ok := try(s[0] + "," + s[1]); ok && strings.EqualFold(again, ba) {
 			order = "sorted"
 		} else if !ok || !strings.EqualFold(again, ab) {
 			order = "other"
+		} else if back, ok := try(s[1] + "," + s[0]); ok && strings.EqualFold(back, ab) {
+			// Holding a,b, it takes b,a and keeps a,b: a write that only
+			// reorders the values changes nothing (servers of the NTP
+			// client).
+			order = "ignored"
 		}
 	case strings.EqualFold(got, ab):
 		order = "sorted"
@@ -606,6 +625,8 @@ func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read 
 	}
 	got, ok = try(s[0] + "," + s[0])
 	switch {
+	case !ok && lastErr != nil:
+		dup, dupErr = "refused", routerMessage(lastErr)
 	case !ok:
 		dup = "refused"
 	case strings.EqualFold(got, aa):
@@ -615,7 +636,14 @@ func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read 
 	default:
 		dup = "other"
 	}
-	return order, dup
+	return order, dup, dupErr
+}
+
+// routerMessage is RouterOS's answer in an error of the API, without the
+// prefix of the client library.
+func routerMessage(err error) string {
+	msg := strings.TrimPrefix(err.Error(), "from RouterOS device: ")
+	return strings.Join(strings.Fields(msg), " ")
 }
 
 // jsonItem reads the target in print .json (RouterOS 7.26+), nil where the
@@ -983,6 +1011,9 @@ func listProbeCmd(filter string) error {
 		return fmt.Errorf("the router is a %s, not a CHR: the probe changes the router, it runs only on a test router",
 			rows[0]["board-name"])
 	}
+	if err := isTestenv(ctx, p.r); err != nil {
+		return err
+	}
 	version, _, _ := strings.Cut(rows[0]["version"], " ")
 	if rows[0]["architecture-name"] == "arm64" {
 		version += "-arm64"
@@ -1096,6 +1127,22 @@ func listProbeCmd(filter string) error {
 		return errors.New(restoreReport(p.failedRestores))
 	}
 	log.Print(restoreReport(nil))
+	return nil
+}
+
+// testenvMarker is the certificate template make testenv-up adds to every
+// test router (tools/testenv, provision.go). The probe changes the router
+// and adds and removes items in every menu, so a CHR on 127.0.0.1 is not
+// enough: a tunnel to another CHR is there too.
+const testenvMarker = "routeros-testenv"
+
+// isTestenv fails unless the router has the marker of make testenv-up.
+func isTestenv(ctx context.Context, r probeRouter) error {
+	rows, _, err := r.run(ctx, "/certificate/print", "?name="+testenvMarker)
+	if err != nil || len(rows) != 1 {
+		return fmt.Errorf("no certificate %s on the router (%v): the probe changes the router, it runs only on "+
+			"a router of make testenv-up", testenvMarker, err)
+	}
 	return nil
 }
 

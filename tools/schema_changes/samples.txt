@@ -8,7 +8,8 @@
 #
 # path may be a pattern (/ip/firewall/*); a line that names the menu wins.
 # with= sets arguments the value needs first (protocol=tcp before
-# tcp-flags); the probe puts them back afterwards. %20 is a space, %23 a #.
+# tcp-flags); the probe puts them back afterwards. Values are escaped as in the
+# probe files: %20 a space, %2C a comma (in with=), %23 #, %25 %.
 
 # Firewall matchers: one compound value each, except tcp-flags.
 /ip/firewall/* connection-limit 100,32 200,24 with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/

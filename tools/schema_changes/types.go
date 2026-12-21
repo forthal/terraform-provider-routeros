@@ -334,7 +334,10 @@ var problemKinds = map[string]string{
 		"another order shows a change (c)",
 	"normalised": "RouterOS reads back another form of the value written (list probe), " +
 		"and no DiffSuppressFunc takes it for the same (b)",
-	"required":     "RouterOS requires the argument to add an item; the attribute is optional (b)",
+	// Breaking: a configuration that leaves an optional attribute out (an
+	// imported item, a value RouterOS fills) fails to plan once it is
+	// required.
+	"required":     "RouterOS requires the argument to add an item; the attribute is optional (c)",
 	"not-required": "the attribute is required; RouterOS adds an item without it (b)",
 	"not-computed": "RouterOS picks a value of its own for a new item; the attribute is not Computed (b)",
 	// Not a type problem but a gap: the line says why the probe cannot tell

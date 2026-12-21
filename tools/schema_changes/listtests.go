@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"go/format"
 	"os"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -49,6 +50,7 @@ type listCase struct {
 	values     []string // the two samples
 	read       []string // what RouterOS reads back of each
 	order, dup string
+	dupErr     string // RouterOS's refusal of a duplicate (dup refused)
 }
 
 // listCaseOf finds what the probe saw of a list attribute in every release,
@@ -72,7 +74,7 @@ func listCaseOf(lt listTest, probes map[string]probeDump) (listCase, error) {
 			continue
 		}
 		got := listCase{listTest: lt, path: c.path, arg: arg, set: c.set, values: b.Values, read: b.readBack(),
-			order: b.Order, dup: b.Dup}
+			order: b.Order, dup: b.Dup, dupErr: b.DupErr}
 		if from == "" {
 			c, from = got, v
 			continue
@@ -88,6 +90,20 @@ func listCaseOf(lt listTest, probes map[string]probeDump) (listCase, error) {
 	if len(c.values) != 2 {
 		return listCase{}, fmt.Errorf("%s %s: want two sample values, the probe has %q", lt.resource, lt.attr,
 			c.values)
+	}
+	// A set is sent in Terraform's order, without duplicates: what RouterOS
+	// does with either does not matter. A list is sent as written.
+	if !c.set && c.order != "kept" {
+		return listCase{}, fmt.Errorf("%s %s: a TypeList RouterOS does not keep in the order given (order %s): "+
+			"list-sorted in known_types.txt, no test until the attribute is fixed", lt.resource, lt.attr, c.order)
+	}
+	if !c.set && !slices.Contains([]string{"kept", "dropped", "refused"}, c.dup) {
+		return listCase{}, fmt.Errorf("%s %s: duplicates %s: the probe files do not say what RouterOS reads "+
+			"back, no test", lt.resource, lt.attr, c.dup)
+	}
+	if !c.set && c.dup == "refused" && c.dupErr == "" {
+		return listCase{}, fmt.Errorf("%s %s: RouterOS refuses a duplicate, but the probe files lack its answer "+
+			"(duperr=): probe again", lt.resource, lt.attr)
 	}
 	return c, nil
 }
@@ -109,7 +125,15 @@ func hclList(v ...string) string {
 	return "[" + strings.Join(q, ", ") + "]"
 }
 
-// writeListTest writes the test of one list attribute.
+// errorPattern matches RouterOS's message in Terraform's error output, which
+// may break a line where the message has a space.
+func errorPattern(msg string) string {
+	return strings.Join(strings.Fields(regexp.QuoteMeta(msg)), `\s+`)
+}
+
+// writeListTest writes the test of one list attribute. The state holds what
+// RouterOS reads back (the provider reads it after each apply), so both the
+// state and the router are checked against that.
 func writeListTest(b *bytes.Buffer, c listCase) {
 	name := goName(c.resource, c.attr)
 	addr := c.resource + ".test"
@@ -138,14 +162,14 @@ func writeListTest(b *bytes.Buffer, c listCase) {
 		checks := []string{fmt.Sprintf("resource.TestCheckResourceAttr(%q, %q, %q)", addr, c.attr+".#",
 			strconv.Itoa(len(router)))}
 		if c.set {
-			for _, s := range slices.Compact(slices.Clone(v)) {
+			for _, s := range slices.Compact(slices.Clone(router)) {
 				checks = append(checks, fmt.Sprintf("resource.TestCheckTypeSetElemAttr(%q, %q, %q)", addr,
 					c.attr+".*", s))
 			}
 			checks = append(checks, fmt.Sprintf("testCheckRouterItemList(%q, %q, %q, %s, false)", addr, c.path,
 				c.arg, goStrings(router)))
 		} else {
-			for i, s := range v {
+			for i, s := range router {
 				checks = append(checks, fmt.Sprintf("resource.TestCheckResourceAttr(%q, %q, %q)", addr,
 					fmt.Sprintf("%s.%d", c.attr, i), s))
 			}
@@ -171,9 +195,10 @@ func writeListTest(b *bytes.Buffer, c listCase) {
 	case c.dup == "kept":
 		step([]string{a, a}, []string{ra, ra}, "The same value twice: RouterOS keeps both.")
 	case c.dup == "refused":
-		b.WriteString("// The same value twice: RouterOS refuses it.\n")
-		fmt.Fprintf(b, "{\nConfig: config(`%s`),\nExpectError: regexp.MustCompile(`.`),\n},\n", hclList(a, a))
-	default:
+		fmt.Fprintf(b, "// The same value twice: RouterOS refuses it (%s).\n", c.dupErr)
+		fmt.Fprintf(b, "{\nConfig: config(`%s`),\nExpectError: regexp.MustCompile(`%s`),\n},\n", hclList(a, a),
+			errorPattern(c.dupErr))
+	case c.dup == "dropped":
 		// RouterOS drops the duplicate: the plan cannot be empty
 		// (list-sorted in known_types.txt).
 		b.WriteString("// The same value twice: RouterOS drops one, the list shows a change (list-sorted).\n")

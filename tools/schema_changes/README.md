@@ -110,7 +110,9 @@ one value, as the lists RouterOS keeps as text take a duplicate (they keep
 or drop it) and the others are arrays to `:typeof`; kept twice means
 `both`; read back once is `unknown` (a list that drops the duplicate, or
 one value). It changes the router, so it runs only
-on a CHR (`board-name`) on 127.0.0.1, over the API as the dump. It puts back
+on a CHR (`board-name`) on 127.0.0.1 that has the certificate template
+`routeros-testenv`, which `make testenv-up` adds (a tunnel to another CHR is
+on 127.0.0.1 too), over the API as the dump. It puts back
 what it changed and reports what it could not: an old value it cannot write
 back counts, even when an unset works, as that would leave the default. Ctrl-C
 stops it after the argument it is on, put back first; a second Ctrl-C quits at
@@ -157,7 +159,13 @@ The probe records more than the verdict, as fields of the same line
   it. On 7.24 and 7.25 it is only a hint from 7.26, never a verdict;
 * `order=` and `dup=` of a list (verdict `list` or `both`): `b,a` written and
   read back is `kept` (and `a,b` reads back `a,b` too), `sorted`, `other` or
-  `refused`; `a,a` is `kept`, `dropped`, `refused` or `other`. The values
+  `refused`; `a,a` is `kept`, `dropped`, `refused` or `other`, with
+  RouterOS's answer in `duperr=` when it is refused (the generated tests
+  expect that error). Each pair is written after one value alone, so a pair
+  RouterOS takes and ignores does not read as sorted. A kept order is
+  written once more the other way round over `a,b`: read back as `a,b` it
+  is `ignored`, RouterOS keeps the order written but ignores a write that
+  only reorders the values (servers of the NTP client); The values
   read back of each alone are the reference, so a value RouterOS writes in
   another form still tells the order;
 * `values=` the samples written, `read=` what RouterOS read back of each
@@ -210,7 +218,7 @@ type in the state, patch release; (c) breaking.
 | `set-order` | a set, but RouterOS keeps the order given: a list if the order means something | c |
 | `list-sorted` | a list, but RouterOS sorts the values or drops duplicates | c |
 | `normalised` | RouterOS reads back another form of the value written, no `DiffSuppressFunc` takes it | b |
-| `required` | RouterOS requires the argument to add an item; the attribute is optional | b |
+| `required` | RouterOS requires the argument to add an item; the attribute is optional | c |
 | `not-required` | the attribute is required; RouterOS adds an item without it | b |
 | `not-computed` | RouterOS picks a value of its own for a new item; the attribute is not `Computed` | b |
 | `not-probed` | only the list probe can tell, and it has no verdict | - |
@@ -222,7 +230,10 @@ does (DNS servers of a PPP profile) and `ok:` where it does not
 (interfaces). `normalised` runs the attribute's `DiffSuppressFunc` (and that
 of its elements) with the value read back and the value written; one that
 cannot run without a real plan counts as taking it. `required` is not
-reported for an attribute with a `Default`, which is sent anyway;
+reported for an attribute with a `Default`, which is sent anyway, and is
+breaking (c): a configuration that leaves the attribute out (an imported
+item, or one RouterOS fills, such as `instance` of a BGP connection with
+`AlwaysPresentNotUserProvided`) fails to plan once it is required;
 `not-required` is not reported for `name`, which the provider asks for so
 that a configuration names what it manages, even where RouterOS would pick
 one; `not-computed` is not reported when the `DiffSuppressFunc` hides a

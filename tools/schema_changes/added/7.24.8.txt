@@ -106,7 +106,7 @@
 /interface/eoip loop-protect default=default
 /interface/eoip loop-protect-disable-time default=5m
 /interface/eoip loop-protect-send-interval default=5s
-/interface/eoip mac-address picked=FE:0B:4D:AD:F7:63
+/interface/eoip mac-address picked=FE:E9:E4:E5:FF:82
 /interface/eoip mtu default=auto
 /interface/eoip name picked=eoip1
 /interface/ethernet * unknown # from RouterOS device: no such command
@@ -178,7 +178,7 @@
 /interface/ovpn-client auth default=sha1
 /interface/ovpn-client certificate default=none
 /interface/ovpn-client cipher default=blowfish128
-/interface/ovpn-client mac-address picked=FE:9B:EF:5C:02:1E
+/interface/ovpn-client mac-address picked=FE:6F:87:A2:D2:61
 /interface/ovpn-client max-mtu default=1500
 /interface/ovpn-client mode default=ip
 /interface/ovpn-client name picked=ovpn-out1
@@ -199,7 +199,7 @@
 /interface/ovpn-server/server enable-tun-ipv6 default=false
 /interface/ovpn-server/server ipv6-prefix-len default=64
 /interface/ovpn-server/server keepalive-timeout default=60
-/interface/ovpn-server/server mac-address default=FE:38:29:D8:43:7A
+/interface/ovpn-server/server mac-address default=FE:28:6E:29:17:37
 /interface/ovpn-server/server max-mtu default=1500
 /interface/ovpn-server/server mode default=ip
 /interface/ovpn-server/server netmask default=24
@@ -319,10 +319,10 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=41721
+/interface/wireguard listen-port picked=50076
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
-/interface/wireguard private-key picked=p9h+ycN5HZiWbgDlQPgrkQk99sq2jsxCejDX40c8S38=
+/interface/wireguard private-key picked=MMIpqBB5SugwMkWTGqnNXMGVd4zNI3/2k8e7RU6uPrA=
 /interface/wireguard/peers * required=allowed-address,interface filled=public-key
 /interface/wireguard/peers endpoint-port default=0
 /interface/wireguard/peers name default=peer2
@@ -667,7 +667,7 @@
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=17:45:53
+/system/scheduler start-time default=18:15:15
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1

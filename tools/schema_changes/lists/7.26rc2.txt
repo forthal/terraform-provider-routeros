@@ -161,8 +161,8 @@
 /interface/bridge/port point-to-point single json=string values=auto,no
 /interface/bridge/port priority single json=number values=0x00,0x10
 /interface/bridge/vlan bridge single json=string values=bridge
-/interface/bridge/vlan mvrp-forbidden list json=array order=kept dup=refused values=all,dynamic
-/interface/bridge/vlan tagged list json=array order=kept dup=refused values=all,dynamic
+/interface/bridge/vlan mvrp-forbidden list json=array order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
+/interface/bridge/vlan tagged list json=array order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
 /interface/bridge/vlan untagged unknown json=array # all refused: from RouterOS device: failure: interface cannot be in tagged and untagged at the same time
 /interface/bridge/vlan vlan-ids list json=array order=other dup=dropped values=200,201
 /interface/detect-internet detect-interface-list single json=string values=all,dynamic
@@ -870,7 +870,7 @@
 /ip/neighbor/discovery-settings mode single json=string values=rx-only,tx-and-rx
 /ip/neighbor/discovery-settings protocol list json=array order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool unknown values=none hidden # one sample value only, not shown when read back
-/ip/pool ranges list json=array order=kept dup=refused values=192.0.2.1,192.0.2.2
+/ip/pool ranges list json=array order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
 /ip/route check-gateway single json=string values=arp,bfd
 /ip/route dst-address single json=string values=192.0.2.0/24,198.51.100.0/24
 /ip/route gateway single json=string values=bridge,ether2
@@ -882,11 +882,11 @@
 /ip/settings rp-filter single json=string values=loose,no
 /ip/settings tcp-timestamps single json=string values=disabled,enabled
 /ip/smb enabled single json=string values=auto,no
-/ip/smb interfaces list json=array order=kept dup=refused values=ether2,ether3
+/ip/smb interfaces list json=array order=kept dup=refused duperr=failure:%20duplicate%20interface values=ether2,ether3
 /ip/tftp ip-addresses list json=array order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /ip/tftp reading-window-size single json=string values=none,pipelining
 /ip/traffic-flow cache-entries single json=string values=128k,16M
-/ip/traffic-flow interfaces list json=array order=refused dup=refused values=all,dynamic
+/ip/traffic-flow interfaces list json=array order=refused dup=refused duperr=failure:%20all%20cannot%20be%20set%20together%20with%20other%20interfaces values=all,dynamic
 /ip/traffic-flow/target dst-address single json=string values=192.0.2.1,192.0.2.2
 /ip/traffic-flow/target src-address single json=string values=192.0.2.1,192.0.2.2
 /ip/traffic-flow/target version single json=string values=ipfix
@@ -1094,7 +1094,7 @@
 /queue/simple dst single json=string values=bridge,ether2
 /queue/simple limit-at single json=string values=100000/100000,200000/200000
 /queue/simple max-limit single json=string values=1,2 read=1/0,2/0
-/queue/simple packet-marks list json=array order=kept dup=refused values=t012a,t012b
+/queue/simple packet-marks list json=array order=kept dup=refused duperr=failure:%20cannot%20have%20duplicate%20flows values=t012a,t012b
 /queue/simple parent single json=string values=none
 /queue/simple priority single json=string values=1,2 read=1/8,2/8
 /queue/simple queue single json=string values=default-small,ethernet-default read=default-small/default-small,ethernet-default/default-small
@@ -1106,7 +1106,7 @@
 /queue/tree burst-threshold single json=number values=1,2
 /queue/tree limit-at unknown json=number # 1 refused: from RouterOS device: failure: -max-limit less than -limit
 /queue/tree max-limit single json=number values=1,2
-/queue/tree packet-mark list json=array order=kept dup=refused values=t012a,t012b
+/queue/tree packet-mark list json=array order=kept dup=refused duperr=failure:%20cannot%20have%20duplicate%20flows values=t012a,t012b
 /queue/tree parent single json=string values=ether2,ether3
 /queue/tree queue single json=string values=default-small,ethernet-default
 /queue/type cake-ack-filter single values=aggressive,filter hidden
@@ -1234,7 +1234,7 @@
 /system/logging/action target unknown # no item to probe (from RouterOS device: failure: action type can only be created by CMR)
 /system/logging/action vrf unknown # no item to probe (from RouterOS device: failure: action type can only be created by CMR)
 /system/ntp/client mode single json=string values=broadcast,manycast
-/system/ntp/client servers list json=array order=sorted dup=dropped values=2001:db8::1,2001:db8::2
+/system/ntp/client servers list json=array order=ignored dup=dropped values=2001:db8::1,2001:db8::2
 /system/ntp/client vrf single json=string values=main
 /system/ntp/server auth-key single json=string values=none
 /system/ntp/server broadcast-addresses list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2

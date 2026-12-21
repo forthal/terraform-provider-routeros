@@ -37,8 +37,10 @@ type argBehavior struct {
 	// list even with one value or none.
 	JSON string
 	// Of a list: "b,a" written and read back (kept, sorted, other or
-	// refused), and "a,a" (kept, dropped, refused or other).
+	// refused; ignored: kept, but a write that only reorders the values
+	// changes nothing), and "a,a" (kept, dropped, refused or other).
 	Order, Dup string
+	DupErr     string   // RouterOS's answer to "a,a" when it refused it
 	Values     []string // the sample values written, each alone
 	Read       []string // what was read back after each; nil when as written
 	Hidden     bool     // taken, but not shown when read back
@@ -117,6 +119,9 @@ func (b argBehavior) line(key string) string {
 	if b.Dup != "" {
 		f = append(f, "dup="+b.Dup)
 	}
+	if b.DupErr != "" {
+		f = append(f, "duperr="+dumpEscaper.Replace(b.DupErr))
+	}
 	if len(b.Values) > 0 {
 		f = append(f, "values="+escapeValues(b.Values))
 	}
@@ -137,7 +142,7 @@ func (b argBehavior) line(key string) string {
 }
 
 var (
-	orderValues = []string{"kept", "sorted", "other", "refused"}
+	orderValues = []string{"kept", "sorted", "ignored", "other", "refused"}
 	dupValues   = []string{"kept", "dropped", "refused", "other"}
 	jsonValues  = []string{"array", "string", "number", "bool", "null"}
 )
@@ -166,6 +171,8 @@ func parseBehavior(line string) (string, argBehavior, error) {
 			b.Order, ok = v, slices.Contains(orderValues, v)
 		case k == "dup":
 			b.Dup, ok = v, slices.Contains(dupValues, v)
+		case k == "duperr" && v != "":
+			b.DupErr = dumpUnescaper.Replace(v)
 		case k == "values" && v != "":
 			b.Values = unescapeValues(v)
 		case k == "read" && hasValue:

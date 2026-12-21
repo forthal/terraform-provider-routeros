@@ -39,13 +39,25 @@ func behaviorProblems(res *schema.Resource, tf string, attr *schema.Schema, b ar
 	switch {
 	case attr.Type == schema.TypeSet && b.Order == "kept":
 		out = append(out, typeProblem{"set-order", ""})
-	case attr.Type == schema.TypeList && (b.Order == "sorted" || b.Dup == "dropped"):
+	case attr.Type == schema.TypeList && (b.Order != "" && b.Order != "kept" || b.Dup == "dropped" || b.Dup == "other"):
+		// Any order but the one given shows a change: sorted, another
+		// (other), or none at all (refused: another order is refused).
 		var what []string
-		if b.Order == "sorted" {
+		switch b.Order {
+		case "sorted":
 			what = append(what, "sorted")
+		case "other":
+			what = append(what, "another order read back")
+		case "refused":
+			what = append(what, "another order refused")
+		case "ignored":
+			what = append(what, "a write that only reorders is ignored")
 		}
-		if b.Dup == "dropped" {
+		switch b.Dup {
+		case "dropped":
 			what = append(what, "duplicates dropped")
+		case "other":
+			what = append(what, "duplicates read back otherwise")
 		}
 		out = append(out, typeProblem{"list-sorted", strings.Join(what, ", ")})
 	}

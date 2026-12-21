@@ -153,10 +153,10 @@ resource "routeros_ip_pool" "test" {
 						),
 					},
 					{Config: config(`["192.0.2.2", "192.0.2.1"]`), PlanOnly: true},
-					// The same value twice: RouterOS refuses it.
+					// The same value twice: RouterOS refuses it (failure: pool has overlapping ranges).
 					{
 						Config:      config(`["192.0.2.1", "192.0.2.1"]`),
-						ExpectError: regexp.MustCompile(`.`),
+						ExpectError: regexp.MustCompile(`failure:\s+pool\s+has\s+overlapping\s+ranges`),
 					},
 				},
 			})
@@ -195,8 +195,8 @@ resource "routeros_ppp_profile" "test" {
 						Config: config(`["192.0.2.2", "192.0.2.1"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.#", "2"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.2"),
 							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.1"),
+							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.2"),
 							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1", "192.0.2.2"}, false),
 						),
 					},
@@ -248,8 +248,8 @@ resource "routeros_ip_ipsec_proposal" "test" {
 						Config: config(`["null", "md5"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr("routeros_ip_ipsec_proposal.test", "auth_algorithms.#", "2"),
-							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "auth_algorithms.*", "null"),
 							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "auth_algorithms.*", "md5"),
+							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "auth_algorithms.*", "null"),
 							testCheckRouterItemList("routeros_ip_ipsec_proposal.test", "/ip/ipsec/proposal", "auth-algorithms", []string{"md5", "null"}, false),
 						),
 					},
@@ -301,8 +301,8 @@ resource "routeros_ip_ipsec_proposal" "test" {
 						Config: config(`["aes-128-cbc", "3des"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr("routeros_ip_ipsec_proposal.test", "enc_algorithms.#", "2"),
-							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "enc_algorithms.*", "aes-128-cbc"),
 							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "enc_algorithms.*", "3des"),
+							resource.TestCheckTypeSetElemAttr("routeros_ip_ipsec_proposal.test", "enc_algorithms.*", "aes-128-cbc"),
 							testCheckRouterItemList("routeros_ip_ipsec_proposal.test", "/ip/ipsec/proposal", "enc-algorithms", []string{"3des", "aes-128-cbc"}, false),
 						),
 					},

@@ -47,6 +47,11 @@ func TestProbeArgOrder(t *testing.T) {
 		{"refuse-two", obsSingle, "", "", nil},
 		// Read back in capitals (MAC addresses): case does not count.
 		{"upper", obsBoth, "kept", "kept", []string{"S1", "S2"}},
+		// Takes s1,s2, then ignores s2,s1 and s1,s1: not sorted, as each is
+		// written after one value alone.
+		{"text-one-pair", obsBoth, "other", "other", nil},
+		// Keeps the order written, but ignores a write that only reorders.
+		{"array-reorder-ignored", obsList, "ignored", "kept", nil},
 	}
 	for _, tt := range tests {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": tt.behavior}}
@@ -355,6 +360,12 @@ func TestBehaviorProblems(t *testing.T) {
 		{"l", list, argBehavior{Obs: obsList, Order: "kept", Dup: "kept"}, ""},
 		{"l", list, argBehavior{Obs: obsList, Order: "sorted", Dup: "dropped"}, "list-sorted:sorted, duplicates dropped"},
 		{"l", list, argBehavior{Obs: obsBoth, Order: "kept", Dup: "dropped"}, "list-sorted:duplicates dropped"},
+		{"l", list, argBehavior{Obs: obsList, Order: "other", Dup: "kept"}, "list-sorted:another order read back"},
+		{"l", list, argBehavior{Obs: obsList, Order: "ignored", Dup: "kept"},
+			"list-sorted:a write that only reorders is ignored"},
+		{"set", set, argBehavior{Obs: obsList, Order: "ignored", Dup: "dropped"}, ""},
+		{"l", list, argBehavior{Obs: obsList, Order: "refused", Dup: "other"},
+			"list-sorted:another order refused, duplicates read back otherwise"},
 		{"s", str, argBehavior{Obs: obsSingle, Values: []string{"192.0.2.1"}, Read: []string{"192.0.2.1/32"}},
 			"normalised:192.0.2.1 > 192.0.2.1/32"},
 		// TimeEqual takes 1m for 60s.
@@ -471,5 +482,45 @@ func TestFreshSetupArgs(t *testing.T) {
 	if !ok || !m.Added || len(m.Required) != 0 || !slices.Equal(m.Filled, []string{"bridge", "interface"}) ||
 		m.Values["pvid"].Value != "1" || len(removed) == 0 {
 		t.Errorf("got %+v, removed %v", m, removed)
+	}
+}
+
+// The answer to a refused duplicate is kept, and survives the file.
+func TestDupErr(t *testing.T) {
+	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": "array-refuse-dup"}}
+	b, _ := probeFake(f, "s1", "s2")
+	if b.Dup != "refused" || b.DupErr != "failure: duplicate value" {
+		t.Fatalf("got dup=%q duperr=%q", b.Dup, b.DupErr)
+	}
+	b.DupErr = "failure: 1, 2 # x"
+	_, back, err := parseBehavior(b.line("/m a"))
+	if err != nil || back.DupErr != b.DupErr {
+		t.Errorf("round trip: %q %v", back.DupErr, err)
+	}
+}
+
+// required is breaking (ADR-0003, decision 7): group (c).
+func TestRequiredIsBreaking(t *testing.T) {
+	if !strings.HasSuffix(problemKinds["required"], "(c)") {
+		t.Errorf("required: %s", problemKinds["required"])
+	}
+}
+
+// The probe runs only on a router of make testenv-up.
+type certRouter struct{ certs int }
+
+func (c certRouter) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
+	if sentence[0] != "/certificate/print" || len(sentence) != 2 || sentence[1] != "?name="+testenvMarker {
+		return nil, nil, errors.New("unexpected " + strings.Join(sentence, " "))
+	}
+	return make([]map[string]string, c.certs), nil, nil
+}
+
+func TestIsTestenv(t *testing.T) {
+	if err := isTestenv(context.Background(), certRouter{1}); err != nil {
+		t.Error(err)
+	}
+	if err := isTestenv(context.Background(), certRouter{0}); err == nil {
+		t.Error("a router without the marker passed")
 	}
 }

@@ -105,10 +105,15 @@ and not a bad second value, then both (`v1,v2`): refused, or taken and not
 kept, means one value (`single`); both read back means a list RouterOS keeps
 as text, or one value that may hold commas (`both`, which the check takes
 for either); no verdict is `unknown`. It changes the router, so it runs only
-on a CHR (`board-name`) on 127.0.0.1, over the API as the dump; it puts back
-what it changed, reports what it could not, and stops cleanly on Ctrl-C. It
-writes `lists/<version>.txt` anew (with `-f`, only the lines of those paths),
-which the check reads like the dumps:
+on a CHR (`board-name`) on 127.0.0.1, over the API as the dump. It puts back
+what it changed and reports what it could not: an old value it cannot write
+back counts, even when an unset works, as that would leave the default. Ctrl-C
+stops it after the argument it is on, put back first; a second Ctrl-C quits at
+once. A command the router does not answer in 2 minutes closes the
+connection and stops the probe. Stopped, it writes nothing. It writes
+`lists/<version>.txt` anew (with `-f`, only the lines of those paths; a file
+it cannot read stops it, as it would drop the other paths), which the check
+reads like the dumps:
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"log"
 	"maps"
 	"os"
@@ -61,11 +62,26 @@ type probeRouter interface {
 }
 
 // apiRouter is a probeRouter over the RouterOS API (go-routeros, as the
-// syntax dump).
-type apiRouter struct{ c *api.Client }
+// syntax dump). A command runs to its end even when the probe is stopped,
+// so that what it changed can be put back; one the router does not answer
+// within timeout closes the connection (go-routeros cannot cancel a command
+// and keep the connection), and every command after it fails: lost says why.
+type apiRouter struct {
+	c       *api.Client
+	timeout time.Duration
+	lost    error
+}
 
-func (a apiRouter) run(ctx context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
-	r, err := a.c.RunArgsContext(ctx, sentence)
+func (a *apiRouter) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
+	if a.lost != nil {
+		return nil, nil, a.lost
+	}
+	r, err := callOrClose(a.timeout, func() (*api.Reply, error) { return a.c.RunArgs(sentence) },
+		func() { a.c.Close() })
+	if errors.Is(err, errNoAnswer) {
+		a.lost = fmt.Errorf("%s: %w", sentence[0], err)
+		return nil, nil, a.lost
+	}
 	if err != nil {
 		return nil, nil, err
 	}
@@ -78,6 +94,34 @@ func (a apiRouter) run(ctx context.Context, sentence ...string) ([]map[string]st
 		done = r.Done.Map
 	}
 	return rows, done, nil
+}
+
+// errNoAnswer is the error of a call that did not end within its timeout.
+var errNoAnswer = errors.New("no answer from the router, connection closed")
+
+// callOrClose runs call; when it has not returned within timeout, it runs
+// closeConn, which must make call return, and returns errNoAnswer.
+func callOrClose[T any](timeout time.Duration, call func() (T, error), closeConn func()) (T, error) {
+	type result struct {
+		v   T
+		err error
+	}
+	done := make(chan result, 1)
+	go func() {
+		v, err := call()
+		done <- result{v, err}
+	}()
+	timer := time.NewTimer(timeout)
+	defer timer.Stop()
+	select {
+	case r := <-done:
+		return r.v, r.err
+	case <-timer.C:
+		closeConn()
+		<-done
+		var zero T
+		return zero, fmt.Errorf("%w (%s)", errNoAnswer, timeout)
+	}
 }
 
 // prober probes one router. Arguments it could not put back are kept in
@@ -322,10 +366,17 @@ func (p *prober) typeOf(ctx context.Context, t *probeTarget, arg string) (string
 
 // restore puts an argument back as it was before the probe: its old value,
 // or unset (or empty, where the menu has no unset) when it had none. One it
-// cannot put back is reported at the end of the probe.
+// cannot put back is reported at the end of the probe; an unset is no
+// restore of a value, it would leave the default in its place.
 func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 	old, had := t.values[arg]
-	if had && p.set(ctx, t, arg, old) == nil {
+	if had && old != "" {
+		err := p.set(ctx, t, arg, old)
+		// An item the probe added is removed after it anyway.
+		if err != nil && !t.created {
+			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored to %q: %v",
+				t.path, t.id, arg, old, err))
+		}
 		return
 	}
 	q := []string{t.path + "/unset", "=value-name=" + arg}
@@ -333,12 +384,10 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 		q = append(q, "=numbers="+t.id)
 	}
 	_, _, err := p.r.run(ctx, q...)
-	// An item the probe added is removed after it anyway.
-	if err == nil || t.created || (!had && p.set(ctx, t, arg, "") == nil) {
+	if err == nil || t.created || p.set(ctx, t, arg, "") == nil {
 		return
 	}
-	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored to %q: %v",
-		t.path, t.id, arg, old, err))
+	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset: %v", t.path, t.id, arg, err))
 }
 
 // probeArg finds out whether arg takes a list; obsUnknown, with the reason,
@@ -548,16 +597,29 @@ func listProbeCmd(filter string) error {
 	if user == "" {
 		user = "admin"
 	}
-	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
-	defer stop()
-	ctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
+	// Ctrl-C stops the probe after the argument it is on, which it puts back
+	// first; a second Ctrl-C quits at once and leaves the router as it is.
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
 	defer cancel()
+	sig := make(chan os.Signal, 1)
+	signal.Notify(sig, os.Interrupt)
+	defer signal.Stop(sig)
+	go func() {
+		select {
+		case <-sig:
+			signal.Stop(sig)
+			log.Print("stopping after the current argument (Ctrl-C again quits at once, the router left as it is)")
+			cancel()
+		case <-ctx.Done():
+		}
+	}()
 	c, err := api.DialContext(ctx, "127.0.0.1:"+port, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err
 	}
 	defer c.Close()
-	p := &prober{r: apiRouter{c}}
+	router := &apiRouter{c: c, timeout: 2 * time.Minute}
+	p := &prober{r: router}
 	rows, _, err := p.r.run(ctx, "/system/resource/print")
 	if err != nil || len(rows) != 1 {
 		return fmt.Errorf("version of the router: %v", err)
@@ -580,15 +642,9 @@ func listProbeCmd(filter string) error {
 		return fmt.Errorf("no syntax dump of RouterOS %s: run -syntax-dump first", version)
 	}
 	file := filepath.Join(listsDir, version+".txt")
-	seen := map[string]listObservation{}
-	why := map[string]string{} // why an argument is unknown
-	if filter != "" {
-		old, oldWhy, _ := loadListsWhy(file)
-		for k, v := range old {
-			if !strings.HasPrefix(k, filter) {
-				seen[k], why[k] = v, oldWhy[k]
-			}
-		}
+	seen, why, err := listsKept(file, filter) // why an argument is unknown
+	if err != nil {
+		return err
 	}
 	cands := probeCandidates(dump, version)
 	var paths []string
@@ -600,7 +656,7 @@ func listProbeCmd(filter string) error {
 	slices.Sort(paths)
 	var unprobed []string
 	for _, path := range paths {
-		if ctx.Err() != nil {
+		if ctx.Err() != nil || router.lost != nil {
 			break
 		}
 		t, err := p.target(ctx, path, dump)
@@ -630,6 +686,9 @@ func listProbeCmd(filter string) error {
 		p.cleanup(context.WithoutCancel(ctx), t)
 		log.Printf("%s: %d argument(s)", path, len(cands[path]))
 	}
+	if router.lost != nil {
+		return fmt.Errorf("%v, nothing written; %s", router.lost, restoreReport(p.failedRestores))
+	}
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
 	}
@@ -647,6 +706,32 @@ func listProbeCmd(filter string) error {
 		return errors.New(restoreReport(p.failedRestores))
 	}
 	return nil
+}
+
+// listsKept is what -list-probe keeps of the file it rewrites: with a
+// filter the verdicts of the other paths, without one nothing. A file that
+// cannot be read stops the probe, which would otherwise drop the other paths.
+func listsKept(file, filter string) (map[string]listObservation, map[string]string, error) {
+	seen, why := map[string]listObservation{}, map[string]string{}
+	if filter == "" {
+		return seen, why, nil
+	}
+	old, oldWhy, err := loadListsWhy(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return seen, why, nil
+	}
+	if err != nil {
+		return nil, nil, fmt.Errorf("%w: fix the file, or probe every path (no -f)", err)
+	}
+	for k, v := range old {
+		if !strings.HasPrefix(k, filter) {
+			seen[k] = v
+			if w, ok := oldWhy[k]; ok {
+				why[k] = w
+			}
+		}
+	}
+	return seen, why, nil
 }
 
 // restoreReport says what the probe could not put back on the router.

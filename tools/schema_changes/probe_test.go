@@ -4,15 +4,19 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"os"
+	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 )
 
 // fakeRouter is one item of a menu (/m, id *1) whose arguments behave as
 // RouterOS arguments do towards the probe.
 type fakeRouter struct {
 	values   map[string]string
-	behavior map[string]string // array, refuse-two, ignore-two, text, bad-second, ignore
+	behavior map[string]string // see the cases of run
 	failSet  string            // an argument whose writes all fail (restore too)
 }
 
@@ -43,6 +47,13 @@ func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]st
 			two := strings.Contains(v, ",")
 			switch b := f.behavior[k]; {
 			case b == "ignore":
+			case b == "needs-b" && f.values["b"] != "yes" && v != "old": // the old value was set with b
+
+				return nil, nil, errors.New("failure: b must be set first")
+			case b == "rewrite" && v != "old":
+				f.values[k] = "other"
+			case two && b == "pair-other":
+				f.values[k] = "other"
 			case b == "bad-second" && strings.Contains(v, "s2"):
 				return nil, nil, errors.New("failure: s2 already have")
 			case two && (b == "refuse-two" || b == "hidden-refuse-two"):
@@ -83,6 +94,12 @@ func TestProbeArg(t *testing.T) {
 		{"text", obsBoth},           // v1,v2 kept as text
 		{"bad-second", obsUnknown},  // v2 alone refused: no verdict, not single
 		{"ignore", obsUnknown},      // nothing written: no verdict
+		// The reasons of not-probed in known_types.txt, one by one.
+		{"needs-b", obsUnknown},          // refused until another argument is set
+		{"hidden", obsUnknown},           // taken, but print does not show it
+		{"hidden-refuse-two", obsSingle}, // hidden, but each alone taken and the pair refused
+		{"rewrite", obsUnknown},          // taken, something else read back
+		{"pair-other", obsUnknown},       // the pair taken, something else read back
 	}
 	for _, tt := range tests {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": tt.behavior}}
@@ -92,9 +109,109 @@ func TestProbeArg(t *testing.T) {
 		if got != tt.want || (got == obsUnknown) != (why != "") {
 			t.Errorf("%s: got %q (%s), want %q", tt.behavior, got, why, tt.want)
 		}
-		if f.values["a"] != "old" {
-			t.Errorf("%s: not restored: %q", tt.behavior, f.values["a"])
+		if f.values["a"] != "old" || len(p.failedRestores) != 0 {
+			t.Errorf("%s: not restored: %q %v", tt.behavior, f.values["a"], p.failedRestores)
 		}
+	}
+	// Refused because another argument must be set first: so the reason says.
+	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": "needs-b"}}
+	if _, why := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
+		values: map[string]string{"a": "old"}}, "a", []string{"s1", "s2"}); !strings.Contains(why, "refused") {
+		t.Errorf("needs-b: reason %q", why)
+	}
+}
+
+// One sample value tells a list (:typeof array), but not one value.
+func TestProbeArgOneSample(t *testing.T) {
+	for behavior, want := range map[string]listObservation{"array": obsList, "text": obsUnknown} {
+		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": behavior}}
+		got, why := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
+			values: map[string]string{"a": "old"}}, "a", []string{"s1"})
+		if got != want || (got == obsUnknown && why != "one sample value only") {
+			t.Errorf("%s: got %q (%s), want %q", behavior, got, why, want)
+		}
+	}
+}
+
+// No sample value: a compound value the probe has no example of.
+func TestSampleValuesNone(t *testing.T) {
+	a := argSyntax{Syntax: []syntaxNode{{Kind: "d", Symbol: "Foo", Text: "Foo[/Bar]"}}}
+	if s := sampleValues("x", a); len(s) != 0 {
+		t.Errorf("got samples %v for a compound value", s)
+	}
+	a = argSyntax{Syntax: []syntaxNode{{Kind: "d", Symbol: "X", Text: "a | b | c"}}}
+	if s := sampleValues("x", a); !slices.Equal(s, []string{"a", "b"}) {
+		t.Errorf("got samples %v, want the first two keywords", s)
+	}
+}
+
+// routerFunc is a probeRouter of a test.
+type routerFunc func(sentence ...string) ([]map[string]string, map[string]string, error)
+
+func (f routerFunc) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
+	return f(sentence...)
+}
+
+func TestTarget(t *testing.T) {
+	ctx := context.Background()
+	dump := syntaxDump{
+		"/m disabled": {Syntax: []syntaxNode{{Kind: "d", Symbol: "Disabled", Text: "yes | no"}}},
+		"/m kind":     {Syntax: []syntaxNode{{Kind: "d", Symbol: "Kind", Text: "a | b"}}},
+	}
+
+	// An argument the router asks for is filled with a sample, and the add
+	// tried again.
+	var adds [][]string
+	r := routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		switch s[0] {
+		case "/m/print":
+			if len(adds) < 2 {
+				return nil, nil, nil
+			}
+			return []map[string]string{{".id": "*7", "kind": "a"}}, nil, nil
+		case "/m/add":
+			adds = append(adds, s)
+			if !slices.Contains(s, "=kind=a") {
+				return nil, nil, errors.New("failure: missing value(s) of argument(s) kind")
+			}
+			return nil, map[string]string{"ret": "*7"}, nil
+		}
+		return nil, nil, fmt.Errorf("unexpected %v", s)
+	})
+	tg, err := (&prober{r: r}).target(ctx, "/m", dump)
+	if err != nil || tg.id != "*7" || !tg.created || !slices.Contains(adds[1], "=disabled=yes") {
+		t.Errorf("add with a missing argument: %+v, %v, adds %v", tg, err, adds)
+	}
+
+	// No item: the add fails for another reason, and what was added for it
+	// (a BGP instance for a connection) is removed again.
+	var removed []string
+	r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		switch s[0] {
+		case "/routing/bgp/connection/print":
+			return nil, nil, nil
+		case "/routing/bgp/instance/add":
+			return nil, map[string]string{"ret": "*9"}, nil
+		case "/routing/bgp/connection/add":
+			return nil, nil, errors.New("failure: remote.address required")
+		case "/routing/bgp/instance/remove":
+			removed = append(removed, s[1])
+			return nil, nil, nil
+		}
+		return nil, nil, fmt.Errorf("unexpected %v", s)
+	})
+	p := &prober{r: r}
+	if _, err := p.target(ctx, "/routing/bgp/connection", dump); err == nil ||
+		!slices.Equal(removed, []string{"=.id=*9"}) || len(p.failedRestores) != 0 {
+		t.Errorf("no item: err %v, removed %v, failed %v", err, removed, p.failedRestores)
+	}
+
+	// A menu without items that names ether1 is left alone.
+	r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		return []map[string]string{{"interface": "ether1"}}, nil, nil
+	})
+	if _, err := (&prober{r: r}).target(ctx, "/s", dump); err == nil {
+		t.Error("a menu on ether1 was taken")
 	}
 }
 
@@ -105,9 +222,17 @@ func TestProbeRestoreFailure(t *testing.T) {
 	if obs, _ := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"}); obs != obsUnknown {
 		t.Error("a verdict without a write")
 	}
-	// The unset of the fake works: nothing is left over.
-	if len(p.failedRestores) != 0 {
+	// The old value cannot be written back: an unset would leave the
+	// default, not "old", so it is reported.
+	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored to "old"`) {
 		t.Errorf("failed restores: %v", p.failedRestores)
+	}
+	// Without a value before the probe an unset puts it back.
+	p.failedRestores = nil
+	f.values = map[string]string{"a": "s1"}
+	p.restore(context.Background(), &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": ""}}, "a")
+	if _, ok := f.values["a"]; ok || len(p.failedRestores) != 0 {
+		t.Errorf("empty value not unset: %v %v", f.values, p.failedRestores)
 	}
 	f.values["a"] = "changed"
 	p.restore(context.Background(), &probeTarget{path: "/x", values: map[string]string{"a": "old"}}, "a")
@@ -130,5 +255,48 @@ func TestSafeToChange(t *testing.T) {
 		if got := safeToChange(tt.item); got != tt.want {
 			t.Errorf("%v: got %v", tt.item, got)
 		}
+	}
+}
+
+func TestListsKept(t *testing.T) {
+	dir := t.TempDir()
+	file := filepath.Join(dir, "7.25.3.txt")
+	if seen, _, err := listsKept(file, "/ip/dns"); err != nil || len(seen) != 0 {
+		t.Errorf("no file: %v %v", seen, err)
+	}
+	lines := "# c\n/ip/dns servers list\n/ip/pool ranges unknown # one sample value only\n"
+	if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	seen, why, err := listsKept(file, "/ip/dns")
+	if err != nil || len(seen) != 1 || seen["/ip/pool ranges"] != obsUnknown ||
+		why["/ip/pool ranges"] != "one sample value only" {
+		t.Errorf("kept %v %v %v", seen, why, err)
+	}
+	if seen, _, _ := listsKept(file, ""); len(seen) != 0 {
+		t.Errorf("without a filter the file is written anew, kept %v", seen)
+	}
+	// A bad line stops the probe: written again, the file would lose the
+	// other paths.
+	if err := os.WriteFile(file, []byte(lines+"/ip/route gateway lsit\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := listsKept(file, "/ip/dns"); err == nil {
+		t.Error("a bad file was taken")
+	}
+}
+
+func TestCallOrClose(t *testing.T) {
+	if v, err := callOrClose(time.Second, func() (int, error) { return 1, nil }, func() {}); v != 1 || err != nil {
+		t.Errorf("got %v %v", v, err)
+	}
+	// A call that does not return until the connection is closed.
+	closed := make(chan struct{})
+	_, err := callOrClose(10*time.Millisecond, func() (int, error) {
+		<-closed
+		return 0, errors.New("use of closed network connection")
+	}, func() { close(closed) })
+	if !errors.Is(err, errNoAnswer) {
+		t.Errorf("got %v, want errNoAnswer", err)
 	}
 }

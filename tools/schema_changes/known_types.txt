@@ -27,6 +27,7 @@
 /container cpu_list not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container default_dns not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container devices not-probed                                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container devices enum=1-0,2-0,3-0,4-0                                 # ok: the completion lists the USB devices plugged into the router (a hAP ax3), not keywords
 /container dns not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container entrypoint not-probed                                       # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container env not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
@@ -191,7 +192,6 @@
 /interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g/station arp_timeout time                               # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/)
 /interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/wifi mac_address not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi master_interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change

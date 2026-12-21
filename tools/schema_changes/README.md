@@ -154,7 +154,29 @@ findings carry its name. The first is a hAP ac3 LTE6 (RBD53GR-5HacD2HnD,
 32-bit ARM, the `wireless` package, two LTE modems, a switch chip), also in
 `devices/` as `rbd53gr-5hacd2hnd-7.25.3.json`; the probe takes 2-3 minutes
 there and leaves about 20 values it cannot unset (wireless `antenna-mode`,
-ethernet `speed`, bridge `admin-mac`).
+ethernet `speed`, bridge `admin-mac`). The second is a hAP ax3
+(C53UiG+5HPaxD2HPaxD, arm64, `wifi-qcom`, PoE out, an IPQ-PPE switch chip
+without a VLAN table) with `container`, `user-manager` and `zerotier`
+added, in `devices/` as `c53uig-5hpaxd2hpaxd-7.25.3.json`; it leaves 21
+values (bridge `admin-mac`, ethernet `poe-out` and `speed`, wifi CAP
+`certificate`). The dump of a real router over the API now and then waits
+for an answer that never comes, with no output: stop it and run it again.
+
+Run the acceptance tests on such a router before the probe, which leaves
+those values behind (the CAP `certificate` it sets makes the wifi CAP test
+fail). Tests of what no CHR has run only where `ROS_HARDWARE` lists it
+(`switch`, `switch-vlan` for a chip with a VLAN table, `wireless`):
+
+```sh
+ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
+ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
+ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 ROS_TEST_API_PORT=8728 \
+TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
+```
+
+On the hAP ax3 everything passes but what needs a package it does not have
+(`wireless`: CAPsMAN v1, wireless access list and security profiles) or the
+internet (a container image).
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all

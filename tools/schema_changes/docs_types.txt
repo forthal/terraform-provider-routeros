@@ -2,13 +2,6 @@
 # CHR does not have): see README.md. A weaker source than a router.
 #
 # path argument type default url
-/interface/ethernet poe-out off|auto-on|forced-on|forced-on-a|forced-on-bt auto-on https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet poe-priority 0..99 10 https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet poe-voltage auto|low|high auto https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet power-cycle-interval none|time none https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet power-cycle-ping-address other - https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet power-cycle-ping-enabled yes|no no https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
-/interface/ethernet power-cycle-ping-timeout time 5s https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/
 /interface/ethernet/switch bridge-type customer-vid-used-as-lookup-vid|service-vid-used-as-lookup-vid - https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/
 /interface/ethernet/switch bypass-ingress-port-policing-for list:eapol|ripv1|dhcpv4|dhcpv6|igmp|mld|arp|nd|pppoe-discovery - https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/
 /interface/ethernet/switch bypass-l2-security-check-filter-for list:eapol|ripv1|dhcpv4|dhcpv6|igmp|mld|arp|nd|pppoe-discovery - https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/
@@ -85,7 +78,6 @@
 /interface/w60g/station remote-address other - https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/
 /ip/firewall/filter hw-offload yes|no - https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/
 /ip/neighbor/discovery-settings lldp-dcbx yes|no yes https://manual.mikrotik.com/docs/cli-reference/ip/neighbor/discovery-settings/
-/ip/neighbor/discovery-settings lldp-poe-power yes|no yes https://manual.mikrotik.com/docs/cli-reference/ip/neighbor/discovery-settings/
 /ip/route suppress-hw-offload yes|no - https://manual.mikrotik.com/docs/cli-reference/ip/route/
 /ipv6/route suppress-hw-offload yes|no - https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
 /system/routerboard/settings cpu-mode power-save|regular - https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/

@@ -28,6 +28,14 @@ that are not bools, 74 times compared as text, 113 validations that reject
 values RouterOS takes, and 327 attributes nobody could yet tell to be a
 list or one value.
 
+Order was measured on CHR 7.24.8 and 7.26rc2, with the same result on both
+(`b,a` and `a,a` written to every argument the probe found to be a list,
+then read back). RouterOS keeps the order of most lists; it sorts about 37
+and drops their duplicates. No `TypeList` attribute is sorted by RouterOS,
+but 52 `TypeSet` attributes keep their order in RouterOS, and for some of
+them the order means something (`dns_server` and `wins_server` of a PPP
+profile, `enc_algorithms` of an IPsec proposal).
+
 Where the types can come from:
 
 - **The syntax** (`/console/inspect request=syntax,completion`) names
@@ -54,13 +62,24 @@ Where the types can come from:
    keywords; a list or a set where RouterOS takes several values. A string
    stays a string where RouterOS takes text, words next to numbers, or a
    compound value.
+
+   Of several values, a `TypeList` where RouterOS keeps the order given and
+   the order means something (DNS servers in order of use, encryption
+   algorithms in order of preference); a `TypeSet` where RouterOS sorts the
+   values or drops duplicates, or where the order means nothing (interfaces,
+   prefixes). A list whose order means something is never a set: Terraform
+   would send it in its own order.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);
    2. the list probe on a test CHR, for what the syntax cannot tell
       (`tools/schema_changes/lists/<version>.txt`, `make schema-probe`):
       addresses, prefixes, names of items, symbols in the singular, and
-      compound values, which may be lists too;
+      compound values, which may be lists too. From RouterOS 7.26, `print`
+      with `.json` shows a list as an array even with one value or none,
+      without writing anything; on 7.26rc2 it agreed with the probe on all
+      169 arguments both had a verdict for. 7.24 and 7.25 do not have it, so
+      the probe still decides there;
    3. the MikroTik manual, only for menus CHR does not have, or to settle a
       disputed case (`tools/schema_changes/docs_types.txt`). Each line links
       to its page, and a fix based only on the manual says so in its pull
@@ -87,7 +106,8 @@ Where the types can come from:
 5. **Lists are tested through the provider.** An attribute that RouterOS
    takes as a list has an acceptance test that applies at least two values,
    applies them again in another order, and expects an empty plan after
-   each apply, over the API and over REST.
+   each apply, over the API and over REST. For a `TypeList` the test also
+   reads the order back from the router.
 6. **New releases.** When a channel moves to a new release, its syntax dump
    and probe file are made on a test CHR of that release. Until then
    `make schema-check` warns that the release's types are not checked.

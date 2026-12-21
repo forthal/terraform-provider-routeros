@@ -27,6 +27,7 @@ func TestAccRoutingBfdConfigurationTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testRoutingBfdConfiguration),
 							resource.TestCheckResourceAttr(testRoutingBfdConfiguration, "vrf", "main"),
+							resource.TestCheckResourceAttr(testRoutingBfdConfiguration, "comment", "t027"),
 							resource.TestCheckResourceAttr(testRoutingBfdConfiguration, "forbid_bfd", "true"),
 						),
 					},
@@ -49,6 +50,7 @@ func testAccRoutingBfdConfigurationConfig() string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_routing_bfd_configuration" "test" {
+  comment = "t027"
   interfaces = ["lo", "ether2"]
   vrf        = "main"
   forbid_bfd = true
@@ -60,6 +62,7 @@ func testAccRoutingBfdConfigurationConfig2() string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_routing_bfd_configuration" "test" {
+  comment = "t027"
   vrf        = "main"
 }
 `, providerConfig)

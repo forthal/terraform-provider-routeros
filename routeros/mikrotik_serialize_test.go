@@ -271,3 +271,211 @@ func Test_configuredMapKeys(t *testing.T) {
 		})
 	}
 }
+
+// nestedBlockSchema is a TypeList MaxItems:1 block, the same shape as the input/local/output/remote blocks of
+// routeros_routing_bgp_connection.
+func nestedBlockSchema() map[string]*schema.Schema {
+	return map[string]*schema.Schema{
+		MetaResourcePath: PropResourcePath("/test/resource"),
+		MetaId:           PropId(Id),
+		"name": {
+			Type:     schema.TypeString,
+			Optional: true,
+		},
+		"output": {
+			Type:     schema.TypeList,
+			Optional: true,
+			MaxItems: 1,
+			Elem: &schema.Resource{
+				Schema: map[string]*schema.Schema{
+					"as_override": {
+						Type:     schema.TypeBool,
+						Optional: true,
+					},
+					"filter_chain": {
+						Type:     schema.TypeString,
+						Optional: true,
+					},
+					"redistribute": {
+						Type:     schema.TypeString,
+						Optional: true,
+					},
+					"status": {
+						Type:     schema.TypeString,
+						Computed: true,
+					},
+				},
+			},
+		},
+	}
+}
+
+// nestedBlockData is the resource data of an update: state, the planned changes and the configuration, whose
+// output block is output.
+func nestedBlockData(t *testing.T, s map[string]*schema.Schema, state map[string]string,
+	diff map[string]*terraform.ResourceAttrDiff, output cty.Value) *schema.ResourceData {
+	t.Helper()
+	res := &schema.Resource{Schema: s}
+	if diff == nil {
+		diff = map[string]*terraform.ResourceAttrDiff{}
+	}
+	d, err := schema.InternalMap(s).Data(
+		&terraform.InstanceState{ID: "*39", Attributes: state},
+		&terraform.InstanceDiff{
+			Attributes: diff,
+			RawConfig:  rawConfigFor(res, map[string]cty.Value{"name": cty.StringVal("example"), "output": output}),
+		},
+	)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return d
+}
+
+var (
+	nestedBlockState = map[string]string{
+		"id":                    "*39",
+		"name":                  "example",
+		"output.#":              "1",
+		"output.0.as_override":  "false",
+		"output.0.filter_chain": "k8s",
+		"output.0.redistribute": "connected,static,bgp",
+	}
+	nestedBlockRemoved = map[string]*terraform.ResourceAttrDiff{
+		"output.#":              {Old: "1", New: "0"},
+		"output.0.as_override":  {Old: "false", New: "", NewRemoved: true},
+		"output.0.filter_chain": {Old: "k8s", New: "", NewRemoved: true},
+		"output.0.redistribute": {Old: "connected,static,bgp", New: "", NewRemoved: true},
+	}
+)
+
+// A block that the state has but the plan or the configuration leaves empty or null panicked the serializer
+// (upstream issue #1010): indexing [0] without a length check.
+func Test_terraformResourceDataToMikrotikEmptyNestedBlock(t *testing.T) {
+	s := nestedBlockSchema()
+	outputType := (&schema.Resource{Schema: s}).CoreConfigSchema().ImpliedType().AttributeType("output")
+	nameOnly := MikrotikItem{"name": "example"}
+
+	tests := []struct {
+		name     string
+		state    map[string]string
+		diff     map[string]*terraform.ResourceAttrDiff
+		output   cty.Value
+		expected MikrotikItem
+	}{
+		{
+			// lifecycle { ignore_changes = [output] }: the plan keeps the block, the configuration has none.
+			name:     "state block omitted from config",
+			state:    nestedBlockState,
+			output:   cty.NullVal(outputType),
+			expected: nameOnly,
+		},
+		{
+			name:     "state block removed from config",
+			state:    nestedBlockState,
+			diff:     nestedBlockRemoved,
+			output:   cty.NullVal(outputType),
+			expected: nameOnly,
+		},
+		{
+			name:     "config block is an empty list",
+			state:    nestedBlockState,
+			output:   cty.ListValEmpty(outputType.ElementType()),
+			expected: nameOnly,
+		},
+		{
+			name:     "config block is unknown",
+			state:    nestedBlockState,
+			output:   cty.UnknownVal(outputType),
+			expected: nameOnly,
+		},
+		{
+			name:     "nil nested block element",
+			state:    map[string]string{"id": "*39", "name": "example", "output.#": "1"},
+			diff:     map[string]*terraform.ResourceAttrDiff{"output.0": {New: "", NewRemoved: true}},
+			output:   cty.NullVal(outputType),
+			expected: nameOnly,
+		},
+		{
+			name:  "configured nested block is serialized",
+			state: nestedBlockState,
+			output: cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+				"as_override":  cty.False,
+				"filter_chain": cty.StringVal("k8s"),
+				"redistribute": cty.StringVal("connected,static,bgp"),
+				"status":       cty.NullVal(cty.String),
+			})}),
+			expected: MikrotikItem{
+				"name":                "example",
+				"output.as-override":  "no",
+				"output.filter-chain": "k8s",
+				"output.redistribute": "connected,static,bgp",
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := nestedBlockData(t, s, tt.state, tt.diff, tt.output)
+			actual, _ := TerraformResourceDataToMikrotik(s, d)
+			if !reflect.DeepEqual(actual, tt.expected) {
+				t.Fatalf("bad: expected:%#v\nactual:%#v", tt.expected, actual)
+			}
+		})
+	}
+}
+
+func Test_removedBlocks(t *testing.T) {
+	s := nestedBlockSchema()
+	outputType := (&schema.Resource{Schema: s}).CoreConfigSchema().ImpliedType().AttributeType("output")
+
+	tests := []struct {
+		name   string
+		state  map[string]string
+		diff   map[string]*terraform.ResourceAttrDiff
+		output cty.Value
+		want   []string
+	}{
+		{"removed from config", nestedBlockState, nestedBlockRemoved, cty.NullVal(outputType), []string{"output"}},
+		{"ignore_changes", nestedBlockState, nil, cty.NullVal(outputType), nil},
+		{"not in state", map[string]string{"id": "*39", "name": "example"}, nil, cty.NullVal(outputType), nil},
+		{"changed, not removed", nestedBlockState, map[string]*terraform.ResourceAttrDiff{
+			"output.0.filter_chain": {Old: "k8s", New: "main"},
+		}, cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+			"as_override":  cty.NullVal(cty.Bool),
+			"filter_chain": cty.StringVal("main"),
+			"redistribute": cty.StringVal("connected,static,bgp"),
+			"status":       cty.NullVal(cty.String),
+		})}), nil},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := nestedBlockData(t, s, tt.state, tt.diff, tt.output)
+			if got := removedBlocks(s, d); !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("removedBlocks() = %#v, want %#v", got, tt.want)
+			}
+		})
+	}
+}
+
+func Test_removedBlockUnsets(t *testing.T) {
+	current := MikrotikItem{
+		".id":                  "*39",
+		"name":                 "example",
+		"output.as-override":   "false", // Reported because it was set, even though it is false.
+		"output.filter-chain":  "",
+		"output.redistribute":  "connected",
+		"output.status":        "established", // Read-only.
+		"output.not-in-schema": "x",
+		"input.filter":         "x", // Another block.
+	}
+	want := MikrotikItem{
+		"!output.as-override":  "",
+		"!output.filter-chain": "",
+		"!output.redistribute": "",
+	}
+	if got := removedBlockUnsets(nestedBlockSchema(), []string{"output"}, current); !reflect.DeepEqual(got, want) {
+		t.Errorf("removedBlockUnsets() = %#v, want %#v", got, want)
+	}
+}

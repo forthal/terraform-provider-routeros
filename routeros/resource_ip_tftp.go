@@ -45,6 +45,7 @@ func ResourceIpTFTP() *schema.Resource {
 				"maximum value is reached. This is used to enable large " +
 				"downloads using TFTP server.",
 		},
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"ip_addresses": {
 			Type: schema.TypeSet,

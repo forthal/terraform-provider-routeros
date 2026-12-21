@@ -1,0 +1,230 @@
+// Command ci holds the GitHub Actions steps of this repository that are
+// logic rather than glue (ADR-0001, decision 10):
+//
+//	go run ./tools/ci watch    routeros-release-watch.yml: do the current
+//	                           RouterOS releases still need the acceptance
+//	                           tests on main?
+//	go run ./tools/ci summary  module_testing.yml: the result of every job,
+//	                           as a table
+//
+// Run outside Actions, they print their report to stdout and set nothing.
+// Neither needs a router, so their tests run in tool_testing.yml, not in
+// the CHR matrix.
+package main
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"os"
+	"os/signal"
+	"strconv"
+	"strings"
+	"syscall"
+	"time"
+
+	"github.com/google/go-github/v93/github"
+	"github.com/hashicorp/go-retryablehttp"
+	"github.com/sethvargo/go-githubactions"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/channel"
+)
+
+func main() {
+	if len(os.Args) != 2 || (os.Args[1] != "watch" && os.Args[1] != "summary") {
+		fmt.Fprintln(os.Stderr, "usage: ci watch|summary")
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cmd := cmdWatch
+	if os.Args[1] == "summary" {
+		cmd = cmdSummary
+	}
+	if err := cmd(ctx, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "ci %s: error: %v\n", os.Args[1], err)
+		os.Exit(1)
+	}
+}
+
+func logf(format string, a ...any) { fmt.Fprintf(os.Stderr, format+"\n", a...) }
+
+// Overridden in tests.
+var (
+	retryWait  = 5 * time.Second
+	now        = time.Now
+	upgradeURL = channel.BaseURL
+)
+
+// module_testing.yml names a run it gets from the watcher "Acceptance tests
+// (<reason>)", and its matrix jobs "<arch> <channels> (<version>)".
+func runTitle(key string) string { return "Acceptance tests (" + key + ")" }
+
+func jobName(arch, channels, version string) string {
+	return fmt.Sprintf("%s %s (%s)", arch, channels, version)
+}
+
+// retryingClient retries connection errors and 5xx answers.
+func retryingClient(retries int) *http.Client {
+	c := retryablehttp.NewClient()
+	c.RetryMax = retries
+	c.RetryWaitMin, c.RetryWaitMax = retryWait, 6*retryWait
+	c.HTTPClient.Timeout = 20 * time.Second
+	c.Logger = nil
+	return c.StandardClient()
+}
+
+// githubClient talks to the API of the Actions run (GITHUB_API_URL), with
+// GITHUB_TOKEN if set. Outside Actions the repository is the fork.
+func githubClient(a *githubactions.Action) (*github.Client, *githubactions.GitHubContext, string, string, error) {
+	gc, err := a.Context()
+	if err != nil {
+		return nil, nil, "", "", err
+	}
+	api := strings.TrimSuffix(gc.APIURL, "/") + "/"
+	opts := []github.ClientOptionsFunc{github.WithHTTPClient(retryingClient(2)), github.WithURLs(&api, nil)}
+	if t := a.Getenv("GITHUB_TOKEN"); t != "" {
+		opts = append(opts, github.WithAuthToken(t))
+	}
+	gh, err := github.NewClient(opts...)
+	if err != nil {
+		return nil, nil, "", "", err
+	}
+	owner, repo, ok := strings.Cut(gc.Repository, "/")
+	if !ok {
+		owner, repo = "forthal", "terraform-provider-routeros"
+	}
+	return gh, gc, owner, repo, nil
+}
+
+// report adds markdown to the step summary, or prints it outside Actions.
+func report(a *githubactions.Action, out io.Writer, md string) error {
+	if a.Getenv("GITHUB_STEP_SUMMARY") == "" {
+		_, err := io.WriteString(out, md)
+		return err
+	}
+	a.AddStepSummary(md)
+	return nil
+}
+
+// cmdWatch builds the key "<ISO week>: <channel> <version>, ..." and looks
+// for a run of module_testing.yml dispatched on main with that key in its
+// name. Without one, a scheduled or manual run on main sets the output
+// dispatch=true (and key, for the run name); the workflow's next job starts
+// the tests. The week in the key adds a run every week. Any error (MikroTik
+// or GitHub unreachable after retries) fails the command, and nothing starts.
+func cmdWatch(ctx context.Context, out io.Writer) error {
+	a := githubactions.New()
+	mikrotik := retryingClient(5)
+	var versions []string
+	for _, ch := range channel.All {
+		v, err := channel.Newest(ctx, mikrotik, upgradeURL, ch)
+		if err != nil {
+			return err
+		}
+		versions = append(versions, ch+" "+v)
+	}
+	y, w := now().UTC().ISOWeek()
+	key := fmt.Sprintf("%d-W%02d: %s", y, w, strings.Join(versions, ", "))
+
+	gh, gc, owner, repo, err := githubClient(a)
+	if err != nil {
+		return err
+	}
+	// Newest first; a week has far fewer than 100 dispatched runs.
+	runs, _, err := gh.Actions.ListWorkflowRunsByFileName(ctx, owner, repo, "module_testing.yml",
+		&github.ListWorkflowRunsOptions{Branch: "main", Event: "workflow_dispatch", ListOptions: github.ListOptions{PerPage: 100}})
+	if err != nil {
+		return fmt.Errorf("cannot list the runs of module_testing.yml: %w", err)
+	}
+	tested := false
+	for _, r := range runs.WorkflowRuns {
+		tested = tested || r.GetDisplayTitle() == runTitle(key)
+	}
+
+	why := ""
+	switch {
+	case tested:
+	case gc.Ref != "refs/heads/main":
+		why = "this is not a run on main"
+	case gc.EventName != "schedule" && gc.EventName != "workflow_dispatch":
+		why = "the event is " + gc.EventName
+	case a.Getenv("DRY_RUN") == "true":
+		why = "dry_run is set"
+	}
+	dispatch := !tested && why == ""
+	msg := "Already tested this week."
+	switch {
+	case dispatch:
+		msg = "Not tested yet: starting the acceptance tests on main."
+	case !tested:
+		msg = "Not tested yet. Would start the acceptance tests on main, but " + why + "."
+	}
+	logf("%s: %s", key, msg)
+	if err := report(a, out, fmt.Sprintf("RouterOS `%s`\n\n%s\n", key, msg)); err != nil {
+		return err
+	}
+	if a.Getenv("GITHUB_OUTPUT") != "" {
+		a.SetOutput("dispatch", strconv.FormatBool(dispatch))
+		a.SetOutput("key", key)
+	}
+	return nil
+}
+
+// cmdSummary writes channel, version, arch and result of every job of the
+// run, read from the jobs API because `needs` has one result per matrix.
+// MATRIX is the output of the versions job.
+func cmdSummary(ctx context.Context, out io.Writer) error {
+	a := githubactions.New()
+	var m struct {
+		Include []struct {
+			Version  string `json:"version"`
+			Channels string `json:"channels"`
+			Required bool   `json:"required"`
+		} `json:"include"`
+	}
+	if a.Getenv("MATRIX") == "" {
+		return report(a, out, "The channels could not be resolved; no tests ran.\n")
+	}
+	if err := json.Unmarshal([]byte(a.Getenv("MATRIX")), &m); err != nil {
+		return fmt.Errorf("MATRIX: %w", err)
+	}
+	gh, gc, owner, repo, err := githubClient(a)
+	if err != nil {
+		return err
+	}
+	if gc.RunID == 0 {
+		return fmt.Errorf("GITHUB_RUN_ID is not set")
+	}
+	jobs, _, err := gh.Actions.ListWorkflowJobs(ctx, owner, repo, gc.RunID,
+		&github.ListWorkflowJobsOptions{Filter: "latest", ListOptions: github.ListOptions{PerPage: 100}})
+	if err != nil {
+		return err
+	}
+	conclusion := map[string]string{}
+	for _, j := range jobs.Jobs {
+		conclusion[j.GetName()] = j.GetConclusion()
+	}
+
+	var b strings.Builder
+	b.WriteString("| Channel | Version | Arch | Result |\n|---|---|---|---|\n")
+	for _, e := range m.Include {
+		for _, arch := range []string{"x86", "arm64"} {
+			result := conclusion[jobName(arch, e.Channels, e.Version)]
+			switch {
+			case result == "success":
+				result = "✅ passed"
+			case result == "" || result == "skipped":
+				result = "⏭️ not run"
+			case e.Required:
+				result = "❌ " + result
+			default:
+				result = "⚠️ " + result + " (does not block)"
+			}
+			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(e.Channels, ",", ", "), e.Version, arch, result)
+		}
+	}
+	return report(a, out, b.String())
+}

@@ -3,7 +3,18 @@
 # _arm64) on arm64 CHR. long-term and stable must pass; testing and
 # development only report. Every job can be repeated locally with
 # `make check VERSION=<version>` and `make check-arm64 VERSION=<version>`.
+#
+# Pull requests start it; on main, routeros-release-watch.yml starts it when
+# MikroTik publishes a new release and once a week, which is what the README
+# badge shows. The watcher finds the versions it has tested in the names of
+# these runs, so keep the run-name format.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: Acceptance tests
+run-name: >-
+  ${{ github.event_name == 'pull_request' && github.event.pull_request.title
+  || inputs.reason && format('Acceptance tests ({0})', inputs.reason)
+  || 'Acceptance tests' }}
 
 on:
   pull_request:
@@ -16,15 +27,31 @@ on:
       - 'go.sum'
       - 'routeros/**'
       - 'examples/**'
-      - 'tools/**'
+      # What the tests on a router use: testenv starts the routers,
+      # schema_changes is `make schema-check`. The other tools have their
+      # own unit tests (tool_testing.yml).
+      - 'tools/testenv/**'
+      - 'tools/schema_changes/**'
+      - 'tools/internal/**'
       - 'Makefile'
       - '.github/workflows/module_testing.yml'
       - '!**/*.md'
   workflow_dispatch:
+    inputs:
+      reason:
+        description: Why the tests run, shown in the run name
+        type: string
+        required: false
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on main wait in
+# line instead: the release watch finds tested versions by run name, and a
+# cancelled run would still carry it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   versions:
@@ -33,9 +60,9 @@ jobs:
     outputs:
       matrix: ${{ steps.resolve.outputs.matrix }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
           cache: false
@@ -69,14 +96,14 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
       # The wrapper rewrites terraform's output, which the smoke test parses.
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_wrapper: false
 
@@ -90,14 +117,16 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       # CHR image and all_packages zip, checked against MikroTik's sha256.
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/routeros-chr/${{ matrix.version }}
           key: routeros-chr-${{ runner.arch }}-${{ matrix.version }}
 
       - name: make check VERSION=${{ matrix.version }}
         id: check
-        run: make check VERSION=${{ matrix.version }}
+        # The unit tests of tools/ do not depend on the router or the
+        # version; tool_testing.yml runs them once.
+        run: make check VERSION=${{ matrix.version }} TOOL_TESTS=0
         env:
           OUT: ${{ runner.temp }}/check
           TESTACC_TIMEOUT: 20m
@@ -105,7 +134,7 @@ jobs:
       # Also after a job timeout, which cancels the step instead of failing it.
       - name: Upload logs
         if: always() && steps.check.outcome != 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-x86-${{ matrix.version }}
           path: ${{ runner.temp }}/check
@@ -124,13 +153,13 @@ jobs:
       fail-fast: false
       matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - uses: actions/setup-go@v7
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
           go-version-file: go.mod
 
-      - uses: hashicorp/setup-terraform@v4
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
           terraform_wrapper: false
 
@@ -139,7 +168,7 @@ jobs:
           sudo apt-get update
           sudo apt-get install -y --no-install-recommends qemu-system-arm qemu-efi-aarch64 qemu-utils
 
-      - uses: actions/cache@v6
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ~/.cache/routeros-chr/${{ matrix.version }}
           key: routeros-chr-arm64-guest-${{ matrix.version }}
@@ -153,18 +182,41 @@ jobs:
 
       - name: Upload logs
         if: always() && steps.check.outcome != 'success'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-arm64-${{ matrix.version }}
           path: ${{ runner.temp }}/check
           if-no-files-found: ignore
 
   # One name to require in branch protection: it fails only when a long-term
-  # or stable job failed.
+  # or stable job failed. A failed testing or development job does not fail
+  # it, because continue-on-error turns that job's result into success here.
   result:
     name: Acceptance result
-    needs: [check, arm64]
+    needs: [versions, check, arm64]
     if: always()
     runs-on: ubuntu-latest
+    permissions:
+      actions: read # the conclusion of each matrix job
+      contents: read # checkout
     steps:
-      - run: test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # The table of the run summary: channel, version, arch and result of
+      # each job (tools/ci). Not a reason to fail the run.
+      - name: go run ./tools/ci summary
+        continue-on-error: true
+        run: go run ./tools/ci summary
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          MATRIX: ${{ needs.versions.outputs.matrix }}
+
+      - name: Long-term and stable passed
+        run: test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success

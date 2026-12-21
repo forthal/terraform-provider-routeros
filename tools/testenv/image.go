@@ -10,21 +10,20 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"regexp"
 	"strings"
 	"time"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/channel"
 )
 
 // Overridden in tests.
 var (
-	upgradeURL  = "https://upgrade.mikrotik.com/routeros"
+	upgradeURL  = channel.BaseURL
 	downloadURL = "https://download.mikrotik.com/routeros"
 )
 
 // channels in the order they are printed.
-var channels = []string{"long-term", "stable", "testing", "development"}
-
-var reVersion = regexp.MustCompile(`^\d+\.\d+(\.\d+)?([a-z]+\d+)?$`)
+var channels = channel.All
 
 var httpClient = &http.Client{Timeout: 10 * time.Minute}
 
@@ -46,26 +45,18 @@ func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, er
 	return io.ReadAll(res.Body)
 }
 
-// channelVersion returns the newest RouterOS 7 version in a release channel,
-// published by MikroTik as "<version> <timestamp>".
-func channelVersion(ctx context.Context, channel string) (string, error) {
-	url := upgradeURL + "/NEWESTa7." + channel
-	body, err := httpGet(ctx, url, 20*time.Second)
-	if err != nil {
-		return "", fmt.Errorf("cannot resolve channel %q: %w", channel, err)
-	}
-	f := strings.Fields(string(body))
-	if len(f) == 0 || !reVersion.MatchString(f[0]) {
-		return "", fmt.Errorf("unexpected answer for channel %q from %s: %q", channel, url, body)
-	}
-	return f[0], nil
+// channelVersion returns the newest RouterOS 7 version in a release channel.
+func channelVersion(ctx context.Context, ch string) (string, error) {
+	ctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	defer cancel()
+	return channel.Newest(ctx, httpClient, upgradeURL, ch)
 }
 
 // resolveVersion returns VERSION if set, else the newest version in CHANNEL
 // (default stable), and a description of where it came from.
 func resolveVersion(ctx context.Context, s *settings) (version, source string, err error) {
 	if s.version != "" {
-		if !reVersion.MatchString(s.version) {
+		if !channel.ValidVersion(s.version) {
 			return "", "", fmt.Errorf("invalid VERSION %q", s.version)
 		}
 		return s.version, "pinned by VERSION", nil

@@ -31,6 +31,13 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/dhcp-server"),
 		MetaId:           PropId(Id),
 
+		"add_dns_entries": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to add a dynamic AAAA DNS entry for each address binding, named after the FQDN the " +
+				"client sends followed by `add_dns_entries_suffix`. RouterOS 7.25+.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"add_dns_entries_suffix": {
 			Type:        schema.TypeString,
 			Optional:    true,

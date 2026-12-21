@@ -62,6 +62,12 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			ValidateFunc:     Validation64k,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"client_mtu": {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      "MTU set on the client when it imports the configuration. RouterOS 7.25+.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"current_endpoint_address": {
 			Type:        schema.TypeString,
 			Computed:    true,

@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,6 +33,20 @@ func TestAccIpv6DhcpServerTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIpv6DhcpServer, "name", "test-dhcpv6"),
 							resource.TestCheckResourceAttr(testIpv6DhcpServer, "preference", "128"),
 						),
+					},
+					{
+						// RouterOS 7.25 takes add_dns_entries; earlier releases do not have it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testAccIpv6DhcpServerConfig(), "preference    = 128",
+							"preference    = 128\n  add_dns_entries = true", 1),
+						Check: resource.TestCheckResourceAttr(testIpv6DhcpServer, "add_dns_entries", "true"),
+					},
+					{
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testAccIpv6DhcpServerConfig(), "preference    = 128",
+							"preference    = 128\n  add_dns_entries = false", 1),
+						// RouterOS does not report the default, false.
+						Check: testCheckRouterItemAttr(testIpv6DhcpServer, "/ipv6/dhcp-server", "add-dns-entries", ""),
 					},
 				},
 			})

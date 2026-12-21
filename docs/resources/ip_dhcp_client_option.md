@@ -19,6 +19,7 @@ resource "routeros_ip_dhcp_client_option" "option" {
 
 ### Optional
 
+- `comment` (String)
 - `value` (String) The dhcp-client option
 
 ### Read-Only

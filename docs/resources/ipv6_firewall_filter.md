@@ -23,6 +23,7 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 
 ### Optional
 
+- `address_list` (String) Name of the address list used in 'add-dst-to-address-list' and 'add-src-to-address-list' actions.
 - `address_list_timeout` (String) Time interval after which the address will be removed from the address list specified by address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list actions.
 - `comment` (String)
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
@@ -33,7 +34,7 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
 - `disabled` (Boolean)
-- `dscp` (Number) Matches DSCP IP header field.
+- `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
 - `dst_address_type` (String) Matches destination address type.
@@ -46,7 +47,7 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 - `in_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as in-bridge-port.
 - `in_interface` (String) Interface the packet has entered the router.
 - `in_interface_list` (String) Set of interfaces defined in interface list. Works the same as in-interface.
-- `ingress_priority` (Number) Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, or MPLS EXP bit.
+- `ingress_priority` (String) Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, or MPLS EXP bit.
 - `ipsec_policy` (String) Matches the policy used by IPsec. Value is written in the following format: direction, policy.
 - `jump_target` (String) Name of the target chain to jump to. Applicable only if action=jump.
 - `limit` (String) Matches packets up to a limited rate (packet rate or bit rate). A rule using this matcher will match until this limit is reached. Parameters are written in the following format: rate[/time],burst:mode.
@@ -64,9 +65,9 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
 - `port` (String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP
-- `priority` (Number) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
+- `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
-- `random` (Number) Matches packets randomly with a given probability.
+- `random` (String) Matches packets randomly with a given probability.
 - `reject_with` (String) Specifies ICMP error to be sent back if the packet is rejected. Applicable if action=reject.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.

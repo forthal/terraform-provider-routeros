@@ -22,7 +22,7 @@ func TestAccQueueTreeTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/queue/tree", "routeros_queue_tree"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccQueueTreeConfig(),
+						Config: testAccQueueTreeConfig("10M"),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testQueueTree),
 							resource.TestCheckResourceAttr(testQueueTree, "name", "qt-test"),
@@ -31,6 +31,11 @@ func TestAccQueueTreeTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testQueueTree, "max_limit", "10000000"),
 						),
 					},
+					{
+						// RouterOS takes a lowercase k for kilo and reports 30000: the plan after the apply and
+						// the refresh is empty.
+						Config: testAccQueueTreeConfig("30k"),
+					},
 				},
 			})
 
@@ -38,14 +43,14 @@ func TestAccQueueTreeTest_basic(t *testing.T) {
 	}
 }
 
-func testAccQueueTreeConfig() string {
+func testAccQueueTreeConfig(maxLimit string) string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_queue_tree" "test" {
   name        = "qt-test"
   parent      = "global"
-  max_limit   = "10M"
+  max_limit   = %q
   packet_mark = ["pmark-test"]
 }
-`, providerConfig)
+`, providerConfig, maxLimit)
 }

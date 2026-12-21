@@ -9,6 +9,7 @@ func ResourceIPv6DhcpClientOption() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ipv6/dhcp-client/option"),
 		MetaId:           PropId(Id),
+		KeyComment:       PropCommentRw,
 		KeyName:          PropName("The name that will be used in dhcp-client."),
 		"code": {
 			Type:        schema.TypeInt,

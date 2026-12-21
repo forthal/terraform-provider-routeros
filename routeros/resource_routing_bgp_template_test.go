@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -32,6 +33,26 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.add_path", "ipv6"),
 						),
 					},
+					{
+						// vpnv6 and evpn address families.
+						Config: strings.Replace(testAccBGPTemplateConfig(), `as   = 65521`,
+							"as   = 65521\n  address_families = \"ipv6,vpnv6,evpn\"", 1),
+						Check: resource.TestCheckResourceAttr(testBGPTemplateAddress, "address_families", "ipv6,vpnv6,evpn"),
+					},
+					{
+						Config: strings.Replace(strings.Replace(testAccBGPTemplateConfig(),
+							"  input {\n", "  input {\n\tattr_error_handling = \"revised\"\n", 1),
+							"  output {\n", "  output {\n    network_blackhole = true\n", 1),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.attr_error_handling", "revised"),
+							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.network_blackhole", "true"),
+						),
+					},
+					{
+						// add_path_out without an output block: the plan after the refresh is empty.
+						Config: testAccBGPTemplateAddPathOutConfig(),
+						Check:  resource.TestCheckResourceAttr(testBGPTemplateAddress, "add_path_out", "all"),
+					},
 				},
 			})
 		})
@@ -60,6 +81,17 @@ resource "routeros_routing_bgp_template" "test" {
     add_path             = "ip"
   }
   // save_to = "bgp.dump"
+}
+`
+}
+
+func testAccBGPTemplateAddPathOutConfig() string {
+	return providerConfig + `
+
+resource "routeros_routing_bgp_template" "test" {
+  name         = "test-template"
+  as           = 65521
+  add_path_out = "all"
 }
 `
 }

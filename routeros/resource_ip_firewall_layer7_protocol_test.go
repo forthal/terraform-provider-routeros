@@ -26,6 +26,7 @@ func TestAccIpFirewallLayer7ProtocolTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpFirewallLayer7Protocol),
 							resource.TestCheckResourceAttr(testIpFirewallLayer7Protocol, "name", "rdp"),
+							resource.TestCheckResourceAttr(testIpFirewallLayer7Protocol, "comment", "t027"),
 							resource.TestCheckResourceAttr(testIpFirewallLayer7Protocol, "regexp", "rdpdr.*cliprdr.*rdpsnd"),
 						),
 					},
@@ -40,6 +41,7 @@ func testAccIpFirewallLayer7ProtocolConfig() string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_ip_firewall_layer7_protocol" "test" {
+  comment = "t027"
   name   = "rdp"
   regexp = "rdpdr.*cliprdr.*rdpsnd"
 }

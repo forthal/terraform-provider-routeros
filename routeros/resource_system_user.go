@@ -68,10 +68,13 @@ func ResourceUser() *schema.Resource {
 	}
 
 	return &schema.Resource{
+		Description: "The provider checks that the user at the saved ID still has the saved name. If it has another name, because the user was renamed outside Terraform or because " +
+			"RouterOS gave the ID of a deleted user to a new one, refresh fails and says how to fix the state. " +
+			"A destroy then removes the user from the state and leaves the user on the router alone.",
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
+		ReadContext:   identityRead(resSchema, userIdentityCheck),
+		UpdateContext: identityUpdate(resSchema, userIdentityCheck),
+		DeleteContext: identityDelete(resSchema, userIdentityCheck),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

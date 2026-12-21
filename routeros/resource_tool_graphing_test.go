@@ -24,6 +24,7 @@ func TestAccToolGraphingInterfaceTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testToolGraphingInterfaceTask),
 							resource.TestCheckResourceAttr(testToolGraphingInterfaceTask, "interface", "all"),
+							resource.TestCheckResourceAttr(testToolGraphingInterfaceTask, "comment", "t027"),
 							resource.TestCheckResourceAttr(testToolGraphingInterfaceTask, "allow_address", "0.0.0.0/0"),
 							resource.TestCheckResourceAttr(testToolGraphingInterfaceTask, "store_on_disk", "true"),
 						),
@@ -52,6 +53,7 @@ func TestAccToolGraphingQueueTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testToolGraphingQueueTask),
 							resource.TestCheckResourceAttr(testToolGraphingQueueTask, "simple_queue", "all"),
+							resource.TestCheckResourceAttr(testToolGraphingQueueTask, "comment", "t027"),
 							resource.TestCheckResourceAttr(testToolGraphingQueueTask, "allow_address", "0.0.0.0/0"),
 							resource.TestCheckResourceAttr(testToolGraphingQueueTask, "allow_target", "true"),
 							resource.TestCheckResourceAttr(testToolGraphingQueueTask, "store_on_disk", "true"),
@@ -81,6 +83,7 @@ func TestAccToolGraphingResourceTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testToolGraphingResourceTask),
 							resource.TestCheckResourceAttr(testToolGraphingResourceTask, "allow_address", "0.0.0.0/0"),
+							resource.TestCheckResourceAttr(testToolGraphingResourceTask, "comment", "t027"),
 							resource.TestCheckResourceAttr(testToolGraphingResourceTask, "store_on_disk", "true"),
 						),
 					},
@@ -95,6 +98,7 @@ func testAccToolGraphingInterfaceConfig(_interface string, allowAddress string, 
 	return fmt.Sprintf(`%v
 
 resource "routeros_tool_graphing_interface" "test" {
+  comment = "t027"
   interface     = "%v"
   allow_address = "%v"
   store_on_disk = %v
@@ -106,6 +110,7 @@ func testAccToolGraphingQueueConfig(simpleQueue string, allowAddress string, all
 	return fmt.Sprintf(`%v
 
 resource "routeros_tool_graphing_queue" "test" {
+  comment = "t027"
   simple_queue  = "%v"
   allow_address = "%v"
   allow_target  = %v
@@ -118,6 +123,7 @@ func testAccToolGraphingResourceConfig(allowAddress string, storeOnDisk bool) st
 	return fmt.Sprintf(`%v
 
 resource "routeros_tool_graphing_resource" "test" {
+  comment = "t027"
   allow_address = "%v"
   store_on_disk = %v
 }

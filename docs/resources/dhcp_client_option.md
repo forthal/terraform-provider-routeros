@@ -13,6 +13,7 @@
 
 ### Optional
 
+- `comment` (String)
 - `value` (String) The dhcp-client option
 
 ### Read-Only

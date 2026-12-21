@@ -21,6 +21,7 @@ func ResourceDnsAdlist() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("match_count", "name_count"),
 
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"file": {
 			Type:         schema.TypeString,

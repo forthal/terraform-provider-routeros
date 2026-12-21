@@ -269,6 +269,24 @@ func ResourceUpdate(ctx context.Context, s map[string]*schema.Schema, d *schema.
 		return diag.FromErr(err)
 	}
 
+	// A block removed from the configuration: unset the fields the router has for it, except those the update
+	// sets (the deprecated add_path_out of a BGP connection sets output.add-path).
+	if blocks := removedBlocks(s, d); len(blocks) > 0 {
+		current, err := ReadItems(&ItemId{Id, id}, metadata.Path, m.(Client))
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
+			return diag.FromErr(err)
+		}
+		if len(*current) > 0 {
+			for k, v := range removedBlockUnsets(s, blocks, (*current)[0]) {
+				if _, set := item[strings.TrimPrefix(k, "!")]; !set {
+					item[k] = v
+				}
+			}
+		}
+	}
+	compatUnsetFields(item, metadata.Path)
+
 	res, err := UpdateItem(&ItemId{Id, id}, metadata.Path, item, m.(Client))
 	if err != nil {
 		ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))

@@ -73,11 +73,12 @@ clean:
 #   make smoke [NAME=...]                terraform apply/plan/destroy on a test router
 #   make schema-check                    provider attributes against the RouterOS schema
 #                                        of every channel (tools/schema_changes)
-#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex]
+#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex] [TOOL_TESTS=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
 #       at once (2 routers each; only long-term and stable must pass),
-#       otherwise on that version (4 routers). See TESTING.md.
+#       otherwise on that version (4 routers). TOOL_TESTS=0 skips the unit
+#       tests of tools/, which CI runs in tool_testing.yml. See TESTING.md.
 #   make check-arm64 [CHANNEL=... | VERSION=...]
 #       the tests of arm64-only features (names ending in _arm64) and the
 #       smoke test on one arm64 router, under TCG
@@ -93,6 +94,7 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(filter command line environment,$(origin PACKAGES)),PACKAGES='$(PACKAGES)') \
 	$(if $(DEVICE_MODE),DEVICE_MODE='$(DEVICE_MODE)')
 TESTACC_TIMEOUT ?= 120m
+TOOL_TESTS ?= 1
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check check-arm64
 
@@ -135,7 +137,7 @@ schema-check:
 check:
 	go build ./...
 	go vet ./...
-	go test -count=1 ./tools/...
+	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
 	env -u TF_ACC go test -count=1 ./routeros
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development

@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"regexp"
+	"sort"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-log/tflog"
@@ -66,6 +67,8 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			"tx_collision", "tx_excessive_collision", "tx_late_collision", "tx_multiple_collision", "tx_single_collision", "tx_total_collision",
 			"tx_deferred", "tx_excessive_deferred", "tx_unicast", "tx_underrun", "rx_tcp_checksum_error", "rx_udp_checksum_error", "rx_ip_header_checksum_error",
 			"tx_carrier_sense_error",
+			// Switch chip counters (CRS1xx/CRS2xx).
+			"custom_drop_packet", "policy_drop_packet", "current_learned", "not_learned",
 		),
 
 		"advertise": {
@@ -209,11 +212,16 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"power_cycle_ping_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "An address to monitor.",
-			ValidateFunc: validation.IsIPAddress,
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "An IP or MAC address to monitor.",
+			ValidateFunc: validation.Any(validation.IsIPAddress, validation.StringMatch(
+				regexp.MustCompile(`^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$`), "expected a MAC address as AA:BB:CC:DD:EE:FF")),
 			RequiredWith: []string{"power_cycle_ping_enabled"},
+			// RouterOS reports MAC addresses in upper case.
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return strings.EqualFold(old, new)
+			},
 		},
 		"power_cycle_ping_timeout": {
 			Type:        schema.TypeString,
@@ -320,62 +328,71 @@ func updateOnlyDeviceRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 }
 
 func readEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	var ethernetInterface MikrotikItem
-	var err error
-
-	// The item has already an ID, we don't need to perform the lookup
-	if val := d.Id(); val != "" {
-		tflog.Debug(ctx, "fetching ethernet interface by id", map[string]interface{}{"id": val})
-		metadata := GetMetadata(s)
-		items, err := ReadItems(&ItemId{metadata.IdType, val}, metadata.Path, m.(Client))
-
-		if err != nil {
-			return diag.FromErr(fmt.Errorf("reading interface by id: %w", err))
-		}
-		if len(*items) > 1 {
-			return diag.FromErr(fmt.Errorf("more than 1 interface returned when fetching by id %v", val))
-		}
-		if len(*items) == 0 {
-			return diag.FromErr(fmt.Errorf("unable to find interface when fetching by id: %v", val))
-		}
-		ethernetInterface = (*items)[0]
-	} else {
-		// As We don't know the ID, we have to look it up by "default"/"factory" name
-		ethernetInterface, err = findInterfaceByDefaultName(s, d, m.(Client))
-		if err != nil {
-			return diag.FromErr(err)
-		}
+	ethernetInterface, err := findEthernetInterface(ctx, s, d, m)
+	if err != nil {
+		return diag.FromErr(err)
 	}
-	s = updateSchemaWithRouterCapabilities(s, ethernetInterface)
-	return DefaultRead(s)(ctx, d, m)
+	return DefaultRead(updateSchemaWithRouterCapabilities(s, ethernetInterface))(ctx, d, m)
+}
+
+// findEthernetInterface reads the interface by its ID or, before it has one,
+// by its default ("factory") name.
+func findEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) (MikrotikItem, error) {
+	val := d.Id()
+	if val == "" {
+		return findInterfaceByDefaultName(s, d, m.(Client))
+	}
+
+	tflog.Debug(ctx, "fetching ethernet interface by id", map[string]interface{}{"id": val})
+	metadata := GetMetadata(s)
+	items, err := ReadItems(&ItemId{metadata.IdType, val}, metadata.Path, m.(Client))
+	if err != nil {
+		return nil, fmt.Errorf("reading interface by id: %w", err)
+	}
+	if len(*items) > 1 {
+		return nil, fmt.Errorf("more than 1 interface returned when fetching by id %v", val)
+	}
+	if len(*items) == 0 {
+		return nil, fmt.Errorf("unable to find interface when fetching by id: %v", val)
+	}
+	return (*items)[0], nil
 }
 
 // updateEthernetInterface searches for the interface and disables fields not supported by the router instance
 func updateEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	if val := d.Id(); val == "" {
-		ethernetInterface, err := findInterfaceByDefaultName(s, d, m.(Client))
-		if err != nil {
-			return diag.FromErr(err)
-		}
+	ethernetInterface, err := findEthernetInterface(ctx, s, d, m)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+	if d.Id() == "" {
 		d.SetId(ethernetInterface.GetID(Id))
 	}
 
-	if updateDiag := ResourceUpdate(ctx, s, d, m); updateDiag.HasError() {
+	// The router answers the update with the whole item, tx-queue counters included.
+	if updateDiag := ResourceUpdate(ctx, updateSchemaWithRouterCapabilities(s, ethernetInterface), d, m); updateDiag.HasError() {
 		return updateDiag
 	}
 
 	return readEthernetInterface(ctx, s, d, m)
 }
 
+// updateSchemaWithRouterCapabilities returns a copy of the schema that skips
+// the tx_queue${number}_packets counters of the item: read-only counters whose
+// number changes from router to router. The shared schema is not changed:
+// Terraform reads interfaces in parallel, and every read used to append the
+// same fields to the shared skip list again.
 func updateSchemaWithRouterCapabilities(s map[string]*schema.Schema, item MikrotikItem) map[string]*schema.Schema {
-	// Dynamic schema, counters for tx_queue${number}_packets, changes from router to router, read only counters.
-	// Just drop them as they don't have much sense in the context of a terraform provider
+	var fields []string
 	for key := range item {
 		if strings.HasPrefix(key, "tx-queue") {
-			s[MetaSkipFields].Default = skipFieldInSchema(s[MetaSkipFields].Default, KebabToSnake(key))
+			fields = append(fields, KebabToSnake(key))
 		}
 	}
-	return s
+	if len(fields) == 0 {
+		return s
+	}
+	sort.Strings(fields)
+	return schemaWithSkipFields(s, fields...)
 }
 
 func findInterfaceByDefaultName(s map[string]*schema.Schema, d *schema.ResourceData, c Client) (MikrotikItem, error) {
@@ -392,8 +409,4 @@ func findInterfaceByDefaultName(s map[string]*schema.Schema, d *schema.ResourceD
 
 	ethernetInterface := (*items)[0]
 	return ethernetInterface, nil
-}
-
-func skipFieldInSchema(defaults interface{}, field string) string {
-	return fmt.Sprintf("%s,\"%s\"", defaults, field)
 }

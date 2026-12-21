@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"log"
 	"regexp"
 	"slices"
 	"strconv"
@@ -388,7 +389,8 @@ var (
 			o := strings.Split(old, ",")
 			n := strings.Split(new, ",")
 			if len(o) != 2 || len(n) != 2 {
-				panic(fmt.Sprintf("[Keepalive] wrong keepalive format, old: '%v', new: '%v'", old, new))
+				log.Printf("[WARN] [Keepalive] unexpected format, old: '%v', new: '%v'; not suppressing the diff", old, new)
+				return false
 			}
 
 			// Compare keepalive retries.
@@ -399,12 +401,14 @@ var (
 			// Compare keepalive intervals.
 			oDuration, err := ParseDuration(o[0], time.Second)
 			if err != nil {
-				panic("[Keepalive] parse 'old' duration error: " + err.Error())
+				log.Printf("[WARN] [Keepalive] parse 'old' duration error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			nDuration, err := ParseDuration(n[0], time.Second)
 			if err != nil {
-				panic("[Keepalive] parse 'new' duration error: " + err.Error())
+				log.Printf("[WARN] [Keepalive] parse 'new' duration error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			return oDuration.Seconds() == nDuration.Seconds()
@@ -535,9 +539,68 @@ func PropMtuRw() *schema.Schema {
 	}
 }
 
+// PropNumberOrWordRw is an optional attribute that takes a whole number from 0
+// to 2147483647 or the word RouterOS writes for 0 (`disabled`, `unlimited`).
+// RouterOS stores 0 as that word and cuts larger numbers down to 2147483647, so
+// 0 and the word are the same value. It is a string, so a configuration may
+// write a number without quotes.
+//
+// A whole number outside that range only gets a warning: the attribute used to
+// be a number, and configurations that set one keep working, with a change in
+// every plan as before, because RouterOS stores another value.
+func PropNumberOrWordRw(word string, def int, description string) *schema.Schema {
+	return &schema.Schema{
+		Type:     schema.TypeString,
+		Optional: true,
+		Default:  strconv.Itoa(def),
+		Description: fmt.Sprintf("%s A number from `0` to `2147483647` or `%s`, which RouterOS writes "+
+			"for `0`.", description, word),
+		ValidateFunc: func(i interface{}, k string) ([]string, []error) {
+			v := i.(string)
+			if _, ok := numberOrWordValue(v, word); ok {
+				return nil, nil
+			}
+			if _, err := strconv.ParseInt(v, 10, 64); err == nil {
+				return []string{fmt.Sprintf("%s = %s is not a number from 0 to 2147483647: RouterOS stores another value "+
+					"(larger numbers as 2147483647, -1 as 4294967295), so every plan shows a change; "+
+					"use a number from 0 to 2147483647 or %q", k, v, word)}, nil
+			}
+			return nil, []error{fmt.Errorf("expected %s to be %q or a number from 0 to 2147483647, got %q",
+				k, word, v)}
+		},
+		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+			o, ok1 := numberOrWordValue(old, word)
+			n, ok2 := numberOrWordValue(new, word)
+			return ok1 && ok2 && o == n
+		},
+	}
+}
+
+// numberOrWordValue is the number a value of PropNumberOrWordRw stands for; the
+// word is 0.
+func numberOrWordValue(v, word string) (int64, bool) {
+	if v == word {
+		return 0, true
+	}
+	if v == "" || strings.Trim(v, "0123456789") != "" {
+		// Not a plain number: no sign, no unit.
+		return 0, false
+	}
+	n, err := strconv.ParseInt(v, 10, 32)
+	return n, err == nil
+}
+
 // Unified information on attribute deprecation
 func DeprecatedInfo(ros string) string {
 	return "RouterOS " + ros + " removed this parameter; the provider ignores it."
+}
+
+// DeprecatedMoved is the deprecation message of an attribute whose RouterOS parameter was removed in favour of
+// another attribute. No supported RouterOS release takes the parameter, so the provider does not send it; the
+// attribute goes in the next major release.
+func DeprecatedMoved(ros, parameter, replacement string) string {
+	return "RouterOS " + ros + " removed " + parameter + ", and the provider does not send it: use " + replacement +
+		" instead. The attribute will be removed in the next major release."
 }
 
 // Properties validation.
@@ -759,12 +822,14 @@ var (
 		for i, _ := range oldSet {
 			o, err := ParseDuration(oldSet[i], baseUnits)
 			if err != nil {
-				panic("[TimeEquall] parse 'old' duration error: " + err.Error())
+				log.Printf("[WARN] [TimeEqual] parse 'old' duration error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			n, err := ParseDuration(newSet[i], baseUnits)
 			if err != nil {
-				panic("[TimeEquall] parse 'new' duration error: " + err.Error())
+				log.Printf("[WARN] [TimeEqual] parse 'new' duration error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			if o != n {
@@ -805,12 +870,14 @@ var (
 
 		iOld, err = strconv.ParseInt(old, 0, 64)
 		if err != nil {
-			panic("[HexEqual] 'old' number parse error: " + err.Error())
+			log.Printf("[WARN] [HexEqual] 'old' number parse error: %v; not suppressing the diff", err)
+			return false
 		}
 
 		iNew, err = strconv.ParseInt(new, 0, 64)
 		if err != nil {
-			panic("[HexEqual] 'new' number parse error: " + err.Error())
+			log.Printf("[WARN] [HexEqual] 'new' number parse error: %v; not suppressing the diff", err)
+			return false
 		}
 
 		return iOld == iNew
@@ -903,12 +970,14 @@ var (
 		for i, _ := range oldSet {
 			o, err := ParseBitValues(oldSet[i])
 			if err != nil {
-				panic("[BitsEqual] parse 'old' value error: " + err.Error())
+				log.Printf("[WARN] [BitsEqual] parse 'old' value error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			n, err := ParseBitValues(newSet[i])
 			if err != nil {
-				panic("[BitsEqual] parse 'new' value error: " + err.Error())
+				log.Printf("[WARN] [BitsEqual] parse 'new' value error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			if o != n {
@@ -942,12 +1011,14 @@ var (
 		for i, _ := range oldSet {
 			o, err := ParseByteValues(oldSet[i])
 			if err != nil {
-				panic("[BytesEqual] parse 'old' value error: " + err.Error())
+				log.Printf("[WARN] [BytesEqual] parse 'old' value error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			n, err := ParseByteValues(newSet[i])
 			if err != nil {
-				panic("[BytesEqual] parse 'new' value error: " + err.Error())
+				log.Printf("[WARN] [BytesEqual] parse 'new' value error: %v; not suppressing the diff", err)
+				return false
 			}
 
 			if o != n {

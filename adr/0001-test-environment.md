@@ -12,6 +12,11 @@ python.
 `ROS_STRICT_SCHEMA=1` (decision 13); the full list of targets and settings is in
 decision 12; blocking failures are a maintainer rule that GitHub does not
 enforce (decision 11).
+**Amended:** 2026-12-21 — CI also runs on `main` when MikroTik publishes a
+new release, and once a week (decision 10); the run summary lists each job's
+result; tool unit tests run in their own workflow, and the CHR matrix only
+for the tools it uses. Maintained libraries are preferred to custom code;
+the standard library alone is no longer a rule (decision 1).
 
 ## Context
 
@@ -72,6 +77,13 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    (no bash 3.2 vs 5 or BSD vs GNU tool differences), talks
    JSON to the REST API instead of matching text, is unit-tested, needs no
    `curl`/`unzip`/`sha256sum`, and is the language of the rest of the repo.
+   *Amended 2026-12-21:* using only the standard library is not a goal.
+   Where a standard, maintained library does the job (for example
+   `sethvargo/go-githubactions` for outputs and the run summary,
+   `google/go-github` for the GitHub API, `hashicorp/go-retryablehttp` for
+   retries), the tool uses it instead of custom code; custom code is for what
+   is specific to this project. The CI steps in `tools/ci` (decision 10)
+   use these three.
 2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
    (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches the main CI
    jobs and was the faster of the two under emulation.
@@ -132,6 +144,40 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     workflow, not on Markdown-only changes. A job may take 40 minutes;
     `TESTACC_TIMEOUT=20m` stops a hanging test binary first with a stack dump,
     and logs are uploaded after a failure or a timeout.
+    *Amended 2026-12-21:* pull requests alone never tested `main`, so a new
+    RouterOS release went untested until the next pull request, and the
+    README badge (`module_testing.yml` on `main`) had no runs.
+    `.github/workflows/routeros-release-watch.yml` reads the four
+    `NEWESTa7.<channel>` files (decision 11) every hour. The ISO week and
+    the versions form a key; when no run of `module_testing.yml` dispatched
+    on `main` has it in its name, it starts the acceptance tests on `main`
+    with `workflow_dispatch` and the key in the run name. The run history is
+    the only state, so a failing release is not retested every hour, and the
+    week in the key gives a control run every Monday. An Actions cache entry
+    as the state was rejected: the repository's cache is at its 10 GB limit,
+    and an entry that is never restored is the first to be evicted. It is a separate workflow because a
+    schedule inside `module_testing.yml` would add an empty, green run every
+    hour, and the badge would hide a real failure behind them. MikroTik's
+    RSS feeds were not used: they have no testing channel, and the
+    development feed lags (7.26beta8 while the channel was at 7.26rc2).
+    The run summary of `module_testing.yml` has a table of channel,
+    version, architecture and result of every job. Both are a separate Go
+    command, `tools/ci` (`watch`, `summary`), with unit tests and built on
+    maintained libraries (decision 1), not shell in the workflows; it shares
+    the channel lookup with `testenv` (`tools/internal/channel`).
+    The unit tests of `tools/` and `actionlint` run in their own short
+    workflow, `tool_testing.yml`, on pull requests that change `tools/`,
+    `go.mod` or a workflow. The CHR matrix runs only for the tools the tests
+    on a router use (`tools/testenv`, `tools/schema_changes`,
+    `tools/internal`), not for every change under `tools/`, and its jobs
+    skip the tool unit tests (`make check TOOL_TESTS=0`): a CI step or unit
+    test does not depend on the router or the architecture. `tool_testing.yml`
+    runs them as if on `main` (`GITHUB_REF=refs/heads/main`), so a test that
+    reads the run's own Actions variables fails on the pull request, not on
+    `main`. Runs of `module_testing.yml` on `main` wait in line instead of
+    cancelling each other (`cancel-in-progress` only for pull requests): a
+    cancelled run would keep the name the watch looks for, and that key
+    would go untested until the next week.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -173,10 +219,13 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
+    | `go run ./tools/ci watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
+    | `go run ./tools/ci summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
 
     Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
     `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,
-    `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`. TESTING.md
+    `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`, `TOOL_TESTS`
+    *(added 2026-12-21)*. TESTING.md
     describes each. `testenv proxy` is internal (decision 7).
 13. *(Added 2026-12-20.)* **Strict schema by default.** `make check`, and so
     CI, sets `ROS_STRICT_SCHEMA=1`: a test fails when the router reports a
@@ -247,3 +296,6 @@ Containers add a layer without adding isolation or speed.
 6. [x] CI workflow on the same `make` targets, matrix = the four channels
        (`.github/workflows/module_testing.yml`, see TESTING.md, "CI"), with
        an arm64 job per version.
+7. [x] Acceptance tests on `main` after each new RouterOS release and once a
+       week (`.github/workflows/routeros-release-watch.yml`, see TESTING.md,
+       "New RouterOS releases").

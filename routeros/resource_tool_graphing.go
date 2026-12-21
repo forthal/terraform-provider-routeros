@@ -22,6 +22,7 @@ func ResourceToolGraphingInterface() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/graphing/interface"),
 		MetaId:           PropId(Id),
 
+		KeyComment:   PropCommentRw,
 		KeyDisabled:  PropDisabledRw,
 		KeyInterface: PropInterfaceRw,
 		"allow_address": {
@@ -71,6 +72,7 @@ func ResourceToolGraphingQueue() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/graphing/queue"),
 		MetaId:           PropId(Id),
 
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"simple_queue": {
 			Type:        schema.TypeString,
@@ -128,6 +130,7 @@ func ResourceToolGraphingResource() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/graphing/resource"),
 		MetaId:           PropId(Id),
 
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"allow_address": {
 			Type:             schema.TypeString,

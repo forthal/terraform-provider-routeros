@@ -24,12 +24,14 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/routing/bgp/vpn"),
 		MetaId:           PropId(Id),
 
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"export": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with the route export.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the route export. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"filter_chain": {
@@ -62,10 +64,11 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 			},
 		},
 		"import": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Description: "A group of parameters associated with the route import.",
-			MaxItems:    1,
+			Type:     schema.TypeList,
+			Optional: true,
+			Description: "A group of parameters associated with the route import. " +
+				"Leaving the block out of the configuration clears its fields on the router.",
+			MaxItems: 1,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"filter_chain": {

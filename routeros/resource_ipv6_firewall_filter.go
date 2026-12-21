@@ -13,9 +13,6 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/firewall/filter"),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("bytes", "packets"),
-		MetaSetUnsetFields: PropSetUnsetFields("dst_address_list", "src_address_list", "in_interface_list",
-			"out_interface_list", "in_bridge_port_list", "out_bridge_port_list", "protocol"),
-
 		"action": {
 			Type:        schema.TypeString,
 			Required:    true,
@@ -24,6 +21,11 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 				"accept", "add-dst-to-address-list", "add-src-to-address-list", "drop", "fasttrack-connection",
 				"jump", "log", "passthrough", "reject", "return",
 			}, false),
+		},
+		"address_list": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Name of the address list used in 'add-dst-to-address-list' and 'add-src-to-address-list' actions.",
 		},
 		// Mikrotik v7.7 response - 400: 'Bad Request' (invalid time value for argument address-list-timeout)
 		// request body:  {"action":"drop","address-list-timeout":"none-dynamic", ...}
@@ -95,10 +97,10 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"dscp": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches DSCP IP header field.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"dst_address": {
 			Type:             schema.TypeString,
@@ -166,11 +168,11 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 			Description: "Set of interfaces defined in interface list. Works the same as in-interface.",
 		},
 		"ingress_priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, " +
 				"or MPLS EXP bit.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"invalid": {
 			Type:     schema.TypeBool,
@@ -260,11 +262,11 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 				"ranges. Applicable only if protocol is TCP or UDP",
 		},
 		"priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the packet's priority after a new priority has been set. Priority may be derived from " +
 				"VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"protocol": {
 			Type:        schema.TypeString,
@@ -273,10 +275,10 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 		},
 		// No psd.
 		"random": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches packets randomly with a given probability.",
-			ValidateFunc: validation.IntBetween(1, 99),
+			ValidateFunc: firewallRuleIntBetween(1, 99),
 		},
 		"reject_with": {
 			Type:        schema.TypeString,
@@ -349,15 +351,25 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 		},
 		// No TTL.
 	}
+	resSchema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(resSchema)
+
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    firewallRuleSchemaV0(resSchema),
+				Upgrade: firewallRuleStateUpgradeV0,
+				Version: 0,
+			},
+		},
 	}
 }

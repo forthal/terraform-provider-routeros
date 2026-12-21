@@ -1,10 +1,8 @@
 package routeros
 
 import (
-	"context"
 	"regexp"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -30,10 +28,6 @@ func ResourceIPFirewallMangle() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/firewall/mangle"),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("bytes", "packets"),
-		MetaSetUnsetFields: PropSetUnsetFields("dst_address", "dst_address_list", "src_address", "src_address_list",
-			"in_interface", "in_interface_list", "out_interface", "out_interface_list", "in_bridge_port_list",
-			"out_bridge_port_list"),
-
 		"action": {
 			Type:        schema.TypeString,
 			Required:    true,
@@ -122,10 +116,10 @@ func ResourceIPFirewallMangle() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"dscp": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches DSCP IP header field.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"dst_address": {
 			Type:             schema.TypeString,
@@ -156,10 +150,13 @@ func ResourceIPFirewallMangle() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		"fragment": {
-			Type:     schema.TypeBool,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches fragmented packets. First (starting) fragment does not count. If connection tracking " +
-				"is enabled there will be no fragments as system automatically assembles every packet",
+				"is enabled there will be no fragments as system automatically assembles every packet. " +
+				"`true` or `false`; `yes` and `no` also work.",
+			ValidateFunc:     firewallRuleBoolValidate,
+			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"hotspot": {
 			Type:             schema.TypeString,
@@ -194,11 +191,11 @@ func ResourceIPFirewallMangle() *schema.Resource {
 			Description: "Set of interfaces defined in interface list. Works the same as in-interface.",
 		},
 		"ingress_priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, " +
 				"or MPLS EXP bit.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"invalid": {
 			Type:     schema.TypeBool,
@@ -361,10 +358,10 @@ func ResourceIPFirewallMangle() *schema.Resource {
 				"DelayThreshold, LowPortWeight, HighPortWeight.",
 		},
 		"random": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches packets randomly with a given probability.",
-			ValidateFunc: validation.IntBetween(1, 99),
+			ValidateFunc: firewallRuleIntBetween(1, 99),
 		},
 		"routing_mark": {
 			Type:        schema.TypeString,
@@ -431,23 +428,25 @@ func ResourceIPFirewallMangle() *schema.Resource {
 			Description: "Matches packets TTL value.",
 		},
 	}
+	resSchema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(resSchema)
+
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			skip := resSchema[MetaSkipFields].Default.(string)
-			resSchema[MetaSkipFields].Default = skip + `,"place_before"`
-			defer func() {
-				resSchema[MetaSkipFields].Default = skip
-			}()
-
-			return ResourceUpdate(ctx, resSchema, d, m)
-		},
+		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    firewallRuleSchemaV0(resSchema),
+				Upgrade: firewallRuleStateUpgradeV0,
+				Version: 0,
+			},
+		},
 	}
 }

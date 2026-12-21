@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -24,7 +25,29 @@ func TestAccRoutingOspfInstanceTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testRoutingOspfInstance),
 							resource.TestCheckResourceAttr(testRoutingOspfInstance, "name", "test_routing_ospf_instance"),
+							testCheckRouterItemAttr(testRoutingOspfInstance, "/routing/ospf/instance", "use-dn", ""),
 						),
+					},
+					{
+						// use_dn has three states: unset (above), yes or no, and unset again.
+						Config: strings.Replace(testAccCheckRoutingOspfInstanceConfig(), "disabled	= false",
+							"disabled	= false\n\tuse_dn		= \"no\"", 1),
+						Check: testCheckRouterItemAttr(testRoutingOspfInstance, "/routing/ospf/instance", "use-dn", "false"),
+					},
+					{
+						Config: strings.Replace(testAccCheckRoutingOspfInstanceConfig(), "disabled	= false",
+							"disabled	= false\n\tuse_dn		= \"yes\"", 1),
+						Check: testCheckRouterItemAttr(testRoutingOspfInstance, "/routing/ospf/instance", "use-dn", "true"),
+					},
+					{
+						// Leaving the attribute out does not change it on the router.
+						Config: testAccCheckRoutingOspfInstanceConfig(),
+						Check:  testCheckRouterItemAttr(testRoutingOspfInstance, "/routing/ospf/instance", "use-dn", "true"),
+					},
+					{
+						Config: strings.Replace(testAccCheckRoutingOspfInstanceConfig(), "disabled	= false",
+							"disabled	= false\n\tuse_dn		= \"\"", 1),
+						Check: testCheckRouterItemAttr(testRoutingOspfInstance, "/routing/ospf/instance", "use-dn", ""),
 					},
 				},
 			})

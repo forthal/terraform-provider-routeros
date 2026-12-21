@@ -28,7 +28,7 @@ func TestAccIpIpsecModeConfigTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIpIpsecModeConfig, "name", "test-cfg"),
 							resource.TestCheckResourceAttr(testIpIpsecModeConfig, "address", "1.2.3.4"),
 							resource.TestCheckResourceAttr(testIpIpsecModeConfig, "split_include.0", "0.0.0.0/0"),
-							resource.TestCheckResourceAttr(testIpIpsecModeConfig, "split_dns.0", "1.1.1.1"),
+							resource.TestCheckResourceAttr(testIpIpsecModeConfig, "split_dns.0", "example.com"),
 						),
 					},
 				},
@@ -45,7 +45,7 @@ resource "routeros_ip_ipsec_mode_config" "test" {
   name          = "test-cfg"
   address       = "1.2.3.4"
   split_include = ["0.0.0.0/0"]
-  split_dns     = ["1.1.1.1"]
+  split_dns     = ["example.com"]
 }
 `, providerConfig)
 }

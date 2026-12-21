@@ -3,6 +3,9 @@ package routeros
 import (
 	"maps"
 	"testing"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 func TestCompatWriteFields(t *testing.T) {
@@ -34,6 +37,12 @@ func TestCompatWriteFields(t *testing.T) {
 			MikrotikItem{"input.accept-unknown": "", "cluster-id": "0.0.0.0", "router-id": "1.1.1.1",
 				"input.ignore-as-path-len": "yes", "name": "t"},
 			MikrotikItem{"name": "t"}},
+		{"bgp empty attr-error-handling", "/routing/bgp/connection",
+			MikrotikItem{"input.attr-error-handling": "", "name": "c"},
+			MikrotikItem{"input.attr-error-handling": "default", "name": "c"}},
+		{"bgp attr-error-handling", "/routing/bgp/template",
+			MikrotikItem{"input.attr-error-handling": "revised", "name": "t"},
+			MikrotikItem{"input.attr-error-handling": "revised", "name": "t"}},
 		{"bgp add-path-out not configured", "/routing/bgp/connection",
 			MikrotikItem{"add-path-out": "none", "name": "c"},
 			MikrotikItem{"name": "c"}},
@@ -52,6 +61,21 @@ func TestCompatWriteFields(t *testing.T) {
 				t.Errorf("compatWriteFields() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCompatUnsetFields(t *testing.T) {
+	for _, path := range []string{"/routing/bgp/connection", "/routing/bgp/template"} {
+		got := MikrotikItem{"!input.attr-error-handling": "", "!input.filter": "", "name": "c"}
+		compatUnsetFields(got, path)
+		want := MikrotikItem{"input.attr-error-handling": "default", "!input.filter": "", "name": "c"}
+		if !maps.Equal(got, want) {
+			t.Errorf("compatUnsetFields(%s) = %v, want %v", path, got, want)
+		}
+	}
+	got := MikrotikItem{"!input.attr-error-handling": ""}
+	if compatUnsetFields(got, "/routing/bgp/vpn"); !maps.Equal(got, MikrotikItem{"!input.attr-error-handling": ""}) {
+		t.Errorf("compatUnsetFields(/routing/bgp/vpn) = %v", got)
 	}
 }
 
@@ -78,8 +102,14 @@ func TestCompatReadFields(t *testing.T) {
 			MikrotikItem{"output.add-path": "", "name": "t"},
 			MikrotikItem{"output.add-path": "", "add-path-out": "none", "name": "t"}},
 		{"bgp no add-path", "/routing/bgp/connection",
-			MikrotikItem{"name": "c"},
-			MikrotikItem{"name": "c"}},
+			MikrotikItem{".id": "*1", "name": "c"},
+			MikrotikItem{".id": "*1", "add-path-out": "none", "name": "c"}},
+		{"bgp empty reply to a set over the API", "/routing/bgp/connection",
+			MikrotikItem{},
+			MikrotikItem{}},
+		{"bgp add-path-out before 7.22", "/routing/bgp/connection",
+			MikrotikItem{"add-path-out": "all", "name": "c"},
+			MikrotikItem{"add-path-out": "all", "name": "c"}},
 		{"ovpn server", "/interface/ovpn-server/server",
 			MikrotikItem{"disabled": "true", "name": "s"},
 			MikrotikItem{"enabled": "no", "name": "s"}},
@@ -93,6 +123,47 @@ func TestCompatReadFields(t *testing.T) {
 			}
 			if !maps.Equal(in, tt.in) {
 				t.Errorf("compatReadFields() changed its input: %v", in)
+			}
+		})
+	}
+}
+
+func TestOutputOnlyFromAddPathOut(t *testing.T) {
+	res := ResourceRoutingBgpConnection()
+	outputType := res.CoreConfigSchema().ImpliedType().AttributeType("output")
+	outputBlock := cty.ListVal([]cty.Value{cty.NullVal(outputType.ElementType())})
+
+	tests := []struct {
+		name   string
+		config map[string]cty.Value
+		state  map[string]string
+		want   bool
+	}{
+		{"add_path_out, no output block, block from output.add-path",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.as_override": "false"},
+			true},
+		{"add_path_out, no output block, block with another field",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.redistribute": "connected"},
+			false},
+		{"no add_path_out",
+			nil,
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			false},
+		{"output block configured",
+			map[string]cty.Value{"add_path_out": cty.StringVal("all"), "output": outputBlock},
+			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			attrs := map[string]string{"id": "*1", "name": "c"}
+			maps.Copy(attrs, tt.state)
+			d := res.Data(&terraform.InstanceState{ID: "*1", Attributes: attrs,
+				RawConfig: rawConfigFor(res, tt.config)})
+			if got := outputOnlyFromAddPathOut("output.#", "1", "0", d); got != tt.want {
+				t.Errorf("outputOnlyFromAddPathOut() = %v, want %v", got, tt.want)
 			}
 		})
 	}

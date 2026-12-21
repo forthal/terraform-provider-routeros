@@ -29,6 +29,7 @@ func TestAccOpenVPNServerTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testOpenVPNServer),
 							testResourcePrimaryInstanceId(testInterfaceOpenVPNServer),
 							resource.TestCheckResourceAttr(testOpenVPNServer, "id", "interface.ovpn-server.server"),
+							resource.TestCheckResourceAttr(testOpenVPNServer, "comment", "t027"),
 							resource.TestCheckResourceAttr(testInterfaceOpenVPNServer, "name", "ovpn-in1"),
 							resource.TestCheckResourceAttr(testInterfaceOpenVPNServer, "user", "user1"),
 						),
@@ -82,6 +83,7 @@ func testAccOpenVPNServerConfig() string {
 	  }
 	  
 	  resource "routeros_ovpn_server" "server" {
+		comment = "t027"
 		enabled          = false
 		certificate      = routeros_system_certificate.ovpn_server_crt.name
 		auth             = ["sha256", "sha512"]

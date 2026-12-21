@@ -38,6 +38,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			// DNS
 			"ip", "ip6", "mail_servers", "name_servers",
 		),
+		MetaSetUnsetFields: PropSetUnsetFields("certificate"),
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -61,7 +62,7 @@ func ResourceToolNetwatch() *schema.Resource {
 		"host": {
 			Type:     schema.TypeString,
 			Required: true,
-			Description: "The IP address of the server to be probed. Formats:" +
+			Description: "The IP address of the server to be probed (for `type = \"dns\"`, the DNS name to resolve). Formats:" +
 				"\n  * ipv4" +
 				"\n  * ipv4@vrf" +
 				"\n  * ipv6 " +
@@ -111,9 +112,25 @@ func ResourceToolNetwatch() *schema.Resource {
 				"\n  *  icmp - (ping-style) series of ICMP request-response with statistics" +
 				"\n  *  tcp-conn - test TCP connection (3-way handshake) to a server specified by IP and port" +
 				"\n  *  http-get - do an HTTP Get request and test for a range of correct replies" +
+				"\n  *  https-get - do an HTTPS Get request and test for a range of correct replies" +
+				"\n  *  dns - do a DNS query for `host` against `dns_server`, using `record_type`" +
 				"\n  *  simple - simplified ICMP probe, with fewer options than **ICMP** type, used for backward " +
 				"compatibility with the older Netwatch version",
-			ValidateFunc:     validation.StringInSlice([]string{"icmp", "tcp-conn", "http-get", "simple"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"icmp", "tcp-conn", "http-get", "https-get", "dns", "simple"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ignore_initial_down": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to skip `down_script` when the probe state changes from unknown to down, for " +
+				"example after the probe is enabled or after a reboot.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ignore_initial_up": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to skip `up_script` when the probe state changes from unknown to up, for " +
+				"example after the probe is enabled or after a reboot.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"up_script": {
@@ -219,6 +236,21 @@ func ResourceToolNetwatch() *schema.Resource {
 			Optional: true,
 			Description: "HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any " +
 				"other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+
+		// HTTPS-GET probe options
+		"certificate": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Certificate from the local store to verify the host with (`https-get` probes). Set " +
+				"`\"\"` to unset it; leaving the attribute out does not change it on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"check_certificate": {
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Whether to validate the host's trust chain against the local certificate store (`https-get` probes).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 

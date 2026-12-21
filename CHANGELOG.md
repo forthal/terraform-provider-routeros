@@ -1,3 +1,34 @@
+## [2.3.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.2.0...v2.3.0) (2026-12-21)
+
+### Features
+
+* add comment to resources that lacked it ([677238a](https://github.com/forthal/terraform-provider-routeros/commit/677238ab69d8e995e6ee2346c7d800a2065a04d1))
+* **interface_pppoe_client:** accept disabled for keepalive_timeout ([317225d](https://github.com/forthal/terraform-provider-routeros/commit/317225d091a20051b84a6ccac43098d61c822a85)), closes [#1039](https://github.com/forthal/terraform-provider-routeros/issues/1039)
+* **interface_vlan:** add forced_mac_address and l3_hw_offloading ([bc23cae](https://github.com/forthal/terraform-provider-routeros/commit/bc23caeb677d0e03f8c516742ccb66fcca49edcf)), closes [#1021](https://github.com/forthal/terraform-provider-routeros/issues/1021)
+* **interface_vxlan:** add bridge and bridge_pvid, make ttl settable ([38bdb36](https://github.com/forthal/terraform-provider-routeros/commit/38bdb36c3d45f596ccdd7e5afd95d77891cb98ac)), closes [#990](https://github.com/forthal/terraform-provider-routeros/issues/990)
+* **interface_wireguard_peer:** add client_mtu (RouterOS 7.25+) ([bfdcec5](https://github.com/forthal/terraform-provider-routeros/commit/bfdcec595583fd7b3895c93183f598b1e772062c))
+* **interface_wireguard:** add vrf ([8f4104a](https://github.com/forthal/terraform-provider-routeros/commit/8f4104aa7e61e8bf00532daac49727a404dfb840))
+* **ip_dhcp_server_lease:** add routes, queues, age and reconfigure fields ([fe35095](https://github.com/forthal/terraform-provider-routeros/commit/fe350954099677edcf7726f3476d5e84ef482f4d)), closes [#981](https://github.com/forthal/terraform-provider-routeros/issues/981)
+* **ip_dhcp_server:** add ipv6_only_preferred (RouterOS 7.25+) ([9ee9ac8](https://github.com/forthal/terraform-provider-routeros/commit/9ee9ac8efe866c083cd54d4ed567067b40a30074))
+* **ipv6_dhcp_client:** add custom_duid ([1954f75](https://github.com/forthal/terraform-provider-routeros/commit/1954f75438578ff63750efa3df2ec87d8574bb56))
+* **ipv6_dhcp_server:** add add_dns_entries (RouterOS 7.25+) ([d2594e2](https://github.com/forthal/terraform-provider-routeros/commit/d2594e201385d9df4e47b6527d632e96f1978697))
+* **routing_bgp:** add always_compare_med, input.attr_error_handling and output.network_blackhole ([49d190b](https://github.com/forthal/terraform-provider-routeros/commit/49d190b423839c7f0a934117c9d99131b03e71ae))
+* **routing_igmp_proxy_interface:** add querier state and query settings ([2d1967d](https://github.com/forthal/terraform-provider-routeros/commit/2d1967d3a40323053b46f1a3465ad5d870f21628)), closes [#907](https://github.com/forthal/terraform-provider-routeros/issues/907)
+* **routing_ospf_instance:** add use_dn ([0eb452b](https://github.com/forthal/terraform-provider-routeros/commit/0eb452bf6c4e508bdafa5a25596b1e956850168d))
+* **tool_netwatch:** add certificate, check_certificate and ignore_initial_up/down ([2e4624e](https://github.com/forthal/terraform-provider-routeros/commit/2e4624ed2098728195001193ec644676069dc78b))
+* **user_manager_user:** accept unlimited for shared_users ([11e6b53](https://github.com/forthal/terraform-provider-routeros/commit/11e6b5342e2c9cfd728daf5adcbd02dab7333957))
+
+### Bug Fixes
+
+* **interface_wireguard_peer:** leave the client_mtu range to RouterOS ([832c2e8](https://github.com/forthal/terraform-provider-routeros/commit/832c2e87eea7f4526521640155adb5b8398760af))
+* **ip_dhcp_server_lease:** allow clearing the agent IDs and keep fields set outside Terraform ([02e8f37](https://github.com/forthal/terraform-provider-routeros/commit/02e8f372e11f93bc07eda315557673b70ef733e5))
+* **ipv6_dhcp_client:** allow clearing custom_duid with an empty value ([1337299](https://github.com/forthal/terraform-provider-routeros/commit/133729960d41f349eba7f68b0997f911a59f2ed9))
+* **routing_bgp:** name the replacements of the deprecated BGP attributes ([df0603f](https://github.com/forthal/terraform-provider-routeros/commit/df0603fa17f0380fc938e32c5230c6601fab98ab))
+* **routing_igmp_proxy_interface:** limit robustness to 1..7 as RouterOS does ([495403f](https://github.com/forthal/terraform-provider-routeros/commit/495403f9ac574a138b39fa8fc816df61aaa7af3b))
+* **routing_ospf_instance:** give use_dn the three states of RouterOS ([5172abf](https://github.com/forthal/terraform-provider-routeros/commit/5172abf3e55c84f343c4f76c96a0f671c20ce208))
+* **tool_netwatch:** keep a certificate set outside Terraform ([60721da](https://github.com/forthal/terraform-provider-routeros/commit/60721da2d36d309d018a55dd6dc58141e613fbbb))
+* warn instead of failing on numbers RouterOS stores as another value ([bc46909](https://github.com/forthal/terraform-provider-routeros/commit/bc46909c93eef79ce5bd496ba334ce9ad608334b))
+
 ## [2.2.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.1.0...v2.2.0) (2026-12-21)
 
 ### Features

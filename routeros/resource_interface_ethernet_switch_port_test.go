@@ -16,6 +16,8 @@ func TestAccInterfaceEthernetSwitchPortTest_basic(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			// Not every switch chip has vlan_mode and default_vlan_id: an IPQ-PPE (hAP ax3) refuses it.
 			testRequireHardware(t, "switch-vlan")
+			testRestoreItem(t, "/interface/ethernet/switch/port", []string{"name=ether2"},
+				"vlan-mode", "vlan-header", "default-vlan-id")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

@@ -5,10 +5,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"net"
 	"net/http"
 	"os"
 	"path/filepath"
+	"slices"
+	"strconv"
 	"strings"
 	"time"
 )
@@ -126,44 +129,17 @@ func ensurePackages(ctx context.Context, cacheDir string, wanted []string, versi
 // qemuHostAddr is the host's 127.0.0.1 as seen from a QEMU user-mode guest.
 const qemuHostAddr = "10.0.2.2"
 
-// installPackages serves files on 127.0.0.1 for as long as the router needs
-// to fetch them, reboots the router to activate them and waits until REST
-// answers again with every package listed.
+// installPackages has the router fetch the package files from the host,
+// reboots the router to activate them and waits until REST answers again
+// with every package listed.
 func (c *routerClient) installPackages(ctx context.Context, files map[string]string, timeout time.Duration, alive func() bool) error {
-	l, err := net.Listen("tcp", "127.0.0.1:0")
-	if err != nil {
+	byName := map[string]string{}
+	for _, path := range files {
+		byName[filepath.Base(path)] = path
+	}
+	if err := c.fetchFiles(ctx, "127.0.0.1:0", qemuHostAddr, byName); err != nil {
 		return err
 	}
-	mux := http.NewServeMux()
-	for _, path := range files {
-		p := path
-		mux.HandleFunc("/"+filepath.Base(p), func(w http.ResponseWriter, r *http.Request) {
-			http.ServeFile(w, r, p)
-		})
-	}
-	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	go func() { _ = srv.Serve(l) }()
-	port := l.Addr().(*net.TCPAddr).Port
-
-	for _, path := range files {
-		name := filepath.Base(path)
-		// A slow router (TCG on a busy host) sometimes ends the fetch with
-		// "Session closed" or no status; a second try gets the file.
-		var err error
-		for attempt := 1; attempt <= 3; attempt++ {
-			if err = fetchPackage(ctx, c, port, name); err == nil {
-				break
-			}
-			logf("  fetch of %s failed (attempt %d of 3): %v", name, attempt, err)
-			time.Sleep(time.Duration(attempt) * 5 * time.Second)
-		}
-		if err != nil {
-			srv.Close()
-			return fmt.Errorf("router could not fetch %s: %w", name, err)
-		}
-		logf("  fetched %s", name)
-	}
-	srv.Close()
 
 	// The reboot request may get no answer: the router goes down meanwhile.
 	_ = c.call(ctx, http.MethodPost, c.base+"/rest/system/reboot", map[string]string{}, nil)
@@ -212,11 +188,52 @@ func (c *routerClient) waitDown(ctx context.Context, timeout time.Duration) erro
 	return errors.New("router did not go down for the reboot")
 }
 
-// fetchPackage has the router download a package from the host.
-func fetchPackage(ctx context.Context, c *routerClient, port int, name string) error {
+// fetchFiles serves files (name on the router -> path on the host) on
+// listen (host:port; port 0 picks one) for as long as the router needs to
+// fetch them, from hostAddr: the host as the router sees it.
+func (c *routerClient) fetchFiles(ctx context.Context, listen, hostAddr string, files map[string]string) error {
+	l, err := net.Listen("tcp", listen)
+	if err != nil {
+		return err
+	}
+	mux := http.NewServeMux()
+	for name, path := range files {
+		p := path
+		mux.HandleFunc("/"+name, func(w http.ResponseWriter, r *http.Request) {
+			http.ServeFile(w, r, p)
+		})
+	}
+	srv := &http.Server{Handler: mux, ReadHeaderTimeout: 10 * time.Second}
+	go func() { _ = srv.Serve(l) }()
+	defer srv.Close()
+	port := l.Addr().(*net.TCPAddr).Port
+
+	for _, name := range slices.Sorted(maps.Keys(files)) {
+		// A slow router (TCG on a busy host) sometimes ends the fetch with
+		// "Session closed" or no status; a second try gets the file.
+		var err error
+		for attempt := 1; attempt <= 3; attempt++ {
+			if err = c.fetchFile(ctx, hostAddr, port, name); err == nil {
+				break
+			}
+			logf("  fetch of %s failed (attempt %d of 3): %v", name, attempt, err)
+			if err := sleep(ctx, time.Duration(attempt)*5*time.Second); err != nil {
+				return err
+			}
+		}
+		if err != nil {
+			return fmt.Errorf("router could not fetch %s: %w", name, err)
+		}
+		logf("  fetched %s", name)
+	}
+	return nil
+}
+
+// fetchFile has the router download a file from the host.
+func (c *routerClient) fetchFile(ctx context.Context, hostAddr string, port int, name string) error {
 	var result []map[string]string
 	err := c.call(ctx, http.MethodPost, c.base+"/rest/tool/fetch", map[string]string{
-		"url":      fmt.Sprintf("http://%s:%d/%s", qemuHostAddr, port, name),
+		"url":      fmt.Sprintf("http://%s/%s", net.JoinHostPort(hostAddr, strconv.Itoa(port)), name),
 		"dst-path": name,
 	}, &result)
 	if err != nil {

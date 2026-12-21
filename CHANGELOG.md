@@ -1,3 +1,13 @@
+## [2.4.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.3.0...v2.4.0) (2026-12-21)
+
+### Features
+
+* **switch:** vlan_id of a switch host takes auto ([c00755a](https://github.com/forthal/terraform-provider-routeros/commit/c00755a774b4670bc2a9dc2d585fa13bed85cfb3))
+
+### Bug Fixes
+
+* **switch:** check the VLAN ID of a switch port and host the same way ([2806a13](https://github.com/forthal/terraform-provider-routeros/commit/2806a136a7d9440baed29f26cb0e4934cfc28736))
+
 ## [2.3.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.2.0...v2.3.0) (2026-12-21)
 
 ### Features

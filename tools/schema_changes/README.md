@@ -141,7 +141,9 @@ private networks, a router without the marker, and one whose address is not
 on ether1 itself, has ether1 in a bridge, or has firewall filter or NAT
 rules (the default configuration): it leaves alone only what names ether1.
 `provision-hardware` adds the items of `make testenv-up` (the certificate
-`ssl`, `bridge`, the pool `dhcp`, `wg1`, the interface list `list`): without
+`ssl`, `bridge`, the pool `dhcp`, `wg1`, the interface list `list`) and, on a
+router with the `container` package and device-mode `container=yes`, the
+image of the container test (see below): without
 them the completions of a bare router (`all, dynamic, none, static` for an
 interface list) look like keywords, and with the default configuration its
 names (`defconf`, `default-dhcp`) would. The names of its interfaces
@@ -184,18 +186,39 @@ what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
 ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
+ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5.tar \
 ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
 
 On the hAP ax3 everything passes but what needs a package it does not have
-(`wireless`: CAPsMAN v1, wireless access list and security profiles) or the
-internet (a container image). The tests of ports and settings put back what
-they change (ether2, the switch chip, a switch port, port isolation, the
-wireless and wifi CAP), key by key and also when they fail, but not all of
-a run is undone: after one, reset the router
+(`wireless`: CAPsMAN v1, wireless access list and security profiles). The
+tests of ports and settings put back what they change (ether2, the switch
+chip, a switch port, port isolation, the wireless and wifi CAP), key by key
+and also when they fail, but not all of a run is undone: after one, reset
+the router
 (`/system reset-configuration no-defaults=yes`) before the probe or another
 run.
+
+The router needs no internet for the container test either:
+`provision-hardware` downloads `busybox` on the host for the router's
+architecture (`arm64`, or `arm/v7` on a 32-bit ARM router), pinned and
+checked by digest as for a CHR (TESTING.md), caches it in
+`~/.cache/routeros-chr/containers/` and has the router fetch it as
+`testenv-busybox-<digest>.tar` from the host's address on the router's
+network (192.168.88.2 next to 192.168.88.1), unless the router has a file
+of that name and size already. The router fetches it over plain HTTP from
+a port the host opens for that time only, and cannot check a digest:
+`provision-hardware` checks its size on the router afterwards, so use it
+only on the cable to the test router. The host's firewall has to let the
+router connect to that port. Add the `ROS_TEST_CONTAINER_FILE=...` line it
+prints to the variables above; without it the container test skips. The
+test sets the container's `dns`: a router without internet has no DNS
+servers either, and RouterOS does not start a container without one.
+`TestAccContainerTest_remoteImage` needs internet on the router and
+`ROS_TEST_INTERNET=1`. The image stays in the router's flash (4.4 MB);
+remove it when the router is done with tests:
+`/file remove [find name~"^testenv-busybox"]`.
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all DEVICE_MODE=container

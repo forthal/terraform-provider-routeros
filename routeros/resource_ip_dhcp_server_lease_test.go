@@ -2,9 +2,11 @@ package routeros
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testIpDhcpServerLease = "routeros_ip_dhcp_server_lease.test_dhcp_lease"
@@ -47,15 +49,38 @@ func TestAccIpDhcpServerLeaseTest_basic(t *testing.T) {
 						),
 					},
 					{
-						// Removing them clears them (the queues with unset: RouterOS rejects an empty queue).
-						Config: testAccIpDhcpServerLeaseFieldsConfig(`
-	agent_circuit_id = "0A1B2C"
-	agent_remote_id  = "72656D"`),
+						// Leaving them out does not change them on the router (ADR-0003, rule 8).
+						Config: testAccIpDhcpServerLeaseConfig(),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testIpDhcpServerLease, "parent_queue", ""),
-							resource.TestCheckResourceAttr(testIpDhcpServerLease, "queue_type", ""),
-							resource.TestCheckResourceAttr(testIpDhcpServerLease, "routes", ""),
+							testLeaseRouterAttr("agent-circuit-id", "0A1B2C"),
+							testLeaseRouterAttr("agent-remote-id", "72656D"),
+							testLeaseRouterAttr("parent-queue", "none"),
+							testLeaseRouterAttr("queue-type", "default"),
+							testLeaseRouterAttr("routes", "10.0.0.0/24 192.168.88.1 1"),
 						),
+					},
+					{
+						// An empty value clears them (the queues with unset: RouterOS rejects an empty queue).
+						Config: testAccIpDhcpServerLeaseFieldsConfig(`
+	agent_circuit_id = ""
+	agent_remote_id  = ""
+	parent_queue     = ""
+	queue_type       = ""
+	routes           = ""`),
+						Check: resource.ComposeTestCheckFunc(
+							testLeaseRouterAttr("agent-circuit-id", ""),
+							testLeaseRouterAttr("agent-remote-id", ""),
+							testLeaseRouterAttr("parent-queue", ""),
+							testLeaseRouterAttr("queue-type", ""),
+							testLeaseRouterAttr("routes", ""),
+						),
+					},
+					{
+						// A lease with rate_limit and without the queue attributes: whatever RouterOS reports for
+						// the queues, the plan stays empty.
+						Config: testAccIpDhcpServerLeaseFieldsConfig(`
+	rate_limit = "1M/1M"`),
+						Check: resource.TestCheckResourceAttr(testIpDhcpServerLease, "rate_limit", "1M/1M"),
 					},
 				},
 			})
@@ -89,8 +114,24 @@ resource "routeros_ip_dhcp_server_lease" "test_dhcp_lease" {
 // testDhcpAgentId checks a relay agent ID the way RouterOS compares it.
 func testDhcpAgentId(want string) resource.CheckResourceAttrWithFunc {
 	return func(got string) error {
-		if !dhcpAgentIdEqual("", got, want, nil) {
+		norm := func(s string) string { return strings.TrimPrefix(strings.ToUpper(s), "0X") }
+		if norm(got) != norm(want) {
 			return fmt.Errorf("agent ID %q, want %q", got, want)
+		}
+		return nil
+	}
+}
+
+// testLeaseRouterAttr reads the lease from the router and checks one attribute (RouterOS name); an empty
+// want means that RouterOS reports it empty or not at all.
+func testLeaseRouterAttr(attr, want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		var item MikrotikItem
+		if err := testCheckResourceExists(testIpDhcpServerLease, "/ip/dhcp-server/lease", &item)(s); err != nil {
+			return err
+		}
+		if got := item[attr]; got != want {
+			return fmt.Errorf("RouterOS reports %s = %q, want %q", attr, got, want)
 		}
 		return nil
 	}

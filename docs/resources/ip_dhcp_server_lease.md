@@ -20,8 +20,8 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 ### Optional
 
 - `address_lists` (String) Address list to which address will be added if lease is bound.
-- `agent_circuit_id` (String) When set, the lease matches requests whose relay agent information (option 82) has this circuit ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.
-- `agent_remote_id` (String) When set, the lease matches requests whose relay agent information (option 82) has this remote ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.
+- `agent_circuit_id` (String) When set, the lease matches requests whose relay agent information (option 82) has this circuit ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`. Set `""` to clear it; leaving the attribute out does not change it on the router.
+- `agent_remote_id` (String) When set, the lease matches requests whose relay agent information (option 82) has this remote ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`. Set `""` to clear it; leaving the attribute out does not change it on the router.
 - `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, uses the MAC address and DUID for identification.
 - `always_broadcast` (Boolean) Send all replies as broadcasts.
 - `block_access` (Boolean) Whether to block access for this DHCP client (true|false).
@@ -32,10 +32,10 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `disabled` (Boolean)
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
 - `lease_time` (String) Time that the client may use the address. If set to 0s lease will never expire.
-- `parent_queue` (String) Parent queue of the dynamic simple queue that `rate_limit` creates.
-- `queue_type` (String) Queue type of the dynamic simple queue that `rate_limit` creates.
+- `parent_queue` (String) Parent queue of the dynamic simple queue that `rate_limit` creates. Set `""` to unset it; leaving the attribute out does not change it on the router.
+- `queue_type` (String) Queue type of the dynamic simple queue that `rate_limit` creates. Set `""` to unset it; leaving the attribute out does not change it on the router.
 - `rate_limit` (String) Adds a dynamic simple queue to limit IP's bandwidth to a specified rate. Requires the lease to be static.
-- `routes` (String) Routes the server adds while the lease is bound: comma-separated `dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.
+- `routes` (String) Routes the server adds while the lease is bound: comma-separated `dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`. Set `""` to clear them; leaving the attribute out does not change them on the router.
 - `server` (String) Server name which serves this client.
 - `use_src_mac` (Boolean) When this option is set server uses source MAC address instead of received CHADDR to assign address.
 

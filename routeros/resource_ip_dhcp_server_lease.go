@@ -69,18 +69,18 @@ func ResourceDhcpServerLease() *schema.Resource {
 		"agent_circuit_id": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Computed: true,
 			Description: "When set, the lease matches requests whose relay agent information (option 82) has this " +
-				"circuit ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.",
+				"circuit ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`. Set `\"\"` to clear " +
+				"it; leaving the attribute out does not change it on the router.",
 			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
 			DiffSuppressFunc: dhcpAgentIdEqual,
 		},
 		"agent_remote_id": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Computed: true,
 			Description: "When set, the lease matches requests whose relay agent information (option 82) has this " +
-				"remote ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.",
+				"remote ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`. Set `\"\"` to clear " +
+				"it; leaving the attribute out does not change it on the router.",
 			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
 			DiffSuppressFunc: dhcpAgentIdEqual,
 		},
@@ -169,12 +169,16 @@ func ResourceDhcpServerLease() *schema.Resource {
 		"parent_queue": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Parent queue of the dynamic simple queue that `rate_limit` creates.",
+			Description: "Parent queue of the dynamic simple queue that `rate_limit` creates. Set `\"\"` to unset " +
+				"it; leaving the attribute out does not change it on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"queue_type": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Queue type of the dynamic simple queue that `rate_limit` creates.",
+			Description: "Queue type of the dynamic simple queue that `rate_limit` creates. Set `\"\"` to unset " +
+				"it; leaving the attribute out does not change it on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"radius": {
 			Type:        schema.TypeString,
@@ -203,7 +207,9 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Routes the server adds while the lease is bound: comma-separated " +
-				"`dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.",
+				"`dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`. Set `\"\"` " +
+				"to clear them; leaving the attribute out does not change them on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"server": {
 			Type:        schema.TypeString,
@@ -242,10 +248,14 @@ func ResourceDhcpServerLease() *schema.Resource {
 	}
 }
 
-var dhcpAgentIdRegexp = regexp.MustCompile(`^(0[xX])?[0-9a-fA-F]+$`)
+var dhcpAgentIdRegexp = regexp.MustCompile(`^$|^(0[xX])?[0-9a-fA-F]+$`)
 
 // dhcpAgentIdEqual compares relay agent IDs as RouterOS does: hexadecimal, with or without 0x, in any case.
+// An ID left out of the configuration is not compared (ADR-0003, rule 8).
 func dhcpAgentIdEqual(k, old, new string, d *schema.ResourceData) bool {
+	if AlwaysPresentNotUserProvided(k, old, new, d) {
+		return true
+	}
 	norm := func(s string) string {
 		s = strings.ToUpper(s)
 		return strings.TrimPrefix(s, "0X")

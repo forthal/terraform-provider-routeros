@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -9,11 +10,26 @@ import (
     ".id": "*1",
     "alternative-subnets": "",
     "disabled": "false",
-    "inactive": "true",
-    "interface": "lo",
+    "inactive": "false",
+    "interface": "ether2",
+    "last-member-query-interval": "1s",
+    "query-interval": "2m5s",
+    "query-response-interval": "10s",
+    "robustness": "2",
+    "state.querier": "true",
+    "state.query-interval": "2m5s",
+    "state.robustness": "2",
+    "state.rx-bytes": "0",
+    "state.rx-packets": "0",
+    "state.source-ip-address": "10.77.2.1",
+    "state.tx-bytes": "0",
+    "state.tx-packets": "0",
     "threshold": "1",
     "upstream": "false"
   }
+
+RouterOS 7.24 reports querier, source-ip-address and the counters without the state. prefix, and has no
+query settings. An inactive interface reports neither, and the upstream interface no query settings.
 */
 
 // https://help.mikrotik.com/docs/spaces/ROS/pages/128221386/IGMP+Proxy
@@ -21,6 +37,9 @@ func ResourceRoutingIgmpProxyInterface() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/routing/igmp-proxy/interface"),
 		MetaId:           PropId(Id),
+		// Counters, and the query interval and robustness in use while the interface is the querier.
+		MetaSkipFields: PropSkipFields("rx_bytes", "rx_packets", "tx_bytes", "tx_packets", "state.rx_bytes",
+			"state.rx_packets", "state.tx_bytes", "state.tx_packets", "state.query_interval", "state.robustness"),
 
 		"alternative_subnets": {
 			Type:     schema.TypeSet,
@@ -37,6 +56,48 @@ func ResourceRoutingIgmpProxyInterface() *schema.Resource {
 		KeyDisabled:  PropDisabledRw,
 		KeyInactive:  PropInactiveRo,
 		KeyInterface: PropInterfaceRw,
+		"last_member_query_interval": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How long to wait for a report after a leave message before the group is removed. " +
+				"Downstream interfaces only. RouterOS 7.25+.",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeEqual,
+		},
+		"querier": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Whether the router is the IGMP querier on this interface.",
+		},
+		"query_interval": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Interval between general queries the querier sends. Downstream interfaces only. " +
+				"RouterOS 7.25+.",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeEqual,
+		},
+		"query_response_interval": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Maximum time a host may take to answer a general query. Downstream interfaces only. " +
+				"RouterOS 7.25+.",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeEqual,
+		},
+		"robustness": {
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "IGMP robustness variable: how many lost packets the querier tolerates. Downstream " +
+				"interfaces only. RouterOS 7.25+.",
+			ValidateFunc:     validation.IntAtLeast(1),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"source_ip_address": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Source address of the IGMP packets the router sends on this interface.",
+		},
 		"threshold": {
 			Type:             schema.TypeInt,
 			Optional:         true,

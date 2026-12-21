@@ -49,3 +49,8 @@
   /interface/bridge:
     - tf: last_member_interval
       mt: last-member-query-interval
+  /routing/igmp-proxy/interface:
+    - tf: querier
+      mt: state.querier
+    - tf: source_ip_address
+      mt: state.source-ip-address

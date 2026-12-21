@@ -15,12 +15,22 @@ import (
 
 const key52 = "2026-W52: long-term 7.24.8, stable 7.25.4, testing 7.26rc3, development 7.26rc3"
 
-// fakeCI serves the four channel files and one GitHub API path, and points
-// the command and the Actions variables at them. A status other than 200 fails
-// every API call. It returns the number of API calls and the output and
-// summary files.
-func fakeCI(t *testing.T, apiPath string, status int, body any) (calls *int, output, summary string) {
+// fakeCI serves the four channel files and one GitHub API path with its
+// query, and points the command and the Actions variables at them. A status
+// other than 200 fails every API call. It returns the number of API calls
+// and the output and summary files.
+//
+// It first clears every Actions variable of the process: the tests run in
+// Actions too, also on main (make check), and must not see that run's
+// GITHUB_REF or GITHUB_EVENT_NAME.
+func fakeCI(t *testing.T, apiPath, query string, status int, body any) (calls *int, output, summary string) {
 	t.Helper()
+	for _, kv := range os.Environ() {
+		k, _, _ := strings.Cut(kv, "=")
+		if strings.HasPrefix(k, "GITHUB_") || strings.HasPrefix(k, "RUNNER_") || k == "DRY_RUN" || k == "MATRIX" {
+			t.Setenv(k, "")
+		}
+	}
 	old := retryWait
 	retryWait = 0
 	oldNow := now
@@ -34,8 +44,8 @@ func fakeCI(t *testing.T, apiPath string, status int, body any) (calls *int, out
 	}
 	mux.HandleFunc("/api/", func(w http.ResponseWriter, r *http.Request) {
 		*calls++
-		if r.URL.Path != "/api"+apiPath {
-			t.Errorf("GET %s, want /api%s", r.URL.Path, apiPath)
+		if r.URL.Path != "/api"+apiPath || r.URL.Query().Encode() != query {
+			t.Errorf("GET %s?%s, want /api%s?%s", r.URL.Path, r.URL.Query().Encode(), apiPath, query)
 		}
 		if got := r.Header.Get("Authorization"); got != "Bearer tok" {
 			t.Errorf("Authorization = %q", got)
@@ -79,6 +89,8 @@ func runs(titles ...string) map[string]any {
 
 func TestWatch(t *testing.T) {
 	const path = "/repos/o/r/actions/workflows/module_testing.yml/runs"
+	// Only runs dispatched on main count; PR runs are named after the PR.
+	const query = "branch=main&event=workflow_dispatch&per_page=100"
 	older := runs("Acceptance tests", "Acceptance tests (2026-W52: long-term 7.24.8, stable 7.25.3, testing 7.26rc2, development 7.26rc2)")
 	for _, tc := range []struct {
 		name, ref, event, dryRun string
@@ -94,7 +106,7 @@ func TestWatch(t *testing.T) {
 		{"other event on main", "refs/heads/main", "push", "", older, "false", "but the event is push"},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
-			_, output, summary := fakeCI(t, path, http.StatusOK, tc.runs)
+			_, output, summary := fakeCI(t, path, query, http.StatusOK, tc.runs)
 			t.Setenv("GITHUB_REF", tc.ref)
 			t.Setenv("GITHUB_EVENT_NAME", tc.event)
 			t.Setenv("DRY_RUN", tc.dryRun)
@@ -112,7 +124,7 @@ func TestWatch(t *testing.T) {
 	}
 
 	t.Run("GitHub API fails", func(t *testing.T) {
-		calls, output, _ := fakeCI(t, path, http.StatusBadGateway, nil)
+		calls, output, _ := fakeCI(t, path, query, http.StatusBadGateway, nil)
 		t.Setenv("GITHUB_REF", "refs/heads/main")
 		t.Setenv("GITHUB_EVENT_NAME", "schedule")
 		if err := cmdWatch(context.Background(), &bytes.Buffer{}); err == nil {
@@ -127,7 +139,7 @@ func TestWatch(t *testing.T) {
 	})
 
 	t.Run("by hand outside Actions", func(t *testing.T) {
-		fakeCI(t, path, http.StatusOK, older)
+		fakeCI(t, path, query, http.StatusOK, older)
 		t.Setenv("GITHUB_OUTPUT", "")
 		t.Setenv("GITHUB_STEP_SUMMARY", "")
 		var out bytes.Buffer
@@ -141,7 +153,7 @@ func TestWatch(t *testing.T) {
 }
 
 func TestSummary(t *testing.T) {
-	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", http.StatusOK, map[string]any{
+	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", "filter=latest&per_page=100", http.StatusOK, map[string]any{
 		"total_count": 6,
 		"jobs": []map[string]any{
 			{"name": "Resolve channels", "conclusion": "success"},

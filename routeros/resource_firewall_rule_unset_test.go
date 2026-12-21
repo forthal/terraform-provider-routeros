@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"sort"
 	"strings"
 	"testing"
 
@@ -199,4 +200,118 @@ func testCheckRouterNoFields(address, path string, fields ...string) resource.Te
 		}
 		return nil
 	}
+}
+
+// The other matchers of a firewall rule: RouterOS rejects most of them empty
+// ("invalid value", "ambiguous value") and keeps others as an empty matcher
+// or with their value (routing-mark, tcp-flags). A removed bool or number
+// matcher was sent as fragment=no or dscp=0, another matcher.
+func TestAccFirewallRuleUnsetTest_matchers(t *testing.T) {
+	rules := []struct {
+		resource, path, chain, action string
+	}{
+		{"routeros_ip_firewall_filter", "/ip/firewall/filter", "forward", "accept"},
+		{"routeros_ip_firewall_nat", "/ip/firewall/nat", "dstnat", "accept"},
+		{"routeros_ip_firewall_mangle", "/ip/firewall/mangle", "prerouting", "passthrough"},
+		{"routeros_ip_firewall_raw", "/ip/firewall/raw", "prerouting", "accept"},
+		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter", "forward", "accept"},
+		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "accept"},
+		{"routeros_ipv6_firewall_mangle", "/ipv6/firewall/mangle", "prerouting", "passthrough"},
+	}
+	// Matchers in groups that RouterOS takes together; base stays in both steps.
+	groups := []struct {
+		name   string
+		base   []string
+		fields map[string]string
+	}{
+		{"tcp", []string{`protocol = "tcp"`}, map[string]string{
+			"connection_bytes": `"1000-2000"`, "connection_mark": `"cm1"`, "connection_nat_state": `"srcnat"`,
+			"connection_rate": `"0-1000000"`, "connection_state": `"established"`, "connection_type": `"ftp"`,
+			"content": `"abc"`, "dst_address_type": `"local"`, "dst_limit": `"10,5,dst-address"`,
+			"hotspot": `"auth"`, "in_bridge_port": `"ether1"`, "ipsec_policy": `"in,ipsec"`,
+			"ipv4_options": `"any"`, "layer7_protocol": `routeros_ip_firewall_layer7_protocol.test.name`,
+			"limit": `"10,5:packet"`, "nth": `"2,1"`, "packet_mark": `"pm1"`, "packet_size": `"100-200"`,
+			"per_connection_classifier": `"src-address:2/0"`, "psd": `"21,3s,3,1"`, "routing_mark": `"main"`,
+			"src_address_type": `"local"`, "src_mac_address": `"00:11:22:33:44:55"`, "tcp_flags": `"syn"`,
+			"tcp_mss": `"1000-1500"`, "time": `"8h-17h,mon,tue"`, "tls_host": `"example.com"`,
+			"ttl": `"equal:64"`, "headers": `"hop"`, "hop_limit": `"equal:64"`,
+		}},
+		{"icmp", nil, map[string]string{"icmp_options": `"8:0"`}},
+		{"number", nil, map[string]string{
+			"dscp": "10", "fragment": "true", "ingress_priority": "1", "priority": "1", "random": "50",
+		}},
+	}
+
+	for _, r := range rules {
+		s := testAccProvider.ResourcesMap[r.resource].Schema
+		ipv6 := strings.HasPrefix(r.resource, "routeros_ipv6")
+		for _, g := range groups {
+			base := g.base
+			var fields, removed []string
+			for _, f := range sortedKeys(g.fields) {
+				if _, ok := s[f]; !ok {
+					continue
+				}
+				v := g.fields[f]
+				if f == "icmp_options" && ipv6 {
+					v = `"128:0"`
+				}
+				fields = append(fields, f+" = "+v)
+				removed = append(removed, SnakeToKebab(f))
+			}
+			if len(fields) == 0 {
+				continue
+			}
+			if g.name == "icmp" {
+				base = []string{`protocol = "icmp"`}
+				if ipv6 {
+					base = []string{`protocol = "icmpv6"`}
+				}
+			}
+
+			for _, name := range testNames {
+				t.Run(r.resource+"/"+g.name+"/"+name, func(t *testing.T) {
+					address := r.resource + ".test"
+					rule := testAccFirewallRuleUnsetConfig(r.resource, r.chain, r.action)
+					config := func(fields ...string) string {
+						// layer7_protocol takes the name of a layer 7 protocol.
+						return rule(fields...) + `
+resource "routeros_ip_firewall_layer7_protocol" "test" {
+	name   = "t022-unset-` + name + `"
+	regexp = "^abc"
+}
+`
+					}
+
+					resource.Test(t, resource.TestCase{
+						PreCheck: func() {
+							testAccPreCheck(t)
+							testSetTransportEnv(t, name)
+						},
+						ProviderFactories: testAccProviderFactories,
+						CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+						Steps: []resource.TestStep{
+							{
+								Config: config(append(append([]string{}, base...), fields...)...),
+								Check:  testCheckRouterFields(address, r.path, removed...),
+							},
+							{
+								Config: config(base...),
+								Check:  testCheckRouterNoFields(address, r.path, removed...),
+							},
+						},
+					})
+				})
+			}
+		}
+	}
+}
+
+func sortedKeys(m map[string]string) []string {
+	keys := make([]string, 0, len(m))
+	for k := range m {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	return keys
 }

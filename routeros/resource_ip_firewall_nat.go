@@ -30,10 +30,6 @@ func ResourceIPFirewallNat() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/firewall/nat"),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("bytes", "packets"),
-		MetaSetUnsetFields: PropSetUnsetFields("dst_address", "dst_address_list", "src_address", "src_address_list",
-			"in_interface", "in_interface_list", "out_interface", "out_interface_list", "in_bridge_port_list",
-			"out_bridge_port_list", "protocol", "dst_port", "src_port", "port", "to_addresses", "to_ports"),
-
 		"action": {
 			Type:        schema.TypeString,
 			Required:    true,
@@ -403,10 +399,12 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Description: "Matches packets TTL value.",
 		},
 	}
+	resSchema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(resSchema)
+
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
+		UpdateContext: firewallRuleUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

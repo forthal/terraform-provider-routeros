@@ -107,7 +107,6 @@
 /interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/host mac_address not-required               # ok: RouterOS fills a placeholder (00:00:00:00:00:00); the provider asks for a value that does something
-/interface/ethernet/switch/host vlan_id int-other                      # (a) RouterOS takes auto: widen to a string with a state upgrader
 /interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)

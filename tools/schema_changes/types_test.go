@@ -248,7 +248,7 @@ func TestTypesAgainstDumps(t *testing.T) {
 	if err != nil || len(dumps) == 0 {
 		t.Fatalf("syntax dumps: %v (%d)", err, len(dumps))
 	}
-	lists, err := loadAllLists(listsDir)
+	lists, err := loadProbeDumps(listsDir, addedDir)
 	if err != nil {
 		t.Fatal(err)
 	}

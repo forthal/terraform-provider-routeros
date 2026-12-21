@@ -263,7 +263,7 @@ func runTypeCheck() int {
 		log.Fatal(err)
 	}
 	fmt.Printf("Attribute types against the syntax of RouterOS %s\n", strings.Join(sortedVersions(dumps), ", "))
-	lists, err := loadAllLists(listsDir)
+	lists, err := loadProbeDumps(listsDir, addedDir)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -279,6 +279,12 @@ func runTypeCheck() int {
 	if *markdown {
 		typesMarkdown(os.Stdout, findings, known, sortedVersions(dumps))
 		docsDefaults(os.Stdout, dumps, docs)
+		addedDefaults(os.Stdout, lists)
+		if d := jsonDisagreements(lists); len(d) > 0 {
+			fmt.Printf("\n#### The probe and print .json disagree (the router wins): %d\n\n", len(d))
+			fmt.Println("| Argument | Release | Probe | .json |\n|---|---|---|---|")
+			fmt.Println(strings.Join(d, "\n"))
+		}
 		out = io.Discard // still fail on problems
 	}
 	for _, u := range unused {

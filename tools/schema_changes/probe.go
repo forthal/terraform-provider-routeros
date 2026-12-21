@@ -129,6 +129,7 @@ func callOrClose[T any](timeout time.Duration, call func() (T, error), closeConn
 type prober struct {
 	r              probeRouter
 	failedRestores []string
+	json           bool // print takes .json (RouterOS 7.26+)
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -136,7 +137,8 @@ type probeTarget struct {
 	path, id string            // id "" for a menu without items (/ip/dns)
 	values   map[string]string // the item before the probe
 	created  bool
-	setup    []string // items added for it (path id), removed after it
+	setup    []string       // items added for it (path id), removed after it
+	json     map[string]any // the item in print .json (7.26+), before the probe
 }
 
 func (t *probeTarget) idArgs() []string {
@@ -147,9 +149,33 @@ func (t *probeTarget) idArgs() []string {
 }
 
 var (
-	reMissing = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
-	reArgWord = regexp.MustCompile(`[a-z][a-z0-9-]*`)
+	reMissing  = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
+	reRequired = regexp.MustCompile(`(?:^|: )([a-z][\w.-]*) required$`)
+	reArgWord  = regexp.MustCompile(`[a-z][a-z0-9-]*`)
 )
+
+// missingArgs reads the arguments an add refused to go without from its
+// error: "missing =name=", "missing value(s) of argument(s) a,b" and "X
+// required" name them for sure; otherwise arguments of the menu the error
+// mentions that are not set yet ("name or regexp required") are only
+// needed here, not proven required.
+func missingArgs(err error, path string, dump syntaxDump, args map[string]string) (names []string, sure bool) {
+	msg := err.Error()
+	if m := reMissing.FindStringSubmatch(msg); m != nil {
+		return strings.Split(m[1]+m[2], ","), true
+	}
+	if m := reRequired.FindStringSubmatch(msg); m != nil {
+		if _, ok := dump.get(path, m[1]); ok && args[m[1]] == "" {
+			return []string{m[1]}, true
+		}
+	}
+	for _, w := range reArgWord.FindAllString(msg, -1) {
+		if _, ok := dump.get(path, w); ok && args[w] == "" && !slices.Contains(names, w) {
+			names = append(names, w)
+		}
+	}
+	return names, false
+}
 
 // probeSetup lists items some menus need before the probe can add one of
 // theirs (a BGP connection needs an instance), and the arguments that name
@@ -225,11 +251,15 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		if !safeToChange(rows[0]) {
 			return nil, fmt.Errorf("%s names ether1 or is built in: left alone", path)
 		}
-		return &probeTarget{path: path, values: rows[0]}, nil
+		t := &probeTarget{path: path, values: rows[0]}
+		t.json = p.jsonItem(ctx, t)
+		return t, nil
 	}
 	for _, it := range rows {
 		if safeToChange(it) {
-			return &probeTarget{path: path, id: it[".id"], values: it}, nil
+			t := &probeTarget{path: path, id: it[".id"], values: it}
+			t.json = p.jsonItem(ctx, t)
+			return t, nil
 		}
 	}
 	// No item to change: add one, disabled where the menu has disabled.
@@ -259,7 +289,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	if _, ok := dump.get(path, "name"); ok {
 		args["name"] = "t012-probe"
 	}
-	for range 8 {
+	for range 12 {
 		id, err := p.add(ctx, path, args)
 		if err == nil {
 			t := &probeTarget{path: path, id: id, created: true, setup: added}
@@ -267,20 +297,10 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 				p.cleanup(ctx, t)
 				return nil, err
 			}
+			t.json = p.jsonItem(ctx, t)
 			return t, nil
 		}
-		// Fill the arguments the error names: "missing value(s) of
-		// argument(s) a,b", or "name or regexp required".
-		var need []string
-		if m := reMissing.FindStringSubmatch(err.Error()); m != nil {
-			need = strings.Split(m[1]+m[2], ",")
-		} else {
-			for _, w := range reArgWord.FindAllString(err.Error(), -1) {
-				if _, ok := dump.get(path, w); ok && args[w] == "" {
-					need = append(need, w)
-				}
-			}
-		}
+		need, _ := missingArgs(err, path, dump, args)
 		if len(need) == 0 {
 			return fail(err)
 		}
@@ -364,6 +384,17 @@ func (p *prober) typeOf(ctx context.Context, t *probeTarget, arg string) (string
 	return strings.TrimSpace(done["ret"]), err
 }
 
+// get reads an argument of the target in RouterOS scripting, which also
+// has the values print does not show.
+func (p *prober) get(ctx context.Context, t *probeTarget, arg string) (string, error) {
+	cmd := fmt.Sprintf(":put [%s get %s]", t.path, arg)
+	if t.id != "" {
+		cmd = fmt.Sprintf(":put [%s get %s %s]", t.path, t.id, arg)
+	}
+	_, done, err := p.r.run(ctx, "/execute", "=script="+cmd, "=as-string=")
+	return strings.TrimSpace(done["ret"]), err
+}
+
 // restore puts an argument back as it was before the probe: its old value,
 // or unset (or empty, where the menu has no unset) when it had none. One it
 // cannot put back is reported at the end of the probe; an unset is no
@@ -390,11 +421,13 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset: %v", t.path, t.id, arg, err))
 }
 
-// probeArg finds out whether arg takes a list; obsUnknown, with the reason,
-// when the probe could not tell (no sample value the router takes, only one
-// sample, or a write RouterOS answered with success but did not make). Every
-// write is read back: RouterOS may take a value and change nothing
-// (connect-to of an L2TP Ethernet interface).
+// probeArg finds out whether arg takes a list (the verdict obsUnknown, with
+// the reason, when the probe could not tell: no sample value the router
+// takes, only one sample, or a write RouterOS answered with success but did
+// not make), and what else the writes show: the values read back, the JSON
+// type in print .json (7.26+), and of a list the order and duplicates
+// RouterOS keeps. Every write is read back: RouterOS may take a value and
+// change nothing (connect-to of an L2TP Ethernet interface).
 //
 // RouterOS scripting reads a list as an array even when it holds one value
 // (interface of a PPPoE client): a list. Otherwise each sample is first
@@ -403,11 +436,23 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 // kept: one value. Kept: a list RouterOS keeps as text (dns-server of a
 // DHCP network) or one value that may hold commas (endpoint-address of a
 // WireGuard peer, which reads 192.0.2.1,192.0.2.2 as an array): both.
-func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) (listObservation, string) {
+func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) argBehavior {
+	if _, shown := t.values[arg]; !shown {
+		// print does not show it (frame-types of a bridge without
+		// vlan-filtering), but it may have a value to put back.
+		if v, err := p.get(ctx, t, arg); err == nil && v != "" && v != "nil" {
+			t.values = maps.Clone(t.values)
+			t.values[arg] = strings.ReplaceAll(v, ";", ",") // an array: a;b
+		}
+	}
 	defer p.restore(context.WithoutCancel(ctx), t, arg)
+	var b argBehavior
+	var read []string // read back after each sample alone
+	prev, prevShown := t.values[arg]
 	// write sets v and reads it back. RouterOS does not show some arguments
 	// until another one is set (frame-types of a bridge without
-	// vlan-filtering): hidden.
+	// vlan-filtering): hidden. One it reads back as before took the value
+	// and ignored it.
 	write := func(v string) (got string, hidden bool, why string) {
 		if err := p.set(ctx, t, arg, v); err != nil {
 			return "", false, fmt.Sprintf("%s refused: %v", v, err)
@@ -418,45 +463,290 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		}
 		got, shown := it[arg]
 		if shown && !holds(got, v) {
+			if prevShown && got == prev {
+				b.Ignored = true
+				return got, false, fmt.Sprintf("%s written, %q read back (as before)", v, got)
+			}
 			return got, false, fmt.Sprintf("%s written, %q read back", v, got)
 		}
+		if !shown {
+			b.Hidden = true
+		}
+		prev, prevShown = got, shown
 		return got, !shown, ""
 	}
-	_, hidden, why := write(samples[0])
-	if why != "" {
-		return obsUnknown, why
+	finish := func(obs listObservation, why string) argBehavior {
+		b.Obs, b.Why = obs, why
+		if obs != obsUnknown {
+			b.Why = ""
+		}
+		if len(read) > 0 {
+			b.Values = samples[:len(read)]
+			if !b.Hidden && !slices.Equal(read, b.Values) {
+				b.Read = read
+			}
+		}
+		if v, ok := t.json[arg]; ok && b.JSON == "" {
+			b.JSON = jsonType(v) // as the item was before the probe
+		}
+		return b
 	}
+	got, hidden, why := write(samples[0])
+	if why != "" {
+		return finish(obsUnknown, why)
+	}
+	read = append(read, got)
+	b.JSON = p.jsonValue(ctx, t, arg)
+	list := false
 	if !hidden {
 		if ty, err := p.typeOf(ctx, t, arg); err != nil {
-			return obsUnknown, ":typeof: " + err.Error()
+			return finish(obsUnknown, ":typeof: "+err.Error())
 		} else if ty == "array" {
-			return obsList, ""
+			list = true
 		}
 	}
 	if len(samples) < 2 {
-		return obsUnknown, "one sample value only"
+		if list {
+			return finish(obsList, "")
+		}
+		return finish(obsUnknown, "one sample value only")
 	}
-	one, hidden2, why := write(samples[1])
+	got, hidden2, why := write(samples[1])
+	if list {
+		// The verdict stands; the second value, if taken, gives the order.
+		if why == "" && !hidden2 {
+			read = append(read, got)
+			b.Order, b.Dup = p.order(ctx, t, arg, samples, read)
+		}
+		return finish(obsList, "")
+	}
 	if why != "" {
-		return obsUnknown, why
+		return finish(obsUnknown, why)
 	}
+	read = append(read, got)
 	if err := p.set(ctx, t, arg, samples[0]+","+samples[1]); err != nil {
-		return obsSingle, "" // each value taken alone: the comma is refused
+		return finish(obsSingle, "") // each value taken alone: the comma is refused
 	}
 	if hidden || hidden2 {
-		return obsUnknown, "taken, but not shown when read back"
+		return finish(obsUnknown, "taken, but not shown when read back")
 	}
 	two, err := p.value(ctx, t, arg)
 	switch {
 	case err != nil:
-		return obsUnknown, err.Error()
+		return finish(obsUnknown, err.Error())
 	case holds(two, samples[0]) && holds(two, samples[1]):
-		return obsBoth, ""
-	case two == one || two == samples[0] || two == samples[1]:
+		b.Order, b.Dup = p.order(ctx, t, arg, samples, read)
+		return finish(obsBoth, "")
+	case two == got || two == samples[0] || two == samples[1]:
 		// Taken but not made, or made as one of the values: one value.
-		return obsSingle, ""
+		return finish(obsSingle, "")
 	}
-	return obsUnknown, fmt.Sprintf("%s,%s written, %q read back", samples[0], samples[1], two)
+	return finish(obsUnknown, fmt.Sprintf("%s,%s written, %q read back", samples[0], samples[1], two))
+}
+
+// order writes "b,a" and "a,a" to a list and says what RouterOS keeps of
+// them: the order (kept, sorted, other, refused) and the duplicate (kept,
+// dropped, refused, other). read is what RouterOS read back of a and b
+// alone, as it may write a value in another form (192.0.2.1/32). An order
+// that looks kept is written the other way round too: RouterOS may sort in
+// an order of its own that happens to be b,a.
+func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read []string) (order, dup string) {
+	try := func(v string) (string, bool) {
+		if err := p.set(ctx, t, arg, v); err != nil {
+			return "", false
+		}
+		got, err := p.value(ctx, t, arg)
+		return got, err == nil
+	}
+	ab, ba, aa := read[0]+","+read[1], read[1]+","+read[0], read[0]+","+read[0]
+	got, ok := try(s[1] + "," + s[0])
+	switch {
+	case !ok:
+		order = "refused"
+	case strings.EqualFold(got, ba):
+		order = "kept"
+		if again, ok := try(s[0] + "," + s[1]); ok && strings.EqualFold(again, ba) {
+			order = "sorted"
+		} else if !ok || !strings.EqualFold(again, ab) {
+			order = "other"
+		}
+	case strings.EqualFold(got, ab):
+		order = "sorted"
+	default:
+		order = "other"
+	}
+	got, ok = try(s[0] + "," + s[0])
+	switch {
+	case !ok:
+		dup = "refused"
+	case strings.EqualFold(got, aa):
+		dup = "kept"
+	case strings.EqualFold(got, read[0]):
+		dup = "dropped"
+	default:
+		dup = "other"
+	}
+	return order, dup
+}
+
+// jsonItem reads the target in print .json (RouterOS 7.26+), nil where the
+// router has no .json or the reply cannot be read.
+func (p *prober) jsonItem(ctx context.Context, t *probeTarget) map[string]any {
+	if !p.json {
+		return nil
+	}
+	q := []string{t.path + "/print", "=.json="}
+	if t.id != "" {
+		q = append(q, "?.id="+t.id)
+	}
+	rows, _, err := p.r.run(ctx, q...)
+	if err != nil || len(rows) != 1 {
+		return nil
+	}
+	items, err := parseJSONItems(rows[0][".json"])
+	if err != nil || len(items) != 1 {
+		return nil
+	}
+	return items[0]
+}
+
+// jsonValue is the JSON type of an argument of the target as it is now, ""
+// where it is not shown or the router has no .json.
+func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) string {
+	if v, ok := p.jsonItem(ctx, t)[arg]; ok {
+		return jsonType(v)
+	}
+	return ""
+}
+
+// freshSkip lists menus whose new items the probe does not add: a container
+// would fetch its image from the network.
+var freshSkip = map[string]bool{"/container": true}
+
+// fresh adds an item to a menu as a user would, with no argument but those
+// add refuses to go without (and disabled where the menu has it), to learn
+// which arguments add requires and which values RouterOS gives an item
+// nobody set. A second item, with the second sample of each required
+// argument, tells a value RouterOS picks (bridge1, bridge2; a MAC address)
+// from a default. Both are removed again. ok is false for a menu without
+// items (/ip/dns), which has nothing to add.
+func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m menuFresh, ok bool) {
+	rows, _, err := p.r.run(ctx, path+"/print")
+	if err != nil {
+		return menuFresh{Why: "print: " + err.Error()}, true
+	}
+	if len(rows) == 1 && rows[0][".id"] == "" {
+		return menuFresh{}, false
+	}
+	setup := probeSetup[path]
+	var added []string // items removed afterwards, setup items first
+	defer func() {
+		cleanCtx := context.WithoutCancel(ctx)
+		for i := len(added) - 1; i >= 0; i-- {
+			path, id, _ := strings.Cut(added[i], " ")
+			p.cleanup(cleanCtx, &probeTarget{path: path, id: id, created: true})
+		}
+	}()
+	for _, it := range setup.items {
+		id, err := p.add(ctx, it.path, it.args)
+		if err != nil {
+			return menuFresh{Why: fmt.Sprintf("setup %s: %v", it.path, err)}, true
+		}
+		added = append(added, it.path+" "+id)
+	}
+	args := map[string]string{}
+	if _, ok := dump.get(path, "disabled"); ok {
+		args["disabled"] = "yes"
+	}
+	fromSetup := map[string]bool{}
+	setupGiven := false
+	var first string
+	for range 12 {
+		id, err := p.add(ctx, path, args)
+		if err == nil {
+			first = id
+			break
+		}
+		names, sure := missingArgs(err, path, dump, args)
+		if len(names) == 0 && !setupGiven && len(setup.args) > 0 {
+			// The error names nothing: give what the menu is known to need.
+			setupGiven = true
+			for k, v := range setup.args {
+				if args[k] == "" {
+					args[k], fromSetup[k] = v, true
+					m.Filled = append(m.Filled, k)
+				}
+			}
+			continue
+		}
+		if len(names) == 0 {
+			return menuFresh{Why: err.Error()}, true
+		}
+		for _, n := range names {
+			v := setup.args[n]
+			if v != "" {
+				fromSetup[n] = true
+			} else {
+				a, ok := dump.get(path, n)
+				s := sampleValues(n, a)
+				if !ok || len(s) == 0 {
+					return menuFresh{Why: fmt.Sprintf("%v (no sample value for %s)", err, n)}, true
+				}
+				v = s[0]
+			}
+			args[n] = v
+			if sure {
+				m.Required = append(m.Required, n)
+			} else {
+				m.Filled = append(m.Filled, n)
+			}
+		}
+	}
+	if first == "" {
+		return menuFresh{Why: "could not add an item"}, true
+	}
+	added = append(added, path+" "+first)
+	t1 := &probeTarget{path: path, id: first}
+	it1, err := p.item(ctx, t1)
+	if err != nil {
+		return menuFresh{Why: err.Error()}, true
+	}
+	j1 := p.jsonItem(ctx, t1)
+	args2 := maps.Clone(args)
+	for k := range args {
+		if a, ok := dump.get(path, k); ok && k != "disabled" && !fromSetup[k] {
+			if s := sampleValues(k, a); len(s) >= 2 {
+				args2[k] = s[1]
+			}
+		}
+	}
+	var it2 map[string]string
+	if id, err := p.add(ctx, path, args2); err == nil {
+		added = append(added, path+" "+id)
+		if it2, err = p.item(ctx, &probeTarget{path: path, id: id}); err == nil {
+			m.Compared = true
+		}
+	}
+	m.Added, m.Values = true, map[string]freshValue{}
+	slices.Sort(m.Required)
+	slices.Sort(m.Filled)
+	for _, arg := range dump.args(path) {
+		if _, set := args[arg]; set {
+			continue
+		}
+		v, shown := it1[arg]
+		jv, inJSON := j1[arg]
+		if (!shown || v == "") && !inJSON {
+			continue
+		}
+		fv := freshValue{Value: v}
+		if inJSON {
+			fv.JSON = jsonType(jv)
+		}
+		fv.Picked = m.Compared && it2[arg] != v
+		m.Values[arg] = fv
+	}
+	return m, true
 }
 
 // holds tells whether a value read back holds a sample written, as RouterOS
@@ -566,6 +856,11 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 			out[path] = append(out[path], probeCandidate{tf, mt, attr})
 		}
 	}
+	// In the same order on every run: one argument can make RouterOS refuse
+	// another (tagged and untagged of a bridge VLAN).
+	for _, c := range out {
+		slices.SortFunc(c, func(a, b probeCandidate) int { return strings.Compare(a.arg, b.arg) })
+	}
 	return out
 }
 
@@ -585,10 +880,30 @@ func needsProbe(attr *schema.Schema, t rosType) bool {
 	return false
 }
 
+// freshPaths lists the provider's menus the probe adds new items to, to see
+// what add requires and what a new item gets.
+func freshPaths(dump syntaxDump) map[string]bool {
+	out := map[string]bool{}
+	for _, res := range routeros.Provider().ResourcesMap {
+		p, ok := res.Schema[routeros.MetaResourcePath]
+		if !ok {
+			continue
+		}
+		path := p.Default.(string)
+		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || freshSkip[path] {
+			continue
+		}
+		if len(dump.args(path)) > 0 {
+			out[path] = true
+		}
+	}
+	return out
+}
+
 // listProbeCmd probes the test router of make testenv-env (API on
-// 127.0.0.1, a CHR) and writes what it saw to listsDir/<version>.txt. With
-// a filter only those paths are probed and the rest of the file is kept;
-// without, the file is written anew.
+// 127.0.0.1, a CHR) and writes what it saw to listsDir/<version>.txt and
+// addedDir/<version>.txt. With a filter only those paths are probed and
+// the rest of the files is kept; without, the files are written anew.
 func listProbeCmd(filter string) error {
 	port := os.Getenv("ROS_TEST_API_PORT")
 	if port == "" {
@@ -600,7 +915,7 @@ func listProbeCmd(filter string) error {
 	}
 	// Ctrl-C stops the probe after the argument it is on, which it puts back
 	// first; a second Ctrl-C quits at once and leaves the router as it is.
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
+	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Hour)
 	defer cancel()
 	sig := make(chan os.Signal, 1)
 	signal.Notify(sig, os.Interrupt)
@@ -634,6 +949,10 @@ func listProbeCmd(filter string) error {
 	if rows[0]["architecture-name"] == "arm64" {
 		version += "-arm64"
 	}
+	// print .json (RouterOS 7.26+) shows a list as an array, read without
+	// writing anything; 7.24 and 7.25 answer "unknown parameter".
+	_, _, jsonErr := p.r.run(ctx, "/system/resource/print", "=.json=")
+	p.json = jsonErr == nil
 	dumps, err := loadSyntaxDumps(syntaxDir)
 	if err != nil {
 		return err
@@ -643,14 +962,21 @@ func listProbeCmd(filter string) error {
 		return fmt.Errorf("no syntax dump of RouterOS %s: run -syntax-dump first", version)
 	}
 	file := filepath.Join(listsDir, version+".txt")
-	seen, why, err := listsKept(file, filter) // why an argument is unknown
+	addedFile := filepath.Join(addedDir, version+".txt")
+	seen, menus, err := probeKept(file, addedFile, filter)
 	if err != nil {
 		return err
 	}
 	cands := probeCandidates(dump, version)
+	fresh := freshPaths(dump)
 	var paths []string
 	for path := range cands {
 		if filter == "" || strings.HasPrefix(path, filter) {
+			paths = append(paths, path)
+		}
+	}
+	for path := range fresh {
+		if _, ok := cands[path]; !ok && (filter == "" || strings.HasPrefix(path, filter)) {
 			paths = append(paths, path)
 		}
 	}
@@ -660,11 +986,22 @@ func listProbeCmd(filter string) error {
 		if ctx.Err() != nil || router.lost != nil {
 			break
 		}
+		if fresh[path] {
+			if m, ok := p.fresh(ctx, path, dump); ok {
+				menus[path] = m
+				if !m.Added {
+					unprobed = append(unprobed, fmt.Sprintf("%s: no new item (%s)", path, m.Why))
+				}
+			}
+		}
+		if len(cands[path]) == 0 || ctx.Err() != nil {
+			continue
+		}
 		t, err := p.target(ctx, path, dump)
 		if err != nil {
 			unprobed = append(unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
 			for _, cand := range cands[path] {
-				seen[path+" "+cand.arg], why[path+" "+cand.arg] = obsUnknown, fmt.Sprintf("no item to probe (%v)", err)
+				seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("no item to probe (%v)", err)}
 			}
 			continue
 		}
@@ -674,15 +1011,20 @@ func listProbeCmd(filter string) error {
 			}
 			a, _ := dump.get(path, cand.arg)
 			samples := sampleValues(cand.arg, a)
-			obs, reason := obsUnknown, "no sample value"
+			b := argBehavior{Obs: obsUnknown, Why: "no sample value"}
+			if v, ok := t.json[cand.arg]; ok {
+				b.JSON = jsonType(v)
+			}
 			if len(samples) > 0 {
-				obs, reason = p.probeArg(ctx, t, cand.arg, samples)
+				b = p.probeArg(ctx, t, cand.arg, samples)
 			}
-			if obs == obsUnknown {
-				unprobed = append(unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, reason))
-				why[path+" "+cand.arg] = reason
+			if b.Obs == obsUnknown {
+				unprobed = append(unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, b.Why))
 			}
-			seen[path+" "+cand.arg] = obs
+			if b.jsonDisagrees() {
+				log.Printf("%s %s: the probe says %s, print .json %s", path, cand.arg, b.Obs, b.JSON)
+			}
+			seen[path+" "+cand.arg] = b
 		}
 		p.cleanup(context.WithoutCancel(ctx), t)
 		log.Printf("%s: %d argument(s)", path, len(cands[path]))
@@ -693,46 +1035,55 @@ func listProbeCmd(filter string) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
 	}
-	if err := os.MkdirAll(listsDir, 0o755); err != nil {
+	for _, dir := range []string{listsDir, addedDir} {
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			return err
+		}
+	}
+	if err := writeLists(file, version, seen); err != nil {
 		return err
 	}
-	if err := writeLists(file, version, seen, why); err != nil {
+	if err := writeAdded(addedFile, version, menus); err != nil {
 		return err
 	}
-	log.Printf("wrote %s; no verdict:", file)
+	log.Printf("wrote %s and %s; no verdict:", file, addedFile)
 	for _, u := range unprobed {
 		log.Printf("  %s", u)
 	}
 	if len(p.failedRestores) > 0 {
 		return errors.New(restoreReport(p.failedRestores))
 	}
+	log.Print(restoreReport(nil))
 	return nil
 }
 
-// listsKept is what -list-probe keeps of the file it rewrites: with a
-// filter the verdicts of the other paths, without one nothing. A file that
+// probeKept is what -list-probe keeps of the files it rewrites: with a
+// filter the lines of the other paths, without one nothing. A file that
 // cannot be read stops the probe, which would otherwise drop the other paths.
-func listsKept(file, filter string) (map[string]listObservation, map[string]string, error) {
-	seen, why := map[string]listObservation{}, map[string]string{}
+func probeKept(listsFile, addedFile, filter string) (map[string]argBehavior, map[string]menuFresh, error) {
+	seen, menus := map[string]argBehavior{}, map[string]menuFresh{}
 	if filter == "" {
-		return seen, why, nil
+		return seen, menus, nil
 	}
-	old, oldWhy, err := loadListsWhy(file)
-	if errors.Is(err, fs.ErrNotExist) {
-		return seen, why, nil
-	}
-	if err != nil {
+	old, err := loadArgBehaviors(listsFile)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
 		return nil, nil, fmt.Errorf("%w: fix the file, or probe every path (no -f)", err)
 	}
 	for k, v := range old {
 		if !strings.HasPrefix(k, filter) {
 			seen[k] = v
-			if w, ok := oldWhy[k]; ok {
-				why[k] = w
-			}
 		}
 	}
-	return seen, why, nil
+	oldMenus, err := loadAdded(addedFile)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return nil, nil, fmt.Errorf("%w: fix the file, or probe every path (no -f)", err)
+	}
+	for k, v := range oldMenus {
+		if !strings.HasPrefix(k, filter) {
+			menus[k] = v
+		}
+	}
+	return seen, menus, nil
 }
 
 // restoreReport says what the probe could not put back on the router.
@@ -744,69 +1095,42 @@ func restoreReport(failed []string) string {
 		len(failed), strings.Join(failed, "\n  "))
 }
 
-func writeLists(file, version string, seen map[string]listObservation, why map[string]string) error {
+func writeLists(file, version string, seen map[string]argBehavior) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Arguments of RouterOS %s that take a list (list) or one value (single), as the\n", version)
 	b.WriteString("# list probe saw them on a test router (go run ./tools/schema_changes -list-probe);\n")
 	b.WriteString("# both: each value taken, the two kept (a list kept as text, or a value that may\n")
-	b.WriteString("# hold commas); unknown: the probe could not tell, and why.\n")
+	b.WriteString("# hold commas); unknown: the probe could not tell, and why. Fields: json= the type in\n")
+	b.WriteString("# print .json (7.26+); order= of b,a written (kept, sorted, other, refused); dup= of\n")
+	b.WriteString("# a,a (kept, dropped, refused, other); values= written, read= read back where it\n")
+	b.WriteString("# differs; hidden: not shown when read back; ignored: read back as before.\n")
 	for _, k := range slices.Sorted(maps.Keys(seen)) {
-		line := fmt.Sprintf("%s %s", k, seen[k])
-		if w := why[k]; seen[k] == obsUnknown && w != "" {
-			line += " # " + strings.Join(strings.Fields(w), " ")
-		}
-		b.WriteString(line + "\n")
+		b.WriteString(seen[k].line(k) + "\n")
 	}
 	return os.WriteFile(file, []byte(b.String()), 0o644)
 }
 
-// loadLists reads a file of the list probe: "path argument verdict", for
-// unknown with "# why".
-func loadLists(file string) (map[string]listObservation, error) {
-	out, _, err := loadListsWhy(file)
-	return out, err
-}
-
-func loadListsWhy(file string) (map[string]listObservation, map[string]string, error) {
+// loadArgBehaviors reads a file of the list probe.
+func loadArgBehaviors(file string) (map[string]argBehavior, error) {
 	f, err := os.Open(file)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	defer f.Close()
-	out, why := map[string]listObservation{}, map[string]string{}
+	out := map[string]argBehavior{}
 	sc := bufio.NewScanner(f)
+	n := 0
 	for sc.Scan() {
+		n++
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
-		line, w, _ := strings.Cut(line, " # ")
-		fl := strings.Fields(line)
-		if len(fl) != 3 || !slices.Contains([]listObservation{obsList, obsSingle, obsBoth, obsUnknown},
-			listObservation(fl[2])) {
-			return nil, nil, fmt.Errorf("%s: bad line %q", file, line)
-		}
-		out[fl[0]+" "+fl[1]] = listObservation(fl[2])
-		if w != "" {
-			why[fl[0]+" "+fl[1]] = w
-		}
-	}
-	return out, why, sc.Err()
-}
-
-// loadAllLists reads the probe results of every version in listsDir.
-func loadAllLists(dir string) (map[string]map[string]listObservation, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.txt"))
-	if err != nil {
-		return nil, err
-	}
-	out := map[string]map[string]listObservation{}
-	for _, f := range files {
-		l, err := loadLists(f)
+		k, b, err := parseBehavior(line)
 		if err != nil {
-			return nil, err
+			return nil, fmt.Errorf("%s:%d: %v: %q", file, n, err, line)
 		}
-		out[strings.TrimSuffix(filepath.Base(f), ".txt")] = l
+		out[k] = b
 	}
-	return out, nil
+	return out, sc.Err()
 }

@@ -9,6 +9,7 @@ import (
 	"log"
 	"os"
 	"path/filepath"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -285,6 +286,18 @@ func loadSyntaxDumps(dir string) (map[string]syntaxDump, error) {
 func (d syntaxDump) get(path, arg string) (argSyntax, bool) {
 	a, ok := d[path+" "+arg]
 	return a, ok
+}
+
+// args lists the arguments of one path, sorted.
+func (d syntaxDump) args(path string) []string {
+	var out []string
+	for k := range d {
+		if p, arg, _ := strings.Cut(k, " "); p == path {
+			out = append(out, arg)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // syntaxDumpCmd dumps the syntax of the test router that make testenv-env

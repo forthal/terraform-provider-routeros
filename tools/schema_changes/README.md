@@ -121,6 +121,44 @@ make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /
 make testenv-down NAME=probe
 ```
 
+The probe records more than the verdict, as fields of the same line
+(`path argument verdict [field...] [# why]`):
+
+* `json=` the JSON type of the value in `print` with `.json` (API `=.json=`,
+  REST `{".json":""}`; RouterOS 7.26 and later, 7.24 and 7.25 answer
+  "unknown parameter"): `array` is a list even with one value or none. It is
+  read after the first write and from the item as it was, without writing.
+  Where the probe has no verdict an array gives one (`list`); where it
+  contradicts the probe the router still wins, and `-types -markdown` lists
+  it. On 7.24 and 7.25 it is only a hint from 7.26, never a verdict;
+* `order=` and `dup=` of a list (verdict `list` or `both`): `b,a` written and
+  read back is `kept` (and `a,b` reads back `a,b` too), `sorted`, `other` or
+  `refused`; `a,a` is `kept`, `dropped`, `refused` or `other`. The values
+  read back of each alone are the reference, so a value RouterOS writes in
+  another form still tells the order;
+* `values=` the samples written, `read=` what RouterOS read back of each
+  where that differs (`192.0.2.1/32` for `192.0.2.1`, `default-small/
+  default-small` for a queue); a space, comma, hash and percent sign are
+  written `%20`, `%2C`, `%23`, `%25`;
+* `hidden`: taken, but not shown when read back (until another argument is
+  set); `ignored`: taken, and read back as before.
+
+The probe also adds new items to every menu of the provider that has items
+(not `/container`, which would fetch an image) as a user would: with
+nothing but `disabled=yes`, then each argument the error names (`missing
+=name=`, `X required`), filled with a sample value. `/console/inspect`
+marks no argument as required (checked on 7.26rc2, `child` and `syntax`),
+so the errors are the only source. A second item, with the second sample of
+each required argument, tells a value RouterOS picks (`bridge1`, a MAC
+address, a random port) from its default. Both are removed again. It writes
+`added/<version>.txt`: per menu `path * required=a,b [filled=c] [compared]`
+(`filled`: set because the error named it in another way, such as `name or
+regexp required`, so not proven required; `compared`: two items were
+added), or `path * unknown # why`, then `path argument default=v` or
+`picked=v`, with `json=` on 7.26, for each value a new item has that nobody
+set. On 7.26 a JSON array there is a list verdict too, for arguments the
+probe did not write.
+
 For every release with a `lists/` file, an attribute only the probe can
 decide (a list attribute, or a string the syntax describes as an address, a
 prefix, an item, the singular of the argument, or only the first part of a
@@ -145,7 +183,29 @@ type in the state, patch release; (c) breaking.
 | `rejects` | the provider's validation refuses values RouterOS takes | b |
 | `not-number` | RouterOS takes only numbers; the provider takes any text | b |
 | `enum` | RouterOS takes only keywords; the provider takes any text | b |
+| `set-order` | a set, but RouterOS keeps the order given: a list if the order means something | c |
+| `list-sorted` | a list, but RouterOS sorts the values or drops duplicates | c |
+| `normalised` | RouterOS reads back another form of the value written, no `DiffSuppressFunc` takes it | b |
+| `required` | RouterOS requires the argument to add an item; the attribute is optional | b |
+| `not-required` | the attribute is required; RouterOS adds an item without it | b |
+| `not-computed` | RouterOS picks a value of its own for a new item; the attribute is not `Computed` | b |
 | `not-probed` | only the list probe can tell, and it has no verdict | - |
+
+The last six come from what the probe saw. `set-order` is reported for
+every set whose order RouterOS keeps: the tool cannot know whether the
+order means something, so `known_types.txt` decides, with `(c)` where it
+does (DNS servers of a PPP profile) and `ok:` where it does not
+(interfaces). `normalised` runs the attribute's `DiffSuppressFunc` (and that
+of its elements) with the value read back and the value written; one that
+cannot run without a real plan counts as taking it. `required` is not
+reported for an attribute with a `Default`, which is sent anyway;
+`not-required` is not reported for `name`, which the provider asks for so
+that a configuration names what it manages, even where RouterOS would pick
+one; `not-computed` is not reported when the `DiffSuppressFunc` hides a
+value nobody set (`AlwaysPresentNotUserProvided`). Defaults are not
+findings (ADR-0003, decision 8): `-markdown` lists the attributes whose
+`Default` differs from what a new item gets, and those that get a value
+from RouterOS without being `Computed` or having a `Default`.
 
 `rejects` tries the attribute's validation with the values RouterOS takes:
 both ends of each range and every keyword. `-types -markdown` prints all
@@ -173,3 +233,4 @@ takes, fails the check. Findings from the manual link to its page (and
 their lines in `known_types.txt` end with `(docs: <url>)`), and
 `-markdown` also lists the attributes whose `Default` differs from the
 manual's (ADR-0003 rule 8; they do not fail the check).
+

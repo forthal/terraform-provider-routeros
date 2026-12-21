@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
@@ -18,6 +19,32 @@ type fakeRouter struct {
 	values   map[string]string
 	behavior map[string]string // see the cases of run
 	failSet  string            // an argument whose writes all fail (restore too)
+	json     bool              // print takes .json (RouterOS 7.26+)
+}
+
+// stored is what the fake keeps of a list written to an argument whose
+// behavior starts with "array" or "text": as given, sorted, sorted the other
+// way, without duplicates, or each value with /32 appended.
+func stored(b, v string) (string, error) {
+	vals := strings.Split(v, ",")
+	switch {
+	case strings.HasSuffix(b, "-sorted"):
+		slices.Sort(vals)
+	case strings.HasSuffix(b, "-desc"):
+		slices.Sort(vals)
+		slices.Reverse(vals)
+	case strings.HasSuffix(b, "-dedup"):
+		vals = slices.Compact(vals)
+	case strings.HasSuffix(b, "-refuse-dup"):
+		if len(slices.Compact(slices.Clone(vals))) != len(vals) {
+			return "", errors.New("failure: duplicate value")
+		}
+	case strings.HasSuffix(b, "-suffix"):
+		for i := range vals {
+			vals[i] += "/32"
+		}
+	}
+	return strings.Join(vals, ","), nil
 }
 
 func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
@@ -30,10 +57,22 @@ func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]st
 	switch sentence[0] {
 	case "/m/print":
 		it := map[string]string{".id": "*1"}
+		obj := map[string]any{".id": "*1"}
 		for k, v := range f.values {
 			if !strings.HasPrefix(f.behavior[k], "hidden") {
 				it[k] = v
+				obj[k] = v
+				if strings.HasPrefix(f.behavior[k], "array") {
+					obj[k] = strings.Split(v, ",")
+				}
 			}
+		}
+		if slices.Contains(sentence, "=.json=") {
+			if !f.json {
+				return nil, nil, errors.New("unknown parameter .json")
+			}
+			b, _ := json.Marshal([]any{obj})
+			return []map[string]string{{".json": string(b)}}, nil, nil
 		}
 		return []map[string]string{it}, nil, nil
 	case "/m/set":
@@ -58,6 +97,16 @@ func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]st
 				return nil, nil, errors.New("failure: s2 already have")
 			case two && (b == "refuse-two" || b == "hidden-refuse-two"):
 				return nil, nil, errors.New("failure: invalid value")
+			case v == "old": // the restore
+				f.values[k] = v
+			case strings.HasPrefix(b, "array") || strings.HasPrefix(b, "text"):
+				st, err := stored(b, v)
+				if err != nil {
+					return nil, nil, err
+				}
+				f.values[k] = st
+			case b == "upper":
+				f.values[k] = strings.ToUpper(v)
 			case two && b == "ignore-two":
 			case two && b == "first-of-two":
 				f.values[k], _, _ = strings.Cut(v, ",")
@@ -72,9 +121,17 @@ func (f *fakeRouter) run(_ context.Context, sentence ...string) ([]map[string]st
 	case "/x/set", "/x/unset":
 		return nil, nil, errors.New("no such command")
 	case "/execute":
+		if strings.HasPrefix(args["script"], ":put [/m get") {
+			arg := strings.TrimSuffix(strings.Fields(args["script"])[len(strings.Fields(args["script"]))-1], "]")
+			v, ok := f.values[arg]
+			if !ok {
+				v = "nil"
+			}
+			return nil, map[string]string{"ret": strings.ReplaceAll(v, ",", ";")}, nil
+		}
 		arg := strings.TrimSuffix(strings.Fields(args["script"])[len(strings.Fields(args["script"]))-1], "]]")
 		ty := "str"
-		if f.behavior[arg] == "array" {
+		if strings.HasPrefix(f.behavior[arg], "array") {
 			ty = "array"
 		}
 		return nil, map[string]string{"ret": ty}, nil
@@ -105,7 +162,8 @@ func TestProbeArg(t *testing.T) {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": tt.behavior}}
 		p := &prober{r: f}
 		target := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
-		got, why := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"})
+		b := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"})
+		got, why := b.Obs, b.Why
 		if got != tt.want || (got == obsUnknown) != (why != "") {
 			t.Errorf("%s: got %q (%s), want %q", tt.behavior, got, why, tt.want)
 		}
@@ -115,9 +173,9 @@ func TestProbeArg(t *testing.T) {
 	}
 	// Refused because another argument must be set first: so the reason says.
 	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": "needs-b"}}
-	if _, why := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
-		values: map[string]string{"a": "old"}}, "a", []string{"s1", "s2"}); !strings.Contains(why, "refused") {
-		t.Errorf("needs-b: reason %q", why)
+	if b := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
+		values: map[string]string{"a": "old"}}, "a", []string{"s1", "s2"}); !strings.Contains(b.Why, "refused") {
+		t.Errorf("needs-b: reason %q", b.Why)
 	}
 }
 
@@ -125,8 +183,9 @@ func TestProbeArg(t *testing.T) {
 func TestProbeArgOneSample(t *testing.T) {
 	for behavior, want := range map[string]listObservation{"array": obsList, "text": obsUnknown} {
 		f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": behavior}}
-		got, why := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
+		b := (&prober{r: f}).probeArg(context.Background(), &probeTarget{path: "/m", id: "*1",
 			values: map[string]string{"a": "old"}}, "a", []string{"s1"})
+		got, why := b.Obs, b.Why
 		if got != want || (got == obsUnknown && why != "one sample value only") {
 			t.Errorf("%s: got %q (%s), want %q", behavior, got, why, want)
 		}
@@ -219,7 +278,7 @@ func TestProbeRestoreFailure(t *testing.T) {
 	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{}, failSet: "a"}
 	p := &prober{r: f}
 	target := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
-	if obs, _ := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"}); obs != obsUnknown {
+	if b := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"}); b.Obs != obsUnknown {
 		t.Error("a verdict without a write")
 	}
 	// The old value cannot be written back: an unset would leave the
@@ -258,31 +317,46 @@ func TestSafeToChange(t *testing.T) {
 	}
 }
 
-func TestListsKept(t *testing.T) {
+func TestProbeKept(t *testing.T) {
 	dir := t.TempDir()
-	file := filepath.Join(dir, "7.25.3.txt")
-	if seen, _, err := listsKept(file, "/ip/dns"); err != nil || len(seen) != 0 {
-		t.Errorf("no file: %v %v", seen, err)
+	file, added := filepath.Join(dir, "7.25.3.txt"), filepath.Join(dir, "added-7.25.3.txt")
+	if seen, menus, err := probeKept(file, added, "/ip/dns"); err != nil || len(seen) != 0 || len(menus) != 0 {
+		t.Errorf("no file: %v %v %v", seen, menus, err)
 	}
-	lines := "# c\n/ip/dns servers list\n/ip/pool ranges unknown # one sample value only\n"
+	lines := "# c\n/ip/dns servers list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2\n" +
+		"/ip/pool ranges unknown # one sample value only\n"
 	if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	seen, why, err := listsKept(file, "/ip/dns")
-	if err != nil || len(seen) != 1 || seen["/ip/pool ranges"] != obsUnknown ||
-		why["/ip/pool ranges"] != "one sample value only" {
-		t.Errorf("kept %v %v %v", seen, why, err)
+	menuLines := "/ip/dns/static * required=\n/ip/dns/static ttl default=1d json=string\n/ip/pool * required=name\n"
+	if err := os.WriteFile(added, []byte(menuLines), 0o644); err != nil {
+		t.Fatal(err)
 	}
-	if seen, _, _ := listsKept(file, ""); len(seen) != 0 {
-		t.Errorf("without a filter the file is written anew, kept %v", seen)
+	seen, menus, err := probeKept(file, added, "/ip/dns")
+	if err != nil || len(seen) != 1 || seen["/ip/pool ranges"].Obs != obsUnknown ||
+		seen["/ip/pool ranges"].Why != "one sample value only" || len(menus) != 1 ||
+		!slices.Equal(menus["/ip/pool"].Required, []string{"name"}) {
+		t.Errorf("kept %v %v %v", seen, menus, err)
+	}
+	if seen, menus, _ := probeKept(file, added, ""); len(seen) != 0 || len(menus) != 0 {
+		t.Errorf("without a filter the files are written anew, kept %v %v", seen, menus)
 	}
 	// A bad line stops the probe: written again, the file would lose the
 	// other paths.
 	if err := os.WriteFile(file, []byte(lines+"/ip/route gateway lsit\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if _, _, err := listsKept(file, "/ip/dns"); err == nil {
+	if _, _, err := probeKept(file, added, "/ip/dns"); err == nil {
 		t.Error("a bad file was taken")
+	}
+	if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(added, []byte(menuLines+"/ip/x y wrong=1\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, err := probeKept(file, added, "/ip/dns"); err == nil {
+		t.Error("a bad added file was taken")
 	}
 }
 

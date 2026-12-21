@@ -327,6 +327,16 @@ var problemKinds = map[string]string{
 	"rejects":    "the provider rejects values RouterOS takes (b)",
 	"not-number": "RouterOS takes only numbers; the provider takes any text (b)",
 	"enum":       "RouterOS takes only keywords; the provider takes any text (b)",
+	// From what the probe saw when it wrote the argument or added an item.
+	"set-order": "a set, but RouterOS keeps the order given (list probe): a list if the order means " +
+		"something, which known_types.txt says (c)",
+	"list-sorted": "a list, but RouterOS sorts the values or drops duplicates (list probe): " +
+		"another order shows a change (c)",
+	"normalised": "RouterOS reads back another form of the value written (list probe), " +
+		"and no DiffSuppressFunc takes it for the same (b)",
+	"required":     "RouterOS requires the argument to add an item; the attribute is optional (b)",
+	"not-required": "the attribute is required; RouterOS adds an item without it (b)",
+	"not-computed": "RouterOS picks a value of its own for a new item; the attribute is not Computed (b)",
 	// Not a type problem but a gap: the line says why the probe cannot tell
 	// (todo:), or why it need not (ok:).
 	"not-probed": "only the list probe can tell a list from one value, and it has no verdict (?)",
@@ -526,7 +536,7 @@ func (f typeFinding) key() string { return f.Path + " " + f.Attr + " " + f.Kind 
 
 // checkTypes compares the type of every writable provider attribute with the
 // syntax dumps.
-func checkTypes(dumps map[string]syntaxDump, lists map[string]map[string]listObservation) []typeFinding {
+func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeFinding {
 	findings := map[string]*typeFinding{}
 	versions := sortedVersions(dumps)
 	for _, res := range routeros.Provider().ResourcesMap {
@@ -548,9 +558,13 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]map[string]listObs
 				attr := attrSchema(res.Schema, tf)
 				t := classify(mt, a)
 				problems := typeProblems(attr, t)
-				obs, probed := lists[v][path+" "+mt]
+				pd, hasProbe := lists[v]
+				b, probed := pd.argOf(path, mt)
+				obs := b.verdict()
 				problems = append(problems, probeProblems(attr, obs, problems)...)
-				if lists[v] != nil && needsProbe(attr, t) && (!probed || obs == obsUnknown) {
+				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
+				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"

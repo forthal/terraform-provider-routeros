@@ -159,7 +159,7 @@ func checkDocsTypes(dumps map[string]syntaxDump, docs map[string]docsType) (find
 
 // allTypeFindings returns the findings of the syntax dumps, the list probe
 // and the manual, and the lines of the manual's types that are of no use.
-func allTypeFindings(dumps map[string]syntaxDump, lists map[string]map[string]listObservation,
+func allTypeFindings(dumps map[string]syntaxDump, lists map[string]probeDump,
 	docs map[string]docsType) ([]typeFinding, []string) {
 	findings := checkTypes(dumps, lists)
 	fromDocs, unused := checkDocsTypes(dumps, docs)
@@ -224,13 +224,20 @@ func docsDefaults(out io.Writer, dumps map[string]syntaxDump, docs map[string]do
 	}
 }
 
-func sameDefault(attr *schema.Schema, manual string) bool {
+func sameDefault(attr *schema.Schema, manual string) (same bool) {
 	got := fmt.Sprint(attr.Default)
 	switch attr.Type {
 	case schema.TypeBool:
 		return (got == "true") == (manual == "yes" || manual == "true")
 	case schema.TypeString:
 		if timeSuppress(attr) {
+			// TimeEqual looks at the configuration first, which there is
+			// none of here: compare the text then.
+			defer func() {
+				if recover() != nil {
+					same = strings.EqualFold(got, manual)
+				}
+			}()
 			return routeros.TimeEqual("", got, manual, nil)
 		}
 	}

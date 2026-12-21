@@ -13,7 +13,8 @@ const testInterfaceEthernetSwitchVlan = "routeros_interface_ethernet_switch_vlan
 func TestAccInterfaceEthernetSwitchVlan_basic(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
-			testRequireHardware(t, "switch")
+			// Not every switch chip has the VLAN table: an IPQ-PPE (hAP ax3) refuses it.
+			testRequireHardware(t, "switch-vlan")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

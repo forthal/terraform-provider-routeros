@@ -27,8 +27,9 @@ func TestAccInterfaceBridgePortTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceBridgePortAddress),
 							resource.TestCheckResourceAttr(testInterfaceBridgePortAddress, "bridge", "bridge"),
-							// Only an enabled port reports actual_path_cost.
-							resource.TestCheckResourceAttrSet("routeros_interface_bridge_port.enabled", "actual_path_cost"),
+							// Only an enabled port with link reports actual_path_cost:
+							// every port of a CHR, on a real router only one with a cable.
+							testOnCHR(resource.TestCheckResourceAttrSet("routeros_interface_bridge_port.enabled", "actual_path_cost")),
 						),
 					},
 				},

@@ -326,10 +326,13 @@ func testRequireDeviceMode(t *testing.T, feature string) {
 	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
 }
 
-// testRequireHardware skips a test of hardware no CHR has (a switch chip, a
-// wireless card). ROS_HARDWARE lists what the router of the test has
-// (switch,wireless); a run against a real test router sets it (see
-// tools/schema_changes/README.md, -hardware). Without it the test is skipped.
+// testRequireHardware skips a test of hardware no CHR has. ROS_HARDWARE lists
+// what the router of the test has: switch (a switch chip), switch-vlan (one
+// with a VLAN table and VLAN modes of its ports, which an IPQ-PPE has not),
+// wireless (a card of the wireless package). A run against a real test router
+// sets it (see tools/schema_changes/README.md, -hardware), e.g.
+// switch,switch-vlan,wireless on a hAP ac3 and switch on a hAP ax3. Without
+// it the test is skipped.
 func testRequireHardware(t *testing.T, feature string) {
 	for _, f := range strings.Split(os.Getenv("ROS_HARDWARE"), ",") {
 		if f == feature {
@@ -337,4 +340,21 @@ func testRequireHardware(t *testing.T, feature string) {
 		}
 	}
 	t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
+}
+
+// testOnCHR runs check only on a CHR. A real router reports less of what a
+// virtual one always has: a port without a cable is not running and has no
+// actual path cost in a bridge, and a port without an SFP or MDI-X has no
+// field for it. The board name comes from the router of the test.
+func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		res, err := ReadItems(nil, "/system/resource", testAccProvider.Meta().(Client))
+		if err != nil {
+			return err
+		}
+		if len(*res) == 0 || (*res)[0]["board-name"] != "CHR" {
+			return nil
+		}
+		return check(s)
+	}
 }

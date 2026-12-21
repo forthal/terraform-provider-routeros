@@ -146,9 +146,13 @@ them the completions of a bare router (`all, dynamic, none, static` for an
 interface list) look like keywords, and with the default configuration its
 names (`defconf`, `default-dhcp`) would. The names of its interfaces
 (`wlan1`, `lte1`) are references too. It talks HTTPS to a router that has
-`www-ssl`, plain HTTP the first time, when the router has no certificate
-yet; the dump and the probe of a real router use `api-ssl` (8729), which it
-turns on. With `-hardware` the probe leaves PoE and power-cycle alone, and
+`www-ssl`, plain HTTP only when nothing listens on 443 yet (a router
+without a certificate), and turns `www` off once `www-ssl` answers; the
+dump and the probe of a real router use `api-ssl` (8729), which it turns
+on. None of them checks the certificate, the self-signed one provisioning
+makes (`InsecureSkipVerify`): TLS keeps the password from someone who only
+listens on the cable, not from one who answers in place of the router. The
+address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone, and
 never changes the CPU port of a switch chip (`switch1-cpu`), through which
 ether1 reaches the router.
 
@@ -180,15 +184,16 @@ what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
 ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
-ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 ROS_TEST_API_PORT=8728 \
+ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles) or the
 internet (a container image). The tests of ports and settings put back what
-they change (ether2, the switch chip, port isolation, the wifi CAP), also
-when they fail, but not all of a run is undone: after one, reset the router
+they change (ether2, the switch chip, a switch port, port isolation, the
+wireless and wifi CAP), key by key and also when they fail, but not all of
+a run is undone: after one, reset the router
 (`/system reset-configuration no-defaults=yes`) before the probe or another
 run.
 

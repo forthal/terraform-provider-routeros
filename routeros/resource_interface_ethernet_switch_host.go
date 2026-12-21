@@ -1,9 +1,6 @@
 package routeros
 
 import (
-	"fmt"
-	"strconv"
-
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -81,8 +78,8 @@ func ResourceInterfaceEthernetSwitchHost() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "VLAN ID for the statically added MAC address entry: a number from `0` to `4095` or `auto`, " +
-				"which RouterOS reads when no VLAN is set.",
-			ValidateFunc:     validateSwitchHostVlanId,
+				"which RouterOS reads when no VLAN is set. Left out, the value on the router is kept; `auto` clears it.",
+			ValidateFunc:     ValidateSwitchVlanIdOrAuto,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
@@ -108,17 +105,4 @@ func ResourceInterfaceEthernetSwitchHost() *schema.Resource {
 			},
 		},
 	}
-}
-
-// validateSwitchHostVlanId takes what RouterOS takes for vlan-id of a switch
-// host: auto or a whole number from 0 to 4095.
-func validateSwitchHostVlanId(i interface{}, k string) ([]string, []error) {
-	v := i.(string)
-	if v == "auto" {
-		return nil, nil
-	}
-	if n, err := strconv.Atoi(v); err == nil && n >= 0 && n <= 4095 && strconv.Itoa(n) == v {
-		return nil, nil
-	}
-	return nil, []error{fmt.Errorf("expected %s to be \"auto\" or a number from 0 to 4095, got %q", k, v)}
 }

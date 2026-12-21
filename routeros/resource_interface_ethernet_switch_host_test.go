@@ -16,11 +16,13 @@ const testInterfaceEthernetSwitchHost = "routeros_interface_ethernet_switch_host
 
 // A static host of the switch chip of a real router. With no vlan_id set
 // RouterOS reads auto, which the attribute could not hold while it was a
-// number (the first step failed with strconv.Atoi: parsing "auto").
+// number: the first step failed with strconv.Atoi: parsing "auto", and so did
+// an import. It needs a chip with VLANs: an IPQ-PPE (hAP ax3) takes vlan-id
+// but never shows it.
 func TestAccInterfaceEthernetSwitchHost_basic(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
-			testRequireHardware(t, "switch")
+			testRequireHardware(t, "switch-vlan")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)
@@ -41,6 +43,11 @@ func TestAccInterfaceEthernetSwitchHost_basic(t *testing.T) {
 						),
 					},
 					{
+						ResourceName:      testInterfaceEthernetSwitchHost,
+						ImportState:       true,
+						ImportStateVerify: true,
+					},
+					{
 						Config: testAccInterfaceEthernetSwitchHostConfig(`"ether2", "ether3"`, `vlan_id = 100`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testInterfaceEthernetSwitchHost, "vlan_id", "100"),
@@ -49,6 +56,12 @@ func TestAccInterfaceEthernetSwitchHost_basic(t *testing.T) {
 							testCheckRouterItemAttr(testInterfaceEthernetSwitchHost, "/interface/ethernet/switch/host",
 								"vlan-id", "100"),
 						),
+					},
+					{
+						// The highest value RouterOS takes, read back as written.
+						Config: testAccInterfaceEthernetSwitchHostConfig(`"ether2", "ether3"`, `vlan_id = 4095`),
+						Check: testCheckRouterItemAttr(testInterfaceEthernetSwitchHost, "/interface/ethernet/switch/host",
+							"vlan-id", "4095"),
 					},
 					{
 						Config: testAccInterfaceEthernetSwitchHostConfig(`"ether2", "ether3"`, `vlan_id = "auto"`),
@@ -65,7 +78,7 @@ func TestAccInterfaceEthernetSwitchHost_basic(t *testing.T) {
 // only be created with vlan_id set) plans no change after the upgrade, and
 // vlan_id can then be set to auto.
 func TestAccInterfaceEthernetSwitchHost_stateUpgrade(t *testing.T) {
-	testRequireHardware(t, "switch")
+	testRequireHardware(t, "switch-vlan")
 	testAccStateUpgradeFromRelease(t, "/interface/ethernet/switch/host", testInterfaceEthernetSwitchHost,
 		testAccInterfaceEthernetSwitchHostConfig(`"ether2"`, `vlan_id = 100`), "vlan_id", "100",
 		testAccInterfaceEthernetSwitchHostConfig(`"ether2"`, `vlan_id = "auto"`), "auto")
@@ -83,17 +96,25 @@ resource "routeros_interface_ethernet_switch_host" "test" {
 `, providerConfig, ports, vlan)
 }
 
+// vlan_id of a switch host and default_vlan_id of a switch port take the same
+// values.
 func TestInterfaceEthernetSwitchHostVlanId(t *testing.T) {
-	s := ResourceInterfaceEthernetSwitchHost().Schema[KeyVlanId]
-	for _, v := range []string{"auto", "0", "1", "100", "4094", "4095"} {
-		if _, errs := s.ValidateFunc(v, KeyVlanId); len(errs) > 0 {
-			t.Errorf("%q is rejected: %v", v, errs)
+	for _, s := range []*schema.Schema{
+		ResourceInterfaceEthernetSwitchHost().Schema[KeyVlanId],
+		ResourceInterfaceEthernetSwitchPort().Schema["default_vlan_id"],
+	} {
+		for _, v := range []string{"auto", "0", "1", "100", "4094", "4095"} {
+			if _, errs := s.ValidateFunc(v, KeyVlanId); len(errs) > 0 {
+				t.Errorf("%q is rejected: %v", v, errs)
+			}
 		}
-	}
-	// RouterOS refuses these (out of range, an integer required).
-	for _, v := range []string{"", "4096", "-1", "+1", "010", "abc", "AUTO", "1.5"} {
-		if _, errs := s.ValidateFunc(v, KeyVlanId); len(errs) == 0 {
-			t.Errorf("%q is accepted", v)
+		// RouterOS refuses the first ones (out of range, an integer required). It
+		// takes 010 and +1 but reads them back as 10 and 1, so every plan would
+		// show a change: only the form it reads back is taken.
+		for _, v := range []string{"", "4096", "-1", "abc", "AUTO", "1.5", "xauto", "auto1", "010", "+1"} {
+			if _, errs := s.ValidateFunc(v, KeyVlanId); len(errs) == 0 {
+				t.Errorf("%q is accepted", v)
+			}
 		}
 	}
 }
@@ -119,6 +140,10 @@ func TestInterfaceEthernetSwitchHostStateUpgrade(t *testing.T) {
 		t.Errorf("the upgrader leaves vlan_id = %#v, want \"100\"", up[KeyVlanId])
 	}
 
+	// Through the provider server, end to end. This half passes without the
+	// upgrader too, as the SDK decodes the upgraded state with the current type
+	// and turns the JSON number into a string itself; the call of the upgrader
+	// above is the proof that it converts.
 	server := schema.NewGRPCProviderServer(Provider())
 	for in, want := range map[string]string{"100": "100", "0": "0", "4094": "4094"} {
 		resp, err := server.UpgradeResourceState(context.Background(), &tfprotov5.UpgradeResourceStateRequest{

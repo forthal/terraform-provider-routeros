@@ -100,6 +100,13 @@ func ResourceRoutingOspfInstance() *schema.Resource {
 			Optional:    true,
 			Description: "Name of the routing table in use.",
 		},
+		"use_dn": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to force using (`true`) or ignoring (`false`) the DN bit, for example to inject " +
+				"intra-area routes into a VRF in CE-PE setups. Unset, the DN bit is used as the RFC says.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"version": {
 			Type:         schema.TypeInt,
 			Optional:     true,

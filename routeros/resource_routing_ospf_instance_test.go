@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -25,6 +26,16 @@ func TestAccRoutingOspfInstanceTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testRoutingOspfInstance),
 							resource.TestCheckResourceAttr(testRoutingOspfInstance, "name", "test_routing_ospf_instance"),
 						),
+					},
+					{
+						Config: strings.Replace(testAccCheckRoutingOspfInstanceConfig(), "disabled	= false",
+							"disabled	= false\n\tuse_dn		= true", 1),
+						Check: resource.TestCheckResourceAttr(testRoutingOspfInstance, "use_dn", "true"),
+					},
+					{
+						Config: strings.Replace(testAccCheckRoutingOspfInstanceConfig(), "disabled	= false",
+							"disabled	= false\n\tuse_dn		= false", 1),
+						Check: resource.TestCheckResourceAttr(testRoutingOspfInstance, "use_dn", "false"),
 					},
 				},
 			})

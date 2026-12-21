@@ -141,7 +141,7 @@ schema-check:
 
 schema-dump schema-probe:
 	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
-	if [ -z "$$ROS_TEST_REST_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
+	if [ -z "$$ROS_TEST_API_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
 	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
 
 check:

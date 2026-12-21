@@ -80,13 +80,19 @@ From the syntax tree of an argument the check reads whether it takes yes and
 no, whole numbers and their range, a time interval, keywords, or a list
 (`X[,X*]`, `(max N times)`). A value that is only part of a compound one
 (`Address[/Prefix]`, `Start[-End]`) does not count on its own. Where the
-symbol of the syntax names something else than the argument (`UploadMaxLimit`
-for `max-limit`, `Min` for `signal-range`), the syntax describes only the
-first part of the value, and where it is the singular (`Interface` for
-`interfaces`), maybe one item of a list; neither is checked against the
-syntax. An argument without syntax, only completions, is not taken for a
-closed set of keywords. Names of items of the test router (`ether1`,
-`default`, `ssl`, `main`) are references, not keywords.
+symbol of the syntax ends with the argument's name (`UploadMaxLimit` for
+`max-limit`) or its definition is compound, the syntax describes only the
+first part of the value and the argument is not checked. Any other symbol
+(`Generator` for `trap-generators`, `Percent` for `random`) is still
+checked, value by value; some of those are compound values after all
+(`Min` of `signal-range`, `Count` of `dst-limit`), and `known_types.txt`
+says so with `ok:`. A list cut short (`802.2 | arp | ... | ...`) gives the
+keywords shown and the completions as values RouterOS takes, but not a
+closed set; neither does an argument without syntax, only completions.
+Items testenv adds (`ether1`, the interface list `list`, the certificate
+`ssl`) are references, never keywords; names every router has (`default`,
+`main`, `full`) are values RouterOS takes, and make the set open: other
+items of the kind can be named.
 
 The syntax does not say whether an address, a prefix or an interface may be
 a list. The list probe finds out on a test router, on an item of the menu
@@ -94,11 +100,15 @@ a list. The list probe finds out on a test router, on an item of the menu
 afterwards. Every write is read back, as RouterOS may answer a write with
 success and change nothing. It sets one value and asks RouterOS scripting for
 its `:typeof`: `array` means a list (`list`), even with one value. Otherwise
-it sets two values (`v1,v2`): refused, or taken and not made, means one value
-(`single`); both read back means a list RouterOS keeps as text, or one value
-that may hold commas (`both`, which the check takes for either). It changes the router, so it runs only on a test
-router on 127.0.0.1; it writes `lists/<version>.txt`, which the check reads
-like the dumps:
+it sets the second value alone, so that a refusal of the two is the comma's
+and not a bad second value, then both (`v1,v2`): refused, or taken and not
+kept, means one value (`single`); both read back means a list RouterOS keeps
+as text, or one value that may hold commas (`both`, which the check takes
+for either); no verdict is `unknown`. It changes the router, so it runs only
+on a CHR (`board-name`) on 127.0.0.1, over the API as the dump; it puts back
+what it changed, reports what it could not, and stops cleanly on Ctrl-C. It
+writes `lists/<version>.txt` anew (with `-f`, only the lines of those paths),
+which the check reads like the dumps:
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
@@ -106,8 +116,10 @@ make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /
 make testenv-down NAME=probe
 ```
 
-It prints the arguments it could not probe (no item it could add, no sample
-value the router takes).
+For every release with a `lists/` file, an attribute only the probe can
+decide (a list attribute, or a string the syntax describes as an address, a
+prefix, an item or the singular of the argument) without a verdict there is
+a `not-probed` finding: a new attribute of that kind does not pass unseen.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
@@ -126,15 +138,20 @@ type in the state, patch release; (c) breaking.
 | `rejects` | the provider's validation refuses values RouterOS takes | b |
 | `not-number` | RouterOS takes only numbers; the provider takes any text | b |
 | `enum` | RouterOS takes only keywords; the provider takes any text | b |
+| `not-probed` | only the list probe can tell, and it has no verdict | - |
 
 `rejects` tries the attribute's validation with the values RouterOS takes:
 both ends of each range and every keyword. `-types -markdown` prints all
-findings as tables by group. `known_types.txt` lists the accepted ones, one
-`path attribute kind # reason` per line; a line that no longer matches fails
-the check. A reason that starts with `ok:` marks a finding that was looked at
-and is not a problem (the syntax shows only part of what RouterOS takes);
-`-markdown` lists those apart. The check cannot see the values a
-`StringInSlice` takes that RouterOS does not.
+findings as tables by group (`-f` limits the paths). `known_types.txt` lists
+the accepted ones, one `path attribute kind # reason` per line; `rejects` and
+`enum` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
+or less is a new finding. The reason starts with the group of the kind
+(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet),
+or with `ok:` for a finding that was looked at and is not a problem (the
+syntax shows only part of what RouterOS takes); `-markdown` lists those
+apart. A line that no longer matches fails the check. The check cannot see
+the values a `StringInSlice` takes that RouterOS does not. `-check` warns of
+a channel release without a dump.
 
 Menus that only hardware has (switch chip, PoE, RouterBOARD settings, W60G)
 have no syntax dump. For them `docs_types.txt` gives the type from the
@@ -142,8 +159,8 @@ MikroTik manual, one `path argument type default url` per line: the type is
 a choice separated by `|` of `yes` and `no` (alone, a bool), ranges
 (`0..4095`), `time`, `decimal`, `string`, `other` (addresses, names of
 items) and keywords, with `list:` before a list; the default is `-` when the
-manual gives none; the url is the page of the manual (manual.mikrotik.com). The manual is a
-weaker source and often behind RouterOS, so it is used only where no dump
+manual gives none; the url is the page of the manual (manual.mikrotik.com). The
+manual is a weaker source and often behind RouterOS, so it is used only where no dump
 has the argument: a line for an argument a dump has, or that no attribute
 takes, fails the check. Findings from the manual link to its page (and
 their lines in `known_types.txt` end with `(docs: <url>)`), and

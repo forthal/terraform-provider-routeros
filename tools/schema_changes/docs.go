@@ -117,13 +117,14 @@ func parseDocsType(s string) (rosType, error) {
 // use: a dump has the argument (the router wins), or no attribute takes it.
 func checkDocsTypes(dumps map[string]syntaxDump, docs map[string]docsType) (findings []typeFinding, unused []string) {
 	used, seen := map[string]bool{}, map[string]bool{}
+	newest := newestRelease(dumps)
 	for _, res := range routeros.Provider().ResourcesMap {
 		p, ok := res.Schema[routeros.MetaResourcePath]
 		if !ok {
 			continue
 		}
 		path := p.Default.(string)
-		for tf, mt := range providerArgs(res.Schema, nil) {
+		for tf, mt := range providerArgs(res.Schema, routeros.AttributeDrift(newest, path)) {
 			key := path + " " + mt
 			d, ok := docs[key]
 			if !ok {
@@ -167,6 +168,16 @@ func allTypeFindings(dumps map[string]syntaxDump, lists map[string]map[string]li
 	return findings, unused
 }
 
+// newestRelease is the numeric version of the newest dump: the manual
+// describes the current RouterOS, so its names are those of the newest.
+func newestRelease(dumps map[string]syntaxDump) string {
+	v := sortedVersions(dumps)
+	if len(v) == 0 {
+		return ""
+	}
+	return reNumeric.FindString(v[len(v)-1])
+}
+
 func inAnyDump(dumps map[string]syntaxDump, path, arg string) bool {
 	for _, d := range dumps {
 		if _, ok := d.get(path, arg); ok {
@@ -179,15 +190,16 @@ func inAnyDump(dumps map[string]syntaxDump, path, arg string) bool {
 // docsDefaults writes the attributes whose Default differs from the
 // manual's default, for ADR-0003 rule 8. They do not fail the check: the
 // manual is often behind RouterOS.
-func docsDefaults(out io.Writer, docs map[string]docsType) {
+func docsDefaults(out io.Writer, dumps map[string]syntaxDump, docs map[string]docsType) {
 	var rows []string
+	newest := newestRelease(dumps)
 	for _, res := range routeros.Provider().ResourcesMap {
 		p, ok := res.Schema[routeros.MetaResourcePath]
 		if !ok {
 			continue
 		}
 		path := p.Default.(string)
-		for tf, mt := range providerArgs(res.Schema, nil) {
+		for tf, mt := range providerArgs(res.Schema, routeros.AttributeDrift(newest, path)) {
 			d, ok := docs[path+" "+mt]
 			if !ok || d.Default == "" {
 				continue

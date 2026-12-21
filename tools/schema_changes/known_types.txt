@@ -1,187 +1,321 @@
 # Type problems that stay for now: see README.md.
 #
-# path attribute kind  # reason
-
+# path attribute kind[=values]  # reason: (a)/(b)/(c) group of the fix, ok: not a problem,
+# todo: why the list probe has no verdict
 /caps-man/aaa interim_update time                                      # (b) no TimeEqual: equal times written differently show a change
 /caps-man/aaa mac_caching time                                         # (b) no TimeEqual: equal times written differently show a change
-/caps-man/access-list vlan_id rejects                                  # (b) validation refuses 4095
-/caps-man/channel extension_channel rejects                            # (b) validation refuses XX, XXXX, XXXXXXXX
+/caps-man/access-list signal_range not-number                          # ok: a compound value (min..max); the syntax shows its first part
+/caps-man/access-list vlan_id rejects=4095                             # (b) validation refuses values RouterOS takes
+/caps-man/channel extension_channel rejects=XX,XXXX,XXXXXXXX           # (b) validation refuses values RouterOS takes
 /caps-man/channel frequency int-other                                  # (a) RouterOS takes decimal: widen to a string with a state upgrader
-/caps-man/configuration guard_interval rejects                         # (b) validation refuses any
+/caps-man/channel frequency not-probed                                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/caps-man/configuration guard_interval rejects=any                     # (b) validation refuses values RouterOS takes
+/caps-man/configuration multicast_helper not-probed                    # todo: one sample value only; the probe needs two
+/caps-man/datapath bridge not-probed                                   # todo: one sample value only; the probe needs two
 /caps-man/datapath bridge_horizon int-other                            # (a) RouterOS takes none: widen to a string with a state upgrader
-/caps-man/datapath vlan_id rejects                                     # (b) validation refuses 4095
+/caps-man/datapath vlan_id rejects=4095                                # (b) validation refuses values RouterOS takes
 /caps-man/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/caps-man/manager certificate not-probed                               # todo: the router refused auto (failure: can not auto-generate certificate without CA certificate)
 /caps-man/rates vht_basic_mcs list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /caps-man/rates vht_supported_mcs list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /caps-man/security eap_methods list                                    # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/certificate key_size rejects                                          # (b) validation refuses secp256r1
-/certificate trust_store enum                                          # (b) any text taken: validate the keywords
+/caps-man/security tls_certificate not-probed                          # todo: one sample value only; the probe needs two
+/certificate key_size not-probed                                       # todo: the probe leaves /certificate alone (access to the test router)
+/certificate key_size rejects=secp256r1                                # (b) validation refuses values RouterOS takes
+/certificate trust_store enum=all,api,capsman,container,dns,dot1x,email,fetch,ipsec,logging,lora,mqtt,netwatch,openflow,ovpn,radius,reverse-proxy,sstp,tr069,userman,wiliot,wpa-eap,www # (b) any text taken: validate the keywords
 /certificate trust_store list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/certificate/scep-server ca_cert not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: failure: Path must start with /scep/)
+/certificate/scep-server next_ca_cert not-probed                       # todo: the probe could not add an item to the menu (from RouterOS device: failure: Path must start with /scep/)
+/container cpu_list not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container default_dns not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container devices not-probed                                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container dns not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container env not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container envlist not-probed                                          # todo: the probe left it out (a menu it does not change, or only hardware has)
+/container file not-probed                                             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
+/container interface not-probed                                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container layer_dir not-probed                                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container mount not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container mounts not-probed                                           # todo: the probe left it out (a menu it does not change, or only hardware has)
+/container root_dir not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
-/container/mounts mode rejects                                         # (b) validation refuses ro,noexec, rw,noexec
-/interface/bonding arp rejects                                         # (b) validation refuses local-proxy-arp
+/container/config layer_dir not-probed                                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/container/config tmpdir not-probed                                    # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
+/container/mounts src not-probed                                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/file name not-probed                                                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
-/interface/bonding mtu rejects                                         # (b) validation refuses 0, 65536
-/interface/bonding transmit_hash_policy rejects                        # (b) validation refuses encap-2-and-3, encap-3-and-4
+/interface/bonding forced_mac_address not-probed                       # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
+/interface/bonding mtu rejects=0,65536                                 # (b) validation refuses values RouterOS takes
+/interface/bonding primary not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
+/interface/bonding slaves not-probed                                   # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
+/interface/bonding transmit_hash_policy rejects=encap-2-and-3,encap-3-and-4 # (b) validation refuses values RouterOS takes
 /interface/bridge arp_timeout time                                     # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge max_message_age time                                 # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge mlag_heartbeat time                                  # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge mlag_init_delay time                                 # (b) no TimeEqual: equal times written differently show a change
-/interface/bridge/filter arp_opcode rejects                            # (b) validation refuses 0x0000, 0xffff
-/interface/bridge/filter ip_protocol rejects                           # (b) validation refuses 0, 4294967295, ddp, ipv6-encap
-/interface/bridge/filter mac_protocol rejects                          # (b) validation refuses 0x0000, 0xffff
+/interface/bridge/filter arp_dst_mac_address not-probed                # todo: the router refused 02:00:00:00:01:01 (invalid value for argument arp-dst-mac-address)
+/interface/bridge/filter arp_opcode rejects=0x0000,0xffff,drarp-reply  # (b) validation refuses values RouterOS takes
+/interface/bridge/filter arp_src_address not-probed                    # todo: the router refused 192.0.2.1 (invalid value for argument arp-src-address)
+/interface/bridge/filter arp_src_mac_address not-probed                # todo: the router refused 02:00:00:00:01:01 (invalid value for argument arp-src-mac-address)
+/interface/bridge/filter dst_address not-probed                        # todo: the router refused 192.0.2.1 (invalid value for argument dst-address)
+/interface/bridge/filter dst_mac_address not-probed                    # todo: the router refused 02:00:00:00:01:01 (invalid value for argument dst-mac-address)
+/interface/bridge/filter dst_port not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/bridge/filter in_bridge not-probed                          # todo: one sample value only; the probe needs two
+/interface/bridge/filter ip_protocol rejects=0,4294967295,ddp,ipv6-encap # (b) validation refuses values RouterOS takes
+/interface/bridge/filter limit not-number                              # ok: a compound value (count/time,burst); the syntax shows its first part
+/interface/bridge/filter limit not-probed                              # todo: the router refused 1 (invalid value for argument limit)
+/interface/bridge/filter mac_protocol rejects=0x0000,0xffff,capsman,dot1x,lacp,macsec,mvrp,romon # (b) validation refuses values RouterOS takes
 /interface/bridge/filter new_priority int-other                        # (a) RouterOS takes from-ingress: widen to a string with a state upgrader
-/interface/bridge/filter stp_flags rejects                             # (b) validation refuses 0, 255
+/interface/bridge/filter out_bridge not-probed                         # todo: one sample value only; the probe needs two
+/interface/bridge/filter src_address not-probed                        # todo: the router refused 192.0.2.1 (invalid value for argument src-address)
+/interface/bridge/filter src_mac_address not-probed                    # todo: the router refused 02:00:00:00:01:01 (invalid value for argument src-mac-address)
+/interface/bridge/filter src_port not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/bridge/filter stp_flags rejects=0,255                       # (b) validation refuses values RouterOS takes
 /interface/bridge/filter stp_forward_delay int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_hello_time int-other                      # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_max_age int-other                         # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_port int-other                            # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_root_address not-probed                   # todo: the router refused 02:00:00:00:01:01 (invalid value for argument stp-root-address)
 /interface/bridge/filter stp_root_cost int-other                       # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_root_priority int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_sender_address not-probed                 # todo: the router refused 02:00:00:00:01:01 (invalid value for argument stp-sender-address)
 /interface/bridge/filter stp_sender_priority int-other                 # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
-/interface/bridge/filter stp_type rejects                              # (b) validation refuses 0, 255
-/interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes arp, ip, ipv6, ipx, length, rarp: widen to a string with a state upgrader
-/interface/bridge/filter vlan_id rejects                               # (b) validation refuses 4095
+/interface/bridge/filter stp_type rejects=0,255                        # (b) validation refuses values RouterOS takes
+/interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes 802.2, arp, capsman, dot1x, homeplug-av, ip, ipv6, ipx, lacp, length, lldp, loop-protect, macsec, mpls-multicast, mpls-unicast, mvrp,...
+/interface/bridge/filter vlan_id rejects=4095                          # (b) validation refuses values RouterOS takes
+/interface/bridge/port bridge not-probed                               # todo: one sample value only; the probe needs two
 /interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
+/interface/bridge/vlan bridge not-probed                               # todo: one sample value only; the probe needs two
+/interface/bridge/vlan vlan_ids not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
+/interface/dot1x/client certificate not-probed                         # todo: one sample value only; the probe needs two
 /interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/ethernet advertise list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/ethernet l2mtu rejects                                      # (b) validation refuses 0, 65536
-/interface/ethernet poe_out rejects                                    # (b) validation refuses forced-on-a, forced-on-bt (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
+/interface/ethernet bandwidth not-probed                               # todo: the router refused 10M (failure: not supported on this interface)
+/interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
+/interface/ethernet mac_address not-probed                             # todo: 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back
+/interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet/switch bypass_ingress_port_policing_for enum       # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch bypass_l2_security_check_filter_for enum    # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch bypass_vlan_ingress_filter_for enum         # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch egress_mirror_ratio enum                    # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch ingress_mirror_ratio enum                   # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch rspan_egress_vlan_id rejects                # (b) validation refuses 4095 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch rspan_ingress_vlan_id rejects               # (b) validation refuses 4095 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch egress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch mirror_source not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/ethernet/switch mirror_target not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/ethernet/switch rspan_egress_vlan_id rejects=4095           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch rspan_ingress_vlan_id rejects=4095          # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
-/interface/ethernet/switch/egress-vlan-translation swap_vids enum      # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
+/interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
+/interface/ethernet/switch/host mac_address not-probed                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/host ports not-probed                       # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/host vlan_id int-other                      # (a) RouterOS takes auto: widen to a string with a state upgrader
 /interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
-/interface/ethernet/switch/ingress-vlan-translation swap_vids enum     # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/rule dst_address not-probed                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/rule dst_mac_address not-probed             # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
-/interface/ethernet/switch/rule new_vlan_id rejects                    # (b) validation refuses 4095
+/interface/ethernet/switch/rule new_dst_ports not-probed               # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/rule new_vlan_id rejects=4095               # (b) validation refuses values RouterOS takes
+/interface/ethernet/switch/rule src_address not-probed                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/rule src_mac_address not-probed             # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
-/interface/ethernet/switch/rule vlan_id rejects                        # (b) validation refuses 4095
-/interface/ethernet/switch/vlan vlan_id rejects                        # (b) validation refuses 4095
+/interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
+/interface/ethernet/switch/vlan vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
+/interface/gre6 local_address not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
-/interface/l2tp-client l2tpv3_cookie_length rejects                    # (b) validation refuses 0
-/interface/l2tp-server/server max_mru rejects                          # (b) validation refuses 65535
-/interface/l2tp-server/server max_mtu rejects                          # (b) validation refuses 65535
+/interface/l2tp-client l2tpv3_cookie_length rejects=0                  # (b) validation refuses values RouterOS takes
+/interface/l2tp-server/server max_mru rejects=65535                    # (b) validation refuses values RouterOS takes
+/interface/l2tp-server/server max_mtu rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/list exclude list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/list/member interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: failure: cannot add to builtin list)
+/interface/list/member list not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: failure: cannot add to builtin list)
+/interface/lte apn_profiles not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/lte band not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/lte nr_band not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
+/interface/lte/apn ipv6_interface not-probed                           # todo: the router refused ether2 (failure: Passthrough can not be used with ipv6-interface!)
+/interface/lte/apn passthrough_interface not-probed                    # todo: the router refused ether2 (failure: Passthrough can not be used with ipv6-interface!)
+/interface/lte/apn passthrough_mac not-probed                          # todo: static written, "auto" read back
 /interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
-/interface/ovpn-client auth rejects                                    # (b) validation refuses sha384
-/interface/ovpn-client tls_version rejects                             # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/macvlan mode not-probed                                     # todo: one sample value only; the probe needs two
+/interface/ovpn-client auth rejects=sha384                             # (b) validation refuses values RouterOS takes
+/interface/ovpn-client certificate not-probed                          # todo: one sample value only; the probe needs two
+/interface/ovpn-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
 /interface/ovpn-client use_peer_dns not-bool                           # (a) RouterOS also takes exclusively|no|yes: widen to a string with a state upgrader
-/interface/ovpn-server/server auth rejects                             # (b) validation refuses sha384
+/interface/ovpn-server/server auth rejects=sha384                      # (b) validation refuses values RouterOS takes
+/interface/ovpn-server/server certificate not-probed                   # todo: one sample value only; the probe needs two
 /interface/ovpn-server/server netmask int-other                        # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
-/interface/ovpn-server/server tls_version rejects                      # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/ovpn-server/server push_routes not-probed                   # todo: the router refused t012a (failure: invalid push-routes format (expected comma separated list of 'network/IP [netmask] [gateway] [metric]'), max 1400 characters)
+/interface/ovpn-server/server push_routes_ipv6 not-probed              # todo: the router refused t012a (failure: invalid push-routes-ipv6 format (expected comma separated list of 'ipv6addr/bits [gateway] [metric]'), max 1400 characters)
+/interface/ovpn-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
+/interface/ovpn-server/server tun_server_ipv6 not-probed               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/ovpn-server/server vrf not-probed                           # todo: one sample value only; the probe needs two
 /interface/pppoe-client interface list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/pppoe-server/server pado_delay not-number                   # (b) any text taken: validate a number
+/interface/pppoe-server/server pppoe_over_vlan_range not-probed        # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/sstp-client certificate not-probed                          # todo: one sample value only; the probe needs two
 /interface/sstp-client ciphers list                                    # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/sstp-client default_route_distance not-number               # (b) any text taken: validate a number
-/interface/sstp-client max_mru rejects                                 # (b) validation refuses 65535
-/interface/sstp-client max_mtu rejects                                 # (b) validation refuses 65535
+/interface/sstp-client max_mru rejects=65535                           # (b) validation refuses values RouterOS takes
+/interface/sstp-client max_mtu rejects=65535                           # (b) validation refuses values RouterOS takes
 /interface/sstp-client pfs not-bool                                    # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/sstp-client port not-number                                 # (b) any text taken: validate a number
 /interface/sstp-client proxy_port not-number                           # (b) any text taken: validate a number
-/interface/sstp-client tls_version rejects                             # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/sstp-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
+/interface/sstp-server/server certificate not-probed                   # todo: one sample value only; the probe needs two
 /interface/sstp-server/server ciphers list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/sstp-server/server pfs not-bool                             # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/sstp-server/server port not-number                          # (b) any text taken: validate a number
-/interface/sstp-server/server tls_version rejects                      # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/sstp-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
+/interface/veth gateway not-probed                                     # todo: the router refused 192.0.2.1 (failure: gateway not reachable)
+/interface/veth gateway6 not-probed                                    # todo: the router refused 2001:db8::1 (failure: gateway6 not reachable)
 /interface/vlan arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/vrrp arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/vrrp interval time                                          # (b) no TimeEqual: equal times written differently show a change
-/interface/vrrp vrid rejects                                           # (b) validation refuses 0
+/interface/vrrp vrid rejects=0                                         # (b) validation refuses values RouterOS takes
 /interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
-/interface/vxlan dont_fragment rejects                                 # (b) validation refuses auto
+/interface/vxlan bridge not-probed                                     # todo: one sample value only; the probe needs two
+/interface/vxlan dont_fragment rejects=auto                            # (b) validation refuses values RouterOS takes
+/interface/vxlan group not-probed                                      # todo: the router refused 192.0.2.1 (failure: Group must be a multicast address)
+/interface/vxlan local_address not-probed                              # todo: the router refused 2001:db8::1 (failure: Group ip version must match vteps ip version)
+/interface/vxlan vrf not-probed                                        # todo: the probe left it out (a menu it does not change, or only hardware has)
+/interface/vxlan/vteps interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/vxlan/vteps remote_ip not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /interface/w60g arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
-/interface/w60g frequency rejects                                      # (b) validation refuses 66960 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
-/interface/w60g scan_list rejects                                      # (b) validation refuses 66960 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
+/interface/w60g frequency rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
+/interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g/station arp_timeout time                               # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/)
 /interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi mac_address not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi master_interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/access-list allow_signal_out_of_range time             # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
 /interface/wifi/access-list vlan_id int-other                          # (a) RouterOS takes none: widen to a string with a state upgrader
-/interface/wifi/channel band rejects                                   # (b) validation refuses 2ghz-be, 5ghz-be, 60ghz-ad, 6ghz-ax, 6ghz-be, s1ghz-ah
-/interface/wifi/channel width rejects                                  # (b) validation refuses 1/2/4/8mhz, 1/2/4mhz, 1/2mhz, 1080mhz, 1mhz, 20/40/80/160/320mhz, 2160mhz
-/interface/wifi/configuration manager rejects                          # (b) validation refuses easymesh
-/interface/wifi/configuration mode rejects                             # (b) validation refuses meshpoint, station-pseudobridge
+/interface/wifi/capsman certificate not-probed                         # todo: one sample value only; the probe needs two
+/interface/wifi/channel band rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
+/interface/wifi/channel frequency not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/wifi/channel width rejects=1/2/4/8mhz,1/2/4mhz,1/2mhz,1080mhz,1mhz,20/40/80/160/320mhz,2160mhz # (b) validation refuses values RouterOS takes
+/interface/wifi/configuration manager rejects=easymesh                 # (b) validation refuses values RouterOS takes
+/interface/wifi/configuration mode rejects=meshpoint,station-pseudobridge # (b) validation refuses values RouterOS takes
+/interface/wifi/datapath bridge not-probed                             # todo: one sample value only; the probe needs two
 /interface/wifi/datapath bridge_cost not-number                        # (b) any text taken: validate a number
-/interface/wifi/datapath traffic_processing rejects                    # (b) validation refuses on-capsman-secure
+/interface/wifi/datapath traffic_processing rejects=on-capsman-secure  # (b) validation refuses values RouterOS takes
 /interface/wifi/datapath vlan_id int-other                             # (a) RouterOS takes none: widen to a string with a state upgrader
-/interface/wifi/interworking wan_downlink_load rejects                 # (b) validation refuses 4294967295
-/interface/wifi/interworking wan_measurement_duration rejects          # (b) validation refuses 4294967295
-/interface/wifi/interworking wan_uplink_load rejects                   # (b) validation refuses 4294967295
-/interface/wifi/provisioning action rejects                            # (b) validation refuses use-network-config
-/interface/wifi/provisioning supported_bands rejects                   # (b) validation refuses 2ghz-be, 5ghz-be, 60ghz-ad, 6ghz-ax, 6ghz-be, s1ghz-ah
-/interface/wifi/security authentication_types rejects                  # (b) validation refuses wpa2-psk-sha2, wpa3-psk-gd
+/interface/wifi/interworking 3gpp_info not-probed                      # todo: the router refused t012a (value of 3gpp-mcc should not be longer than 3)
+/interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part
+/interface/wifi/interworking realms_raw not-probed                     # todo: the router refused t012a (incorrectly formed hexadecimal value of realm-raw)
+/interface/wifi/interworking wan_downlink_load rejects=4294967295      # (b) validation refuses values RouterOS takes
+/interface/wifi/interworking wan_measurement_duration rejects=4294967295 # (b) validation refuses values RouterOS takes
+/interface/wifi/interworking wan_uplink_load rejects=4294967295        # (b) validation refuses values RouterOS takes
+/interface/wifi/provisioning action rejects=use-network-config         # (b) validation refuses values RouterOS takes
+/interface/wifi/provisioning address_ranges not-probed                 # todo: the router refused 2001:db8::1 (invalid value for argument address-range)
+/interface/wifi/provisioning supported_bands rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
+/interface/wifi/security authentication_types rejects=wpa2-psk-sha2,wpa3-psk-gd # (b) validation refuses values RouterOS takes
+/interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
+/interface/wifi/security eap_tls_certificate not-probed                # todo: one sample value only; the probe needs two
 /interface/wifi/security ft_mobility_domain not-number                 # (b) any text taken: validate a number
+/interface/wifi/security/multi-passphrase expires not-probed           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
-/interface/wireguard listen_port rejects                               # (b) validation refuses 0, 4294967295
+/interface/wireguard listen_port rejects=0,4294967295                  # (b) validation refuses values RouterOS takes
+/interface/wireguard vrf not-probed                                    # todo: one sample value only; the probe needs two
 /interface/wireguard/peers client_address list                         # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
 /interface/wireguard/peers client_allowed_address list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
 /interface/wireguard/peers client_dns list                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers client_listen_port rejects                  # (b) validation refuses 4294967295; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers client_listen_port rejects=4294967295       # (b) validation refuses values RouterOS takes; after PR #22 (owner), which changes this resource
 /interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers persistent_keepalive rejects                # (b) validation refuses 0s; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers interface not-probed                        # todo: one sample value only; the probe needs two; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers persistent_keepalive rejects=0s             # (b) validation refuses values RouterOS takes; after PR #22 (owner), which changes this resource
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change; after PR #22 (owner), which changes this resource
-/interface/wireless arp rejects                                        # (b) validation refuses local-proxy-arp
+/interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/interface/wireless mac_address not-probed                             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless master_interface not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless mode not-probed                                    # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless multicast_helper not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless nv2_qos not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless rate_set not-probed                                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless scan_list not-probed                               # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless secondary_frequency not-probed                     # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless security_profile not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless station_bridge_clone_mac not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
+/interface/wireless tx_power_mode not-probed                           # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless vht_basic_mcs rejects                              # (b) validation refuses mcs0-8
-/interface/wireless vht_supported_mcs rejects                          # (b) validation refuses mcs0-8
-/interface/wireless vlan_id rejects                                    # (b) validation refuses 4095
-/interface/wireless wps_mode rejects                                   # (b) validation refuses push-button-5s
-/interface/wireless/access-list vlan_id rejects                        # (b) validation refuses 4095
-/interface/wireless/connect-list interworking rejects                  # (b) validation refuses any
-/interface/wireless/connect-list iw_asra rejects                       # (b) validation refuses any
-/interface/wireless/connect-list iw_esr rejects                        # (b) validation refuses any
-/interface/wireless/connect-list iw_hotspot20 rejects                  # (b) validation refuses any
-/interface/wireless/connect-list iw_hotspot20_dgaf rejects             # (b) validation refuses any
+/interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
+/interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
+/interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
+/interface/wireless wds_cost_range not-probed                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless wds_default_bridge not-probed                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
+/interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
+/interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
+/interface/wireless/cap bridge not-probed                              # todo: one sample value only; the probe needs two
+/interface/wireless/cap caps_man_addresses not-probed                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/wireless/cap interfaces not-probed                          # todo: the router refused ether2 (input does not match any value of interface)
+/interface/wireless/connect-list interface not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/wireless/connect-list interworking rejects=any              # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list iw_asra rejects=any                   # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list iw_connection_capabilities not-number # ok: a compound value (protocol:port); the syntax shows its first part
+/interface/wireless/connect-list iw_connection_capabilities not-probed # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/wireless/connect-list iw_esr rejects=any                    # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list iw_hessid not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/wireless/connect-list iw_hotspot20 rejects=any              # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list iw_hotspot20_dgaf rejects=any         # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list mac_address not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/wireless/connect-list signal_range not-number               # ok: a compound value (min..max); the syntax shows its first part
+/interface/wireless/connect-list signal_range not-probed               # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /interface/wireless/security-profiles eap_methods list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/wireless/security-profiles group_ciphers list               # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless/security-profiles radius_mac_caching time          # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless/security-profiles radius_mac_format rejects        # (b) validation refuses xx xx xx xx xx xx, xx-xx-xx-xx-xx-xx, xx:xx:xx:xx:xx:xx, xxxx:xxxx:xxxx, xxxxxx-xxxxxx, xxxxxx:xxxxxx, xxxxxxxxxxxx
+/interface/wireless/security-profiles radius_mac_format rejects=xx%20xx%20xx%20xx%20xx%20xx,xx-xx-xx-xx-xx-xx,xx:xx:xx:xx:xx:xx,xxxx:xxxx:xxxx,xxxxxx-xxxxxx,xxxxxx:xxxxxx,xxxxxxxxxxxx # (b) validation refuses values RouterOS takes
+/interface/wireless/security-profiles tls_certificate not-probed       # todo: one sample value only; the probe needs two
 /interface/wireless/security-profiles unicast_ciphers list             # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/cloud ddns_update_interval time                                    # (b) no TimeEqual: equal times written differently show a change
 /ip/cloud update_time bool                                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/dhcp-client dhcp_options list                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
 /ip/dhcp-relay dhcp_server list                                        # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-relay dhcp_server_vrf not-probed                              # todo: one sample value only; the probe needs two
+/ip/dhcp-server address_pool not-probed                                # todo: one sample value only; the probe needs two
 /ip/dhcp-server bootp_lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server client_mac_limit int-other                             # (a) RouterOS takes unlimited: widen to a string with a state upgrader
 /ip/dhcp-server delay_threshold time                                   # (b) no TimeEqual: equal times written differently show a change
-/ip/dhcp-server dynamic_lease_identifiers enum                         # (b) any text taken: validate the keywords
+/ip/dhcp-server dynamic_lease_identifiers enum=client-id,client-mac,opt-82 # (b) any text taken: validate the keywords
 /ip/dhcp-server dynamic_lease_identifiers list                         # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/dhcp-server insert_queue_before enum                               # ok: also takes queue names; the completion lists only the keywords
+/ip/dhcp-server insert_queue_before enum=bottom,first                  # ok: also takes queue names; the completion lists only the keywords
 /ip/dhcp-server lease_time time                                        # (b) no TimeEqual: equal times written differently show a change
+/ip/dhcp-server/lease address not-probed                               # todo: one sample value only; the probe needs two
 /ip/dhcp-server/lease address_lists list                               # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/ip/dhcp-server/lease insert_queue_before enum                         # ok: also takes queue names; the completion lists only the keywords
+/ip/dhcp-server/lease insert_queue_before enum=bottom,first            # ok: also takes queue names; the completion lists only the keywords
 /ip/dhcp-server/lease lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server/lease routes list                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-server/matcher address_pool not-probed                        # todo: one sample value only; the probe needs two
 /ip/dhcp-server/matcher code int-words                                 # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
+/ip/dhcp-server/network address not-probed                             # todo: the router refused 192.0.2.1 (failure: invalid network)
 /ip/dhcp-server/network gateway list                                   # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /ip/dhcp-server/network netmask int-other                              # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /ip/dhcp-server/option code int-words                                  # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
 /ip/dns address_list_extra_time time                                   # (b) no TimeEqual: equal times written differently show a change
+/ip/dns vrf not-probed                                                 # todo: one sample value only; the probe needs two
+/ip/dns/adlist file not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: error adding adlist source)
+/ip/dns/forwarders dns_servers not-probed                              # todo: the probe could not add an item to the menu (from RouterOS device: failure: no DoH or DNS servers)
+/ip/dns/forwarders doh_servers not-probed                              # todo: the probe could not add an item to the menu (from RouterOS device: failure: no DoH or DNS servers)
 /ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
 /ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking generic_timeout time                  # (b) no TimeEqual: equal times written differently show a change
@@ -199,72 +333,155 @@
 /ip/firewall/connection/tracking tcp_unacked_timeout time              # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking udp_stream_timeout time               # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking udp_timeout time                      # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
+/ip/firewall/filter connection_limit not-probed                        # todo: the router refused 192.0.2.1 (invalid value for argument connection-limit)
 /ip/firewall/filter connection_nat_state list                          # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/filter connection_nat_state rejects                       # (b) validation refuses ein-dnat, ein-snat
+/ip/firewall/filter connection_nat_state rejects=ein-dnat,ein-snat     # (b) validation refuses values RouterOS takes
+/ip/firewall/filter connection_rate not-probed                         # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/filter connection_state list                              # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/filter dst_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/filter dst_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/filter dst_address_type rejects=blackhole                 # (b) validation refuses values RouterOS takes
+/ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ip/firewall/filter dst_limit not-probed                               # todo: the router refused 1 (invalid value for argument dst-limit)
 /ip/firewall/filter dst_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/filter fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/filter hotspot list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/ip/firewall/filter ipsec_policy rejects                               # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/filter icmp_options not-probed                            # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/filter ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/filter limit not-probed                                   # todo: the router refused 10s (invalid value for argument limit)
+/ip/firewall/filter nth not-probed                                     # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/filter packet_size not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/filter per_connection_classifier not-probed               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/filter port list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
+/ip/firewall/filter psd not-probed                                     # todo: the router refused 1 (invalid value for argument psd)
 /ip/firewall/filter src_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/filter src_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/filter src_address_type rejects=blackhole                 # (b) validation refuses values RouterOS takes
 /ip/firewall/filter src_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter tcp_flags not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/filter tcp_mss not-probed                                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/filter time list                                          # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/mangle action rejects                                     # (b) validation refuses drop
+/ip/firewall/mangle action rejects=drop                                # (b) validation refuses values RouterOS takes
 /ip/firewall/mangle address_list_timeout time                          # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
+/ip/firewall/mangle connection_limit not-probed                        # todo: the router refused 192.0.2.1 (invalid value for argument connection-limit)
 /ip/firewall/mangle connection_nat_state list                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle connection_rate not-probed                         # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/mangle connection_state list                              # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/mangle dst_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ip/firewall/mangle dst_limit not-probed                               # todo: the router refused 1 (invalid value for argument dst-limit)
 /ip/firewall/mangle dst_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/mangle fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/mangle hotspot list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/ip/firewall/mangle ipsec_policy rejects                               # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/mangle icmp_options not-probed                            # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/mangle ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/mangle limit not-probed                                   # todo: the router refused 10s (invalid value for argument limit)
 /ip/firewall/mangle new_dscp int-other                                 # (a) RouterOS takes from-priority|from-priority-to-high-3-bits: widen to a string with a state upgrader
+/ip/firewall/mangle new_routing_mark not-probed                        # todo: one sample value only; the probe needs two
+/ip/firewall/mangle nth not-probed                                     # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/mangle packet_size not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/mangle per_connection_classifier not-probed               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/mangle port list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
+/ip/firewall/mangle psd not-probed                                     # todo: the router refused 1 (invalid value for argument psd)
 /ip/firewall/mangle src_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/mangle src_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/mangle src_address_type rejects=blackhole                 # (b) validation refuses values RouterOS takes
 /ip/firewall/mangle src_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle tcp_flags not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/mangle tcp_mss not-probed                                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/mangle time list                                          # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/nat action rejects                                        # (b) validation refuses socksify
+/ip/firewall/nat action rejects=socksify                               # (b) validation refuses values RouterOS takes
 /ip/firewall/nat address_list_timeout time                             # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
+/ip/firewall/nat connection_limit not-probed                           # todo: the router refused 192.0.2.1 (invalid value for argument connection-limit)
+/ip/firewall/nat connection_rate not-probed                            # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/nat dst_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/nat dst_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/nat dst_address_type rejects=blackhole                    # (b) validation refuses values RouterOS takes
+/ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ip/firewall/nat dst_limit not-probed                                  # todo: the router refused 1 (invalid value for argument dst-limit)
 /ip/firewall/nat dst_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/nat fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/nat hotspot list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/ip/firewall/nat ipsec_policy rejects                                  # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/nat icmp_options not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/nat limit not-probed                                      # todo: the router refused 10s (invalid value for argument limit)
+/ip/firewall/nat nth not-probed                                        # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/nat packet_size not-probed                                # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/nat per_connection_classifier not-probed                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/nat port list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
+/ip/firewall/nat psd not-probed                                        # todo: the router refused 1 (invalid value for argument psd)
 /ip/firewall/nat socksify_service not-number                           # (b) any text taken: validate a number
 /ip/firewall/nat src_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/nat src_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/nat src_address_type rejects=blackhole                    # (b) validation refuses values RouterOS takes
 /ip/firewall/nat src_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat tcp_mss not-probed                                    # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/nat time list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat to_ports not-number                                   # ok: a compound value (min-max); the syntax shows its first part
+/ip/firewall/nat to_ports not-probed                                   # todo: the router refused 1 (failure: to-ports valid only for tcp/udp/sctp/dccp)
 /ip/firewall/raw dst_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/firewall/raw dst_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/raw dst_address_type rejects=blackhole                    # (b) validation refuses values RouterOS takes
+/ip/firewall/raw dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ip/firewall/raw dst_limit not-probed                                  # todo: the router refused 1 (invalid value for argument dst-limit)
 /ip/firewall/raw dst_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/raw fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/raw hotspot list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/ip/firewall/raw ipsec_policy rejects                                  # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/raw icmp_options not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/raw ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/raw limit not-probed                                      # todo: the router refused 10s (invalid value for argument limit)
+/ip/firewall/raw nth not-probed                                        # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/raw packet_size not-probed                                # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/raw per_connection_classifier not-probed                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/raw port list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
+/ip/firewall/raw psd not-probed                                        # todo: the router refused 1 (invalid value for argument psd)
 /ip/firewall/raw src_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/raw src_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw tcp_flags not-probed                                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/firewall/raw tcp_mss not-probed                                    # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ip/firewall/raw time list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/hotspot address_pool not-probed                                    # todo: one sample value only; the probe needs two
+/ip/hotspot profile not-probed                                         # todo: one sample value only; the probe needs two
+/ip/hotspot/profile html_directory not-probed                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/hotspot/profile html_directory_override not-probed                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/hotspot/profile ssl_certificate not-probed                         # todo: one sample value only; the probe needs two
+/ip/hotspot/profile trial_user_profile not-probed                      # todo: one sample value only; the probe needs two
 /ip/hotspot/user address int-other                                     # (a) RouterOS takes other: A.B.C.D    (IP address): widen to a string with a state upgrader
 /ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
+/ip/hotspot/user profile not-probed                                    # todo: one sample value only; the probe needs two
+/ip/hotspot/user/profile address_pool not-probed                       # todo: one sample value only; the probe needs two
+/ip/hotspot/user/profile advertise_interval not-probed                 # todo: taken, but RouterOS shows it only with other settings
 /ip/hotspot/user/profile advertise_timeout time                        # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/user/profile idle_timeout time                             # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/walled-garden dst_port list                                # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/ipsec/identity mode_config enum                                    # ok: also takes mode-config names; the completion lists only the default ones
+/ip/hotspot/walled-garden/ip dst_port not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ip/ipsec/identity certificate not-probed                              # todo: one sample value only; the probe needs two
+/ip/ipsec/identity mode_config enum=none,request-only                  # ok: also takes mode-config names; the completion lists only the default ones
+/ip/ipsec/identity my_id not-probed                                    # todo: the router refused dn (failure: address ID must be used in main mode or use my-id=auto!)
+/ip/ipsec/identity policy_template_group not-probed                    # todo: one sample value only; the probe needs two
+/ip/ipsec/identity remote_certificate not-probed                       # todo: one sample value only; the probe needs two
+/ip/ipsec/identity remote_id not-probed                                # todo: the router refused dn (failure: remote-id can't be used to provide or match identity by IKEv1)
+/ip/ipsec/mode-config address_pool not-probed                          # todo: one sample value only; the probe needs two
+/ip/ipsec/mode-config static_dns not-probed                            # todo: taken, but RouterOS shows it only with other settings
+/ip/ipsec/peer exchange_mode not-probed                                # todo: the router refused aggressive (failure: Only one DH group supported in aggresive mode!)
+/ip/ipsec/peer profile not-probed                                      # todo: one sample value only; the probe needs two
+/ip/ipsec/policy group not-probed                                      # todo: one sample value only; the probe needs two
+/ip/ipsec/policy proposal not-probed                                   # todo: one sample value only; the probe needs two
 /ip/neighbor/discovery-settings discover_interval time                 # (b) no TimeEqual: equal times written differently show a change
-/ip/service tls_version rejects                                        # (b) validation refuses min-1.2, min-1.3, only-1.3
+/ip/pool next_pool not-probed                                          # todo: one sample value only; the probe needs two
+/ip/route routing_table not-probed                                     # todo: one sample value only; the probe needs two
+/ip/service address not-probed                                         # todo: the probe leaves /ip/service alone (access to the test router)
+/ip/service certificate not-probed                                     # todo: the probe leaves /ip/service alone (access to the test router)
+/ip/service tls_version rejects=min-1.2,min-1.3,only-1.3               # (b) validation refuses values RouterOS takes
+/ip/service vrf not-probed                                             # todo: the probe leaves /ip/service alone (access to the test router)
 /ip/settings icmp_rate_mask not-number                                 # (b) any text taken: validate a number
-/ip/ssh ciphers rejects                                                # (b) validation refuses null
-/ip/ssh host_key_type rejects                                          # (b) validation refuses secp256r1, secp384r1, secp521r1
-/ip/tftp reading_window_size enum                                      # (b) any text taken: validate the keywords
+/ip/ssh ciphers rejects=null                                           # (b) validation refuses values RouterOS takes
+/ip/ssh forwarding_enabled not-probed                                  # todo: the probe leaves /ip/ssh alone (access to the test router)
+/ip/ssh host_key_type rejects=secp256r1,secp384r1,secp521r1            # (b) validation refuses values RouterOS takes
+/ip/ssh known_hosts_trusted_subnets not-probed                         # todo: the probe leaves /ip/ssh alone (access to the test router)
+/ip/tftp reading_window_size enum=none,pipelining                      # (b) any text taken: validate the keywords
 /ip/traffic-flow interfaces list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /ip/traffic-flow/ipfix bytes bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/traffic-flow/ipfix dst_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
@@ -302,61 +519,108 @@
 /ip/traffic-flow/ipfix tos bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/traffic-flow/ipfix ttl bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/traffic-flow/ipfix udp_length bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/target version rejects                                # (b) validation refuses ipfix
+/ip/traffic-flow/target version rejects=ipfix                          # (b) validation refuses values RouterOS takes
+/ipv6/address address not-probed                                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/dhcp-client custom_iana_id not-number                            # (b) any text taken: validate a number
 /ipv6/dhcp-client custom_iapd_id not-number                            # (b) any text taken: validate a number
+/ipv6/dhcp-client dhcp_options not-probed                              # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/dhcp-server dhcp_option not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/dhcp-server use_radius not-bool                                  # (a) RouterOS also takes accounting|no|yes: widen to a string with a state upgrader
-/ipv6/dhcp-server/option code rejects                                  # (b) validation refuses 65535
+/ipv6/dhcp-server/option code rejects=65535                            # (b) validation refuses values RouterOS takes
 /ipv6/firewall/address-list timeout time                               # (b) no TimeEqual: equal times written differently show a change
 /ipv6/firewall/filter address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/filter connection_bytes not-number                      # ok: a compound value (from-to); the syntax shows its first part
+/ipv6/firewall/filter connection_limit not-probed                      # todo: the router refused 192.0.2.0/24 (invalid value for argument connection-limit)
+/ipv6/firewall/filter connection_rate not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/filter connection_state list                            # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/filter dst_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/filter dst_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/filter dst_address_type rejects=anycast,unreachable     # (b) validation refuses values RouterOS takes
+/ipv6/firewall/filter dst_limit not-number                             # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ipv6/firewall/filter dst_limit not-probed                             # todo: the router refused 1 (invalid value for argument dst-limit)
 /ipv6/firewall/filter dst_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/filter headers list                                     # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/filter ipsec_policy rejects                             # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/filter icmp_options not-probed                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/filter ipsec_policy rejects=in,out                      # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/filter limit not-probed                                 # todo: the router refused 10s (invalid value for argument limit)
+/ipv6/firewall/filter nth not-probed                                   # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/filter packet_size not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/filter per_connection_classifier not-probed             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/filter port list                                        # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/filter src_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/filter src_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/filter src_address_type rejects=anycast,unreachable     # (b) validation refuses values RouterOS takes
 /ipv6/firewall/filter src_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter tcp_flags not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/filter tcp_mss not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/filter time list                                        # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/mangle address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/mangle connection_bytes not-number                      # ok: a compound value (from-to); the syntax shows its first part
+/ipv6/firewall/mangle connection_limit not-probed                      # todo: the router refused 192.0.2.0/24 (invalid value for argument connection-limit)
 /ipv6/firewall/mangle connection_nat_state list                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle connection_rate not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/mangle connection_state list                            # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/mangle dst_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/mangle dst_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/mangle dst_address_type rejects=anycast,unreachable     # (b) validation refuses values RouterOS takes
+/ipv6/firewall/mangle dst_limit not-number                             # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ipv6/firewall/mangle dst_limit not-probed                             # todo: the router refused 1 (invalid value for argument dst-limit)
 /ipv6/firewall/mangle dst_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/mangle ipsec_policy rejects                             # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/mangle icmp_options not-probed                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/mangle ipsec_policy rejects=in,out                      # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/mangle limit not-probed                                 # todo: the router refused 10s (invalid value for argument limit)
+/ipv6/firewall/mangle new_routing_mark not-probed                      # todo: one sample value only; the probe needs two
+/ipv6/firewall/mangle nth not-probed                                   # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/mangle packet_size not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/mangle per_connection_classifier not-probed             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/mangle port list                                        # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/mangle src_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/mangle src_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/mangle src_address_type rejects=anycast,unreachable     # (b) validation refuses values RouterOS takes
 /ipv6/firewall/mangle src_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle tcp_flags not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/mangle tcp_mss not-probed                               # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/mangle time list                                        # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/nat address_list_timeout time                           # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/nat connection_bytes not-number                         # ok: a compound value (from-to); the syntax shows its first part
+/ipv6/firewall/nat connection_limit not-probed                         # todo: the router refused 192.0.2.0/24 (invalid value for argument connection-limit)
+/ipv6/firewall/nat connection_rate not-probed                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/nat dst_address_type list                               # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/nat dst_address_type rejects                            # (b) validation refuses anycast, unreachable
+/ipv6/firewall/nat dst_address_type rejects=anycast,unreachable        # (b) validation refuses values RouterOS takes
+/ipv6/firewall/nat dst_limit not-number                                # ok: a compound value (count/time,burst,mode); the syntax shows its first part
+/ipv6/firewall/nat dst_limit not-probed                                # todo: the router refused 1 (invalid value for argument dst-limit)
 /ipv6/firewall/nat dst_port list                                       # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/nat ipsec_policy rejects                                # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/nat icmp_options not-probed                             # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/nat ipsec_policy rejects=in,out                         # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/nat limit not-probed                                    # todo: the router refused 10s (invalid value for argument limit)
+/ipv6/firewall/nat nth not-probed                                      # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/ipv6/firewall/nat packet_size not-probed                              # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/nat port list                                           # (c) a list in RouterOS: a list attribute breaks configurations
 /ipv6/firewall/nat src_address_type list                               # (c) a list in RouterOS: a list attribute breaks configurations
-/ipv6/firewall/nat src_address_type rejects                            # (b) validation refuses anycast, unreachable
+/ipv6/firewall/nat src_address_type rejects=anycast,unreachable        # (b) validation refuses values RouterOS takes
 /ipv6/firewall/nat src_port list                                       # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat tcp_mss not-probed                                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /ipv6/firewall/nat time list                                           # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat to_ports not-number                                 # ok: a compound value (min-max); the syntax shows its first part
+/ipv6/firewall/nat to_ports not-probed                                 # todo: the router refused 1 (failure: to-ports valid only for tcp/udp/sctp/dccp)
 /ipv6/nd advertise_dns not-bool                                        # (a) RouterOS also takes no|self|yes: widen to a string with a state upgrader
 /ipv6/nd dns list                                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /ipv6/nd hop_limit int-words                                           # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
 /ipv6/nd mtu int-words                                                 # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
-/ipv6/nd mtu rejects                                                   # (b) validation refuses 4294967295
+/ipv6/nd mtu rejects=4294967295                                        # (b) validation refuses values RouterOS takes
 /ipv6/nd ra_delay time                                                 # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd ra_lifetime time                                              # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd reachable_time time                                           # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd retransmit_interval time                                      # (b) no TimeEqual: equal times written differently show a change
-/ipv6/route check_gateway rejects                                      # (b) validation refuses none
+/ipv6/pool prefix not-probed                                           # todo: the probe could not add an item to the menu (from RouterOS device: failure: prefix length can not be smaller than prefix)
+/ipv6/route check_gateway rejects=none                                 # (b) validation refuses values RouterOS takes
+/ipv6/route dst_address not-probed                                     # todo: the router refused 192.0.2.0/24 (invalid or unexpected argument base)
+/ipv6/route routing_table not-probed                                   # todo: one sample value only; the probe needs two
 /ipv6/settings stale_neighbor_detect_interval not-number               # (b) any text taken: validate a number
 /ipv6/settings stale_neighbor_timeout not-number                       # (b) any text taken: validate a number
-/ppp/profile bridge_horizon rejects                                    # (b) validation refuses 0
-/ppp/profile bridge_port_priority rejects                              # (b) validation refuses 0xff
-/ppp/profile insert_queue_before enum                                  # ok: also takes queue names; the completion lists only the keywords
+/ppp/profile bridge not-probed                                         # todo: one sample value only; the probe needs two
+/ppp/profile bridge_horizon rejects=0                                  # (b) validation refuses values RouterOS takes
+/ppp/profile bridge_port_priority rejects=0xff                         # (b) validation refuses values RouterOS takes
+/ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
+/ppp/profile local_address not-probed                                  # todo: one sample value only; the probe needs two
+/ppp/profile remote_address not-probed                                 # todo: one sample value only; the probe needs two
+/queue/simple burst_threshold not-number                               # ok: a compound value (upload/download); the syntax shows its first part
 /queue/simple time list                                                # (c) a list in RouterOS: a list attribute breaks configurations
 /queue/simple total_bucket_size int-other                              # (a) RouterOS takes decimal: widen to a string with a state upgrader
 /queue/simple total_burst_time int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
@@ -368,47 +632,117 @@
 /queue/type fq_codel_ce_threshold int-time                             # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /queue/type pcq_dst_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /queue/type pcq_src_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
+/radius certificate not-probed                                         # todo: one sample value only; the probe needs two
+/radius/incoming vrf not-probed                                        # todo: one sample value only; the probe needs two
+/routing/bfd/configuration vrf not-probed                              # todo: one sample value only; the probe needs two
 /routing/bgp/connection address_families list                          # (c) a list in RouterOS: a list attribute breaks configurations
 /routing/bgp/connection as not-number                                  # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/connection hold_time time                                 # (b) no TimeEqual: equal times written differently show a change
 /routing/bgp/connection input.add_path list                            # (c) a list in RouterOS: a list attribute breaks configurations
-/routing/bgp/connection local.port rejects                             # (b) validation refuses 4294967295
+/routing/bgp/connection input.attr_error_handling not-probed           # todo: one sample value only; the probe needs two
+/routing/bgp/connection local.port rejects=4294967295                  # (b) validation refuses values RouterOS takes
 /routing/bgp/connection output.add_path list                           # (c) a list in RouterOS: a list attribute breaks configurations
 /routing/bgp/connection output.redistribute list                       # (c) a list in RouterOS: a list attribute breaks configurations
-/routing/bgp/connection output.redistribute rejects                    # (b) validation refuses isis, slaac
+/routing/bgp/connection output.redistribute rejects=isis,slaac         # (b) validation refuses values RouterOS takes
 /routing/bgp/connection remote.as not-number                           # (b) any text taken: validate a number (check asdot first)
-/routing/bgp/connection remote.port rejects                            # (b) validation refuses 4294967295
+/routing/bgp/connection remote.port rejects=4294967295                 # (b) validation refuses values RouterOS takes
+/routing/bgp/connection routing_table not-probed                       # todo: one sample value only; the probe needs two
+/routing/bgp/connection vrf not-probed                                 # todo: one sample value only; the probe needs two
+/routing/bgp/evpn export.route_targets not-probed                      # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/bgp/evpn import.route_targets not-probed                      # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/bgp/evpn rd not-probed                                        # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/bgp/evpn vrf not-probed                                       # todo: one sample value only; the probe needs two
 /routing/bgp/instance as not-number                                    # (b) any text taken: validate a number (check asdot first)
+/routing/bgp/instance router_id not-probed                             # todo: one sample value only; the probe needs two
+/routing/bgp/instance routing_table not-probed                         # todo: one sample value only; the probe needs two
+/routing/bgp/instance vrf not-probed                                   # todo: one sample value only; the probe needs two
 /routing/bgp/template address_families list                            # (c) a list in RouterOS: a list attribute breaks configurations
 /routing/bgp/template as not-number                                    # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/template hold_time time                                   # (b) no TimeEqual: equal times written differently show a change
 /routing/bgp/template input.add_path list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/template input.attr_error_handling not-probed             # todo: one sample value only; the probe needs two
 /routing/bgp/template output.add_path list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /routing/bgp/template output.redistribute list                         # (c) a list in RouterOS: a list attribute breaks configurations
-/routing/bgp/template output.redistribute rejects                      # (b) validation refuses isis, slaac
+/routing/bgp/template output.redistribute rejects=isis,slaac           # (b) validation refuses values RouterOS takes
+/routing/bgp/template routing_table not-probed                         # todo: one sample value only; the probe needs two
+/routing/bgp/template vrf not-probed                                   # todo: one sample value only; the probe needs two
 /routing/bgp/vpn export.redistribute list                              # (c) a list in RouterOS: a list attribute breaks configurations
-/routing/bgp/vpn export.redistribute rejects                           # (b) validation refuses isis, slaac
+/routing/bgp/vpn export.redistribute rejects=isis,slaac                # (b) validation refuses values RouterOS takes
+/routing/bgp/vpn export.route_targets not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/bgp/vpn import.route_targets not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/bgp/vpn vrf not-probed                                        # todo: one sample value only; the probe needs two
+/routing/filter/rule rule not-probed                                   # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /routing/id select_dynamic_id list                                     # (c) a list in RouterOS: a list attribute breaks configurations
-/routing/ospf/instance redistribute rejects                            # (b) validation refuses bgp-mpls-vpn, isis, slaac
+/routing/id select_from_vrf not-probed                                 # todo: one sample value only; the probe needs two
+/routing/igmp-proxy/interface alternative_subnets not-probed           # todo: the router refused 192.0.2.1 (invalid value for argument numbers)
+/routing/ospf/instance domain_id not-probed                            # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/routing/ospf/instance redistribute rejects=bgp-mpls-vpn,isis,slaac    # (b) validation refuses values RouterOS takes
+/routing/ospf/instance router_id not-probed                            # todo: one sample value only; the probe needs two
+/routing/ospf/instance routing_table not-probed                        # todo: one sample value only; the probe needs two
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
-/routing/ospf/interface-template type rejects                          # (b) validation refuses ptmp-broadcast
-/routing/rule action rejects                                           # (b) validation refuses mangle
+/routing/ospf/instance vrf not-probed                                  # todo: one sample value only; the probe needs two
+/routing/ospf/interface-template type rejects=ptmp-broadcast           # (b) validation refuses values RouterOS takes
+/routing/rule action rejects=mangle                                    # (b) validation refuses values RouterOS takes
 /routing/rule realm not-number                                         # (b) any text taken: validate a number
+/routing/rule routing_mark not-probed                                  # todo: one sample value only; the probe needs two
 /snmp trap_generators list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /snmp trap_interfaces list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/snmp/community encryption_protocol rejects                            # (b) validation refuses AES256
-/system/leds type rejects                                              # (b) validation refuses interface-speed-100G, interface-speed-2.5G
-/system/logging action enum                                            # ok: also takes action names; the completion lists only the default ones
-/system/logging/action target rejects                                  # (b) validation refuses cmr
+/snmp vrf not-probed                                                   # todo: one sample value only; the probe needs two
+/snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
+/system/clock date not-probed                                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/system/clock time not-probed                                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/system/leds interface not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: missing =leds= (no sample value for leds))
+/system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
+/system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
+/system/logging topics rejects=acme-client,amt,cmr,cmrclnt,discover,evpn,mvrp,poe-in,pon,ptp,rproxy,socksify,ssld,synce,usb,wiliot,zerotier # (b) validation refuses values RouterOS takes
+/system/logging/action remote not-probed                               # todo: the probe could not add an item to the menu (from RouterOS device: failure: disk action with such file name already exists)
+/system/logging/action remote_log_format not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: failure: disk action with such file name already exists)
+/system/logging/action src_address not-probed                          # todo: the probe could not add an item to the menu (from RouterOS device: failure: disk action with such file name already exists)
+/system/logging/action target rejects=cmr                              # (b) validation refuses values RouterOS takes
+/system/logging/action vrf not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: disk action with such file name already exists)
+/system/ntp/client vrf not-probed                                      # todo: one sample value only; the probe needs two
 /system/ntp/server broadcast_addresses list                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/system/ntp/server vrf not-probed                                      # todo: one sample value only; the probe needs two
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
+/system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
+/system/routerboard/settings boot_protocol not-probed                  # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
-/system/routerboard/settings preboot_etherboot_server rejects          # (b) validation refuses any
+/system/routerboard/settings preboot_etherboot_server not-probed       # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
+/system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
+/system/scheduler policy not-probed                                    # todo: api written, "" read back
+/system/scheduler policy rejects=api,local,rest-api,ssh,telnet,web,winbox # (b) validation refuses values RouterOS takes
+/system/scheduler start_date not-probed                                # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/system/scheduler start_time not-probed                                # todo: one sample value only; the probe needs two
+/system/script policy rejects=romon                                    # (b) validation refuses values RouterOS takes
 /tool/e-mail port not-number                                           # (b) any text taken: validate a number
+/tool/e-mail vrf not-probed                                            # todo: one sample value only; the probe needs two
+/tool/graphing/interface interface not-probed                          # todo: the router refused ether2 (failure: Can't change interface, please create new config)
+/tool/netwatch certificate not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/netwatch dns_server not-probed                                   # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/netwatch host not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/netwatch src_address not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/sniffer file_name not-probed                                     # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /tool/sniffer filter_cpu list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
+/tool/sniffer filter_ip_protocol rejects=0,4294967295,dccp,ddp,egp,encap,etherip,ggp,gre,hmp,icmp,icmpv6,idpr-cmtp,igmp,ipencap,ipip,ipsec-ah,ipsec-esp,ipv6-encap,ipv6-frag,ipv6-nonxt,ipv6-opts,ipv6-route,iso-tp4,l2tp,ospf,pim,pup,rdp,rspf,rsvp,sctp,st,tcp,udp,udp-lite,vmtp,vrrp,xns-idp,xtp # (b) validation refuses values RouterOS takes
+/tool/sniffer filter_size not-probed                                   # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/user address not-probed                                               # todo: the probe leaves /user alone (access to the test router)
+/user-manager certificate not-probed                                   # todo: one sample value only; the probe needs two
 /user-manager/limitation reset_counters_interval time                  # (b) no TimeEqual: equal times written differently show a change
+/user-manager/limitation reset_counters_start_time not-probed          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /user-manager/profile validity time                                    # (b) no TimeEqual: equal times written differently show a change
-/zerotier port rejects                                                 # (b) validation refuses 0
-/zerotier/controller mtu rejects                                       # (b) validation refuses 0, 4294967295
+/user-manager/user attributes not-probed                               # todo: the router refused Acct-Interim-Interval (invalid value for argument attribute-value)
+/user-manager/user/group attributes not-probed                         # todo: the router refused Acct-Interim-Interval (invalid value for argument attribute-value)
+/user/group policy not-probed                                          # todo: the probe leaves /user/group alone (access to the test router)
+/user/group skin not-probed                                            # todo: the probe leaves /user/group alone (access to the test router)
+/user/ssh-keys user not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!)
+/zerotier backup_priorities not-probed                                 # todo: the router refused all (value of priority contains invalid trailing characters)
+/zerotier port rejects=0                                               # (b) validation refuses values RouterOS takes
+/zerotier/controller instance not-probed                               # todo: the probe could not add an item to the menu (from RouterOS device: missing =instance= (no sample value for instance))
+/zerotier/controller ip6_range not-probed                              # todo: the probe could not add an item to the menu (from RouterOS device: missing =instance= (no sample value for instance))
+/zerotier/controller ip_range not-probed                               # todo: the probe could not add an item to the menu (from RouterOS device: missing =instance= (no sample value for instance))
+/zerotier/controller mtu rejects=0,4294967295                          # (b) validation refuses values RouterOS takes
+/zerotier/controller routes not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =instance= (no sample value for instance))
 /zerotier/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/zerotier/interface instance not-probed                                # todo: the probe could not add an item to the menu (from RouterOS device: missing =instance= (no sample value for instance))

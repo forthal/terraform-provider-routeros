@@ -2,22 +2,21 @@ package main
 
 import (
 	"bufio"
-	"bytes"
 	"context"
-	"crypto/tls"
-	"encoding/json"
+	"errors"
 	"fmt"
-	"io"
 	"log"
-	"net/http"
+	"maps"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"regexp"
-	"sort"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
 
+	api "github.com/go-routeros/routeros/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
@@ -25,121 +24,88 @@ import (
 // The list probe (-list-probe) finds out on a test router which arguments
 // take a list. The syntax says so only for some (X[,X*]): an address, a
 // prefix or an interface is described the same whether the argument takes
-// one or several. So the probe sets two values, "v1,v2", on an item of the
-// menu and asks the router for the type of what it stored: RouterOS
-// scripting gives "array" for a list. It writes what it saw to
-// listsDir/<version>.txt, which -check reads like the syntax dumps.
+// one or several. So the probe writes values on an item of the menu and asks
+// RouterOS scripting for the type of what it stored (array for a list). It
+// writes what it saw to listsDir/<version>.txt, which -check reads like the
+// syntax dumps.
 //
 // It changes the router: it adds disabled items to empty menus and changes
-// arguments of existing items (restoring them afterwards). Run it only on a
-// disposable test router (make testenv-up), never on a real one.
+// arguments of existing items (restoring them afterwards). It runs only on a
+// CHR on 127.0.0.1 (make testenv-up), never on a real router.
 const listsDir = "tools/schema_changes/lists"
 
-// Paths the probe leaves alone: what the test router needs to stay
-// reachable, and users.
+// Paths the probe leaves alone: what keeps the test router reachable and
+// running, and users.
 var probeSkipPaths = map[string]bool{
 	"/ip/service": true, "/user": true, "/user/group": true, "/user/settings": true, "/ip/ssh": true,
-	"/certificate": true, "/system/routerboard/settings": true, "/system/reboot": true,
+	"/certificate": true, "/system/routerboard/settings": true, "/system/reboot": true, "/system/watchdog": true,
 }
 
 // listObservation is what the probe saw for one argument.
 type listObservation string
 
 const (
-	obsList   listObservation = "list"   // two values stored as an array
-	obsSingle listObservation = "single" // one value taken, two refused
-	// One value read as one, two taken: a list kept as text, or one value
-	// that may hold commas.
+	obsList   listObservation = "list"   // one value stored as an array
+	obsSingle listObservation = "single" // each value taken alone, the two refused or not kept
+	// Each value taken alone and the two kept, read as text: a list kept as
+	// text, or one value that may hold commas.
 	obsBoth listObservation = "both"
+	// The probe could not tell: no item, no sample value the router takes.
+	obsUnknown listObservation = "unknown"
 )
 
-// restClient talks to the REST API of the test router.
-type restClient struct {
-	base, user, password string
-	http                 *http.Client
+// probeRouter runs API sentences on the test router: the rows of the reply
+// (!re) and the attributes of its !done.
+type probeRouter interface {
+	run(ctx context.Context, sentence ...string) ([]map[string]string, map[string]string, error)
 }
 
-func newRestClient() (*restClient, error) {
-	url := os.Getenv("ROS_HOSTURL")
-	if url == "" {
-		return nil, fmt.Errorf(`no test router: eval "$(make -s testenv-env NAME=...)" first`)
+// apiRouter is a probeRouter over the RouterOS API (go-routeros, as the
+// syntax dump).
+type apiRouter struct{ c *api.Client }
+
+func (a apiRouter) run(ctx context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
+	r, err := a.c.RunArgsContext(ctx, sentence)
+	if err != nil {
+		return nil, nil, err
 	}
-	if !strings.HasPrefix(url, "https://127.0.0.1:") && !strings.HasPrefix(url, "http://127.0.0.1:") {
-		return nil, fmt.Errorf("ROS_HOSTURL %s: the probe changes the router, it runs only on a test router on 127.0.0.1", url)
+	rows := make([]map[string]string, 0, len(r.Re))
+	for _, re := range r.Re {
+		rows = append(rows, re.Map)
 	}
-	user := os.Getenv("ROS_USERNAME")
-	if user == "" {
-		user = "admin"
+	done := map[string]string{}
+	if r.Done != nil {
+		done = r.Done.Map
 	}
-	return &restClient{
-		base: strings.TrimRight(url, "/") + "/rest", user: user, password: os.Getenv("ROS_PASSWORD"),
-		http: &http.Client{Timeout: time.Minute, Transport: &http.Transport{
-			// The test router has a self-signed certificate.
-			TLSClientConfig: &tls.Config{InsecureSkipVerify: true}, //nolint:gosec
-		}},
-	}, nil
+	return rows, done, nil
 }
 
-// do sends a request and decodes the answer into out; a RouterOS error
-// comes back as an error with its message.
-func (c *restClient) do(ctx context.Context, method, path string, body, out any) error {
-	var r io.Reader
-	if body != nil {
-		b, err := json.Marshal(body)
-		if err != nil {
-			return err
-		}
-		r = bytes.NewReader(b)
-	}
-	req, err := http.NewRequestWithContext(ctx, method, c.base+path, r)
-	if err != nil {
-		return err
-	}
-	req.SetBasicAuth(c.user, c.password)
-	req.Header.Set("Content-Type", "application/json")
-	resp, err := c.http.Do(req)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	b, err := io.ReadAll(resp.Body)
-	if err != nil {
-		return err
-	}
-	if resp.StatusCode >= 300 {
-		var e struct{ Message, Detail string }
-		_ = json.Unmarshal(b, &e)
-		return fmt.Errorf("%s %s: %s %s", method, path, e.Message, e.Detail)
-	}
-	if out != nil && len(b) > 0 {
-		return json.Unmarshal(b, out)
-	}
-	return nil
-}
-
-// typeOf runs :typeof on an argument of an item (id "" for a menu without
-// items, such as /ip/dns).
-func (c *restClient) typeOf(ctx context.Context, path, id, arg string) (string, error) {
-	cmd := fmt.Sprintf(":put [:typeof [%s get %s]]", path, arg)
-	if id != "" {
-		cmd = fmt.Sprintf(":put [:typeof [%s get %s %s]]", path, id, arg)
-	}
-	var out struct {
-		Ret string `json:"ret"`
-	}
-	err := c.do(ctx, http.MethodPost, "/execute", map[string]string{"script": cmd, "as-string": ""}, &out)
-	return strings.TrimSpace(out.Ret), err
+// prober probes one router. Arguments it could not put back are kept in
+// failedRestores and reported at the end.
+type prober struct {
+	r              probeRouter
+	failedRestores []string
 }
 
 // probeTarget is the item of a menu the probe changes.
 type probeTarget struct {
-	path, id string
-	values   map[string]any // the item before the probe
+	path, id string            // id "" for a menu without items (/ip/dns)
+	values   map[string]string // the item before the probe
 	created  bool
-	setup    []string // items added for it (path/id), removed after it
+	setup    []string // items added for it (path id), removed after it
 }
 
-var reMissing = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
+func (t *probeTarget) idArgs() []string {
+	if t.id == "" {
+		return nil
+	}
+	return []string{"=.id=" + t.id}
+}
+
+var (
+	reMissing = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
+	reArgWord = regexp.MustCompile(`[a-z][a-z0-9-]*`)
+)
 
 // probeSetup lists items some menus need before the probe can add one of
 // theirs (a BGP connection needs an instance), and the arguments that name
@@ -161,11 +127,12 @@ var probeSetup = map[string]struct {
 	"/interface/bridge/vlan":           {nil, map[string]string{"bridge": "bridge", "vlan-ids": "100"}},
 	"/interface/wireguard/peers": {nil, map[string]string{"interface": "wg1",
 		"public-key": "yGXQ7Y0p9ny/nrfx4z8dQ7S0mUHkV79+oF5yCkuGSQ4="}},
-	"/ipv6/address":        {nil, map[string]string{"interface": "ether2", "address": "2001:db8::1/64"}},
-	"/queue/simple":        {nil, map[string]string{"target": "192.0.2.1/32"}},
-	"/queue/tree":          {nil, map[string]string{"parent": "global"}},
-	"/interface/vxlan":     {nil, map[string]string{"vni": "100", "group": "239.0.0.1", "interface": "ether2"}},
-	"/routing/filter/rule": {nil, map[string]string{"chain": "t012-probe", "rule": "accept"}},
+	"/interface/pppoe-client": {nil, map[string]string{"interface": "ether2"}},
+	"/ipv6/address":           {nil, map[string]string{"interface": "ether2", "address": "2001:db8::1/64"}},
+	"/queue/simple":           {nil, map[string]string{"target": "192.0.2.1/32"}},
+	"/queue/tree":             {nil, map[string]string{"parent": "global"}},
+	"/interface/vxlan":        {nil, map[string]string{"vni": "100", "group": "239.0.0.1", "interface": "ether2"}},
+	"/routing/filter/rule":    {nil, map[string]string{"chain": "t012-probe", "rule": "accept"}},
 	"/interface/wifi/security/multi-passphrase": {nil, map[string]string{"passphrase": "t012-probe-secret"}},
 	"/user-manager/profile-limitation": {[]probeItem{umProfile, umLimitation},
 		map[string]string{"profile": "t012-probe", "limitation": "t012-probe"}},
@@ -185,24 +152,40 @@ var (
 	umLimitation = probeItem{"/user-manager/limitation", map[string]string{"name": "t012-probe"}}
 )
 
+func sentence(cmd string, args map[string]string) []string {
+	out := []string{cmd}
+	for _, k := range slices.Sorted(maps.Keys(args)) {
+		out = append(out, "="+k+"="+args[k])
+	}
+	return out
+}
+
+// add adds an item and returns its id.
+func (p *prober) add(ctx context.Context, path string, args map[string]string) (string, error) {
+	_, done, err := p.r.run(ctx, sentence(path+"/add", args)...)
+	if err != nil {
+		return "", err
+	}
+	return done["ret"], nil
+}
+
 // target finds an item of the menu that the probe may change, or adds a
 // disabled one, filling the arguments RouterOS asks for with sample values.
-func (c *restClient) target(ctx context.Context, path string, dump syntaxDump) (*probeTarget, error) {
-	var raw json.RawMessage
-	if err := c.do(ctx, http.MethodGet, path, nil, &raw); err != nil {
+func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*probeTarget, error) {
+	rows, _, err := p.r.run(ctx, path+"/print")
+	if err != nil {
 		return nil, err
 	}
-	var one map[string]any
-	if json.Unmarshal(raw, &one) == nil {
-		return &probeTarget{path: path, values: one}, nil // a menu without items
+	if len(rows) == 1 && rows[0][".id"] == "" {
+		// A menu without items: change it only when nothing in it is unsafe.
+		if !safeToChange(rows[0]) {
+			return nil, fmt.Errorf("%s names ether1 or is built in: left alone", path)
+		}
+		return &probeTarget{path: path, values: rows[0]}, nil
 	}
-	var items []map[string]any
-	if err := json.Unmarshal(raw, &items); err != nil {
-		return nil, err
-	}
-	for _, it := range items {
+	for _, it := range rows {
 		if safeToChange(it) {
-			return &probeTarget{path: path, id: fmt.Sprint(it[".id"]), values: it}, nil
+			return &probeTarget{path: path, id: it[".id"], values: it}, nil
 		}
 	}
 	// No item to change: add one, disabled where the menu has disabled.
@@ -210,15 +193,15 @@ func (c *restClient) target(ctx context.Context, path string, dump syntaxDump) (
 	setup := probeSetup[path]
 	var added []string
 	fail := func(err error) (*probeTarget, error) {
-		c.cleanup(ctx, &probeTarget{setup: added})
+		p.cleanup(ctx, &probeTarget{setup: added})
 		return nil, err
 	}
 	for _, it := range setup.items {
-		var created map[string]any
-		if err := c.do(ctx, http.MethodPut, it.path, it.args, &created); err != nil {
+		id, err := p.add(ctx, it.path, it.args)
+		if err != nil {
 			return fail(err)
 		}
-		added = append(added, it.path+"/"+fmt.Sprint(created[".id"]))
+		added = append(added, it.path+" "+id)
 	}
 	for k, v := range setup.args {
 		args[k] = v
@@ -233,15 +216,14 @@ func (c *restClient) target(ctx context.Context, path string, dump syntaxDump) (
 		args["name"] = "t012-probe"
 	}
 	for range 8 {
-		var created map[string]any
-		err := c.do(ctx, http.MethodPut, path, args, &created)
+		id, err := p.add(ctx, path, args)
 		if err == nil {
-			id := fmt.Sprint(created[".id"])
-			var it map[string]any
-			if err := c.do(ctx, http.MethodGet, path+"/"+id, nil, &it); err != nil {
-				return fail(err)
+			t := &probeTarget{path: path, id: id, created: true, setup: added}
+			if t.values, err = p.item(ctx, t); err != nil {
+				p.cleanup(ctx, t)
+				return nil, err
 			}
-			return &probeTarget{path: path, id: id, values: it, created: true, setup: added}, nil
+			return t, nil
 		}
 		// Fill the arguments the error names: "missing value(s) of
 		// argument(s) a,b", or "name or regexp required".
@@ -249,7 +231,7 @@ func (c *restClient) target(ctx context.Context, path string, dump syntaxDump) (
 		if m := reMissing.FindStringSubmatch(err.Error()); m != nil {
 			need = strings.Split(m[1]+m[2], ",")
 		} else {
-			for _, w := range regexp.MustCompile(`[a-z][a-z0-9-]*`).FindAllString(err.Error(), -1) {
+			for _, w := range reArgWord.FindAllString(err.Error(), -1) {
 				if _, ok := dump.get(path, w); ok && args[w] == "" {
 					need = append(need, w)
 				}
@@ -273,109 +255,159 @@ func (c *restClient) target(ctx context.Context, path string, dump syntaxDump) (
 	return fail(fmt.Errorf("%s: could not add an item", path))
 }
 
-// safeToChange is false for dynamic and default items and for anything on
-// ether1, which carries the test router's management traffic.
-func safeToChange(it map[string]any) bool {
+// safeToChange is false for dynamic, default and built-in items and for
+// anything on ether1, which carries the test router's management traffic.
+func safeToChange(it map[string]string) bool {
 	for k, v := range it {
-		s := fmt.Sprint(v)
-		if s == "ether1" || (k == "dynamic" && s == "true") || (k == "default" && s == "true") ||
-			(k == "builtin" && s == "true") {
+		if v == "ether1" || (k == "dynamic" || k == "default" || k == "builtin") && v == "true" {
 			return false
 		}
 	}
 	return true
 }
 
-func (c *restClient) cleanup(ctx context.Context, t *probeTarget) {
-	if t.created {
-		if err := c.do(ctx, http.MethodDelete, t.path+"/"+t.id, nil, nil); err != nil {
-			log.Printf("  %s: could not remove the probe's item %s: %v", t.path, t.id, err)
+// cleanup removes what the probe added for a target.
+func (p *prober) cleanup(ctx context.Context, t *probeTarget) {
+	remove := func(path, id string) {
+		if _, _, err := p.r.run(ctx, path+"/remove", "=.id="+id); err != nil {
+			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not removed: %v", path, id, err))
 		}
+	}
+	if t.created {
+		remove(t.path, t.id)
 	}
 	for i := len(t.setup) - 1; i >= 0; i-- {
-		if err := c.do(ctx, http.MethodDelete, t.setup[i], nil, nil); err != nil {
-			log.Printf("  could not remove the probe's item %s: %v", t.setup[i], err)
-		}
+		path, id, _ := strings.Cut(t.setup[i], " ")
+		remove(path, id)
 	}
+}
+
+// item reads the target back from the router.
+func (p *prober) item(ctx context.Context, t *probeTarget) (map[string]string, error) {
+	q := []string{t.path + "/print"}
+	if t.id != "" {
+		q = append(q, "?.id="+t.id)
+	}
+	rows, _, err := p.r.run(ctx, q...)
+	if err != nil {
+		return nil, err
+	}
+	if len(rows) != 1 {
+		return nil, fmt.Errorf("%s %s: %d items read back", t.path, t.id, len(rows))
+	}
+	return rows[0], nil
 }
 
 // set changes one argument of the target.
-func (c *restClient) set(ctx context.Context, t *probeTarget, arg, value string) error {
-	if t.id == "" {
-		return c.do(ctx, http.MethodPost, t.path+"/set", map[string]string{arg: value}, nil)
-	}
-	return c.do(ctx, http.MethodPatch, t.path+"/"+t.id, map[string]string{arg: value}, nil)
-}
-
-// restore puts an argument back as it was before the probe.
-func (c *restClient) restore(ctx context.Context, t *probeTarget, arg string) {
-	if v, ok := t.values[arg]; ok {
-		if err := c.set(ctx, t, arg, fmt.Sprint(v)); err == nil {
-			return
-		}
-	}
-	body := map[string]string{"value-name": arg}
-	if t.id != "" {
-		body["numbers"] = t.id
-	}
-	_ = c.do(ctx, http.MethodPost, t.path+"/unset", body, nil)
-}
-
-// probeArg finds out whether arg takes a list; ok is false when the probe
-// could not tell (no sample value the router takes, only one sample, or a
-// write RouterOS answered with success but did not make). Every write is
-// read back: RouterOS may take a value and change nothing (connect-to of an
-// L2TP Ethernet interface).
-// RouterOS scripting reads a list as an array even when it holds one value
-// (interface of a PPPoE client): that is a list. An argument that refuses
-// two values, or takes them and keeps the old value, takes one. One that
-// keeps both values but reads one value as a scalar is either a list
-// RouterOS keeps as text (dns-server of a DHCP network) or one value that
-// may hold commas (endpoint-address of a WireGuard peer, which reads
-// 192.0.2.1,192.0.2.2 as an array): both.
-func (c *restClient) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) (listObservation, bool) {
-	defer c.restore(ctx, t, arg)
-	if err := c.set(ctx, t, arg, samples[0]); err != nil {
-		return "", false
-	}
-	one, err := c.value(ctx, t, arg)
-	if err != nil || !holds(one, samples[0]) {
-		return "", false // not written, or written in a form the probe cannot match
-	}
-	if ty, err := c.typeOf(ctx, t.path, t.id, arg); err != nil {
-		return "", false
-	} else if ty == "array" {
-		return obsList, true
-	}
-	if len(samples) < 2 {
-		return "", false
-	}
-	if err := c.set(ctx, t, arg, samples[0]+","+samples[1]); err != nil {
-		return obsSingle, true
-	}
-	two, err := c.value(ctx, t, arg)
-	switch {
-	case err != nil:
-		return "", false
-	case two == one:
-		return obsSingle, true // taken, but not made
-	case holds(two, samples[0]) && holds(two, samples[1]):
-		return obsBoth, true
-	}
-	return "", false
+func (p *prober) set(ctx context.Context, t *probeTarget, arg, value string) error {
+	_, _, err := p.r.run(ctx, append(append([]string{t.path + "/set"}, t.idArgs()...), "="+arg+"="+value)...)
+	return err
 }
 
 // value reads one argument of the target back from the router.
-func (c *restClient) value(ctx context.Context, t *probeTarget, arg string) (string, error) {
-	path := t.path
+func (p *prober) value(ctx context.Context, t *probeTarget, arg string) (string, error) {
+	it, err := p.item(ctx, t)
+	return it[arg], err
+}
+
+// typeOf runs :typeof on an argument of the target.
+func (p *prober) typeOf(ctx context.Context, t *probeTarget, arg string) (string, error) {
+	cmd := fmt.Sprintf(":put [:typeof [%s get %s]]", t.path, arg)
 	if t.id != "" {
-		path += "/" + t.id
+		cmd = fmt.Sprintf(":put [:typeof [%s get %s %s]]", t.path, t.id, arg)
 	}
-	var item map[string]any
-	if err := c.do(ctx, http.MethodGet, path, nil, &item); err != nil {
-		return "", err
+	_, done, err := p.r.run(ctx, "/execute", "=script="+cmd, "=as-string=")
+	return strings.TrimSpace(done["ret"]), err
+}
+
+// restore puts an argument back as it was before the probe: its old value,
+// or unset (or empty, where the menu has no unset) when it had none. One it
+// cannot put back is reported at the end of the probe.
+func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
+	old, had := t.values[arg]
+	if had && p.set(ctx, t, arg, old) == nil {
+		return
 	}
-	return fmt.Sprint(item[arg]), nil
+	q := []string{t.path + "/unset", "=value-name=" + arg}
+	if t.id != "" {
+		q = append(q, "=numbers="+t.id)
+	}
+	_, _, err := p.r.run(ctx, q...)
+	// An item the probe added is removed after it anyway.
+	if err == nil || t.created || (!had && p.set(ctx, t, arg, "") == nil) {
+		return
+	}
+	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored to %q: %v",
+		t.path, t.id, arg, old, err))
+}
+
+// probeArg finds out whether arg takes a list; obsUnknown, with the reason,
+// when the probe could not tell (no sample value the router takes, only one
+// sample, or a write RouterOS answered with success but did not make). Every
+// write is read back: RouterOS may take a value and change nothing
+// (connect-to of an L2TP Ethernet interface).
+//
+// RouterOS scripting reads a list as an array even when it holds one value
+// (interface of a PPPoE client): a list. Otherwise each sample is first
+// written alone, so that a refusal of "v1,v2" is the comma's and not a bad
+// v2 (an address in use, a name that exists). Refused, or taken but not
+// kept: one value. Kept: a list RouterOS keeps as text (dns-server of a
+// DHCP network) or one value that may hold commas (endpoint-address of a
+// WireGuard peer, which reads 192.0.2.1,192.0.2.2 as an array): both.
+func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) (listObservation, string) {
+	defer p.restore(context.WithoutCancel(ctx), t, arg)
+	// write sets v and reads it back. RouterOS does not show some arguments
+	// until another one is set (frame-types of a bridge without
+	// vlan-filtering): hidden.
+	write := func(v string) (got string, hidden bool, why string) {
+		if err := p.set(ctx, t, arg, v); err != nil {
+			return "", false, fmt.Sprintf("%s refused: %v", v, err)
+		}
+		it, err := p.item(ctx, t)
+		if err != nil {
+			return "", false, err.Error()
+		}
+		got, shown := it[arg]
+		if shown && !holds(got, v) {
+			return got, false, fmt.Sprintf("%s written, %q read back", v, got)
+		}
+		return got, !shown, ""
+	}
+	_, hidden, why := write(samples[0])
+	if why != "" {
+		return obsUnknown, why
+	}
+	if !hidden {
+		if ty, err := p.typeOf(ctx, t, arg); err != nil {
+			return obsUnknown, ":typeof: " + err.Error()
+		} else if ty == "array" {
+			return obsList, ""
+		}
+	}
+	if len(samples) < 2 {
+		return obsUnknown, "one sample value only"
+	}
+	one, hidden2, why := write(samples[1])
+	if why != "" {
+		return obsUnknown, why
+	}
+	if err := p.set(ctx, t, arg, samples[0]+","+samples[1]); err != nil {
+		return obsSingle, "" // each value taken alone: the comma is refused
+	}
+	if hidden || hidden2 {
+		return obsUnknown, "taken, but not shown when read back"
+	}
+	two, err := p.value(ctx, t, arg)
+	switch {
+	case err != nil:
+		return obsUnknown, err.Error()
+	case holds(two, samples[0]) && holds(two, samples[1]):
+		return obsBoth, ""
+	case two == one || two == samples[0] || two == samples[1]:
+		// Taken but not made, or made as one of the values: one value.
+		return obsSingle, ""
+	}
+	return obsUnknown, fmt.Sprintf("%s,%s written, %q read back", samples[0], samples[1], two)
 }
 
 // holds tells whether a value read back holds a sample written, as RouterOS
@@ -404,7 +436,7 @@ func sampleValues(arg string, a argSyntax) []string {
 	t := classify(arg, a)
 	var out []string
 	for _, w := range t.Words {
-		if !routerObjects[w] {
+		if !routerObjects[w] { // a name of an item: kept for the objects below
 			out = append(out, w)
 		}
 	}
@@ -415,7 +447,7 @@ func sampleValues(arg string, a argSyntax) []string {
 	var objects []string
 	for _, style := range []string{"none", "obj-dynamic"} {
 		for _, c := range a.Completion[style] {
-			if c != "ether1" && c != "lo" && routerObjects[c] {
+			if c != "ether1" && c != "lo" && (routerObjects[c] || routerInterfaces[c]) {
 				objects = append(objects, c)
 			}
 		}
@@ -450,7 +482,7 @@ type probeCandidate struct {
 // probeCandidates lists, per path, the provider attributes the probe tries:
 // lists and sets, and strings that are not free text, yes/no or a time.
 func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidate {
-	numeric := regexp.MustCompile(`^\d+(\.\d+)*`).FindString(version)
+	numeric := reNumeric.FindString(version)
 	out := map[string][]probeCandidate{}
 	seen := map[string]bool{}
 	for _, res := range routeros.Provider().ResourcesMap {
@@ -488,22 +520,57 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 	return out
 }
 
-// listProbeCmd probes the test router of make testenv-env and writes what
-// it saw to listsDir/<version>.txt.
+// needsProbe is true for an attribute only the probe can tell is a list or
+// one value: a list attribute, or a string the syntax describes as an
+// address, a prefix, the name of an item, or the singular of the argument,
+// without saying it is a list.
+func needsProbe(attr *schema.Schema, t rosType) bool {
+	switch attr.Type {
+	case schema.TypeList, schema.TypeSet:
+		_, ok := attr.Elem.(*schema.Schema)
+		return ok && !t.Unknown && !t.List // a list the syntax shows needs no probe
+	case schema.TypeString:
+		return !t.List && !t.Part && !t.Bool && !t.Unknown && !t.Time && (t.Other || t.Plural)
+	}
+	return false
+}
+
+// listProbeCmd probes the test router of make testenv-env (API on
+// 127.0.0.1, a CHR) and writes what it saw to listsDir/<version>.txt. With
+// a filter only those paths are probed and the rest of the file is kept;
+// without, the file is written anew.
 func listProbeCmd(filter string) error {
-	c, err := newRestClient()
+	port := os.Getenv("ROS_TEST_API_PORT")
+	if port == "" {
+		return fmt.Errorf(`no test router: eval "$(make -s testenv-env NAME=...)" first`)
+	}
+	user := os.Getenv("ROS_USERNAME")
+	if user == "" {
+		user = "admin"
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt)
+	defer stop()
+	ctx, cancel := context.WithTimeout(ctx, 2*time.Hour)
+	defer cancel()
+	c, err := api.DialContext(ctx, "127.0.0.1:"+port, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err
 	}
-	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Hour)
-	defer cancel()
-	var res struct {
-		Version string `json:"version"`
+	defer c.Close()
+	p := &prober{r: apiRouter{c}}
+	rows, _, err := p.r.run(ctx, "/system/resource/print")
+	if err != nil || len(rows) != 1 {
+		return fmt.Errorf("version of the router: %v", err)
 	}
-	if err := c.do(ctx, http.MethodGet, "/system/resource", nil, &res); err != nil {
-		return err
+	if b := rows[0]["board-name"]; b != "CHR" && !strings.HasPrefix(b, "CHR ") { // CHR QEMU Standard PC (...)
+		// A tunnel to a real router is on 127.0.0.1 too.
+		return fmt.Errorf("the router is a %s, not a CHR: the probe changes the router, it runs only on a test router",
+			rows[0]["board-name"])
 	}
-	version, _, _ := strings.Cut(res.Version, " ")
+	version, _, _ := strings.Cut(rows[0]["version"], " ")
+	if rows[0]["architecture-name"] == "arm64" {
+		version += "-arm64"
+	}
 	dumps, err := loadSyntaxDumps(syntaxDir)
 	if err != nil {
 		return err
@@ -513,94 +580,132 @@ func listProbeCmd(filter string) error {
 		return fmt.Errorf("no syntax dump of RouterOS %s: run -syntax-dump first", version)
 	}
 	file := filepath.Join(listsDir, version+".txt")
-	seen, _ := loadLists(file)
-	if seen == nil {
-		seen = map[string]listObservation{}
-	}
-	cands := probeCandidates(dump, version)
-	paths := make([]string, 0, len(cands))
-	for p := range cands {
-		if filter == "" || strings.HasPrefix(p, filter) {
-			paths = append(paths, p)
+	seen := map[string]listObservation{}
+	why := map[string]string{} // why an argument is unknown
+	if filter != "" {
+		old, oldWhy, _ := loadListsWhy(file)
+		for k, v := range old {
+			if !strings.HasPrefix(k, filter) {
+				seen[k], why[k] = v, oldWhy[k]
+			}
 		}
 	}
-	sort.Strings(paths)
+	cands := probeCandidates(dump, version)
+	var paths []string
+	for path := range cands {
+		if filter == "" || strings.HasPrefix(path, filter) {
+			paths = append(paths, path)
+		}
+	}
+	slices.Sort(paths)
 	var unprobed []string
 	for _, path := range paths {
-		t, err := c.target(ctx, path, dump)
+		if ctx.Err() != nil {
+			break
+		}
+		t, err := p.target(ctx, path, dump)
 		if err != nil {
 			unprobed = append(unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
+			for _, cand := range cands[path] {
+				seen[path+" "+cand.arg], why[path+" "+cand.arg] = obsUnknown, fmt.Sprintf("no item to probe (%v)", err)
+			}
 			continue
 		}
 		for _, cand := range cands[path] {
+			if ctx.Err() != nil {
+				break
+			}
 			a, _ := dump.get(path, cand.arg)
 			samples := sampleValues(cand.arg, a)
-			if len(samples) == 0 {
-				unprobed = append(unprobed, fmt.Sprintf("%s %s: no sample value", path, cand.arg))
-				continue
+			obs, reason := obsUnknown, "no sample value"
+			if len(samples) > 0 {
+				obs, reason = p.probeArg(ctx, t, cand.arg, samples)
 			}
-			obs, ok := c.probeArg(ctx, t, cand.arg, samples)
-			if !ok {
-				unprobed = append(unprobed, fmt.Sprintf("%s %s: the router takes none of %s", path, cand.arg,
-					strings.Join(samples, ", ")))
-				continue
+			if obs == obsUnknown {
+				unprobed = append(unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, reason))
+				why[path+" "+cand.arg] = reason
 			}
 			seen[path+" "+cand.arg] = obs
 		}
-		c.cleanup(ctx, t)
+		p.cleanup(context.WithoutCancel(ctx), t)
 		log.Printf("%s: %d argument(s)", path, len(cands[path]))
+	}
+	if err := ctx.Err(); err != nil {
+		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
 	}
 	if err := os.MkdirAll(listsDir, 0o755); err != nil {
 		return err
 	}
-	if err := writeLists(file, version, seen); err != nil {
+	if err := writeLists(file, version, seen, why); err != nil {
 		return err
 	}
-	log.Printf("wrote %s; not probed:", file)
+	log.Printf("wrote %s; no verdict:", file)
 	for _, u := range unprobed {
 		log.Printf("  %s", u)
+	}
+	if len(p.failedRestores) > 0 {
+		return errors.New(restoreReport(p.failedRestores))
 	}
 	return nil
 }
 
-func writeLists(file, version string, seen map[string]listObservation) error {
-	keys := make([]string, 0, len(seen))
-	for k := range seen {
-		keys = append(keys, k)
+// restoreReport says what the probe could not put back on the router.
+func restoreReport(failed []string) string {
+	if len(failed) == 0 {
+		return "everything the probe changed was put back"
 	}
-	sort.Strings(keys)
+	return fmt.Sprintf("%d change(s) of the probe not put back, the router differs from before:\n  %s",
+		len(failed), strings.Join(failed, "\n  "))
+}
+
+func writeLists(file, version string, seen map[string]listObservation, why map[string]string) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# Arguments of RouterOS %s that take a list (list) or one value (single), as the\n", version)
 	b.WriteString("# list probe saw them on a test router (go run ./tools/schema_changes -list-probe);\n")
-	b.WriteString("# both: one value read as one value, two values taken (a list kept as text, or a\n")
-	b.WriteString("# value that may hold commas).\n")
-	for _, k := range keys {
-		fmt.Fprintf(&b, "%s %s\n", k, seen[k])
+	b.WriteString("# both: each value taken, the two kept (a list kept as text, or a value that may\n")
+	b.WriteString("# hold commas); unknown: the probe could not tell, and why.\n")
+	for _, k := range slices.Sorted(maps.Keys(seen)) {
+		line := fmt.Sprintf("%s %s", k, seen[k])
+		if w := why[k]; seen[k] == obsUnknown && w != "" {
+			line += " # " + strings.Join(strings.Fields(w), " ")
+		}
+		b.WriteString(line + "\n")
 	}
 	return os.WriteFile(file, []byte(b.String()), 0o644)
 }
 
-// loadLists reads a file of the list probe: "path argument list|single".
+// loadLists reads a file of the list probe: "path argument verdict", for
+// unknown with "# why".
 func loadLists(file string) (map[string]listObservation, error) {
+	out, _, err := loadListsWhy(file)
+	return out, err
+}
+
+func loadListsWhy(file string) (map[string]listObservation, map[string]string, error) {
 	f, err := os.Open(file)
 	if err != nil {
-		return nil, err
+		return nil, nil, err
 	}
 	defer f.Close()
-	out := map[string]listObservation{}
+	out, why := map[string]listObservation{}, map[string]string{}
 	sc := bufio.NewScanner(f)
 	for sc.Scan() {
 		line := strings.TrimSpace(sc.Text())
 		if line == "" || strings.HasPrefix(line, "#") {
 			continue
 		}
+		line, w, _ := strings.Cut(line, " # ")
 		fl := strings.Fields(line)
-		if len(fl) != 3 || (fl[2] != string(obsList) && fl[2] != string(obsSingle) && fl[2] != string(obsBoth)) {
-			return nil, fmt.Errorf("%s: bad line %q", file, line)
+		if len(fl) != 3 || !slices.Contains([]listObservation{obsList, obsSingle, obsBoth, obsUnknown},
+			listObservation(fl[2])) {
+			return nil, nil, fmt.Errorf("%s: bad line %q", file, line)
 		}
 		out[fl[0]+" "+fl[1]] = listObservation(fl[2])
+		if w != "" {
+			why[fl[0]+" "+fl[1]] = w
+		}
 	}
-	return out, sc.Err()
+	return out, why, sc.Err()
 }
 
 // loadAllLists reads the probe results of every version in listsDir.

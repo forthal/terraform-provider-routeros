@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path"
@@ -121,6 +122,7 @@ func main() {
 			fmt.Printf("Device schemas: %s\n", strings.Join(deviceNames, ", "))
 		}
 		n := report(os.Stdout, versions, results, known, *uncovered, *verbose)
+		warnMissingDumps(versions)
 		t := runTypeCheck()
 		if n > 0 {
 			log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
@@ -224,6 +226,28 @@ func main() {
 	}
 }
 
+// warnMissingDumps warns of channel releases without a syntax dump: their
+// types are not checked until one is made (make schema-dump).
+func warnMissingDumps(versions []string) {
+	for _, v := range versions {
+		if _, err := os.Stat(path.Join(syntaxDir, v+".json")); err != nil {
+			log.Printf("warning: no syntax dump of RouterOS %s, its types are not checked: "+
+				"make testenv-up VERSION=%s PACKAGES=all, then make schema-dump", v, v)
+		}
+	}
+}
+
+// filterKnown keeps the lines of known for paths under prefix.
+func filterKnown(known map[string]knownType, prefix string) map[string]knownType {
+	out := map[string]knownType{}
+	for k, v := range known {
+		if strings.HasPrefix(k, prefix) {
+			out[k] = v
+		}
+	}
+	return out
+}
+
 // runTypeCheck compares the provider's attribute types with the syntax
 // dumps and returns the number of problems.
 func runTypeCheck() int {
@@ -248,15 +272,22 @@ func runTypeCheck() int {
 		log.Fatal(err)
 	}
 	findings, unused := allTypeFindings(dumps, lists, docs)
+	if *filter != "" {
+		findings = slices.DeleteFunc(findings, func(f typeFinding) bool { return !strings.HasPrefix(f.Path, *filter) })
+	}
+	out := io.Writer(os.Stdout)
 	if *markdown {
 		typesMarkdown(os.Stdout, findings, known, sortedVersions(dumps))
-		docsDefaults(os.Stdout, docs)
-		return 0
+		docsDefaults(os.Stdout, dumps, docs)
+		out = io.Discard // still fail on problems
 	}
 	for _, u := range unused {
-		fmt.Println(u)
+		fmt.Fprintln(out, u)
 	}
-	return reportTypes(os.Stdout, findings, known, *verbose) + len(unused)
+	if *filter != "" {
+		return reportTypes(out, findings, filterKnown(known, *filter), *verbose)
+	}
+	return reportTypes(out, findings, known, *verbose) + len(unused)
 }
 
 var (

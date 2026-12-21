@@ -3,16 +3,19 @@ package main
 import (
 	"fmt"
 	"io"
+	"maps"
 	"math"
 	"os"
 	"reflect"
 	"regexp"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-version"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
 )
@@ -61,14 +64,29 @@ var (
 	reNumber = regexp.MustCompile(`^\d+$`)
 )
 
-// Names of items the test router has (testenv provisioning and defaults).
-// The console completes them where an argument names another item; they are
-// not keywords of the argument.
-var routerObjects = map[string]bool{
+// Items testenv adds to the test router (interfaces, the interface list
+// list, the pool dhcp, the certificate ssl): the console shows their names,
+// also in the syntax, but they are never keywords.
+var routerInterfaces = map[string]bool{
 	"lo": true, "ether1": true, "ether2": true, "ether3": true, "ether4": true, "bridge": true, "wg1": true,
-	"list": true, "dhcp": true, "ssl": true, "main": true, "default": true, "default-encryption": true,
-	"admin": true, "full": true, "read": true, "write": true,
+	"list": true, "dhcp": true, "ssl": true,
 }
+
+// Names of items every router has (default profiles, groups, tables,
+// DHCP options, CPUs). The console shows them where an argument names
+// another item, also in the syntax ("default | default-encryption" for a PPP
+// profile), but some are keywords too (default of /ip/ipsec/profile ppk).
+// In the syntax they stay values RouterOS takes, but make the set open:
+// other items can be named. In completions of names (style none) they are
+// names only.
+var routerObjects = map[string]bool{
+	"main": true, "local": true, "default": true, "default-encryption": true, "default-anonymous": true,
+	"admin": true, "full": true, "read": true, "write": true, "clientid": true, "clientid_duid": true,
+	"hostname": true, "cpu0": true, "cpu1": true,
+}
+
+// reNumeric is the numeric part of a version (7.26 of 7.26rc2).
+var reNumeric = regexp.MustCompile(`^\d+(\.\d+)*`)
 
 // classify reads the value type of one argument. The syntax is a tree of
 // symbols (nested gives the depth); a value counts on its own only when
@@ -81,10 +99,14 @@ func classify(arg string, a argSyntax) rosType {
 		sym, name := a.Syntax[0].Symbol, camel(arg)
 		switch {
 		case sym == name || strings.HasSuffix(name, sym):
-		case sym+"s" == name || sym+"es" == name:
-			t.Plural = true
-		default:
+		case strings.HasSuffix(sym, name) || !plainChoice(strings.TrimSpace(a.Syntax[0].Text)):
+			// UploadMaxLimit for max-limit (upload/download), or a compound
+			// definition: the syntax describes the first part of the value.
 			t.Part = true
+		default:
+			// Interface for interfaces, Generator for trap-generators: one
+			// value, maybe one item of a list.
+			t.Plural = true
 		}
 	}
 	type level struct {
@@ -92,7 +114,7 @@ func classify(arg string, a argSyntax) rosType {
 		text  string // its definition
 	}
 	var levels []level
-	empty := true
+	empty, truncated := true, false
 	for i, n := range a.Syntax {
 		text := strings.TrimSpace(n.Text)
 		alone := true
@@ -146,8 +168,16 @@ func classify(arg string, a argSyntax) rosType {
 				t.Words = append(t.Words, strings.TrimSpace(w))
 			}
 		case strings.HasSuffix(text, "..."):
-			// Names of items or values, cut short; explained values follow.
-			if !wordsExplained(a.Syntax, i) {
+			// Values cut short ("802.2 | arp | ... | ..."), or names of
+			// items: the words shown are values RouterOS takes, but not all
+			// of them; the completions hold the rest.
+			t.Open, truncated = true, true
+			for _, w := range strings.Split(strings.TrimSuffix(text, "..."), "|") {
+				if w = strings.TrimSpace(w); reWord.MatchString(w) {
+					t.Words = append(t.Words, w)
+				}
+			}
+			if !wordsExplained(a.Syntax, i) && len(t.Words) == 0 {
 				t.Other = true
 			}
 		case plainChoice(text):
@@ -157,11 +187,11 @@ func classify(arg string, a argSyntax) rosType {
 		}
 	}
 	keywords := a.Completion["arg"]
-	if empty {
-		// No syntax: the completions are all there is.
+	if empty || truncated {
+		// No syntax, or a list cut short: the completions show the rest.
 		for _, c := range a.Completion["none"] {
-			if routerObjects[c] {
-				t.Other = true
+			if routerObjects[c] || routerInterfaces[c] {
+				t.Other = true // a name of another item
 				continue
 			}
 			keywords = append(keywords, strings.Trim(c, `"`))
@@ -171,7 +201,8 @@ func classify(arg string, a argSyntax) rosType {
 				t.Other = true // obj-dynamic, dir: names of items or files
 			}
 		}
-		t.Open = true
+	}
+	if empty {
 		if len(a.Completion) == 0 {
 			t.Unknown = true
 			return t
@@ -185,9 +216,12 @@ func classify(arg string, a argSyntax) rosType {
 	words := append(append([]string{}, t.Words...), keywords...)
 	t.Words = nil
 	for _, w := range words {
-		if routerObjects[w] {
-			t.Other = true // names other items: a reference, not an enum
+		if routerInterfaces[w] {
+			t.Other = true // names an interface: a reference, not an enum
 			continue
+		}
+		if routerObjects[w] {
+			t.Open = true // other items of the kind can be named too
 		}
 		if reNumber.MatchString(w) {
 			n, _ := strconv.ParseInt(w, 10, 64)
@@ -255,26 +289,10 @@ func plainChoice(text string) bool {
 	return true
 }
 
-// isSymbolRef is true for a definition made only of other symbols.
-func isSymbolRef(text string) bool {
-	for _, part := range strings.Split(text, "|") {
-		if !reSymbol.MatchString(strings.TrimSpace(part)) {
-			return false
-		}
-	}
-	return true
-}
-
+// uniqueSorted sorts s and drops empty and repeated values.
 func uniqueSorted(s []string) []string {
-	sort.Strings(s)
-	out := s[:0]
-	for i, v := range s {
-		if v == "" || (i > 0 && v == s[i-1]) {
-			continue
-		}
-		out = append(out, v)
-	}
-	return out
+	slices.Sort(s)
+	return slices.DeleteFunc(slices.Compact(s), func(v string) bool { return v == "" })
 }
 
 // closedEnum is true when the argument takes only keywords.
@@ -309,15 +327,17 @@ var problemKinds = map[string]string{
 	"rejects":    "the provider rejects values RouterOS takes (b)",
 	"not-number": "RouterOS takes only numbers; the provider takes any text (b)",
 	"enum":       "RouterOS takes only keywords; the provider takes any text (b)",
+	// Not a type problem but a gap: the line says why the probe cannot tell
+	// (todo:), or why it need not (ok:).
+	"not-probed": "only the list probe can tell a list from one value, and it has no verdict (?)",
 }
 
 // typeProblems compares one attribute with the RouterOS argument.
 func typeProblems(attr *schema.Schema, t rosType) []typeProblem {
 	var out []typeProblem
 	isList := attr.Type == schema.TypeList || attr.Type == schema.TypeSet
-	if t.Unknown || t.Part || (t.Plural && !isList) {
-		// The syntax may describe only a part of the value: the probe
-		// (-list-probe) tells more.
+	if t.Unknown || t.Part {
+		// The syntax describes only a part of the value.
 		return nil
 	}
 	add := func(kind, detail string) { out = append(out, typeProblem{kind, detail}) }
@@ -339,8 +359,8 @@ func typeProblems(attr *schema.Schema, t rosType) []typeProblem {
 		return out
 	case schema.TypeInt:
 		switch {
-		case t.Time && len(t.Ints) == 0:
-			add("int-time", "")
+		case t.Time:
+			add("int-time", "") // also next to numbers: 10 and 10s mean other things
 		case len(t.Ints) > 0 && len(t.Words) > 0:
 			add("int-words", strings.Join(t.Words, ", "))
 		case len(t.Ints) == 0 || t.Other || t.String || t.Decimal:
@@ -398,11 +418,7 @@ func (t rosType) samples() []string {
 		}
 	}
 	out = append(out, t.Times...)
-	for _, w := range t.Words {
-		if !routerObjects[w] {
-			out = append(out, w)
-		}
-	}
+	out = append(out, t.Words...)
 	return uniqueSorted(out)
 }
 
@@ -523,15 +539,24 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]map[string]listObs
 			continue
 		}
 		for _, v := range versions {
-			numeric := regexp.MustCompile(`^\d+(\.\d+)*`).FindString(v)
+			numeric := reNumeric.FindString(v)
 			for tf, mt := range providerArgs(res.Schema, routeros.AttributeDrift(numeric, path)) {
 				a, ok := dumps[v].get(path, mt)
 				if !ok {
 					continue // not in this release, or hardware only: the name check covers it
 				}
 				attr := attrSchema(res.Schema, tf)
-				problems := typeProblems(attr, classify(mt, a))
-				problems = append(problems, probeProblems(attr, lists[v][path+" "+mt], problems)...)
+				t := classify(mt, a)
+				problems := typeProblems(attr, t)
+				obs, probed := lists[v][path+" "+mt]
+				problems = append(problems, probeProblems(attr, obs, problems)...)
+				if lists[v] != nil && needsProbe(attr, t) && (!probed || obs == obsUnknown) {
+					detail := "not probed"
+					if probed {
+						detail = "no verdict"
+					}
+					problems = append(problems, typeProblem{"not-probed", detail})
+				}
 				for _, pr := range problems {
 					f := &typeFinding{Path: path, Attr: tf, Kind: pr.Kind, Detail: map[string]string{}}
 					if prev, ok := findings[f.key()]; ok {
@@ -561,18 +586,66 @@ func attrSchema(s map[string]*schema.Schema, name string) *schema.Schema {
 }
 
 func sortedVersions(dumps map[string]syntaxDump) []string {
-	var v []string
-	for k := range dumps {
-		v = append(v, k)
+	return sortVersions(slices.Collect(maps.Keys(dumps)))
+}
+
+// sortVersions sorts RouterOS versions as versions (7.9 before 7.10, 7.26rc2
+// before 7.26), an architecture (7.25.3-arm64) after its version, and
+// anything else (docs) last.
+func sortVersions(v []string) []string {
+	parse := func(s string) *version.Version {
+		n, _, _ := strings.Cut(s, "-")
+		p, err := version.NewVersion(n)
+		if err != nil {
+			return nil
+		}
+		return p
 	}
-	sort.Strings(v)
+	slices.SortFunc(v, func(a, b string) int {
+		pa, pb := parse(a), parse(b)
+		switch {
+		case pa == nil && pb == nil:
+			return strings.Compare(a, b)
+		case pa == nil:
+			return 1
+		case pb == nil:
+			return -1
+		}
+		if c := pa.Compare(pb); c != 0 {
+			return c
+		}
+		return strings.Compare(a, b)
+	})
 	return v
+}
+
+// knownType is a line of known_types.txt: why the finding stays, and for
+// kinds with values (rejects, enum) the values it was accepted with.
+type knownType struct {
+	Reason string
+	Values []string
+}
+
+// valueKinds are the kinds whose line lists the values: a change of them
+// (the validation refuses one more value, RouterOS has a new keyword) is a
+// new finding.
+var valueKinds = map[string]bool{"rejects": true, "enum": true}
+
+// values are the values of a finding of a valueKinds kind, of all versions.
+func (f typeFinding) values() []string {
+	var out []string
+	for _, d := range f.Detail {
+		for _, v := range strings.Split(d, ", ") {
+			out = append(out, v)
+		}
+	}
+	return uniqueSorted(out)
 }
 
 // reportTypes prints the type findings that known does not list and the
 // entries of known that match nothing, and returns how many there are.
-// known maps "path attribute kind" to the reason.
-func reportTypes(out io.Writer, findings []typeFinding, known map[string]string, verbose bool) int {
+// known maps "path attribute kind" to its line.
+func reportTypes(out io.Writer, findings []typeFinding, known map[string]knownType, verbose bool) int {
 	problems := 0
 	used := map[string]bool{}
 	for _, f := range findings {
@@ -588,10 +661,19 @@ func reportTypes(out io.Writer, findings []typeFinding, known map[string]string,
 		if f.URL != "" {
 			line += " " + f.URL
 		}
-		if reason, ok := known[f.key()]; ok {
+		k, ok := known[f.key()]
+		if ok {
 			used[f.key()] = true
+		}
+		if ok && valueKinds[f.Kind] && !slices.Equal(k.Values, f.values()) {
+			fmt.Fprintf(out, "%s; known_types.txt lists %s, now %s: fix the provider, or the line\n", line,
+				knownValues(k.Values), knownValues(f.values()))
+			problems++
+			continue
+		}
+		if ok {
 			if verbose {
-				fmt.Fprintf(out, "  %s (known: %s)\n", line, reason)
+				fmt.Fprintf(out, "  %s (known: %s)\n", line, k.Reason)
 			}
 			continue
 		}
@@ -612,47 +694,79 @@ func reportTypes(out io.Writer, findings []typeFinding, known map[string]string,
 	return problems
 }
 
-func sortedVersionKeys(m map[string]string) []string {
-	var k []string
-	for v := range m {
-		k = append(k, v)
+// knownValues writes values as known_types.txt does: separated by commas,
+// a space as %20 (xx xx xx xx xx xx of radius-mac-format) and a comma as %2C
+// (ro,noexec of a container mount).
+var (
+	valueEscaper   = strings.NewReplacer(" ", "%20", ",", "%2C")
+	valueUnescaper = strings.NewReplacer("%20", " ", "%2C", ",")
+)
+
+func knownValues(values []string) string {
+	var out []string
+	for _, v := range values {
+		out = append(out, valueEscaper.Replace(v))
 	}
-	sort.Strings(k)
-	return k
+	return strings.Join(out, ",")
 }
 
-// loadKnownTypes reads lines of "path attribute kind # reason".
-func loadKnownTypes(path string) (map[string]string, error) {
+func sortedVersionKeys(m map[string]string) []string {
+	return sortVersions(slices.Collect(maps.Keys(m)))
+}
+
+// reReason is the start of a reason: the ADR-0003 group of the kind, or
+// ok: for a finding that was looked at and is not a problem.
+var reReason = regexp.MustCompile(`^(\(([abc])\) |ok: |todo: )`)
+
+// loadKnownTypes reads lines of "path attribute kind # reason", with
+// kind=v1,v2 for the kinds that list values.
+func loadKnownTypes(path string) (map[string]knownType, error) {
 	b, err := os.ReadFile(path)
 	if err != nil {
 		return nil, err
 	}
-	known := map[string]string{}
+	known := map[string]knownType{}
 	for i, line := range strings.Split(string(b), "\n") {
 		entry, reason, _ := strings.Cut(line, "#")
 		f := strings.Fields(entry)
 		if len(f) == 0 {
 			continue
 		}
-		if len(f) != 3 || problemKinds[f[2]] == "" {
-			return nil, fmt.Errorf("%s:%d: want \"path attribute kind # reason\" with a kind of %s", path, i+1,
-				strings.Join(sortedKinds(), ", "))
+		where := fmt.Sprintf("%s:%d", path, i+1)
+		if len(f) != 3 {
+			return nil, fmt.Errorf("%s: want \"path attribute kind # reason\"", where)
 		}
-		if strings.TrimSpace(reason) == "" {
-			return nil, fmt.Errorf("%s:%d: no reason after #", path, i+1)
+		kind, values, hasValues := strings.Cut(f[2], "=")
+		if problemKinds[kind] == "" {
+			return nil, fmt.Errorf("%s: kind %q is not one of %s", where, kind, strings.Join(sortedKinds(), ", "))
 		}
-		known[strings.Join(f, " ")] = strings.TrimSpace(reason)
+		if hasValues != valueKinds[kind] {
+			return nil, fmt.Errorf("%s: a line of rejects or enum lists the values (kind=v1,v2), no other does", where)
+		}
+		reason = strings.TrimSpace(reason)
+		m := reReason.FindStringSubmatch(reason)
+		start := "(" + group(kind) + ") "
+		if group(kind) == "?" {
+			start = "todo: " // not-probed: why the probe cannot tell yet
+		}
+		if m == nil || (m[1] != "ok: " && m[1] != start) {
+			return nil, fmt.Errorf("%s: the reason starts with %q for %s, or \"ok: \" for a finding that is not a problem",
+				where, start, kind)
+		}
+		k := knownType{Reason: reason}
+		if hasValues {
+			for _, v := range strings.Split(values, ",") {
+				k.Values = append(k.Values, valueUnescaper.Replace(v))
+			}
+			k.Values = uniqueSorted(k.Values)
+		}
+		known[f[0]+" "+f[1]+" "+kind] = k
 	}
 	return known, nil
 }
 
 func sortedKinds() []string {
-	var k []string
-	for kind := range problemKinds {
-		k = append(k, kind)
-	}
-	sort.Strings(k)
-	return k
+	return slices.Sorted(maps.Keys(problemKinds))
 }
 
 // group is the ADR-0003 group of a kind: a, b or c.
@@ -665,20 +779,21 @@ func group(kind string) string {
 // group, kind and path. A type from the manual links to its page; versions
 // are named when not every dump has the finding. Known findings whose reason starts with "ok:" were
 // checked and are not problems; they get a table of their own.
-func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]string, versions []string) {
+func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]knownType, versions []string) {
 	titles := map[string]string{
 		"a":  "(a) Widening: minor release with a state upgrader",
 		"b":  "(b) Fix without a type change in the state: patch release",
 		"c":  "(c) Breaking: waits for a decision",
+		"?":  "Not probed: only the list probe can tell a list from one value",
 		"ok": "Checked, not a problem",
 	}
 	type row struct{ kind, path string }
-	for _, g := range []string{"a", "b", "c", "ok"} {
+	for _, g := range []string{"a", "b", "c", "?", "ok"} {
 		attrs := map[row][]string{}
 		var rows []row
 		count := 0
 		for _, f := range findings {
-			reason := known[f.key()]
+			reason := known[f.key()].Reason
 			isOK := strings.HasPrefix(reason, "ok:")
 			if (g == "ok") != isOK || (!isOK && group(f.Kind) != g) {
 				continue

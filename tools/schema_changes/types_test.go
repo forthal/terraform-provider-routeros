@@ -56,14 +56,16 @@ func TestClassify(t *testing.T) {
 		{"allowed-address", synAllowedAddr, rosType{Other: true}},
 		{"trust-store", synTrustStore, rosType{List: true,
 			Words: []string{"all", "fetch", "ipsec", "wpa-eap"}}},
-		{"protocol", synProtocol, rosType{Ints: []intRange{{0, 255}}, Words: []string{"dccp", "ddp"}}},
+		// A list cut short: the words shown are values, not all of them.
+		{"protocol", synProtocol, rosType{Open: true, Ints: []intRange{{0, 255}}, Words: []string{"dccp", "ddp"}}},
 		// Names of items: a reference, not an enum.
-		{"interface", synBridgeIf, rosType{Other: true, Words: []string{"all", "dynamic", "none", "static"}}},
+		{"interface", synBridgeIf, rosType{Open: true, Other: true,
+			Words: []string{"all", "dynamic", "none", "static"}}},
 		// The syntax describes the upload half of upload/download.
 		{"max-limit", synMaxLimit, rosType{Part: true, Ints: []intRange{{0, 1<<63 - 1}}}},
 		{"ports", synPorts, rosType{Plural: true, Ints: []intRange{{0, 65535}}}},
 		{"memory-high", synMemoryHigh, rosType{Open: true, Words: []string{"unlimited"}}},
-		{"blackhole", synBlackhole, rosType{Unknown: true, Open: true}},
+		{"blackhole", synBlackhole, rosType{Unknown: true}},
 		{"igmp-version", synIgmpVersion, rosType{Ints: []intRange{{2, 2}, {3, 3}}}},
 		{"port", synPortRange, rosType{List: true, Other: true}},
 		{"cache-size", synCacheSize, rosType{Ints: []intRange{{64, 4294967295}}}},
@@ -123,7 +125,8 @@ func TestTypeProblems(t *testing.T) {
 		{"list as set", &schema.Schema{Type: schema.TypeSet, Elem: &schema.Schema{Type: schema.TypeString,
 			ValidateFunc: validation.StringInSlice([]string{"all", "fetch", "ipsec", "wpa-eap"}, false)}}, synTrustStore, ""},
 		{"compound", &schema.Schema{Type: schema.TypeInt}, synMaxLimit, ""},
-		{"maybe a list", str(), synPorts, ""},
+		// The singular symbol (Port for ports): each item is still checked.
+		{"maybe a list", str(), synPorts, "not-number"},
 		{"unknown", &schema.Schema{Type: schema.TypeBool}, synBlackhole, ""},
 		{"hex", &schema.Schema{Type: schema.TypeString,
 			ValidateFunc: validation.StringMatch(regexpHex4, "")}, synPriority, ""},
@@ -157,9 +160,13 @@ func TestReportTypes(t *testing.T) {
 	findings := []typeFinding{
 		{Path: "/a", Attr: "x", Kind: "time", Detail: map[string]string{"7.25.3": ""}},
 		{Path: "/a", Attr: "y", Kind: "rejects", Detail: map[string]string{"7.24.8": "1", "7.25.3": "1, 2"}},
+		{Path: "/a", Attr: "z", Kind: "rejects", Detail: map[string]string{"7.25.3": "a b, c,d"}},
+		{Path: "/a", Attr: "w", Kind: "enum", Detail: map[string]string{"7.25.3": "on, off"}},
 	}
 	known := filepath.Join(t.TempDir(), "known.txt")
-	if err := os.WriteFile(known, []byte("# c\n/a x time # (b) later\n/a gone bool # fixed\n"), 0o644); err != nil {
+	lines := "# c\n/a x time # (b) later\n/a gone bool # (c) fixed\n/a z rejects=a%20b,c%2Cd # ok: checked\n" +
+		"/a w enum=on # (b) later\n"
+	if err := os.WriteFile(known, []byte(lines), 0o644); err != nil {
 		t.Fatal(err)
 	}
 	k, err := loadKnownTypes(known)
@@ -167,15 +174,21 @@ func TestReportTypes(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if n := reportTypes(&buf, findings, k, false); n != 2 {
-		t.Errorf("got %d problems, want 2 (/a y, stale /a gone):\n%s", n, buf.String())
+	if n := reportTypes(&buf, findings, k, false); n != 3 {
+		t.Errorf("got %d problems, want 3 (/a y, /a w with a new value, stale /a gone):\n%s", n, buf.String())
 	}
-	for _, want := range []string{"/a y: the provider rejects", "[7.24.8: 1; 7.25.3: 1, 2]", "/a gone bool: in known_types.txt"} {
+	for _, want := range []string{"/a y: the provider rejects", "[7.24.8: 1; 7.25.3: 1, 2]",
+		"known_types.txt lists on, now off,on", "/a gone bool: in known_types.txt"} {
 		if !strings.Contains(buf.String(), want) {
 			t.Errorf("no %q in:\n%s", want, buf.String())
 		}
 	}
-	for _, bad := range []string{"/a x y # z\n", "/a x nokind # z\n", "/a x time\n"} {
+	for _, bad := range []string{
+		"/a x y # (b) z\n", "/a x nokind # (b) z\n", "/a x time\n",
+		"/a x time # (c) wrong group\n", "/a x time # no group\n",
+		"/a x rejects # (b) no values\n", "/a x time=1 # (b) values of a kind without\n",
+		"/a x not-probed # (b) a group for a gap\n",
+	} {
 		if err := os.WriteFile(known, []byte(bad), 0o644); err != nil {
 			t.Fatal(err)
 		}

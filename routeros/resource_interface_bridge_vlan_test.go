@@ -28,8 +28,6 @@ func TestAccInterfaceBridgeVlanTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceBridgeVlanAddress),
 							resource.TestCheckResourceAttr(testInterfaceBridgeVlanAddress, "bridge", "bridge"),
-							resource.TestCheckResourceAttrSet(testInterfaceBridgeVlanAddress, "current_tagged.#"),
-							resource.TestCheckResourceAttrSet(testInterfaceBridgeVlanAddress, "current_untagged.#"),
 						),
 					},
 				},

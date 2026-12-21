@@ -60,9 +60,12 @@ Where the types can come from:
 - **The router** answers that: a value written to an item and read back,
   and RouterOS scripting's `:typeof` of what it stored (`array` for a
   list). Only a router can do this, so it runs on a test CHR.
-- **The MikroTik manual** gives types in prose for some arguments, is often
-  behind RouterOS, and covers menus CHR does not have (switch chip, PoE,
-  RouterBOARD buttons). Its developer guide (checked 2026-12-21) documents
+- **The MikroTik manual** (manual.mikrotik.com, CLI reference) gives a type
+  for each argument, in a notation of its own (`multi { ... }` or `object`
+  for a list; `super { ... }`, `composite` and `alt` for one value, often
+  compound, such as `limit,netmask`), with the format and examples of a
+  value. It can be behind RouterOS, and covers menus CHR does not have
+  (switch chip, PoE, RouterBOARD buttons). Its developer guide (checked 2026-12-21) documents
   the API, REST and scripting data types, but not the type of any
   command's argument.
 
@@ -100,7 +103,12 @@ Where the types can come from:
       verdict where the probe has none, and on 7.26rc2 agreed with the
       probe on every argument both had a verdict for. 7.24 and 7.25 do not
       have it (they answer "unknown parameter"), so the probe decides
-      there and 7.26 is only a hint;
+      there and 7.26 is only a hint. Where the syntax does not say what an
+      argument takes, the probe writes values from the manual, tried on a
+      test router (`tools/schema_changes/samples.txt`, with the arguments a
+      value needs set first, such as `protocol=tcp`); an argument with one
+      value only is written twice (`v,v`), which a list RouterOS keeps as
+      text takes and one value refuses;
    3. the MikroTik manual, only for menus CHR does not have, or to settle a
       disputed case (`tools/schema_changes/docs_types.txt`). Each line links
       to its page, and a fix based only on the manual says so in its pull
@@ -199,8 +207,12 @@ adds), which a CHR thrown away afterwards can live with.
 
 1. [x] The syntax dump, the list probe, the manual's types and the check
    (pull request #23).
-2. [ ] Give the 327 `not-probed` attributes a verdict: more sample values,
-   and setup for each menu the probe cannot add an item to.
+2. [ ] Give the `not-probed` attributes a verdict. Values from the manual
+   (`samples.txt`) and the `v,v` write took them from 327 to 131; left are
+   menus a CHR cannot add an item to (wireless, switch chip, LTE,
+   containers, bonding without ports: 88), values the router does not show
+   (14), and menus the probe leaves alone on purpose (`/ip/service`,
+   `/ip/ssh`, `/user/group`, the clock, files).
 3. [ ] Acceptance tests for the list attributes (decision 5), generated from
    the probe files: the generator and the first six attributes are in pull
    request #23 (`routeros_dns` `servers`, `routeros_ip_dhcp_server_network`

@@ -26,7 +26,7 @@ resource "routeros_routing_igmp_proxy_interface" "test" {
 - `last_member_query_interval` (String) How long to wait for a report after a leave message before the group is removed. Downstream interfaces only. RouterOS 7.25+.
 - `query_interval` (String) Interval between general queries the querier sends. Downstream interfaces only. RouterOS 7.25+.
 - `query_response_interval` (String) Maximum time a host may take to answer a general query. Downstream interfaces only. RouterOS 7.25+.
-- `robustness` (Number) IGMP robustness variable: how many lost packets the querier tolerates. Downstream interfaces only. RouterOS 7.25+.
+- `robustness` (Number) IGMP robustness variable, 1 to 7: how many lost packets the querier tolerates (RFC 3376 says it should not be 1). Downstream interfaces only. RouterOS 7.25+.
 - `threshold` (Number) Minimal TTL. Packets received with a lower TTL value are ignored.
 - `upstream` (Boolean) The interface is called `upstream` if it's in the direction of the root of the multicast tree. An IGMP forwarding router must have exactly one upstream interface configured. The upstream interface is used to send out IGMP membership requests.
 

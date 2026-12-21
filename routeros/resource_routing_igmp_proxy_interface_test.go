@@ -131,6 +131,38 @@ func TestIgmpProxyInterfaceStateFields(t *testing.T) {
 	}
 }
 
+// TestIgmpProxyInterfaceQuerySettingsRead reads an active RouterOS 7.25 downstream interface, as RouterOS
+// reports it, into the state. The acceptance test cannot: on 7.25.3 it sets the query settings on a disabled
+// interface, which does not report them (an enabled one hangs the menu when it is removed).
+func TestIgmpProxyInterfaceQuerySettingsRead(t *testing.T) {
+	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+	RouterOSVersion = "7.25.3"
+	r := ResourceRoutingIgmpProxyInterface()
+	item := MikrotikItem{
+		".id": "*1", "alternative-subnets": "", "disabled": "false", "inactive": "false", "interface": "ether2",
+		"last-member-query-interval": "2s", "query-interval": "1m", "query-response-interval": "5s",
+		"robustness": "3", "state.querier": "true", "state.query-interval": "1m", "state.robustness": "3",
+		"state.rx-bytes": "0", "state.rx-packets": "0", "state.source-ip-address": "10.77.2.1",
+		"state.tx-bytes": "0", "state.tx-packets": "0", "threshold": "1", "upstream": "false",
+	}
+	d := r.TestResourceData()
+	if diags := MikrotikResourceDataToTerraform(item, r.Schema, d); len(diags) > 0 {
+		t.Fatalf("read: %v", diags)
+	}
+	for k, want := range map[string]interface{}{
+		"last_member_query_interval": "2s",
+		"query_interval":             "1m",
+		"query_response_interval":    "5s",
+		"robustness":                 3,
+		"querier":                    true,
+		"source_ip_address":          "10.77.2.1",
+	} {
+		if got := d.Get(k); got != want {
+			t.Errorf("%s = %v, want %v", k, got, want)
+		}
+	}
+}
+
 func testAccRoutingIgmpProxyInterfaceActiveConfig() string {
 	return providerConfig + `
 resource "routeros_interface_bridge" "igmp" {

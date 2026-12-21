@@ -88,9 +88,9 @@ func ResourceRoutingIgmpProxyInterface() *schema.Resource {
 		"robustness": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "IGMP robustness variable: how many lost packets the querier tolerates. Downstream " +
-				"interfaces only. RouterOS 7.25+.",
-			ValidateFunc:     validation.IntAtLeast(1),
+			Description: "IGMP robustness variable, 1 to 7: how many lost packets the querier tolerates (RFC 3376 " +
+				"says it should not be 1). Downstream interfaces only. RouterOS 7.25+.",
+			ValidateFunc:     validation.IntBetween(1, 7),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"source_ip_address": {

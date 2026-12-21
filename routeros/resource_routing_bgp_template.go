@@ -99,7 +99,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 				"looping. Note that normally there is only one route reflector in a cluster; in this " +
 				"case, 'cluster-id' does not need to be configured and BGP router ID is used instead.",
 			ValidateFunc: validation.IsIPv4Address,
-			Deprecated:   DeprecatedInfo("7.20"),
+			Deprecated:   DeprecatedMoved("7.20", "cluster-id", "`cluster_id` of `routeros_routing_bgp_instance`"),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
@@ -182,7 +182,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 							"reject prefixes which means that it will still eat memory and will be visible in " +
 							"/routing route table as 'not active, filtered'. Changes to be applied required session " +
 							"refresh.",
-						Deprecated: DeprecatedInfo("7.19"),
+						Deprecated: DeprecatedMoved("7.19", "input.accept-unknown", "`input.filter_unknown`"),
 					},
 					// affinity (afi | alone | instance | main | remote-as | vrf; Default: )
 					// May be "0"
@@ -274,7 +274,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 						Type:        schema.TypeBool,
 						Optional:    true,
 						Description: "Whether to ignore the AS_PATH attribute in the BGP route selection algorithm",
-						Deprecated:  DeprecatedInfo("7.20"),
+						Deprecated:  DeprecatedMoved("7.20", "input.ignore-as-path-len", "`ignore_as_path_len` of `routeros_routing_bgp_instance`"),
 					},
 					// FIXME ROS 7.8: 'unknown parameter input.limit-nlri-diversity'
 					// "limit_nlri_diversity": {
@@ -457,7 +457,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			Description: "BGP Router ID to be used. Use the ID from the /routing/router-id configuration by " +
 				"specifying the reference name, or set the ID directly by specifying IP. Equal " +
 				"router-ids are also used to group peers into one instance.",
-			Deprecated: DeprecatedInfo("7.20"),
+			Deprecated: DeprecatedMoved("7.20", "router-id", "`router_id` of `routeros_routing_bgp_instance`"),
 		},
 		"routing_table": {
 			Type:        schema.TypeString,

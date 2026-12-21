@@ -3,8 +3,10 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -33,6 +35,44 @@ func stateMigrationNameToId(resourcePath string) schema.StateUpgradeFunc {
 
 		return rawState, nil
 	}
+}
+
+// stateMigrationNumberToString turns numbers in a state into strings, for
+// attributes that changed from TypeInt to TypeString so that they also take a
+// word such as "disabled". A state stored in JSON decodes a number as float64.
+// Unlike an unset firewall matcher, 0 is a value here and stays "0".
+func stateMigrationNumberToString(keys ...string) schema.StateUpgradeFunc {
+	return func(_ context.Context, rawState map[string]interface{}, _ interface{}) (map[string]interface{}, error) {
+		for _, key := range keys {
+			switch v := rawState[key].(type) {
+			case nil, string:
+				// Absent, or already a string.
+			case float64:
+				rawState[key] = strconv.FormatFloat(v, 'f', -1, 64)
+			default:
+				rawState[key] = fmt.Sprint(v)
+			}
+		}
+		return rawState, nil
+	}
+}
+
+// stateTypeWithOldTypes is the state type of a resource whose schema had the
+// given attributes with the given types, the other attributes as they are now.
+// An attribute the schema no longer has is left out. Terraform uses the type
+// only for a state in the flatmap format of Terraform 0.11; a JSON state is
+// decoded without it.
+func stateTypeWithOldTypes(s map[string]*schema.Schema, types map[string]schema.ValueType) cty.Type {
+	old := make(map[string]*schema.Schema, len(s))
+	for k, v := range s {
+		old[k] = v
+	}
+	for k, t := range types {
+		if _, ok := s[k]; ok {
+			old[k] = &schema.Schema{Type: t, Optional: true}
+		}
+	}
+	return (&schema.Resource{Schema: old}).CoreConfigSchema().ImpliedType()
 }
 
 func stateMigrationScalarToList(keys ...string) schema.StateUpgradeFunc {

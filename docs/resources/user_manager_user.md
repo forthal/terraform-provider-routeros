@@ -46,7 +46,7 @@ resource "routeros_user_manager_user" "test" {
 - `group` (String) Name of the group the user is associated with.
 - `otp_secret` (String) A token of a one-time code that will be attached to the password.
 - `password` (String) The password of the user for session authentication.
-- `shared_users` (Number) The total amount of sessions the user can simultaneously establish.
+- `shared_users` (String) The total amount of sessions the user can simultaneously establish. A number from `0` to `2147483647` or `unlimited`, which RouterOS writes for `0`.
 
 ### Read-Only
 

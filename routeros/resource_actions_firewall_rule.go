@@ -78,20 +78,12 @@ func firewallRuleBoolSuppress(k, old, new string, d *schema.ResourceData) bool {
 // firewallRuleSchemaV0 is the type of a firewall rule's state before schema
 // version 1, with the number and bool matchers.
 func firewallRuleSchemaV0(s map[string]*schema.Schema) cty.Type {
-	v0 := make(map[string]*schema.Schema, len(s))
-	for k, v := range s {
-		v0[k] = v
-	}
+	types := make(map[string]schema.ValueType, len(firewallRuleNumberMatchers))
 	for _, f := range firewallRuleNumberMatchers {
-		if _, ok := s[f]; !ok {
-			continue
-		}
-		v0[f] = &schema.Schema{Type: schema.TypeInt, Optional: true}
-		if f == "fragment" {
-			v0[f] = &schema.Schema{Type: schema.TypeBool, Optional: true}
-		}
+		types[f] = schema.TypeInt
 	}
-	return (&schema.Resource{Schema: v0}).CoreConfigSchema().ImpliedType()
+	types["fragment"] = schema.TypeBool
+	return stateTypeWithOldTypes(s, types)
 }
 
 // firewallRuleStateUpgradeV0 turns the number and bool matchers into strings.

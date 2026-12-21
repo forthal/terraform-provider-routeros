@@ -9,6 +9,7 @@ Once **Accepted**, a record changes only by dated amendments that keep its decis
 | [0002](0002-upstream-pull-requests.md) | Reviewing and integrating upstream pull requests | Accepted |
 | [0003](0003-supported-routeros-versions.md) | Supported RouterOS versions: the current release of each channel | Accepted |
 | [0004](0004-release-and-distribution.md) | Releasing and distributing the fork | Accepted |
+| [0005](0005-attribute-types.md) | Attribute types follow RouterOS, checked on every change | Proposed |
 
 ## Process
 

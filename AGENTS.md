@@ -78,7 +78,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   range, a string with `TimeEqual` for a time, the keywords in
   `StringInSlice`, a list where RouterOS takes several values).
   `tools/schema_changes/known.txt` and `known_types.txt` list accepted
-  exceptions with a reason; fix the provider rather than adding to them.
+  exceptions with a reason; fix the provider rather than adding to them. A
+  new resource or attribute passes it before merging, with a probe run on a
+  test CHR where it reports `not-probed` (ADR-0005).
 - `docs/` is generated: change the schema descriptions, `templates/` or
   `examples/`, then run `make docs`.
 - Prefer a standard, maintained library to custom code, in the provider and

@@ -1,10 +1,13 @@
 package routeros
 
 import (
+	"fmt"
 	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // The update of a rule must not send place_before, and must not change the
@@ -52,6 +55,71 @@ func TestSchemaWithSkipFieldsPlaceBefore(t *testing.T) {
 				t.Errorf("the shared schema got a skip list: %v", sf.Default)
 			case before != nil && sf.Default != before:
 				t.Errorf("the shared skip list changed: %v, was %v", sf.Default, before)
+			}
+		})
+	}
+}
+
+// An update of any resource that takes place_before sends no place-before
+// and leaves the shared schema as it is.
+func TestUpdateSkipsPlaceBeforeInEveryResource(t *testing.T) {
+	for name, attrs := range map[string]string{
+		"routeros_ip_firewall_filter":      `chain = "forward"` + "\n" + `action = "accept"`,
+		"routeros_ip_firewall_nat":         `chain = "srcnat"` + "\n" + `action = "masquerade"`,
+		"routeros_ip_firewall_mangle":      `chain = "forward"` + "\n" + `action = "passthrough"`,
+		"routeros_ip_firewall_raw":         `chain = "prerouting"` + "\n" + `action = "accept"`,
+		"routeros_ipv6_firewall_filter":    `chain = "forward"` + "\n" + `action = "accept"`,
+		"routeros_ipv6_firewall_nat":       `chain = "srcnat"` + "\n" + `action = "masquerade"`,
+		"routeros_ipv6_firewall_mangle":    `chain = "forward"` + "\n" + `action = "passthrough"`,
+		"routeros_interface_bridge_filter": `chain = "forward"` + "\n" + `action = "accept"`,
+		"routeros_capsman_access_list":     `action = "accept"`,
+		"routeros_wifi_access_list":        `action = "accept"`,
+	} {
+		t.Run(name, func(t *testing.T) {
+			p := Provider()
+			r := p.ResourcesMap[name]
+			before := ""
+			if sf, ok := r.Schema[MetaSkipFields]; ok {
+				before = sf.Default.(string)
+			}
+
+			c := &ruleTestClient{items: map[string]MikrotikItem{}}
+			// The shared schema stays as it is also while the update runs:
+			// changing it for one update changes it for those running at the
+			// same time.
+			c.onUpdate = func() error {
+				if sf, ok := r.Schema[MetaSkipFields]; ok && sf.Default.(string) != before {
+					return fmt.Errorf("shared skip list changed during the update: %s", sf.Default)
+				}
+				return nil
+			}
+			config := func(comment string) string {
+				return fmt.Sprintf("resource %q \"test\" {\n%s\ncomment = %q\nplace_before = \"*99\"\n}\n", name, attrs, comment)
+			}
+			testRuleUnitTest(t, p, c,
+				resource.TestStep{Config: config("one")},
+				resource.TestStep{Config: config("two"), Check: func(*terraform.State) error {
+					if len(c.updates) == 0 {
+						return fmt.Errorf("no update sent")
+					}
+					if len(c.errs) > 0 {
+						return c.errs[0]
+					}
+					for _, u := range c.updates {
+						if _, ok := u["place-before"]; ok {
+							return fmt.Errorf("update sends place-before: %v", u)
+						}
+					}
+					return nil
+				}},
+			)
+
+			after := ""
+			if sf, ok := r.Schema[MetaSkipFields]; ok {
+				after = sf.Default.(string)
+			}
+			if after != before {
+				t.Fatalf("shared skip list changed:\n%s\nwant\n%s", after, before)
 			}
 		})
 	}

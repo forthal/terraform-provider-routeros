@@ -2,17 +2,20 @@ package routeros
 
 import (
 	"context"
+	"fmt"
+	"strconv"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
-// firewallRuleMatchers are the string matchers (and NAT targets) of the
-// firewall rules. A matcher removed from the configuration has to be unset:
-// RouterOS rejects most of them empty ("invalid value", "ambiguous value") and
-// keeps others as an empty matcher or even with their value (routing-mark,
+// firewallRuleMatchers are the matchers (and NAT targets) of the firewall
+// rules. A matcher removed from the configuration has to be unset: RouterOS
+// rejects most of them empty ("invalid value", "ambiguous value") and keeps
+// others as an empty matcher or even with their value (routing-mark,
 // tcp-flags).
-var firewallRuleMatchers = []string{
+var firewallRuleMatchers = append([]string{
 	"connection_bytes", "connection_limit", "connection_mark", "connection_nat_state", "connection_rate",
 	"connection_state", "connection_type", "content", "dst_address", "dst_address_list", "dst_address_type",
 	"dst_limit", "dst_port", "headers", "hop_limit", "hotspot", "icmp_options", "in_bridge_port",
@@ -21,14 +24,16 @@ var firewallRuleMatchers = []string{
 	"out_interface_list", "packet_mark", "packet_size", "per_connection_classifier", "port", "protocol", "psd",
 	"routing_mark", "src_address", "src_address_list", "src_address_type", "src_mac_address", "src_port",
 	"tcp_flags", "tcp_mss", "time", "tls_host", "to_address", "to_addresses", "to_ports", "ttl",
-}
+}, firewallRuleNumberMatchers...)
 
-// firewallRuleNumberMatchers are the bool and number matchers of the firewall
-// rules. The serializer sends a removed one as its zero value (fragment=no,
-// dscp=0), which is a different matcher; firewallRuleUpdate unsets them.
+// firewallRuleNumberMatchers were a number (dscp, ingress_priority, priority,
+// random) and a bool (fragment) before schema version 1. Terraform shows no
+// change when a number or bool set to its zero value is removed from the
+// configuration, so a rule kept matching dscp=0 or fragment=no. As strings,
+// a removed one shows a change and is unset.
 var firewallRuleNumberMatchers = []string{"dscp", "fragment", "ingress_priority", "priority", "random"}
 
-// firewallRuleSetUnsetFields lists the string matchers of the schema in
+// firewallRuleSetUnsetFields lists the matchers of the schema in
 // MetaSetUnsetFields.
 func firewallRuleSetUnsetFields(s map[string]*schema.Schema) *schema.Schema {
 	var fields []string
@@ -40,44 +45,76 @@ func firewallRuleSetUnsetFields(s map[string]*schema.Schema) *schema.Schema {
 	return PropSetUnsetFields(fields...)
 }
 
-// firewallRuleUpdate updates a firewall rule without place_before (see
-// DefaultUpdateSkipPlaceBefore). A bool or number matcher removed from the
-// configuration is left out of the update and unset after it.
-func firewallRuleUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
-	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		removed := removedFirewallRuleNumberMatchers(s, d)
-
-		diags := ResourceUpdate(ctx, schemaWithSkipFields(s, append([]string{KeyPlaceBefore}, removed...)...), d, m)
-		if diags.HasError() || len(removed) == 0 {
-			return diags
+// firewallRuleIntBetween validates a number matcher kept as a string.
+func firewallRuleIntBetween(min, max int) schema.SchemaValidateFunc {
+	return func(i interface{}, k string) ([]string, []error) {
+		v, ok := i.(string)
+		if !ok {
+			return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 		}
-
-		item := MikrotikItem{}
-		for _, f := range removed {
-			item["!"+SnakeToKebab(f)] = ""
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return nil, []error{fmt.Errorf("expected %s to be a number, got %q", k, v)}
 		}
-		if _, err := UpdateItem(&ItemId{Id, d.Id()}, GetMetadata(s).Path, item, m.(Client)); err != nil {
-			return append(diags, diag.FromErr(err)...)
-		}
-		return diags
+		return validation.IntBetween(min, max)(n, k)
 	}
 }
 
-// removedFirewallRuleNumberMatchers returns the bool and number matchers of
-// the schema that the configuration no longer sets and the state had.
-func removedFirewallRuleNumberMatchers(s map[string]*schema.Schema, d *schema.ResourceData) []string {
-	var removed []string
-	raw := d.GetRawConfig()
+// fragment takes true or false, as before, and yes or no as RouterOS writes
+// it.
+var firewallRuleBoolValidate = validation.StringInSlice([]string{"true", "false", "yes", "no"}, false)
+
+func firewallRuleBoolSuppress(k, old, new string, d *schema.ResourceData) bool {
+	normalize := map[string]string{"yes": "true", "no": "false"}
+	if v, ok := normalize[old]; ok {
+		old = v
+	}
+	if v, ok := normalize[new]; ok {
+		new = v
+	}
+	return old == new
+}
+
+// firewallRuleSchemaV0 is the type of a firewall rule's state before schema
+// version 1, with the number and bool matchers.
+func firewallRuleSchemaV0(s map[string]*schema.Schema) cty.Type {
+	v0 := make(map[string]*schema.Schema, len(s))
+	for k, v := range s {
+		v0[k] = v
+	}
 	for _, f := range firewallRuleNumberMatchers {
 		if _, ok := s[f]; !ok {
 			continue
 		}
-		if raw.IsNull() || !raw.Type().HasAttribute(f) || !raw.GetAttr(f).IsNull() {
-			continue
-		}
-		if d.HasChange(f) {
-			removed = append(removed, f)
+		v0[f] = &schema.Schema{Type: schema.TypeInt, Optional: true}
+		if f == "fragment" {
+			v0[f] = &schema.Schema{Type: schema.TypeBool, Optional: true}
 		}
 	}
-	return removed
+	return (&schema.Resource{Schema: v0}).CoreConfigSchema().ImpliedType()
+}
+
+// firewallRuleStateUpgradeV0 turns the number and bool matchers into strings.
+// The state stored an unset one as 0 or false, so those become empty; a rule
+// that sets 0 or false reads it back from the router on the next refresh.
+func firewallRuleStateUpgradeV0(_ context.Context, rawState map[string]interface{}, _ interface{}) (map[string]interface{}, error) {
+	for _, f := range firewallRuleNumberMatchers {
+		switch v := rawState[f].(type) {
+		case nil, string:
+			// Absent, or already a string.
+		case float64:
+			rawState[f] = ""
+			if v != 0 {
+				rawState[f] = strconv.FormatFloat(v, 'f', -1, 64)
+			}
+		case bool:
+			rawState[f] = ""
+			if v {
+				rawState[f] = "true"
+			}
+		default:
+			rawState[f] = fmt.Sprint(v)
+		}
+	}
+	return rawState, nil
 }

@@ -102,10 +102,10 @@ func ResourceIPFirewallNat() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"dscp": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches DSCP IP header field.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"dst_address": {
 			Type:             schema.TypeString,
@@ -136,10 +136,13 @@ func ResourceIPFirewallNat() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		"fragment": {
-			Type:     schema.TypeBool,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches fragmented packets. First (starting) fragment does not count. If connection tracking " +
-				"is enabled there will be no fragments as system automatically assembles every packet",
+				"is enabled there will be no fragments as system automatically assembles every packet. " +
+				"`true` or `false`; `yes` and `no` also work.",
+			ValidateFunc:     firewallRuleBoolValidate,
+			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"hotspot": {
 			Type:             schema.TypeString,
@@ -174,11 +177,11 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Description: "Set of interfaces defined in interface list. Works the same as in-interface.",
 		},
 		"ingress_priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP, " +
 				"or MPLS EXP bit.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"invalid": {
 			Type:     schema.TypeBool,
@@ -281,11 +284,11 @@ func ResourceIPFirewallNat() *schema.Resource {
 				"ranges. Applicable only if protocol is TCP or UDP",
 		},
 		"priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Matches the packet's priority after a new priority has been set. Priority may be derived from " +
 				"VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.",
-			ValidateFunc: validation.IntBetween(0, 63),
+			ValidateFunc: firewallRuleIntBetween(0, 63),
 		},
 		"protocol": {
 			Type:        schema.TypeString,
@@ -299,10 +302,10 @@ func ResourceIPFirewallNat() *schema.Resource {
 				"DelayThreshold, LowPortWeight, HighPortWeight.",
 		},
 		"random": {
-			Type:         schema.TypeInt,
+			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches packets randomly with a given probability.",
-			ValidateFunc: validation.IntBetween(1, 99),
+			ValidateFunc: firewallRuleIntBetween(1, 99),
 		},
 		"randomise_ports": {
 			Type:             schema.TypeBool,
@@ -404,12 +407,20 @@ func ResourceIPFirewallNat() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: firewallRuleUpdate(resSchema),
+		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    firewallRuleSchemaV0(resSchema),
+				Upgrade: firewallRuleStateUpgradeV0,
+				Version: 0,
+			},
+		},
 	}
 }

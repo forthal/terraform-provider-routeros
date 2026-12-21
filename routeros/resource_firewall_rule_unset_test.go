@@ -205,7 +205,8 @@ func testCheckRouterNoFields(address, path string, fields ...string) resource.Te
 // The other matchers of a firewall rule: RouterOS rejects most of them empty
 // ("invalid value", "ambiguous value") and keeps others as an empty matcher
 // or with their value (routing-mark, tcp-flags). A removed bool or number
-// matcher was sent as fragment=no or dscp=0, another matcher.
+// matcher was sent as fragment=no or dscp=0, another matcher, and removing
+// one set to 0 or false showed no change.
 func TestAccFirewallRuleUnsetTest_matchers(t *testing.T) {
 	rules := []struct {
 		resource, path, chain, action string
@@ -239,6 +240,10 @@ func TestAccFirewallRuleUnsetTest_matchers(t *testing.T) {
 		{"icmp", nil, map[string]string{"icmp_options": `"8:0"`}},
 		{"number", nil, map[string]string{
 			"dscp": "10", "fragment": "true", "ingress_priority": "1", "priority": "1", "random": "50",
+		}},
+		// As a number or bool, removing one set to 0 or false showed no change.
+		{"zero", nil, map[string]string{
+			"dscp": "0", "fragment": "false", "ingress_priority": "0", "priority": "0",
 		}},
 	}
 

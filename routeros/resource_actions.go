@@ -285,6 +285,7 @@ func ResourceUpdate(ctx context.Context, s map[string]*schema.Schema, d *schema.
 			}
 		}
 	}
+	compatUnsetFields(item, metadata.Path)
 
 	res, err := UpdateItem(&ItemId{Id, id}, metadata.Path, item, m.(Client))
 	if err != nil {

@@ -37,6 +37,15 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "address_families", "ip,vpnv6,evpn"),
 					},
 					{
+						Config: strings.Replace(strings.Replace(testAccBGPConnectionConfig(),
+							"\tinput {\n", "\tinput {\n\t\tattr_error_handling = \"revised\"\n", 1),
+							"\toutput {\n", "\toutput {\n\t\tnetwork_blackhole = true\n", 1),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "input.0.attr_error_handling", "revised"),
+							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.network_blackhole", "true"),
+						),
+					},
+					{
 						// add_path_out maps to output.add-path, also on refresh.
 						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
 							`add_path_out            = "all"`, 1),

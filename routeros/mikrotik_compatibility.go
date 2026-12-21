@@ -20,6 +20,10 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		for _, k := range []string{"input.accept-unknown", "cluster-id", "router-id", "input.ignore-as-path-len"} {
 			delete(item, k)
 		}
+		// RouterOS rejects an empty input.attr-error-handling and ignores an unset: default is the same.
+		if v, ok := item["input.attr-error-handling"]; ok && v == "" {
+			item["input.attr-error-handling"] = "default"
+		}
 		// 7.22: add-path-out became output.add-path.
 		legacy, present := item["add-path-out"]
 		delete(item, "add-path-out")
@@ -61,6 +65,18 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		if enabled, ok := item["enabled"]; ok {
 			delete(item, "enabled")
 			item["disabled"] = BoolToMikrotikJSON(!BoolFromMikrotikJSON(enabled))
+		}
+	}
+}
+
+// compatUnsetFields replaces unsets ("!field") that RouterOS ignores with the default value of the field. The
+// unsets of a removed block are added after compatWriteFields, so it runs on the complete item.
+func compatUnsetFields(item MikrotikItem, path string) {
+	switch path {
+	case "/routing/bgp/connection", "/routing/bgp/template":
+		if _, ok := item["!input.attr-error-handling"]; ok {
+			delete(item, "!input.attr-error-handling")
+			item["input.attr-error-handling"] = "default"
 		}
 	}
 }
@@ -172,4 +188,43 @@ func isZeroValue(v interface{}) bool {
 		return v.Len() == 0
 	}
 	return false
+}
+
+// attrErrorHandlingEqual treats an unset input.attr_error_handling as default, which RouterOS reports once the
+// field was set.
+func attrErrorHandlingEqual(k, old, new string, d *schema.ResourceData) bool {
+	norm := func(s string) string {
+		if s == "" {
+			return "default"
+		}
+		return s
+	}
+	return norm(old) == norm(new)
+}
+
+// inputOnlyAttrErrorHandlingDefault suppresses the removal of the input block of a BGP connection or template
+// when the configuration has no input block and the block the read builds holds only
+// attr_error_handling = "default": RouterOS cannot unset the field, so it stays after the block is cleared.
+func inputOnlyAttrErrorHandlingDefault(k, old, new string, d *schema.ResourceData) bool {
+	config := d.GetRawConfig()
+	if config.IsKnown() && !config.IsNull() && config.Type().HasAttribute("input") {
+		if input := config.GetAttr("input"); !input.IsKnown() || (!input.IsNull() && input.LengthInt() > 0) {
+			return false
+		}
+	}
+	prior, _ := d.GetChange("input")
+	list, _ := prior.([]interface{})
+	if len(list) != 1 {
+		return false
+	}
+	block, _ := list[0].(map[string]interface{})
+	for field, value := range block {
+		if field == "attr_error_handling" && (value == "default" || value == "") {
+			continue
+		}
+		if !isZeroValue(value) {
+			return false
+		}
+	}
+	return true
 }

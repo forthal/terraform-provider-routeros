@@ -37,6 +37,12 @@ func TestCompatWriteFields(t *testing.T) {
 			MikrotikItem{"input.accept-unknown": "", "cluster-id": "0.0.0.0", "router-id": "1.1.1.1",
 				"input.ignore-as-path-len": "yes", "name": "t"},
 			MikrotikItem{"name": "t"}},
+		{"bgp empty attr-error-handling", "/routing/bgp/connection",
+			MikrotikItem{"input.attr-error-handling": "", "name": "c"},
+			MikrotikItem{"input.attr-error-handling": "default", "name": "c"}},
+		{"bgp attr-error-handling", "/routing/bgp/template",
+			MikrotikItem{"input.attr-error-handling": "revised", "name": "t"},
+			MikrotikItem{"input.attr-error-handling": "revised", "name": "t"}},
 		{"bgp add-path-out not configured", "/routing/bgp/connection",
 			MikrotikItem{"add-path-out": "none", "name": "c"},
 			MikrotikItem{"name": "c"}},
@@ -55,6 +61,21 @@ func TestCompatWriteFields(t *testing.T) {
 				t.Errorf("compatWriteFields() = %v, want %v", got, tt.want)
 			}
 		})
+	}
+}
+
+func TestCompatUnsetFields(t *testing.T) {
+	for _, path := range []string{"/routing/bgp/connection", "/routing/bgp/template"} {
+		got := MikrotikItem{"!input.attr-error-handling": "", "!input.filter": "", "name": "c"}
+		compatUnsetFields(got, path)
+		want := MikrotikItem{"input.attr-error-handling": "default", "!input.filter": "", "name": "c"}
+		if !maps.Equal(got, want) {
+			t.Errorf("compatUnsetFields(%s) = %v, want %v", path, got, want)
+		}
+	}
+	got := MikrotikItem{"!input.attr-error-handling": ""}
+	if compatUnsetFields(got, "/routing/bgp/vpn"); !maps.Equal(got, MikrotikItem{"!input.attr-error-handling": ""}) {
+		t.Errorf("compatUnsetFields(/routing/bgp/vpn) = %v", got)
 	}
 }
 

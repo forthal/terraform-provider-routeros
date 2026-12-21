@@ -14,8 +14,9 @@ decision 12; blocking failures are a maintainer rule that GitHub does not
 enforce (decision 11).
 **Amended:** 2026-12-21 — CI also runs on `main` when MikroTik publishes a
 new release, and once a week (decision 10); the run summary lists each job's
-result. Maintained libraries are preferred to custom code; the standard
-library alone is no longer a rule (decision 1).
+result; tool unit tests run in their own workflow, and the CHR matrix only
+for the tools it uses. Maintained libraries are preferred to custom code;
+the standard library alone is no longer a rule (decision 1).
 
 ## Context
 
@@ -81,8 +82,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    `sethvargo/go-githubactions` for outputs and the run summary,
    `google/go-github` for the GitHub API, `hashicorp/go-retryablehttp` for
    retries), the tool uses it instead of custom code; custom code is for what
-   is specific to this project. The CI commands `watch` and `ci-summary`
-   (decision 10) use these three.
+   is specific to this project. The CI steps in `tools/ci` (decision 10)
+   use these three.
 2. **Guest architecture: x86_64 CHR by default**, arm64 CHR as an option
    (`ARCH=arm64`) for arm64-specific behaviour. x86_64 matches the main CI
    jobs and was the faster of the two under emulation.
@@ -160,10 +161,16 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     RSS feeds were not used: they have no testing channel, and the
     development feed lags (7.26beta8 while the channel was at 7.26rc2).
     The run summary of `module_testing.yml` has a table of channel,
-    version, architecture and result of every job. Both are `testenv`
-    commands (`watch`, `ci-summary`), in Go with unit tests like the rest of
-    the tool (decision 1), not shell in the workflows, and built on
-    maintained libraries for the GitHub API, the Actions files and retries.
+    version, architecture and result of every job. Both are a separate Go
+    command, `tools/ci` (`watch`, `summary`), with unit tests and built on
+    maintained libraries (decision 1), not shell in the workflows; it shares
+    the channel lookup with `testenv` (`tools/internal/channel`).
+    The unit tests of `tools/` and `actionlint` run in their own short
+    workflow, `tool_testing.yml`, on pull requests that change `tools/`,
+    `go.mod` or a workflow. The CHR matrix runs only for the tools the tests
+    on a router use (`tools/testenv`, `tools/schema_changes`,
+    `tools/internal`), not for every change under `tools/`: a CI step or
+    unit test does not depend on the router or the architecture.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -205,8 +212,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
-    | `go run ./tools/testenv watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
-    | `go run ./tools/testenv ci-summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
+    | `go run ./tools/ci watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
+    | `go run ./tools/ci summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
 
     Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
     `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,

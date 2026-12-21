@@ -47,7 +47,7 @@ versions should work, but nobody checks them.
 | Command | Needs a router | What it checks |
 |---|---|---|
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
-| `go test ./tools/...` | no | The test environment tool itself |
+| `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
@@ -139,9 +139,19 @@ CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 
 ## CI
 
-`.github/workflows/module_testing.yml` runs the same `make check` on GitHub
-Actions for every pull request that touches code, examples or the test
-tools. Its first job resolves the version behind each channel and drops
+Two workflows test pull requests to `main` and `devel`:
+
+- `.github/workflows/tool_testing.yml` ("Tool tests") runs `go vet` and
+  `go test ./tools/...` and checks the workflows with `actionlint`, in one
+  short job, when a pull request changes `tools/`, `go.mod`, `go.sum` or a
+  workflow. None of it needs a router or depends on the architecture.
+- `.github/workflows/module_testing.yml` ("Acceptance tests") runs
+  `make check` on RouterOS CHR when a pull request changes the provider,
+  the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a
+  router use (`tools/testenv`, `tools/schema_changes`,
+  `tools/internal`). A change to `tools/ci` alone does not start it.
+
+The acceptance tests' first job resolves the version behind each channel and drops
 duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
 which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
 stable must pass, and jobs for testing and development may fail. A second job per version, `arm64`,
@@ -181,10 +191,9 @@ channels every hour, at minute 17, like `make testenv-versions`.
   `actions: read`. A manual run with `dry_run`, a run on another branch and a
   pull request that changes the watcher only write to the run summary what
   they would do.
-- The logic is `go run ./tools/testenv watch` (`tools/testenv/ci.go`, with
-  unit tests); run without Actions it prints the same report and starts
-  nothing. The table in the summary of an acceptance run comes from
-  `testenv ci-summary`.
+- The logic is `go run ./tools/ci watch` (`tools/ci`, with unit tests); run
+  without Actions it prints the same report and starts nothing. The table in
+  the summary of an acceptance run comes from `go run ./tools/ci summary`.
 - Start it by hand from the Actions tab (*RouterOS release watch*, *Run
   workflow*) or with
   `gh workflow run routeros-release-watch.yml -R forthal/terraform-provider-routeros`.

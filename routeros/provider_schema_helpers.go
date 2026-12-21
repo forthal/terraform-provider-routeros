@@ -539,6 +539,47 @@ func PropMtuRw() *schema.Schema {
 	}
 }
 
+// PropNumberOrWordRw is an optional attribute that takes a whole number from 0
+// to 2147483647 or the word RouterOS writes for 0 (`disabled`, `unlimited`).
+// RouterOS stores 0 as that word and cuts larger numbers down to 2147483647, so
+// 0 and the word are the same value. It is a string, so a configuration may
+// write a number without quotes.
+func PropNumberOrWordRw(word string, def int, description string) *schema.Schema {
+	return &schema.Schema{
+		Type:     schema.TypeString,
+		Optional: true,
+		Default:  strconv.Itoa(def),
+		Description: fmt.Sprintf("%s A number from `0` to `2147483647` or `%s`, which RouterOS writes "+
+			"for `0`.", description, word),
+		ValidateFunc: func(i interface{}, k string) ([]string, []error) {
+			if _, ok := numberOrWordValue(i.(string), word); !ok {
+				return nil, []error{fmt.Errorf("expected %s to be %q or a number from 0 to 2147483647, got %q",
+					k, word, i)}
+			}
+			return nil, nil
+		},
+		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+			o, ok1 := numberOrWordValue(old, word)
+			n, ok2 := numberOrWordValue(new, word)
+			return ok1 && ok2 && o == n
+		},
+	}
+}
+
+// numberOrWordValue is the number a value of PropNumberOrWordRw stands for; the
+// word is 0.
+func numberOrWordValue(v, word string) (int64, bool) {
+	if v == word {
+		return 0, true
+	}
+	if v == "" || strings.Trim(v, "0123456789") != "" {
+		// Not a plain number: no sign, no unit.
+		return 0, false
+	}
+	n, err := strconv.ParseInt(v, 10, 32)
+	return n, err == nil
+}
+
 // Unified information on attribute deprecation
 func DeprecatedInfo(ros string) string {
 	return "RouterOS " + ros + " removed this parameter; the provider ignores it."

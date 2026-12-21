@@ -3,8 +3,10 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"strconv"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -33,6 +35,39 @@ func stateMigrationNameToId(resourcePath string) schema.StateUpgradeFunc {
 
 		return rawState, nil
 	}
+}
+
+// stateMigrationNumberToString turns numbers in a state into strings, for
+// attributes that changed from TypeInt to TypeString so that they also take a
+// word such as "disabled". A state stored in JSON decodes a number as float64.
+// Unlike an unset firewall matcher, 0 is a value here and stays "0".
+func stateMigrationNumberToString(keys ...string) schema.StateUpgradeFunc {
+	return func(_ context.Context, rawState map[string]interface{}, _ interface{}) (map[string]interface{}, error) {
+		for _, key := range keys {
+			switch v := rawState[key].(type) {
+			case nil, string:
+				// Absent, or already a string.
+			case float64:
+				rawState[key] = strconv.FormatFloat(v, 'f', -1, 64)
+			default:
+				rawState[key] = fmt.Sprint(v)
+			}
+		}
+		return rawState, nil
+	}
+}
+
+// stateTypeWithNumbers is the state type of a resource whose schema had the
+// given attributes as TypeInt, the other attributes as they are now.
+func stateTypeWithNumbers(s map[string]*schema.Schema, keys ...string) cty.Type {
+	old := make(map[string]*schema.Schema, len(s))
+	for k, v := range s {
+		old[k] = v
+	}
+	for _, k := range keys {
+		old[k] = &schema.Schema{Type: schema.TypeInt, Optional: true}
+	}
+	return (&schema.Resource{Schema: old}).CoreConfigSchema().ImpliedType()
 }
 
 func stateMigrationScalarToList(keys ...string) schema.StateUpgradeFunc {

@@ -20,11 +20,39 @@ func TestAccInterfacePPPoEClientTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/interface/pppoe-client", "routeros_interface_pppoe_client"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccInterfacePPPoEClientConfig(),
+						Config: testAccInterfacePPPoEClientConfig(""),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfacePPPoEClientAddress),
 							resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "name", "PPPoE-Out"),
+							resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "10"),
 						),
+					},
+					// A number without quotes, as configurations wrote it when the attribute was a number.
+					{
+						Config: testAccInterfacePPPoEClientConfig(`keepalive_timeout = 20`),
+						Check:  resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "20"),
+					},
+					{
+						Config: testAccInterfacePPPoEClientConfig(`keepalive_timeout = "disabled"`),
+						Check:  resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "disabled"),
+					},
+					// RouterOS writes 0 as disabled: no change.
+					{
+						Config:   testAccInterfacePPPoEClientConfig(`keepalive_timeout = 0`),
+						PlanOnly: true,
+					},
+					{
+						Config: testAccInterfacePPPoEClientConfig(`keepalive_timeout = 30`),
+						Check:  resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "30"),
+					},
+					// The state holds 0 or disabled, as the update read it.
+					{
+						Config: testAccInterfacePPPoEClientConfig(`keepalive_timeout = 0`),
+						Check:  testCheckNumberOrWordZero(testInterfacePPPoEClientAddress, "keepalive_timeout", "disabled"),
+					},
+					{
+						Config: testAccInterfacePPPoEClientConfig(""),
+						Check:  resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "10"),
 					},
 				},
 			})
@@ -32,16 +60,25 @@ func TestAccInterfacePPPoEClientTest_basic(t *testing.T) {
 	}
 }
 
-func testAccInterfacePPPoEClientConfig() string {
+// A state written by the last release, where keepalive_timeout was a number,
+// is upgraded without a change.
+func TestAccInterfacePPPoEClientTest_stateUpgrade(t *testing.T) {
+	testAccStateUpgradeFromRelease(t, "/interface/pppoe-client", testInterfacePPPoEClientAddress,
+		testAccInterfacePPPoEClientConfig(`keepalive_timeout = 20`), "keepalive_timeout", "20",
+		testAccInterfacePPPoEClientConfig(`keepalive_timeout = "disabled"`), "disabled")
+}
+
+func testAccInterfacePPPoEClientConfig(attrs string) string {
 	return providerConfig + `
 
 resource "routeros_interface_pppoe_client" "test" {
-  interface    = "ether1" 
+  interface    = "ether1"
   password     = "StrongPass"
   service_name = "pppoeservice"
   name         = "PPPoE-Out"
   disabled     = false
   user         = "MT-User"
+  ` + attrs + `
 }
 `
 }

@@ -89,12 +89,8 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 			Description: "Interface name on which client will run.",
 		},
 		KeyInvalid: PropInvalidRo,
-		"keepalive_timeout": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Default:     10,
-			Description: "Sets keepalive timeout in seconds.",
-		},
+		"keepalive_timeout": PropNumberOrWordRw("disabled", 10, "Sets keepalive timeout in seconds. "+
+			"`disabled` turns off the keepalive (LCP echo) packets and with them the MTU negotiation."),
 		"max_mru": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -161,6 +157,15 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				// keepalive_timeout was a number.
+				Type:    stateTypeWithNumbers(resSchema, "keepalive_timeout"),
+				Upgrade: stateMigrationNumberToString("keepalive_timeout"),
+				Version: 0,
+			},
+		},
 	}
 }

@@ -27,6 +27,18 @@ func TestAccInterfaceVlanTest(t *testing.T) {
 							resource.TestCheckResourceAttr(testVlanAddress, "name", testVlanName),
 						),
 					},
+					{
+						// RouterOS 7.25 takes forced_mac_address; earlier releases do not have it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config:   testAccInterfaceVlanForcedMacConfig(`forced_mac_address = "02:00:00:00:09:00"`),
+						Check:    resource.TestCheckResourceAttr(testVlanAddress, "forced_mac_address", "02:00:00:00:09:00"),
+					},
+					{
+						// Removing it unsets it: RouterOS rejects an empty value.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config:   testAccInterfaceVlanForcedMacConfig(""),
+						Check:    resource.TestCheckResourceAttr(testVlanAddress, "forced_mac_address", ""),
+					},
 				},
 			})
 
@@ -42,6 +54,19 @@ resource "routeros_interface_vlan" "vlan900" {
 	vlan_id   = 900
 	disabled  = true
 	interface = "bridge"
+}
+`
+}
+
+func testAccInterfaceVlanForcedMacConfig(attr string) string {
+	return providerConfig + `
+
+resource "routeros_interface_vlan" "vlan900" {
+	name      = "VLAN_900_TEST"
+	vlan_id   = 900
+	disabled  = true
+	interface = "bridge"
+	` + attr + `
 }
 `
 }

@@ -21,6 +21,13 @@ func ResourceRoutingBgpInstance() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/routing/bgp/instance"),
 		MetaId:           PropId(Id),
 
+		"always_compare_med": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Compare the MED of all paths in the best-path selection; when not set, MED is compared " +
+				"only between paths from the same neighbouring AS. RouterOS 7.25+.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"as": {
 			Type:     schema.TypeString,
 			Optional: true,

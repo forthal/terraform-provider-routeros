@@ -99,7 +99,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 				"looping. Note that normally there is only one route reflector in a cluster; in this " +
 				"case, 'cluster-id' does not need to be configured and BGP router ID is used instead.",
 			ValidateFunc: validation.IsIPv4Address,
-			Deprecated:   DeprecatedInfo("7.20"),
+			Deprecated:   DeprecatedMoved("7.20", "cluster-id", "`cluster_id` of `routeros_routing_bgp_instance`"),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
@@ -123,6 +123,8 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			Description: "A group of parameters associated with BGP input. " +
 				"Leaving the block out of the configuration clears its fields on the router.",
 			MaxItems: 1,
+			// RouterOS keeps input.attr-error-handling=default after the block is cleared.
+			DiffSuppressFunc: inputOnlyAttrErrorHandlingDefault,
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
@@ -180,7 +182,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 							"reject prefixes which means that it will still eat memory and will be visible in " +
 							"/routing route table as 'not active, filtered'. Changes to be applied required session " +
 							"refresh.",
-						Deprecated: DeprecatedInfo("7.19"),
+						Deprecated: DeprecatedMoved("7.19", "input.accept-unknown", "`input.filter_unknown`"),
 					},
 					// affinity (afi | alone | instance | main | remote-as | vrf; Default: )
 					// May be "0"
@@ -202,6 +204,15 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 						Description: "Indicates how many times to allow your own AS number in AS-PATH, before discarding a " +
 							"prefix.",
 						ValidateFunc: validation.IntBetween(0, 10),
+					},
+					"attr_error_handling": {
+						Type:     schema.TypeString,
+						Optional: true,
+						Description: "How to handle malformed path attributes in received updates: `default`, or " +
+							"`revised` (RFC 7606: treat the update as a withdrawal instead of resetting the session). " +
+							"RouterOS cannot unset it: leaving it out sets `default`.",
+						ValidateFunc:     validation.StringInSlice([]string{"default", "revised"}, false),
+						DiffSuppressFunc: attrErrorHandlingEqual,
 					},
 					"filter": {
 						Type:     schema.TypeString,
@@ -263,7 +274,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 						Type:        schema.TypeBool,
 						Optional:    true,
 						Description: "Whether to ignore the AS_PATH attribute in the BGP route selection algorithm",
-						Deprecated:  DeprecatedInfo("7.20"),
+						Deprecated:  DeprecatedMoved("7.20", "input.ignore-as-path-len", "`ignore_as_path_len` of `routeros_routing_bgp_instance`"),
 					},
 					// FIXME ROS 7.8: 'unknown parameter input.limit-nlri-diversity'
 					// "limit_nlri_diversity": {
@@ -400,6 +411,13 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 						Description: "Name of the address list used to send local networks. The network is sent only if a " +
 							"matching IGP route exists in the routing table.",
 					},
+					"network_blackhole": {
+						Type:     schema.TypeBool,
+						Optional: true,
+						Description: "Add a blackhole route (distance 255) for each prefix of the `network` address " +
+							"list, so the prefixes are advertised even when no other route for them exists.",
+						DiffSuppressFunc: BlockAttributeNotUserProvided,
+					},
 					"no_client_to_client_reflection": {
 						Type:        schema.TypeBool,
 						Optional:    true,
@@ -439,7 +457,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			Description: "BGP Router ID to be used. Use the ID from the /routing/router-id configuration by " +
 				"specifying the reference name, or set the ID directly by specifying IP. Equal " +
 				"router-ids are also used to group peers into one instance.",
-			Deprecated: DeprecatedInfo("7.20"),
+			Deprecated: DeprecatedMoved("7.20", "router-id", "`router_id` of `routeros_routing_bgp_instance`"),
 		},
 		"routing_table": {
 			Type:        schema.TypeString,

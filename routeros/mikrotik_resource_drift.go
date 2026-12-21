@@ -17,5 +17,7 @@ func init() {
     driftAttributeSlice.Add("7.24", "/interface/dot1x/server", "reauth_timeout", "reauth-period")
     driftAttributeSlice.Add("7.24", "/ip/service", "address", "available-from")
     driftAttributeSlice.Add("7.25", "/interface/bridge", "last_member_interval", "last-member-query-interval")
+    driftAttributeSlice.Add("7.25", "/routing/igmp-proxy/interface", "querier", "state.querier")
+    driftAttributeSlice.Add("7.25", "/routing/igmp-proxy/interface", "source_ip_address", "state.source-ip-address")
     driftAttributeSlice.SortDesc()
 }

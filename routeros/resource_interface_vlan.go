@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceInterfaceVlan https://help.mikrotik.com/docs/spaces/ROS/pages/88014957/VLAN
@@ -9,14 +10,31 @@ func ResourceInterfaceVlan() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/vlan"),
 		MetaId:           PropId(Id),
+		// RouterOS rejects an empty forced-mac-address: removing it from the configuration unsets it.
+		MetaSetUnsetFields: PropSetUnsetFields("forced_mac_address"),
 
-		KeyArp:                     PropArpRw,
-		KeyArpAccept:               PropArpAcceptRw,
-		KeyArpTimeout:              PropArpTimeoutRw,
-		KeyComment:                 PropCommentRw,
-		KeyDisabled:                PropDisabledRw,
-		KeyInterface:               PropInterfaceRw,
-		KeyL2Mtu:                   PropL2MtuRo,
+		KeyArp:        PropArpRw,
+		KeyArpAccept:  PropArpAcceptRw,
+		KeyArpTimeout: PropArpTimeoutRw,
+		KeyComment:    PropCommentRw,
+		KeyDisabled:   PropDisabledRw,
+		"forced_mac_address": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Static MAC address of the VLAN interface, instead of the MAC address of its parent " +
+				"interface. RouterOS 7.25+.",
+			ValidateFunc:     validation.IsMACAddress,
+			DiffSuppressFunc: MacAddressEqual,
+		},
+		KeyInterface: PropInterfaceRw,
+		KeyL2Mtu:     PropL2MtuRo,
+		"l3_hw_offloading": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Layer 3 hardware offloading of the VLAN interface, on switch chips that support it (for " +
+				"example CRS3xx). RouterOS reports it only on such devices.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		KeyLoopProtect:             PropLoopProtectRw,
 		KeyLoopProtectDisableTime:  PropLoopProtectDisableTimeRw,
 		KeyLoopProtectSendInterval: PropLoopProtectSendIntervalRw,

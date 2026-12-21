@@ -289,6 +289,22 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 	}
 }
 
+// testCheckRouterItemAttr reads the resource from the router and checks one of
+// its attributes (RouterOS name). An empty want means that RouterOS reports the
+// attribute empty or not at all, as for an unset one.
+func testCheckRouterItemAttr(name, resourcePath, attr, want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		var item MikrotikItem
+		if err := testCheckResourceExists(name, resourcePath, &item)(s); err != nil {
+			return err
+		}
+		if got := item[attr]; got != want {
+			return fmt.Errorf("%s: RouterOS reports %s = %q, want %q", name, attr, got, want)
+		}
+		return nil
+	}
+}
+
 // testRequireArch skips a test of a feature that only RouterOS of another
 // architecture has (ZeroTier and Back to Home are arm64 only on CHR). The
 // test environment sets ROS_ARCH; without it the test is skipped too.

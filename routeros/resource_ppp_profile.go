@@ -250,10 +250,8 @@ func ResourcePPPProfile() *schema.Resource {
 				"same as no if this is the interface default profile required - explicitly requires " +
 				"encryption This setting does not work on OVPN and SSTP tunnels. RouterOS stores `require` " +
 				"as `required`; `require` is still accepted.",
-			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default", "required", "require"}, false),
-			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-				return old == new || old == "required" && new == "require"
-			},
+			ValidateFunc:     pppRequiredValidate,
+			DiffSuppressFunc: pppRequiredSuppress,
 		},
 		"use_ipv6": {
 			Type:     schema.TypeString,
@@ -261,9 +259,11 @@ func ResourcePPPProfile() *schema.Resource {
 			Default:  "default",
 			Description: "Specifies whether to allow IPv6. By default is enabled if IPv6 package is installed. yes " +
 				"- enable IPv6 support no - disable IPv6 support default - derive this value from the " +
-				"interface default profile; same as no if this is the interface default profile require - " +
-				"explicitly requires IPv6 support.",
-			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default", "require"}, false),
+				"interface default profile; same as no if this is the interface default profile required - " +
+				"explicitly requires IPv6 support. RouterOS stores `require` as `required`; `require` is " +
+				"still accepted.",
+			ValidateFunc:     pppRequiredValidate,
+			DiffSuppressFunc: pppRequiredSuppress,
 		},
 		"use_mpls": {
 			Type:     schema.TypeString,
@@ -271,8 +271,10 @@ func ResourcePPPProfile() *schema.Resource {
 			Default:  "default",
 			Description: "Specifies whether to allow MPLS over PPP. yes - enable MPLS support no - disable MPLS " +
 				"support default - derive this value from the interface default profile; same as no if " +
-				"this is the interface default profile require - explicitly requires MPLS support",
-			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default", "require"}, false),
+				"this is the interface default profile required - explicitly requires MPLS support. " +
+				"RouterOS stores `require` as `required`; `require` is still accepted.",
+			ValidateFunc:     pppRequiredValidate,
+			DiffSuppressFunc: pppRequiredSuppress,
 		},
 		"use_upnp": {
 			Type:         schema.TypeString,
@@ -305,4 +307,12 @@ func ResourcePPPProfile() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// use_encryption, use_ipv6 and use_mpls take "required"; RouterOS stores the
+// older "require" as "required", so "require" stays valid without a diff.
+var pppRequiredValidate = validation.StringInSlice([]string{"yes", "no", "default", "required", "require"}, false)
+
+func pppRequiredSuppress(k, old, new string, d *schema.ResourceData) bool {
+	return old == new || old == "required" && new == "require"
 }

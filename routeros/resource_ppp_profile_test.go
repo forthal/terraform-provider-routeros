@@ -29,12 +29,12 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 					{
 						// RouterOS stores both as "required".
 						Config: testAccPPPProfileEncryptionConfig("required"),
-						Check:  resource.TestCheckResourceAttr(testPPPProfile, "use_encryption", "required"),
+						Check:  testCheckPPPProfileRequired(),
 					},
 					{
 						// The old value stays accepted, without a diff.
 						Config: testAccPPPProfileEncryptionConfig("require"),
-						Check:  resource.TestCheckResourceAttr(testPPPProfile, "use_encryption", "required"),
+						Check:  testCheckPPPProfileRequired(),
 					},
 					{
 						Config:   testAccPPPProfileEncryptionConfig("require"),
@@ -66,6 +66,16 @@ func testAccPPPProfileEncryptionConfig(useEncryption string) string {
 		use_upnp       = "no"
 		dns_server     = ["8.8.8.8", "1.1.1.1"]
 		use_encryption = "` + useEncryption + `"
+		use_ipv6       = "` + useEncryption + `"
+		use_mpls       = "` + useEncryption + `"
 	}
 `
+}
+
+func testCheckPPPProfileRequired() resource.TestCheckFunc {
+	return resource.ComposeTestCheckFunc(
+		resource.TestCheckResourceAttr(testPPPProfile, "use_encryption", "required"),
+		resource.TestCheckResourceAttr(testPPPProfile, "use_ipv6", "required"),
+		resource.TestCheckResourceAttr(testPPPProfile, "use_mpls", "required"),
+	)
 }

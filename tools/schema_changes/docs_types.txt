@@ -89,4 +89,3 @@
 /ip/route suppress-hw-offload yes|no - https://manual.mikrotik.com/docs/cli-reference/ip/route/
 /ipv6/route suppress-hw-offload yes|no - https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
 /system/routerboard/settings cpu-mode power-save|regular - https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/
-/system/routerboard/settings regulatory-domain-ce yes|no - https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/

@@ -92,3 +92,23 @@ func TestBareRouter(t *testing.T) {
 		}
 	}
 }
+
+func TestHardwareVerdict(t *testing.T) {
+	for v, want := range map[string]bool{"7.25.3": false, "7.25.3-arm64": false, "7.26rc2": false, "7.25.3-hapac3": true} {
+		if hardwareRelease(v) != want {
+			t.Errorf("hardwareRelease(%s) = %v", v, !want)
+		}
+	}
+	lists := map[string]probeDump{
+		"7.25.3":       {Args: map[string]argBehavior{"/w mode": {Obs: obsUnknown}, "/w band": {Obs: obsUnknown}}},
+		"7.25.3-arm64": {Args: map[string]argBehavior{"/w x": {Obs: obsSingle}}},
+		"7.25.3-hapac3": {Args: map[string]argBehavior{
+			"/w mode": {Obs: obsSingle}, "/w band": {Obs: obsUnknown},
+		}},
+	}
+	for arg, want := range map[string]bool{"mode": true, "band": false, "x": false, "none": false} {
+		if got := hardwareVerdict(lists, "/w", arg); got != want {
+			t.Errorf("%s: %v", arg, got)
+		}
+	}
+}

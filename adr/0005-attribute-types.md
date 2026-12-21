@@ -215,11 +215,13 @@ adds), which a CHR thrown away afterwards can live with.
 1. [x] The syntax dump, the list probe, the manual's types and the check
    (pull request #23).
 2. [ ] Give the `not-probed` attributes a verdict. Values from the manual
-   (`samples.txt`) and the `v,v` write took them from 327 to 131; left are
-   menus a CHR cannot add an item to (wireless, switch chip, LTE,
-   containers, bonding without ports: 88), values the router does not show
-   (14), and menus the probe leaves alone on purpose (`/ip/service`,
-   `/ip/ssh`, `/user/group`, the clock, files).
+   (`samples.txt`) and the `v,v` write took them from 327 to 131, and the
+   probe on a real test router (`-hardware`, a hAP ac3 LTE6: wireless, LTE,
+   switch chip, buttons) to 109; left are menus no router here could add an
+   item to (containers, bonding without ports, the rest of the switch chip,
+   W60G), values the router does not show, and menus the probe leaves alone
+   on purpose (`/ip/service`, `/ip/ssh`, `/user/group`, the clock, files).
+   A hAP ax3 (the `wifi` driver) is next.
 3. [ ] Acceptance tests for the list attributes (decision 5), generated from
    the probe files: the generator and the first six attributes are in pull
    request #23 (`routeros_dns` `servers`, `routeros_ip_dhcp_server_network`

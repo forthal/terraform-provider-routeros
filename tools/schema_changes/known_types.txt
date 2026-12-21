@@ -92,9 +92,8 @@
 /interface/eoip remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ethernet advertise list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/ethernet bandwidth not-probed                               # todo: 10M refused: failure: not supported on this interface
+/interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
-/interface/ethernet mac_address not-probed                             # todo: 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back
 /interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
@@ -103,30 +102,32 @@
 /interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch egress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch mirror_source not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
-/interface/ethernet/switch mirror_target not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
 /interface/ethernet/switch rspan_egress_vlan_id rejects=4095           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch rspan_ingress_vlan_id rejects=4095          # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
-/interface/ethernet/switch/host mac_address not-probed                 # todo: no item to probe (missing =switch= (no sample value for switch))
-/interface/ethernet/switch/host ports not-probed                       # todo: no item to probe (missing =switch= (no sample value for switch))
+/interface/ethernet/switch/host mac_address not-required               # ok: RouterOS fills a placeholder (00:00:00:00:00:00); the provider asks for a value that does something
 /interface/ethernet/switch/host vlan_id int-other                      # (a) RouterOS takes auto: widen to a string with a state upgrader
 /interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/port-isolation forwarding_override list     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/ethernet/switch/rule dst_address not-probed                 # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_address6 not-probed                # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_mac_address not-probed             # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule new_dst_ports not-probed               # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule new_vlan_id rejects=4095               # (b) validation refuses values RouterOS takes
+/interface/ethernet/switch/rule ports not-required                     # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/ethernet/switch/rule src_address not-probed                 # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_address6 not-probed                # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_mac_address not-probed             # todo: no item to probe (missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
+/interface/ethernet/switch/vlan ports list                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/ethernet/switch/vlan ports required                         # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ethernet/switch/vlan vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
+/interface/ethernet/switch/vlan vlan_id required                       # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/gre keepalive normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/gre remote_address required                                 # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/gre6 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
@@ -145,8 +146,7 @@
 /interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/list/member interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: failure: cannot add to builtin list)
 /interface/list/member list not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: failure: cannot add to builtin list)
-/interface/lte apn_profiles not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
-/interface/lte band not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/lte apn_profiles list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/lte nr_band not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
 /interface/lte/apn apn required                                        # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
@@ -237,16 +237,9 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change; after PR #22 (owner), which changes this resource
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless mac_address not-probed                             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless master_interface not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless mode not-probed                                    # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless multicast_helper not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless nv2_qos not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless rate_set not-probed                                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless scan_list not-probed                               # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/wireless secondary_frequency not-probed                     # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless security_profile not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless station_bridge_clone_mac not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
 /interface/wireless tx_power_mode not-probed                           # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
@@ -255,7 +248,6 @@
 /interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
 /interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
 /interface/wireless wds_cost_range not-probed                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
-/interface/wireless wds_default_bridge not-probed                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
@@ -404,6 +396,8 @@
 /ip/firewall/raw src_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/firewall/raw time list                                             # (c) a list in RouterOS: a list attribute breaks configurations
 /ip/hotspot address_pool not-probed                                    # todo: one sample value only, not shown when read back
+/ip/hotspot/profile html_directory normalised                          # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
+/ip/hotspot/profile html_directory_override normalised                 # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
 /ip/hotspot/profile http_proxy normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/hotspot/profile ssl_certificate not-probed                         # todo: one sample value only, not shown when read back
 /ip/hotspot/profile trial_user_profile not-probed                      # todo: one sample value only, not shown when read back
@@ -424,7 +418,6 @@
 /ip/ipsec/mode-config split_dns set-order                              # ok: the order means nothing (domain names); a set fits
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/ipsec/mode-config static_dns not-probed                            # todo: taken, but RouterOS shows it only with other settings
-/ip/ipsec/policy group not-probed                                      # todo: one sample value only, not shown when read back
 /ip/ipsec/policy proposal not-probed                                   # todo: one sample value only, not shown when read back
 /ip/nat-pmp/interfaces type required                                   # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ip/neighbor/discovery-settings discover_interval time                 # (b) no TimeEqual: equal times written differently show a change
@@ -638,6 +631,7 @@
 /system/clock date not-probed                                          # todo: left out: the probe does not change the router clock
 /system/clock time not-probed                                          # todo: left out: the probe does not change the router clock
 /system/leds interface not-probed                                      # todo: no item to probe (missing =leds= (no sample value for leds))
+/system/leds leds not-probed                                           # todo: no item to probe (hAP ac3: failure: One led can't have multiple assigments!)
 /system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
 /system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
@@ -649,18 +643,16 @@
 /system/logging/action target rejects=cmr                              # (b) validation refuses values RouterOS takes
 /system/logging/action vrf not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: disk action with such file name already exists)
 /system/ntp/server broadcast_addresses list                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/system/routerboard/mode-button hold_time not-probed                   # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
-/system/routerboard/mode-button on_event not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
-/system/routerboard/reset-button hold_time not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
-/system/routerboard/reset-button on_event not-probed                   # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/mode-button hold_time normalised                   # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
+/system/routerboard/reset-button hold_time normalised                  # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
 /system/routerboard/settings boot_protocol not-probed                  # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
+/system/routerboard/settings cpu_frequency not-probed                  # todo: the probe leaves the menu alone (RouterBOARD settings)
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server not-probed       # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
-/system/routerboard/wps-button hold_time not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
-/system/routerboard/wps-button on_event not-probed                     # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/wps-button hold_time normalised                    # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /system/scheduler policy not-probed                                    # todo: api written, "" read back

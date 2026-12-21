@@ -569,7 +569,7 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 				problems = append(problems, probeProblems(attr, obs, problems)...)
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
-				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) {
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !hardwareVerdict(lists, path, mt) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"
@@ -593,6 +593,26 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 	}
 	sort.Slice(out, func(i, j int) bool { return out[i].key() < out[j].key() })
 	return out
+}
+
+// hardwareRelease tells a release of a real test router (7.25.3-hapac3, of
+// -hardware) from a CHR's (7.25.3, 7.25.3-arm64).
+func hardwareRelease(v string) bool {
+	_, suffix, ok := strings.Cut(v, "-")
+	return ok && suffix != "arm64"
+}
+
+// hardwareVerdict tells whether the probe of a real test router has a
+// verdict for the argument: a menu a CHR cannot add an item to (wireless,
+// LTE, the switch chip) is then settled for every release, as its findings
+// come with the hardware release.
+func hardwareVerdict(lists map[string]probeDump, path, arg string) bool {
+	for v, pd := range lists {
+		if b, ok := pd.argOf(path, arg); ok && hardwareRelease(v) && b.verdict() != obsUnknown {
+			return true
+		}
+	}
+	return false
 }
 
 // attrSchema returns the schema of an attribute, or of block.attribute.

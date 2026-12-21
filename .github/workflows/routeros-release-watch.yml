@@ -1,0 +1,215 @@
+# Starts the acceptance tests (module_testing.yml) on main when MikroTik
+# publishes a new RouterOS release. MikroTik has no webhooks and its RSS feeds
+# miss the testing channel, so this reads
+# https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel> every hour, the
+# source tools/testenv resolves channels from.
+#
+# The ISO week and the versions of the four channels form a key. A key that
+# main has not saved yet starts the tests on main and is saved as a cache
+# entry right after the dispatch, not after the tests pass, so a failing
+# release is not tested again every hour. The week in the key adds a control
+# run in the first hour of every week (Monday, UTC), release or not.
+#
+# Only a scheduled or manual run on main starts the tests. On another branch,
+# in a pull request that changes this file, or with dry_run, the run only
+# reports what it would do.
+#
+# Third-party actions are pinned to a commit; the comment names the tag.
+name: RouterOS release watch
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: Only report what would happen; start no tests
+        type: boolean
+        default: false
+  # Checks a change to this file without starting anything.
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - '.github/workflows/routeros-release-watch.yml'
+
+permissions:
+  actions: write # list the saved keys, start module_testing.yml
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  KEY_PREFIX: routeros-release-watch-v1-
+  STATE_DIR: .routeros-release-watch
+
+jobs:
+  watch:
+    name: Check RouterOS releases
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Read the newest version of each channel
+        id: versions
+        run: |
+          set -euo pipefail
+          {
+            echo '### RouterOS channels'
+            echo
+            echo '| Channel | Version | Published |'
+            echo '|---|---|---|'
+          } >> "$GITHUB_STEP_SUMMARY"
+          versions=()
+          for channel in long-term stable testing development; do
+            url="https://upgrade.mikrotik.com/routeros/NEWESTa7.$channel"
+            # curl retries timeouts, connection errors and every HTTP error
+            # (--retry-all-errors) five times, 20 s apart.
+            if ! body=$(curl --fail --silent --show-error --max-time 20 \
+                --retry 5 --retry-delay 20 --retry-all-errors "$url"); then
+              echo "::error::Cannot read $url; nothing was started."
+              echo "Cannot read \`$url\`; nothing was started." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            # "<version> <unix time>", for example "7.25.3 1796645366".
+            read -r version published _ <<<"$body" || true
+            if [[ ! "${version:-}" =~ ^[0-9]+\.[0-9]+(\.[0-9]+)?([a-z]+[0-9]+)?$ ]]; then
+              echo "::error::Unexpected answer from $url: $body"
+              echo "Unexpected answer from \`$url\`; nothing was started." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            when='?'
+            if [[ "${published:-}" =~ ^[0-9]+$ ]]; then
+              when=$(date -u -d "@$published" '+%Y-%m-%d %H:%M UTC')
+            fi
+            echo "$channel $version ($when)"
+            echo "| $channel | $version | $when |" >> "$GITHUB_STEP_SUMMARY"
+            versions+=("$channel=$version")
+          done
+          joined=$(IFS=_; echo "${versions[*]}")
+          echo "versions=$joined" >> "$GITHUB_OUTPUT"
+          echo "key=$KEY_PREFIX$(date -u +%G-W%V)-$joined" >> "$GITHUB_OUTPUT"
+
+      # The cache API of actions/cache/restore reports a failed lookup as a
+      # miss, which would start the tests every hour while the cache service
+      # is down. The REST API fails instead, and the run stops here.
+      - name: Look up the keys main has saved
+        id: lookup
+        env:
+          GH_TOKEN: ${{ github.token }}
+          KEY: ${{ steps.versions.outputs.key }}
+          VERSIONS: ${{ steps.versions.outputs.versions }}
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          set -euo pipefail
+          for attempt in 1 2 3; do
+            if saved=$(gh api -X GET "repos/$GITHUB_REPOSITORY/actions/caches" \
+                -f ref=refs/heads/main -f key="$KEY_PREFIX" \
+                -f sort=created_at -f direction=desc -F per_page=100 \
+                --jq '.actions_caches[].key'); then
+              break
+            fi
+            if [ "$attempt" = 3 ]; then
+              echo "::error::Cannot list the saved keys; nothing was started."
+              echo "Cannot list the saved keys; nothing was started." >> "$GITHUB_STEP_SUMMARY"
+              exit 1
+            fi
+            sleep 20
+          done
+
+          # Newest first; the entries of older weeks expire after 7 days.
+          previous=$(head -n 1 <<<"$saved")
+          new=true
+          if grep -qxF -- "$KEY" <<<"$saved"; then
+            new=false
+          fi
+
+          # What changed since the newest saved key, for the run name.
+          if [ -z "$previous" ]; then
+            reason='first check'
+          else
+            old=${previous#"$KEY_PREFIX"}
+            old=${old#*-W??-}
+            changed=()
+            IFS=_ read -r -a now <<<"$VERSIONS"
+            for entry in "${now[@]}"; do
+              channel=${entry%%=*}
+              before=$(tr _ '\n' <<<"$old" | sed -n "s/^$channel=//p")
+              if [ "$before" != "${entry#*=}" ]; then
+                changed+=("$channel ${before:-?} → ${entry#*=}")
+              fi
+            done
+            if [ "${#changed[@]}" -gt 0 ]; then
+              reason=$(printf '%s, ' "${changed[@]}")
+              reason="new release: ${reason%, }"
+            else
+              reason='weekly run'
+            fi
+          fi
+
+          # Only a scheduled or manual run on main may start the tests.
+          dispatch=false
+          why=''
+          if [ "$new" = true ]; then
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              why="this run is on $GITHUB_REF, not main"
+            elif [ "$GITHUB_EVENT_NAME" != schedule ] && [ "$GITHUB_EVENT_NAME" != workflow_dispatch ]; then
+              why="the event is $GITHUB_EVENT_NAME"
+            elif [ "$DRY_RUN" = true ]; then
+              why='dry_run is set'
+            else
+              dispatch=true
+            fi
+          fi
+
+          {
+            echo "dispatch=$dispatch"
+            echo "reason=$reason"
+          } >> "$GITHUB_OUTPUT"
+
+          {
+            echo
+            echo "Key: \`$KEY\`"
+            echo
+            echo "Newest key saved on main: \`${previous:-none}\`"
+            echo
+            if [ "$new" = false ]; then
+              echo 'These versions were already tested this week; nothing to do.'
+            elif [ "$dispatch" = true ]; then
+              echo "Not tested yet ($reason)."
+            else
+              echo "Not tested yet ($reason). Would start the acceptance tests on main, but $why."
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+          echo "new=$new dispatch=$dispatch reason=$reason${why:+ ($why)}"
+
+      - name: Start the acceptance tests on main
+        id: dispatch
+        if: steps.lookup.outputs.dispatch == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REASON: ${{ steps.lookup.outputs.reason }}
+        run: |
+          set -euo pipefail
+          gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$REASON"
+          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/module_testing.yml?query=branch%3Amain"
+          echo "Started the [acceptance tests on main]($url)." >> "$GITHUB_STEP_SUMMARY"
+
+      # Saved right after the dispatch, so a red run is not repeated every
+      # hour. If saving fails, the next hour starts the tests again.
+      - name: Write the tested versions
+        if: steps.dispatch.outcome == 'success'
+        env:
+          VERSIONS: ${{ steps.versions.outputs.versions }}
+        run: |
+          mkdir -p "$STATE_DIR"
+          tr _ '\n' <<<"$VERSIONS" > "$STATE_DIR/versions"
+
+      - name: Save the key
+        if: steps.dispatch.outcome == 'success'
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ env.STATE_DIR }}
+          key: ${{ steps.versions.outputs.key }}

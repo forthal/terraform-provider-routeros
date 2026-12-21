@@ -17,6 +17,7 @@ import (
 	"github.com/go-routeros/routeros/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"golang.org/x/net/http/httpproxy"
 )
 
 type Client interface {
@@ -284,11 +285,16 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 
 // restTransport builds the transport of the REST client. A custom transport
 // does not have the proxy of http.DefaultTransport: the proxy environment
-// variables apply only when proxy_from_environment asks for them.
+// variables apply only when proxy_from_environment asks for them. They are
+// read when the provider is configured; http.ProxyFromEnvironment reads them
+// once per process. Loopback addresses never go through the proxy.
 func restTransport(tlsConf *tls.Config, proxyFromEnvironment bool) *http.Transport {
 	tr := &http.Transport{TLSClientConfig: tlsConf}
 	if proxyFromEnvironment {
-		tr.Proxy = http.ProxyFromEnvironment
+		proxy := httpproxy.FromEnvironment().ProxyFunc()
+		tr.Proxy = func(r *http.Request) (*url.URL, error) {
+			return proxy(r.URL)
+		}
 	}
 	return tr
 }

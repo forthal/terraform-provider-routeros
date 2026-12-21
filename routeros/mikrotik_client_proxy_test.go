@@ -4,7 +4,6 @@ import (
 	"context"
 	"net/http"
 	"os"
-	"reflect"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -36,6 +35,7 @@ func TestRestClientProxyFromEnvironment(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("ROS_PROXY_FROM_ENVIRONMENT", c.env)
+			setProxyEnv(t, "http://proxy.example:3128")
 
 			// With routeros_version set, NewClient does not connect to the router.
 			raw := map[string]interface{}{
@@ -63,13 +63,47 @@ func TestRestClientProxyFromEnvironment(t *testing.T) {
 				t.Fatalf("REST transport is %T, want *http.Transport", rest.Client.Transport)
 			}
 
-			got := tr.Proxy != nil
-			if got && reflect.ValueOf(tr.Proxy).Pointer() != reflect.ValueOf(http.ProxyFromEnvironment).Pointer() {
-				t.Fatal("REST transport uses a proxy function other than http.ProxyFromEnvironment")
+			got := testRestProxy(t, tr, "https://router.example/rest/system/resource")
+			want := ""
+			if c.want {
+				want = "http://proxy.example:3128"
 			}
-			if got != c.want {
-				t.Fatalf("REST transport uses the environment proxy: %v, want %v", got, c.want)
+			if got != want {
+				t.Fatalf("proxy %q, want %q", got, want)
+			}
+			// Loopback addresses never go through the proxy.
+			if got := testRestProxy(t, tr, "https://127.0.0.1/rest/system/resource"); got != "" {
+				t.Fatalf("proxy %q for a loopback address", got)
 			}
 		})
 	}
+}
+
+// setProxyEnv points the proxy variables, in both cases, at proxy.
+func setProxyEnv(t *testing.T, proxy string) {
+	for _, k := range []string{"HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy"} {
+		t.Setenv(k, proxy)
+	}
+	for _, k := range []string{"NO_PROXY", "no_proxy", "REQUEST_METHOD"} {
+		t.Setenv(k, "")
+	}
+}
+
+// testRestProxy returns the proxy the transport uses for rawURL, or "".
+func testRestProxy(t *testing.T, tr *http.Transport, rawURL string) string {
+	if tr.Proxy == nil {
+		return ""
+	}
+	req, err := http.NewRequest(http.MethodGet, rawURL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, err := tr.Proxy(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u == nil {
+		return ""
+	}
+	return u.String()
 }

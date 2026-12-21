@@ -150,7 +150,39 @@ arm64 router. The
 `Acceptance result` job fails only when a long-term or stable job of either kind failed, so
 it is the check to require before merging. The logs of a failed job are
 uploaded as an artifact. Any job can be repeated locally with the same
-command.
+command. The summary of each run has a table of every job: channel, version,
+architecture and result.
+
+### New RouterOS releases
+
+`.github/workflows/routeros-release-watch.yml` runs the acceptance tests on
+`main` when MikroTik publishes a new release, which also keeps the README
+badge (runs of `module_testing.yml` on `main`) current. MikroTik has no
+webhooks, and its RSS feeds have no testing channel, so the watcher reads
+`https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` of the four
+channels every hour, at minute 17, like `make testenv-versions`.
+
+- The ISO week and the four versions form a key, for example
+  `routeros-release-watch-v1-2026-W52-long-term=7.24.8_stable=7.25.3_testing=7.26rc2_development=7.26rc2`.
+- When `main` has not saved that key yet, the watcher starts
+  `module_testing.yml` on `main` (`workflow_dispatch`, named after the reason:
+  the channels that changed, or "weekly run") and saves the key as a cache
+  entry. It saves the key when it starts the tests, not when they pass, so a
+  release that fails is tested once, not every hour; after a fix, start the
+  tests by hand.
+- The week in the key starts one control run at the beginning of every week
+  (Monday, UTC), release or not, so the badge never shows a result older
+  than a week.
+- When MikroTik or the GitHub API cannot be read after retries, the run
+  fails and starts nothing; the next hour tries again.
+- Only a scheduled or manual run on `main` starts the tests. A manual run
+  with `dry_run`, a run on another branch and a pull request that changes the
+  watcher only write to the run summary what they would do.
+- Start it by hand from the Actions tab (*RouterOS release watch*, *Run
+  workflow*) or with
+  `gh workflow run routeros-release-watch.yml -R forthal/terraform-provider-routeros`.
+- GitHub turns off scheduled workflows in a repository without activity for
+  60 days; the Actions tab then offers to turn it back on.
 
 ## Test routers
 

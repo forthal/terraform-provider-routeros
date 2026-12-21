@@ -12,6 +12,9 @@ python.
 `ROS_STRICT_SCHEMA=1` (decision 13); the full list of targets and settings is in
 decision 12; blocking failures are a maintainer rule that GitHub does not
 enforce (decision 11).
+**Amended:** 2026-12-21 — CI also runs on `main` when MikroTik publishes a
+new release, and once a week (decision 10); the run summary lists each job's
+result.
 
 ## Context
 
@@ -132,6 +135,22 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     workflow, not on Markdown-only changes. A job may take 40 minutes;
     `TESTACC_TIMEOUT=20m` stops a hanging test binary first with a stack dump,
     and logs are uploaded after a failure or a timeout.
+    *Amended 2026-12-21:* pull requests alone never tested `main`, so a new
+    RouterOS release went untested until the next pull request, and the
+    README badge (`module_testing.yml` on `main`) had no runs.
+    `.github/workflows/routeros-release-watch.yml` reads the four
+    `NEWESTa7.<channel>` files (decision 11) every hour; when the versions or
+    the ISO week differ from every key `main` has saved, it starts the
+    acceptance tests on `main` with `workflow_dispatch` and saves the key as
+    a cache entry. The key is saved at the start of the tests, not after they
+    pass, so a failing release is not retested every hour, and the week in
+    it gives a control run every Monday. It is a separate workflow because a
+    schedule inside `module_testing.yml` would add an empty, green run every
+    hour, and the badge would hide a real failure behind them. MikroTik's
+    RSS feeds were not used: they have no testing channel, and the
+    development feed lags (7.26beta8 while the channel was at 7.26rc2).
+    The run summary of `module_testing.yml` has a table of channel,
+    version, architecture and result of every job.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -247,3 +266,6 @@ Containers add a layer without adding isolation or speed.
 6. [x] CI workflow on the same `make` targets, matrix = the four channels
        (`.github/workflows/module_testing.yml`, see TESTING.md, "CI"), with
        an arm64 job per version.
+7. [x] Acceptance tests on `main` after each new RouterOS release and once a
+       week (`.github/workflows/routeros-release-watch.yml`, see TESTING.md,
+       "New RouterOS releases").

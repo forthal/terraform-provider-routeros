@@ -26,6 +26,15 @@ func TestAccInterfaceWireguardTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testInterfaceWireguardAddress, "listen_port", "13231"),
 						),
 					},
+					{
+						Config: testAccInterfaceWireguardVrfConfig("routeros_ip_vrf.test_wg_vrf.name"),
+						Check:  resource.TestCheckResourceAttr(testInterfaceWireguardAddress, "vrf", "test_wg_vrf"),
+					},
+					{
+						// RouterOS does not report vrf = main; the plan must stay empty.
+						Config: testAccInterfaceWireguardVrfConfig(`"main"`),
+						Check:  resource.TestCheckResourceAttr(testInterfaceWireguardAddress, "vrf", "main"),
+					},
 				},
 			})
 
@@ -41,5 +50,24 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 	listen_port = "13231"
   }
 
+`
+}
+
+func testAccInterfaceWireguardVrfConfig(vrf string) string {
+	return providerConfig + `
+resource "routeros_interface_bridge" "test_wg_vrf" {
+  name = "test_wg_vrf_br"
+}
+
+resource "routeros_ip_vrf" "test_wg_vrf" {
+  name       = "test_wg_vrf"
+  interfaces = [routeros_interface_bridge.test_wg_vrf.name]
+}
+
+resource "routeros_interface_wireguard" "test_wg_interface" {
+  name        = "test_wg_interface"
+  listen_port = "13231"
+  vrf         = ` + vrf + `
+}
 `
 }

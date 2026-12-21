@@ -48,6 +48,13 @@ func ResourceInterfaceWireguard() *schema.Resource {
 			Description: "A base64 public key is calculated from the private key.",
 		},
 		KeyRunning: PropRunningRo,
+		KeyVrf: {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "VRF whose routing table the WireGuard UDP socket uses to send and receive encrypted " +
+				"packets. RouterOS reports it only when it is not `main`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 	}
 
 	return &schema.Resource{

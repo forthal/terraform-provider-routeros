@@ -25,6 +25,7 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 - `disabled` (Boolean)
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
 - `private_key` (String, Sensitive) A base64 private key. If not specified, it will be automatically generated upon interface creation.
+- `vrf` (String) VRF whose routing table the WireGuard UDP socket uses to send and receive encrypted packets. RouterOS reports it only when it is not `main`.
 
 ### Read-Only
 

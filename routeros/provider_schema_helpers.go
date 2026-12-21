@@ -544,6 +544,10 @@ func PropMtuRw() *schema.Schema {
 // RouterOS stores 0 as that word and cuts larger numbers down to 2147483647, so
 // 0 and the word are the same value. It is a string, so a configuration may
 // write a number without quotes.
+//
+// A whole number outside that range only gets a warning: the attribute used to
+// be a number, and configurations that set one keep working, with a change in
+// every plan as before, because RouterOS stores another value.
 func PropNumberOrWordRw(word string, def int, description string) *schema.Schema {
 	return &schema.Schema{
 		Type:     schema.TypeString,
@@ -552,11 +556,17 @@ func PropNumberOrWordRw(word string, def int, description string) *schema.Schema
 		Description: fmt.Sprintf("%s A number from `0` to `2147483647` or `%s`, which RouterOS writes "+
 			"for `0`.", description, word),
 		ValidateFunc: func(i interface{}, k string) ([]string, []error) {
-			if _, ok := numberOrWordValue(i.(string), word); !ok {
-				return nil, []error{fmt.Errorf("expected %s to be %q or a number from 0 to 2147483647, got %q",
-					k, word, i)}
+			v := i.(string)
+			if _, ok := numberOrWordValue(v, word); ok {
+				return nil, nil
 			}
-			return nil, nil
+			if _, err := strconv.ParseInt(v, 10, 64); err == nil {
+				return []string{fmt.Sprintf("%s = %s is not a number from 0 to 2147483647: RouterOS stores another value "+
+					"(larger numbers as 2147483647, -1 as 4294967295), so every plan shows a change; "+
+					"use a number from 0 to 2147483647 or %q", k, v, word)}, nil
+			}
+			return nil, []error{fmt.Errorf("expected %s to be %q or a number from 0 to 2147483647, got %q",
+				k, word, v)}
 		},
 		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 			o, ok1 := numberOrWordValue(old, word)

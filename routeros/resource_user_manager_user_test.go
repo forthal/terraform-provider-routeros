@@ -54,6 +54,12 @@ func TestAccUserManagerUserTest_basic(t *testing.T) {
 						Config: testAccUserManagerUserConfig(""),
 						Check:  resource.TestCheckResourceAttr(testUserManagerUserAddress, "shared_users", "1"),
 					},
+					// A number RouterOS stores as another value only gets a warning, as the
+					// attribute was a number: the apply works and the plan shows a change, as before.
+					{
+						Config:             testAccUserManagerUserConfig(`shared_users = 2147483648`),
+						ExpectNonEmptyPlan: true,
+					},
 				},
 			})
 		})

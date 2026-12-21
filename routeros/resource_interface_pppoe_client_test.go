@@ -54,6 +54,12 @@ func TestAccInterfacePPPoEClientTest_basic(t *testing.T) {
 						Config: testAccInterfacePPPoEClientConfig(""),
 						Check:  resource.TestCheckResourceAttr(testInterfacePPPoEClientAddress, "keepalive_timeout", "10"),
 					},
+					// A number RouterOS stores as another value only gets a warning, as the
+					// attribute was a number: the apply works and the plan shows a change, as before.
+					{
+						Config:             testAccInterfacePPPoEClientConfig(`keepalive_timeout = -1`),
+						ExpectNonEmptyPlan: true,
+					},
 				},
 			})
 		})

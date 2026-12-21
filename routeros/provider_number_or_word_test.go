@@ -28,11 +28,23 @@ func TestPropNumberOrWordRw(t *testing.T) {
 				t.Errorf("%s: %q is rejected: %v", a.attr, v, errs)
 			}
 		}
-		// RouterOS cuts 2147483648 down to 2147483647 and stores -1 as 4294967295.
-		for _, v := range []string{"", "-1", "+1", "2147483648", "4294967295", "10s", "1h", "none",
-			strings.ToUpper(a.word)} {
+		for _, v := range []string{"", "10s", "1h", "none", strings.ToUpper(a.word)} {
 			if _, errs := s.ValidateFunc(v, a.attr); len(errs) == 0 {
 				t.Errorf("%s: %q is accepted", a.attr, v)
+			}
+		}
+		// RouterOS cuts 2147483648 down to 2147483647 and stores -1 as 4294967295. The
+		// attribute was a number, so these only get a warning: configurations that set
+		// them keep working, with a change in every plan as before.
+		for _, v := range []string{"-1", "+1", "2147483648", "4294967295", "-9223372036854775808"} {
+			warns, errs := s.ValidateFunc(v, a.attr)
+			if len(errs) > 0 || len(warns) != 1 {
+				t.Errorf("%s: %q gives warnings %v, errors %v; want one warning", a.attr, v, warns, errs)
+			}
+		}
+		for _, v := range []string{a.word, "0", "10"} {
+			if warns, _ := s.ValidateFunc(v, a.attr); len(warns) > 0 {
+				t.Errorf("%s: %q gives warnings %v", a.attr, v, warns)
 			}
 		}
 

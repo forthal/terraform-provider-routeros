@@ -13,7 +13,8 @@
 #
 # Only a scheduled or manual run on main starts the tests, in its own job
 # with the only write permission. On another branch, in a pull request that
-# changes this file, or with dry_run, the run only reports what it would do.
+# changes the watcher (this file, tools/ci, tools/internal or the Go
+# dependencies), or with dry_run, the run only reports what it would do.
 # The logic is `go run ./tools/ci watch` (tools/ci).
 #
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
@@ -37,6 +38,8 @@ on:
       - '.github/workflows/routeros-release-watch.yml'
       - 'tools/ci/**'
       - 'tools/internal/**'
+      - 'go.mod'
+      - 'go.sum'
 
 permissions: {}
 

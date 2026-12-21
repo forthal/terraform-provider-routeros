@@ -43,9 +43,15 @@ on:
         type: string
         required: false
 
+permissions:
+  contents: read
+
+# A new push to a pull request cancels its older run. Runs on main wait in
+# line instead: the release watch finds tested versions by run name, and a
+# cancelled run would still carry it.
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   versions:
@@ -118,7 +124,9 @@ jobs:
 
       - name: make check VERSION=${{ matrix.version }}
         id: check
-        run: make check VERSION=${{ matrix.version }}
+        # The unit tests of tools/ do not depend on the router or the
+        # version; tool_testing.yml runs them once.
+        run: make check VERSION=${{ matrix.version }} TOOL_TESTS=0
         env:
           OUT: ${{ runner.temp }}/check
           TESTACC_TIMEOUT: 20m

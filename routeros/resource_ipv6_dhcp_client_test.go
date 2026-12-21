@@ -43,6 +43,17 @@ func TestAccIPv6DhcpClient_basic(t *testing.T) {
 							return nil
 						}),
 					},
+					{
+						// Leaving the attribute out does not change it on the router.
+						Config: testAccIPv6DhcpClientConfig(),
+						Check:  testCheckRouterItemAttr(testIPv6DhcpClient, "/ipv6/dhcp-client", "custom-duid", "0003000102AABBCCDDEE"),
+					},
+					{
+						Config: strings.Replace(testAccIPv6DhcpClientConfig(), `prefix_hint        = "::/60"`,
+							`prefix_hint        = "::/60"
+  custom_duid        = ""`, 1),
+						Check: testCheckRouterItemAttr(testIPv6DhcpClient, "/ipv6/dhcp-client", "custom-duid", ""),
+					},
 				},
 			})
 		})

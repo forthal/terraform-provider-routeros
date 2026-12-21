@@ -69,8 +69,9 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "DUID to send instead of the generated one, in hex, for example `0x0003000102aabbccddee`. " +
-				"Overrides `use_interface_duid`.",
-			ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^(0[xX])?[0-9a-fA-F]+$`), "must be a hex string"),
+				"Overrides `use_interface_duid`. Set `\"\"` to clear it; leaving the attribute out does not change it " +
+				"on the router.",
+			ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^$|^(0[xX])?[0-9a-fA-F]+$`), "must be a hex string"),
 			DiffSuppressFunc: dhcpv6DuidEqual,
 		},
 		"custom_iana_id": {

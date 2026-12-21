@@ -29,10 +29,11 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"client_allowed_address": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeList,
 			Optional:    true,
 			Computed:    true,
 			Description: "RouterOS `client-allowed-address` setting of the peer.",
+			Elem:        &schema.Schema{Type: schema.TypeString},
 		},
 		"client_dns": {
 			Type:             schema.TypeString,

@@ -488,3 +488,16 @@ func testRestoreItem(t *testing.T, path string, find []string, keys ...string) {
 		}
 	})
 }
+
+// A CHR of make testenv-up reports "CHR QEMU Standard PC (...)": testOnCHR and
+// the test router guard take it for a CHR, a real router not.
+func TestIsCHR(t *testing.T) {
+	for board, want := range map[string]bool{
+		"CHR": true, "CHR QEMU Standard PC (Q35 + ICH9, 2009)": true,
+		"RBD53GR-5HacD2HnD": false, "C53UiG+5HPaxD2HPaxD": false, "CHRX": false,
+	} {
+		if got := testIsCHR(board); got != want {
+			t.Errorf("%q: %v, want %v", board, got, want)
+		}
+	}
+}

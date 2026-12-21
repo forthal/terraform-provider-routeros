@@ -243,8 +243,9 @@ func ResourceToolNetwatch() *schema.Resource {
 		"certificate": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Certificate from the local store to verify the host with (`https-get` probes). Leaving it " +
-				"out unsets it.",
+			Description: "Certificate from the local store to verify the host with (`https-get` probes). Set " +
+				"`\"\"` to unset it; leaving the attribute out does not change it on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"check_certificate": {
 			Type:             schema.TypeBool,

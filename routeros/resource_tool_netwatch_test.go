@@ -96,28 +96,34 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 					},
 					{
 						Config: testAccToolNetwatchDnsHttpsConfig(`
-  certificate         = "none"
+  certificate         = routeros_system_certificate.netwatch.name
   check_certificate   = true
   ignore_initial_down = true
   ignore_initial_up   = true`),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "certificate", "none"),
+							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "certificate", "netwatch-test-ca"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "check_certificate", "true"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_down", "true"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_up", "true"),
 						),
 					},
 					{
+						// Leaving certificate out does not change it on the router.
 						Config: testAccToolNetwatchDnsHttpsConfig(`
   check_certificate   = false
   ignore_initial_down = false
   ignore_initial_up   = false`),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "certificate", ""),
+							testCheckRouterItemAttr("routeros_tool_netwatch.https", "/tool/netwatch", "certificate", "netwatch-test-ca"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "check_certificate", "false"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_down", "false"),
 							resource.TestCheckResourceAttr("routeros_tool_netwatch.https", "ignore_initial_up", "false"),
 						),
+					},
+					{
+						Config: testAccToolNetwatchDnsHttpsConfig(`
+  certificate         = ""`),
+						Check: testCheckRouterItemAttr("routeros_tool_netwatch.https", "/tool/netwatch", "certificate", ""),
 					},
 				},
 			})
@@ -127,6 +133,14 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 
 func testAccToolNetwatchDnsHttpsConfig(httpsAttrs string) string {
 	return fmt.Sprintf(`%v
+resource "routeros_system_certificate" "netwatch" {
+  name        = "netwatch-test-ca"
+  common_name = "netwatch-test-ca"
+  key_usage   = ["key-cert-sign", "crl-sign"]
+  trusted     = true
+  sign {
+  }
+}
 resource "routeros_tool_netwatch" "dns" {
   name        = "watch-dns"
   type        = "dns"

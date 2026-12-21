@@ -28,7 +28,7 @@ resource "routeros_tool_netwatch" "test" {
 ### Optional
 
 - `accept_icmp_time_exceeded` (Boolean) If the ICMP `time exceeded` message should be considered a valid response.
-- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Leaving it out unsets it.
+- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router.
 - `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
 - `comment` (String)
 - `disabled` (Boolean)

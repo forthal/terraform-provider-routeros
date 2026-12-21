@@ -328,47 +328,48 @@ func updateOnlyDeviceRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 }
 
 func readEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	var ethernetInterface MikrotikItem
-	var err error
-
-	// The item has already an ID, we don't need to perform the lookup
-	if val := d.Id(); val != "" {
-		tflog.Debug(ctx, "fetching ethernet interface by id", map[string]interface{}{"id": val})
-		metadata := GetMetadata(s)
-		items, err := ReadItems(&ItemId{metadata.IdType, val}, metadata.Path, m.(Client))
-
-		if err != nil {
-			return diag.FromErr(fmt.Errorf("reading interface by id: %w", err))
-		}
-		if len(*items) > 1 {
-			return diag.FromErr(fmt.Errorf("more than 1 interface returned when fetching by id %v", val))
-		}
-		if len(*items) == 0 {
-			return diag.FromErr(fmt.Errorf("unable to find interface when fetching by id: %v", val))
-		}
-		ethernetInterface = (*items)[0]
-	} else {
-		// As We don't know the ID, we have to look it up by "default"/"factory" name
-		ethernetInterface, err = findInterfaceByDefaultName(s, d, m.(Client))
-		if err != nil {
-			return diag.FromErr(err)
-		}
+	ethernetInterface, err := findEthernetInterface(ctx, s, d, m)
+	if err != nil {
+		return diag.FromErr(err)
 	}
-	s = updateSchemaWithRouterCapabilities(s, ethernetInterface)
-	return DefaultRead(s)(ctx, d, m)
+	return DefaultRead(updateSchemaWithRouterCapabilities(s, ethernetInterface))(ctx, d, m)
+}
+
+// findEthernetInterface reads the interface by its ID or, before it has one,
+// by its default ("factory") name.
+func findEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) (MikrotikItem, error) {
+	val := d.Id()
+	if val == "" {
+		return findInterfaceByDefaultName(s, d, m.(Client))
+	}
+
+	tflog.Debug(ctx, "fetching ethernet interface by id", map[string]interface{}{"id": val})
+	metadata := GetMetadata(s)
+	items, err := ReadItems(&ItemId{metadata.IdType, val}, metadata.Path, m.(Client))
+	if err != nil {
+		return nil, fmt.Errorf("reading interface by id: %w", err)
+	}
+	if len(*items) > 1 {
+		return nil, fmt.Errorf("more than 1 interface returned when fetching by id %v", val)
+	}
+	if len(*items) == 0 {
+		return nil, fmt.Errorf("unable to find interface when fetching by id: %v", val)
+	}
+	return (*items)[0], nil
 }
 
 // updateEthernetInterface searches for the interface and disables fields not supported by the router instance
 func updateEthernetInterface(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	if val := d.Id(); val == "" {
-		ethernetInterface, err := findInterfaceByDefaultName(s, d, m.(Client))
-		if err != nil {
-			return diag.FromErr(err)
-		}
+	ethernetInterface, err := findEthernetInterface(ctx, s, d, m)
+	if err != nil {
+		return diag.FromErr(err)
+	}
+	if d.Id() == "" {
 		d.SetId(ethernetInterface.GetID(Id))
 	}
 
-	if updateDiag := ResourceUpdate(ctx, s, d, m); updateDiag.HasError() {
+	// The router answers the update with the whole item, tx-queue counters included.
+	if updateDiag := ResourceUpdate(ctx, updateSchemaWithRouterCapabilities(s, ethernetInterface), d, m); updateDiag.HasError() {
 		return updateDiag
 	}
 

@@ -1,10 +1,15 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
+	"os"
+	"strings"
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -189,4 +194,91 @@ func TestInterfaceEthernetSkipsTxQueueCountersInACopy(t *testing.T) {
 	if c := updateSchemaWithRouterCapabilities(s, MikrotikItem{"name": "ether1"}); c[MetaSkipFields] != s[MetaSkipFields] {
 		t.Fatal("schema copied for an item without tx-queue counters")
 	}
+}
+
+// The router answers an update with the whole interface, tx-queue counters
+// included (CHR has none): the update reads that answer with the counters
+// skipped too. Runs Terraform against a provider with a fake client.
+func TestInterfaceEthernetUpdateSkipsTxQueueCounters(t *testing.T) {
+	// The test sets the global RouterOSVersion, which acceptance tests
+	// running at the same time read.
+	if os.Getenv("TF_ACC") != "" {
+		t.Skip("unit test, skipped when TF_ACC is set")
+	}
+	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+	RouterOSVersion = "7.25.3"
+	t.Setenv("ROS_STRICT_SCHEMA", "1") // an unknown field is an error
+
+	c := &ethernetTestClient{item: MikrotikItem{
+		".id": "*1", "name": "ether1", "default-name": "ether1", "comment": "",
+		"tx-queue0-packet": "5", "tx-queue1-packet": "7",
+	}}
+	p := Provider()
+	p.ConfigureContextFunc = func(context.Context, *schema.ResourceData) (interface{}, diag.Diagnostics) {
+		return c, nil
+	}
+	config := func(comment string) string {
+		return `
+provider "routeros" {
+  hosturl  = "https://127.0.0.1:1"
+  username = "admin"
+}
+
+resource "routeros_interface_ethernet" "test" {
+  factory_name = "ether1"
+  name         = "ether1"
+  comment      = "` + comment + `"
+}
+`
+	}
+
+	resource.UnitTest(t, resource.TestCase{
+		ProviderFactories: map[string]func() (*schema.Provider, error){
+			"routeros": func() (*schema.Provider, error) { return p, nil },
+		},
+		Steps: []resource.TestStep{
+			{
+				Config: config("uplink"),
+				Check:  resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "comment", "uplink"),
+			},
+			{
+				Config: config("trunk"),
+				Check:  resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "comment", "trunk"),
+			},
+		},
+	})
+}
+
+// ethernetTestClient holds one ethernet interface; an update changes it and
+// answers with the whole item, as RouterOS does.
+type ethernetTestClient struct {
+	mu   sync.Mutex
+	item MikrotikItem
+}
+
+func (c *ethernetTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
+func (c *ethernetTestClient) GetTransport() TransportType  { return TransportREST }
+func (c *ethernetTestClient) SendRequest(method crudMethod, _ *URL, item MikrotikItem, result interface{}) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	switch method {
+	case crudRead:
+		*result.(*[]MikrotikItem) = []MikrotikItem{c.copy()}
+	case crudUpdate:
+		for k, v := range item {
+			if !strings.HasPrefix(k, "!") {
+				c.item[k] = v
+			}
+		}
+		*result.(*MikrotikItem) = c.copy()
+	}
+	return nil
+}
+
+func (c *ethernetTestClient) copy() MikrotikItem {
+	res := MikrotikItem{}
+	for k, v := range c.item {
+		res[k] = v
+	}
+	return res
 }

@@ -73,7 +73,15 @@ func ResourceInterfaceEthernetSwitchHost() *schema.Resource {
 			Required:    true,
 			Description: "Name of the switch to which the MAC address is going to be assigned to.",
 		},
-		KeyVlanId: PropVlanIdRw("VLAN ID for the statically added MAC address entry.", false),
+		// RouterOS reads `auto` when no VLAN is set, so the attribute is a string.
+		KeyVlanId: {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "VLAN ID for the statically added MAC address entry: a number from `0` to `4095` or `auto`, " +
+				"which RouterOS reads when no VLAN is set. Left out, the value on the router is kept; `auto` clears it.",
+			ValidateFunc:     ValidateSwitchVlanIdOrAuto,
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 	}
 
 	return &schema.Resource{
@@ -86,6 +94,15 @@ func ResourceInterfaceEthernetSwitchHost() *schema.Resource {
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				// vlan_id was a number.
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{KeyVlanId: schema.TypeInt}),
+				Upgrade: stateMigrationNumberToString(KeyVlanId),
+				Version: 0,
+			},
+		},
 	}
 }

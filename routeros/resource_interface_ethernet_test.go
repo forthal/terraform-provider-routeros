@@ -22,6 +22,10 @@ func TestAccInterfaceEthernetTest_basic(t *testing.T) {
 
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
+			// The last step puts ether2 back only when the first passed; speed
+			// cannot be unset, and is not used again with auto-negotiation.
+			testRestoreItem(t, "/interface/ethernet", []string{"default-name=ether2"},
+				"name", "mtu", "arp", "auto-negotiation", "tx-flow-control", "rx-flow-control")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

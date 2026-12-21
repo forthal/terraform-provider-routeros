@@ -14,6 +14,7 @@ func TestAccInterfaceEthernetSwitchTest_basic(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			testRequireHardware(t, "switch")
+			testRestoreItem(t, "/interface/ethernet/switch", []string{"name=switch1"}, "cpu-flow-control")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

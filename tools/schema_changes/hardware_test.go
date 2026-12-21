@@ -3,15 +3,16 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"testing"
 )
 
 func TestHardwareAddress(t *testing.T) {
 	for _, tt := range []struct{ name, host, want string }{
-		{"hapac3", "192.168.88.1", "192.168.88.1:8728"},
-		{"hapac3", "10.0.0.2", "10.0.0.2:8728"},
-		{"hapac3", "fe80::1", "[fe80::1]:8728"},
+		{"hapac3", "192.168.88.1", "192.168.88.1:8729"},
+		{"hapac3", "10.0.0.2", "10.0.0.2:8729"},
+		{"hapac3", "fe80::1", "[fe80::1]:8729"},
 		{"hapac3", "8.8.8.8", "not an address of a private network"},
 		{"hapac3", "router.lan", "not an IP address"},
 		{"hapac3", "", "not an IP address"},
@@ -25,6 +26,12 @@ func TestHardwareAddress(t *testing.T) {
 		}
 		if !strings.Contains(got, tt.want) {
 			t.Errorf("%s %s: got %q, want %q", tt.name, tt.host, got, tt.want)
+		}
+		// The probe takes the host back out for bareRouter, IPv6 included.
+		if err == nil {
+			if host, _, err := net.SplitHostPort(got); err != nil || host != tt.host {
+				t.Errorf("%s: host of %q is %q (%v)", tt.host, got, host, err)
+			}
 		}
 	}
 }

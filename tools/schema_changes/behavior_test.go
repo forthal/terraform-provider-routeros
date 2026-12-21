@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -180,6 +181,29 @@ func TestAddedFile(t *testing.T) {
 	got, err := loadAdded(file)
 	if err != nil || fmt.Sprint(got) != fmt.Sprint(menus) {
 		t.Errorf("got %+v %v, want %+v", got, err, menus)
+	}
+}
+
+// A secret RouterOS picks (the private key of a new WireGuard interface) is
+// written as redacted: the file says it is picked, not what it was.
+func TestAddedFileSecret(t *testing.T) {
+	menus := map[string]menuFresh{"/interface/wireguard": {Added: true, Compared: true, Values: map[string]freshValue{
+		"private-key": {Value: "MMIpqBB5SugwMkWTGqnNXMGVd4zNI3/2k8e7RU6uPrA=", Picked: true},
+		"public-key":  {Value: "pub=", Picked: true},
+		"mtu":         {Value: "1420"},
+	}}}
+	file := filepath.Join(t.TempDir(), "v.txt")
+	if err := writeAdded(file, "7.26rc2", menus); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(file)
+	if strings.Contains(string(b), "MMIpq") || !strings.Contains(string(b), "private-key picked=redacted") ||
+		!strings.Contains(string(b), "public-key picked=pub=") {
+		t.Errorf("written:\n%s", b)
+	}
+	got, err := loadAdded(file)
+	if err != nil || !got["/interface/wireguard"].Values["private-key"].Picked {
+		t.Errorf("read back %+v %v", got, err)
 	}
 }
 

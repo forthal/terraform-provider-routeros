@@ -1,12 +1,14 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
 	"regexp"
 	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -161,6 +163,7 @@ func testAccPreCheck(t *testing.T) {
 		os.Getenv("ROS_USERNAME") == "" {
 		t.Fatal("Environment variables (ROS_HOSTURL & ROS_USERNAME) must be set for testing")
 	}
+	testRequireTestRouter(t)
 
 	for _, v := range Provider().ResourcesMap {
 		checkResourceSchema(v.Schema, t)
@@ -342,6 +345,12 @@ func testRequireHardware(t *testing.T, feature string) {
 	t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
 }
 
+// testIsCHR is true for the board name of a CHR: "CHR", or "CHR QEMU
+// Standard PC (...)" as a CHR of make testenv-up reports it.
+func testIsCHR(board string) bool {
+	return board == "CHR" || strings.HasPrefix(board, "CHR ")
+}
+
 // testOnCHR runs check only on a CHR. A real router reports less of what a
 // virtual one always has: a port without a cable is not running and has no
 // actual path cost in a bridge, and a port without an SFP or MDI-X has no
@@ -352,9 +361,143 @@ func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
 		if err != nil {
 			return err
 		}
-		if len(*res) == 0 || (*res)[0]["board-name"] != "CHR" {
+		if len(*res) == 0 || !testIsCHR((*res)[0]["board-name"]) {
 			return nil
 		}
 		return check(s)
+	}
+}
+
+// testRouterClient connects to the router of the test as the provider does,
+// from the environment, for what runs outside a test step: the guard below and
+// the clean-ups of testRestoreItem.
+func testRouterClient(t *testing.T) (Client, error) {
+	d := schema.TestResourceDataRaw(t, Provider().Schema, map[string]interface{}{
+		"hosturl":  os.Getenv("ROS_HOSTURL"),
+		"username": os.Getenv("ROS_USERNAME"),
+		"password": os.Getenv("ROS_PASSWORD"),
+		"insecure": os.Getenv("ROS_INSECURE") == "true",
+	})
+	c, diags := NewClient(context.Background(), d)
+	if diags.HasError() {
+		return nil, fmt.Errorf("connecting to the router of the test: %v", diags)
+	}
+	return c.(Client), nil
+}
+
+var testRouterChecked struct {
+	once sync.Once
+	err  error
+}
+
+// testRequireTestRouter stops the acceptance tests on a router that is not a
+// test router. They rewrite what they touch (a bridge port on ether1, VRRP and
+// PPPoE on it, services, users), and 192.168.88.1 is the factory address of
+// every MikroTik. A CHR is a test router; a real router only with ROS_HARDWARE
+// set and the certificate template routeros-testenv, which make testenv-up
+// adds and a real test router gets by hand (tools/schema_changes/README.md).
+func testRequireTestRouter(t *testing.T) {
+	testRouterChecked.once.Do(func() {
+		testRouterChecked.err = func() error {
+			c, err := testRouterClient(t)
+			if err != nil {
+				return err
+			}
+			res, err := ReadItems(nil, "/system/resource", c)
+			if err != nil || len(*res) == 0 {
+				return fmt.Errorf("board name of the router of the test: %v", err)
+			}
+			board := (*res)[0]["board-name"]
+			if testIsCHR(board) {
+				return nil
+			}
+			if os.Getenv("ROS_HARDWARE") == "" {
+				return fmt.Errorf("the router of the test is a %s, not a CHR: the acceptance tests change it; "+
+					"on a real test router set ROS_HARDWARE (tools/schema_changes/README.md)", board)
+			}
+			certs, err := ReadItemsFiltered([]string{"name=routeros-testenv"}, "/certificate", c)
+			if err != nil {
+				return err
+			}
+			if len(*certs) == 0 {
+				return fmt.Errorf("the router of the test is a %s without the certificate template routeros-testenv: "+
+					"the acceptance tests change it, so they run only on a router marked as a test router "+
+					"(tools/schema_changes/README.md)", board)
+			}
+			return nil
+		}()
+	})
+	if testRouterChecked.err != nil {
+		t.Fatal(testRouterChecked.err)
+	}
+}
+
+// testRestoreItem puts back, when the test ends (also when it fails), the
+// values an item had before it. Deleting a resource of an item that always
+// exists (a port, the settings of a menu) only drops it from the state, so on
+// a real router the test would leave its values behind. find picks the item
+// (name=ether2); none for the settings of a menu. A value not shown before is
+// unset.
+func testRestoreItem(t *testing.T, path string, find []string, keys ...string) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		return // resource.Test skips the test.
+	}
+	testRequireTestRouter(t)
+	c, err := testRouterClient(t)
+	if err != nil {
+		t.Fatal(err)
+	}
+	read := func() (MikrotikItem, error) {
+		var res *[]MikrotikItem
+		var err error
+		if find == nil {
+			res, err = ReadItems(nil, path, c)
+		} else {
+			res, err = ReadItemsFiltered(find, path, c)
+		}
+		if err != nil {
+			return nil, err
+		}
+		if len(*res) != 1 {
+			return nil, fmt.Errorf("%s %v: %d items, want 1", path, find, len(*res))
+		}
+		return (*res)[0], nil
+	}
+	before, err := read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() {
+		item := MikrotikItem{}
+		if id, ok := before[".id"]; ok && find != nil {
+			item[".id"] = id
+		}
+		for _, k := range keys {
+			if v, ok := before[k]; ok {
+				item[k] = v
+			} else {
+				item["!"+k] = ""
+			}
+		}
+		url := path
+		if c.GetTransport() == TransportREST {
+			url += "/set"
+		}
+		if err := c.SendRequest(crudPost, &URL{Path: url}, item, nil); err != nil {
+			t.Errorf("putting back %s %v: %v", path, find, err)
+		}
+	})
+}
+
+// A CHR of make testenv-up reports "CHR QEMU Standard PC (...)": testOnCHR and
+// the test router guard take it for a CHR, a real router not.
+func TestIsCHR(t *testing.T) {
+	for board, want := range map[string]bool{
+		"CHR": true, "CHR QEMU Standard PC (Q35 + ICH9, 2009)": true,
+		"RBD53GR-5HacD2HnD": false, "C53UiG+5HPaxD2HPaxD": false, "CHRX": false,
+	} {
+		if got := testIsCHR(board); got != want {
+			t.Errorf("%q: %v, want %v", board, got, want)
+		}
 	}
 }

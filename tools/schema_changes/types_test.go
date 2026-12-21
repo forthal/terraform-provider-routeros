@@ -349,3 +349,18 @@ func TestNeedsProbe(t *testing.T) {
 		}
 	}
 }
+
+// The MAC addresses a router offers as completions (its radios, as labels of
+// /interface/wifi) do not go into a dump; keywords that only look like one do.
+func TestRedactMACs(t *testing.T) {
+	a := redactMACs(argSyntax{
+		Syntax:     []syntaxNode{{Text: "2ghz | 5ghz | D4:01:C3:4E:62:05 | all"}},
+		Completion: map[string][]string{"none": {"2ghz", "d4:01:c3:4e:62:06", "XX:XX:XX:XX:XX:XX"}},
+	})
+	if a.Syntax[0].Text != "2ghz | 5ghz | redacted-mac | all" {
+		t.Errorf("syntax %q", a.Syntax[0].Text)
+	}
+	if got := strings.Join(a.Completion["none"], ","); got != "2ghz,redacted-mac,XX:XX:XX:XX:XX:XX" {
+		t.Errorf("completion %q", got)
+	}
+}

@@ -3,7 +3,6 @@ package routeros
 import (
 	"context"
 	"fmt"
-	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -91,7 +90,7 @@ func ResourceInterfaceEthernetSwitchPort() *schema.Resource {
 				"with ```vlan-header``` set to ```always-strip``` on a port to configure the port to be the access port. For hybrid ports " +
 				"```default-vlan-id``` is used to tag untagged traffic. If two ports have the same ```default-vlan-id```, then VLAN tag is " +
 				"not added since the switch chip assumes that traffic is being forwarded between access ports.",
-			ValidateFunc:     validation.StringMatch(regexp.MustCompile(`auto|\d+`), `Value must be "auto" or integer: 0..4095`),
+			ValidateFunc:     ValidateSwitchVlanIdOrAuto,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyInvalid: PropInvalidRo,

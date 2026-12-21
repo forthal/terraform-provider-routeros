@@ -2,8 +2,9 @@
 # list probe saw them on a test router (go run ./tools/schema_changes -list-probe);
 # both: each value taken, the two kept (a list kept as text, or a value that may
 # hold commas); unknown: the probe could not tell, and why. Fields: json= the type in
-# print .json (7.26+); order= of b,a written (kept, sorted, other, refused); dup= of
-# a,a (kept, dropped, refused, other); values= written, read= read back where it
+# print .json (7.26+); order= of b,a written (kept, sorted, ignored: a write that
+# only reorders is ignored, other, refused); dup= of a,a (kept, dropped, refused,
+# other), duperr= the refusal of a,a; values= written, read= read back where it
 # differs; hidden: not shown when read back; ignored: read back as before.
 /caps-man/aaa called-format single values=mac,mac:ssid
 /caps-man/aaa mac-mode single values=as-username,as-username-and-password

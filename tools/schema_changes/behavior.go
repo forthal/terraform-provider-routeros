@@ -9,6 +9,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 )
@@ -238,11 +239,14 @@ func writeAdded(file, version string, menus map[string]menuFresh) error {
 		b.WriteString(line + "\n")
 		for _, arg := range slices.Sorted(maps.Keys(m.Values)) {
 			v := m.Values[arg]
-			kind := "default"
+			kind, value := "default", v.Value
 			if v.Picked {
 				kind = "picked"
+				if reSecretArg.MatchString(arg) {
+					value = "redacted" // a key RouterOS made for a throwaway item: that it picks one is what counts
+				}
 			}
-			line := fmt.Sprintf("%s %s %s=%s", path, arg, kind, escapeValues([]string{v.Value}))
+			line := fmt.Sprintf("%s %s %s=%s", path, arg, kind, escapeValues([]string{value}))
 			if v.JSON != "" {
 				line += " json=" + v.JSON
 			}
@@ -251,6 +255,10 @@ func writeAdded(file, version string, menus map[string]menuFresh) error {
 	}
 	return os.WriteFile(file, []byte(b.String()), 0o644)
 }
+
+// reSecretArg is an argument whose value is a secret (private-key of
+// WireGuard, a password, a pre-shared key): the added files keep none.
+var reSecretArg = regexp.MustCompile(`(^|-)(private-key|secret|password|passphrase|preshared-key|psk)$`)
 
 // loadAdded reads added/<version>.txt.
 func loadAdded(file string) (map[string]menuFresh, error) {

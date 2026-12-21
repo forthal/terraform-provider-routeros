@@ -189,7 +189,7 @@
 /interface/ethernet combo-mode single values=auto,copper hidden
 /interface/ethernet fec-mode single values=auto,fec74 hidden
 /interface/ethernet loop-protect single values=off,on
-/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back (as before)
+/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back (as before)
 /interface/ethernet rx-flow-control single values=auto,off hidden
 /interface/ethernet sfp-rate-select single values=high,low hidden
 /interface/ethernet speed single values=100G-baseCR2,100G-baseCR4 hidden

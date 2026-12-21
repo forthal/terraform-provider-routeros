@@ -354,13 +354,28 @@ func TestNeedsProbe(t *testing.T) {
 // /interface/wifi) do not go into a dump; keywords that only look like one do.
 func TestRedactMACs(t *testing.T) {
 	a := redactMACs(argSyntax{
-		Syntax:     []syntaxNode{{Text: "2ghz | 5ghz | D4:01:C3:4E:62:05 | all"}},
-		Completion: map[string][]string{"none": {"2ghz", "d4:01:c3:4e:62:06", "XX:XX:XX:XX:XX:XX"}},
+		Syntax:     []syntaxNode{{Text: "2ghz | 5ghz | AC:DE:48:00:00:05 | all"}},
+		Completion: map[string][]string{"none": {"2ghz", "ac:de:48:00:00:06", "XX:XX:XX:XX:XX:XX"}},
 	})
 	if a.Syntax[0].Text != "2ghz | 5ghz | redacted-mac | all" {
 		t.Errorf("syntax %q", a.Syntax[0].Text)
 	}
 	if got := strings.Join(a.Completion["none"], ","); got != "2ghz,redacted-mac,XX:XX:XX:XX:XX:XX" {
 		t.Errorf("completion %q", got)
+	}
+}
+
+// The lists and added files keep the probe's samples and the addresses the
+// same on every router, not the router's own.
+func TestRedactMAC(t *testing.T) {
+	for in, want := range map[string]string{
+		`/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back`: `/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back`,
+		"/interface/vrrp mac-address picked=FE:02:37:A6:49:DF":                                                       "/interface/vrrp mac-address picked=redacted-mac",
+		"/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF":                       "/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF",
+		"/interface/bridge protocol-mode values=01:80:C2:00:00:00":                                                   "/interface/bridge protocol-mode values=01:80:C2:00:00:00",
+	} {
+		if got := redactMAC(in); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", in, got, want)
+		}
 	}
 }

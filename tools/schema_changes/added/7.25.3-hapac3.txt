@@ -106,7 +106,7 @@
 /interface/eoip loop-protect default=default
 /interface/eoip loop-protect-disable-time default=5m
 /interface/eoip loop-protect-send-interval default=5s
-/interface/eoip mac-address picked=FE:02:37:A6:49:DF
+/interface/eoip mac-address picked=redacted-mac
 /interface/eoip mtu default=auto
 /interface/eoip name picked=eoip3
 /interface/ethernet * unknown # from RouterOS device: no such command
@@ -195,7 +195,7 @@
 /interface/ovpn-client auth default=sha1
 /interface/ovpn-client certificate default=none
 /interface/ovpn-client cipher default=blowfish128
-/interface/ovpn-client mac-address picked=FE:5F:B0:49:BA:E4
+/interface/ovpn-client mac-address picked=redacted-mac
 /interface/ovpn-client max-mtu default=1500
 /interface/ovpn-client mode default=ip
 /interface/ovpn-client name picked=ovpn-out3
@@ -216,7 +216,7 @@
 /interface/ovpn-server/server enable-tun-ipv6 default=false
 /interface/ovpn-server/server ipv6-prefix-len default=64
 /interface/ovpn-server/server keepalive-timeout default=60
-/interface/ovpn-server/server mac-address default=FE:7D:A8:FF:50:09
+/interface/ovpn-server/server mac-address default=redacted-mac
 /interface/ovpn-server/server max-mtu default=1500
 /interface/ovpn-server/server mode default=ip
 /interface/ovpn-server/server netmask default=24

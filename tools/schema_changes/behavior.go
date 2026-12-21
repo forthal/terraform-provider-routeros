@@ -250,7 +250,7 @@ func writeAdded(file, version string, menus map[string]menuFresh) error {
 			if v.JSON != "" {
 				line += " json=" + v.JSON
 			}
-			b.WriteString(line + "\n")
+			b.WriteString(redactMAC(line) + "\n")
 		}
 	}
 	return os.WriteFile(file, []byte(b.String()), 0o644)

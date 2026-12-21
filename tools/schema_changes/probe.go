@@ -1241,7 +1241,7 @@ func writeLists(file, version string, seen map[string]argBehavior) error {
 	b.WriteString("# other), duperr= the refusal of a,a; values= written, read= read back where it\n")
 	b.WriteString("# differs; hidden: not shown when read back; ignored: read back as before.\n")
 	for _, k := range slices.Sorted(maps.Keys(seen)) {
-		b.WriteString(seen[k].line(k) + "\n")
+		b.WriteString(redactMAC(seen[k].line(k)) + "\n")
 	}
 	return os.WriteFile(file, []byte(b.String()), 0o644)
 }

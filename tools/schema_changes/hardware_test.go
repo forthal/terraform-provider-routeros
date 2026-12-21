@@ -69,7 +69,14 @@ func TestBareRouter(t *testing.T) {
 	firewall := bare()
 	firewall["/ip/firewall/filter"] = []map[string]string{{"chain": "input", "comment": "defconf"}}
 	bridge := bare()
-	bridge["/interface/bridge"] = []map[string]string{{"name": "br"}}
+	bridge["/interface/bridge/port"] = []map[string]string{{"bridge": "br", "interface": "ether1"}}
+	// The bridge of provision-hardware, without ether1.
+	other := bare()
+	other["/interface/bridge"] = []map[string]string{{"name": "bridge"}}
+	other["/interface/bridge/port"] = []map[string]string{{"bridge": "bridge", "interface": "ether2"}}
+	if err := bareRouter(context.Background(), other, "192.168.88.1"); err != nil {
+		t.Errorf("a bridge without ether1: %v", err)
+	}
 	for name, tt := range map[string]struct {
 		r    menuRouter
 		want string
@@ -77,7 +84,7 @@ func TestBareRouter(t *testing.T) {
 		"address on the bridge": {defconf, `is on "bridge", not on ether1`},
 		"no address":            {menuRouter{}, `is on "", not on ether1`},
 		"default firewall":      {firewall, "/ip/firewall/filter has 1 item(s)"},
-		"a bridge":              {bridge, "/interface/bridge has 1 item(s)"},
+		"ether1 in a bridge":    {bridge, "ether1 is a port of br"},
 	} {
 		err := bareRouter(context.Background(), tt.r, "192.168.88.1")
 		if err == nil || !strings.Contains(err.Error(), tt.want) || !strings.Contains(err.Error(), "no-defaults=yes") {

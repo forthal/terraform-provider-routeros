@@ -17,7 +17,9 @@ import (
 // of a private network, and the router has the testenv marker, added by hand
 // (/certificate add name=routeros-testenv common-name=routeros-testenv).
 // The probe also wants the router reset without its default configuration
-// and the management address on ether1 itself, which it leaves alone.
+// and the management address on ether1 itself, which it leaves alone, and
+// the items of testenv-up (go run ./tools/testenv provision-hardware), so it
+// sees what it sees on a CHR.
 var hardware = flag.String("hardware", "", "With -list-probe or -syntax-dump: probe a real test router at "+
 	"ROS_PROBE_HOST instead of make testenv-env; the name goes into the file names (<version>-<name>)")
 
@@ -48,7 +50,8 @@ func hardwareVersion(version, name string) string {
 // bareRouter fails unless a real router looks reset without its default
 // configuration, with host on ether1 itself: the probe protects only what
 // names ether1, so a management address on a bridge, or ether1 in one,
-// would be cut off, and the default firewall could lock it out.
+// would be cut off, and the default firewall could lock it out. A bridge
+// without ether1 is fine (testenv provision-hardware adds one).
 func bareRouter(ctx context.Context, r probeRouter, host string) error {
 	reset := "reset it without the default configuration (/system reset-configuration no-defaults=yes) " +
 		"and put the address on ether1"
@@ -66,7 +69,16 @@ func bareRouter(ctx context.Context, r probeRouter, host string) error {
 	if on != "ether1" {
 		return fmt.Errorf("the address of %s is on %q, not on ether1: %s", host, on, reset)
 	}
-	for _, menu := range []string{"/interface/bridge", "/ip/firewall/filter", "/ip/firewall/nat"} {
+	ports, _, err := r.run(ctx, "/interface/bridge/port/print")
+	if err != nil {
+		return err
+	}
+	for _, p := range ports {
+		if p["interface"] == "ether1" {
+			return fmt.Errorf("ether1 is a port of %s: %s", p["bridge"], reset)
+		}
+	}
+	for _, menu := range []string{"/ip/firewall/filter", "/ip/firewall/nat"} {
 		rows, _, err := r.run(ctx, menu+"/print")
 		if err != nil {
 			return err

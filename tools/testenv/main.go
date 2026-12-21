@@ -61,6 +61,10 @@ commands:
              channel (or of CHANNEL/VERSION); see check.go for settings
   smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
   examples   terraform validate of every example (no router)
+  provision-hardware
+             add the items of up to a real test router at ROS_PROBE_HOST
+             (ROS_USERNAME, ROS_PASSWORD) that has the marker certificate
+             routeros-testenv, for tools/schema_changes -hardware
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
@@ -172,6 +176,8 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdSmoke(ctx, s, out)
 	case "examples":
 		return cmdExamples(ctx, out)
+	case "provision-hardware":
+		return cmdProvisionHardware(ctx)
 	default:
 		return usageError{}
 	}

@@ -65,11 +65,13 @@ var (
 )
 
 // Items testenv adds to the test router (interfaces, the interface list
-// list, the pool dhcp, the certificate ssl): the console shows their names,
-// also in the syntax, but they are never keywords.
+// list, the pool dhcp, the certificate ssl), and the interfaces of the real
+// test routers of -hardware (ether5, wlan1, lte1): the console shows their
+// names, also in the syntax, but they are never keywords.
 var routerInterfaces = map[string]bool{
 	"lo": true, "ether1": true, "ether2": true, "ether3": true, "ether4": true, "bridge": true, "wg1": true,
 	"list": true, "dhcp": true, "ssl": true,
+	"ether5": true, "wlan1": true, "wlan2": true, "wifi1": true, "wifi2": true, "lte1": true, "lte2": true,
 }
 
 // Names of items every router has (default profiles, groups, tables,

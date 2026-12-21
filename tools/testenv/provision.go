@@ -20,11 +20,14 @@ import (
 type routerClient struct {
 	base string // http://127.0.0.1:<port>
 	http *http.Client
+	// user and password: admin and empty on a fresh CHR (newRouterClient).
+	user, password string
 }
 
 func newRouterClient(httpPort int) *routerClient {
 	return &routerClient{
 		base: "http://127.0.0.1:" + strconv.Itoa(httpPort),
+		user: "admin",
 		http: &http.Client{
 			Timeout: time.Minute,
 			Transport: &http.Transport{
@@ -50,7 +53,7 @@ func (c *routerClient) call(ctx context.Context, method, url string, body any, r
 	if err != nil {
 		return err
 	}
-	req.SetBasicAuth("admin", "")
+	req.SetBasicAuth(c.user, c.password)
 	if body != nil {
 		req.Header.Set("Content-Type", "application/json")
 	}
@@ -95,7 +98,7 @@ func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, aliv
 	probe := &http.Client{Timeout: 5 * time.Second}
 	for {
 		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/system/resource", nil)
-		req.SetBasicAuth("admin", "")
+		req.SetBasicAuth(c.user, c.password)
 		if res, err := probe.Do(req); err == nil {
 			res.Body.Close()
 			if res.StatusCode == http.StatusOK {
@@ -125,12 +128,26 @@ func (c *routerClient) provision(ctx context.Context) error {
 		map[string]string{"name": testenvMarker, "common-name": testenvMarker}); err != nil {
 		return err
 	}
-	if err := c.rest(ctx, "POST", "/certificate/add",
-		map[string]string{"name": "ssl", "common-name": "router", "key-size": "prime256v1"}); err != nil {
+	return c.provisionItems(ctx)
+}
+
+// provisionItems adds the items the acceptance tests and the probe of
+// tools/schema_changes name (the certificate ssl, a bridge, the pool dhcp,
+// wg1, the interface list list) and turns on the TLS services. An item
+// that exists already is left as it is.
+func (c *routerClient) provisionItems(ctx context.Context) error {
+	has, err := c.has(ctx, "/certificate", "ssl")
+	if err != nil {
 		return err
 	}
-	if err := c.rest(ctx, "POST", "/certificate/sign", map[string]string{".id": "ssl"}); err != nil {
-		return err
+	if !has {
+		if err := c.rest(ctx, "POST", "/certificate/add",
+			map[string]string{"name": "ssl", "common-name": "router", "key-size": "prime256v1"}); err != nil {
+			return err
+		}
+		if err := c.rest(ctx, "POST", "/certificate/sign", map[string]string{".id": "ssl"}); err != nil {
+			return err
+		}
 	}
 	if err := c.waitCertificate(ctx, "ssl", 2*time.Minute); err != nil {
 		return err
@@ -147,11 +164,27 @@ func (c *routerClient) provision(ctx context.Context) error {
 		{"PUT", "/interface/list", map[string]string{"name": "list"}},
 	}
 	for _, st := range steps {
+		if st.method == "PUT" {
+			if has, err := c.has(ctx, st.path, st.body["name"]); err != nil {
+				return err
+			} else if has {
+				continue
+			}
+		}
 		if err := c.rest(ctx, st.method, st.path, st.body); err != nil {
 			return err
 		}
 	}
 	return nil
+}
+
+// has tells whether the menu has an item of that name.
+func (c *routerClient) has(ctx context.Context, path, name string) (bool, error) {
+	var items []map[string]string
+	if err := c.call(ctx, http.MethodGet, c.base+"/rest"+path+"?name="+name, nil, &items); err != nil {
+		return false, err
+	}
+	return len(items) > 0, nil
 }
 
 // waitCertificate waits until the named certificate carries a private key and

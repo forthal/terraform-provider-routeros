@@ -130,6 +130,7 @@ be probed on a real test router, one at a time on a cable to ether1:
 #   /ip address add address=192.168.88.1/24 interface=ether1
 #   /certificate add name=routeros-testenv common-name=routeros-testenv
 export ROS_PROBE_HOST=192.168.88.1 ROS_USERNAME=admin ROS_PASSWORD=...
+go run ./tools/testenv provision-hardware   # the items of make testenv-up
 go run ./tools/schema_changes -syntax-dump -hardware hapac3
 go run ./tools/schema_changes -list-probe -hardware hapac3
 ```
@@ -137,9 +138,14 @@ go run ./tools/schema_changes -list-probe -hardware hapac3
 `-hardware` names the router in the files (`7.25.3-hapac3`). The probe
 refuses a CHR with it and a real router without it, an address outside the
 private networks, a router without the marker, and one whose address is not
-on ether1 itself or that has a bridge, firewall filter or NAT rules (the
-default configuration): it leaves alone only what names ether1. Names of the
-default configuration would also show up in the syntax as keywords.
+on ether1 itself, has ether1 in a bridge, or has firewall filter or NAT
+rules (the default configuration): it leaves alone only what names ether1.
+`provision-hardware` adds the items of `make testenv-up` (the certificate
+`ssl`, `bridge`, the pool `dhcp`, `wg1`, the interface list `list`): without
+them the completions of a bare router (`all, dynamic, none, static` for an
+interface list) look like keywords, and with the default configuration its
+names (`defconf`, `default-dhcp`) would. The names of its interfaces
+(`wlan1`, `lte1`) are references too.
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all

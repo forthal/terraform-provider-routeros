@@ -31,7 +31,9 @@ var (
 	markdown   = flag.Bool("markdown", false, "Markdown")
 	devScript  = flag.Bool("device-script", false, "Print RouterOS commands that read the provider's menus from a device")
 	devImport  = flag.String("device-import", "", "Read the output of those commands from stdin into "+devicesDir+"/<name>.json")
-	syntaxOut  = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
+	docsTypes  = flag.String("docs-types", "tools/schema_changes/docs_types.txt",
+		"With -check or -types: types from the MikroTik manual for menus CHR has not")
+	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
 		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
 )
 
@@ -241,12 +243,20 @@ func runTypeCheck() int {
 	if err != nil {
 		log.Fatal(err)
 	}
-	findings := checkTypes(dumps, lists)
+	docs, err := loadDocsTypes(*docsTypes)
+	if err != nil {
+		log.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs)
 	if *markdown {
-		typesMarkdown(os.Stdout, findings, known)
+		typesMarkdown(os.Stdout, findings, known, sortedVersions(dumps))
+		docsDefaults(os.Stdout, docs)
 		return 0
 	}
-	return reportTypes(os.Stdout, findings, known, *verbose)
+	for _, u := range unused {
+		fmt.Println(u)
+	}
+	return reportTypes(os.Stdout, findings, known, *verbose) + len(unused)
 }
 
 var (

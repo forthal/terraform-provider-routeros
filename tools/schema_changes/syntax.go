@@ -184,6 +184,10 @@ func dumpSyntax(ctx context.Context, address, user, password string, workers int
 		return "", nil, fmt.Errorf("version of the router: %v", err)
 	}
 	version, _, _ := strings.Cut(r.Re[0].Map["version"], " ")
+	// arm64 CHR has packages x86 has not (ZeroTier): its dump is kept apart.
+	if r.Re[0].Map["architecture-name"] == "arm64" {
+		version += "-arm64"
+	}
 
 	var args []argPath
 	if err := in.walk(ctx, "", &args); err != nil {

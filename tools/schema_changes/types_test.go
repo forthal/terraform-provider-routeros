@@ -243,8 +243,14 @@ func TestTypesAgainstDumps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	docs, err := loadDocsTypes("tools/schema_changes/docs_types.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs)
 	var buf bytes.Buffer
-	if n := reportTypes(&buf, checkTypes(dumps, lists), known, false); n > 0 {
+	buf.WriteString(strings.Join(unused, "\n"))
+	if n := reportTypes(&buf, findings, known, false) + len(unused); n > 0 {
 		t.Errorf("%d type problem(s): fix the provider, or known_types.txt\n%s", n, buf.String())
 	}
 }
@@ -253,3 +259,56 @@ var (
 	regexpDigits = regexp.MustCompile(`^\d+$`)
 	regexpHex4   = regexp.MustCompile(`^0x[0-9a-fA-F]{4}$`)
 )
+
+func TestParseDocsType(t *testing.T) {
+	for _, c := range []struct {
+		in   string
+		want rosType
+	}{
+		{"yes|no", rosType{Bool: true, Top: "yes|no"}},
+		{"0..4095|auto", rosType{Ints: []intRange{{0, 4095}}, Words: []string{"auto"}, Top: "0..4095|auto"}},
+		{"list:other", rosType{List: true, Other: true, Top: "other"}},
+		{"time", rosType{Time: true, Top: "time"}},
+		{"auto|9600|115200", rosType{Ints: []intRange{{9600, 9600}, {115200, 115200}}, Words: []string{"auto"},
+			Top: "auto|9600|115200"}},
+		{"auto-on|forced-on|off", rosType{Words: []string{"auto-on", "forced-on", "off"}, Top: "auto-on|forced-on|off"}},
+	} {
+		got, err := parseDocsType(c.in)
+		if err != nil {
+			t.Errorf("%s: %v", c.in, err)
+			continue
+		}
+		if !reflect.DeepEqual(got, c.want) {
+			t.Errorf("%s: got %+v, want %+v", c.in, got, c.want)
+		}
+	}
+	for _, bad := range []string{"0x0..0xff", "Num", "10..1", "a b"} {
+		if _, err := parseDocsType(bad); err == nil {
+			t.Errorf("%s: no error", bad)
+		}
+	}
+}
+
+func TestDocsTypesFile(t *testing.T) {
+	dir := t.TempDir()
+	f := filepath.Join(dir, "docs.txt")
+	url := "https://manual.mikrotik.com/docs/ethernet"
+	os.WriteFile(f, []byte("# comment\n/interface/ethernet poe-out auto-on|forced-on|off auto-on "+url+"\n"), 0o644)
+	d, err := loadDocsTypes(f)
+	if err != nil || d["/interface/ethernet poe-out"].Default != "auto-on" {
+		t.Fatalf("got %+v, %v", d, err)
+	}
+	for _, bad := range []string{
+		"/interface/ethernet poe-out auto-on - https://example.com/\n",
+		"/interface/ethernet poe-out auto-on -\n",
+		"/a b yes|no - " + url + "\n/a b yes|no - " + url + "\n",
+	} {
+		os.WriteFile(f, []byte(bad), 0o644)
+		if _, err := loadDocsTypes(f); err == nil {
+			t.Errorf("%q: no error", bad)
+		}
+	}
+	if d, err := loadDocsTypes(filepath.Join(dir, "none.txt")); err != nil || d != nil {
+		t.Errorf("missing file: %v, %v", d, err)
+	}
+}

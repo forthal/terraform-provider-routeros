@@ -502,7 +502,8 @@ func (t rosType) describe() string {
 // typeFinding is a type problem of one attribute on some RouterOS versions.
 type typeFinding struct {
 	Path, Attr, Kind string
-	Detail           map[string]string // version to detail
+	Detail           map[string]string // version (or docsSource) to detail
+	URL              string            // the manual's page, for a type from docs_types.txt
 }
 
 func (f typeFinding) key() string { return f.Path + " " + f.Attr + " " + f.Kind }
@@ -584,6 +585,9 @@ func reportTypes(out io.Writer, findings []typeFinding, known map[string]string,
 			}
 		}
 		line := fmt.Sprintf("%s %s: %s [%s]", f.Path, f.Attr, problemKinds[f.Kind], strings.Join(details, "; "))
+		if f.URL != "" {
+			line += " " + f.URL
+		}
 		if reason, ok := known[f.key()]; ok {
 			used[f.key()] = true
 			if verbose {
@@ -658,9 +662,10 @@ func group(kind string) string {
 }
 
 // typesMarkdown writes the type findings as Markdown tables, by ADR-0003
-// group, kind and path. Known findings whose reason starts with "ok:" were
+// group, kind and path. A type from the manual links to its page; versions
+// are named when not every dump has the finding. Known findings whose reason starts with "ok:" were
 // checked and are not problems; they get a table of their own.
-func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]string) {
+func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]string, versions []string) {
 	titles := map[string]string{
 		"a":  "(a) Widening: minor release with a state upgrader",
 		"b":  "(b) Fix without a type change in the state: patch release",
@@ -690,7 +695,10 @@ func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]strin
 				}
 				a += " (" + d + ")"
 			}
-			if len(f.Detail) < 3 {
+			switch {
+			case f.URL != "":
+				a += " [docs](" + f.URL + ")"
+			case len(f.Detail) < len(versions):
 				a += " [" + strings.Join(sortedVersionKeys(f.Detail), ", ") + "]"
 			}
 			if isOK {

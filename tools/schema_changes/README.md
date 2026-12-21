@@ -73,6 +73,9 @@ make schema-dump NAME=dump     # go run ./tools/schema_changes -syntax-dump
 make testenv-down NAME=dump
 ```
 
+A dump of arm64 CHR (`ARCH=arm64`) is kept as `<version>-arm64.json`: it has
+packages x86 has not (ZeroTier).
+
 From the syntax tree of an argument the check reads whether it takes yes and
 no, whole numbers and their range, a time interval, keywords, or a list
 (`X[,X*]`, `(max N times)`). A value that is only part of a compound one
@@ -88,11 +91,12 @@ closed set of keywords. Names of items of the test router (`ether1`,
 The syntax does not say whether an address, a prefix or an interface may be
 a list. The list probe finds out on a test router, on an item of the menu
 (adding a disabled one where the menu is empty), and restores the item
-afterwards. It sets one value and asks RouterOS scripting for its `:typeof`:
-`array` means a list (`list`), even with one value. Otherwise it sets two
-values (`v1,v2`): refused means one value (`single`); taken means a list
-RouterOS keeps as text, or one value that may hold commas (`both`, which the
-check takes for either). It changes the router, so it runs only on a test
+afterwards. Every write is read back, as RouterOS may answer a write with
+success and change nothing. It sets one value and asks RouterOS scripting for
+its `:typeof`: `array` means a list (`list`), even with one value. Otherwise
+it sets two values (`v1,v2`): refused, or taken and not made, means one value
+(`single`); both read back means a list RouterOS keeps as text, or one value
+that may hold commas (`both`, which the check takes for either). It changes the router, so it runs only on a test
 router on 127.0.0.1; it writes `lists/<version>.txt`, which the check reads
 like the dumps:
 
@@ -130,6 +134,18 @@ findings as tables by group. `known_types.txt` lists the accepted ones, one
 the check. A reason that starts with `ok:` marks a finding that was looked at
 and is not a problem (the syntax shows only part of what RouterOS takes);
 `-markdown` lists those apart. The check cannot see the values a
-`StringInSlice` takes that RouterOS does not, and it covers only what CHR
-has: menus that only hardware has (switch chip, some RouterBOARD settings)
-have no syntax dump.
+`StringInSlice` takes that RouterOS does not.
+
+Menus that only hardware has (switch chip, PoE, RouterBOARD settings, W60G)
+have no syntax dump. For them `docs_types.txt` gives the type from the
+MikroTik manual, one `path argument type default url` per line: the type is
+a choice separated by `|` of `yes` and `no` (alone, a bool), ranges
+(`0..4095`), `time`, `decimal`, `string`, `other` (addresses, names of
+items) and keywords, with `list:` before a list; the default is `-` when the
+manual gives none; the url is the page of the manual (manual.mikrotik.com). The manual is a
+weaker source and often behind RouterOS, so it is used only where no dump
+has the argument: a line for an argument a dump has, or that no attribute
+takes, fails the check. Findings from the manual link to its page (and
+their lines in `known_types.txt` end with `(docs: <url>)`), and
+`-markdown` also lists the attributes whose `Default` differs from the
+manual's (ADR-0003 rule 8; they do not fail the check).

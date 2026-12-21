@@ -52,6 +52,27 @@
 /interface/ethernet advertise list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/ethernet l2mtu rejects                                      # (b) validation refuses 0, 65536
+/interface/ethernet poe_out rejects                                    # (b) validation refuses forced-on-a, forced-on-bt (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
+/interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
+/interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
+/interface/ethernet/switch bypass_ingress_port_policing_for enum       # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch bypass_l2_security_check_filter_for enum    # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch bypass_vlan_ingress_filter_for enum         # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch egress_mirror_ratio enum                    # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch ingress_mirror_ratio enum                   # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch rspan_egress_vlan_id rejects                # (b) validation refuses 4095 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch rspan_ingress_vlan_id rejects               # (b) validation refuses 4095 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
+/interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
+/interface/ethernet/switch/egress-vlan-translation swap_vids enum      # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
+/interface/ethernet/switch/host vlan_id int-other                      # (a) RouterOS takes auto: widen to a string with a state upgrader
+/interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/ingress-vlan-translation swap_vids enum     # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
+/interface/ethernet/switch/rule new_vlan_id rejects                    # (b) validation refuses 4095
+/interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
+/interface/ethernet/switch/rule vlan_id rejects                        # (b) validation refuses 4095
+/interface/ethernet/switch/vlan vlan_id rejects                        # (b) validation refuses 4095
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length rejects                    # (b) validation refuses 0
@@ -88,6 +109,10 @@
 /interface/vrrp vrid rejects                                           # (b) validation refuses 0
 /interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
 /interface/vxlan dont_fragment rejects                                 # (b) validation refuses auto
+/interface/w60g arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
+/interface/w60g frequency rejects                                      # (b) validation refuses 66960 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
+/interface/w60g scan_list rejects                                      # (b) validation refuses 66960 (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
+/interface/w60g/station arp_timeout time                               # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/)
 /interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
@@ -376,8 +401,14 @@
 /system/logging action enum                                            # ok: also takes action names; the completion lists only the default ones
 /system/logging/action target rejects                                  # (b) validation refuses cmr
 /system/ntp/server broadcast_addresses list                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
+/system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
+/system/routerboard/settings preboot_etherboot_server rejects          # (b) validation refuses any
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /tool/e-mail port not-number                                           # (b) any text taken: validate a number
 /tool/sniffer filter_cpu list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /user-manager/limitation reset_counters_interval time                  # (b) no TimeEqual: equal times written differently show a change
 /user-manager/profile validity time                                    # (b) no TimeEqual: equal times written differently show a change
+/zerotier port rejects                                                 # (b) validation refuses 0
+/zerotier/controller mtu rejects                                       # (b) validation refuses 0, 4294967295
+/zerotier/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change

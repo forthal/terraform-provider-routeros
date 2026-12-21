@@ -110,6 +110,8 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
+   `TOOL_TESTS=0` skips the unit tests of `tools/` (`go test ./tools/...`);
+   CI does that in the CHR jobs, because `tool_testing.yml` runs them once.
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two
@@ -149,7 +151,11 @@ Two workflows test pull requests to `main` and `devel`:
   `make check` on RouterOS CHR when a pull request changes the provider,
   the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a
   router use (`tools/testenv`, `tools/schema_changes`,
-  `tools/internal`). A change to `tools/ci` alone does not start it.
+  `tools/internal`). A change to `tools/ci` alone does not start it, and
+  its jobs skip the tool unit tests (`make check TOOL_TESTS=0`).
+- A new push to a pull request cancels the older acceptance run. Runs on
+  `main` wait in line instead, so a manual run and one started by the
+  release watch never cancel each other.
 
 The acceptance tests' first job resolves the version behind each channel and drops
 duplicates. Each remaining version then gets its own job on `ubuntu-latest`,

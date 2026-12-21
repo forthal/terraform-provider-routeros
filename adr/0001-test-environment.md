@@ -169,8 +169,15 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     workflow, `tool_testing.yml`, on pull requests that change `tools/`,
     `go.mod` or a workflow. The CHR matrix runs only for the tools the tests
     on a router use (`tools/testenv`, `tools/schema_changes`,
-    `tools/internal`), not for every change under `tools/`: a CI step or
-    unit test does not depend on the router or the architecture.
+    `tools/internal`), not for every change under `tools/`, and its jobs
+    skip the tool unit tests (`make check TOOL_TESTS=0`): a CI step or unit
+    test does not depend on the router or the architecture. `tool_testing.yml`
+    runs them as if on `main` (`GITHUB_REF=refs/heads/main`), so a test that
+    reads the run's own Actions variables fails on the pull request, not on
+    `main`. Runs of `module_testing.yml` on `main` wait in line instead of
+    cancelling each other (`cancel-in-progress` only for pull requests): a
+    cancelled run would keep the name the watch looks for, and that key
+    would go untested until the next week.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -217,7 +224,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 
     Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
     `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,
-    `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`. TESTING.md
+    `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`, `TOOL_TESTS`
+    *(added 2026-12-21)*. TESTING.md
     describes each. `testenv proxy` is internal (decision 7).
 13. *(Added 2026-12-20.)* **Strict schema by default.** `make check`, and so
     CI, sets `ROS_STRICT_SCHEMA=1`: a test fails when the router reports a

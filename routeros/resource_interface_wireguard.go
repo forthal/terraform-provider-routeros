@@ -52,7 +52,8 @@ func ResourceInterfaceWireguard() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "VRF whose routing table the WireGuard UDP socket uses to send and receive encrypted " +
-				"packets. RouterOS reports it only when it is not `main`.",
+				"packets. RouterOS reports it only when it is not `main`, so a change back to `main` made outside " +
+				"Terraform does not show up in the plan.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}

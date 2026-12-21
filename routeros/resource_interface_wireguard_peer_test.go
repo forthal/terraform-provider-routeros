@@ -3,6 +3,7 @@ package routeros
 import (
 	"reflect"
 	"regexp"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -28,6 +29,13 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testInterfaceWireguardPeerAddress),
 							resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "interface", "wg1"),
 						),
+					},
+					{
+						// RouterOS 7.25 takes client_mtu; earlier releases do not have it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testAccInterfaceWireguardPeerConfig(), `client_keepalive = "85s"`,
+							"client_keepalive = \"85s\"\n\tclient_mtu       = 1400", 1),
+						Check: resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "client_mtu", "1400"),
 					},
 				},
 			})

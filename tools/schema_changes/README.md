@@ -313,7 +313,9 @@ without a verdict there is a `not-probed` finding: a new attribute of that
 kind does not pass unseen. A verdict of a real router (`-hardware`) settles
 the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
-the probe set up less (a container, ZeroTier).
+the probe set up less (a container, ZeroTier), where the syntax of the
+argument is the same on both: where it differs, it may be another argument
+on the router.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the

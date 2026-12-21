@@ -128,6 +128,18 @@ func TestCHRVerdict(t *testing.T) {
 		"7.24.8":        {Args: map[string]argBehavior{"/c old": {Obs: obsSingle}}},
 		"7.25.3-hapax3": {Args: map[string]argBehavior{}},
 	}
+	str := argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "e", Text: "string value"}}}
+	ifaces := func(names string) argSyntax {
+		return argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "d", Text: names}}}
+	}
+	dumps := map[string]syntaxDump{
+		"7.25.3":        {"/c dns": str, "/c file": str, "/c iface": ifaces("lo | ether1")},
+		"7.25.3-arm64":  {"/c routes": str},
+		"7.24.8":        {"/c old": str},
+		"7.25.3-hapax3": {"/c dns": str, "/c file": str, "/c routes": str, "/c old": str, "/c iface": ifaces("lo | wifi1")},
+		"7.25.3-hapac3": {},
+	}
+	lists["7.25.3"].Args["/c iface"] = argBehavior{Obs: obsSingle}
 	for _, tt := range []struct {
 		v, arg string
 		want   bool
@@ -138,8 +150,9 @@ func TestCHRVerdict(t *testing.T) {
 		{"7.25.3-hapax3", "old", false},  // another version
 		{"7.25.3", "routes", false},      // a CHR release is settled by its own probe
 		{"7.25.3-hapac3", "missing", false},
+		{"7.25.3-hapax3", "iface", false}, // another syntax on the router: maybe another argument
 	} {
-		if got := chrVerdict(lists, tt.v, "/c", tt.arg); got != tt.want {
+		if got := chrVerdict(lists, dumps, tt.v, "/c", tt.arg); got != tt.want {
 			t.Errorf("chrVerdict(%s, %s) = %v", tt.v, tt.arg, got)
 		}
 	}

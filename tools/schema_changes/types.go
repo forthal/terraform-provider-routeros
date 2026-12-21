@@ -572,7 +572,7 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 				problems = append(problems, probeProblems(attr, obs, problems)...)
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
-				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !hardwareVerdict(lists, path, mt) && !chrVerdict(lists, v, path, mt) {
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"
@@ -619,15 +619,26 @@ func hardwareVerdict(lists map[string]probeDump, path, arg string) bool {
 }
 
 // chrVerdict tells whether, for a release of a real test router, the probe
-// of a CHR of the same version has a verdict for the argument: a menu the
-// router could not add an item to (a container without its setup) is then
-// settled there too, as the probe of the CHR is the one that covers it.
-func chrVerdict(lists map[string]probeDump, v, path, arg string) bool {
+// of a CHR of the same version has a verdict for the argument, whose syntax
+// is the same on both: a menu the router could not add an item to (a
+// container without its setup) is then settled there too, as the probe of
+// the CHR is the one that covers it. Where the syntax differs, the
+// argument may be another one on the router, which the CHR's verdict does
+// not settle.
+func chrVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path, arg string) bool {
 	if !hardwareRelease(v) {
+		return false
+	}
+	mine, ok := dumps[v].get(path, arg)
+	if !ok {
 		return false
 	}
 	base, _, _ := strings.Cut(v, "-")
 	for _, chr := range []string{base, base + "-arm64"} {
+		theirs, ok := dumps[chr].get(path, arg)
+		if !ok || theirs.Cmd != mine.Cmd || !reflect.DeepEqual(theirs.Syntax, mine.Syntax) {
+			continue
+		}
 		if b, ok := lists[chr].argOf(path, arg); ok && b.verdict() != obsUnknown {
 			return true
 		}

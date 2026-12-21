@@ -682,7 +682,7 @@
 /zerotier/controller instance not-probed                               # todo: no item to probe (missing =instance= (no sample value for instance))
 /zerotier/controller ip6_range normalised                              # (b) RouterOS reads the value back in another form (2001:db8::1 as 2001:db8::1-): compare it as RouterOS writes it
 /zerotier/controller mtu rejects=0,4294967295                          # (b) validation refuses values RouterOS takes
-/zerotier/controller network not-required                              # ok: RouterOS fills a placeholder (*FFFFFFFF); the provider asks for a value that does something
+/zerotier/controller network not-required                              # (b) RouterOS adds the controller without it and makes up a network ID from its instance: optional and Computed would do
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits
 /zerotier/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /zerotier/interface instance not-probed                                # todo: no item to probe (missing =instance= (no sample value for instance))

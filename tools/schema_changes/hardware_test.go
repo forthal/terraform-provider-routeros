@@ -120,3 +120,27 @@ func TestHardwareVerdict(t *testing.T) {
 		}
 	}
 }
+
+func TestCHRVerdict(t *testing.T) {
+	lists := map[string]probeDump{
+		"7.25.3":        {Args: map[string]argBehavior{"/c dns": {Obs: obsList}, "/c file": {Obs: obsUnknown}}},
+		"7.25.3-arm64":  {Args: map[string]argBehavior{"/c routes": {Obs: obsList}}},
+		"7.24.8":        {Args: map[string]argBehavior{"/c old": {Obs: obsSingle}}},
+		"7.25.3-hapax3": {Args: map[string]argBehavior{}},
+	}
+	for _, tt := range []struct {
+		v, arg string
+		want   bool
+	}{
+		{"7.25.3-hapax3", "dns", true},
+		{"7.25.3-hapax3", "routes", true},
+		{"7.25.3-hapax3", "file", false}, // the CHR has no verdict either
+		{"7.25.3-hapax3", "old", false},  // another version
+		{"7.25.3", "routes", false},      // a CHR release is settled by its own probe
+		{"7.25.3-hapac3", "missing", false},
+	} {
+		if got := chrVerdict(lists, tt.v, "/c", tt.arg); got != tt.want {
+			t.Errorf("chrVerdict(%s, %s) = %v", tt.v, tt.arg, got)
+		}
+	}
+}

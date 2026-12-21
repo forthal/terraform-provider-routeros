@@ -281,7 +281,10 @@ decide (a list attribute, or a string the syntax describes as an address, a
 prefix, an item, the singular of the argument, or only the first part of a
 compound value, which may be a list as well: `gateway` of a DHCP network)
 without a verdict there is a `not-probed` finding: a new attribute of that
-kind does not pass unseen.
+kind does not pass unseen. A verdict of a real router (`-hardware`) settles
+the argument for every release, as a CHR has no radio, LTE or switch chip;
+a verdict of a CHR settles it for a real router of the same version, which
+the probe set up less (a container, ZeroTier).
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the

@@ -43,6 +43,7 @@ func ResourceRoutingBfdConfiguration() *schema.Resource {
 			},
 			Description: "Set of IP (v4 or v6) addresses or CIDR networks.",
 		},
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"forbid_bfd": {
 			Type:        schema.TypeBool,

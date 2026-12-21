@@ -26,6 +26,7 @@ func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testRoutingBgpVpn),
 							resource.TestCheckResourceAttr(testRoutingBgpVpn, "disabled", "false"),
+							resource.TestCheckResourceAttr(testRoutingBgpVpn, "comment", "t027"),
 							resource.TestCheckResourceAttr(testRoutingBgpVpn, "label_allocation_policy", "per-vrf"),
 							resource.TestCheckResourceAttr(testRoutingBgpVpn, "name", "bgp-mpls-vpn-test"),
 							resource.TestCheckResourceAttr(testRoutingBgpVpn, "route_distinguisher", "1.2.3.4:1"),
@@ -47,6 +48,7 @@ resource "routeros_routing_bgp_instance" "test" {
 }
 
 resource "routeros_routing_bgp_vpn" "test" {
+  comment = "t027"
   instance = routeros_routing_bgp_instance.test.name
   disabled = false
   export {

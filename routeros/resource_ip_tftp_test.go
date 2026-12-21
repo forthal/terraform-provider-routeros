@@ -24,6 +24,7 @@ func TestAccInterfaceIpTFTPTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceIpTFTPAddress),
 							resource.TestCheckResourceAttr(testInterfaceIpTFTPAddress, "ip_addresses.0", "10.0.0.0/24"),
+							resource.TestCheckResourceAttr(testInterfaceIpTFTPAddress, "comment", "t027"),
 							resource.TestCheckResourceAttr(testInterfaceIpTFTPAddress, "req_filename", "file.txt"),
 							resource.TestCheckResourceAttr(testInterfaceIpTFTPAddress, "real_filename", "/file.txt"),
 							resource.TestCheckResourceAttr(testInterfaceIpTFTPAddress, "read_only", "true"),
@@ -40,6 +41,7 @@ func testAccIpTFTPConfig() string {
 	return providerConfig + `
 
 resource "routeros_ip_tftp" "test_file" {
+  comment = "t027"
   ip_addresses  = ["10.0.0.0/24"]
   req_filename  = "file.txt"
   real_filename = "/file.txt"

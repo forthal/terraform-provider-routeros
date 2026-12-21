@@ -24,6 +24,7 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/routing/bgp/vpn"),
 		MetaId:           PropId(Id),
 
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"export": {
 			Type:     schema.TypeList,

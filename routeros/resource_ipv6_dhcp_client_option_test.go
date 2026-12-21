@@ -24,6 +24,7 @@ func TestAccIPv6DhcpClientOptionTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIPv6DhcpClientOption),
 							resource.TestCheckResourceAttr(testIPv6DhcpClientOption, "name", "my-dhcp-option"),
+							resource.TestCheckResourceAttr(testIPv6DhcpClientOption, "comment", "t027"),
 							resource.TestCheckResourceAttr(testIPv6DhcpClientOption, "code", "60"),
 						),
 					},
@@ -38,6 +39,7 @@ func testAccIPv6DhcpClientOptionConfig() string {
 	return providerConfig + `
 
 resource "routeros_ipv6_dhcp_client_option" "test_dhcp" {
+	comment = "t027"
 	name = "my-dhcp-option"
 	code = 60
   }

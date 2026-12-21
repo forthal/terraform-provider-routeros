@@ -12,7 +12,6 @@
 //	go run ./tools/testenv check      (CHANNEL=stable for one channel)
 //	NAME=foo go run ./tools/testenv smoke
 //	go run ./tools/testenv examples
-//	go run ./tools/testenv watch      (GitHub Actions; see ci.go)
 //
 // Settings come from environment variables:
 //
@@ -62,15 +61,11 @@ commands:
              channel (or of CHANNEL/VERSION); see check.go for settings
   smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
   examples   terraform validate of every example (no router)
-  watch      (CI) decide whether a new RouterOS release needs the
-             acceptance tests on main; see ci.go
-  ci-summary (CI) result table of an acceptance run; see ci.go
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
 SHARDS, RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
-TERRAFORM; watch and ci-summary the GITHUB_* variables of Actions, DRY_RUN
-and MATRIX
+TERRAFORM
 `
 
 // settings holds everything read from the environment.
@@ -177,10 +172,6 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdSmoke(ctx, s, out)
 	case "examples":
 		return cmdExamples(ctx, out)
-	case "watch":
-		return cmdWatch(ctx, out)
-	case "ci-summary":
-		return cmdSummary(ctx, out)
 	default:
 		return usageError{}
 	}

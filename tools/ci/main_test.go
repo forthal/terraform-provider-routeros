@@ -16,7 +16,7 @@ import (
 const key52 = "2026-W52: long-term 7.24.8, stable 7.25.4, testing 7.26rc3, development 7.26rc3"
 
 // fakeCI serves the four channel files and one GitHub API path, and points
-// testenv and the Actions variables at them. A status other than 200 fails
+// the command and the Actions variables at them. A status other than 200 fails
 // every API call. It returns the number of API calls and the output and
 // summary files.
 func fakeCI(t *testing.T, apiPath string, status int, body any) (calls *int, output, summary string) {
@@ -45,7 +45,9 @@ func fakeCI(t *testing.T, apiPath string, status int, body any) (calls *int, out
 	})
 	srv := httptest.NewServer(mux)
 	t.Cleanup(srv.Close)
-	withURLs(t, srv.URL)
+	oldURL := upgradeURL
+	upgradeURL = srv.URL
+	t.Cleanup(func() { upgradeURL = oldURL })
 
 	dir := t.TempDir()
 	output, summary = filepath.Join(dir, "output"), filepath.Join(dir, "summary")
@@ -136,18 +138,6 @@ func TestWatch(t *testing.T) {
 			t.Errorf("got %q", out.String())
 		}
 	})
-}
-
-func TestChannelVersionAnswer(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
-		w.Write([]byte("::add-mask::x\n<html>" + strings.Repeat("y", 500)))
-	}))
-	t.Cleanup(srv.Close)
-	withURLs(t, srv.URL)
-	_, err := channelVersion(context.Background(), "stable")
-	if err == nil || strings.Contains(err.Error(), "\n") || len(err.Error()) > 400 {
-		t.Errorf("err = %q, want one short line", err)
-	}
 }
 
 func TestSummary(t *testing.T) {

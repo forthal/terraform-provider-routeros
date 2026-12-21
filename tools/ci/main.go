@@ -1,12 +1,16 @@
-package main
-
-// GitHub Actions commands (ADR-0001, decision 10):
+// Command ci holds the GitHub Actions steps of this repository that are
+// logic rather than glue (ADR-0001, decision 10):
 //
-//	watch       routeros-release-watch.yml: do the current RouterOS releases
-//	            still need the acceptance tests on main?
-//	ci-summary  module_testing.yml: the result of every job, as a table
+//	go run ./tools/ci watch    routeros-release-watch.yml: do the current
+//	                           RouterOS releases still need the acceptance
+//	                           tests on main?
+//	go run ./tools/ci summary  module_testing.yml: the result of every job,
+//	                           as a table
 //
 // Run outside Actions, they print their report to stdout and set nothing.
+// Neither needs a router, so their tests run in tool_testing.yml, not in
+// the CHR matrix.
+package main
 
 import (
 	"context"
@@ -14,19 +18,44 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"os"
+	"os/signal"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/google/go-github/v93/github"
 	"github.com/hashicorp/go-retryablehttp"
 	"github.com/sethvargo/go-githubactions"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/tools/internal/channel"
 )
+
+func main() {
+	if len(os.Args) != 2 || (os.Args[1] != "watch" && os.Args[1] != "summary") {
+		fmt.Fprintln(os.Stderr, "usage: ci watch|summary")
+		os.Exit(2)
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	cmd := cmdWatch
+	if os.Args[1] == "summary" {
+		cmd = cmdSummary
+	}
+	if err := cmd(ctx, os.Stdout); err != nil {
+		fmt.Fprintf(os.Stderr, "ci %s: error: %v\n", os.Args[1], err)
+		os.Exit(1)
+	}
+}
+
+func logf(format string, a ...any) { fmt.Fprintf(os.Stderr, format+"\n", a...) }
 
 // Overridden in tests.
 var (
-	retryWait = 5 * time.Second
-	now       = time.Now
+	retryWait  = 5 * time.Second
+	now        = time.Now
+	upgradeURL = channel.BaseURL
 )
 
 // module_testing.yml names a run it gets from the watcher "Acceptance tests
@@ -90,8 +119,8 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
 	mikrotik := retryingClient(5)
 	var versions []string
-	for _, ch := range channels {
-		v, err := channelVersionWith(ctx, mikrotik, ch, 5*time.Minute)
+	for _, ch := range channel.All {
+		v, err := channel.Newest(ctx, mikrotik, upgradeURL, ch)
 		if err != nil {
 			return err
 		}

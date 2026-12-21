@@ -27,7 +27,12 @@ on:
       - 'go.sum'
       - 'routeros/**'
       - 'examples/**'
-      - 'tools/**'
+      # What the tests on a router use: testenv starts the routers,
+      # schema_changes is `make schema-check`. The other tools have their
+      # own unit tests (tool_testing.yml).
+      - 'tools/testenv/**'
+      - 'tools/schema_changes/**'
+      - 'tools/internal/**'
       - 'Makefile'
       - '.github/workflows/module_testing.yml'
       - '!**/*.md'
@@ -197,10 +202,10 @@ jobs:
           cache: false
 
       # The table of the run summary: channel, version, arch and result of
-      # each job (tools/testenv/ci.go). Not a reason to fail the run.
-      - name: testenv ci-summary
+      # each job (tools/ci). Not a reason to fail the run.
+      - name: go run ./tools/ci summary
         continue-on-error: true
-        run: go run ./tools/testenv ci-summary
+        run: go run ./tools/ci summary
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MATRIX: ${{ needs.versions.outputs.matrix }}

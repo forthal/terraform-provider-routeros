@@ -14,7 +14,7 @@
 # Only a scheduled or manual run on main starts the tests, in its own job
 # with the only write permission. On another branch, in a pull request that
 # changes this file, or with dry_run, the run only reports what it would do.
-# The logic is `testenv watch` (tools/testenv/ci.go).
+# The logic is `go run ./tools/ci watch` (tools/ci).
 #
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: RouterOS release watch
@@ -35,7 +35,8 @@ on:
       - 'devel'
     paths:
       - '.github/workflows/routeros-release-watch.yml'
-      - 'tools/testenv/**'
+      - 'tools/ci/**'
+      - 'tools/internal/**'
 
 permissions: {}
 
@@ -64,11 +65,11 @@ jobs:
           go-version-file: go.mod
           cache: false
 
-      # Logic and tests in tools/testenv/ci.go; `go run ./tools/testenv watch`
-      # shows the same report locally.
-      - name: testenv watch
+      # Logic and tests in tools/ci; `go run ./tools/ci watch` shows the same
+      # report locally.
+      - name: go run ./tools/ci watch
         id: watch
-        run: go run ./tools/testenv watch
+        run: go run ./tools/ci watch
         env:
           GITHUB_TOKEN: ${{ github.token }}
           DRY_RUN: ${{ inputs.dry_run }}
@@ -90,5 +91,5 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           KEY: ${{ needs.watch.outputs.key }}
-        # The key becomes the run name, where testenv watch looks for it.
+        # The key becomes the run name, where tools/ci looks for it.
         run: gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$KEY"

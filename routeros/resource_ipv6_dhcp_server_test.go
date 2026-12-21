@@ -41,6 +41,13 @@ func TestAccIpv6DhcpServerTest_basic(t *testing.T) {
 							"preference    = 128\n  add_dns_entries = true", 1),
 						Check: resource.TestCheckResourceAttr(testIpv6DhcpServer, "add_dns_entries", "true"),
 					},
+					{
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testAccIpv6DhcpServerConfig(), "preference    = 128",
+							"preference    = 128\n  add_dns_entries = false", 1),
+						// RouterOS does not report the default, false.
+						Check: testCheckRouterItemAttr(testIpv6DhcpServer, "/ipv6/dhcp-server", "add-dns-entries", ""),
+					},
 				},
 			})
 

@@ -37,6 +37,12 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							"client_keepalive = \"85s\"\n\tclient_mtu       = 1400", 1),
 						Check: resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "client_mtu", "1400"),
 					},
+					{
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
+						Config: strings.Replace(testAccInterfaceWireguardPeerConfig(), `client_keepalive = "85s"`,
+							"client_keepalive = \"85s\"\n\tclient_mtu       = 1380", 1),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-mtu", "1380"),
+					},
 				},
 			})
 

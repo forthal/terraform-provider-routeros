@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
@@ -66,7 +65,6 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "MTU set on the client when it imports the configuration. RouterOS 7.25+.",
-			ValidateFunc:     validation.IntBetween(0, 65535),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"current_endpoint_address": {

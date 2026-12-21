@@ -20,10 +20,17 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 ## Commits and branches
 
 - Conventional commits: `type(scope): summary`, for example
-  `fix(ovpn_server): ...`. semantic-release picks the next version from them;
-  `!` after the type or a `BREAKING CHANGE:` footer makes a major release.
-  `chore(release)` is reserved for the release commit.
-- A breaking change says in its footer what users have to change.
+  `fix(ovpn_server): ...`. semantic-release picks the next version from them:
+  `fix` a patch, `feat` a minor release. Type changes do not wait for a 3.0
+  (ADR-0003, amended 2026-12-21): `!` after the type or a `BREAKING CHANGE:`
+  footer makes a minor release too (`.releaserc`), and puts the footer under
+  "BREAKING CHANGES" in the release notes. A major release would need a
+  change of `.releaserc`; ADR-0003 decisions 5 and 6 still name one, which
+  is for the owner to decide. `chore(release)` is reserved for the release
+  commit.
+- A change existing configurations need a change for (a String that becomes
+  a list, an attribute that becomes required) has that footer, and the
+  footer says what users have to change in their configuration.
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
   `ci/`, `test/`).
 - Commit with the GitHub noreply address; pushes that expose a private email

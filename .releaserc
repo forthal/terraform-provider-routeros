@@ -12,7 +12,8 @@
             {
                 "preset": "conventionalcommits",
                 "releaseRules": [
-                  { "scope": "no-release", "release": false }
+                  { "scope": "no-release", "release": false },
+                  { "breaking": true, "release": "minor" }
                 ]
             }
         ],

@@ -24,6 +24,7 @@ resource "routeros_ip_tftp" "file" {
 - `allow` (Boolean) Allow connection.
 - `allow_overwrite` (Boolean) If `true`, overwriting the file is allowed.
 - `allow_rollover` (Boolean) If set, server will allow sequence number to roll over when maximum value is reached. This is used to enable large downloads using TFTP server.
+- `comment` (String)
 - `disabled` (Boolean)
 - `ip_addresses` (Set of String) Range of IP addresses accepted as clients. If empty `0.0.0.0/0` will be used.
 - `read_only` (Boolean) Sets if file can be written to. If set to `false` write attempts will fail with an error.

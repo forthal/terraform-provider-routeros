@@ -25,6 +25,7 @@ func TestAccResourceDnsAdlistTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testResourceDnsAdlist),
 							resource.TestCheckResourceAttr(testResourceDnsAdlist, "url", "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"),
+							resource.TestCheckResourceAttr(testResourceDnsAdlist, "comment", "t027"),
 							resource.TestCheckResourceAttr(testResourceDnsAdlist, "ssl_verify", "false"),
 						),
 					},
@@ -38,6 +39,7 @@ func TestAccResourceDnsAdlistTest_basic(t *testing.T) {
 func testAccResourceDnsAdlistConfig() string {
 	return providerConfig + `
 resource "routeros_ip_dns_adlist" "test" {
+	comment = "t027"
 	url        = "https://raw.githubusercontent.com/StevenBlack/hosts/master/hosts"
 	ssl_verify = false
 }`

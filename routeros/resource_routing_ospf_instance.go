@@ -28,8 +28,9 @@ import (
 // ResourceRoutingOspfInstance https://help.mikrotik.com/docs/display/ROS/OSPF
 func ResourceRoutingOspfInstance() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/routing/ospf/instance"),
-		MetaId:           PropId(Id),
+		MetaResourcePath:   PropResourcePath("/routing/ospf/instance"),
+		MetaId:             PropId(Id),
+		MetaSetUnsetFields: PropSetUnsetFields("use_dn"),
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -100,6 +101,15 @@ func ResourceRoutingOspfInstance() *schema.Resource {
 			Optional:    true,
 			Description: "Name of the routing table in use.",
 		},
+		"use_dn": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Whether to force using (`yes`) or ignoring (`no`) the DN bit, for example to inject " +
+				"intra-area routes into a VRF in CE-PE setups. Unset, the DN bit is used as the RFC says: set " +
+				"`\"\"` to unset it. Leaving the attribute out does not change it on the router.",
+			ValidateFunc:     validation.StringInSlice([]string{"", "yes", "no"}, false),
+			DiffSuppressFunc: ospfUseDnEqual,
+		},
 		"version": {
 			Type:         schema.TypeInt,
 			Optional:     true,
@@ -121,4 +131,19 @@ func ResourceRoutingOspfInstance() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// ospfUseDnEqual compares use_dn as RouterOS reports it: yes and no come back as true and false.
+func ospfUseDnEqual(k, old, new string, d *schema.ResourceData) bool {
+	if AlwaysPresentNotUserProvided(k, old, new, d) {
+		return true
+	}
+	normalize := map[string]string{"true": "yes", "false": "no"}
+	if v, ok := normalize[old]; ok {
+		old = v
+	}
+	if v, ok := normalize[new]; ok {
+		new = v
+	}
+	return old == new
 }

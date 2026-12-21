@@ -21,6 +21,7 @@ func ResourceIpv6Pool() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/pool"),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("expire_time"),
+		KeyComment:       PropCommentRw,
 
 		"actual_prefix": {
 			Type:        schema.TypeString,

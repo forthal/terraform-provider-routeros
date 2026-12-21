@@ -121,6 +121,13 @@ func ResourceDhcpServer() *schema.Resource {
 		},
 		KeyInterface: PropInterfaceRw,
 		KeyInvalid:   PropInvalidRo,
+		"ipv6_only_preferred": {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether to send the IPv6-Only Preferred option (option 108, RFC 8925) to clients that request " +
+				"it; such a client then gets no IPv4 address. RouterOS 7.25+.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"lease_script": {
 			Type:        schema.TypeString,
 			Optional:    true,

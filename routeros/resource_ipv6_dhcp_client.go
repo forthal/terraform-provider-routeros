@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"regexp"
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -62,6 +65,15 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,
+		"custom_duid": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "DUID to send instead of the generated one, in hex, for example `0x0003000102aabbccddee`. " +
+				"Overrides `use_interface_duid`. Set `\"\"` to clear it; leaving the attribute out does not change it " +
+				"on the router.",
+			ValidateFunc:     validation.StringMatch(regexp.MustCompile(`^$|^(0[xX])?[0-9a-fA-F]+$`), "must be a hex string"),
+			DiffSuppressFunc: dhcpv6DuidEqual,
+		},
 		"custom_iana_id": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -226,4 +238,17 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// dhcpv6DuidEqual compares DUIDs as hex strings: RouterOS reports a DUID set as 0x0003... without the 0x
+// prefix. A DUID is longer than 64 bits, so HexEqual, which parses numbers, cannot compare it.
+func dhcpv6DuidEqual(k, old, new string, d *schema.ResourceData) bool {
+	if AlwaysPresentNotUserProvided(k, old, new, d) {
+		return true
+	}
+	norm := func(s string) string {
+		s = strings.ToLower(s)
+		return strings.TrimPrefix(s, "0x")
+	}
+	return norm(old) == norm(new)
 }

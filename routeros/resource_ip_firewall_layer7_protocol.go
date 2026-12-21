@@ -17,6 +17,7 @@ func ResourceIpFirewallLayer7Protocol() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ip/firewall/layer7-protocol"),
 		MetaId:           PropId(Id),
+		KeyComment:       PropCommentRw,
 
 		"name": {
 			Type:        schema.TypeString,

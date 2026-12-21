@@ -38,6 +38,7 @@ func ResourceOpenVPNServer() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/ovpn-server/server"),
 		MetaId:           PropId(Id),
+		KeyComment:       PropCommentRw,
 
 		"auth": {
 			Type:     schema.TypeSet,

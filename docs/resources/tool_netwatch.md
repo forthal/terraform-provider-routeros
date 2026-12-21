@@ -28,6 +28,8 @@ resource "routeros_tool_netwatch" "test" {
 ### Optional
 
 - `accept_icmp_time_exceeded` (Boolean) If the ICMP `time exceeded` message should be considered a valid response.
+- `certificate` (String) Certificate from the local store to verify the host with (`https-get` probes). Set `""` to unset it; leaving the attribute out does not change it on the router.
+- `check_certificate` (Boolean) Whether to validate the host's trust chain against the local certificate store (`https-get` probes).
 - `comment` (String)
 - `disabled` (Boolean)
 - `dns_server` (String) The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`.
@@ -35,6 +37,8 @@ resource "routeros_tool_netwatch" "test" {
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
 - `http_codes` (String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
+- `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot.
+- `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot.
 - `interval` (String) The time interval between probe tests.
 - `name` (String) Task name.
 - `packet_count` (Number) Total count of ICMP packets to send out within a single test.

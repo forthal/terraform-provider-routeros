@@ -13,7 +13,7 @@ func TestAccWifiCapTest_basic(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			// The datapath of mld_datapath is deleted with the test.
-			testRestoreItem(t, "/interface/wifi/cap", nil, "enabled", "mld-static", "!mld-datapath")
+			testRestoreItem(t, "/interface/wifi/cap", nil, "enabled", "!mld-static", "!mld-datapath")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

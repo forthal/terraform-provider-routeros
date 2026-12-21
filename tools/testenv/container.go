@@ -22,19 +22,34 @@ import (
 
 // The image of TestAccContainerTest_basic, downloaded by the host and
 // imported by the router with /container add file=..., so the test needs no
-// internet on the router. It is cached next to the CHR images and is put on
-// the router as containerFile; testenv env then exports
-// ROS_TEST_CONTAINER_FILE.
+// internet on the router. It is pinned by the digest of its index, cached
+// next to the CHR images under that digest and put on the router as
+// containerFile(); testenv env then exports ROS_TEST_CONTAINER_FILE.
 
 // Overridden in tests.
-var containerRegistry = "https://registry-1.docker.io"
-
-const (
-	containerRepo = "library/busybox"
-	containerTag  = "latest"
-	// containerFile is the name of the image on the router.
-	containerFile = "testenv-busybox.tar"
+var (
+	containerRegistry = "https://registry-1.docker.io"
+	containerRepo     = "library/busybox"
+	// containerTag names the image in the archive (RouterOS shows it as
+	// tag); containerDigest, the digest of its index, is what is pulled.
+	containerTag    = "1.38.0"
+	containerDigest = "sha256:850f8d5ddea5167d5818f023fbbf809d9dcffc9d3c844e597e26b27b401ab7d5"
 )
+
+// shortDigest is the first 12 hex digits of containerDigest.
+func shortDigest() string {
+	d := strings.TrimPrefix(containerDigest, "sha256:")
+	if len(d) > 12 {
+		d = d[:12]
+	}
+	return d
+}
+
+// containerFile is the name of the image on the router: another pinned image
+// gets another name, so a router never keeps an old one under the new name.
+func containerFile() string {
+	return "testenv-" + filepath.Base(containerRepo) + "-" + shortDigest() + ".tar"
+}
 
 // imagePlatform is an OCI platform: architecture and variant (empty: any).
 type imagePlatform struct{ arch, variant string }
@@ -65,7 +80,7 @@ func (p imagePlatform) String() string {
 func containerImagePath(cacheDir string, p imagePlatform) string {
 	name := strings.ReplaceAll(strings.TrimPrefix(p.String(), "linux/"), "/", "-")
 	return filepath.Join(cacheDir, "containers",
-		filepath.Base(containerRepo)+"-"+containerTag+"-"+name+".tar")
+		filepath.Base(containerRepo)+"-"+containerTag+"-"+shortDigest()+"-"+name+".tar")
 }
 
 // ensureContainerImage returns the cached image of the router's
@@ -92,8 +107,8 @@ func ensureContainerImage(ctx context.Context, cacheDir, arch string) (string, e
 	ctx, cancel := context.WithTimeout(ctx, 5*time.Minute)
 	defer cancel()
 	reg := &registry{base: containerRegistry, repo: containerRepo, client: httpClient}
-	if err := reg.pull(ctx, containerTag, p, part); err != nil {
-		return "", fmt.Errorf("container image %s:%s (%s): %w", containerRepo, containerTag, p, err)
+	if err := reg.pull(ctx, containerTag, containerDigest, p, part); err != nil {
+		return "", fmt.Errorf("container image %s:%s@%s (%s): %w", containerRepo, containerTag, containerDigest, p, err)
 	}
 	if err := os.Chmod(part, 0o444); err != nil {
 		return "", err
@@ -141,10 +156,14 @@ type manifest struct {
 	Layers    []descriptor `json:"layers"`
 }
 
-// pull writes the image of tag and platform to dst in the format of docker
-// save, which /container add file=... imports.
-func (r *registry) pull(ctx context.Context, tag string, p imagePlatform, dst string) error {
-	m, err := r.manifest(ctx, tag, p)
+// pull writes the image of the platform from the index (or manifest) with
+// that digest to dst in the format of docker save, which /container add
+// file=... imports, named tag there.
+func (r *registry) pull(ctx context.Context, tag, digest string, p imagePlatform, dst string) error {
+	if !strings.HasPrefix(digest, "sha256:") {
+		return fmt.Errorf("%q: the image is pinned by a sha256 digest", digest)
+	}
+	m, err := r.manifest(ctx, digest, p)
 	if err != nil {
 		return err
 	}
@@ -192,8 +211,8 @@ func (r *registry) pull(ctx context.Context, tag string, p imagePlatform, dst st
 	return err
 }
 
-// manifest returns the image manifest of tag for the platform: from the
-// index when tag names one.
+// manifest returns the image manifest of ref for the platform: from the
+// index when ref names one.
 func (r *registry) manifest(ctx context.Context, ref string, p imagePlatform) (*manifest, error) {
 	for range 2 {
 		body, mediaType, err := r.manifestBytes(ctx, ref)
@@ -508,26 +527,48 @@ func writeDockerArchive(w io.Writer, repoTag string, configJSON []byte, diffIDs,
 	return tw.Close()
 }
 
-// putContainerImage has the router fetch the image at path as containerFile,
-// unless it has a file of that name and size already.
+// putContainerImage has the router fetch the image at path as
+// containerFile(), unless it has a file of that name and size already, and
+// checks the size of the file the router then has. A size RouterOS reports in
+// another form counts as another size.
 func (c *routerClient) putContainerImage(ctx context.Context, path, listen, hostAddr string) error {
 	st, err := os.Stat(path)
 	if err != nil {
 		return err
 	}
-	var have []map[string]string
-	if err := c.call(ctx, http.MethodGet, c.base+"/rest/file?name="+containerFile, nil, &have); err != nil {
+	name := containerFile()
+	if size, err := c.fileSize(ctx, name); err == nil && size == st.Size() {
+		logf("  %s is on the router already", name)
+		return nil
+	}
+	logf("  the router fetches %s from %s", name, hostAddr)
+	if err := c.fetchFiles(ctx, listen, hostAddr, map[string]string{name: path}); err != nil {
 		return err
 	}
-	if len(have) == 1 {
-		size, err := strconv.ParseInt(have[0]["size"], 10, 64)
-		if err != nil || size == st.Size() {
-			logf("  %s is on the router already", containerFile)
-			return nil
-		}
+	size, err := c.fileSize(ctx, name)
+	if err != nil {
+		return err
 	}
-	logf("  the router fetches %s from %s", containerFile, hostAddr)
-	return c.fetchFiles(ctx, listen, hostAddr, map[string]string{containerFile: path})
+	if size != st.Size() {
+		return fmt.Errorf("the router has %d bytes of %s, the host %d", size, name, st.Size())
+	}
+	return nil
+}
+
+// fileSize returns the size of a file on the router.
+func (c *routerClient) fileSize(ctx context.Context, name string) (int64, error) {
+	var have []map[string]string
+	if err := c.call(ctx, http.MethodGet, c.base+"/rest/file?name="+url.QueryEscape(name), nil, &have); err != nil {
+		return 0, err
+	}
+	if len(have) != 1 {
+		return 0, fmt.Errorf("no file %s on the router", name)
+	}
+	size, err := strconv.ParseInt(have[0]["size"], 10, 64)
+	if err != nil {
+		return 0, fmt.Errorf("size of %s: %q", name, have[0]["size"])
+	}
+	return size, nil
 }
 
 // provisionHardwareContainer puts the container image on a real router that

@@ -65,7 +65,7 @@ func provisionHardware(ctx context.Context, c *routerClient, host, cacheDir stri
 	case err != nil:
 		logf("Warning: no container image on the router: %v", err)
 	case ok:
-		logf("For TestAccContainerTest_basic: export ROS_TEST_CONTAINER_FILE=%s", containerFile)
+		logf("For TestAccContainerTest_basic: export ROS_TEST_CONTAINER_FILE=%s", containerFile())
 	}
 	return nil
 }

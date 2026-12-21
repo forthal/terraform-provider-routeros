@@ -495,7 +495,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 		// the router has not written to its disk yet.
 		if err := rc.putContainerImage(ctx, containerImage, "127.0.0.1:0", qemuHostAddr); err != nil {
 			logf("Warning: no container image on the router: %v", err)
-		} else if err := in.write("container_file", containerFile); err != nil {
+		} else if err := in.write("container_file", containerFile()); err != nil {
 			return err
 		}
 	}

@@ -24,16 +24,18 @@ func digestOf(b []byte) string {
 	return "sha256:" + hex.EncodeToString(sum[:])
 }
 
-// fakeRegistry serves library/busybox:latest as an index of three platforms,
+// fakeRegistry serves library/busybox as an index of four platforms, by its
+// digest (indexDigest) and as latest,
 // each one gzip layer, behind a token service as Docker Hub does.
 type fakeRegistry struct {
-	srv      *httptest.Server
-	mu       sync.Mutex
-	requests int               // to /v2/
-	blobs    map[string][]byte // digest -> content, manifests too
-	types    map[string]string // digest -> media type
-	index    []byte
-	layers   map[string][]byte // platform (linux/arm64: the first one) -> uncompressed layer tar
+	srv         *httptest.Server
+	mu          sync.Mutex
+	requests    int               // to /v2/
+	blobs       map[string][]byte // digest -> content, manifests too
+	types       map[string]string // digest -> media type
+	index       []byte
+	indexDigest string
+	layers      map[string][]byte // platform (linux/arm64: the first one) -> uncompressed layer tar
 }
 
 func newFakeRegistry(t *testing.T) *fakeRegistry {
@@ -70,6 +72,9 @@ func newFakeRegistry(t *testing.T) *fakeRegistry {
 		entries = append(entries, map[string]any{"mediaType": mediaOCIManifest, "digest": digestOf(manifest), "platform": platform})
 	}
 	r.index, _ = json.Marshal(map[string]any{"schemaVersion": 2, "mediaType": mediaOCIIndex, "manifests": entries})
+	r.indexDigest = digestOf(r.index)
+	r.blobs[r.indexDigest] = r.index
+	r.types[r.indexDigest] = mediaOCIIndex
 
 	mux := http.NewServeMux()
 	mux.HandleFunc("/token", func(w http.ResponseWriter, req *http.Request) {
@@ -111,6 +116,14 @@ func newFakeRegistry(t *testing.T) *fakeRegistry {
 	return r
 }
 
+// use makes ensureContainerImage pull from the fake registry until the test
+// ends.
+func (r *fakeRegistry) use(t *testing.T) {
+	reg, digest, tag := containerRegistry, containerDigest, containerTag
+	containerRegistry, containerDigest, containerTag = r.srv.URL, r.indexDigest, "1.0"
+	t.Cleanup(func() { containerRegistry, containerDigest, containerTag = reg, digest, tag })
+}
+
 // readArchive returns the files of a tar.
 func readArchive(t *testing.T, path string) map[string][]byte {
 	f, err := os.Open(path)
@@ -143,7 +156,7 @@ func TestPullDockerArchive(t *testing.T) {
 		}
 		dst := filepath.Join(t.TempDir(), "image.tar")
 		r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
-		if err := r.pull(context.Background(), "latest", p, dst); err != nil {
+		if err := r.pull(context.Background(), "1.0", reg.indexDigest, p, dst); err != nil {
 			t.Fatalf("%s: %v", arch, err)
 		}
 		files := readArchive(t, dst)
@@ -155,7 +168,7 @@ func TestPullDockerArchive(t *testing.T) {
 		if err := json.Unmarshal(files["manifest.json"], &m); err != nil || len(m) != 1 {
 			t.Fatalf("%s: manifest.json %s: %v", arch, files["manifest.json"], err)
 		}
-		if m[0].RepoTags[0] != "busybox:latest" || len(m[0].Layers) != 1 {
+		if m[0].RepoTags[0] != "busybox:1.0" || len(m[0].Layers) != 1 {
 			t.Errorf("%s: manifest.json %s", arch, files["manifest.json"])
 		}
 		var config struct{ Architecture string }
@@ -194,6 +207,9 @@ func (r *fakeRegistry) amd64Manifest(t *testing.T) (string, manifest) {
 
 func TestPullChecksDigests(t *testing.T) {
 	for name, alter := range map[string]func(r *fakeRegistry, digest string, m manifest){
+		"index": func(r *fakeRegistry, digest string, m manifest) {
+			r.blobs[r.indexDigest] = append(r.blobs[r.indexDigest], ' ')
+		},
 		"manifest": func(r *fakeRegistry, digest string, m manifest) { r.blobs[digest] = append(r.blobs[digest], ' ') },
 		"config": func(r *fakeRegistry, digest string, m manifest) {
 			r.blobs[m.Config.Digest] = append(r.blobs[m.Config.Digest], ' ')
@@ -210,29 +226,33 @@ func TestPullChecksDigests(t *testing.T) {
 		digest, m := reg.amd64Manifest(t)
 		alter(reg, digest, m)
 		r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
-		err := r.pull(context.Background(), "latest", imagePlatform{arch: "amd64"}, filepath.Join(t.TempDir(), "image.tar"))
+		err := r.pull(context.Background(), "1.0", reg.indexDigest, imagePlatform{arch: "amd64"}, filepath.Join(t.TempDir(), "image.tar"))
 		if err == nil || !strings.Contains(err.Error(), "digest") {
 			t.Errorf("%s altered: %v", name, err)
 		}
 	}
 	reg := newFakeRegistry(t)
 	r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
-	if err := r.pull(context.Background(), "latest", imagePlatform{arch: "riscv64"},
+	if err := r.pull(context.Background(), "1.0", reg.indexDigest, imagePlatform{arch: "riscv64"},
 		filepath.Join(t.TempDir(), "image.tar")); err == nil || !strings.Contains(err.Error(), "no image for") {
 		t.Errorf("unknown platform: %v", err)
+	}
+	if err := r.pull(context.Background(), "1.0", "latest", imagePlatform{arch: "amd64"},
+		filepath.Join(t.TempDir(), "image.tar")); err == nil || !strings.Contains(err.Error(), "pinned") {
+		t.Errorf("a tag instead of a digest: %v", err)
 	}
 }
 
 func TestEnsureContainerImageCaches(t *testing.T) {
 	reg := newFakeRegistry(t)
-	containerRegistry = reg.srv.URL
-	t.Cleanup(func() { containerRegistry = "https://registry-1.docker.io" })
+	reg.use(t)
 	cache := t.TempDir()
 	path, err := ensureContainerImage(context.Background(), cache, "x86_64")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := filepath.Join(cache, "containers", "busybox-latest-amd64.tar"); path != want {
+	want := filepath.Join(cache, "containers", "busybox-1.0-"+strings.TrimPrefix(reg.indexDigest, "sha256:")[:12]+"-amd64.tar")
+	if path != want {
 		t.Errorf("path %s, want %s", path, want)
 	}
 	reg.requests = 0

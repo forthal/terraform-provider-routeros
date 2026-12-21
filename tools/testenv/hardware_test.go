@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"path/filepath"
 	"slices"
 	"strconv"
 	"strings"
@@ -19,6 +20,7 @@ type fakeREST struct {
 	mu            sync.Mutex
 	board         string
 	containerMode string // container of /system/device-mode
+	shortFetch    bool   // /tool/fetch leaves a file one byte short
 	items         map[string][]map[string]string
 	writes        []string
 }
@@ -53,7 +55,12 @@ func (f *fakeREST) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			http.Error(w, res.Status, http.StatusBadRequest)
 			return
 		}
-		f.items["/file"] = append(f.items["/file"], map[string]string{"name": body["dst-path"], "size": strconv.FormatInt(n, 10)})
+		if f.shortFetch {
+			n-- // a fetch that wrote less than it reported
+		}
+		file := map[string]string{"name": body["dst-path"], "size": strconv.FormatInt(n, 10)}
+		f.items["/file"] = slices.DeleteFunc(f.items["/file"], func(it map[string]string) bool { return it["name"] == file["name"] })
+		f.items["/file"] = append(f.items["/file"], file)
 		_, _ = w.Write([]byte(`[{"status":"finished"}]`))
 	case r.Method == http.MethodGet:
 		out := []map[string]string{}
@@ -135,14 +142,13 @@ func TestCmdProvisionHardwareAddress(t *testing.T) {
 // file has another size.
 func TestProvisionHardwareContainer(t *testing.T) {
 	reg := newFakeRegistry(t)
-	containerRegistry = reg.srv.URL
-	t.Cleanup(func() { containerRegistry = "https://registry-1.docker.io" })
+	reg.use(t)
 	cache := t.TempDir()
 	f := &fakeREST{board: "C53UiG+5HPaxD2HPaxD", containerMode: "yes", items: map[string][]map[string]string{
 		"/certificate":    {{"name": testenvMarker}},
 		"/system/package": {{"name": "container"}},
 	}}
-	fetch := "POST /tool/fetch " + containerFile
+	fetch := "POST /tool/fetch " + containerFile()
 	if err := provisionFake(t, f, cache); err != nil {
 		t.Fatal(err)
 	}
@@ -164,22 +170,46 @@ func TestProvisionHardwareContainer(t *testing.T) {
 	if slices.Contains(f.writes, fetch) || reg.requests > 0 {
 		t.Errorf("second run: writes %v, %d registry requests", f.writes, reg.requests)
 	}
-	// A file of another size (a fetch cut short) is fetched again.
-	f.items["/file"][0]["size"] = "10"
-	f.writes = nil
-	if err := provisionFake(t, f, cache); err != nil {
+	// A file of another size (a fetch cut short), or of a size in another
+	// form, is fetched again.
+	for _, size := range []string{"10", "4.2MiB"} {
+		f.items["/file"][0]["size"] = size
+		f.writes = nil
+		if err := provisionFake(t, f, cache); err != nil {
+			t.Fatal(err)
+		}
+		if !slices.Contains(f.writes, fetch) || f.items["/file"][0]["size"] != strconv.FormatInt(st.Size(), 10) {
+			t.Errorf("size %s: not fetched again: %v, %v", size, f.writes, f.items["/file"])
+		}
+	}
+}
+
+// A fetch that leaves another size on the router is an error.
+func TestPutContainerImageChecksSize(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "image.tar")
+	if err := os.WriteFile(path, []byte("an image"), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	if !slices.Contains(f.writes, fetch) {
-		t.Errorf("short file not fetched again: %v", f.writes)
+	f := &fakeREST{shortFetch: true, items: map[string][]map[string]string{}}
+	srv := httptest.NewServer(f)
+	t.Cleanup(srv.Close)
+	c := &routerClient{base: srv.URL, http: srv.Client(), user: "tester", password: "secret"}
+	err := c.putContainerImage(context.Background(), path, "127.0.0.1:0", "127.0.0.1")
+	if err == nil || !strings.Contains(err.Error(), "7 bytes") {
+		t.Errorf("short file: %v", err)
+	}
+	f.shortFetch = false
+	if err := c.putContainerImage(context.Background(), path, "127.0.0.1:0", "127.0.0.1"); err != nil {
+		t.Errorf("good file: %v", err)
 	}
 }
 
 // Without the package or device-mode container, no image; neither stops
 // the provisioning.
 func TestProvisionHardwareNoContainer(t *testing.T) {
+	reg := containerRegistry
 	containerRegistry = "http://127.0.0.1:1"
-	t.Cleanup(func() { containerRegistry = "https://registry-1.docker.io" })
+	t.Cleanup(func() { containerRegistry = reg })
 	for name, f := range map[string]*fakeREST{
 		"no package": {board: "RBD53GR-5HacD2HnD", containerMode: "yes", items: map[string][]map[string]string{
 			"/certificate": {{"name": testenvMarker}}}},

@@ -5,11 +5,11 @@
 # source tools/testenv resolves channels from.
 #
 # The ISO week and the versions of the four channels form a key, which the
-# dispatched run carries in its name ("Acceptance tests (<key>; <reason>)").
-# The run history of module_testing.yml on main is the only state: when no
-# dispatched run on main has the key in its name, the tests start. A failing
-# release is therefore tested once, not every hour, and the week in the key
-# adds a control run in the first hour of every week (Monday, UTC).
+# dispatched run carries in its name ("Acceptance tests (<key>)"). The run
+# history of module_testing.yml on main is the only state: when no
+# dispatched run on main has that name, the tests start. A failing release
+# is therefore tested once, not every hour, and the week in the key adds a
+# control run in the first hour of every week (Monday, UTC).
 #
 # Only a scheduled or manual run on main starts the tests, in its own job
 # with the only write permission. On another branch, in a pull request that
@@ -53,7 +53,7 @@ jobs:
       contents: read # checkout
     outputs:
       dispatch: ${{ steps.watch.outputs.dispatch }}
-      reason: ${{ steps.watch.outputs.reason }}
+      key: ${{ steps.watch.outputs.key }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,9 +89,6 @@ jobs:
       - name: gh workflow run module_testing.yml --ref main
         env:
           GH_TOKEN: ${{ github.token }}
-          REASON: ${{ needs.watch.outputs.reason }}
-        run: |
-          set -euo pipefail
-          gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$REASON"
-          url="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/workflows/module_testing.yml?query=branch%3Amain+event%3Aworkflow_dispatch"
-          echo "Started the [acceptance tests on main]($url): $REASON" >> "$GITHUB_STEP_SUMMARY"
+          KEY: ${{ needs.watch.outputs.key }}
+        # The key becomes the run name, where testenv watch looks for it.
+        run: gh workflow run module_testing.yml --repo "$GITHUB_REPOSITORY" --ref main -f reason="$KEY"

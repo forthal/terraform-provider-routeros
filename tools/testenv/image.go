@@ -29,13 +29,17 @@ var reVersion = regexp.MustCompile(`^\d+\.\d+(\.\d+)?([a-z]+\d+)?$`)
 var httpClient = &http.Client{Timeout: 10 * time.Minute}
 
 func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, error) {
+	return httpGetWith(ctx, httpClient, url, timeout)
+}
+
+func httpGetWith(ctx context.Context, c *http.Client, url string, timeout time.Duration) ([]byte, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
 		return nil, err
 	}
-	res, err := httpClient.Do(req)
+	res, err := c.Do(req)
 	if err != nil {
 		return nil, err
 	}
@@ -49,8 +53,25 @@ func httpGet(ctx context.Context, url string, timeout time.Duration) ([]byte, er
 // channelVersion returns the newest RouterOS 7 version in a release channel,
 // published by MikroTik as "<version> <timestamp>".
 func channelVersion(ctx context.Context, channel string) (string, error) {
-	r, err := channelRelease(ctx, channel)
-	return r.version, err
+	return channelVersionWith(ctx, httpClient, channel, 20*time.Second)
+}
+
+// channelVersionWith is channelVersion over another client, such as one
+// that retries; timeout covers every attempt.
+func channelVersionWith(ctx context.Context, c *http.Client, channel string, timeout time.Duration) (string, error) {
+	url := upgradeURL + "/NEWESTa7." + channel
+	body, err := httpGetWith(ctx, c, url, timeout)
+	if err != nil {
+		return "", fmt.Errorf("cannot resolve channel %q: %w", channel, err)
+	}
+	f := strings.Fields(string(body))
+	if len(f) == 0 || !reVersion.MatchString(f[0]) {
+		if len(body) > 200 {
+			body = body[:200]
+		}
+		return "", fmt.Errorf("unexpected answer for channel %q from %s: %q", channel, url, body)
+	}
+	return f[0], nil
 }
 
 // resolveVersion returns VERSION if set, else the newest version in CHANNEL

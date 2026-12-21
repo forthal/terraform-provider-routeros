@@ -1,0 +1,383 @@
+# Type problems that stay for now: see README.md.
+#
+# path attribute kind  # reason
+
+/caps-man/aaa interim_update time                                      # (b) no TimeEqual: equal times written differently show a change
+/caps-man/aaa mac_caching time                                         # (b) no TimeEqual: equal times written differently show a change
+/caps-man/access-list vlan_id rejects                                  # (b) validation refuses 4095
+/caps-man/channel extension_channel rejects                            # (b) validation refuses XX, XXXX, XXXXXXXX
+/caps-man/channel frequency int-other                                  # (a) RouterOS takes decimal: widen to a string with a state upgrader
+/caps-man/configuration guard_interval rejects                         # (b) validation refuses any
+/caps-man/datapath bridge_horizon int-other                            # (a) RouterOS takes none: widen to a string with a state upgrader
+/caps-man/datapath vlan_id rejects                                     # (b) validation refuses 4095
+/caps-man/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/caps-man/rates vht_basic_mcs list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/caps-man/rates vht_supported_mcs list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/caps-man/security eap_methods list                                    # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/certificate key_size rejects                                          # (b) validation refuses secp256r1
+/certificate trust_store enum                                          # (b) any text taken: validate the keywords
+/certificate trust_store list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
+/container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
+/container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
+/container healthcheck_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
+/container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
+/container/mounts mode rejects                                         # (b) validation refuses ro,noexec, rw,noexec
+/interface/bonding arp rejects                                         # (b) validation refuses local-proxy-arp
+/interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
+/interface/bonding mtu rejects                                         # (b) validation refuses 0, 65536
+/interface/bonding transmit_hash_policy rejects                        # (b) validation refuses encap-2-and-3, encap-3-and-4
+/interface/bridge arp_timeout time                                     # (b) no TimeEqual: equal times written differently show a change
+/interface/bridge max_message_age time                                 # (b) no TimeEqual: equal times written differently show a change
+/interface/bridge mlag_heartbeat time                                  # (b) no TimeEqual: equal times written differently show a change
+/interface/bridge mlag_init_delay time                                 # (b) no TimeEqual: equal times written differently show a change
+/interface/bridge/filter arp_opcode rejects                            # (b) validation refuses 0x0000, 0xffff
+/interface/bridge/filter ip_protocol rejects                           # (b) validation refuses 0, 4294967295, ddp, ipv6-encap
+/interface/bridge/filter mac_protocol rejects                          # (b) validation refuses 0x0000, 0xffff
+/interface/bridge/filter new_priority int-other                        # (a) RouterOS takes from-ingress: widen to a string with a state upgrader
+/interface/bridge/filter stp_flags rejects                             # (b) validation refuses 0, 255
+/interface/bridge/filter stp_forward_delay int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_hello_time int-other                      # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_max_age int-other                         # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_port int-other                            # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_root_cost int-other                       # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_root_priority int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_sender_priority int-other                 # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
+/interface/bridge/filter stp_type rejects                              # (b) validation refuses 0, 255
+/interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes arp, ip, ipv6, ipx, length, rarp: widen to a string with a state upgrader
+/interface/bridge/filter vlan_id rejects                               # (b) validation refuses 4095
+/interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
+/interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
+/interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
+/interface/ethernet advertise list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/interface/ethernet l2mtu rejects                                      # (b) validation refuses 0, 65536
+/interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
+/interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
+/interface/l2tp-client l2tpv3_cookie_length rejects                    # (b) validation refuses 0
+/interface/l2tp-server/server max_mru rejects                          # (b) validation refuses 65535
+/interface/l2tp-server/server max_mtu rejects                          # (b) validation refuses 65535
+/interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
+/interface/list exclude list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
+/interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
+/interface/ovpn-client auth rejects                                    # (b) validation refuses sha384
+/interface/ovpn-client tls_version rejects                             # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/ovpn-client use_peer_dns not-bool                           # (a) RouterOS also takes exclusively|no|yes: widen to a string with a state upgrader
+/interface/ovpn-server/server auth rejects                             # (b) validation refuses sha384
+/interface/ovpn-server/server netmask int-other                        # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
+/interface/ovpn-server/server tls_version rejects                      # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/pppoe-client interface list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/pppoe-server/server pado_delay not-number                   # (b) any text taken: validate a number
+/interface/sstp-client ciphers list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/interface/sstp-client default_route_distance not-number               # (b) any text taken: validate a number
+/interface/sstp-client max_mru rejects                                 # (b) validation refuses 65535
+/interface/sstp-client max_mtu rejects                                 # (b) validation refuses 65535
+/interface/sstp-client pfs not-bool                                    # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
+/interface/sstp-client port not-number                                 # (b) any text taken: validate a number
+/interface/sstp-client proxy_port not-number                           # (b) any text taken: validate a number
+/interface/sstp-client tls_version rejects                             # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/sstp-server/server ciphers list                             # (c) a list in RouterOS: a list attribute breaks configurations
+/interface/sstp-server/server pfs not-bool                             # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
+/interface/sstp-server/server port not-number                          # (b) any text taken: validate a number
+/interface/sstp-server/server tls_version rejects                      # (b) validation refuses min-1.2, min-1.3, only-1.3
+/interface/vlan arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
+/interface/vrrp arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
+/interface/vrrp interval time                                          # (b) no TimeEqual: equal times written differently show a change
+/interface/vrrp vrid rejects                                           # (b) validation refuses 0
+/interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
+/interface/vxlan dont_fragment rejects                                 # (b) validation refuses auto
+/interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi/access-list allow_signal_out_of_range time             # (b) no TimeEqual: equal times written differently show a change
+/interface/wifi/access-list vlan_id int-other                          # (a) RouterOS takes none: widen to a string with a state upgrader
+/interface/wifi/channel band rejects                                   # (b) validation refuses 2ghz-be, 5ghz-be, 60ghz-ad, 6ghz-ax, 6ghz-be, s1ghz-ah
+/interface/wifi/channel width rejects                                  # (b) validation refuses 1/2/4/8mhz, 1/2/4mhz, 1/2mhz, 1080mhz, 1mhz, 20/40/80/160/320mhz, 2160mhz
+/interface/wifi/configuration manager rejects                          # (b) validation refuses easymesh
+/interface/wifi/configuration mode rejects                             # (b) validation refuses meshpoint, station-pseudobridge
+/interface/wifi/datapath bridge_cost not-number                        # (b) any text taken: validate a number
+/interface/wifi/datapath traffic_processing rejects                    # (b) validation refuses on-capsman-secure
+/interface/wifi/datapath vlan_id int-other                             # (a) RouterOS takes none: widen to a string with a state upgrader
+/interface/wifi/interworking wan_downlink_load rejects                 # (b) validation refuses 4294967295
+/interface/wifi/interworking wan_measurement_duration rejects          # (b) validation refuses 4294967295
+/interface/wifi/interworking wan_uplink_load rejects                   # (b) validation refuses 4294967295
+/interface/wifi/provisioning action rejects                            # (b) validation refuses use-network-config
+/interface/wifi/provisioning supported_bands rejects                   # (b) validation refuses 2ghz-be, 5ghz-be, 60ghz-ad, 6ghz-ax, 6ghz-be, s1ghz-ah
+/interface/wifi/security authentication_types rejects                  # (b) validation refuses wpa2-psk-sha2, wpa3-psk-gd
+/interface/wifi/security ft_mobility_domain not-number                 # (b) any text taken: validate a number
+/interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
+/interface/wireguard listen_port rejects                               # (b) validation refuses 0, 4294967295
+/interface/wireguard/peers client_address list                         # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers client_allowed_address list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers client_dns list                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers client_listen_port rejects                  # (b) validation refuses 4294967295; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers persistent_keepalive rejects                # (b) validation refuses 0s; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change; after PR #22 (owner), which changes this resource
+/interface/wireless arp rejects                                        # (b) validation refuses local-proxy-arp
+/interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
+/interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
+/interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
+/interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
+/interface/wireless vht_basic_mcs rejects                              # (b) validation refuses mcs0-8
+/interface/wireless vht_supported_mcs rejects                          # (b) validation refuses mcs0-8
+/interface/wireless vlan_id rejects                                    # (b) validation refuses 4095
+/interface/wireless wps_mode rejects                                   # (b) validation refuses push-button-5s
+/interface/wireless/access-list vlan_id rejects                        # (b) validation refuses 4095
+/interface/wireless/connect-list interworking rejects                  # (b) validation refuses any
+/interface/wireless/connect-list iw_asra rejects                       # (b) validation refuses any
+/interface/wireless/connect-list iw_esr rejects                        # (b) validation refuses any
+/interface/wireless/connect-list iw_hotspot20 rejects                  # (b) validation refuses any
+/interface/wireless/connect-list iw_hotspot20_dgaf rejects             # (b) validation refuses any
+/interface/wireless/security-profiles eap_methods list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/wireless/security-profiles group_ciphers list               # (c) a list in RouterOS: a list attribute breaks configurations
+/interface/wireless/security-profiles radius_mac_caching time          # (b) no TimeEqual: equal times written differently show a change
+/interface/wireless/security-profiles radius_mac_format rejects        # (b) validation refuses xx xx xx xx xx xx, xx-xx-xx-xx-xx-xx, xx:xx:xx:xx:xx:xx, xxxx:xxxx:xxxx, xxxxxx-xxxxxx, xxxxxx:xxxxxx, xxxxxxxxxxxx
+/interface/wireless/security-profiles unicast_ciphers list             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/cloud ddns_update_interval time                                    # (b) no TimeEqual: equal times written differently show a change
+/ip/cloud update_time bool                                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/dhcp-client dhcp_options list                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
+/ip/dhcp-relay dhcp_server list                                        # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-server bootp_lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
+/ip/dhcp-server client_mac_limit int-other                             # (a) RouterOS takes unlimited: widen to a string with a state upgrader
+/ip/dhcp-server delay_threshold time                                   # (b) no TimeEqual: equal times written differently show a change
+/ip/dhcp-server dynamic_lease_identifiers enum                         # (b) any text taken: validate the keywords
+/ip/dhcp-server dynamic_lease_identifiers list                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/dhcp-server insert_queue_before enum                               # ok: also takes queue names; the completion lists only the keywords
+/ip/dhcp-server lease_time time                                        # (b) no TimeEqual: equal times written differently show a change
+/ip/dhcp-server/lease address_lists list                               # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-server/lease insert_queue_before enum                         # ok: also takes queue names; the completion lists only the keywords
+/ip/dhcp-server/lease lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
+/ip/dhcp-server/lease routes list                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-server/matcher code int-words                                 # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
+/ip/dhcp-server/network gateway list                                   # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/dhcp-server/network netmask int-other                              # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
+/ip/dhcp-server/option code int-words                                  # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
+/ip/dns address_list_extra_time time                                   # (b) no TimeEqual: equal times written differently show a change
+/ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
+/ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking generic_timeout time                  # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking icmp_timeout time                     # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking loose_tcp_tracking bool               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/connection/tracking tcp_close_timeout time                # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_close_wait_timeout time           # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_established_timeout time          # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_fin_wait_timeout time             # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_last_ack_timeout time             # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_max_retrans_timeout time          # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_syn_received_timeout time         # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_syn_sent_timeout time             # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_time_wait_timeout time            # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking tcp_unacked_timeout time              # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking udp_stream_timeout time               # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/connection/tracking udp_timeout time                      # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/filter connection_nat_state list                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter connection_nat_state rejects                       # (b) validation refuses ein-dnat, ein-snat
+/ip/firewall/filter connection_state list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter dst_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter dst_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/filter dst_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/filter hotspot list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/firewall/filter ipsec_policy rejects                               # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/filter port list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter src_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter src_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/filter src_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/filter time list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle action rejects                                     # (b) validation refuses drop
+/ip/firewall/mangle address_list_timeout time                          # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/mangle connection_nat_state list                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle connection_state list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle dst_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle dst_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/mangle hotspot list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/firewall/mangle ipsec_policy rejects                               # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/mangle new_dscp int-other                                 # (a) RouterOS takes from-priority|from-priority-to-high-3-bits: widen to a string with a state upgrader
+/ip/firewall/mangle port list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle src_address_type list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle src_address_type rejects                           # (b) validation refuses blackhole
+/ip/firewall/mangle src_port list                                      # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/mangle time list                                          # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat action rejects                                        # (b) validation refuses socksify
+/ip/firewall/nat address_list_timeout time                             # (b) no TimeEqual: equal times written differently show a change
+/ip/firewall/nat dst_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat dst_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/nat dst_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/nat hotspot list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/firewall/nat ipsec_policy rejects                                  # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/nat port list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat socksify_service not-number                           # (b) any text taken: validate a number
+/ip/firewall/nat src_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat src_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/nat src_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/nat time list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw dst_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw dst_address_type rejects                              # (b) validation refuses blackhole
+/ip/firewall/raw dst_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/raw hotspot list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/firewall/raw ipsec_policy rejects                                  # ok: the completion shows only the first part of in,ipsec and out,none
+/ip/firewall/raw port list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw src_address_type list                                 # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw src_port list                                         # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/firewall/raw time list                                             # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/hotspot/user address int-other                                     # (a) RouterOS takes other: A.B.C.D    (IP address): widen to a string with a state upgrader
+/ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
+/ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
+/ip/hotspot/user/profile advertise_timeout time                        # (b) no TimeEqual: equal times written differently show a change
+/ip/hotspot/user/profile idle_timeout time                             # (b) no TimeEqual: equal times written differently show a change
+/ip/hotspot/walled-garden dst_port list                                # (c) a list in RouterOS: a list attribute breaks configurations
+/ip/ipsec/identity mode_config enum                                    # ok: also takes mode-config names; the completion lists only the default ones
+/ip/neighbor/discovery-settings discover_interval time                 # (b) no TimeEqual: equal times written differently show a change
+/ip/service tls_version rejects                                        # (b) validation refuses min-1.2, min-1.3, only-1.3
+/ip/settings icmp_rate_mask not-number                                 # (b) any text taken: validate a number
+/ip/ssh ciphers rejects                                                # (b) validation refuses null
+/ip/ssh host_key_type rejects                                          # (b) validation refuses secp256r1, secp384r1, secp521r1
+/ip/tftp reading_window_size enum                                      # (b) any text taken: validate the keywords
+/ip/traffic-flow interfaces list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ip/traffic-flow/ipfix bytes bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix dst_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix dst_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix dst_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix dst_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix first_forwarded bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix gateway bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix icmp_code bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix icmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix igmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix in_interface bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix ip_header_length bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix ip_total_length bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix ipv6_flow_label bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix is_multicast bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix last_forwarded bool                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix nat_dst_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix nat_dst_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix nat_events bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix nat_src_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix nat_src_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix out_interface bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix packets bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix protocol bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix src_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix src_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix src_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix src_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix sys_init_time bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix tcp_ack_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix tcp_flags bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix tcp_seq_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix tcp_window_size bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix tos bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix ttl bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/ipfix udp_length bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/traffic-flow/target version rejects                                # (b) validation refuses ipfix
+/ipv6/dhcp-client custom_iana_id not-number                            # (b) any text taken: validate a number
+/ipv6/dhcp-client custom_iapd_id not-number                            # (b) any text taken: validate a number
+/ipv6/dhcp-server use_radius not-bool                                  # (a) RouterOS also takes accounting|no|yes: widen to a string with a state upgrader
+/ipv6/dhcp-server/option code rejects                                  # (b) validation refuses 65535
+/ipv6/firewall/address-list timeout time                               # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/filter address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/filter connection_state list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter dst_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter dst_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/filter dst_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter headers list                                     # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter ipsec_policy rejects                             # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/filter port list                                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter src_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter src_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/filter src_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/filter time list                                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/mangle connection_nat_state list                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle connection_state list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle dst_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle dst_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/mangle dst_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle ipsec_policy rejects                             # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/mangle port list                                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle src_address_type list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle src_address_type rejects                         # (b) validation refuses anycast, unreachable
+/ipv6/firewall/mangle src_port list                                    # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/mangle time list                                        # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat address_list_timeout time                           # (b) no TimeEqual: equal times written differently show a change
+/ipv6/firewall/nat dst_address_type list                               # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat dst_address_type rejects                            # (b) validation refuses anycast, unreachable
+/ipv6/firewall/nat dst_port list                                       # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat ipsec_policy rejects                                # ok: the completion shows only the first part of in,ipsec and out,none
+/ipv6/firewall/nat port list                                           # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat src_address_type list                               # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat src_address_type rejects                            # (b) validation refuses anycast, unreachable
+/ipv6/firewall/nat src_port list                                       # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/firewall/nat time list                                           # (c) a list in RouterOS: a list attribute breaks configurations
+/ipv6/nd advertise_dns not-bool                                        # (a) RouterOS also takes no|self|yes: widen to a string with a state upgrader
+/ipv6/nd dns list                                                      # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/ipv6/nd hop_limit int-words                                           # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
+/ipv6/nd mtu int-words                                                 # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
+/ipv6/nd mtu rejects                                                   # (b) validation refuses 4294967295
+/ipv6/nd ra_delay time                                                 # (b) no TimeEqual: equal times written differently show a change
+/ipv6/nd ra_lifetime time                                              # (b) no TimeEqual: equal times written differently show a change
+/ipv6/nd reachable_time time                                           # (b) no TimeEqual: equal times written differently show a change
+/ipv6/nd retransmit_interval time                                      # (b) no TimeEqual: equal times written differently show a change
+/ipv6/route check_gateway rejects                                      # (b) validation refuses none
+/ipv6/settings stale_neighbor_detect_interval not-number               # (b) any text taken: validate a number
+/ipv6/settings stale_neighbor_timeout not-number                       # (b) any text taken: validate a number
+/ppp/profile bridge_horizon rejects                                    # (b) validation refuses 0
+/ppp/profile bridge_port_priority rejects                              # (b) validation refuses 0xff
+/ppp/profile insert_queue_before enum                                  # ok: also takes queue names; the completion lists only the keywords
+/queue/simple time list                                                # (c) a list in RouterOS: a list attribute breaks configurations
+/queue/simple total_bucket_size int-other                              # (a) RouterOS takes decimal: widen to a string with a state upgrader
+/queue/simple total_burst_time int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
+/queue/tree burst_limit not-number                                     # (b) any text taken: validate a number with k/M/G suffixes
+/queue/tree burst_threshold not-number                                 # (b) any text taken: validate a number with k/M/G suffixes
+/queue/tree limit_at not-number                                        # (b) any text taken: validate a number with k/M/G suffixes
+/queue/tree max_limit not-number                                       # (b) any text taken: validate a number with k/M/G suffixes
+/queue/type codel_ce_threshold int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
+/queue/type fq_codel_ce_threshold int-time                             # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
+/queue/type pcq_dst_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
+/queue/type pcq_src_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
+/routing/bgp/connection address_families list                          # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/connection as not-number                                  # (b) any text taken: validate a number (check asdot first)
+/routing/bgp/connection hold_time time                                 # (b) no TimeEqual: equal times written differently show a change
+/routing/bgp/connection input.add_path list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/connection local.port rejects                             # (b) validation refuses 4294967295
+/routing/bgp/connection output.add_path list                           # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/connection output.redistribute list                       # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/connection output.redistribute rejects                    # (b) validation refuses isis, slaac
+/routing/bgp/connection remote.as not-number                           # (b) any text taken: validate a number (check asdot first)
+/routing/bgp/connection remote.port rejects                            # (b) validation refuses 4294967295
+/routing/bgp/instance as not-number                                    # (b) any text taken: validate a number (check asdot first)
+/routing/bgp/template address_families list                            # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/template as not-number                                    # (b) any text taken: validate a number (check asdot first)
+/routing/bgp/template hold_time time                                   # (b) no TimeEqual: equal times written differently show a change
+/routing/bgp/template input.add_path list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/template output.add_path list                             # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/template output.redistribute list                         # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/template output.redistribute rejects                      # (b) validation refuses isis, slaac
+/routing/bgp/vpn export.redistribute list                              # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/bgp/vpn export.redistribute rejects                           # (b) validation refuses isis, slaac
+/routing/id select_dynamic_id list                                     # (c) a list in RouterOS: a list attribute breaks configurations
+/routing/ospf/instance redistribute rejects                            # (b) validation refuses bgp-mpls-vpn, isis, slaac
+/routing/ospf/instance use_dn bool                                     # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/routing/ospf/interface-template type rejects                          # (b) validation refuses ptmp-broadcast
+/routing/rule action rejects                                           # (b) validation refuses mangle
+/routing/rule realm not-number                                         # (b) any text taken: validate a number
+/snmp trap_generators list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/snmp trap_interfaces list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/snmp/community encryption_protocol rejects                            # (b) validation refuses AES256
+/system/leds type rejects                                              # (b) validation refuses interface-speed-100G, interface-speed-2.5G
+/system/logging action enum                                            # ok: also takes action names; the completion lists only the default ones
+/system/logging/action target rejects                                  # (b) validation refuses cmr
+/system/ntp/server broadcast_addresses list                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
+/tool/e-mail port not-number                                           # (b) any text taken: validate a number
+/tool/sniffer filter_cpu list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/user-manager/limitation reset_counters_interval time                  # (b) no TimeEqual: equal times written differently show a change
+/user-manager/profile validity time                                    # (b) no TimeEqual: equal times written differently show a change

@@ -72,7 +72,11 @@ clean:
 #   make examples                        terraform validate of examples/ (no router)
 #   make smoke [NAME=...]                terraform apply/plan/destroy on a test router
 #   make schema-check                    provider attributes against the RouterOS schema
-#                                        of every channel (tools/schema_changes)
+#                                        of every channel, names and types (tools/schema_changes)
+#   make schema-dump [NAME=...]          syntax of every add and set argument of a test router
+#                                        into tools/schema_changes/syntax/<version>.json
+#   make schema-probe [NAME=...]         which arguments take a list, tried on a test router
+#                                        (it changes the router) into tools/schema_changes/lists
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex] [TOOL_TESTS=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
@@ -96,7 +100,8 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 TESTACC_TIMEOUT ?= 120m
 TOOL_TESTS ?= 1
 
-.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check check check-arm64
+.PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
+	schema-dump schema-probe check check-arm64
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -133,6 +138,11 @@ check-arm64:
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development
+
+schema-dump schema-probe:
+	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
+	if [ -z "$$ROS_TEST_REST_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
+	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
 
 check:
 	go build ./...

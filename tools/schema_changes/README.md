@@ -56,3 +56,80 @@ go run ./tools/schema_changes -r long-term:stable -markdown
 * `-f` - resource path filter (`-f /routing/bgp/connection`)
 * `-all` - output all changed resources, not just those present in the provider
 * `-markdown` - output in Markdown format for copying to GitHub
+
+## Attribute types
+
+`-check` (and `-types` alone, which needs no download) also compares the type
+of every writable attribute with what RouterOS takes. The restraml schemas
+only name the arguments, so the types come from dumps of
+`/console/inspect request=syntax` and `request=completion` of every add and
+set argument, read from CHR with all packages and kept in `syntax/` (one file
+per release, one argument per line, so a diff between releases shows what
+changed):
+
+```
+make testenv-up VERSION=7.25.3 NAME=dump PACKAGES=all
+make schema-dump NAME=dump     # go run ./tools/schema_changes -syntax-dump
+make testenv-down NAME=dump
+```
+
+From the syntax tree of an argument the check reads whether it takes yes and
+no, whole numbers and their range, a time interval, keywords, or a list
+(`X[,X*]`, `(max N times)`). A value that is only part of a compound one
+(`Address[/Prefix]`, `Start[-End]`) does not count on its own. Where the
+symbol of the syntax names something else than the argument (`UploadMaxLimit`
+for `max-limit`, `Min` for `signal-range`), the syntax describes only the
+first part of the value, and where it is the singular (`Interface` for
+`interfaces`), maybe one item of a list; neither is checked against the
+syntax. An argument without syntax, only completions, is not taken for a
+closed set of keywords. Names of items of the test router (`ether1`,
+`default`, `ssl`, `main`) are references, not keywords.
+
+The syntax does not say whether an address, a prefix or an interface may be
+a list. The list probe finds out on a test router, on an item of the menu
+(adding a disabled one where the menu is empty), and restores the item
+afterwards. It sets one value and asks RouterOS scripting for its `:typeof`:
+`array` means a list (`list`), even with one value. Otherwise it sets two
+values (`v1,v2`): refused means one value (`single`); taken means a list
+RouterOS keeps as text, or one value that may hold commas (`both`, which the
+check takes for either). It changes the router, so it runs only on a test
+router on 127.0.0.1; it writes `lists/<version>.txt`, which the check reads
+like the dumps:
+
+```
+make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
+make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
+make testenv-down NAME=probe
+```
+
+It prints the arguments it could not probe (no item it could add, no sample
+value the router takes).
+
+The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
+(a) widening, minor release with a state upgrader; (b) a fix that keeps the
+type in the state, patch release; (c) breaking.
+
+| Kind | Problem | Group |
+|---|---|---|
+| `bool` | RouterOS takes only yes and no; the attribute is not a bool | c |
+| `not-bool` | the attribute is a bool, RouterOS takes other values too | a |
+| `int-words` | the attribute is a number, RouterOS also takes words | a |
+| `int-time` | the attribute is a number, RouterOS takes a time interval | a |
+| `int-other` | the attribute is a number, RouterOS takes other values | a |
+| `list` | RouterOS takes a list (syntax or probe), the attribute is one value | c |
+| `not-list` | the attribute is a list, the probe saw RouterOS take one value | c |
+| `time` | RouterOS takes a time interval; the attribute has no `TimeEqual` | b |
+| `rejects` | the provider's validation refuses values RouterOS takes | b |
+| `not-number` | RouterOS takes only numbers; the provider takes any text | b |
+| `enum` | RouterOS takes only keywords; the provider takes any text | b |
+
+`rejects` tries the attribute's validation with the values RouterOS takes:
+both ends of each range and every keyword. `-types -markdown` prints all
+findings as tables by group. `known_types.txt` lists the accepted ones, one
+`path attribute kind # reason` per line; a line that no longer matches fails
+the check. A reason that starts with `ok:` marks a finding that was looked at
+and is not a problem (the syntax shows only part of what RouterOS takes);
+`-markdown` lists those apart. The check cannot see the values a
+`StringInSlice` takes that RouterOS does not, and it covers only what CHR
+has: menus that only hardware has (switch chip, some RouterBOARD settings)
+have no syntax dump.

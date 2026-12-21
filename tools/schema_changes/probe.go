@@ -1026,7 +1026,7 @@ func listProbeCmd(filter string) error {
 		case <-ctx.Done():
 		}
 	}()
-	c, err := api.DialContext(ctx, address, user, os.Getenv("ROS_PASSWORD"))
+	c, err := dialAPI(ctx, address, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err
 	}
@@ -1236,8 +1236,9 @@ func writeLists(file, version string, seen map[string]argBehavior) error {
 	b.WriteString("# list probe saw them on a test router (go run ./tools/schema_changes -list-probe);\n")
 	b.WriteString("# both: each value taken, the two kept (a list kept as text, or a value that may\n")
 	b.WriteString("# hold commas); unknown: the probe could not tell, and why. Fields: json= the type in\n")
-	b.WriteString("# print .json (7.26+); order= of b,a written (kept, sorted, other, refused); dup= of\n")
-	b.WriteString("# a,a (kept, dropped, refused, other); values= written, read= read back where it\n")
+	b.WriteString("# print .json (7.26+); order= of b,a written (kept, sorted, ignored: a write that\n")
+	b.WriteString("# only reorders is ignored, other, refused); dup= of a,a (kept, dropped, refused,\n")
+	b.WriteString("# other), duperr= the refusal of a,a; values= written, read= read back where it\n")
 	b.WriteString("# differs; hidden: not shown when read back; ignored: read back as before.\n")
 	for _, k := range slices.Sorted(maps.Keys(seen)) {
 		b.WriteString(seen[k].line(k) + "\n")

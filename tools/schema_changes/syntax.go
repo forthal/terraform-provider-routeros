@@ -194,7 +194,7 @@ func (in inspector) walk(ctx context.Context, path string, out *[]argPath) error
 // dumpSyntax reads the syntax of every add and set argument of the router at
 // address and returns it with the router's version.
 func dumpSyntax(ctx context.Context, address, user, password string, workers int) (string, syntaxDump, error) {
-	c, err := routeros.DialContext(ctx, address, user, password)
+	c, err := dialAPI(ctx, address, user, password)
 	if err != nil {
 		return "", nil, err
 	}

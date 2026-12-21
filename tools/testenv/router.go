@@ -366,6 +366,14 @@ func cmdUp(ctx context.Context, s *settings) error {
 		return err
 	}
 	pkgNames := slices.Sorted(maps.Keys(pkgFiles))
+	// The image of the container test, which the router then needs no
+	// internet for. Without it the test pulls the image: a warning only.
+	var containerImage string
+	if slices.Contains(s.deviceMode, "container") && pkgFiles["container"] != "" {
+		if containerImage, err = ensureContainerImage(ctx, s.cacheDir, arch); err != nil {
+			logf("Warning: %v", err)
+		}
+	}
 
 	// Leftovers of a router that is no longer running: start from scratch.
 	if err := os.RemoveAll(in.dir); err != nil {
@@ -482,6 +490,15 @@ func cmdUp(ctx context.Context, s *settings) error {
 	if err := rc.provision(ctx); err != nil {
 		return err
 	}
+	if containerImage != "" {
+		// After the power cycles of device-mode, which could lose a file
+		// the router has not written to its disk yet.
+		if err := rc.putContainerImage(ctx, containerImage, "127.0.0.1:0", qemuHostAddr); err != nil {
+			logf("Warning: no container image on the router: %v", err)
+		} else if err := in.write("container_file", containerFile()); err != nil {
+			return err
+		}
+	}
 	if err := rc.waitTLS(ctx, base+1, base+3, time.Minute); err != nil {
 		return err
 	}
@@ -518,7 +535,9 @@ func numericVersion(version string) string {
 // writeEnv prints the variables the provider and its tests read.
 // ROS_VERSION is numeric; ROS_VERSION_FULL keeps a pre-release suffix.
 // ROS_ARCH (x86_64 or arm64) lets tests of arm64-only features skip on x86.
-func writeEnv(out io.Writer, version, arch, deviceMode string, base int) {
+// ROS_TEST_CONTAINER_FILE names the image file the container test imports
+// (empty: it pulls the image from the registry).
+func writeEnv(out io.Writer, version, arch, deviceMode, containerFile string, base int) {
 	fmt.Fprintf(out, `export ROS_HOSTURL=https://127.0.0.1:%d
 export ROS_USERNAME=admin
 export ROS_PASSWORD=
@@ -527,10 +546,11 @@ export ROS_VERSION=%s
 export ROS_VERSION_FULL=%s
 export ROS_ARCH=%s
 export ROS_DEVICE_MODE=%s
+export ROS_TEST_CONTAINER_FILE=%s
 export ROS_TEST_REST_PORT=%d
 export ROS_TEST_API_PORT=%d
 export ROS_TEST_APIS_PORT=%d
-`, base+1, numericVersion(version), version, arch, deviceMode, base+1, base+2, base+3)
+`, base+1, numericVersion(version), version, arch, deviceMode, containerFile, base+1, base+2, base+3)
 }
 
 func cmdEnv(s *settings, out io.Writer) error {
@@ -545,7 +565,7 @@ func cmdEnv(s *settings, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	writeEnv(out, in.read("version"), in.read("arch"), in.read("device_mode"), base)
+	writeEnv(out, in.read("version"), in.read("arch"), in.read("device_mode"), in.read("container_file"), base)
 	return nil
 }
 

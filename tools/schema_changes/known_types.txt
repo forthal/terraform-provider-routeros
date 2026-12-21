@@ -24,14 +24,14 @@
 /certificate trust_store list                                          # (c) a list in RouterOS: a list attribute breaks configurations
 /container cpu_list list                                               # (c) a list in RouterOS (list probe): a list attribute breaks configurations; RouterOS sorts it and drops duplicates, so a set fits
 /container default_dns list                                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations (7.26)
-/container default_dns not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container default_dns not-probed                                      # todo: written, but RouterOS reads back the DNS it gives the container (10.0.2.3) up to 7.25; a list on 7.26
 /container devices enum=1-0,2-0,3-0,4-0                                 # ok: the completion lists the USB devices plugged into the router (a hAP ax3), not keywords
-/container devices not-probed                                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container devices not-probed                                          # todo: a CHR has no device to pass to a container (the sample is ambiguous); a router with USB has
 /container dns list                                                    # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container entrypoint list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container env set-order                                               # (c) the order may mean something (a later environment list overrides an earlier one): a list
 /container envlist list                                                # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/container file not-probed                                             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container file not-probed                                             # todo: needs an image archive on the router; the probe uploads none
 /container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
@@ -39,10 +39,10 @@
 /container hosts list                                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container interface list                                              # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container labels list                                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations (7.26)
-/container layer_dir not-probed                                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
-/container mount not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container layer_dir not-probed                                        # todo: RouterOS does not change it once the container is added
+/container mount not-probed                                            # todo: refused for the samples (a mount on / ); needs mounts of its own
 /container mounts set-order                                            # (c) the order may mean something (a mount over another one): a list
-/container root_dir not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container root_dir not-probed                                         # todo: taken, but RouterOS keeps the directory the container was made with
 /container shell list                                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
 /container tmpfs list                                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
@@ -57,7 +57,7 @@
 /interface/bonding arp_ip_targets list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/bonding mtu rejects=0,65536                                 # (b) validation refuses values RouterOS takes
-/interface/bonding primary not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
+/interface/bonding primary not-probed                                  # todo: needs mode=active-backup (or balance-tlb, balance-alb) first: a sample with= for the next probe
 /interface/bonding slaves set-order                                    # ok: the order means nothing (ports of the bond); a set fits
 /interface/bonding transmit_hash_policy rejects=encap-2-and-3,encap-3-and-4 # (b) validation refuses values RouterOS takes
 /interface/bridge arp_timeout time                                     # (b) no TimeEqual: equal times written differently show a change
@@ -137,7 +137,7 @@
 /interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/list exclude list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/list/member list not-probed                                 # todo: the probe could not add an item to the menu (from RouterOS device: failure: cannot add to builtin list)
+/interface/list/member list not-probed                                 # todo: the probe offers only the built-in lists, which take no members: needs two lists of its own
 /interface/lte apn_profiles list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/lte nr_band not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
@@ -181,14 +181,14 @@
 /interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
 /interface/vxlan dont_fragment rejects=auto                            # (b) validation refuses values RouterOS takes
 /interface/vxlan vni required                                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/vxlan/vteps interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/vxlan/vteps interface not-probed                            # todo: the probe offers ether2, not a VXLAN: needs two VXLANs of its own
 /interface/vxlan/vteps remote_ip required                              # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/w60g arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g frequency rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g/station arp_timeout time                               # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/)
 /interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/wifi master_interface not-probed                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi master_interface not-probed                            # todo: a CHR and the hAP ac3 have no wifi radio; the hAP ax3 has
 /interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/access-list allow_signal_out_of_range time             # (b) no TimeEqual: equal times written differently show a change
@@ -226,13 +226,13 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change; after PR #22 (owner), which changes this resource
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless master_interface not-probed                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless master_interface not-probed                        # todo: the probe offers ether2, not a radio (the hAP ac3 has wlan1 and wlan2)
 /interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
 /interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/wireless secondary_frequency not-probed                     # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless secondary_frequency not-probed                     # todo: no sample value (an 80+80 MHz channel)
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
-/interface/wireless tx_power_mode not-probed                           # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless tx_power_mode not-probed                           # todo: the radio of the hAP ac3 takes all-rates-fixed only
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
 /interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
@@ -291,7 +291,7 @@
 /ip/dhcp-server/option value not-required                              # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /ip/dns address_list_extra_time time                                   # (b) no TimeEqual: equal times written differently show a change
 /ip/dns mdns_repeat_ifaces set-order                                   # ok: the order means nothing (interfaces); a set fits
-/ip/dns/adlist file not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: error adding adlist source)
+/ip/dns/adlist file not-probed                                         # todo: no sample value (a second file on the router)
 /ip/dns/forwarders dns_servers set-order                               # (c) the order means something (servers asked in order): a list
 /ip/dns/forwarders doh_servers set-order                               # (c) the order means something (servers asked in order): a list
 /ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
@@ -384,19 +384,19 @@
 /ip/hotspot/profile html_directory normalised                          # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
 /ip/hotspot/profile html_directory_override normalised                 # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
 /ip/hotspot/profile http_proxy normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/ip/hotspot/profile ssl_certificate not-probed                         # todo: one sample value only, not shown when read back
+/ip/hotspot/profile ssl_certificate not-probed                         # todo: one certificate with a key on a CHR (ssl); a second needs /certificate, which the probe leaves alone
 /ip/hotspot/user address int-other                                     # (a) RouterOS takes other: A.B.C.D    (IP address): widen to a string with a state upgrader
 /ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
 /ip/hotspot/user/profile address_list list                             # (c) a list in RouterOS (print .json shows an array): a list attribute breaks configurations
-/ip/hotspot/user/profile advertise_interval not-probed                 # todo: taken, but RouterOS shows it only with other settings
+/ip/hotspot/user/profile advertise_interval not-probed                 # todo: taken, but not shown even with advertise=yes and an advertise-url
 /ip/hotspot/user/profile advertise_timeout time                        # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/user/profile idle_timeout time                             # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/walled-garden dst_port list                                # (c) a list in RouterOS: a list attribute breaks configurations
-/ip/ipsec/identity certificate not-probed                              # todo: one sample value only, not shown when read back
+/ip/ipsec/identity certificate not-probed                              # todo: one certificate with a key on a CHR (ssl); a second needs /certificate, which the probe leaves alone
 /ip/ipsec/identity mode_config enum=none,request-only                  # ok: also takes mode-config names; the completion lists only the default ones
-/ip/ipsec/identity remote_certificate not-probed                       # todo: one sample value only, not shown when read back
-/ip/ipsec/mode-config address_pool not-probed                          # todo: one sample value only, not shown when read back
+/ip/ipsec/identity remote_certificate not-probed                       # todo: one certificate with a key on a CHR (ssl); a second needs /certificate, which the probe leaves alone
+/ip/ipsec/mode-config address_pool not-probed                          # todo: RouterOS refuses address-pool while address is set, and the item the probe changes has one
 /ip/ipsec/mode-config split_dns set-order                              # ok: the order means nothing (domain names); a set fits
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/ipsec/mode-config static_dns list                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
@@ -639,7 +639,7 @@
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /tool/graphing/interface interface not-probed                          # todo: ether2 refused: failure: Can't change interface, please create new config
 /tool/graphing/queue simple_queue not-required                         # (b) RouterOS adds the item with all: optional and Computed would do
-/tool/netwatch dns_server not-probed                                   # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/netwatch dns_server not-probed                                   # todo: type=dns needs a DNS name as host, set in the same call: the probe sets them one by one
 /tool/netwatch http_codes list                                         # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /tool/sniffer filter_cpu list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
@@ -674,7 +674,7 @@
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
 /user/group policy not-probed                                          # todo: the probe leaves /user/group alone (access to the test router)
 /user/group skin not-probed                                            # todo: the probe leaves /user/group alone (access to the test router)
-/user/ssh-keys user not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!)
+/user/ssh-keys user not-probed                                         # todo: needs a public key file on the router, and the probe leaves /user alone
 /zerotier backup_priorities not-probed                                 # todo: all refused: value of priority contains invalid trailing characters
 /zerotier interfaces set-order                                         # ok: the order means nothing (interfaces); a set fits
 /zerotier port not-computed                                            # (b) RouterOS picks the value: mark it Computed

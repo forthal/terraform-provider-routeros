@@ -370,7 +370,7 @@ func TestRedactMACs(t *testing.T) {
 func TestRedactMAC(t *testing.T) {
 	for in, want := range map[string]string{
 		`/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back`: `/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back`,
-		"/interface/vrrp mac-address picked=FE:02:37:A6:49:DF":                                                       "/interface/vrrp mac-address picked=redacted-mac",
+		"/interface/vrrp mac-address picked=02:5A:7C:00:12:34":                                                       "/interface/vrrp mac-address picked=redacted-mac",
 		"/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF":                       "/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF",
 		"/interface/bridge protocol-mode values=01:80:C2:00:00:00":                                                   "/interface/bridge protocol-mode values=01:80:C2:00:00:00",
 	} {

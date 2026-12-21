@@ -16,8 +16,10 @@ main.exe
 /tools/importer/importer
 /tools/schema_changes/schema_changes
 /tools/testenv/testenv
+/tools/drift/drift
 /boilerplate
 /ci
+/drift
 /importer
 /schema_changes
 /testenv

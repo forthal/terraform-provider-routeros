@@ -55,12 +55,8 @@ func ResourceUserManagerUser() *schema.Resource {
 			Optional:    true,
 			Description: "The password of the user for session authentication.",
 		},
-		"shared_users": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Default:     1,
-			Description: "The total amount of sessions the user can simultaneously establish.",
-		},
+		"shared_users": PropNumberOrWordRw("unlimited", 1,
+			"The total amount of sessions the user can simultaneously establish."),
 	}
 
 	return &schema.Resource{
@@ -73,6 +69,15 @@ func ResourceUserManagerUser() *schema.Resource {
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				// shared_users was a number.
+				Type:    stateTypeWithNumbers(resSchema, "shared_users"),
+				Upgrade: stateMigrationNumberToString("shared_users"),
+				Version: 0,
+			},
+		},
 	}
 }

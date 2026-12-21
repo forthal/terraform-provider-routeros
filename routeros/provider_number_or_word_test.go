@@ -17,6 +17,7 @@ import (
 // word RouterOS writes for 0.
 var testNumberOrWordAttributes = []struct{ resource, attr, word string }{
 	{"routeros_interface_pppoe_client", "keepalive_timeout", "disabled"},
+	{"routeros_user_manager_user", "shared_users", "unlimited"},
 }
 
 func TestPropNumberOrWordRw(t *testing.T) {
@@ -112,8 +113,9 @@ func TestNumberOrWordStateUpgradeThroughProvider(t *testing.T) {
 	}
 }
 
-// testAccLastRelease is the release of the provider in the Registry whose
-// state the state upgrade tests start from.
+// testAccLastRelease is a release of the provider in the Registry in which the
+// attributes of testNumberOrWordAttributes were numbers (schema version 0); the
+// state upgrade tests start from its state.
 const testAccLastRelease = "2.2.0"
 
 // testAccStateUpgradeFromRelease creates a resource with testAccLastRelease,

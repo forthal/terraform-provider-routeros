@@ -22,9 +22,12 @@
 /caps-man/provisioning radio-mac default=00:00:00:00:00:00
 /caps-man/rates * required=name compared
 /caps-man/security * required=name compared
-/certificate/scep-server * unknown # from RouterOS device: failure: Path must start with /scep/
+/certificate/scep-server * required=ca-cert,path
+/certificate/scep-server days-valid default=1
+/certificate/scep-server next-ca-cert default=none
+/certificate/scep-server request-lifetime default=1h
 /container/envs * required=key,list,value compared
-/container/mounts * required=dst,list compared
+/container/mounts * required=dst,list
 /container/mounts mode default=rw
 /container/mounts src default=/
 /file * unknown # from RouterOS device: missing =name= (no sample value for name)
@@ -36,7 +39,23 @@
 /interface/6to4 mtu default=auto
 /interface/6to4 name picked=6to4-tunnel1
 /interface/6to4 remote-address default=unspecified
-/interface/bonding * unknown # from RouterOS device: failure: need at least one slave interface
+/interface/bonding * required= filled=slaves compared
+/interface/bonding arp default=enabled
+/interface/bonding arp-interval default=100ms
+/interface/bonding arp-timeout default=auto
+/interface/bonding down-delay default=0ms
+/interface/bonding lacp-mode default=active
+/interface/bonding lacp-rate default=30secs
+/interface/bonding lacp-system-priority default=65535
+/interface/bonding link-monitoring default=mii
+/interface/bonding mii-interval default=100ms
+/interface/bonding min-links default=0
+/interface/bonding mode default=balance-rr
+/interface/bonding mtu default=1500
+/interface/bonding name picked=bond2
+/interface/bonding primary default=none
+/interface/bonding transmit-hash-policy default=layer-2
+/interface/bonding up-delay default=0ms
 /interface/bridge * required= compared
 /interface/bridge ageing-time default=5m
 /interface/bridge arp default=enabled
@@ -156,7 +175,7 @@
 /interface/l2tp-client use-ipsec default=false
 /interface/l2tp-client use-peer-dns default=no
 /interface/list * required=name compared
-/interface/list/member * unknown # from RouterOS device: failure: cannot add to builtin list
+/interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command
 /interface/lte/apn * required=apn compared
 /interface/lte/apn add-default-route default=true
@@ -312,7 +331,7 @@
 /interface/vxlan ttl default=auto
 /interface/vxlan vtep-vrf default=main
 /interface/vxlan vteps-ip-version default=ipv4
-/interface/vxlan/vteps * unknown # from RouterOS device: input does not match any value of interface
+/interface/vxlan/vteps * required=interface,remote-ip
 /interface/wifi * unknown # from RouterOS device: input does not match any value of master-interface
 /interface/wifi/aaa * required=name compared
 /interface/wifi/access-list * required= compared
@@ -326,7 +345,7 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=34371
+/interface/wireguard listen-port picked=51081
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
 /interface/wireguard private-key picked=redacted
@@ -409,8 +428,8 @@
 /ip/dhcp-server/network address default=0.0.0.0/0
 /ip/dhcp-server/option * required=code,name compared
 /ip/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
-/ip/dns/adlist * unknown # from RouterOS device: failure: error adding adlist source
-/ip/dns/forwarders * unknown # from RouterOS device: failure: no DoH or DNS servers
+/ip/dns/adlist * required= filled=file compared
+/ip/dns/forwarders * required= filled=dns-servers,name compared
 /ip/dns/static * unknown # from RouterOS device: failure: only name or regexp allowed
 /ip/firewall/address-list * required=list compared
 /ip/firewall/address-list address default=0.0.0.0
@@ -502,7 +521,7 @@
 /ip/ipsec/proposal pfs-group default=modp1024
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
-/ip/pool name picked=pool1
+/ip/pool name picked=pool7
 /ip/route * required= compared
 /ip/tftp * required= compared
 /ip/tftp allow default=true
@@ -574,7 +593,7 @@
 /ipv6/nd/prefix preferred-lifetime default=1w
 /ipv6/nd/prefix prefix default=::/64
 /ipv6/nd/prefix valid-lifetime default=4w2d
-/ipv6/pool * unknown # from RouterOS device: failure: prefix length can not be smaller than prefix
+/ipv6/pool * required=name,prefix-length filled=prefix
 /ipv6/route * required= compared
 /ppp/profile * required=name compared
 /ppp/profile bridge-learning default=default
@@ -637,6 +656,7 @@
 /routing/id * required= compared
 /routing/id name picked=id-1
 /routing/igmp-proxy/interface * required=
+/routing/igmp-proxy/interface interface default=all
 /routing/igmp-proxy/interface threshold default=1
 /routing/igmp-proxy/interface upstream default=false
 /routing/ospf/area * required=instance compared
@@ -672,12 +692,18 @@
 /system/leds * unknown # from RouterOS device: missing =leds= (no sample value for leds)
 /system/logging * required= compared
 /system/logging action default=memory
-/system/logging/action * unknown # from RouterOS device: failure: disk action with such file name already exists
+/system/logging/action * required=name,target
+/system/logging/action remote default=0.0.0.0
+/system/logging/action remote-log-format default=default
+/system/logging/action remote-port default=514
+/system/logging/action remote-protocol default=udp
+/system/logging/action src-address default=0.0.0.0
+/system/logging/action vrf default=main
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=18:12:15
+/system/scheduler start-time picked=22:45:56
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -685,6 +711,7 @@
 /system/script policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /tool/graphing/interface * required=
 /tool/graphing/interface allow-address default=0.0.0.0/0
+/tool/graphing/interface interface default=all
 /tool/graphing/interface store-on-disk default=true
 /tool/graphing/queue * required=
 /tool/graphing/queue allow-address default=0.0.0.0/0
@@ -694,7 +721,8 @@
 /tool/graphing/resource * required= compared
 /tool/graphing/resource allow-address default=0.0.0.0/0
 /tool/graphing/resource store-on-disk default=true
-/tool/netwatch * unknown # from RouterOS device: failure: IPv4 or IPv6 host expected
+/tool/netwatch * required=host compared
+/tool/netwatch type default=simple
 /user-manager/attribute * required=name,type-id,value-type compared
 /user-manager/attribute packet-types default=access-accept
 /user-manager/attribute vendor-id default=standard

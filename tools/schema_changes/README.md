@@ -198,10 +198,20 @@ a run is undone: after one, reset the router
 run.
 
 ```
-make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
+make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all DEVICE_MODE=container
 make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
 make testenv-down NAME=probe
 ```
+
+`DEVICE_MODE=container` lets the probe add container mounts. Some menus
+need other items first (`probeSetup` in `probe.go`): a veth and an image
+for a container (without internet the add is taken, the image waits), a
+slave for a bonding, a host for netwatch, a remote target for a logging
+action, a VXLAN for its VTEPs. Where the default of a reference is not
+shown (`none`, `main`, `default`), the probe adds two items of its own to
+point at (`probeExtras`: pools, routing tables, VRFs, IPsec groups and
+proposals, hotspot user profiles, DHCPv6 options, `t012-extra1` and
+`t012-extra2`) and removes them after the menu.
 
 Where the syntax does not say what an argument takes (`Limit,Netmask`, an
 address with a mask, `see documentation`), `samples.txt` gives the values,

@@ -70,7 +70,7 @@
 /interface/vxlan group 239.0.0.2 239.0.0.3 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
 /interface/vxlan local-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
 /interface/veth gateway 192.0.2.1 192.0.2.2 with=address=192.0.2.10/24 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
-/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
+/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=192.0.2.10/24%2C2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
 /container/config tmpdir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
 /container/config layer-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
 
@@ -86,6 +86,46 @@
 /ipv6/dhcp-client dhcp-options fqdn # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-client/
 /ipv6/nd ra-interval 20s-1m 30s-1m30s # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/
 /ipv6/route dst-address 2001:db8:1::/64 2001:db8:2::/64 # https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
+
+# References to items of the probe's own (probeExtras in probe.go: two pools,
+# routing tables, VRFs, IPsec groups and proposals, hotspot user profiles,
+# DHCPv6 options, named t012-extra1 and t012-extra2), so that two values can
+# be written where the defaults (none, main, default) are not shown. Tried on
+# a CHR (RouterOS 7.25.3).
+/ip/pool next-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/pool/
+/ip/hotspot address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/
+/ip/hotspot/user/profile address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/user/profile/
+/ip/ipsec/mode-config address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
+/ip/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/mangle/
+/ipv6/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/mangle/
+/interface/wireguard vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireguard/
+/ip/ipsec/identity policy-template-group t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/policy proposal t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/policy/
+/ip/hotspot/profile trial-user-profile t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ipv6/dhcp-server dhcp-option t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/
+
+# Values shown only with another setting, and menus the probe can now add an
+# item to (probeSetup in probe.go). Tried on a CHR (RouterOS 7.25.3).
+/ip/ipsec/mode-config static-dns 192.0.2.1 192.0.2.2 with=system-dns=no # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
+/interface/bridge/vlan untagged ether3 ether4 with=tagged=ether2 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/vlan/
+/tool/netwatch host 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch http-codes 200 301 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/ipv6/pool prefix 2001:db8::/48 2001:db8:1::/48 # https://manual.mikrotik.com/docs/cli-reference/ipv6/pool/
+/ip/dns/forwarders dns-servers 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
+/ip/dns/forwarders doh-servers https://192.0.2.1/dns-query https://192.0.2.2/dns-query # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
+/interface/vxlan/vteps remote-ip 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
+/system/logging/action remote 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
+/system/logging/action src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
+/container dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container default-dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container root-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
+/container layer-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
+/container file t012a.tar t012b.tar # https://manual.mikrotik.com/docs/cli-reference/container/
+/container mount t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/
+/container/mounts src /t012a /t012b # https://manual.mikrotik.com/docs/cli-reference/container/mounts/
 
 # Queues: upload/download pairs, read back in bits per second.
 /queue/simple bucket-size 0.1/0.1 0.2/0.2 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/

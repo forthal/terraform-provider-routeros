@@ -224,7 +224,80 @@ var probeSetup = map[string]struct {
 	"/interface/wifi/security/multi-passphrase": {nil, map[string]string{"passphrase": "t012-probe-secret"}},
 	"/user-manager/profile-limitation": {[]probeItem{umProfile, umLimitation},
 		map[string]string{"profile": "t012-probe", "limitation": "t012-probe"}},
+	// A container needs a veth and an image; without internet the add is
+	// taken and the image waits to download. Mounts need device-mode
+	// container (make testenv-up DEVICE_MODE=container).
+	"/container": {[]probeItem{containerVeth}, map[string]string{"interface": "t012-probe-ct",
+		"remote-image": "library/busybox", "root-dir": "t012-probe-ct"}},
+	"/container/mounts":      {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
+	"/tool/netwatch":         {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
+	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3"}},
+	"/interface/list/member": {nil, map[string]string{"list": "list", "interface": "ether3"}},
+	// The name of a logging action takes letters and digits only, and the
+	// disk target wants a file name of its own: a remote one needs neither.
+	"/system/logging/action":   {nil, map[string]string{"name": "t012probe", "target": "remote", "remote": "192.0.2.1"}},
+	"/interface/vxlan/vteps":   {[]probeItem{vxlanVtep}, map[string]string{"interface": "t012-probe-vx", "remote-ip": "192.0.2.1"}},
+	"/ip/dns/forwarders":       {nil, map[string]string{"dns-servers": "192.0.2.1"}},
+	"/ipv6/pool":               {nil, map[string]string{"prefix": "2001:db8::/48", "prefix-length": "64"}},
+	"/certificate/scep-server": {nil, map[string]string{"path": "/scep/t012-probe", "ca-cert": "ssl"}},
+	"/ip/dns/adlist":           {[]probeItem{adlistFile}, map[string]string{"file": "t012-probe-adlist.txt"}},
+	// A virtual AP on the first radio of a real router (-hardware).
+	"/interface/wireless": {nil, map[string]string{"master-interface": "wlan1", "mode": "ap-bridge"}},
+	"/interface/wifi":     {nil, map[string]string{"master-interface": "wifi1"}},
+	// ZeroTier (ARM only) has the instance zt1 once its package is there.
+	"/zerotier/controller": {nil, map[string]string{"instance": "zt1"}},
+	"/zerotier/interface":  {nil, map[string]string{"instance": "zt1", "network": "8056c2e21c000001"}},
 }
+
+// probeExtras lists items the probe adds before it probes a menu, whether
+// the menu has an item to change or not, and removes after: the second value
+// of a reference (a second pool for next-pool), so that one sample is not
+// all the probe can write. They are named t012-extra*, never the target.
+var probeExtras = map[string][]probeItem{
+	"/ip/pool":                 extraPools,
+	"/ip/hotspot":              extraPools,
+	"/ip/hotspot/user/profile": extraPools,
+	"/ip/ipsec/mode-config":    extraPools,
+	"/ip/firewall/mangle":      extraTables,
+	"/ipv6/firewall/mangle":    extraTables,
+	"/interface/wireguard": {
+		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf1"}},
+		{"/interface/bridge", map[string]string{"name": "t012-extra-vrf2"}},
+		{"/ip/vrf", map[string]string{"name": "t012-extra1", "interfaces": "t012-extra-vrf1"}},
+		{"/ip/vrf", map[string]string{"name": "t012-extra2", "interfaces": "t012-extra-vrf2"}},
+	},
+	"/ip/ipsec/identity": {
+		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra1"}},
+		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra2"}},
+	},
+	"/ip/ipsec/policy": {
+		{"/ip/ipsec/proposal", map[string]string{"name": "t012-extra1"}},
+		{"/ip/ipsec/proposal", map[string]string{"name": "t012-extra2"}},
+	},
+	"/ip/hotspot/profile": {
+		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra1"}},
+		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra2"}},
+	},
+	"/container": {
+		{"/interface/veth", map[string]string{"name": "t012-extra1", "address": "192.0.2.21/24", "gateway": "192.0.2.1"}},
+		{"/interface/veth", map[string]string{"name": "t012-extra2", "address": "192.0.2.22/24", "gateway": "192.0.2.1"}},
+	},
+	"/ipv6/dhcp-server": {
+		{"/ipv6/dhcp-server/option", map[string]string{"name": "t012-extra1", "code": "23", "value": "'2001:db8::53'"}},
+		{"/ipv6/dhcp-server/option", map[string]string{"name": "t012-extra2", "code": "24", "value": "'example.org'"}},
+	},
+}
+
+var (
+	extraPools = []probeItem{
+		{"/ip/pool", map[string]string{"name": "t012-extra1", "ranges": "198.51.100.1-198.51.100.10"}},
+		{"/ip/pool", map[string]string{"name": "t012-extra2", "ranges": "198.51.100.11-198.51.100.20"}},
+	}
+	extraTables = []probeItem{
+		{"/routing/table", map[string]string{"name": "t012-extra1", "fib": ""}},
+		{"/routing/table", map[string]string{"name": "t012-extra2", "fib": ""}},
+	}
+)
 
 type probeItem struct {
 	path string
@@ -238,6 +311,10 @@ var (
 	// IKEv2: an identity of an IKEv1 peer takes no my-id or remote-id but auto.
 	ipsecPeer = probeItem{"/ip/ipsec/peer", map[string]string{"name": "t012-probe", "address": "192.0.2.1/32",
 		"exchange-mode": "ike2"}}
+	containerVeth = probeItem{"/interface/veth", map[string]string{"name": "t012-probe-ct",
+		"address": "192.0.2.20/24", "gateway": "192.0.2.1"}}
+	vxlanVtep    = probeItem{"/interface/vxlan", map[string]string{"name": "t012-probe-vx", "vni": "101"}}
+	adlistFile   = probeItem{"/file", map[string]string{"name": "t012-probe-adlist.txt", "contents": "0.0.0.0 example.com\n"}}
 	umProfile    = probeItem{"/user-manager/profile", map[string]string{"name": "t012-probe"}}
 	umLimitation = probeItem{"/user-manager/limitation", map[string]string{"name": "t012-probe"}}
 )
@@ -261,23 +338,36 @@ func (p *prober) add(ctx context.Context, path string, args map[string]string) (
 
 // target finds an item of the menu that the probe may change, or adds a
 // disabled one, filling the arguments RouterOS asks for with sample values.
+// The extra items of the menu (probeExtras) are added first either way.
 func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*probeTarget, error) {
+	var added []string
+	fail := func(err error) (*probeTarget, error) {
+		p.cleanup(ctx, &probeTarget{setup: added})
+		return nil, err
+	}
+	for _, it := range probeExtras[path] {
+		id, err := p.add(ctx, it.path, it.args)
+		if err != nil {
+			return fail(fmt.Errorf("extra item %s: %w", it.path, err))
+		}
+		added = append(added, it.path+" "+id)
+	}
 	rows, _, err := p.r.run(ctx, path+"/print")
 	if err != nil {
-		return nil, err
+		return fail(err)
 	}
 	if len(rows) == 1 && rows[0][".id"] == "" {
 		// A menu without items: change it only when nothing in it is unsafe.
 		if !safeToChange(rows[0]) {
-			return nil, fmt.Errorf("%s names ether1 or is built in: left alone", path)
+			return fail(fmt.Errorf("%s names ether1 or is built in: left alone", path))
 		}
-		t := &probeTarget{path: path, values: rows[0]}
+		t := &probeTarget{path: path, values: rows[0], setup: added}
 		t.json = p.jsonItem(ctx, t)
 		return t, nil
 	}
 	for _, it := range rows {
-		if safeToChange(it) {
-			t := &probeTarget{path: path, id: it[".id"], values: it}
+		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
+			t := &probeTarget{path: path, id: it[".id"], values: it, setup: added}
 			t.json = p.jsonItem(ctx, t)
 			return t, nil
 		}
@@ -285,11 +375,6 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	// No item to change: add one, disabled where the menu has disabled.
 	args := map[string]string{}
 	setup := probeSetup[path]
-	var added []string
-	fail := func(err error) (*probeTarget, error) {
-		p.cleanup(ctx, &probeTarget{setup: added})
-		return nil, err
-	}
 	for _, it := range setup.items {
 		id, err := p.add(ctx, it.path, it.args)
 		if err != nil {
@@ -306,7 +391,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	if _, ok := dump.get(path, "comment"); ok {
 		args["comment"] = "t012-probe"
 	}
-	if _, ok := dump.get(path, "name"); ok {
+	if _, ok := dump.get(path, "name"); ok && args["name"] == "" {
 		args["name"] = "t012-probe"
 	}
 	for range 12 {

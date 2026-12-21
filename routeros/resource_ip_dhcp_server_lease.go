@@ -64,14 +64,14 @@ func ResourceDhcpServerLease() *schema.Resource {
 		"age": {
 			Type:        schema.TypeString,
 			Computed:    true,
-			Description: "Time since the lease was last bound.",
+			Description: "Time since the lease was created.",
 		},
 		"agent_circuit_id": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Computed: true,
-			Description: "Circuit ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is " +
-				"optional). RouterOS reports it without `0x`.",
+			Description: "When set, the lease matches requests whose relay agent information (option 82) has this " +
+				"circuit ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.",
 			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
 			DiffSuppressFunc: dhcpAgentIdEqual,
 		},
@@ -79,8 +79,8 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Computed: true,
-			Description: "Remote ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is " +
-				"optional). RouterOS reports it without `0x`.",
+			Description: "When set, the lease matches requests whose relay agent information (option 82) has this " +
+				"remote ID, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.",
 			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
 			DiffSuppressFunc: dhcpAgentIdEqual,
 		},
@@ -188,21 +188,22 @@ func ResourceDhcpServerLease() *schema.Resource {
 				"Requires the lease to be static.",
 		},
 		"reconfigure_key": {
-			Type:        schema.TypeString,
-			Computed:    true,
-			Sensitive:   true,
-			Description: "Key that authenticates DHCP reconfigure messages to the client (`use_reconfigure` of the server).",
+			Type:      schema.TypeString,
+			Computed:  true,
+			Sensitive: true,
+			Description: "Key the server gave the client for authenticating DHCP reconfigure messages (RFC 6704); " +
+				"needs `use_reconfigure` on the server.",
 		},
 		"reconfigure_last_sent": {
 			Type:        schema.TypeString,
 			Computed:    true,
-			Description: "When the server last sent a DHCP reconfigure message to the client.",
+			Description: "Replay-detection counter of the last DHCP reconfigure message sent to the client.",
 		},
 		"routes": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Classless static routes (option 121) sent to the client: comma-separated " +
-				"`destination gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.",
+			Description: "Routes the server adds while the lease is bound: comma-separated " +
+				"`dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.",
 		},
 		"server": {
 			Type:        schema.TypeString,

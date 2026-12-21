@@ -3,12 +3,15 @@ package main
 import (
 	"context"
 	"encoding/json"
+	"errors"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeREST keeps items per menu and records the writes.
@@ -104,6 +107,28 @@ func TestCmdProvisionHardwareAddress(t *testing.T) {
 		t.Setenv("ROS_PROBE_HOST", host)
 		if err := cmdProvisionHardware(context.Background()); err == nil || !strings.Contains(err.Error(), "private network") {
 			t.Errorf("%q: %v", host, err)
+		}
+	}
+}
+
+// Only a refused connection (nothing on 443) lets provisioning fall back to
+// plain HTTP; a timeout, a refused password or a TLS error does not.
+func TestRefused(t *testing.T) {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	addr := l.Addr().String()
+	l.Close()
+	c := &routerClient{base: "https://" + addr, http: &http.Client{Timeout: 5 * time.Second}}
+	err = c.call(context.Background(), http.MethodGet, c.base+"/rest/system/resource", nil, nil)
+	if !refused(err) {
+		t.Errorf("a closed port: %v is not refused", err)
+	}
+	for _, e := range []error{errors.New("GET -> 401: unauthorized"), context.DeadlineExceeded,
+		errors.New("tls: handshake failure")} {
+		if refused(e) {
+			t.Errorf("%v counts as refused", e)
 		}
 	}
 }

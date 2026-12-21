@@ -63,7 +63,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "Port VLAN ID of the dynamic bridge port that `bridge` creates; it has an effect only when " +
-				"the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set.",
+				"the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set. Leaving the " +
+				"attribute out does not change it on the router.",
 			ValidateFunc:     validation.IntBetween(1, 4094),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -184,7 +185,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			Optional:    true,
 			Computed:    true,
 			Description: "Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for " +
-				"unicast underlays, 1 for multicast) or a number from 0 to 255.",
+				"unicast underlays, 1 for multicast) or a number from 0 to 255. Set `auto` to go back to the " +
+				"default; leaving the attribute out does not change it on the router.",
 			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^(auto|[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$`),
 				"value must be auto or a number from 0 to 255"),
 		},

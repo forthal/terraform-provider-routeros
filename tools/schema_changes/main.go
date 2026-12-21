@@ -34,6 +34,8 @@ var (
 	devImport  = flag.String("device-import", "", "Read the output of those commands from stdin into "+devicesDir+"/<name>.json")
 	docsTypes  = flag.String("docs-types", "tools/schema_changes/docs_types.txt",
 		"With -check or -types: types from the MikroTik manual for menus CHR has not")
+	listTestsOut = flag.Bool("list-tests", false, "Write acceptance tests of list attributes from the probe files into "+
+		listTestsFile)
 	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
 		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
 )
@@ -65,6 +67,13 @@ func main() {
 
 	if *syntaxOut {
 		if err := syntaxDumpCmd(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *listTestsOut {
+		if err := listTestsCmd(); err != nil {
 			log.Fatal(err)
 		}
 		return

@@ -234,3 +234,22 @@ their lines in `known_types.txt` end with `(docs: <url>)`), and
 `-markdown` also lists the attributes whose `Default` differs from the
 manual's (ADR-0003 rule 8; they do not fail the check).
 
+## Acceptance tests of lists
+
+`-list-tests` writes `routeros/list_order_gen_test.go` from the probe files
+(ADR-0005, decision 5), for the attributes listed in `listTests` of
+`listtests.go`, each with the lines its resource needs. Each test applies
+the two sample values, then the other way round, then one of them twice,
+plans again after each apply (`PlanOnly`, the plan must be empty), and
+reads the attribute from the router: for a `TypeList` in the order of the
+configuration, as the probe read it back, for a `TypeSet` in any order.
+Where RouterOS refuses a duplicate the step expects the error; where it
+drops one from a list, a plan that is not empty (`list-sorted`). The tests
+run over the API and REST like the rest of the suite. A unit test fails
+when the file no longer matches the probe files, and the generator refuses
+an attribute whose releases disagree, as one test runs on all of them:
+
+```
+go run ./tools/schema_changes -list-tests
+make testacc NAME=... RUN=TestAccListOrder
+```

@@ -6,9 +6,12 @@
 **Amended:** 2026-12-20 — nested blocks that are not `Computed` are an
 exception to decision 8: a block left out of the configuration is cleared on
 the router.
-**Amended:** 2026-12-21 — no 3.0: type changes that existing configurations
-cannot survive (decision 7) ship in the 2.x line as minor releases with a
-state upgrader, and say what to change in the configuration.
+**Amended:** 2026-12-21 — type changes that existing configurations cannot
+survive (decision 7) do not wait for a 3.0: they ship in the 2.x line as
+minor releases, with a state upgrader where the type in the state changes,
+and say what to change in the configuration. Decisions 5 and 6 (removing
+deprecated attributes, renaming or removing ones no release takes) still
+name a major release; where they go instead is for the owner to decide.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -71,17 +74,20 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    the migration. A change that existing configurations cannot survive (for
    example a string becoming a list) is breaking and waits for a major
    release.
-   *Amended 2026-12-21:* the owner decided there will be no 3.0; the 2.x
-   line stays. Such a change (a string becoming a list, an optional
-   attribute becoming required, a set becoming a list because its order
-   means something, a list becoming a set because RouterOS sorts it) ships
-   as `feat`, a minor release, with a state upgrader that turns the old
-   value in the state into the new one and a test of the migration, as
-   pull request #22 did. Its pull request and its release notes say what a
-   user has to change in the configuration (for example `servers =
-   "a,b"` becomes `servers = ["a", "b"]`). The state upgrader keeps a plan
-   from failing on the old state; the configuration still has to be
-   changed, so a release like this can need work from users of `~> 2.0`.
+   *Amended 2026-12-21:* the owner decided that such a change does not wait
+   for a 3.0; the 2.x line stays. Such a change (a string becoming a list,
+   an optional attribute becoming required, a set becoming a list because
+   its order means something, a list becoming a set because RouterOS sorts
+   it) ships as `feat`, a minor release. Where the type in the state
+   changes, a state upgrader turns the old value into the new one, with a
+   test of the migration; an attribute that becomes required converts
+   nothing and needs none. Its commit has a `BREAKING CHANGE:` footer, which
+   `.releaserc` keeps a minor release, and the footer, the pull request and
+   the release notes say what a user has to change in the configuration
+   (for example `servers = "a,b"` becomes `servers = ["a", "b"]`). The state
+   upgrader keeps a plan from failing on the old state; the configuration
+   still has to be changed, so a release like this can need work from users
+   of `~> 2.0`.
 8. **Attributes left out of a configuration do not reset the router.** A
    resource changes only what the configuration sets; changing that would
    change behaviour for every user and is a breaking change.

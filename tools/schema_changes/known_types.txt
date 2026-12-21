@@ -216,13 +216,13 @@
 /interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wireguard listen_port not-required                          # (b) RouterOS picks a free port: optional and Computed would do
 /interface/wireguard listen_port rejects=0,4294967295                  # (b) validation refuses values RouterOS takes
-/interface/wireguard/peers client_address list                         # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers client_allowed_address list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers client_dns list                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers client_listen_port rejects=4294967295       # (b) validation refuses values RouterOS takes; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers persistent_keepalive rejects=0s             # (b) validation refuses values RouterOS takes; after PR #22 (owner), which changes this resource
-/interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change; after PR #22 (owner), which changes this resource
+/interface/wireguard/peers client_address list                         # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/wireguard/peers client_allowed_address list                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/wireguard/peers client_dns list                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
+/interface/wireguard/peers client_listen_port rejects=4294967295       # (b) validation refuses values RouterOS takes
+/interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number
+/interface/wireguard/peers persistent_keepalive rejects=0s             # (b) validation refuses values RouterOS takes
+/interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless master_interface not-probed                        # todo: the probe offers ether2, not a radio (the hAP ac3 has wlan1 and wlan2)

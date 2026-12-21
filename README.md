@@ -30,7 +30,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    }
    ```
 
-   `~> 2.0` takes every 2.x release and stops before 3.0.0, the next one with breaking changes. Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
+   `~> 2.0` takes every 2.x release. Type changes do not wait for a 3.0: a 2.x minor release can ask for a change in your configuration (an attribute that becomes a list where RouterOS takes one, for example), and its release notes say what to change, under "BREAKING CHANGES". Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
 
 2. Move the existing state to the fork and install it:
 

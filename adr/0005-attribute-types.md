@@ -158,8 +158,9 @@ Where the types can come from:
 7. **Fixes follow ADR-0003, decision 7:** (a) widening, a minor release with
    a state upgrader; (b) a fix that keeps the type in the state, a patch
    release; (c) a change existing configurations cannot survive, which
-   ships as a minor release (`feat`) with a state upgrader (ADR-0003,
-   amended 2026-12-21: there is no 3.0), and whose pull request and release
+   ships as a minor release (`feat`) with a state upgrader where the type
+   in the state changes (ADR-0003, amended 2026-12-21: it does not wait for
+   a 3.0), and whose pull request and release
    notes say what to change in the configuration. Making an optional
    attribute required (`required`) is such a change: a configuration that
    leaves it out, such as an imported item or an attribute RouterOS fills
@@ -235,9 +236,9 @@ adds), which a CHR thrown away afterwards can live with.
    `dns_server`, `routeros_ip_ipsec_proposal` `auth_algorithms` and
    `enc_algorithms`); the rest to follow.
 4. [ ] Fixes of groups (a) and (b).
-5. [x] The owner's decision on group (c): no major release; (c) fixes ship
-   as minor releases with a state upgrader (2026-12-21, ADR-0003 decision
-   7 amended).
+5. [x] The owner's decision on group (c): it does not wait for a major
+   release; (c) fixes ship as minor releases, with a state upgrader where
+   the type in the state changes (2026-12-21, ADR-0003 decision 7 amended).
 6. [ ] Fixes of group (c), each with the change of configuration it needs
    in its pull request and release notes, including which sets whose order
    RouterOS keeps are lists (`set-order`).

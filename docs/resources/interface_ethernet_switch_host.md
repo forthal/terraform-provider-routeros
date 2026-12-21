@@ -27,7 +27,7 @@ resource "routeros_interface_ethernet_switch_host" "test" {
 - `mirror` (Boolean) Whether to send a frame copy to mirror-target port from a frame with matching MAC destination address (matching destination or source address for CRS3xx series switches).
 - `redirect_to_cpu` (Boolean) Whether to redirect a frame to switch CPU port from a frame with matching MAC destination address (matching destination or source address for CRS3xx series switches).
 - `share_vlan_learned` (Boolean) Whether the static host MAC address lookup is used with shared-VLAN-learning (SVL) or independent-VLAN-learning (IVL). The SVL mode is used for those VLAN entries that do not support IVL or IVL is disabled (independent-learning=no).
-- `vlan_id` (String) VLAN ID for the statically added MAC address entry: a number from `0` to `4095` or `auto`, which RouterOS reads when no VLAN is set.
+- `vlan_id` (String) VLAN ID for the statically added MAC address entry: a number from `0` to `4095` or `auto`, which RouterOS reads when no VLAN is set. Left out, the value on the router is kept; `auto` clears it.
 
 ### Read-Only
 
@@ -40,7 +40,7 @@ Import is supported using the following syntax:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/interface/ethernet/switch/host get [print show-ids]]
-terraform import routeros_interface_ethernet_switch_host.test *0
-#Or you can import a resource using one of its attributes
-terraform import routeros_interface_ethernet_switch_host.test "name=xxx"
+terraform import routeros_interface_ethernet_switch_host.test *1
+#Or you can import a resource using one of its attributes (a switch host has no name)
+terraform import routeros_interface_ethernet_switch_host.test "mac_address=02:00:00:00:01:01"
 ```

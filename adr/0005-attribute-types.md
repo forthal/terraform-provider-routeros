@@ -157,10 +157,13 @@ Where the types can come from:
    `make schema-check` warns that the release's types are not checked.
 7. **Fixes follow ADR-0003, decision 7:** (a) widening, a minor release with
    a state upgrader; (b) a fix that keeps the type in the state, a patch
-   release; (c) breaking, which waits for the owner's decision and a major
-   release. Making an optional attribute required (`required`) is breaking:
-   a configuration that leaves it out, such as an imported item or an
-   attribute RouterOS fills (`instance` of a BGP connection, optional with
+   release; (c) a change existing configurations cannot survive, which
+   ships as a minor release (`feat`) with a state upgrader (ADR-0003,
+   amended 2026-12-21: there is no 3.0), and whose pull request and release
+   notes say what to change in the configuration. Making an optional
+   attribute required (`required`) is such a change: a configuration that
+   leaves it out, such as an imported item or an attribute RouterOS fills
+   (`instance` of a BGP connection, optional with
    `AlwaysPresentNotUserProvided` for configurations from before 7.20),
    fails to plan after the change.
 
@@ -208,7 +211,9 @@ adds), which a CHR thrown away afterwards can live with.
   and sometimes a probe run on a test CHR.
 - `known_types.txt` holds the accepted exceptions. Its `todo:` and
   `(a)`/`(b)` lines are work still to do, which the check keeps visible.
-- Group (c) fixes collect until the owner decides on a major release.
+- Group (c) fixes ship one by one in minor releases with a state upgrader;
+  each says in its pull request and release notes what users change in
+  their configuration.
 
 ## Action items
 
@@ -230,5 +235,9 @@ adds), which a CHR thrown away afterwards can live with.
    `dns_server`, `routeros_ip_ipsec_proposal` `auth_algorithms` and
    `enc_algorithms`); the rest to follow.
 4. [ ] Fixes of groups (a) and (b).
-5. [ ] The owner's decision on group (c), including which sets whose order
+5. [x] The owner's decision on group (c): no major release; (c) fixes ship
+   as minor releases with a state upgrader (2026-12-21, ADR-0003 decision
+   7 amended).
+6. [ ] Fixes of group (c), each with the change of configuration it needs
+   in its pull request and release notes, including which sets whose order
    RouterOS keeps are lists (`set-order`).

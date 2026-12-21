@@ -275,7 +275,10 @@ kind does not pass unseen.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
-type in the state, patch release; (c) breaking.
+type in the state, patch release; (c) a change existing configurations
+cannot survive: a minor release too, with a state upgrader, whose pull
+request and release notes say what to change in the configuration (there
+is no 3.0, ADR-0003 amended 2026-12-21).
 
 | Kind | Problem | Group |
 |---|---|---|
@@ -306,7 +309,7 @@ does (DNS servers of a PPP profile) and `ok:` where it does not
 of its elements) with the value read back and the value written; one that
 cannot run without a real plan counts as taking it. `required` is not
 reported for an attribute with a `Default`, which is sent anyway, and is
-breaking (c): a configuration that leaves the attribute out (an imported
+in group (c): a configuration that leaves the attribute out (an imported
 item, or one RouterOS fills, such as `instance` of a BGP connection with
 `AlwaysPresentNotUserProvided`) fails to plan once it is required;
 `not-required` is not reported for `name`, which the provider asks for so

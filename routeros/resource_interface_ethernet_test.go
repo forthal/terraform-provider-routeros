@@ -17,7 +17,6 @@ import (
 
 const testInterfaceEthernetAddress = "routeros_interface_ethernet.test"
 const testInterfaceEthernetImportAddress = "routeros_interface_ethernet.importtest"
-const expectedIdForInterface3 = "*3"
 
 func TestAccInterfaceEthernetTest_basic(t *testing.T) {
 
@@ -35,20 +34,26 @@ func TestAccInterfaceEthernetTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceEthernetAddress),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "name", "terraform"),
-							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "mtu", "9000"),
+							// A real router caps the MTU at the port's l2mtu (1568 on a
+							// hAP ax3), so the test stays below it.
+							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "mtu", "1400"),
+							testCheckRouterItemAttr(testInterfaceEthernetAddress, "/interface/ethernet", "mtu", "1400"),
 							// auto_negotiation = true + advertise || auto_negotiation = false + speed
 							// resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "advertise", "10000M-full"),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "arp", "disabled"),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "auto_negotiation", "false"),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "tx_flow_control", "auto"),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "rx_flow_control", "auto"),
-							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "mdix_enable", "false"),
-							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "sfp_shutdown_temperature", "60"),
 							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "speed", "10G-baseT"),
+							testCheckRouterItemAttr(testInterfaceEthernetAddress, "/interface/ethernet", "speed", "10G-baseT"),
+							// A port of a real router has no field for MDI-X or an SFP it
+							// does not have, and ether2 has no cable.
+							testOnCHR(resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "mdix_enable", "false")),
+							testOnCHR(resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "sfp_shutdown_temperature", "60")),
 
 							// read only properties. #slave and #switch are not returned from the virtual switch
 							// so we can add assertions.
-							resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "running", "true"),
+							testOnCHR(resource.TestCheckResourceAttr(testInterfaceEthernetAddress, "running", "true")),
 						),
 					},
 					{
@@ -74,17 +79,22 @@ func TestAccInterfaceEthernetTest_import(t *testing.T) {
 				ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
-						Config:        testAccInterfaceEthernetImportConfig(),
-						ResourceName:  testInterfaceEthernetImportAddress,
-						ImportStateId: "*3",
+						Config:       testAccInterfaceEthernetImportConfig(),
+						ResourceName: testInterfaceEthernetImportAddress,
+						// By the factory name: the ID of ether3 is *3 on a CHR and
+						// another one on a real router.
+						ImportStateId: "default_name=ether3",
 						ImportState:   true,
 						ImportStateCheck: func(states []*terraform.InstanceState) error {
 							if len(states) != 1 {
 								return fmt.Errorf("more than 1 states received, only one interface expected")
 							}
 							state := states[0]
-							if state.ID != expectedIdForInterface3 {
-								return fmt.Errorf("expected id in the state don't match %v vs %v", state.ID, expectedIdForInterface3)
+							if !strings.HasPrefix(state.ID, "*") {
+								return fmt.Errorf("the state has id %q, want a RouterOS id", state.ID)
+							}
+							if got := state.Attributes["name"]; got != "ether3" {
+								return fmt.Errorf("imported interface %q, want ether3", got)
 							}
 							return nil
 						},
@@ -101,7 +111,7 @@ func testAccInterfaceEthernetConfig() string {
 resource "routeros_interface_ethernet" "test" {
   factory_name              = "ether2"
   name                      = "terraform"
-  mtu                       = "9000"
+  mtu                       = "1400"
 //   advertise                 = "10000M-full"
   arp                       = "disabled"
   auto_negotiation          = false

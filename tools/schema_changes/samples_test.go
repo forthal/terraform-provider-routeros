@@ -1,0 +1,91 @@
+package main
+
+import (
+	"context"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+func TestLoadSamples(t *testing.T) {
+	f := filepath.Join(t.TempDir(), "samples.txt")
+	os.WriteFile(f, []byte(`# comment
+/ip*/firewall/* limit 10,5:packet 20,5:packet # manual
+/ip/firewall/* tcp-flags syn ack with=protocol=tcp,dst-port=80 # manual
+/ip/firewall/nat tcp-flags fin # the menu wins over the pattern
+/m expires 2030-01-01%2000:00:00 # manual
+/m rate 10%2C5 with=limit=1%2C2,note=100%25 # escaped as in the probe files
+`), 0o644)
+	lines, err := loadSamples(f)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, c := range []struct {
+		menu, arg string
+		values    []string
+		with      [][2]string
+	}{
+		{"/ipv6/firewall/raw", "limit", []string{"10,5:packet", "20,5:packet"}, nil},
+		{"/ip/firewall/filter", "tcp-flags", []string{"syn", "ack"}, [][2]string{{"protocol", "tcp"}, {"dst-port", "80"}}},
+		{"/ip/firewall/nat", "tcp-flags", []string{"fin"}, nil},
+		{"/m", "expires", []string{"2030-01-01 00:00:00"}, nil},
+		{"/m", "rate", []string{"10,5"}, [][2]string{{"limit", "1,2"}, {"note", "100%"}}},
+	} {
+		s, ok := samplesFor(lines, c.menu, c.arg)
+		if !ok || !slices.Equal(s.values, c.values) || !slices.Equal(s.with, c.with) {
+			t.Errorf("%s %s: got %v %v %v", c.menu, c.arg, ok, s.values, s.with)
+		}
+	}
+	if _, ok := samplesFor(lines, "/ip/firewall/filter/x", "limit"); ok {
+		t.Error("a pattern matched a deeper menu")
+	}
+	for _, bad := range []string{
+		"/m a v1 # no", "/m a v1 v2 v3 # three", "/m a v1", "m a v1 # path", "/m a with=b=c # no value",
+		"/m a v1 with=b # with", "/m a v1 with=b=c v2 # order", "/m a v1 # one\n/m a v2 # twice",
+	} {
+		os.WriteFile(f, []byte(strings.ReplaceAll(bad, "/m a v1 # no", "/m a")+"\n"), 0o644)
+		if _, err := loadSamples(f); err == nil {
+			t.Errorf("%q: no error", bad)
+		}
+	}
+}
+
+// The repository's samples file loads.
+func TestSamplesFile(t *testing.T) {
+	if _, err := loadSamples(filepath.Join("..", "..", samplesFile)); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// with= sets an argument a value needs first and puts it back after.
+func TestProbeWith(t *testing.T) {
+	f := &fakeRouter{values: map[string]string{"a": "old"},
+		behavior: map[string]string{"a": "needs-b"}}
+	p := &prober{r: f}
+	tg := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
+	b := p.probeWith(context.Background(), tg, "a", []string{"s1", "s2"}, [][2]string{{"b", "yes"}})
+	if b.Obs == obsUnknown {
+		t.Errorf("with b=yes: no verdict (%s)", b.Why)
+	}
+	if _, ok := f.values["b"]; ok || f.values["a"] != "old" {
+		t.Errorf("not put back: %v", f.values)
+	}
+	f.failSet = "b"
+	b = p.probeWith(context.Background(), tg, "a", []string{"s1", "s2"}, [][2]string{{"b", "yes"}})
+	if b.Obs != obsUnknown || !strings.Contains(b.Why, "b=yes, needed first, refused") {
+		t.Errorf("b refused: got %q (%s)", b.Obs, b.Why)
+	}
+}
+
+// A missing argument of an add takes its value from samples.txt.
+func TestTargetSamples(t *testing.T) {
+	p := &prober{samples: []sampleLine{{path: "/m", arg: "rd", values: []string{"65000:1"}}}}
+	if s := p.sampleValues("/m", "rd", argSyntax{}); !slices.Equal(s, []string{"65000:1"}) {
+		t.Errorf("got %v", s)
+	}
+	if s := p.sampleValues("/other", "rd", argSyntax{}); len(s) != 0 {
+		t.Errorf("other menu: got %v", s)
+	}
+}

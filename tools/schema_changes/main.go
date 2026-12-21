@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"io"
 	"log"
 	"os"
 	"path"
@@ -22,11 +23,21 @@ var (
 	uncovered    = flag.Bool("uncovered", false, "With -check: also list RouterOS arguments the provider has no attribute for")
 	verbose      = flag.Bool("v", false, "With -check: also list the known mismatches and those of only some versions")
 	knownFile    = flag.String("known", "tools/schema_changes/known.txt", "With -check: file of known mismatches")
-	filter       = flag.String("f", "", "Filter [/routing/bgp]")
-	all          = flag.Bool("all", false, "Show all changes")
-	markdown     = flag.Bool("markdown", false, "Markdown")
-	devScript    = flag.Bool("device-script", false, "Print RouterOS commands that read the provider's menus from a device")
-	devImport    = flag.String("device-import", "", "Read the output of those commands from stdin into "+devicesDir+"/<name>.json")
+	listProbe    = flag.Bool("list-probe", false, "Find out on the test router of ROS_HOSTURL (make testenv-env) which "+
+		"arguments take a list, into "+listsDir+"/<version>.txt; it changes the router (-f limits the paths)")
+	knownTypes = flag.String("known-types", "tools/schema_changes/known_types.txt", "With -check or -types: file of known type problems")
+	typesOnly  = flag.Bool("types", false, "Check only the attribute types against the syntax dumps in "+syntaxDir+" (no download)")
+	filter     = flag.String("f", "", "Filter [/routing/bgp]")
+	all        = flag.Bool("all", false, "Show all changes")
+	markdown   = flag.Bool("markdown", false, "Markdown")
+	devScript  = flag.Bool("device-script", false, "Print RouterOS commands that read the provider's menus from a device")
+	devImport  = flag.String("device-import", "", "Read the output of those commands from stdin into "+devicesDir+"/<name>.json")
+	docsTypes  = flag.String("docs-types", "tools/schema_changes/docs_types.txt",
+		"With -check or -types: types from the MikroTik manual for menus CHR has not")
+	listTestsOut = flag.Bool("list-tests", false, "Write acceptance tests of list attributes from the probe files into "+
+		listTestsFile)
+	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
+		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
 )
 
 func main() {
@@ -50,6 +61,34 @@ func main() {
 		}
 		if err := os.WriteFile(path.Join(devicesDir, *devImport+".json"), append(b, '\n'), 0o644); err != nil {
 			log.Fatal(err)
+		}
+		return
+	}
+
+	if *syntaxOut {
+		if err := syntaxDumpCmd(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *listTestsOut {
+		if err := listTestsCmd(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *listProbe {
+		if err := listProbeCmd(*filter); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *typesOnly {
+		if n := runTypeCheck(); n > 0 {
+			log.Fatalf("%d type problem(s): fix the provider, or %s", n, *knownTypes)
 		}
 		return
 	}
@@ -91,9 +130,18 @@ func main() {
 		if len(deviceNames) > 0 {
 			fmt.Printf("Device schemas: %s\n", strings.Join(deviceNames, ", "))
 		}
-		if n := report(os.Stdout, versions, results, known, *uncovered, *verbose); n > 0 {
-			log.Fatalf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
+		n := report(os.Stdout, versions, results, known, *uncovered, *verbose)
+		warnMissingDumps(versions)
+		t := runTypeCheck()
+		if n > 0 {
+			log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
 				strings.Join(versions, ", "), *knownFile)
+		}
+		if t > 0 {
+			log.Printf("%d type problem(s): fix the provider, or %s", t, *knownTypes)
+		}
+		if n+t > 0 {
+			os.Exit(1)
 		}
 		return
 	}
@@ -185,6 +233,76 @@ func main() {
 	if *markdown {
 		fmt.Println("```")
 	}
+}
+
+// warnMissingDumps warns of channel releases without a syntax dump: their
+// types are not checked until one is made (make schema-dump).
+func warnMissingDumps(versions []string) {
+	for _, v := range versions {
+		if _, err := os.Stat(path.Join(syntaxDir, v+".json")); err != nil {
+			log.Printf("warning: no syntax dump of RouterOS %s, its types are not checked: "+
+				"make testenv-up VERSION=%s PACKAGES=all, then make schema-dump", v, v)
+		}
+	}
+}
+
+// filterKnown keeps the lines of known for paths under prefix.
+func filterKnown(known map[string]knownType, prefix string) map[string]knownType {
+	out := map[string]knownType{}
+	for k, v := range known {
+		if strings.HasPrefix(k, prefix) {
+			out[k] = v
+		}
+	}
+	return out
+}
+
+// runTypeCheck compares the provider's attribute types with the syntax
+// dumps and returns the number of problems.
+func runTypeCheck() int {
+	dumps, err := loadSyntaxDumps(syntaxDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	if len(dumps) == 0 {
+		log.Fatalf("no syntax dumps in %s", syntaxDir)
+	}
+	known, err := loadKnownTypes(*knownTypes)
+	if err != nil {
+		log.Fatal(err)
+	}
+	fmt.Printf("Attribute types against the syntax of RouterOS %s\n", strings.Join(sortedVersions(dumps), ", "))
+	lists, err := loadProbeDumps(listsDir, addedDir)
+	if err != nil {
+		log.Fatal(err)
+	}
+	docs, err := loadDocsTypes(*docsTypes)
+	if err != nil {
+		log.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs)
+	if *filter != "" {
+		findings = slices.DeleteFunc(findings, func(f typeFinding) bool { return !strings.HasPrefix(f.Path, *filter) })
+	}
+	out := io.Writer(os.Stdout)
+	if *markdown {
+		typesMarkdown(os.Stdout, findings, known, sortedVersions(dumps))
+		docsDefaults(os.Stdout, dumps, docs)
+		addedDefaults(os.Stdout, lists)
+		if d := jsonDisagreements(lists); len(d) > 0 {
+			fmt.Printf("\n#### The probe and print .json disagree (the router wins): %d\n\n", len(d))
+			fmt.Println("| Argument | Release | Probe | .json |\n|---|---|---|---|")
+			fmt.Println(strings.Join(d, "\n"))
+		}
+		out = io.Discard // still fail on problems
+	}
+	for _, u := range unused {
+		fmt.Fprintln(out, u)
+	}
+	if *filter != "" {
+		return reportTypes(out, findings, filterKnown(known, *filter), *verbose)
+	}
+	return reportTypes(out, findings, known, *verbose) + len(unused)
 }
 
 var (

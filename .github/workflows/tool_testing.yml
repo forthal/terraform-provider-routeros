@@ -1,5 +1,7 @@
-# Unit tests of the tools under tools/ and a check of the workflows. None of
-# it needs a router or depends on the architecture, so it is one short job;
+# Unit tests of the tools under tools/, the attribute types of the provider
+# against the RouterOS syntax dumps (tools/schema_changes -types), and a
+# check of the workflows. None of it needs a router or depends on the
+# architecture, so it is one short job;
 # the RouterOS CHR matrix (module_testing.yml) runs only for changes that
 # can affect the tests on a router. Repeat it locally with
 # `go test ./tools/...` (also part of `make check`).
@@ -14,6 +16,8 @@ on:
       - 'devel'
     paths:
       - 'tools/**'
+      # The type check reads the provider's schemas.
+      - 'routeros/**'
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/**'
@@ -48,6 +52,12 @@ jobs:
       # must not take the run's own GITHUB_* variables for theirs.
       - name: go test ./tools/...
         run: env GITHUB_REF=refs/heads/main GITHUB_EVENT_NAME=workflow_dispatch go test -count=1 ./tools/...
+
+      # The provider's attribute types against the syntax dumps and the list
+      # probe (offline), as make schema-check does after the names. Its own
+      # step, so a wrong type fails here at once, not the router matrix.
+      - name: Attribute types
+        run: go run ./tools/schema_changes -types
 
       # Lints every workflow, with shellcheck (installed on the runner).
       - name: actionlint

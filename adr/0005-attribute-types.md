@@ -1,0 +1,233 @@
+# ADR-0005: Attribute types follow RouterOS, checked on every change
+
+**Status:** Proposed
+**Date:** 2026-12-21
+**Deciders:** forthal
+
+Refines decision 9 of ADR-0003 ("the type and access RouterOS gives it") for
+types, with the tool and the check of pull request #23 (task T-012).
+
+## Context
+
+A Terraform attribute whose type differs from what RouterOS takes fails in
+ways users notice late:
+
+- A string where RouterOS takes a list holds one value. A second value is
+  written as `a,b`, read back in another order or form, and every plan shows
+  a change. Making the attribute a list breaks configurations (ADR-0003,
+  decision 7), so the mistake is costly to undo.
+- A number or a bool where RouterOS also takes words (`unlimited`, `auto`)
+  cannot express them. A string without `TimeEqual` where RouterOS takes a
+  time shows `1m` and `60s` as a change.
+- A validation the provider adds may refuse values RouterOS takes.
+
+Nothing checked types before. The first full check (pull request #23,
+RouterOS 7.24.8, 7.25.3 x86 and arm64, 7.26rc2) found 775 lines worth
+recording: 95 lists the provider takes as one value, 46 yes/no arguments
+that are not bools, 74 times compared as text, 113 validations that reject
+values RouterOS takes, and 327 attributes nobody could yet tell to be a
+list or one value.
+
+Order is measured by the probe on every release (`b,a` and `a,a` written
+to every argument it found to be a list, each after one value alone, then
+read back, and `a,b` too where `b,a` reads back as written, as RouterOS may
+sort in an order of its own; then `b,a` over `a,b`, which RouterOS may
+ignore). The same on 7.24.8, 7.25.3 (x86 and arm64) and 7.26rc2: RouterOS keeps
+the order of about 110 lists and sorts about 74, and drops the duplicates
+of about 76. A first measurement without the `a,b` write counted 37 sorted:
+`enc_algorithms` of an IPsec proposal looked kept but is sorted. `servers`
+of the NTP client looked sorted, but RouterOS keeps the order written and
+ignores a write that only reorders the same servers (`order=ignored`): a
+`TypeList` would show a change after every reorder. No `TypeList` attribute is sorted by RouterOS; one
+drops duplicates (`request` of the IPv6 DHCP client). 49 `TypeSet`
+attributes keep their order in RouterOS; for `dns_server` and
+`wins_server` of a PPP profile it means something, and perhaps for
+`eap_methods`.
+
+Lists are not the only behaviour a type has to fit. RouterOS reads some
+values back in another form than written (`192.0.2.1/32` for a sniffer
+filter `192.0.2.1`, `10s,10` for a tunnel keepalive `10s`), requires
+arguments the provider has optional (`vlan_id` of a VLAN), and gives a new
+item values nobody set: its defaults, and values it picks (a name such as
+`rtab-1`, a MAC address, a random port), which Winbox shows as set. A
+picked value that is not `Computed` shows as a change in the next plan.
+
+Where the types can come from:
+
+- **The syntax** (`/console/inspect request=syntax,completion`) names
+  numbers and their range, times, keywords and yes/no. It says that an
+  argument is a list only for some (`X[,X*]`, `(max N times)`). For an
+  address, a prefix, the name of another item or a compound value
+  (`Address[/Prefix]`, `Start[-End]`) it describes one value and does not
+  say whether several are taken.
+- **The router** answers that: a value written to an item and read back,
+  and RouterOS scripting's `:typeof` of what it stored (`array` for a
+  list). Only a router can do this, so it runs on a test CHR.
+- **The MikroTik manual** (manual.mikrotik.com, CLI reference) gives a type
+  for each argument, in a notation of its own (`multi { ... }` or `object`
+  for a list; `super { ... }`, `composite` and `alt` for one value, often
+  compound, such as `limit,netmask`), with the format and examples of a
+  value. It can be behind RouterOS, and covers menus CHR does not have
+  (switch chip, PoE, RouterBOARD buttons). Its developer guide (checked 2026-12-21) documents
+  the API, REST and scripting data types, but not the type of any
+  command's argument.
+
+## Decision
+
+1. **The type of an attribute is the one RouterOS takes:** a bool for an
+   argument that takes only yes and no; a number for one that takes only
+   whole numbers, validated against RouterOS's range; a string with
+   `TimeEqual` for a time; `StringInSlice` for an argument that takes only
+   keywords; a list or a set where RouterOS takes several values. A string
+   stays a string where RouterOS takes text, words next to numbers, or a
+   compound value.
+
+   Of several values, a `TypeList` where RouterOS keeps the order given and
+   the order means something (DNS servers in order of use, which RouterOS
+   keeps as given); a `TypeSet` where RouterOS sorts the
+   values or drops duplicates, or where the order means nothing (interfaces,
+   prefixes). A list whose order means something is never a set: Terraform
+   would send it in its own order.
+2. **Sources, in this order:**
+   1. the syntax dump of a test CHR for every tested release
+      (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);
+   2. the probe on a test CHR, for what the syntax cannot tell
+      (`make schema-probe`). In `tools/schema_changes/lists/<version>.txt`,
+      per argument it wrote: list or one value (addresses, prefixes, names
+      of items, symbols in the singular, and compound values, which may be
+      lists too), the order and duplicates RouterOS keeps of a list, the
+      values written and read back, and whether RouterOS hid or ignored a
+      write. In `added/<version>.txt`, per menu: the arguments add requires
+      (from its errors: `/console/inspect` marks none), and the values a
+      new item gets, its defaults and those RouterOS picks (two items
+      compared). From RouterOS 7.26, `print` with `.json` shows a list as
+      an array even with one value or none, without writing anything; it
+      is recorded for items the probe changes and for new items, gives a
+      verdict where the probe has none, and on 7.26rc2 agreed with the
+      probe on every argument both had a verdict for. 7.24 and 7.25 do not
+      have it (they answer "unknown parameter"), so the probe decides
+      there and 7.26 is only a hint. Where the syntax does not say what an
+      argument takes, the probe writes values from the manual, tried on a
+      test router (`tools/schema_changes/samples.txt`, with the arguments a
+      value needs set first, such as `protocol=tcp`); an argument with one
+      value only is written twice (`v,v`), which a list RouterOS keeps as
+      text takes and one value refuses;
+   3. the MikroTik manual, only for menus CHR does not have, or to settle a
+      disputed case (`tools/schema_changes/docs_types.txt`). Each line links
+      to its page, and a fix based only on the manual says so in its pull
+      request.
+
+   The router wins any conflict. A default the manual gives, or a new item
+   on the router has, that differs from the provider's is listed
+   (`-types -markdown`) but not changed (ADR-0003, decision 8): the
+   provider adds no `Default`s. MikroTik's descriptions are not copied.
+3. **The check is permanent.** `make schema-check` and the `Attribute types`
+   step of the tool tests (on every change to `routeros/**` or `tools/**`)
+   fail on a type problem and on an attribute only the probe can decide
+   that has no verdict (`not-probed`), and on what the probe saw that the
+   attribute does not fit: a set whose order RouterOS keeps (`set-order`,
+   since only a person can say whether the order means something), a list
+   RouterOS sorts or dedups (`list-sorted`), a value read back in another
+   form that no `DiffSuppressFunc` takes (`normalised`), an argument
+   RouterOS requires that is optional or the reverse (`required`,
+   `not-required`), and a value RouterOS picks that is not `Computed`
+   (`not-computed`); unless
+   `tools/schema_changes/known_types.txt` lists it. Each line there gives a
+   reason: the ADR-0003 group of its fix, `(a)`, `(b)` or `(c)`, or `ok:`
+   (looked at, not a problem), or `todo:` (why the probe has no verdict
+   yet). For `rejects` and `enum` the line also lists the values, so a new
+   value fails the check again. A line that no longer matches a problem
+   fails the check too.
+4. **New resources and attributes** (also from upstream pull requests,
+   ADR-0002) pass the check before they are merged. Where the check reports
+   `not-probed`, the menu is probed on a test CHR (`make schema-probe` with
+   `-f <path>`). A `todo:` line is acceptable only when the probe cannot
+   reach a verdict, and the line says why.
+5. **Lists are tested through the provider.** An attribute that RouterOS
+   takes as a list has an acceptance test that applies at least two values,
+   applies them again in another order, and expects an empty plan after
+   each apply, over the API and over REST. For a `TypeList` the test also
+   reads the order back from the router, and one value given twice is
+   tested too. The tests are generated from the probe files
+   (`go run ./tools/schema_changes -list-tests`), with the values the probe
+   wrote and what it read back; a unit test keeps them in step with the
+   files.
+6. **New releases.** When a channel moves to a new release, its syntax dump
+   and probe file are made on a test CHR of that release. Until then
+   `make schema-check` warns that the release's types are not checked.
+7. **Fixes follow ADR-0003, decision 7:** (a) widening, a minor release with
+   a state upgrader; (b) a fix that keeps the type in the state, a patch
+   release; (c) breaking, which waits for the owner's decision and a major
+   release. Making an optional attribute required (`required`) is breaking:
+   a configuration that leaves it out, such as an imported item or an
+   attribute RouterOS fills (`instance` of a BGP connection, optional with
+   `AlwaysPresentNotUserProvided` for configurations from before 7.20),
+   fails to plan after the change.
+
+## Options considered
+
+### A. The manual as the source
+
+No work on routers. Rejected: the manual gives no type for most arguments,
+not even in the developer guide, and is behind RouterOS.
+
+### B. The syntax alone
+
+Offline and complete for numbers, times, keywords and yes/no. Rejected as
+the only source: it cannot tell a list from one value for addresses, names
+of items and compound values, which is where the costly mistakes are.
+
+### C. Acceptance tests for every attribute
+
+Proves what users see. Rejected as the only check: about 3,400 attributes
+on many releases would take hours on routers for every change, and a test
+only covers the values someone thought of.
+
+### D. Syntax, probe and manual in a permanent check, acceptance tests for lists (chosen)
+
+The syntax and the probe files are in the repository, so the check runs
+offline in seconds on every change. The router is needed only when a
+release or a menu is new. Acceptance tests prove the lists, where a wrong
+type costs most.
+
+## Trade-off analysis
+
+D keeps four syntax dumps (about 5,500 lines each) and two probe files per
+release (about 1,300 and 850 lines) in the repository, and a new release
+needs a CHR for its dump and its probe (some minutes each).
+In return a wrong type no longer reaches users unseen, and the check costs
+nothing on a change that does not touch types. The probe changes the router
+it runs on, so it runs only on a CHR on 127.0.0.1. It puts back what it
+changed and reports what it could not: arguments that had no value before
+and that RouterOS will not unset (17 on each release, on the items testenv
+adds), which a CHR thrown away afterwards can live with.
+
+## Consequences
+
+- Each new resource or attribute needs its type checked against RouterOS,
+  and sometimes a probe run on a test CHR.
+- `known_types.txt` holds the accepted exceptions. Its `todo:` and
+  `(a)`/`(b)` lines are work still to do, which the check keeps visible.
+- Group (c) fixes collect until the owner decides on a major release.
+
+## Action items
+
+1. [x] The syntax dump, the list probe, the manual's types and the check
+   (pull request #23).
+2. [ ] Give the `not-probed` attributes a verdict. Values from the manual
+   (`samples.txt`) and the `v,v` write took them from 327 to 131, and the
+   probe on a real test router (`-hardware`, a hAP ac3 LTE6: wireless, LTE,
+   switch chip, buttons) to 109; left are menus no router here could add an
+   item to (containers, bonding without ports, the rest of the switch chip,
+   W60G), values the router does not show, and menus the probe leaves alone
+   on purpose (`/ip/service`, `/ip/ssh`, `/user/group`, the clock, files).
+   A hAP ax3 (the `wifi` driver) is next.
+3. [ ] Acceptance tests for the list attributes (decision 5), generated from
+   the probe files: the generator and the first six attributes are in pull
+   request #23 (`routeros_dns` `servers`, `routeros_ip_dhcp_server_network`
+   `dns_server`, `routeros_ip_pool` `ranges`, `routeros_ppp_profile`
+   `dns_server`, `routeros_ip_ipsec_proposal` `auth_algorithms` and
+   `enc_algorithms`); the rest to follow.
+4. [ ] Fixes of groups (a) and (b).
+5. [ ] The owner's decision on group (c), including which sets whose order
+   RouterOS keeps are lists (`set-order`).

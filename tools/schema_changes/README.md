@@ -56,3 +56,291 @@ go run ./tools/schema_changes -r long-term:stable -markdown
 * `-f` - resource path filter (`-f /routing/bgp/connection`)
 * `-all` - output all changed resources, not just those present in the provider
 * `-markdown` - output in Markdown format for copying to GitHub
+
+## Attribute types
+
+`-check` (and `-types` alone, which needs no download) also compares the type
+of every writable attribute with what RouterOS takes. The restraml schemas
+only name the arguments, so the types come from dumps of
+`/console/inspect request=syntax` and `request=completion` of every add and
+set argument, read from CHR with all packages and kept in `syntax/` (one file
+per release, one argument per line, so a diff between releases shows what
+changed):
+
+```
+make testenv-up VERSION=7.25.3 NAME=dump PACKAGES=all
+make schema-dump NAME=dump     # go run ./tools/schema_changes -syntax-dump
+make testenv-down NAME=dump
+```
+
+A dump of arm64 CHR (`ARCH=arm64`) is kept as `<version>-arm64.json`: it has
+packages x86 has not (ZeroTier).
+
+From the syntax tree of an argument the check reads whether it takes yes and
+no, whole numbers and their range, a time interval, keywords, or a list
+(`X[,X*]`, `(max N times)`). A value that is only part of a compound one
+(`Address[/Prefix]`, `Start[-End]`) does not count on its own. Where the
+symbol of the syntax ends with the argument's name (`UploadMaxLimit` for
+`max-limit`) or its definition is compound, the syntax describes only the
+first part of the value and the argument is not checked. Any other symbol
+(`Generator` for `trap-generators`, `Percent` for `random`) is still
+checked, value by value; some of those are compound values after all
+(`Min` of `signal-range`, `Count` of `dst-limit`), and `known_types.txt`
+says so with `ok:`. A list cut short (`802.2 | arp | ... | ...`) gives the
+keywords shown and the completions as values RouterOS takes, but not a
+closed set; neither does an argument without syntax, only completions.
+Items testenv adds (`ether1`, the interface list `list`, the certificate
+`ssl`) are references, never keywords; names every router has (`default`,
+`main`, `full`) are values RouterOS takes, and make the set open: other
+items of the kind can be named.
+
+The syntax does not say whether an address, a prefix or an interface may be
+a list. The list probe finds out on a test router, on an item of the menu
+(adding a disabled one where the menu is empty), and restores the item
+afterwards. Every write is read back, as RouterOS may answer a write with
+success and change nothing. It sets one value and asks RouterOS scripting for
+its `:typeof`: `array` means a list (`list`), even with one value. Otherwise
+it sets the second value alone, so that a refusal of the two is the comma's
+and not a bad second value, then both (`v1,v2`): refused, or taken and not
+kept, means one value (`single`); both read back means a list RouterOS keeps
+as text, or one value that may hold commas (`both`, which the check takes
+for either); no verdict is `unknown`. With one sample value only (the
+syntax names one keyword or item) it writes it twice (`v,v`): refused means
+one value, as the lists RouterOS keeps as text take a duplicate (they keep
+or drop it) and the others are arrays to `:typeof`; kept twice means
+`both`; read back once is `unknown` (a list that drops the duplicate, or
+one value). It changes the router, so it runs only
+on a CHR (`board-name`) on 127.0.0.1 that has the certificate template
+`routeros-testenv`, which `make testenv-up` adds (a tunnel to another CHR is
+on 127.0.0.1 too), over the API as the dump. It puts back
+what it changed and reports what it could not: an old value it cannot write
+back counts, even when an unset works, as that would leave the default. Ctrl-C
+stops it after the argument it is on, put back first; a second Ctrl-C quits at
+once. A command the router does not answer in 2 minutes closes the
+connection and stops the probe. Stopped, it writes nothing. It writes
+`lists/<version>.txt` anew (with `-f`, only the lines of those paths; a file
+it cannot read stops it, as it would drop the other paths), which the check
+reads like the dumps:
+
+Menus a CHR has no hardware for (wireless, LTE, the switch chip, LEDs) can
+be probed on a real test router, one at a time on a cable to ether1:
+
+```sh
+# on the router, after /system reset-configuration no-defaults=yes:
+#   /ip address add address=192.168.88.1/24 interface=ether1
+#   /certificate add name=routeros-testenv common-name=routeros-testenv
+export ROS_PROBE_HOST=192.168.88.1 ROS_USERNAME=admin ROS_PASSWORD=...
+go run ./tools/testenv provision-hardware   # the items of make testenv-up
+go run ./tools/schema_changes -syntax-dump -hardware hapac3
+go run ./tools/schema_changes -list-probe -hardware hapac3
+```
+
+`-hardware` names the router in the files (`7.25.3-hapac3`). The probe
+refuses a CHR with it and a real router without it, an address outside the
+private networks, a router without the marker, and one whose address is not
+on ether1 itself, has ether1 in a bridge, or has firewall filter or NAT
+rules (the default configuration): it leaves alone only what names ether1.
+`provision-hardware` adds the items of `make testenv-up` (the certificate
+`ssl`, `bridge`, the pool `dhcp`, `wg1`, the interface list `list`): without
+them the completions of a bare router (`all, dynamic, none, static` for an
+interface list) look like keywords, and with the default configuration its
+names (`defconf`, `default-dhcp`) would. The names of its interfaces
+(`wlan1`, `lte1`) are references too.
+
+The check takes the files of a real router as one more release
+(`7.25.3-hapac3`), and a verdict of its probe settles `not-probed` for every
+release: a CHR cannot add an item to those menus, so it never has one. Its
+findings carry its name. The first is a hAP ac3 LTE6 (RBD53GR-5HacD2HnD,
+32-bit ARM, the `wireless` package, two LTE modems, a switch chip), also in
+`devices/` as `rbd53gr-5hacd2hnd-7.25.3.json`; the probe takes 2-3 minutes
+there and leaves about 20 values it cannot unset (wireless `antenna-mode`,
+ethernet `speed`, bridge `admin-mac`). The second is a hAP ax3
+(C53UiG+5HPaxD2HPaxD, arm64, `wifi-qcom`, PoE out, an IPQ-PPE switch chip
+without a VLAN table) with `container`, `user-manager` and `zerotier`
+added, in `devices/` as `c53uig-5hpaxd2hpaxd-7.25.3.json`; it leaves 21
+values (bridge `admin-mac`, ethernet `poe-out` and `speed`, wifi CAP
+`certificate`). The dump of a real router over the API now and then waits
+for an answer that never comes, with no output: stop it and run it again.
+
+Run the acceptance tests on such a router before the probe, which leaves
+those values behind (the CAP `certificate` it sets makes the wifi CAP test
+fail). Tests of what no CHR has run only where `ROS_HARDWARE` lists it
+(`switch`, `switch-vlan` for a chip with a VLAN table, `wireless`):
+
+```sh
+ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
+ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
+ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 ROS_TEST_API_PORT=8728 \
+TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
+```
+
+On the hAP ax3 everything passes but what needs a package it does not have
+(`wireless`: CAPsMAN v1, wireless access list and security profiles) or the
+internet (a container image).
+
+```
+make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
+make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
+make testenv-down NAME=probe
+```
+
+Where the syntax does not say what an argument takes (`Limit,Netmask`, an
+address with a mask, `see documentation`), `samples.txt` gives the values,
+from the MikroTik manual (manual.mikrotik.com, CLI reference) and tried on a
+test router, as RouterOS reads them back (`2000000`, not `2M`):
+
+```
+path argument value [value] [with=arg=value,arg=value] # source
+/ip*/firewall/* tcp-flags syn ack with=protocol=tcp # https://manual.mikrotik.com/...
+```
+
+`path` may be a pattern (`/ip*/firewall/*`); a line that names the menu wins
+over it. `with=` sets arguments the value needs first (`protocol=tcp` before
+`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`),
+which the probe puts back afterwards. `%20` is a space. The values are used
+for an argument the add of a new item asks for too (`route-distinguisher` of
+a BGP VPN). The manual also states a type for each argument (`multi` or
+`object` is a list, `super`, `composite` and `alt` one value), a weaker
+source than a router.
+
+The probe records more than the verdict, as fields of the same line
+(`path argument verdict [field...] [# why]`):
+
+* `json=` the JSON type of the value in `print` with `.json` (API `=.json=`,
+  REST `{".json":""}`; RouterOS 7.26 and later, 7.24 and 7.25 answer
+  "unknown parameter"): `array` is a list even with one value or none. It is
+  read after the first write and from the item as it was, without writing.
+  Where the probe has no verdict an array gives one (`list`); where it
+  contradicts the probe the router still wins, and `-types -markdown` lists
+  it. On 7.24 and 7.25 it is only a hint from 7.26, never a verdict;
+* `order=` and `dup=` of a list (verdict `list` or `both`): `b,a` written and
+  read back is `kept` (and `a,b` reads back `a,b` too), `sorted`, `other` or
+  `refused`; `a,a` is `kept`, `dropped`, `refused` or `other`, with
+  RouterOS's answer in `duperr=` when it is refused (the generated tests
+  expect that error). Each pair is written after one value alone, so a pair
+  RouterOS takes and ignores does not read as sorted. A kept order is
+  written once more the other way round over `a,b`: read back as `a,b` it
+  is `ignored`, RouterOS keeps the order written but ignores a write that
+  only reorders the values (servers of the NTP client); The values
+  read back of each alone are the reference, so a value RouterOS writes in
+  another form still tells the order;
+* `values=` the samples written, `read=` what RouterOS read back of each
+  where that differs (`192.0.2.1/32` for `192.0.2.1`, `default-small/
+  default-small` for a queue); a space, comma, hash and percent sign are
+  written `%20`, `%2C`, `%23`, `%25`;
+* `hidden`: taken, but not shown when read back (until another argument is
+  set); `ignored`: taken, and read back as before.
+
+The probe also adds new items to every menu of the provider that has items
+(not `/container`, which would fetch an image) as a user would: with
+nothing but `disabled=yes`, then each argument the error names (`missing
+=name=`, `X required`), filled with a sample value. `/console/inspect`
+marks no argument as required (checked on 7.26rc2, `child` and `syntax`),
+so the errors are the only source. A second item, with the second sample of
+each required argument, tells a value RouterOS picks (`bridge1`, a MAC
+address, a random port) from its default. Both are removed again. It writes
+`added/<version>.txt`: per menu `path * required=a,b [filled=c] [compared]`
+(`filled`: set because the error named it in another way, such as `name or
+regexp required`, so not proven required; `compared`: two items were
+added), or `path * unknown # why`, then `path argument default=v` or
+`picked=v`, with `json=` on 7.26, for each value a new item has that nobody
+set. On 7.26 a JSON array there is a list verdict too, for arguments the
+probe did not write.
+
+For every release with a `lists/` file, an attribute only the probe can
+decide (a list attribute, or a string the syntax describes as an address, a
+prefix, an item, the singular of the argument, or only the first part of a
+compound value, which may be a list as well: `gateway` of a DHCP network)
+without a verdict there is a `not-probed` finding: a new attribute of that
+kind does not pass unseen.
+
+The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
+(a) widening, minor release with a state upgrader; (b) a fix that keeps the
+type in the state, patch release; (c) breaking.
+
+| Kind | Problem | Group |
+|---|---|---|
+| `bool` | RouterOS takes only yes and no; the attribute is not a bool | c |
+| `not-bool` | the attribute is a bool, RouterOS takes other values too | a |
+| `int-words` | the attribute is a number, RouterOS also takes words | a |
+| `int-time` | the attribute is a number, RouterOS takes a time interval | a |
+| `int-other` | the attribute is a number, RouterOS takes other values | a |
+| `list` | RouterOS takes a list (syntax or probe), the attribute is one value | c |
+| `not-list` | the attribute is a list, the probe saw RouterOS take one value | c |
+| `time` | RouterOS takes a time interval; the attribute has no `TimeEqual` | b |
+| `rejects` | the provider's validation refuses values RouterOS takes | b |
+| `not-number` | RouterOS takes only numbers; the provider takes any text | b |
+| `enum` | RouterOS takes only keywords; the provider takes any text | b |
+| `set-order` | a set, but RouterOS keeps the order given: a list if the order means something | c |
+| `list-sorted` | a list, but RouterOS sorts the values or drops duplicates | c |
+| `normalised` | RouterOS reads back another form of the value written, no `DiffSuppressFunc` takes it | b |
+| `required` | RouterOS requires the argument to add an item; the attribute is optional | c |
+| `not-required` | the attribute is required; RouterOS adds an item without it | b |
+| `not-computed` | RouterOS picks a value of its own for a new item; the attribute is not `Computed` | b |
+| `not-probed` | only the list probe can tell, and it has no verdict | - |
+
+The last six come from what the probe saw. `set-order` is reported for
+every set whose order RouterOS keeps: the tool cannot know whether the
+order means something, so `known_types.txt` decides, with `(c)` where it
+does (DNS servers of a PPP profile) and `ok:` where it does not
+(interfaces). `normalised` runs the attribute's `DiffSuppressFunc` (and that
+of its elements) with the value read back and the value written; one that
+cannot run without a real plan counts as taking it. `required` is not
+reported for an attribute with a `Default`, which is sent anyway, and is
+breaking (c): a configuration that leaves the attribute out (an imported
+item, or one RouterOS fills, such as `instance` of a BGP connection with
+`AlwaysPresentNotUserProvided`) fails to plan once it is required;
+`not-required` is not reported for `name`, which the provider asks for so
+that a configuration names what it manages, even where RouterOS would pick
+one; `not-computed` is not reported when the `DiffSuppressFunc` hides a
+value nobody set (`AlwaysPresentNotUserProvided`). Defaults are not
+findings (ADR-0003, decision 8): `-markdown` lists the attributes whose
+`Default` differs from what a new item gets, and those that get a value
+from RouterOS without being `Computed` or having a `Default`.
+
+`rejects` tries the attribute's validation with the values RouterOS takes:
+both ends of each range and every keyword. `-types -markdown` prints all
+findings as tables by group (`-f` limits the paths). `known_types.txt` lists
+the accepted ones, one `path attribute kind # reason` per line; `rejects` and
+`enum` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
+or less is a new finding. The reason starts with the group of the kind
+(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet),
+or with `ok:` for a finding that was looked at and is not a problem (the
+syntax shows only part of what RouterOS takes); `-markdown` lists those
+apart. A line that no longer matches fails the check. The check cannot see
+the values a `StringInSlice` takes that RouterOS does not. `-check` warns of
+a channel release without a dump.
+
+Menus that only hardware has (switch chip, PoE, RouterBOARD settings, W60G)
+have no syntax dump. For them `docs_types.txt` gives the type from the
+MikroTik manual, one `path argument type default url` per line: the type is
+a choice separated by `|` of `yes` and `no` (alone, a bool), ranges
+(`0..4095`), `time`, `decimal`, `string`, `other` (addresses, names of
+items) and keywords, with `list:` before a list; the default is `-` when the
+manual gives none; the url is the page of the manual (manual.mikrotik.com). The
+manual is a weaker source and often behind RouterOS, so it is used only where no dump
+has the argument: a line for an argument a dump has, or that no attribute
+takes, fails the check. Findings from the manual link to its page (and
+their lines in `known_types.txt` end with `(docs: <url>)`), and
+`-markdown` also lists the attributes whose `Default` differs from the
+manual's (ADR-0003 rule 8; they do not fail the check).
+
+## Acceptance tests of lists
+
+`-list-tests` writes `routeros/list_order_gen_test.go` from the probe files
+(ADR-0005, decision 5), for the attributes listed in `listTests` of
+`listtests.go`, each with the lines its resource needs. Each test applies
+the two sample values, then the other way round, then one of them twice,
+plans again after each apply (`PlanOnly`, the plan must be empty), and
+reads the attribute from the router: for a `TypeList` in the order of the
+configuration, as the probe read it back, for a `TypeSet` in any order.
+Where RouterOS refuses a duplicate the step expects the error; where it
+drops one from a list, a plan that is not empty (`list-sorted`). The tests
+run over the API and REST like the rest of the suite. A unit test fails
+when the file no longer matches the probe files, and the generator refuses
+an attribute whose releases disagree, as one test runs on all of them:
+
+```
+go run ./tools/schema_changes -list-tests
+make testacc NAME=... RUN=TestAccListOrder
+```

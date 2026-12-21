@@ -338,7 +338,7 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=37823
+/interface/wireguard listen-port picked=42259
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
 /interface/wireguard private-key picked=redacted
@@ -352,6 +352,7 @@
 /interface/wireless/access-list authentication default=true
 /interface/wireless/access-list client-tx-limit default=0
 /interface/wireless/access-list forwarding default=true
+/interface/wireless/access-list interface default=any
 /interface/wireless/access-list mac-address default=00:00:00:00:00:00
 /interface/wireless/access-list private-algo default=none
 /interface/wireless/access-list signal-range default=-120..120
@@ -514,6 +515,7 @@
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7
 /ip/route * required= compared
+/ip/service * unknown # from RouterOS device: no such command
 /ip/tftp * required= compared
 /ip/tftp allow default=true
 /ip/tftp allow-overwrite default=false
@@ -645,6 +647,7 @@
 /routing/id * required= compared
 /routing/id name picked=id-1
 /routing/igmp-proxy/interface * required=
+/routing/igmp-proxy/interface interface default=all
 /routing/igmp-proxy/interface threshold default=1
 /routing/igmp-proxy/interface upstream default=false
 /routing/ospf/area * required=instance compared
@@ -691,7 +694,7 @@
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=22:53:53
+/system/scheduler start-time default=23:33:12
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -699,6 +702,7 @@
 /system/script policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /tool/graphing/interface * required=
 /tool/graphing/interface allow-address default=0.0.0.0/0
+/tool/graphing/interface interface default=all
 /tool/graphing/interface store-on-disk default=true
 /tool/graphing/queue * required=
 /tool/graphing/queue allow-address default=0.0.0.0/0
@@ -745,4 +749,3 @@
 /user-manager/user shared-users default=1
 /user-manager/user-profile * unknown # from RouterOS device: missing =user= (no sample value for user)
 /user-manager/user/group * required=name compared
-/user/ssh-keys * unknown # from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!

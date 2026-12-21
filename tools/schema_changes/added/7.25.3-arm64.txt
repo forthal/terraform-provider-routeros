@@ -351,7 +351,7 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=48538
+/interface/wireguard listen-port picked=55237
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
 /interface/wireguard private-key picked=redacted
@@ -529,6 +529,7 @@
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7
 /ip/route * required= compared
+/ip/service * unknown # from RouterOS device: no such command
 /ip/tftp * required= compared
 /ip/tftp allow default=true
 /ip/tftp allow-overwrite default=false
@@ -711,7 +712,7 @@
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=22:58:19
+/system/scheduler start-time default=23:36:57
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -765,7 +766,6 @@
 /user-manager/user shared-users default=1
 /user-manager/user-profile * unknown # from RouterOS device: missing =user= (no sample value for user)
 /user-manager/user/group * required=name compared
-/user/ssh-keys * unknown # from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!
 /zerotier * required= compared
 /zerotier interfaces default=all
 /zerotier name picked=zt2
@@ -780,4 +780,4 @@
 /zerotier/controller private default=true
 /zerotier/interface * required=instance,network
 /zerotier/interface arp-timeout default=auto
-/zerotier/interface name default=zerotier3
+/zerotier/interface name default=zerotier1

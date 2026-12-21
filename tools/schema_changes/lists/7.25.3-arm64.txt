@@ -60,10 +60,14 @@
 /caps-man/security group-encryption single values=aes-ccm,tkip
 /caps-man/security tls-certificate single values=none
 /caps-man/security tls-mode single values=dont-verify-certificate,no-certificates
+/certificate key-size single values=prime256v1,secp384r1 fixed
+/certificate key-usage list values=code-sign,content-commitment fixed
+/certificate subject-alt-name list values=DNS:a.example,DNS:b.example fixed
+/certificate trust-store single values=all,api
 /certificate/scep-server ca-cert single values=ssl
 /certificate/scep-server next-ca-cert single values=none
 /container cpu-list list order=sorted dup=dropped values=cpu0,cpu1
-/container default-dns unknown ignored # 192.0.2.53 written, "10.0.2.3" read back (as before)
+/container default-dns list values=192.0.2.53,192.0.2.54 read=10.0.2.3,10.0.2.3 ignored
 /container devices unknown # 0000:00:00.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input
 /container dns list order=kept dup=kept values=192.0.2.53,192.0.2.54
 /container entrypoint list order=kept dup=kept values=t012a,t012b
@@ -72,13 +76,13 @@
 /container file unknown # t012a.tar refused: from RouterOS device: input does not match any value of file
 /container hosts list order=kept dup=kept values=t012a,t012b
 /container interface list order=kept dup=refused duperr=failure:%20duplicate%20interface values=t012-extra1,t012-extra2
-/container layer-dir unknown # t012a refused: from RouterOS device: failure: cannot change layer-dir
+/container layer-dir single values=t012l1,t012l2 read=/t012l1,/t012l2 fixed
 /container memory-high single values=unlimited
 /container memory-max single values=unlimited
-/container mount unknown # t012a refused: from RouterOS device: failure: cannot mount volume on root (/)
+/container mount unknown # t012-extra1 refused: from RouterOS device: failure: cannot mount volume on root (/)
 /container mountlists list order=kept dup=kept values=t012a,t012b
 /container restart-policy single values=always,no
-/container root-dir unknown ignored # t012a written, "/t012-probe-ct" read back (as before)
+/container root-dir single values=t012r1,t012r2 read=/t012r1,/t012r2 ignored
 /container shell list order=kept dup=kept values=t012a,t012b
 /container shm-size single values=unlimited
 /container stop-signal single values=1-SIGHUP,10-SIGUSR1
@@ -105,7 +109,7 @@
 /interface/bonding lacp-rate single values=1sec,30secs
 /interface/bonding link-monitoring single values=arp,mii
 /interface/bonding mode single values=802.3ad,active-backup
-/interface/bonding primary unknown # ether2 refused: from RouterOS device: failure: primary interface setting is valid only in active-backup, balance-tlb, balance-alb mode
+/interface/bonding primary single values=ether3,ether4
 /interface/bonding slaves list order=kept dup=refused duperr=failure:%20cannot%20enslave%20one%20interface%20more%20than%20one%20time values=ether2,ether3
 /interface/bonding transmit-hash-policy single values=encap-2-and-3,encap-3-and-4
 /interface/bridge admin-mac single values=02:00:00:00:01:01,02:00:00:00:01:02 hidden
@@ -198,6 +202,7 @@
 /interface/ethernet/switch mirror-target unknown # no item to probe (from RouterOS device: no such command)
 /interface/ethernet/switch/host mac-address unknown # no item to probe (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/host ports unknown # no item to probe (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/host vlan-id unknown # no item to probe (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/port default-vlan-id unknown # no item to probe (from RouterOS device: no such command)
 /interface/ethernet/switch/port vlan-header unknown # no item to probe (from RouterOS device: no such command)
 /interface/ethernet/switch/port vlan-mode unknown # no item to probe (from RouterOS device: no such command)
@@ -253,7 +258,7 @@
 /interface/list exclude list order=kept dup=kept values=all,dynamic
 /interface/list include list order=kept dup=kept values=all,dynamic
 /interface/list/member interface single values=bridge,ether2
-/interface/list/member list unknown # all refused: from RouterOS device: failure: cannot add to builtin list
+/interface/list/member list single values=t012-extra1,t012-extra2
 /interface/lte apn-profiles unknown # no item to probe (from RouterOS device: no such command)
 /interface/lte band unknown # no item to probe (from RouterOS device: no such command)
 /interface/lte mtu unknown # no item to probe (from RouterOS device: no such command)
@@ -263,7 +268,7 @@
 /interface/lte/apn authentication single values=chap,none
 /interface/lte/apn ip-type single values=auto,ipv4
 /interface/lte/apn ipv6-interface single values=ether2,ether3
-/interface/lte/apn passthrough-interface unknown # ether2 refused: from RouterOS device: failure: Passthrough can not be used with ipv6-interface!
+/interface/lte/apn passthrough-interface unknown # !ipv6-interface, needed first, refused: from RouterOS device: no such command
 /interface/lte/apn passthrough-mac single values=auto,static hidden
 /interface/macvlan arp single values=disabled,enabled
 /interface/macvlan interface single values=bridge,ether2
@@ -345,7 +350,7 @@
 /interface/vrrp arp single values=disabled,enabled
 /interface/vrrp authentication unknown # ah refused: from RouterOS device: failure: authentication not supported in v3
 /interface/vrrp connection-tracking-mode single values=active-active,passive-active
-/interface/vrrp group-authority unknown ignored # none written, "" read back (as before)
+/interface/vrrp group-authority unknown ignored # none written, "" read back (as before); a new item with none refused: from RouterOS device: failure: vrrp with such interface and vrid already exists
 /interface/vrrp group-master single values=none,self hidden
 /interface/vrrp interface single values=bridge,ether2
 /interface/vrrp on-backup both order=kept dup=kept values=t012a,t012b
@@ -366,7 +371,7 @@
 /interface/vxlan ttl single values=auto
 /interface/vxlan vtep-vrf single values=main
 /interface/vxlan vteps-ip-version unknown values=ipv4 # ipv6 refused: from RouterOS device: failure: Group ip version must match vteps ip version
-/interface/vxlan/vteps interface unknown # ether2 refused: from RouterOS device: input does not match any value of interface
+/interface/vxlan/vteps interface single values=t012-extra1,t012-extra2
 /interface/vxlan/vteps remote-ip single values=192.0.2.1,192.0.2.2
 /interface/wifi arp unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi mac-address unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
@@ -613,7 +618,7 @@
 /ip/dns mdns-repeat-ifaces list order=kept dup=kept values=bridge,ether2
 /ip/dns servers list order=kept dup=kept values=2001:db8::1,2001:db8::2
 /ip/dns vrf single values=main
-/ip/dns/adlist file unknown # no sample value
+/ip/dns/adlist file single values=t012-extra1.txt,t012-extra2.txt
 /ip/dns/forwarders dns-servers list order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dns/forwarders doh-servers list order=kept dup=kept values=https://192.0.2.1/dns-query,https://192.0.2.2/dns-query
 /ip/dns/static address single values=192.0.2.1,192.0.2.2
@@ -816,7 +821,7 @@
 /ip/hotspot/profile nas-port-type single values=cable,ethernet hidden
 /ip/hotspot/profile radius-mac-format single values=XX%20XX%20XX%20XX%20XX%20XX,XX-XX-XX-XX-XX-XX hidden
 /ip/hotspot/profile smtp-server single values=192.0.2.1,192.0.2.2
-/ip/hotspot/profile ssl-certificate unknown values=none hidden # one sample value only, not shown when read back
+/ip/hotspot/profile ssl-certificate single values=t012-extra1,t012-extra2
 /ip/hotspot/profile trial-user-profile single values=t012-extra1,t012-extra2 hidden
 /ip/hotspot/user profile single values=default
 /ip/hotspot/user server single values=all
@@ -841,17 +846,17 @@
 /ip/hotspot/walled-garden/ip server unknown # no sample value
 /ip/hotspot/walled-garden/ip src-address single values=192.0.2.1,192.0.2.2
 /ip/ipsec/identity auth-method unknown # digital-signature refused: from RouterOS device: failure: certificate not set
-/ip/ipsec/identity certificate unknown values=ssl hidden # one sample value only, not shown when read back
-/ip/ipsec/identity eap-methods unknown values=eap-mschapv2,eap-peap hidden # taken, but not shown when read back
+/ip/ipsec/identity certificate list order=kept dup=kept values=t012-extra1,t012-extra2
+/ip/ipsec/identity eap-methods list order=kept dup=kept values=eap-mschapv2,eap-peap
 /ip/ipsec/identity generate-policy single values=no,port-override
 /ip/ipsec/identity match-by unknown # certificate refused: from RouterOS device: failure: certificate mathing can only be used for RSA authentication
 /ip/ipsec/identity mode-config single values=none,request-only hidden
 /ip/ipsec/identity my-id both order=kept dup=kept values=fqdn:a.example,fqdn:b.example
 /ip/ipsec/identity policy-template-group single values=t012-extra1,t012-extra2
-/ip/ipsec/identity remote-certificate unknown values=none hidden # one sample value only, not shown when read back
+/ip/ipsec/identity remote-certificate single values=t012-extra1,t012-extra2
 /ip/ipsec/identity remote-id both order=kept dup=kept values=fqdn:a.example,fqdn:b.example
 /ip/ipsec/mode-config address single values=192.0.2.1,192.0.2.2
-/ip/ipsec/mode-config address-pool unknown # t012-extra1 refused: from RouterOS device: failure: address and address-pool can't be used together
+/ip/ipsec/mode-config address-pool single values=t012-extra1,t012-extra2
 /ip/ipsec/mode-config connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ip/ipsec/mode-config split-dns list order=kept dup=kept values=t012a,t012b
 /ip/ipsec/mode-config split-include list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
@@ -895,12 +900,22 @@
 /ip/route pref-src single values=192.0.2.1,192.0.2.2
 /ip/route routing-table single values=main
 /ip/route vrf-interface single values=bridge,ether2
+/ip/service available-from list order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
+/ip/service certificate single values=t012-extra1,t012-extra2
+/ip/service tls-version single values=any,only-1.2
+/ip/service vrf single values=t012-extra1,t012-extra2
 /ip/settings icmp-rate-mask single values=1,2 read=0x1,0x2
 /ip/settings ipv4-multipath-hash-policy single values=l3,l3-inner
 /ip/settings rp-filter single values=loose,no
 /ip/settings tcp-timestamps single values=disabled,enabled
 /ip/smb enabled single values=auto,no
 /ip/smb interfaces list order=kept dup=refused duperr=failure:%20duplicate%20interface values=ether2,ether3
+/ip/ssh ciphers list order=kept dup=refused duperr=failure:%20cipher%20name%20can't%20repeat values=3des-cbc,aes-cbc
+/ip/ssh forwarding-enabled single values=both,no
+/ip/ssh host-key-type single values=ed25519,rsa
+/ip/ssh known-hosts-trusted-subnets list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
+/ip/ssh password-authentication single values=no,yes
+/ip/ssh publickey-authentication-options single values=none,touch-required
 /ip/tftp ip-addresses list order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /ip/tftp reading-window-size single values=none,pipelining
 /ip/traffic-flow cache-entries single values=128k,16M
@@ -1231,8 +1246,8 @@
 /snmp/community denied-oids list order=kept dup=kept values=1.3.6.1.2.1.1,1.3.6.1.2.1.2
 /snmp/community encryption-protocol single values=AES,DES
 /snmp/community security unknown # authorized refused: from RouterOS device: failure: authentication password minimum length is 8 symbols
-/system/clock date unknown # no sample value
-/system/clock time unknown # no sample value
+/system/clock date single values=2027-01-01,2027-01-02
+/system/clock time single values=01:02:03,04:05:06
 /system/clock time-zone-name single values=Africa/Abidjan,Africa/Accra
 /system/leds color unknown # no item to probe (from RouterOS device: missing =leds= (no sample value for leds))
 /system/leds interface unknown # no item to probe (from RouterOS device: missing =leds= (no sample value for leds))
@@ -1265,7 +1280,7 @@
 /system/routerboard/wps-button hold-time unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/routerboard/wps-button on-event unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/scheduler on-event both order=kept dup=kept values=t012a,t012b
-/system/scheduler policy unknown # api written, "" read back
+/system/scheduler policy list order=sorted dup=dropped values=read,write
 /system/scheduler start-date single values=2030-01-01,2030-01-02
 /system/scheduler start-time single values=startup
 /system/script policy list order=sorted dup=dropped values=ftp,password
@@ -1277,14 +1292,14 @@
 /tool/e-mail tls single values=no,starttls
 /tool/e-mail vrf single values=main
 /tool/graphing/interface allow-address single values=2001:db8:1::/64,2001:db8:2::/64
-/tool/graphing/interface interface unknown # ether2 refused: from RouterOS device: failure: Can't change interface, please create new config
+/tool/graphing/interface interface single values=ether2,ether3 fixed
 /tool/graphing/queue allow-address single values=2001:db8:1::/64,2001:db8:2::/64
 /tool/graphing/queue simple-queue single values=all
 /tool/graphing/resource allow-address single values=2001:db8:1::/64,2001:db8:2::/64
 /tool/mac-server allowed-interface-list single values=all,dynamic
 /tool/mac-server/mac-winbox allowed-interface-list single values=all,dynamic
 /tool/netwatch certificate single values=none
-/tool/netwatch dns-server unknown # type=dns, needed first, refused: from RouterOS device: failure: must use dns name when type is dns
+/tool/netwatch dns-server single values=192.0.2.53,192.0.2.54
 /tool/netwatch host single values=192.0.2.1,192.0.2.2
 /tool/netwatch http-codes list order=kept dup=kept values=200,301
 /tool/netwatch record-type single values=A,AAAA
@@ -1312,6 +1327,9 @@
 /tool/sniffer filter-src-port list order=kept dup=kept values=acap,activision
 /tool/sniffer filter-vlan list order=kept dup=kept values=1,2
 /tool/sniffer streaming-server single values=192.0.2.1,192.0.2.2 read=192.0.2.1:37008,192.0.2.2:37008
+/user address list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
+/user group single values=full,read
+/user inactivity-policy single values=lockscreen,logout
 /user-manager certificate single values=none
 /user-manager require-message-auth single values=no,yes-access-request
 /user-manager/attribute packet-types list order=sorted dup=dropped values=access-accept,access-challenge
@@ -1331,11 +1349,13 @@
 /user-manager/user/group outer-auths list order=sorted dup=dropped values=chap,eap-mschap2
 /user/aaa default-group single values=full,read
 /user/aaa exclude-groups list order=kept dup=kept values=full,read
-/user/ssh-keys user unknown # no item to probe (from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!)
-/zerotier backup-priorities unknown # all refused: from RouterOS device: value of priority contains invalid trailing characters
+/user/group policy list order=other dup=other values=read,write read=read%2C!local%2C!telnet%2C!ssh%2C!ftp%2C!reboot%2C!write%2C!policy%2C!test%2C!winbox%2C!password%2C!web%2C!sniff%2C!sensitive%2C!api%2C!romon%2C!rest-api,read%2Cwrite%2C!local%2C!telnet%2C!ssh%2C!ftp%2C!reboot%2C!policy%2C!test%2C!winbox%2C!password%2C!web%2C!sniff%2C!sensitive%2C!api%2C!romon%2C!rest-api
+/user/group skin single values=default
+/user/ssh-keys user single values=t012-extra1,t012-extra2 fixed
+/zerotier backup-priorities list order=kept dup=kept values=ether3:10,ether4:20
 /zerotier interfaces list order=kept dup=kept values=all,dynamic
-/zerotier/controller instance unknown # no sample value
+/zerotier/controller instance single values=zt1,t012-extra1
 /zerotier/controller ip-range single values=192.0.2.1,192.0.2.2
 /zerotier/controller ip6-range single values=2001:db8::1,2001:db8::2 read=2001:db8::1-,2001:db8::2-
 /zerotier/controller routes list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
-/zerotier/interface instance unknown # no sample value
+/zerotier/interface instance single values=zt1,t012-extra1

@@ -3,9 +3,12 @@
 # -list-probe). "path * required=...": arguments add refuses to go without; filled=:
 # set for another reason; compared: two items added, so picked= is a value that
 # differs between them (RouterOS picks it), default= one that does not.
-/certificate/scep-server * unknown # from RouterOS device: failure: Path must start with /scep/
+/certificate/scep-server * required=ca-cert,path
+/certificate/scep-server days-valid default=1
+/certificate/scep-server next-ca-cert default=none
+/certificate/scep-server request-lifetime default=1h
 /container/envs * required=key,list,value compared
-/container/mounts * required=dst,list compared
+/container/mounts * required=dst,list
 /container/mounts mode default=rw
 /container/mounts src default=/
 /file * unknown # from RouterOS device: missing =name= (no sample value for name)
@@ -17,7 +20,23 @@
 /interface/6to4 mtu default=auto
 /interface/6to4 name picked=6to4-tunnel1
 /interface/6to4 remote-address default=unspecified
-/interface/bonding * unknown # from RouterOS device: failure: need at least one slave interface
+/interface/bonding * required= filled=slaves compared
+/interface/bonding arp default=enabled
+/interface/bonding arp-interval default=100ms
+/interface/bonding arp-timeout default=auto
+/interface/bonding down-delay default=0ms
+/interface/bonding lacp-mode default=active
+/interface/bonding lacp-rate default=30secs
+/interface/bonding lacp-system-priority default=65535
+/interface/bonding link-monitoring default=mii
+/interface/bonding mii-interval default=100ms
+/interface/bonding min-links default=0
+/interface/bonding mode default=balance-rr
+/interface/bonding mtu default=1500
+/interface/bonding name picked=bond2
+/interface/bonding primary default=none
+/interface/bonding transmit-hash-policy default=layer-2
+/interface/bonding up-delay default=0ms
 /interface/bridge * required= compared
 /interface/bridge ageing-time default=5m
 /interface/bridge arp default=enabled
@@ -147,7 +166,7 @@
 /interface/l2tp-client use-ipsec default=false
 /interface/l2tp-client use-peer-dns default=no
 /interface/list * required=name compared
-/interface/list/member * unknown # from RouterOS device: failure: cannot add to builtin list
+/interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command
 /interface/lte/apn * required=apn compared
 /interface/lte/apn add-default-route default=true
@@ -187,7 +206,27 @@
 /interface/ovpn-client verify-server-certificate default=false
 /interface/ovpn-server * required=user compared
 /interface/ovpn-server name picked=ovpn-in1
-/interface/ovpn-server/server * unknown # from RouterOS device: failure: already have a server with the same protocol-port-vrf combination
+/interface/ovpn-server/server * required= filled=name
+/interface/ovpn-server/server auth default=sha1%2Cmd5%2Csha256%2Csha512
+/interface/ovpn-server/server certificate default=*0
+/interface/ovpn-server/server cipher default=blowfish128%2Caes128-cbc
+/interface/ovpn-server/server default-profile default=default
+/interface/ovpn-server/server enable-tun-ipv6 default=false
+/interface/ovpn-server/server ipv6-prefix-len default=64
+/interface/ovpn-server/server keepalive-timeout default=60
+/interface/ovpn-server/server mac-address default=redacted-mac
+/interface/ovpn-server/server max-mtu default=1500
+/interface/ovpn-server/server mode default=ip
+/interface/ovpn-server/server netmask default=24
+/interface/ovpn-server/server port default=1194
+/interface/ovpn-server/server protocol default=tcp
+/interface/ovpn-server/server redirect-gateway default=disabled
+/interface/ovpn-server/server reneg-sec default=3600
+/interface/ovpn-server/server require-client-certificate default=false
+/interface/ovpn-server/server tls-version default=any
+/interface/ovpn-server/server tun-server-ipv6 default=::
+/interface/ovpn-server/server user-auth-method default=pap
+/interface/ovpn-server/server vrf default=main
 /interface/pppoe-client * required= filled=interface compared
 /interface/pppoe-client add-default-route default=false
 /interface/pppoe-client allow default=pap%2Cchap%2Cmschap1%2Cmschap2
@@ -283,8 +322,8 @@
 /interface/vxlan ttl default=auto
 /interface/vxlan vtep-vrf default=main
 /interface/vxlan vteps-ip-version default=ipv4
-/interface/vxlan/vteps * unknown # from RouterOS device: input does not match any value of interface
-/interface/wifi * unknown # from RouterOS device: input does not match any value of master-interface
+/interface/vxlan/vteps * required=interface,remote-ip
+/interface/wifi * unknown # from RouterOS device: failure: must specify exactly one of radio-mac, master-interface or mld-name
 /interface/wifi/aaa * required=name compared
 /interface/wifi/access-list * required= compared
 /interface/wifi/access-list action default=accept
@@ -297,7 +336,7 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=59694
+/interface/wireguard listen-port picked=35561
 /interface/wireguard mtu default=1420
 /interface/wireguard name picked=wg2
 /interface/wireguard private-key picked=redacted
@@ -341,8 +380,8 @@
 /ip/dhcp-server/network address default=0.0.0.0/0
 /ip/dhcp-server/option * required=code,name compared
 /ip/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
-/ip/dns/adlist * unknown # from RouterOS device: failure: error adding adlist source
-/ip/dns/forwarders * unknown # from RouterOS device: failure: no DoH or DNS servers
+/ip/dns/adlist * required= filled=file compared
+/ip/dns/forwarders * required= filled=dns-servers,name compared
 /ip/dns/static * unknown # from RouterOS device: failure: only name or regexp allowed
 /ip/firewall/address-list * required=list compared
 /ip/firewall/address-list address default=0.0.0.0
@@ -434,7 +473,7 @@
 /ip/ipsec/proposal pfs-group default=modp1024
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
-/ip/pool name picked=pool1
+/ip/pool name picked=pool7
 /ip/route * required= compared
 /ip/tftp * required= compared
 /ip/tftp allow default=true
@@ -506,7 +545,7 @@
 /ipv6/nd/prefix preferred-lifetime default=1w
 /ipv6/nd/prefix prefix default=::/64
 /ipv6/nd/prefix valid-lifetime default=4w2d
-/ipv6/pool * unknown # from RouterOS device: failure: prefix length can not be smaller than prefix
+/ipv6/pool * required=name,prefix-length filled=prefix
 /ipv6/route * required= compared
 /ppp/profile * required=name compared
 /ppp/profile bridge-learning default=default
@@ -604,12 +643,18 @@
 /system/leds * unknown # from RouterOS device: failure: One led can't have multiple assigments!
 /system/logging * required= compared
 /system/logging action default=memory
-/system/logging/action * unknown # from RouterOS device: failure: disk action with such file name already exists
+/system/logging/action * required=name,target
+/system/logging/action remote default=0.0.0.0
+/system/logging/action remote-log-format default=default
+/system/logging/action remote-port default=514
+/system/logging/action remote-protocol default=udp
+/system/logging/action src-address default=0.0.0.0
+/system/logging/action vrf default=main
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
-/system/scheduler start-date default=2026-12-22
-/system/scheduler start-time default=00:19:17
+/system/scheduler start-date default=2026-12-06
+/system/scheduler start-time default=12:20:12
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -626,7 +671,8 @@
 /tool/graphing/resource * required= compared
 /tool/graphing/resource allow-address default=0.0.0.0/0
 /tool/graphing/resource store-on-disk default=true
-/tool/netwatch * unknown # from RouterOS device: failure: IPv4 or IPv6 host expected
+/tool/netwatch * required=host compared
+/tool/netwatch type default=simple
 /user-manager/attribute * required=name,type-id,value-type compared
 /user-manager/attribute packet-types default=access-accept
 /user-manager/attribute vendor-id default=standard
@@ -662,11 +708,18 @@
 /user-manager/user shared-users default=1
 /user-manager/user-profile * unknown # from RouterOS device: missing =user= (no sample value for user)
 /user-manager/user/group * required=name compared
-/user/ssh-keys * unknown # from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!
 /zerotier * required= compared
 /zerotier interfaces default=all
 /zerotier name picked=zt2
 /zerotier port picked=9994
 /zerotier route-distance default=1
-/zerotier/controller * unknown # from RouterOS device: missing =instance= (no sample value for instance)
-/zerotier/interface * unknown # from RouterOS device: missing =instance= (no sample value for instance)
+/zerotier/controller * required=instance,name compared
+/zerotier/controller broadcast default=true
+/zerotier/controller ip6-6plane default=false
+/zerotier/controller ip6-rfc4193 default=false
+/zerotier/controller mtu default=2800
+/zerotier/controller multicast-limit default=32
+/zerotier/controller private default=true
+/zerotier/interface * required=instance,network
+/zerotier/interface arp-timeout default=auto
+/zerotier/interface name default=zerotier3

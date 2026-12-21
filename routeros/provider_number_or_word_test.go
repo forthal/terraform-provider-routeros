@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"encoding/json"
 	"fmt"
 	"strings"
 	"testing"
@@ -86,8 +87,9 @@ func TestStateMigrationNumberToString(t *testing.T) {
 	}
 }
 
-// Terraform upgrades a state of version 0, with the attribute as a number,
-// through the provider server.
+// The resources have schema version 1 with an upgrader for version 0, and a
+// state of version 0, with the attribute as a number, comes out of the provider
+// server as a string.
 func TestNumberOrWordStateUpgradeThroughProvider(t *testing.T) {
 	server := schema.NewGRPCProviderServer(Provider())
 	for _, a := range testNumberOrWordAttributes {
@@ -97,6 +99,21 @@ func TestNumberOrWordStateUpgradeThroughProvider(t *testing.T) {
 		}
 		if ty := r.StateUpgraders[0].Type.AttributeType(a.attr); !ty.Equals(cty.Number) {
 			t.Errorf("%s: %s of version 0 is %s", a.resource, a.attr, ty.FriendlyName())
+		}
+
+		// The SDK turns a JSON number into a string on its own when it decodes the
+		// upgraded state, so the requests below pass even without the upgrader. Its
+		// result is checked here: a state of version 0, decoded the way the SDK does.
+		var raw map[string]interface{}
+		if err := json.Unmarshal([]byte(`{"id":"*1","`+a.attr+`":10}`), &raw); err != nil {
+			t.Fatal(err)
+		}
+		up, err := r.StateUpgraders[0].Upgrade(context.Background(), raw, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if up[a.attr] != "10" {
+			t.Errorf("%s: the upgrader leaves %s = %#v, want \"10\"", a.resource, a.attr, up[a.attr])
 		}
 
 		for in, want := range map[string]string{"10": "10", "0": "0", "2147483647": "2147483647"} {
@@ -172,7 +189,10 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, config, attr, v
 }
 
 // testCheckNumberOrWordZero checks that attr is 0, written as a number or as
-// the word.
+// the word. After an update the state holds what UpdateItem returned: over REST
+// the PATCH answers with the item as RouterOS stored it (the word), over the
+// API the set answers with nothing, so the state keeps the configured "0" until
+// the next read.
 func testCheckNumberOrWordZero(address, attr, word string) resource.TestCheckFunc {
 	return resource.TestCheckResourceAttrWith(address, attr, func(v string) error {
 		if v != "0" && v != word {

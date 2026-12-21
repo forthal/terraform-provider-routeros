@@ -163,26 +163,31 @@ webhooks, and its RSS feeds have no testing channel, so the watcher reads
 channels every hour, at minute 17, like `make testenv-versions`.
 
 - The ISO week and the four versions form a key, for example
-  `routeros-release-watch-v1-2026-W52-long-term=7.24.8_stable=7.25.3_testing=7.26rc2_development=7.26rc2`.
-- When `main` has not saved that key yet, the watcher starts
-  `module_testing.yml` on `main` (`workflow_dispatch`, named after the reason:
-  the channels that changed, or "weekly run") and saves the key as a cache
-  entry. It saves the key when it starts the tests, not when they pass, so a
-  release that fails is tested once, not every hour; after a fix, start the
-  tests by hand.
+  `2026-W52: long-term 7.24.8, stable 7.25.3, testing 7.26rc2, development 7.26rc2`.
+  The watcher starts `module_testing.yml` on `main` (`workflow_dispatch`)
+  with the key and the reason in the run name:
+  `Acceptance tests (<key>; new release: stable 7.25.3 → 7.25.4)`, or
+  `weekly run`.
+- The run history is the only state: when no dispatched run of
+  `module_testing.yml` on `main` has the key in its name, the watcher starts
+  one. A release whose tests fail is tested once, not every hour; after a
+  fix, start the tests by hand.
 - The week in the key starts one control run at the beginning of every week
-  (Monday, UTC), release or not, so the badge never shows a result older
-  than a week.
+  (Monday, UTC), release or not, so while the schedule is active the badge
+  shows a result at most about a week old.
 - When MikroTik or the GitHub API cannot be read after retries, the run
   fails and starts nothing; the next hour tries again.
-- Only a scheduled or manual run on `main` starts the tests. A manual run
-  with `dry_run`, a run on another branch and a pull request that changes the
-  watcher only write to the run summary what they would do.
+- Only a scheduled or manual run on `main` starts the tests, from a
+  separate job that alone has `actions: write`; the job that reads has
+  `actions: read`. A manual run with `dry_run`, a run on another branch and a
+  pull request that changes the watcher only write to the run summary what
+  they would do.
 - Start it by hand from the Actions tab (*RouterOS release watch*, *Run
   workflow*) or with
   `gh workflow run routeros-release-watch.yml -R forthal/terraform-provider-routeros`.
 - GitHub turns off scheduled workflows in a repository without activity for
-  60 days; the Actions tab then offers to turn it back on.
+  60 days (the Actions tab then offers to turn it back on), and may delay or
+  drop scheduled runs under load.
 
 ## Test routers
 

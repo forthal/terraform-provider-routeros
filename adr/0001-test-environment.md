@@ -139,12 +139,14 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     RouterOS release went untested until the next pull request, and the
     README badge (`module_testing.yml` on `main`) had no runs.
     `.github/workflows/routeros-release-watch.yml` reads the four
-    `NEWESTa7.<channel>` files (decision 11) every hour; when the versions or
-    the ISO week differ from every key `main` has saved, it starts the
-    acceptance tests on `main` with `workflow_dispatch` and saves the key as
-    a cache entry. The key is saved at the start of the tests, not after they
-    pass, so a failing release is not retested every hour, and the week in
-    it gives a control run every Monday. It is a separate workflow because a
+    `NEWESTa7.<channel>` files (decision 11) every hour. The ISO week and
+    the versions form a key; when no run of `module_testing.yml` dispatched
+    on `main` has it in its name, it starts the acceptance tests on `main`
+    with `workflow_dispatch` and the key in the run name. The run history is
+    the only state, so a failing release is not retested every hour, and the
+    week in the key gives a control run every Monday. An Actions cache entry
+    as the state was rejected: the repository's cache is at its 10 GB limit,
+    and an entry that is never restored is the first to be evicted. It is a separate workflow because a
     schedule inside `module_testing.yml` would add an empty, green run every
     hour, and the badge would hide a real failure behind them. MikroTik's
     RSS feeds were not used: they have no testing channel, and the

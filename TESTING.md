@@ -182,6 +182,10 @@ channels every hour, at minute 17, like `make testenv-versions`.
   `actions: read`. A manual run with `dry_run`, a run on another branch and a
   pull request that changes the watcher only write to the run summary what
   they would do.
+- The logic is `go run ./tools/testenv watch` (`tools/testenv/ci.go`, with
+  unit tests); run without Actions it prints the same report and starts
+  nothing. The table in the summary of an acceptance run comes from
+  `testenv ci-summary`.
 - Start it by hand from the Actions tab (*RouterOS release watch*, *Run
   workflow*) or with
   `gh workflow run routeros-release-watch.yml -R forthal/terraform-provider-routeros`.

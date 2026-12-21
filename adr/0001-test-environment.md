@@ -152,7 +152,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     RSS feeds were not used: they have no testing channel, and the
     development feed lags (7.26beta8 while the channel was at 7.26rc2).
     The run summary of `module_testing.yml` has a table of channel,
-    version, architecture and result of every job.
+    version, architecture and result of every job. Both are `testenv`
+    commands (`watch`, `ci-summary`), in Go with unit tests like the rest of
+    the tool (decision 1), not shell in the workflows.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -194,6 +196,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
+    | `go run ./tools/testenv watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
+    | `go run ./tools/testenv ci-summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
 
     Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
     `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,

@@ -365,7 +365,7 @@
 /routing/bgp/vpn export.redistribute rejects                           # (b) validation refuses isis, slaac
 /routing/id select_dynamic_id list                                     # (c) a list in RouterOS: a list attribute breaks configurations
 /routing/ospf/instance redistribute rejects                            # (b) validation refuses bgp-mpls-vpn, isis, slaac
-/routing/ospf/instance use_dn bool                                     # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface-template type rejects                          # (b) validation refuses ptmp-broadcast
 /routing/rule action rejects                                           # (b) validation refuses mangle
 /routing/rule realm not-number                                         # (b) any text taken: validate a number

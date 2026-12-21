@@ -1,0 +1,79 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"flag"
+	"fmt"
+	"net"
+	"os"
+	"regexp"
+	"strings"
+)
+
+// The probe and the syntax dump on a real router, for the menus a CHR has
+// no hardware for (wireless, LTE, the switch chip, LEDs). A real router is
+// never found by accident: -hardware names it, ROS_PROBE_HOST is an address
+// of a private network, and the router has the testenv marker, added by hand
+// (/certificate add name=routeros-testenv common-name=routeros-testenv).
+// The probe also wants the router reset without its default configuration
+// and the management address on ether1 itself, which it leaves alone.
+var hardware = flag.String("hardware", "", "With -list-probe or -syntax-dump: probe a real test router at "+
+	"ROS_PROBE_HOST instead of make testenv-env; the name goes into the file names (<version>-<name>)")
+
+var reHardwareName = regexp.MustCompile(`^[a-z0-9]+$`)
+
+// hardwareAddress is the API address of the real router of -hardware.
+func hardwareAddress(name string) (string, error) {
+	if !reHardwareName.MatchString(name) {
+		return "", fmt.Errorf("-hardware %q: lower case letters and digits only (hapac3)", name)
+	}
+	host := os.Getenv("ROS_PROBE_HOST")
+	ip := net.ParseIP(host)
+	if ip == nil {
+		return "", errors.New("-hardware: ROS_PROBE_HOST is not an IP address of the test router")
+	}
+	if !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
+		return "", fmt.Errorf("-hardware: %s is not an address of a private network", host)
+	}
+	return net.JoinHostPort(host, "8728"), nil
+}
+
+// hardwareVersion names the files of a real router: its version and the
+// name of -hardware (7.25.3-hapac3), whatever its architecture.
+func hardwareVersion(version, name string) string {
+	return strings.TrimSuffix(version, "-arm64") + "-" + name
+}
+
+// bareRouter fails unless a real router looks reset without its default
+// configuration, with host on ether1 itself: the probe protects only what
+// names ether1, so a management address on a bridge, or ether1 in one,
+// would be cut off, and the default firewall could lock it out.
+func bareRouter(ctx context.Context, r probeRouter, host string) error {
+	reset := "reset it without the default configuration (/system reset-configuration no-defaults=yes) " +
+		"and put the address on ether1"
+	addrs, _, err := r.run(ctx, "/ip/address/print")
+	if err != nil {
+		return err
+	}
+	ip := net.ParseIP(host)
+	on := ""
+	for _, a := range addrs {
+		if _, n, err := net.ParseCIDR(a["address"]); err == nil && n.Contains(ip) {
+			on = a["interface"]
+		}
+	}
+	if on != "ether1" {
+		return fmt.Errorf("the address of %s is on %q, not on ether1: %s", host, on, reset)
+	}
+	for _, menu := range []string{"/interface/bridge", "/ip/firewall/filter", "/ip/firewall/nat"} {
+		rows, _, err := r.run(ctx, menu+"/print")
+		if err != nil {
+			return err
+		}
+		if len(rows) > 0 {
+			return fmt.Errorf("%s has %d item(s): %s", menu, len(rows), reset)
+		}
+	}
+	return nil
+}

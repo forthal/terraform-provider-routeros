@@ -301,10 +301,16 @@ func (d syntaxDump) args(path string) []string {
 }
 
 // syntaxDumpCmd dumps the syntax of the test router that make testenv-env
-// describes (plain API port on 127.0.0.1) into syntaxDir.
+// describes (plain API port on 127.0.0.1), or of the real router of
+// -hardware, into syntaxDir. It only reads.
 func syntaxDumpCmd() error {
-	port := os.Getenv("ROS_TEST_API_PORT")
-	if port == "" {
+	address := "127.0.0.1:" + os.Getenv("ROS_TEST_API_PORT")
+	if *hardware != "" {
+		var err error
+		if address, err = hardwareAddress(*hardware); err != nil {
+			return err
+		}
+	} else if os.Getenv("ROS_TEST_API_PORT") == "" {
 		return fmt.Errorf(`no test router: eval "$(make -s testenv-env NAME=...)" first`)
 	}
 	user := os.Getenv("ROS_USERNAME")
@@ -313,9 +319,12 @@ func syntaxDumpCmd() error {
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), time.Hour)
 	defer cancel()
-	version, dump, err := dumpSyntax(ctx, "127.0.0.1:"+port, user, os.Getenv("ROS_PASSWORD"), 8)
+	version, dump, err := dumpSyntax(ctx, address, user, os.Getenv("ROS_PASSWORD"), 8)
 	if err != nil {
 		return err
+	}
+	if *hardware != "" {
+		version = hardwareVersion(version, *hardware)
 	}
 	if err := os.MkdirAll(syntaxDir, 0o755); err != nil {
 		return err

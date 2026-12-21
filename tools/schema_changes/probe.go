@@ -32,7 +32,8 @@ import (
 //
 // It changes the router: it adds disabled items to empty menus and changes
 // arguments of existing items (restoring them afterwards). It runs only on a
-// CHR on 127.0.0.1 (make testenv-up), never on a real router.
+// CHR on 127.0.0.1 (make testenv-up), or on a real test router named with
+// -hardware (hardware.go).
 const listsDir = "tools/schema_changes/lists"
 
 // Paths the probe leaves alone: what keeps the test router reachable and
@@ -971,8 +972,13 @@ func freshPaths(dump syntaxDump) map[string]bool {
 // addedDir/<version>.txt. With a filter only those paths are probed and
 // the rest of the files is kept; without, the files are written anew.
 func listProbeCmd(filter string) error {
-	port := os.Getenv("ROS_TEST_API_PORT")
-	if port == "" {
+	address := "127.0.0.1:" + os.Getenv("ROS_TEST_API_PORT")
+	if *hardware != "" {
+		var err error
+		if address, err = hardwareAddress(*hardware); err != nil {
+			return err
+		}
+	} else if os.Getenv("ROS_TEST_API_PORT") == "" {
 		return fmt.Errorf(`no test router: eval "$(make -s testenv-env NAME=...)" first`)
 	}
 	user := os.Getenv("ROS_USERNAME")
@@ -995,7 +1001,7 @@ func listProbeCmd(filter string) error {
 		case <-ctx.Done():
 		}
 	}()
-	c, err := api.DialContext(ctx, "127.0.0.1:"+port, user, os.Getenv("ROS_PASSWORD"))
+	c, err := api.DialContext(ctx, address, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err
 	}
@@ -1006,10 +1012,14 @@ func listProbeCmd(filter string) error {
 	if err != nil || len(rows) != 1 {
 		return fmt.Errorf("version of the router: %v", err)
 	}
-	if b := rows[0]["board-name"]; b != "CHR" && !strings.HasPrefix(b, "CHR ") { // CHR QEMU Standard PC (...)
+	chr := rows[0]["board-name"] == "CHR" || strings.HasPrefix(rows[0]["board-name"], "CHR ") // CHR QEMU Standard PC (...)
+	switch {
+	case *hardware != "" && chr:
+		return errors.New("-hardware names a real router, this is a CHR: probe it without -hardware")
+	case *hardware == "" && !chr:
 		// A tunnel to a real router is on 127.0.0.1 too.
-		return fmt.Errorf("the router is a %s, not a CHR: the probe changes the router, it runs only on a test router",
-			rows[0]["board-name"])
+		return fmt.Errorf("the router is a %s, not a CHR: the probe changes the router, it runs only on a test "+
+			"router (a real one with -hardware)", rows[0]["board-name"])
 	}
 	if err := isTestenv(ctx, p.r); err != nil {
 		return err
@@ -1017,6 +1027,14 @@ func listProbeCmd(filter string) error {
 	version, _, _ := strings.Cut(rows[0]["version"], " ")
 	if rows[0]["architecture-name"] == "arm64" {
 		version += "-arm64"
+	}
+	if *hardware != "" {
+		host, _, _ := strings.Cut(address, ":")
+		if err := bareRouter(ctx, p.r, host); err != nil {
+			return err
+		}
+		version = hardwareVersion(version, *hardware)
+		log.Printf("probing the real router %s (%s) as %s", rows[0]["board-name"], host, version)
 	}
 	// print .json (RouterOS 7.26+) shows a list as an array, read without
 	// writing anything; 7.24 and 7.25 answer "unknown parameter".
@@ -1141,7 +1159,7 @@ func isTestenv(ctx context.Context, r probeRouter) error {
 	rows, _, err := r.run(ctx, "/certificate/print", "?name="+testenvMarker)
 	if err != nil || len(rows) != 1 {
 		return fmt.Errorf("no certificate %s on the router (%v): the probe changes the router, it runs only on "+
-			"a router of make testenv-up", testenvMarker, err)
+			"a router of make testenv-up, or a real test router that has it added by hand (-hardware)", testenvMarker, err)
 	}
 	return nil
 }

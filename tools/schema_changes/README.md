@@ -122,6 +122,25 @@ connection and stops the probe. Stopped, it writes nothing. It writes
 it cannot read stops it, as it would drop the other paths), which the check
 reads like the dumps:
 
+Menus a CHR has no hardware for (wireless, LTE, the switch chip, LEDs) can
+be probed on a real test router, one at a time on a cable to ether1:
+
+```sh
+# on the router, after /system reset-configuration no-defaults=yes:
+#   /ip address add address=192.168.88.1/24 interface=ether1
+#   /certificate add name=routeros-testenv common-name=routeros-testenv
+export ROS_PROBE_HOST=192.168.88.1 ROS_USERNAME=admin ROS_PASSWORD=...
+go run ./tools/schema_changes -syntax-dump -hardware hapac3
+go run ./tools/schema_changes -list-probe -hardware hapac3
+```
+
+`-hardware` names the router in the files (`7.25.3-hapac3`). The probe
+refuses a CHR with it and a real router without it, an address outside the
+private networks, a router without the marker, and one whose address is not
+on ether1 itself or that has a bridge, firewall filter or NAT rules (the
+default configuration): it leaves alone only what names ether1. Names of the
+default configuration would also show up in the syntax as keywords.
+
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
 make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]

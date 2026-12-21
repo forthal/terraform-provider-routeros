@@ -322,17 +322,25 @@ func (c *restClient) restore(ctx context.Context, t *probeTarget, arg string) {
 }
 
 // probeArg finds out whether arg takes a list; ok is false when the probe
-// could not tell (no sample value the router takes, or only one sample).
+// could not tell (no sample value the router takes, only one sample, or a
+// write RouterOS answered with success but did not make). Every write is
+// read back: RouterOS may take a value and change nothing (connect-to of an
+// L2TP Ethernet interface).
 // RouterOS scripting reads a list as an array even when it holds one value
 // (interface of a PPPoE client): that is a list. An argument that refuses
-// two values takes one. One that takes two but reads one value as a scalar
-// is either a list RouterOS keeps as text (dns-server of a DHCP network) or
-// one value that may hold commas (endpoint-address of a WireGuard peer,
-// which reads 192.0.2.1,192.0.2.2 as an array): both.
+// two values, or takes them and keeps the old value, takes one. One that
+// keeps both values but reads one value as a scalar is either a list
+// RouterOS keeps as text (dns-server of a DHCP network) or one value that
+// may hold commas (endpoint-address of a WireGuard peer, which reads
+// 192.0.2.1,192.0.2.2 as an array): both.
 func (c *restClient) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) (listObservation, bool) {
 	defer c.restore(ctx, t, arg)
 	if err := c.set(ctx, t, arg, samples[0]); err != nil {
 		return "", false
+	}
+	one, err := c.value(ctx, t, arg)
+	if err != nil || !holds(one, samples[0]) {
+		return "", false // not written, or written in a form the probe cannot match
 	}
 	if ty, err := c.typeOf(ctx, t.path, t.id, arg); err != nil {
 		return "", false
@@ -345,7 +353,35 @@ func (c *restClient) probeArg(ctx context.Context, t *probeTarget, arg string, s
 	if err := c.set(ctx, t, arg, samples[0]+","+samples[1]); err != nil {
 		return obsSingle, true
 	}
-	return obsBoth, true
+	two, err := c.value(ctx, t, arg)
+	switch {
+	case err != nil:
+		return "", false
+	case two == one:
+		return obsSingle, true // taken, but not made
+	case holds(two, samples[0]) && holds(two, samples[1]):
+		return obsBoth, true
+	}
+	return "", false
+}
+
+// value reads one argument of the target back from the router.
+func (c *restClient) value(ctx context.Context, t *probeTarget, arg string) (string, error) {
+	path := t.path
+	if t.id != "" {
+		path += "/" + t.id
+	}
+	var item map[string]any
+	if err := c.do(ctx, http.MethodGet, path, nil, &item); err != nil {
+		return "", err
+	}
+	return fmt.Sprint(item[arg]), nil
+}
+
+// holds tells whether a value read back holds a sample written, as RouterOS
+// may write it in other case (MAC addresses).
+func holds(value, sample string) bool {
+	return strings.Contains(strings.ToLower(value), strings.ToLower(sample))
 }
 
 // Sample values for the list probe, by what the syntax describes.

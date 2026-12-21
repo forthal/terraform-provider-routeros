@@ -136,6 +136,7 @@
 /interface/list include list
 /interface/lte/apn authentication single
 /interface/lte/apn ip-type single
+/interface/lte/apn ipv6-interface single
 /interface/lte/apn passthrough-interface single
 /interface/lte/apn passthrough-mac single
 /interface/macvlan arp single
@@ -323,6 +324,7 @@
 /ip/dns servers list
 /ip/dns/static address single
 /ip/dns/static forward-to both
+/ip/dns/static srv-weight single
 /ip/firewall/address-list address single
 /ip/firewall/connection/tracking enabled single
 /ip/firewall/filter action single

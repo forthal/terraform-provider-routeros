@@ -137,6 +137,7 @@
 /interface/lte/apn authentication single
 /interface/lte/apn ip-type single
 /interface/lte/apn ipv6-interface single
+/interface/lte/apn passthrough-interface single
 /interface/lte/apn passthrough-mac single
 /interface/macvlan arp single
 /interface/macvlan interface single
@@ -446,6 +447,7 @@
 /ip/hotspot/walled-garden/ip dst-address single
 /ip/hotspot/walled-garden/ip protocol single
 /ip/hotspot/walled-garden/ip src-address single
+/ip/ipsec/identity auth-method single
 /ip/ipsec/identity eap-methods both
 /ip/ipsec/identity generate-policy single
 /ip/ipsec/identity mode-config single

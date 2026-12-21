@@ -32,7 +32,7 @@ resource "routeros_routing_ospf_instance" "test_routing_ospf_instance" {
 - `redistribute` (Set of String) Enable redistribution of specific route types.
 - `router_id` (String) OSPF Router ID. Can be set explicitly as an IP address, or as the name of the router-id instance.
 - `routing_table` (String) Name of the routing table in use.
-- `use_dn` (Boolean) Whether to force using (`true`) or ignoring (`false`) the DN bit, for example to inject intra-area routes into a VRF in CE-PE setups. Unset, the DN bit is used as the RFC says.
+- `use_dn` (String) Whether to force using (`yes`) or ignoring (`no`) the DN bit, for example to inject intra-area routes into a VRF in CE-PE setups. Unset, the DN bit is used as the RFC says: set `""` to unset it. Leaving the attribute out does not change it on the router.
 - `version` (Number) OSPF version this instance will be running (v2 for IPv4, v3 for IPv6).
 - `vrf` (String) The VRF table this resource operates on.
 

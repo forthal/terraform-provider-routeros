@@ -83,6 +83,7 @@ func TestAccIpServiceTest_dynamicRows(t *testing.T) {
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)
+					testPlainAPI(t) // the session makes a dynamic row of the plain API
 					testSetTransportEnv(t, name)
 					session = testIpServiceApiSession(t)
 					testIpServiceWaitDynamicRow(t, session)

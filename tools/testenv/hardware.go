@@ -58,7 +58,9 @@ func cmdProvisionHardware(ctx context.Context, s *settings) error {
 	if err := provisionHardware(ctx, c, host, s.cacheDir); err != nil {
 		return err
 	}
-	// Plain HTTP off, over HTTPS, once www-ssl answers.
+	// Plain HTTP and the plain API off, over HTTPS, once www-ssl answers:
+	// both would send the password in clear. The tests and the probe of a
+	// real router use api-ssl and www-ssl.
 	c.base = https
 	for deadline := time.Now().Add(time.Minute); ; {
 		err := c.call(ctx, http.MethodGet, c.base+"/rest/system/resource", nil, nil)
@@ -72,7 +74,12 @@ func cmdProvisionHardware(ctx context.Context, s *settings) error {
 			return err
 		}
 	}
-	return c.rest(ctx, "POST", "/ip/service/set", map[string]string{".id": "www", "disabled": "yes"})
+	for _, svc := range []string{"www", "api"} {
+		if err := c.rest(ctx, "POST", "/ip/service/set", map[string]string{".id": svc, "disabled": "yes"}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // refused is a connection the router refused: nothing listens on the port.

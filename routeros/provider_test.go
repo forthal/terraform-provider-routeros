@@ -330,6 +330,24 @@ func testRequireDeviceMode(t *testing.T, feature string) {
 	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
 }
 
+// testPlainAPIAllowed tells whether a test may log in over the plain API
+// (8728), which sends the password in clear: only on a CHR of testenv, whose
+// ROS_TEST_API_PORT is on 127.0.0.1, never on a real router (ROS_HARDWARE),
+// where provision-hardware turns the plain API off.
+func testPlainAPIAllowed() bool {
+	return os.Getenv("ROS_HARDWARE") == "" && os.Getenv("ROS_TEST_API_PORT") != ""
+}
+
+// testPlainAPI skips a test that logs in over the plain API where
+// testPlainAPIAllowed says no.
+func testPlainAPI(t *testing.T) {
+	t.Helper()
+	if !testPlainAPIAllowed() {
+		t.Skip("logs in over the plain API, which sends the password in clear: only on a CHR of testenv " +
+			"(ROS_TEST_API_PORT set, no ROS_HARDWARE)")
+	}
+}
+
 // testRequireHardware skips a test of hardware no CHR has. ROS_HARDWARE lists
 // what the router of the test has: switch (a switch chip), switch-vlan (one
 // with a VLAN table and VLAN modes of its ports, which an IPQ-PPE has not),

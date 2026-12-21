@@ -149,9 +149,9 @@ interface list) look like keywords, and with the default configuration its
 names (`defconf`, `default-dhcp`) would. The names of its interfaces
 (`wlan1`, `lte1`) are references too. It talks HTTPS to a router that has
 `www-ssl`, plain HTTP only when nothing listens on 443 yet (a router
-without a certificate), and turns `www` off once `www-ssl` answers; the
-dump and the probe of a real router use `api-ssl` (8729), which it turns
-on. None of them checks the certificate, the self-signed one provisioning
+without a certificate), and turns `www` and the plain `api` off once
+`www-ssl` answers, as both would send the password in clear; the dump and
+the probe of a real router use `api-ssl` (8729), which it turns on. None of them checks the certificate, the self-signed one provisioning
 makes (`InsecureSkipVerify`): TLS keeps the password from someone who only
 listens on the cable, not from one who answers in place of the router. The
 address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone, and
@@ -190,6 +190,12 @@ ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5.tar \
 ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
+
+No `ROS_TEST_API_PORT`: the tests that log in over the plain API (8728:
+transport tests, the dynamic row of `/ip/service`) skip where
+`ROS_HARDWARE` is set or `ROS_TEST_API_PORT` is not (`testPlainAPI`), and
+provisioning turns the plain API off; only a CHR of testenv has it, on
+127.0.0.1.
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles). The

@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -28,6 +30,18 @@ func TestAccIPv6DhcpClient_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testIPv6DhcpClient, "request.0", "prefix"),
 							resource.TestCheckResourceAttr(testIPv6DhcpClient, "prefix_hint", "::/60"),
 						),
+					},
+					{
+						// RouterOS reports the DUID without the 0x prefix; the plan must stay empty.
+						Config: strings.Replace(testAccIPv6DhcpClientConfig(), `prefix_hint        = "::/60"`,
+							`prefix_hint        = "::/60"
+  custom_duid        = "0x0003000102aabbccddee"`, 1),
+						Check: resource.TestCheckResourceAttrWith(testIPv6DhcpClient, "custom_duid", func(v string) error {
+							if strings.TrimPrefix(strings.ToLower(v), "0x") != "0003000102aabbccddee" {
+								return fmt.Errorf("custom_duid = %q", v)
+							}
+							return nil
+						}),
 					},
 				},
 			})

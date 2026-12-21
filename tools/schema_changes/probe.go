@@ -8,6 +8,7 @@ import (
 	"io/fs"
 	"log"
 	"maps"
+	"net"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -41,6 +42,17 @@ const listsDir = "tools/schema_changes/lists"
 var probeSkipPaths = map[string]bool{
 	"/ip/service": true, "/user": true, "/user/group": true, "/user/settings": true, "/ip/ssh": true,
 	"/certificate": true, "/system/routerboard/settings": true, "/system/reboot": true, "/system/watchdog": true,
+}
+
+// hardwareSkip is what the probe leaves alone on a real router (-hardware):
+// power out of a port (PoE, power-cycle) could feed or cut a device on its
+// cable. A CHR has none of it.
+func hardwareSkip(path, arg string) bool {
+	if *hardware == "" {
+		return false
+	}
+	return path == "/interface/ethernet/poe" ||
+		path == "/interface/ethernet" && (strings.HasPrefix(arg, "poe-") || strings.HasPrefix(arg, "power-cycle-"))
 }
 
 // listObservation is what the probe saw for one argument.
@@ -151,7 +163,10 @@ func (t *probeTarget) idArgs() []string {
 }
 
 var (
-	reDuplicate = regexp.MustCompile(`(?i)duplicate|already|exists?\b`)
+	// The refusals of a value given twice seen on 7.24-7.26 ("port ether2
+	// multiple times", "each interface can appear only once", "pool has
+	// overlapping ranges", "duplicate interface"); not "does not exist".
+	reDuplicate = regexp.MustCompile(`(?i)multiple times|only once|overlapping|duplicate|already`)
 	reMissing   = regexp.MustCompile(`missing value\(s\) of argument\(s\) ([\w.,-]+)|missing =([\w.-]+)=`)
 	reRequired  = regexp.MustCompile(`(?:^|: )([a-z][\w.-]*) required$`)
 	reArgWord   = regexp.MustCompile(`[a-z][a-z0-9-]*`)
@@ -325,15 +340,24 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 }
 
 // safeToChange is false for dynamic, default and built-in items and for
-// anything on ether1, which carries the test router's management traffic.
+// anything on ether1, which carries the test router's management traffic,
+// alone or in a list (ether1,ether2), or on the CPU port of a switch chip
+// (switch1-cpu), through which ether1 reaches the router on a real one.
 func safeToChange(it map[string]string) bool {
 	for k, v := range it {
-		if v == "ether1" || (k == "dynamic" || k == "default" || k == "builtin") && v == "true" {
+		if (k == "dynamic" || k == "default" || k == "builtin") && v == "true" {
 			return false
+		}
+		for _, part := range strings.Split(v, ",") {
+			if part == "ether1" || reSwitchCPU.MatchString(part) {
+				return false
+			}
 		}
 	}
 	return true
 }
+
+var reSwitchCPU = regexp.MustCompile(`^switch\d*-cpu$`)
 
 // cleanup removes what the probe added for a target.
 func (p *prober) cleanup(ctx context.Context, t *probeTarget) {
@@ -897,12 +921,12 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 			continue
 		}
 		path := p.Default.(string)
-		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] {
+		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || hardwareSkip(path, "") {
 			continue
 		}
 		for tf, mt := range providerArgs(res.Schema, routeros.AttributeDrift(numeric, path)) {
 			a, ok := dump.get(path, mt)
-			if !ok || seen[path+" "+mt] {
+			if !ok || seen[path+" "+mt] || hardwareSkip(path, mt) {
 				continue
 			}
 			attr := attrSchema(res.Schema, tf)
@@ -957,7 +981,8 @@ func freshPaths(dump syntaxDump) map[string]bool {
 			continue
 		}
 		path := p.Default.(string)
-		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || freshSkip[path] {
+		if !strings.HasPrefix(path, "/") || path == "/path" || probeSkipPaths[path] || freshSkip[path] ||
+			hardwareSkip(path, "") {
 			continue
 		}
 		if len(dump.args(path)) > 0 {
@@ -1029,7 +1054,10 @@ func listProbeCmd(filter string) error {
 		version += "-arm64"
 	}
 	if *hardware != "" {
-		host, _, _ := strings.Cut(address, ":")
+		host, _, err := net.SplitHostPort(address)
+		if err != nil {
+			return err
+		}
 		if err := bareRouter(ctx, p.r, host); err != nil {
 			return err
 		}

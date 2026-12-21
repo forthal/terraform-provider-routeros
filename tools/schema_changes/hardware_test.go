@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"errors"
+	"net"
 	"strings"
 	"testing"
 )
@@ -25,6 +26,12 @@ func TestHardwareAddress(t *testing.T) {
 		}
 		if !strings.Contains(got, tt.want) {
 			t.Errorf("%s %s: got %q, want %q", tt.name, tt.host, got, tt.want)
+		}
+		// The probe takes the host back out for bareRouter, IPv6 included.
+		if err == nil {
+			if host, _, err := net.SplitHostPort(got); err != nil || host != tt.host {
+				t.Errorf("%s: host of %q is %q (%v)", tt.host, got, host, err)
+			}
 		}
 	}
 }

@@ -108,9 +108,9 @@ func Provider() *schema.Provider {
 					[]string{"ROS_PROXY_FROM_ENVIRONMENT"},
 					false,
 				),
-				Description: "Reach the router over REST through the proxy set in the HTTP_PROXY, HTTPS_PROXY and " +
-					"NO_PROXY environment variables; loopback addresses are reached directly. Applies to REST only, " +
-					"not to api:// or apis:// " +
+				Description: "Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an " +
+					"https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback " +
+					"addresses. Applies to REST only, not to api:// or apis:// " +
 					"(env: ROS_PROXY_FROM_ENVIRONMENT).",
 			},
 			"rest_timeout": {

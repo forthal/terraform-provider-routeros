@@ -17,7 +17,7 @@ func TestAccInterfaceEthernetSwitchPortIsolationTest_basic(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			testRequireHardware(t, "switch")
 			testRestoreItem(t, "/interface/ethernet/switch/port-isolation", []string{"name=ether2"},
-				"forwarding-override")
+				"!forwarding-override")
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
 					testAccPreCheck(t)

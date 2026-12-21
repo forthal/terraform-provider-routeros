@@ -29,11 +29,12 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"client_allowed_address": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Computed:    true,
-			Description: "RouterOS `client-allowed-address` setting of the peer.",
-			Elem:        &schema.Schema{Type: schema.TypeString},
+			Type:     schema.TypeList,
+			Optional: true,
+			Computed: true,
+			Description: "List of IP (v4 or v6) prefixes that the peer, when it is set up from the generated client " +
+				"configuration (for example a QR code), sends through the tunnel (`AllowedIPs` of the client).",
+			Elem: &schema.Schema{Type: schema.TypeString},
 		},
 		"client_dns": {
 			Type:             schema.TypeString,
@@ -160,5 +161,14 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 		},
 
 		Schema: resSchema,
+		// In 2.0.0 to 2.2.0 client_allowed_address was a string ("a,b").
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{"client_allowed_address": schema.TypeString}),
+				Upgrade: stateMigrationScalarToList("client_allowed_address"),
+				Version: 0,
+			},
+		},
 	}
 }

@@ -43,6 +43,15 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							"client_keepalive = \"85s\"\n\tclient_mtu       = 1380", 1),
 						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-mtu", "1380"),
 					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`client_allowed_address = ["10.1.0.0/24", "10.2.0.0/24"]`),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "client_allowed_address.#", "2"),
+							resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "client_allowed_address.1", "10.2.0.0/24"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-allowed-address", "10.1.0.0/24,10.2.0.0/24"),
+						),
+					},
 				},
 			})
 
@@ -50,7 +59,57 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 	}
 }
 
+// A state written by 2.2.0, where client_allowed_address was a string, is
+// upgraded to a list without a change, set or not.
+func TestAccInterfaceWireguardPeerTest_stateUpgrade(t *testing.T) {
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
+
+	testCases := []struct {
+		name, oldAttrs, newAttrs string
+	}{
+		{"set", `client_allowed_address = "10.1.0.0/24,10.2.0.0/24"`, `client_allowed_address = ["10.1.0.0/24", "10.2.0.0/24"]`},
+		{"unset", ``, ``},
+	}
+
+	for _, name := range testNames {
+		for _, tc := range testCases {
+			t.Run(name+"/"+tc.name, func(t *testing.T) {
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, name)
+					},
+					CheckDestroy: testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
+					Steps: []resource.TestStep{
+						{
+							ExternalProviders: map[string]resource.ExternalProvider{
+								"routeros": {Source: "forthal/routeros", VersionConstraint: testAccLastRelease},
+							},
+							Config: testAccInterfaceWireguardPeerConfigWith(tc.oldAttrs),
+						},
+						{
+							ProviderFactories: testAccProviderFactories,
+							Config:            testAccInterfaceWireguardPeerConfigWith(tc.newAttrs),
+							PlanOnly:          true,
+						},
+						{
+							ProviderFactories: testAccProviderFactories,
+							Config:            testAccInterfaceWireguardPeerConfigWith(`client_allowed_address = ["10.3.0.0/24"]`),
+							Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-allowed-address", "10.3.0.0/24"),
+						},
+					},
+				})
+			})
+		}
+	}
+}
+
 func testAccInterfaceWireguardPeerConfig() string {
+	return testAccInterfaceWireguardPeerConfigWith("")
+}
+
+func testAccInterfaceWireguardPeerConfigWith(attrs string) string {
 	return providerConfig + `
 
 resource "routeros_interface_wireguard_peer" "wg_peer" {
@@ -58,6 +117,7 @@ resource "routeros_interface_wireguard_peer" "wg_peer" {
 	interface        = "wg1"
 	public_key       = "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I="
 	client_keepalive = "85s"
+	` + attrs + `
   }
 
 `

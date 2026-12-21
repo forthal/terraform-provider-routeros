@@ -125,6 +125,22 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 		want     cty.Value
 	}{
 		{
+			name:     "interface_wireguard_peer client_allowed_address",
+			resource: ResourceInterfaceWireguardPeer(),
+			version:  0,
+			state:    `{"id":"*1","interface":"wg1","client_allowed_address":"10.1.0.0/24,10.2.0.0/24"}`,
+			key:      "client_allowed_address",
+			want:     cty.ListVal([]cty.Value{cty.StringVal("10.1.0.0/24"), cty.StringVal("10.2.0.0/24")}),
+		},
+		{
+			name:     "interface_wireguard_peer client_allowed_address unset",
+			resource: ResourceInterfaceWireguardPeer(),
+			version:  0,
+			state:    `{"id":"*1","interface":"wg1","client_allowed_address":""}`,
+			key:      "client_allowed_address",
+			want:     cty.ListValEmpty(cty.String),
+		},
+		{
 			name:     "ip_dns servers",
 			resource: ResourceDns(),
 			version:  0,

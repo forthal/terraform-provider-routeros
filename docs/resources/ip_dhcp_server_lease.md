@@ -20,6 +20,8 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 ### Optional
 
 - `address_lists` (String) Address list to which address will be added if lease is bound.
+- `agent_circuit_id` (String) Circuit ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.
+- `agent_remote_id` (String) Remote ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is optional). RouterOS reports it without `0x`.
 - `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, uses the MAC address and DUID for identification.
 - `always_broadcast` (Boolean) Send all replies as broadcasts.
 - `block_access` (Boolean) Whether to block access for this DHCP client (true|false).
@@ -30,7 +32,10 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `disabled` (Boolean)
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
 - `lease_time` (String) Time that the client may use the address. If set to 0s lease will never expire.
+- `parent_queue` (String) Parent queue of the dynamic simple queue that `rate_limit` creates.
+- `queue_type` (String) Queue type of the dynamic simple queue that `rate_limit` creates.
 - `rate_limit` (String) Adds a dynamic simple queue to limit IP's bandwidth to a specified rate. Requires the lease to be static.
+- `routes` (String) Classless static routes (option 121) sent to the client: comma-separated `destination gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.
 - `server` (String) Server name which serves this client.
 - `use_src_mac` (Boolean) When this option is set server uses source MAC address instead of received CHADDR to assign address.
 
@@ -43,8 +48,7 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `active_hostname` (String) The hostname of the machine currently holding the DHCP lease.
 - `active_mac_address` (String) The MAC address of of the machine currently holding the DHCP lease.
 - `active_server` (String) Actual dhcp server, which serves this client.
-- `agent_circuit_id` (String) Circuit ID of DHCP relay agent. If each character should be valid ASCII text symbol or else this value is displayed as hex dump.
-- `agent_remote_id` (String) Remote ID, set by DHCP relay agent.
+- `age` (String) Time since the lease was last bound.
 - `blocked` (Boolean) Whether the lease is blocked.
 - `class_id` (String) Class ID of the client. This option is available in RouterOS starting from version 7.16.
 - `dynamic` (Boolean) Whether the dhcp lease is static or dynamic. Dynamic leases are not guaranteed to continue to be assigned to that specific device.
@@ -53,6 +57,8 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `id` (String) The ID of this resource.
 - `last_seen` (String)
 - `radius` (String) Shows if this dynamic lease is authenticated by RADIUS or not.
+- `reconfigure_key` (String, Sensitive) Key that authenticates DHCP reconfigure messages to the client (`use_reconfigure` of the server).
+- `reconfigure_last_sent` (String) When the server last sent a DHCP reconfigure message to the client.
 - `src_mac_address` (String) Source MAC address.
 - `status` (String) Lease status.
 

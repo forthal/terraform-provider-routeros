@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"regexp"
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -10,6 +13,8 @@ func ResourceDhcpServerLease() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ip/dhcp-server/lease"),
 		MetaId:           PropId(Id),
+		// RouterOS rejects an empty queue: removing it from the configuration unsets it.
+		MetaSetUnsetFields: PropSetUnsetFields("parent_queue", "queue_type"),
 
 		"active_agent_circuit_id": {
 			Type:        schema.TypeString,
@@ -56,16 +61,28 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Computed:    true,
 			Description: "Actual dhcp server, which serves this client.",
 		},
-		"agent_circuit_id": {
-			Type:     schema.TypeString,
-			Computed: true,
-			Description: "Circuit ID of DHCP relay agent. If each character should be valid ASCII text symbol or else " +
-				"this value is displayed as hex dump.",
-		},
-		"agent_remote_id": {
+		"age": {
 			Type:        schema.TypeString,
 			Computed:    true,
-			Description: "Remote ID, set by DHCP relay agent.",
+			Description: "Time since the lease was last bound.",
+		},
+		"agent_circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Circuit ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is " +
+				"optional). RouterOS reports it without `0x`.",
+			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
+			DiffSuppressFunc: dhcpAgentIdEqual,
+		},
+		"agent_remote_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Remote ID of the DHCP relay agent the lease must come through, in hexadecimal (`0x` is " +
+				"optional). RouterOS reports it without `0x`.",
+			ValidateFunc:     validation.StringMatch(dhcpAgentIdRegexp, "value must be hexadecimal, for example 0x0a1b"),
+			DiffSuppressFunc: dhcpAgentIdEqual,
 		},
 		"allow_dual_stack_queue": {
 			Type:     schema.TypeBool,
@@ -149,6 +166,16 @@ func ResourceDhcpServerLease() *schema.Resource {
 			ValidateFunc:     validation.IsMACAddress,
 			DiffSuppressFunc: MacAddressEqual,
 		},
+		"parent_queue": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Parent queue of the dynamic simple queue that `rate_limit` creates.",
+		},
+		"queue_type": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Description: "Queue type of the dynamic simple queue that `rate_limit` creates.",
+		},
 		"radius": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -159,6 +186,23 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Optional: true,
 			Description: "Adds a dynamic simple queue to limit IP's bandwidth to a specified rate. " +
 				"Requires the lease to be static.",
+		},
+		"reconfigure_key": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Sensitive:   true,
+			Description: "Key that authenticates DHCP reconfigure messages to the client (`use_reconfigure` of the server).",
+		},
+		"reconfigure_last_sent": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "When the server last sent a DHCP reconfigure message to the client.",
+		},
+		"routes": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Classless static routes (option 121) sent to the client: comma-separated " +
+				"`destination gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`.",
 		},
 		"server": {
 			Type:        schema.TypeString,
@@ -195,4 +239,15 @@ func ResourceDhcpServerLease() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+var dhcpAgentIdRegexp = regexp.MustCompile(`^(0[xX])?[0-9a-fA-F]+$`)
+
+// dhcpAgentIdEqual compares relay agent IDs as RouterOS does: hexadecimal, with or without 0x, in any case.
+func dhcpAgentIdEqual(k, old, new string, d *schema.ResourceData) bool {
+	norm := func(s string) string {
+		s = strings.ToUpper(s)
+		return strings.TrimPrefix(s, "0X")
+	}
+	return norm(old) == norm(new)
 }

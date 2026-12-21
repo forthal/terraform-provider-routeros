@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"regexp"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -36,6 +38,8 @@ func ResourceInterfaceVxlan() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/vxlan"),
 		MetaId:           PropId(Id),
+		// RouterOS rejects an empty bridge: removing it from the configuration unsets it.
+		MetaSetUnsetFields: PropSetUnsetFields("bridge"),
 
 		"allow_fast_path": {
 			Type:     schema.TypeBool,
@@ -49,6 +53,20 @@ func ResourceInterfaceVxlan() *schema.Resource {
 		KeyArpAccept:  PropArpAcceptRw,
 		KeyArpTimeout: PropArpTimeoutRw,
 		KeyComment:    PropCommentRw,
+		"bridge": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Bridge to which RouterOS adds the VXLAN interface as a dynamic port. Removing it from the " +
+				"configuration removes the interface from the bridge.",
+		},
+		"bridge_pvid": {
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "Port VLAN ID of the dynamic bridge port that `bridge` creates; it has an effect only when " +
+				"the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set.",
+			ValidateFunc:     validation.IntBetween(1, 4094),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"checksum": {
 			Type:     schema.TypeBool,
 			Optional: true,
@@ -154,16 +172,21 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"both", "none", "rx", "tx"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"ttl": {
-			Type:     schema.TypeString,
-			Computed: true,
-		},
 		"vni": {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "VXLAN Network Identifier (VNI).",
 			ValidateFunc:     validation.IntAtLeast(1),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"ttl": {
+			Type:        schema.TypeString,
+			Optional:    true,
+			Computed:    true,
+			Description: "Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for " +
+				"unicast underlays, 1 for multicast) or a number from 0 to 255.",
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^(auto|[0-9]|[1-9][0-9]|1[0-9]{2}|2[0-4][0-9]|25[0-5])$`),
+				"value must be auto or a number from 0 to 255"),
 		},
 		KeyVrf: PropVrfRw,
 		"vteps_ip_version": {

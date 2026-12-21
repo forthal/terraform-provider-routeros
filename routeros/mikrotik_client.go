@@ -17,6 +17,7 @@ import (
 	"github.com/go-routeros/routeros/v3"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"golang.org/x/net/http/httpproxy"
 )
 
 type Client interface {
@@ -167,10 +168,8 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		// ... By default, CreateContext has a 20 minute timeout ...
 		// but MT REST API timeout is in 60 seconds for any operation.
 		// Make the timeout smaller so that the lifetime of the context is less than the lifetime of the session.
-		Timeout: time.Duration(d.Get("rest_timeout").(int)) * time.Second,
-		Transport: &http.Transport{
-			TLSClientConfig: &tlsConf,
-		},
+		Timeout:   time.Duration(d.Get("rest_timeout").(int)) * time.Second,
+		Transport: restTransport(&tlsConf, d.Get("proxy_from_environment").(bool)),
 	}
 
 	if RouterOSVersion == "" {
@@ -282,4 +281,20 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 	}
 	_ = conn.SetDeadline(time.Time{})
 	return c, conn, nil
+}
+
+// restTransport builds the transport of the REST client. A custom transport
+// does not have the proxy of http.DefaultTransport: the proxy environment
+// variables apply only when proxy_from_environment asks for them. They are
+// read when the provider is configured; http.ProxyFromEnvironment reads them
+// once per process. Loopback addresses never go through the proxy.
+func restTransport(tlsConf *tls.Config, proxyFromEnvironment bool) *http.Transport {
+	tr := &http.Transport{TLSClientConfig: tlsConf}
+	if proxyFromEnvironment {
+		proxy := httpproxy.FromEnvironment().ProxyFunc()
+		tr.Proxy = func(r *http.Request) (*url.URL, error) {
+			return proxy(r.URL)
+		}
+	}
+	return tr
 }

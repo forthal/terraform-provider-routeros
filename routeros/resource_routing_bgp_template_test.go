@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -31,6 +32,12 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.add_path", "ip"),
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.add_path", "ipv6"),
 						),
+					},
+					{
+						// vpnv6 and evpn address families.
+						Config: strings.Replace(testAccBGPTemplateConfig(), `as   = 65521`,
+							"as   = 65521\n  address_families = \"ipv6,vpnv6,evpn\"", 1),
+						Check: resource.TestCheckResourceAttr(testBGPTemplateAddress, "address_families", "ipv6,vpnv6,evpn"),
 					},
 					{
 						// add_path_out without an output block: the plan after the refresh is empty.

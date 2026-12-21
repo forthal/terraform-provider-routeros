@@ -31,6 +31,12 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						),
 					},
 					{
+						// vpnv6 and evpn address families.
+						Config: strings.Replace(testAccBGPConnectionConfig(), `address_families        = "ip"`,
+							`address_families        = "ip,vpnv6,evpn"`, 1),
+						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "address_families", "ip,vpnv6,evpn"),
+					},
+					{
 						// add_path_out maps to output.add-path, also on refresh.
 						Config: strings.Replace(testAccBGPConnectionConfig(), `add_path_out            = "none"`,
 							`add_path_out            = "all"`, 1),

@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+	"sort"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -41,6 +45,7 @@ func ResourceInterfaceBridgeVlan() *schema.Resource {
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 			},
+			Description: "Ports currently tagged in this VLAN, sorted by name.",
 		},
 		"current_untagged": {
 			Type:     schema.TypeList,
@@ -48,6 +53,7 @@ func ResourceInterfaceBridgeVlan() *schema.Resource {
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 			},
+			Description: "Ports currently untagged in this VLAN, sorted by name.",
 		},
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
@@ -95,9 +101,9 @@ func ResourceInterfaceBridgeVlan() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: bridgeVlanSortCurrent(DefaultCreate(resSchema)),
+		ReadContext:   bridgeVlanSortCurrent(DefaultRead(resSchema)),
+		UpdateContext: bridgeVlanSortCurrent(DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
@@ -112,5 +118,32 @@ func ResourceInterfaceBridgeVlan() *schema.Resource {
 				Version: 0,
 			},
 		},
+	}
+}
+
+// bridgeVlanSortCurrent sorts current_tagged and current_untagged. RouterOS
+// lists the ports in the order their links came up, so a port that goes down
+// and up again would reorder the list without any change to the VLAN.
+func bridgeVlanSortCurrent(f func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics,
+) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		diags := f(ctx, d, m)
+		if diags.HasError() || d.Id() == "" {
+			return diags
+		}
+
+		for _, key := range []string{"current_tagged", "current_untagged"} {
+			ports := d.Get(key).([]interface{})
+			sorted := make([]string, len(ports))
+			for i, port := range ports {
+				sorted[i], _ = port.(string)
+			}
+			sort.Strings(sorted)
+			if err := d.Set(key, sorted); err != nil {
+				diags = append(diags, diag.FromErr(err)...)
+			}
+		}
+
+		return diags
 	}
 }

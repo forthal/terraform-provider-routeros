@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -28,6 +29,11 @@ func TestAccCapsManAccessListTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testCapsManAccessList, "mac_address_mask", "FF:FF:FF:00:00:00"),
 							resource.TestCheckResourceAttr(testCapsManAccessList, "action", "reject"),
 						),
+					},
+					{
+						// An update skips place_before; it used to dereference a nil schema.
+						Config: strings.Replace(testAccCapsManAccessListConfig(name), `"reject"`, `"accept"`, 1),
+						Check:  resource.TestCheckResourceAttr(testCapsManAccessList, "action", "accept"),
 					},
 				},
 			})

@@ -29,7 +29,7 @@ resource "routeros_snmp_community" "mything" {
 
 - `addresses` (Set of String) Set of IP (v4 or v6) addresses or CIDR networks from which connections to SNMP server are allowed.
 - `authentication_password` (String, Sensitive) Password used to authenticate the connection to the server (SNMPv3).
-- `authentication_protocol` (String) The protocol used for authentication (SNMPv3).
+- `authentication_protocol` (String) The protocol used for authentication (SNMPv3). `SHA256`, `SHA384` and `SHA512` need RouterOS 7.25 or newer.
 - `comment` (String)
 - `denied_oids` (String) RouterOS `denied-oids` setting of the community.
 - `disabled` (Boolean)

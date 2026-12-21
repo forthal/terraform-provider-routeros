@@ -48,3 +48,51 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 
 `
 }
+
+func TestAccIPv6FirewallFilterTest_placeBeforeAddressList(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ipv6/firewall/filter", "routeros_ipv6_firewall_filter"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccIPv6FirewallFilterPlaceBeforeConfig("v1"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr("routeros_ipv6_firewall_filter.list", "address_list", "t022-list"),
+							resource.TestCheckResourceAttr("routeros_ipv6_firewall_filter.list", "comment", "v1"),
+						),
+					},
+					{
+						// RouterOS takes place-before only when a rule is added.
+						Config: testAccIPv6FirewallFilterPlaceBeforeConfig("v2"),
+						Check:  resource.TestCheckResourceAttr("routeros_ipv6_firewall_filter.list", "comment", "v2"),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccIPv6FirewallFilterPlaceBeforeConfig(comment string) string {
+	return providerConfig + `
+resource "routeros_ipv6_firewall_filter" "first" {
+	action  = "accept"
+	chain   = "forward"
+	comment = "first"
+}
+
+resource "routeros_ipv6_firewall_filter" "list" {
+	action               = "add-src-to-address-list"
+	chain                = "forward"
+	address_list         = "t022-list"
+	address_list_timeout = "1m"
+	place_before         = routeros_ipv6_firewall_filter.first.id
+	comment              = "` + comment + `"
+}
+`
+}

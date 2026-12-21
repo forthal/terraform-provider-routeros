@@ -68,7 +68,7 @@ resource "routeros_interface_bridge_port" "bridge_port" {
 - `hw_offload_group` (String) Switch chip used by the port.
 - `id` (String) The ID of this resource.
 - `inactive` (Boolean)
-- `last_topology_change` (String) Last topology change timer, records time since the last change.
+- `last_topology_change` (String, Deprecated) Last topology change timer, records time since the last change. The provider no longer reads it, so it is always empty.
 - `learning` (Boolean) Shows whether the port is capable of learning MAC addresses.
 - `managed` (Boolean) Read-only `managed` value RouterOS reports.
 - `nextid` (String)

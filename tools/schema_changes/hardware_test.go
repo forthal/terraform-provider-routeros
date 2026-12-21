@@ -12,7 +12,8 @@ func TestHardwareAddress(t *testing.T) {
 	for _, tt := range []struct{ name, host, want string }{
 		{"hapac3", "192.168.88.1", "192.168.88.1:8729"},
 		{"hapac3", "10.0.0.2", "10.0.0.2:8729"},
-		{"hapac3", "fe80::1", "[fe80::1]:8729"},
+		{"hapac3", "fe80::1", "not an IPv4 address"},
+		{"hapac3", "fd00::1", "not an IPv4 address"},
 		{"hapac3", "8.8.8.8", "not an address of a private network"},
 		{"hapac3", "router.lan", "not an IP address"},
 		{"hapac3", "", "not an IP address"},

@@ -22,8 +22,8 @@ import (
 func cmdProvisionHardware(ctx context.Context) error {
 	host := os.Getenv("ROS_PROBE_HOST")
 	ip := net.ParseIP(host)
-	if ip == nil || !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
-		return fmt.Errorf("ROS_PROBE_HOST=%q: not an IP address of a private network", host)
+	if ip == nil || ip.To4() == nil || !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
+		return fmt.Errorf("ROS_PROBE_HOST=%q: not an IPv4 address of a private network", host)
 	}
 	c := &routerClient{
 		base:     "https://" + net.JoinHostPort(host, "443"),

@@ -40,6 +40,11 @@ func hardwareAddress(name string) (string, error) {
 	if ip == nil {
 		return "", errors.New("-hardware: ROS_PROBE_HOST is not an IP address of the test router")
 	}
+	// IPv4 only: the probe checks the management address in /ip/address,
+	// and a link-local IPv6 address needs a zone to be reached.
+	if ip.To4() == nil {
+		return "", fmt.Errorf("-hardware: %s is not an IPv4 address", host)
+	}
 	if !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
 		return "", fmt.Errorf("-hardware: %s is not an address of a private network", host)
 	}

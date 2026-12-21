@@ -29,13 +29,16 @@ values RouterOS takes, and 327 attributes nobody could yet tell to be a
 list or one value.
 
 Order is measured by the probe on every release (`b,a` and `a,a` written
-to every argument it found to be a list, then read back, and `a,b` too
-where `b,a` reads back as written, as RouterOS may sort in an order of its
-own). The same on 7.24.8, 7.25.3 (x86 and arm64) and 7.26rc2: RouterOS keeps
+to every argument it found to be a list, each after one value alone, then
+read back, and `a,b` too where `b,a` reads back as written, as RouterOS may
+sort in an order of its own; then `b,a` over `a,b`, which RouterOS may
+ignore). The same on 7.24.8, 7.25.3 (x86 and arm64) and 7.26rc2: RouterOS keeps
 the order of about 110 lists and sorts about 74, and drops the duplicates
 of about 76. A first measurement without the `a,b` write counted 37 sorted:
-`enc_algorithms` of an IPsec proposal and `servers` of the NTP client looked
-kept but are sorted. No `TypeList` attribute is sorted by RouterOS; one
+`enc_algorithms` of an IPsec proposal looked kept but is sorted. `servers`
+of the NTP client looked sorted, but RouterOS keeps the order written and
+ignores a write that only reorders the same servers (`order=ignored`): a
+`TypeList` would show a change after every reorder. No `TypeList` attribute is sorted by RouterOS; one
 drops duplicates (`request` of the IPv6 DHCP client). 49 `TypeSet`
 attributes keep their order in RouterOS; for `dns_server` and
 `wins_server` of a PPP profile it means something, and perhaps for
@@ -80,8 +83,8 @@ Where the types can come from:
    compound value.
 
    Of several values, a `TypeList` where RouterOS keeps the order given and
-   the order means something (DNS servers in order of use, encryption
-   algorithms in order of preference); a `TypeSet` where RouterOS sorts the
+   the order means something (DNS servers in order of use, which RouterOS
+   keeps as given); a `TypeSet` where RouterOS sorts the
    values or drops duplicates, or where the order means nothing (interfaces,
    prefixes). A list whose order means something is never a set: Terraform
    would send it in its own order.
@@ -155,7 +158,11 @@ Where the types can come from:
 7. **Fixes follow ADR-0003, decision 7:** (a) widening, a minor release with
    a state upgrader; (b) a fix that keeps the type in the state, a patch
    release; (c) breaking, which waits for the owner's decision and a major
-   release.
+   release. Making an optional attribute required (`required`) is breaking:
+   a configuration that leaves it out, such as an imported item or an
+   attribute RouterOS fills (`instance` of a BGP connection, optional with
+   `AlwaysPresentNotUserProvided` for configurations from before 7.20),
+   fails to plan after the change.
 
 ## Options considered
 

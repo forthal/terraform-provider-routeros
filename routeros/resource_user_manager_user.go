@@ -74,7 +74,7 @@ func ResourceUserManagerUser() *schema.Resource {
 		StateUpgraders: []schema.StateUpgrader{
 			{
 				// shared_users was a number.
-				Type:    stateTypeWithNumbers(resSchema, "shared_users"),
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{"shared_users": schema.TypeInt}),
 				Upgrade: stateMigrationNumberToString("shared_users"),
 				Version: 0,
 			},

@@ -162,7 +162,7 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 		StateUpgraders: []schema.StateUpgrader{
 			{
 				// keepalive_timeout was a number.
-				Type:    stateTypeWithNumbers(resSchema, "keepalive_timeout"),
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{"keepalive_timeout": schema.TypeInt}),
 				Upgrade: stateMigrationNumberToString("keepalive_timeout"),
 				Version: 0,
 			},

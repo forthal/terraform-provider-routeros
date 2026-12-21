@@ -57,15 +57,20 @@ func stateMigrationNumberToString(keys ...string) schema.StateUpgradeFunc {
 	}
 }
 
-// stateTypeWithNumbers is the state type of a resource whose schema had the
-// given attributes as TypeInt, the other attributes as they are now.
-func stateTypeWithNumbers(s map[string]*schema.Schema, keys ...string) cty.Type {
+// stateTypeWithOldTypes is the state type of a resource whose schema had the
+// given attributes with the given types, the other attributes as they are now.
+// An attribute the schema no longer has is left out. Terraform uses the type
+// only for a state in the flatmap format of Terraform 0.11; a JSON state is
+// decoded without it.
+func stateTypeWithOldTypes(s map[string]*schema.Schema, types map[string]schema.ValueType) cty.Type {
 	old := make(map[string]*schema.Schema, len(s))
 	for k, v := range s {
 		old[k] = v
 	}
-	for _, k := range keys {
-		old[k] = &schema.Schema{Type: schema.TypeInt, Optional: true}
+	for k, t := range types {
+		if _, ok := s[k]; ok {
+			old[k] = &schema.Schema{Type: t, Optional: true}
+		}
 	}
 	return (&schema.Resource{Schema: old}).CoreConfigSchema().ImpliedType()
 }

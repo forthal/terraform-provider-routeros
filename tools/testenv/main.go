@@ -25,6 +25,8 @@
 //	          (default: container,wireless,user-manager,zerotier)
 //	DEVICE_MODE  device-mode features to enable, comma-separated, e.g.
 //	          container (default: none). Each needs a power cycle of the VM.
+//	          With container, the router also gets the image of the
+//	          container test from the host (container.go).
 //	ROUTEROS_CHR_CACHE  cache directory (default: ~/.cache/routeros-chr)
 //	QEMU_EFI_CODE, QEMU_EFI_VARS  arm64 UEFI firmware (default: searched)
 //
@@ -64,7 +66,8 @@ commands:
   provision-hardware
              add the items of up to a real test router at ROS_PROBE_HOST
              (ROS_USERNAME, ROS_PASSWORD) that has the marker certificate
-             routeros-testenv, for tools/schema_changes -hardware
+             routeros-testenv, for tools/schema_changes -hardware, and
+             the image of the container test if it can run containers
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
@@ -177,7 +180,7 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 	case "examples":
 		return cmdExamples(ctx, out)
 	case "provision-hardware":
-		return cmdProvisionHardware(ctx)
+		return cmdProvisionHardware(ctx, s)
 	default:
 		return usageError{}
 	}

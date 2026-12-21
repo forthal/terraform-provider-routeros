@@ -1,0 +1,257 @@
+package main
+
+import (
+	"archive/tar"
+	"bytes"
+	"compress/gzip"
+	"context"
+	"crypto/sha256"
+	"encoding/hex"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+)
+
+func digestOf(b []byte) string {
+	sum := sha256.Sum256(b)
+	return "sha256:" + hex.EncodeToString(sum[:])
+}
+
+// fakeRegistry serves library/busybox:latest as an index of three platforms,
+// each one gzip layer, behind a token service as Docker Hub does.
+type fakeRegistry struct {
+	srv      *httptest.Server
+	mu       sync.Mutex
+	requests int               // to /v2/
+	blobs    map[string][]byte // digest -> content, manifests too
+	types    map[string]string // digest -> media type
+	index    []byte
+	layers   map[string][]byte // platform (linux/arm64: the first one) -> uncompressed layer tar
+}
+
+func newFakeRegistry(t *testing.T) *fakeRegistry {
+	r := &fakeRegistry{blobs: map[string][]byte{}, types: map[string]string{}, layers: map[string][]byte{}}
+	var entries []map[string]any
+	for _, p := range []imagePlatform{{"amd64", ""}, {"arm", "v6"}, {"arm", "v7"}, {"arm64", "v8"}} {
+		var layer bytes.Buffer
+		tw := tar.NewWriter(&layer)
+		content := []byte("busybox for " + p.String())
+		_ = tw.WriteHeader(&tar.Header{Name: "bin/busybox", Mode: 0o755, Size: int64(len(content))})
+		_, _ = tw.Write(content)
+		_ = tw.Close()
+		r.layers[p.String()] = layer.Bytes()
+		if first := (imagePlatform{arch: p.arch}).String(); r.layers[first] == nil {
+			r.layers[first] = layer.Bytes() // the first of the architecture
+		}
+		var gz bytes.Buffer
+		zw := gzip.NewWriter(&gz)
+		_, _ = zw.Write(layer.Bytes())
+		_ = zw.Close()
+		config, _ := json.Marshal(map[string]any{"architecture": p.arch, "os": "linux",
+			"rootfs": map[string]any{"type": "layers", "diff_ids": []string{digestOf(layer.Bytes())}}})
+		manifest, _ := json.Marshal(map[string]any{"schemaVersion": 2, "mediaType": mediaOCIManifest,
+			"config": map[string]string{"mediaType": "application/vnd.oci.image.config.v1+json", "digest": digestOf(config)},
+			"layers": []map[string]string{{"mediaType": "application/vnd.oci.image.layer.v1.tar+gzip", "digest": digestOf(gz.Bytes())}}})
+		r.blobs[digestOf(config)] = config
+		r.blobs[digestOf(gz.Bytes())] = gz.Bytes()
+		r.blobs[digestOf(manifest)] = manifest
+		r.types[digestOf(manifest)] = mediaOCIManifest
+		platform := map[string]string{"os": "linux", "architecture": p.arch}
+		if p.variant != "" {
+			platform["variant"] = p.variant
+		}
+		entries = append(entries, map[string]any{"mediaType": mediaOCIManifest, "digest": digestOf(manifest), "platform": platform})
+	}
+	r.index, _ = json.Marshal(map[string]any{"schemaVersion": 2, "mediaType": mediaOCIIndex, "manifests": entries})
+
+	mux := http.NewServeMux()
+	mux.HandleFunc("/token", func(w http.ResponseWriter, req *http.Request) {
+		if req.URL.Query().Get("scope") != "repository:library/busybox:pull" || req.URL.Query().Get("service") != "fake" {
+			http.Error(w, "bad scope", http.StatusBadRequest)
+			return
+		}
+		_, _ = w.Write([]byte(`{"token":"tok"}`))
+	})
+	mux.HandleFunc("/v2/", func(w http.ResponseWriter, req *http.Request) {
+		r.mu.Lock()
+		r.requests++
+		r.mu.Unlock()
+		if req.Header.Get("Authorization") != "Bearer tok" {
+			w.Header().Set("WWW-Authenticate", fmt.Sprintf(
+				`Bearer realm="%s/token",service="fake",scope="repository:library/busybox:pull"`, r.srv.URL))
+			http.Error(w, "unauthorized", http.StatusUnauthorized)
+			return
+		}
+		rest, ok := strings.CutPrefix(req.URL.Path, "/v2/library/busybox/")
+		kind, ref, _ := strings.Cut(rest, "/")
+		switch {
+		case !ok:
+			http.NotFound(w, req)
+		case kind == "manifests" && ref == "latest":
+			w.Header().Set("Content-Type", mediaOCIIndex)
+			_, _ = w.Write(r.index)
+		case r.blobs[ref] != nil && (kind == "blobs" || r.types[ref] != ""):
+			if kind == "manifests" {
+				w.Header().Set("Content-Type", r.types[ref])
+			}
+			_, _ = w.Write(r.blobs[ref])
+		default:
+			http.NotFound(w, req)
+		}
+	})
+	r.srv = httptest.NewServer(mux)
+	t.Cleanup(r.srv.Close)
+	return r
+}
+
+// readArchive returns the files of a tar.
+func readArchive(t *testing.T, path string) map[string][]byte {
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	files := map[string][]byte{}
+	tr := tar.NewReader(f)
+	for {
+		h, err := tr.Next()
+		if err == io.EOF {
+			return files
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if h.Typeflag == tar.TypeReg {
+			files[h.Name], _ = io.ReadAll(tr)
+		}
+	}
+}
+
+func TestPullDockerArchive(t *testing.T) {
+	reg := newFakeRegistry(t)
+	for _, arch := range []string{"x86_64", "arm64", "arm"} {
+		p, err := containerPlatform(arch)
+		if err != nil {
+			t.Fatal(err)
+		}
+		dst := filepath.Join(t.TempDir(), "image.tar")
+		r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
+		if err := r.pull(context.Background(), "latest", p, dst); err != nil {
+			t.Fatalf("%s: %v", arch, err)
+		}
+		files := readArchive(t, dst)
+		var m []struct {
+			Config   string
+			RepoTags []string
+			Layers   []string
+		}
+		if err := json.Unmarshal(files["manifest.json"], &m); err != nil || len(m) != 1 {
+			t.Fatalf("%s: manifest.json %s: %v", arch, files["manifest.json"], err)
+		}
+		if m[0].RepoTags[0] != "busybox:latest" || len(m[0].Layers) != 1 {
+			t.Errorf("%s: manifest.json %s", arch, files["manifest.json"])
+		}
+		var config struct{ Architecture string }
+		if err := json.Unmarshal(files[m[0].Config], &config); err != nil || config.Architecture != p.arch {
+			t.Errorf("%s: config %s: %v", arch, files[m[0].Config], err)
+		}
+		// The layer is the uncompressed tar of the platform: arm/v7, not v6.
+		if !bytes.Equal(files[m[0].Layers[0]], reg.layers[p.String()]) {
+			t.Errorf("%s: layer of another platform or compressed", arch)
+		}
+		id := strings.TrimSuffix(m[0].Layers[0], "/layer.tar")
+		if string(files[id+"/VERSION"]) != "1.0" || !strings.Contains(string(files["repositories"]), id) {
+			t.Errorf("%s: VERSION %q, repositories %s", arch, files[id+"/VERSION"], files["repositories"])
+		}
+	}
+}
+
+// amd64Manifest returns the digest and manifest of the amd64 image.
+func (r *fakeRegistry) amd64Manifest(t *testing.T) (string, manifest) {
+	var index manifest
+	if err := json.Unmarshal(r.index, &index); err != nil {
+		t.Fatal(err)
+	}
+	for _, d := range index.Manifests {
+		if d.Platform.Architecture == "amd64" {
+			var m manifest
+			if err := json.Unmarshal(r.blobs[d.Digest], &m); err != nil {
+				t.Fatal(err)
+			}
+			return d.Digest, m
+		}
+	}
+	t.Fatal("no amd64 image")
+	return "", manifest{}
+}
+
+func TestPullChecksDigests(t *testing.T) {
+	for name, alter := range map[string]func(r *fakeRegistry, digest string, m manifest){
+		"manifest": func(r *fakeRegistry, digest string, m manifest) { r.blobs[digest] = append(r.blobs[digest], ' ') },
+		"config": func(r *fakeRegistry, digest string, m manifest) {
+			r.blobs[m.Config.Digest] = append(r.blobs[m.Config.Digest], ' ')
+		},
+		"layer": func(r *fakeRegistry, digest string, m manifest) {
+			var gz bytes.Buffer
+			zw := gzip.NewWriter(&gz)
+			_, _ = zw.Write([]byte("another layer"))
+			_ = zw.Close()
+			r.blobs[m.Layers[0].Digest] = gz.Bytes()
+		},
+	} {
+		reg := newFakeRegistry(t)
+		digest, m := reg.amd64Manifest(t)
+		alter(reg, digest, m)
+		r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
+		err := r.pull(context.Background(), "latest", imagePlatform{arch: "amd64"}, filepath.Join(t.TempDir(), "image.tar"))
+		if err == nil || !strings.Contains(err.Error(), "digest") {
+			t.Errorf("%s altered: %v", name, err)
+		}
+	}
+	reg := newFakeRegistry(t)
+	r := &registry{base: reg.srv.URL, repo: "library/busybox", client: reg.srv.Client()}
+	if err := r.pull(context.Background(), "latest", imagePlatform{arch: "riscv64"},
+		filepath.Join(t.TempDir(), "image.tar")); err == nil || !strings.Contains(err.Error(), "no image for") {
+		t.Errorf("unknown platform: %v", err)
+	}
+}
+
+func TestEnsureContainerImageCaches(t *testing.T) {
+	reg := newFakeRegistry(t)
+	containerRegistry = reg.srv.URL
+	t.Cleanup(func() { containerRegistry = "https://registry-1.docker.io" })
+	cache := t.TempDir()
+	path, err := ensureContainerImage(context.Background(), cache, "x86_64")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := filepath.Join(cache, "containers", "busybox-latest-amd64.tar"); path != want {
+		t.Errorf("path %s, want %s", path, want)
+	}
+	reg.requests = 0
+	if _, err := ensureContainerImage(context.Background(), cache, "x86_64"); err != nil || reg.requests != 0 {
+		t.Errorf("cached image: %v, %d requests", err, reg.requests)
+	}
+	if _, err := ensureContainerImage(context.Background(), cache, "mipsbe"); err == nil {
+		t.Error("mipsbe: no error")
+	}
+	if left, _ := filepath.Glob(filepath.Join(cache, "containers", "*.part")); len(left) > 0 {
+		t.Errorf("left behind: %v", left)
+	}
+}
+
+func TestParseChallenge(t *testing.T) {
+	got := parseChallenge(`realm="https://auth.docker.io/token",service="registry.docker.io",scope="repository:a/b:pull,push", x=y`)
+	want := map[string]string{"realm": "https://auth.docker.io/token", "service": "registry.docker.io",
+		"scope": "repository:a/b:pull,push", "x": "y"}
+	if fmt.Sprint(got) != fmt.Sprint(want) {
+		t.Errorf("got %v, want %v", got, want)
+	}
+}

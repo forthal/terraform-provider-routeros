@@ -17,8 +17,10 @@ import (
 // and the syntax dump see what they see on a CHR. The router is at
 // ROS_PROBE_HOST, an address of a private network, as ROS_USERNAME with
 // ROS_PASSWORD, and must have the marker already, added by hand: that is
-// what says it is a test router.
-func cmdProvisionHardware(ctx context.Context) error {
+// what says it is a test router. A router that can run containers also gets
+// the image of TestAccContainerTest_basic (container.go), which it fetches
+// from the host at the host's address on the router's network.
+func cmdProvisionHardware(ctx context.Context, s *settings) error {
 	host := os.Getenv("ROS_PROBE_HOST")
 	ip := net.ParseIP(host)
 	if ip == nil || !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
@@ -34,10 +36,10 @@ func cmdProvisionHardware(ctx context.Context) error {
 	if c.user == "" {
 		c.user = "admin"
 	}
-	return provisionHardware(ctx, c)
+	return provisionHardware(ctx, c, host, s.cacheDir)
 }
 
-func provisionHardware(ctx context.Context, c *routerClient) error {
+func provisionHardware(ctx context.Context, c *routerClient, host, cacheDir string) error {
 	var res map[string]string
 	if err := c.call(ctx, http.MethodGet, c.base+"/rest/system/resource", nil, &res); err != nil {
 		return err
@@ -54,5 +56,16 @@ func provisionHardware(ctx context.Context, c *routerClient) error {
 			"(/certificate add name=%[1]s common-name=%[1]s)", testenvMarker, res["board-name"])
 	}
 	logf("provisioning the %s, RouterOS %s", res["board-name"], res["version"])
-	return c.provisionItems(ctx)
+	if err := c.provisionItems(ctx); err != nil {
+		return err
+	}
+	// Without the image the test pulls it from the registry: a warning only.
+	ok, err := c.provisionHardwareContainer(ctx, cacheDir, res["architecture-name"], host)
+	switch {
+	case err != nil:
+		logf("Warning: no container image on the router: %v", err)
+	case ok:
+		logf("For TestAccContainerTest_basic: export ROS_TEST_CONTAINER_FILE=%s", containerFile)
+	}
+	return nil
 }

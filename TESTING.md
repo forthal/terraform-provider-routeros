@@ -92,8 +92,18 @@ on takes an update of `/system/device-mode` and a power cycle while that
 update waits for it. `DEVICE_MODE=container` makes `make testenv-up` (and
 `make check`) do both, which costs one more boot, and the test environment
 then exports `ROS_DEVICE_MODE=container`. `TestAccContainerTest_basic`
-skips without it (`testRequireDeviceMode`); it also pulls `busybox` from
-Docker Hub, so it needs internet access:
+skips without it (`testRequireDeviceMode`). Its image, `busybox`, needs no
+internet on the router: with `DEVICE_MODE=container`, `make testenv-up`
+downloads it on the host from Docker Hub (the registry API, the platform of
+the router: `amd64`, `arm64`), caches it as a `docker save` tar in
+`~/.cache/routeros-chr/containers/`, and has the router fetch it from the
+host as `testenv-busybox.tar`, after the power cycle. The test environment
+then exports `ROS_TEST_CONTAINER_FILE=testenv-busybox.tar` and the test
+creates the container with `file` from it. Without that variable (the
+download failed, which `up` reports as a warning, or another router) the
+test pulls `library/busybox:latest` with `remote_image`, which needs internet
+on the router. A cached image is used as it is, so a host that is offline
+too can start a router once it has the image:
 
 ```sh
 make testenv-up DEVICE_MODE=container
@@ -226,6 +236,8 @@ runs RouterOS CHR in QEMU:
   also conflicts with `wireless`). Installing packages costs one reboot, about 35 s.
 - **Device-mode**: `DEVICE_MODE=container` (comma-separated features) turns
   them on with a power cycle of the VM; see "Tests of device-mode features".
+  With `container` the router also gets the image of the container test,
+  cached in `~/.cache/routeros-chr/containers/`.
 - **Several at once**: every router has a `NAME` (default: the directory
   name, so each git worktree gets its own) and its own block of 10 ports on
   127.0.0.1. `make testenv-list` shows them.

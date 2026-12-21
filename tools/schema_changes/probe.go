@@ -571,15 +571,16 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 
 // needsProbe is true for an attribute only the probe can tell is a list or
 // one value: a list attribute, or a string the syntax describes as an
-// address, a prefix, the name of an item, or the singular of the argument,
-// without saying it is a list.
+// address, a prefix, the name of an item, the singular of the argument, or
+// only the first part of a compound value (which may be a list as well:
+// gateway of a DHCP network), without saying it is a list.
 func needsProbe(attr *schema.Schema, t rosType) bool {
 	switch attr.Type {
 	case schema.TypeList, schema.TypeSet:
 		_, ok := attr.Elem.(*schema.Schema)
 		return ok && !t.Unknown && !t.List // a list the syntax shows needs no probe
 	case schema.TypeString:
-		return !t.List && !t.Part && !t.Bool && !t.Unknown && !t.Time && (t.Other || t.Plural)
+		return !t.List && !t.Bool && !t.Unknown && (t.Part || !t.Time && (t.Other || t.Plural))
 	}
 	return false
 }

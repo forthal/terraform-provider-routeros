@@ -5,6 +5,7 @@
 /caps-man/aaa interim_update time                                      # (b) no TimeEqual: equal times written differently show a change
 /caps-man/aaa mac_caching time                                         # (b) no TimeEqual: equal times written differently show a change
 /caps-man/access-list signal_range not-number                          # ok: a compound value (min..max); the syntax shows its first part
+/caps-man/access-list time not-probed                                  # todo: the router refused 10s (invalid value for argument time)
 /caps-man/access-list vlan_id rejects=4095                             # (b) validation refuses values RouterOS takes
 /caps-man/channel extension_channel rejects=XX,XXXX,XXXXXXXX           # (b) validation refuses values RouterOS takes
 /caps-man/channel frequency int-other                                  # (a) RouterOS takes decimal: widen to a string with a state upgrader
@@ -30,6 +31,7 @@
 /container default_dns not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container devices not-probed                                          # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container dns not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container entrypoint not-probed                                       # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container env not-probed                                              # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container envlist not-probed                                          # todo: the probe left it out (a menu it does not change, or only hardware has)
 /container file not-probed                                             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
@@ -37,18 +39,23 @@
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
+/container hosts not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container interface not-probed                                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container labels not-probed                                           # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container layer_dir not-probed                                        # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container mount not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container mounts not-probed                                           # todo: the probe left it out (a menu it does not change, or only hardware has)
 /container root_dir not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/container shell not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
+/container tmpfs not-probed                                            # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /container/config layer_dir not-probed                                 # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /container/config tmpdir not-probed                                    # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
 /container/mounts src not-probed                                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /file name not-probed                                                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
+/interface/bonding arp_ip_targets not-probed                           # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
 /interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/bonding forced_mac_address not-probed                       # todo: the probe could not add an item to the menu (from RouterOS device: failure: need at least one slave interface)
 /interface/bonding mtu rejects=0,65536                                 # (b) validation refuses values RouterOS takes
@@ -122,11 +129,13 @@
 /interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/rule dst_address not-probed                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/rule dst_address6 not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_mac_address not-probed             # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule new_dst_ports not-probed               # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule new_vlan_id rejects=4095               # (b) validation refuses values RouterOS takes
 /interface/ethernet/switch/rule src_address not-probed                 # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
+/interface/ethernet/switch/rule src_address6 not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_mac_address not-probed             # todo: the probe could not add an item to the menu (from RouterOS device: missing =switch= (no sample value for switch))
 /interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
@@ -205,10 +214,12 @@
 /interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/access-list allow_signal_out_of_range time             # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
+/interface/wifi/access-list time not-probed                            # todo: the router refused 10s (invalid value for argument time)
 /interface/wifi/access-list vlan_id int-other                          # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wifi/capsman certificate not-probed                         # todo: one sample value only; the probe needs two
 /interface/wifi/channel band rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
 /interface/wifi/channel frequency not-probed                           # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/interface/wifi/channel reselect_time not-probed                       # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /interface/wifi/channel width rejects=1/2/4/8mhz,1/2/4mhz,1/2mhz,1080mhz,1mhz,20/40/80/160/320mhz,2160mhz # (b) validation refuses values RouterOS takes
 /interface/wifi/configuration manager rejects=easymesh                 # (b) validation refuses values RouterOS takes
 /interface/wifi/configuration mode rejects=meshpoint,station-pseudobridge # (b) validation refuses values RouterOS takes
@@ -264,6 +275,7 @@
 /interface/wireless wds_default_bridge not-probed                      # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
+/interface/wireless/access-list time not-probed                        # todo: the router refused 10s (invalid value for argument time)
 /interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/wireless/cap bridge not-probed                              # todo: one sample value only; the probe needs two
 /interface/wireless/cap caps_man_addresses not-probed                  # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
@@ -277,6 +289,8 @@
 /interface/wireless/connect-list iw_hessid not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /interface/wireless/connect-list iw_hotspot20 rejects=any              # (b) validation refuses values RouterOS takes
 /interface/wireless/connect-list iw_hotspot20_dgaf rejects=any         # (b) validation refuses values RouterOS takes
+/interface/wireless/connect-list iw_realms not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
+/interface/wireless/connect-list iw_roaming_ois not-probed             # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /interface/wireless/connect-list mac_address not-probed                # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
 /interface/wireless/connect-list signal_range not-number               # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/connect-list signal_range not-probed               # todo: the probe could not add an item to the menu (from RouterOS device: input does not match any value of interface)
@@ -605,9 +619,11 @@
 /ipv6/nd mtu int-words                                                 # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
 /ipv6/nd mtu rejects=4294967295                                        # (b) validation refuses values RouterOS takes
 /ipv6/nd ra_delay time                                                 # (b) no TimeEqual: equal times written differently show a change
+/ipv6/nd ra_interval not-probed                                        # todo: the router refused 10s (failure: minimum advertisement interval value out of bounds)
 /ipv6/nd ra_lifetime time                                              # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd reachable_time time                                           # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd retransmit_interval time                                      # (b) no TimeEqual: equal times written differently show a change
+/ipv6/pool address_lists not-probed                                    # todo: the probe could not add an item to the menu (from RouterOS device: failure: prefix length can not be smaller than prefix)
 /ipv6/pool prefix not-probed                                           # todo: the probe could not add an item to the menu (from RouterOS device: failure: prefix length can not be smaller than prefix)
 /ipv6/route check_gateway rejects=none                                 # (b) validation refuses values RouterOS takes
 /ipv6/route dst_address not-probed                                     # todo: the router refused 192.0.2.0/24 (invalid or unexpected argument base)
@@ -620,7 +636,10 @@
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
 /ppp/profile local_address not-probed                                  # todo: one sample value only; the probe needs two
 /ppp/profile remote_address not-probed                                 # todo: one sample value only; the probe needs two
+/queue/simple bucket_size not-probed                                   # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
+/queue/simple burst_limit not-probed                                   # todo: the router refused 1 (failure: no upload-burst-time)
 /queue/simple burst_threshold not-number                               # ok: a compound value (upload/download); the syntax shows its first part
+/queue/simple limit_at not-probed                                      # todo: the router refused 1 (failure: upload-max-limit less than upload-limit)
 /queue/simple time list                                                # (c) a list in RouterOS: a list attribute breaks configurations
 /queue/simple total_bucket_size int-other                              # (a) RouterOS takes decimal: widen to a string with a state upgrader
 /queue/simple total_burst_time int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
@@ -688,6 +707,7 @@
 /snmp trap_generators list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /snmp trap_interfaces list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /snmp vrf not-probed                                                   # todo: one sample value only; the probe needs two
+/snmp/community denied_oids not-probed                                 # todo: the router refused t012a (failure: invalid denied-oids value: t012a)
 /snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
 /system/clock date not-probed                                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /system/clock time not-probed                                          # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
@@ -703,12 +723,18 @@
 /system/ntp/client vrf not-probed                                      # todo: one sample value only; the probe needs two
 /system/ntp/server broadcast_addresses list                            # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /system/ntp/server vrf not-probed                                      # todo: one sample value only; the probe needs two
+/system/routerboard/mode-button hold_time not-probed                   # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/mode-button on_event not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/reset-button hold_time not-probed                  # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/reset-button on_event not-probed                   # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
 /system/routerboard/settings boot_protocol not-probed                  # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server not-probed       # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
+/system/routerboard/wps-button hold_time not-probed                    # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/wps-button on_event not-probed                     # todo: the probe could not add an item to the menu (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler policy not-probed                                    # todo: api written, "" read back
 /system/scheduler policy rejects=api,local,rest-api,ssh,telnet,web,winbox # (b) validation refuses values RouterOS takes
@@ -721,6 +747,7 @@
 /tool/netwatch certificate not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
 /tool/netwatch dns_server not-probed                                   # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
 /tool/netwatch host not-probed                                         # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
+/tool/netwatch http_codes not-probed                                   # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
 /tool/netwatch src_address not-probed                                  # todo: the probe could not add an item to the menu (from RouterOS device: failure: IPv4 or IPv6 host expected)
 /tool/sniffer file_name not-probed                                     # todo: no sample value for the probe (an address, prefix or keyword the syntax does not name)
 /tool/sniffer filter_cpu list                                          # (c) a list in RouterOS (list probe): a list attribute breaks configurations

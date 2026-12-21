@@ -325,3 +325,27 @@ func TestDocsTypesFile(t *testing.T) {
 		t.Errorf("missing file: %v, %v", d, err)
 	}
 }
+
+// A compound value (only its first part in the syntax) may be a list too, so
+// only the probe can tell; free text, yes/no and a plain time need no probe.
+func TestNeedsProbe(t *testing.T) {
+	str := &schema.Schema{Type: schema.TypeString}
+	for _, tt := range []struct {
+		name string
+		t    rosType
+		want bool
+	}{
+		{"compound", rosType{Part: true, Other: true}, true},
+		{"compound time", rosType{Part: true, Time: true}, true},
+		{"address", rosType{Other: true}, true},
+		{"singular", rosType{Plural: true, String: true}, true},
+		{"free text", rosType{String: true}, false},
+		{"time", rosType{Time: true}, false},
+		{"yes/no", rosType{Bool: true, Part: true}, false},
+		{"list in the syntax", rosType{List: true, Part: true}, false},
+	} {
+		if got := needsProbe(str, tt.t); got != tt.want {
+			t.Errorf("%s: got %v", tt.name, got)
+		}
+	}
+}

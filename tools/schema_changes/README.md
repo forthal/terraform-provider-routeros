@@ -123,8 +123,10 @@ make testenv-down NAME=probe
 
 For every release with a `lists/` file, an attribute only the probe can
 decide (a list attribute, or a string the syntax describes as an address, a
-prefix, an item or the singular of the argument) without a verdict there is
-a `not-probed` finding: a new attribute of that kind does not pass unseen.
+prefix, an item, the singular of the argument, or only the first part of a
+compound value, which may be a list as well: `gateway` of a DHCP network)
+without a verdict there is a `not-probed` finding: a new attribute of that
+kind does not pass unseen.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the

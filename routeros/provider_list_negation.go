@@ -256,6 +256,12 @@ func validateHeaders(r *schema.Resource) *schema.Resource {
 		if last == "" || slices.ContainsFunc(values, func(v string) bool { return strings.Contains(v, ":") }) {
 			return "", ""
 		}
+		// A "!" on some values only is an error of NegatableLists. The form this warning shows would keep
+		// the mix, and be refused too.
+		negated := strings.HasPrefix(last, "!")
+		if slices.ContainsFunc(values, func(v string) bool { return v != "" && strings.HasPrefix(v, "!") != negated }) {
+			return "", ""
+		}
 		withMode := func(mode string) string {
 			return hclList(append(slices.Clone(values[:len(values)-1]), last+":"+mode))
 		}

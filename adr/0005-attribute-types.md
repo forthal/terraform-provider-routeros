@@ -88,6 +88,21 @@ Where the types can come from:
    values or drops duplicates, or where the order means nothing (interfaces,
    prefixes). A list whose order means something is never a set: Terraform
    would send it in its own order.
+
+   Amended 2026-12-22 (the owner's decision): `time` of the firewall rules
+   and of a simple queue (`8h-16h,mon,tue`) and `headers` of an IPv6 filter
+   rule (`hop,dst:contains`) are lists although they are compound values:
+   `["8h-16h", "mon", "tue"]`. `time` is a set, and the provider sends the
+   hours first, as RouterOS needs them; `headers` is a list, as its match
+   mode follows the last header. What RouterOS refuses (days without
+   hours, hours without a day, a second range of hours, a match mode before
+   the last header) fails at validate.
+
+   Where RouterOS negates a list as a whole with one `!` (`!a,b`: the
+   firewall matchers except `hotspot`, `dst_port` of the walled garden,
+   `time` and `headers`), every value has the `!` in the configuration,
+   `["!a", "!b"]`, and `terraform validate` refuses a mix. `hotspot` has a
+   `!` per value in RouterOS too, so there a mix is allowed.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

@@ -33,9 +33,9 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
-- `dst_address_type` (String) Matches destination address type.
+- `dst_address_type` (Set of String) Matches destination address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
-- `dst_port` (String) List of destination port numbers or port number ranges.
+- `dst_port` (Set of String) List of destination port numbers or port number ranges. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `hop_limit` (String) Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
@@ -58,18 +58,18 @@ resource "routeros_ipv6_firewall_nat" "rule" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `port` (String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP
+- `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `random` (String) Matches packets randomly with a given probability.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.
-- `src_address_type` (String) Matches source address type.
+- `src_address_type` (Set of String) Matches source address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `src_mac_address` (String) Matches source MAC address of the packet.
-- `src_port` (String) List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP.
+- `src_port` (Set of String) List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `tcp_mss` (String) Matches TCP MSS value of an IP packet.
-- `time` (String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date.
+- `time` (Set of String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date. The hours, then the days they apply to: `["8h-16h", "mon", "tue"]`. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `to_address` (String) Replace original address with specified one. Applicable if action is dst-nat, netmap, same, src-nat.
 - `to_ports` (String) Replace the original port with the specified one. Applicable if action is dst-nat, redirect, masquerade, netmap, same, src-nat.
 

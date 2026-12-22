@@ -166,7 +166,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 	meta := &MikrotikItemMetadata{}
 	rawConfig := d.GetRawConfig()
 	var transformSet map[string]string
-	var skipFields, setUnsetFields, revokeFields map[string]struct{}
+	var skipFields, setUnsetFields, revokeFields, negatedFields map[string]struct{}
 
 	// {"channel.config: channel", "datapath.config: datapath", "schema-field-name": "mikrotik-field-name"}
 	if ts, ok := s[MetaTransformSet]; ok {
@@ -193,6 +193,9 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 	if rf, ok := s[MetaRevokeFields]; ok {
 		revokeFields = loadSkipFields(rf.Default.(string))
 	}
+	if nf, ok := s[MetaNegatedFields]; ok {
+		negatedFields = loadSkipFields(nf.Default.(string))
+	}
 
 	// Schema map iteration.
 	for terraformSnakeName, terraformMetadata := range s {
@@ -203,7 +206,8 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 				meta.IdType = IdType(terraformMetadata.Default.(int))
 			case MetaResourcePath:
 				meta.Path = terraformMetadata.Default.(string)
-			case MetaTransformSet, MetaSkipFields, MetaSetUnsetFields, MetaDropByValue, MetaRevokeFields:
+			case MetaTransformSet, MetaSkipFields, MetaSetUnsetFields, MetaDropByValue, MetaRevokeFields,
+				MetaNegatedFields:
 				continue
 			default:
 				meta.Meta[terraformSnakeName] = terraformMetadata.Default.(string)
@@ -298,6 +302,10 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 					item["!"+mikrotikKebabName] = ""
 					continue
 				}
+				if _, ok := negatedFields[terraformSnakeName]; ok {
+					item[mikrotikKebabName] = joinNegatable(value.([]interface{}))
+					continue
+				}
 				item[mikrotikKebabName] = ListToString(value)
 
 			case *schema.Resource:
@@ -376,6 +384,10 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 					}
 				}
 				item[mikrotikKebabName] = strings.Join(res, ",")
+				continue
+			}
+			if _, ok := negatedFields[terraformSnakeName]; ok {
+				item[mikrotikKebabName] = joinNegatable(value.(*schema.Set).List())
 				continue
 			}
 			item[mikrotikKebabName] = ListToString(value.(*schema.Set).List())
@@ -468,6 +480,11 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 	}
 	if sf, ok := s[MetaSkipFields]; ok {
 		skipFields = loadSkipFields(sf.Default.(string))
+	}
+
+	negatedFields := map[string]struct{}{}
+	if nf, ok := s[MetaNegatedFields]; ok {
+		negatedFields = loadSkipFields(nf.Default.(string))
 	}
 
 	if dbv, ok := s[MetaDropByValue]; ok {
@@ -576,7 +593,11 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 
 			// Flat Lists & Sets:
 			if _, ok := s[terraformSnakeName].Elem.(*schema.Schema); mikrotikValue != "" && ok {
-				for _, v := range strings.Split(mikrotikValue, ",") {
+				values := strings.Split(mikrotikValue, ",")
+				if _, ok := negatedFields[terraformSnakeName]; ok {
+					values = splitNegatable(mikrotikValue)
+				}
+				for _, v := range values {
 					switch s[terraformSnakeName].Elem.(*schema.Schema).Type {
 					case schema.TypeFloat:
 						f, err := strconv.ParseFloat(v, 64)

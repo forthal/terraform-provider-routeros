@@ -167,10 +167,14 @@ func upgradeStringsToLists(r *schema.Resource, keys ...string) *schema.Resource 
 	for i := range r.StateUpgraders {
 		r.StateUpgraders[i].Type = stateTypeListsToStrings(r.StateUpgraders[i].Type, keys)
 	}
+	upgrade := stateMigrationScalarToList(keys...)
+	if negated := sortedFields(r.Schema[MetaNegatedFields]); len(negated) > 0 {
+		upgrade = negatedListsUpgrade(negated, upgrade)
+	}
 	r.StateUpgraders = append(r.StateUpgraders, schema.StateUpgrader{
 		Version: r.SchemaVersion,
 		Type:    stateTypeWithOldTypes(r.Schema, types),
-		Upgrade: stateMigrationScalarToList(keys...),
+		Upgrade: upgrade,
 	})
 	r.SchemaVersion++
 	return r

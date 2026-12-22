@@ -20,6 +20,7 @@ type listAttribute struct {
 	cleared   string   // what RouterOS reads back after []
 	required  bool     // cannot be left out or cleared
 	noClear   bool     // refuses []
+	gone      bool     // RouterOS does not report it at all after it is cleared
 	unset     bool     // leaving it out clears it, though it has a DiffSuppressFunc
 	min       string   // first RouterOS release that has it
 }
@@ -172,10 +173,87 @@ resource "routeros_ip_dhcp_server_option" "b" {
 		base: `inactive_flow_timeout = "15s"`, other: `inactive_flow_timeout = "20s"`, restore: []string{"inactive-flow-timeout"}, attrs: []listAttribute{
 			{name: "interfaces", arg: "interfaces", values: []string{"ether2", "ether1"}, noClear: true},
 		}},
+	{resource: "routeros_ip_firewall_filter", path: "/ip/firewall/filter",
+		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ip_firewall_filter", path: "/ip/firewall/filter",
+		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "port", arg: "port", values: []string{"443", "80"}, gone: true},
+		}},
+	{resource: "routeros_ip_firewall_mangle", path: "/ip/firewall/mangle",
+		base: "chain = \"prerouting\"\naction = \"passthrough\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ip_firewall_nat", path: "/ip/firewall/nat",
+		base: "chain = \"dstnat\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ip_firewall_raw", path: "/ip/firewall/raw",
+		base: "chain = \"prerouting\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ipv6_firewall_filter", path: "/ipv6/firewall/filter",
+		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ipv6_firewall_mangle", path: "/ipv6/firewall/mangle",
+		base: "chain = \"prerouting\"\naction = \"passthrough\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ipv6_firewall_nat", path: "/ipv6/firewall/nat",
+		base: "chain = \"dstnat\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
+		}},
+	{resource: "routeros_ip_hotspot_walled_garden", path: "/ip/hotspot/walled-garden", base: "dst_host = \"t046.example\"\ndisabled = true", attrs: []listAttribute{
+		{name: "dst_port", arg: "dst-port", values: []string{"443", "80"}, gone: true},
+	}},
+	{resource: "routeros_queue_simple", path: "/queue/simple", base: "name = \"t046\"\ntarget = [\"192.0.2.0/24\"]\ndisabled = true", attrs: []listAttribute{
+		{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, gone: true},
+	}},
 }
 
 // Every attribute, over the API and REST: the values, the other way round,
-// left out and cleared, read back from the router after each. The test
+// left out, cleared, and created empty, read back from the router after each. The test
 // framework plans again after every step and fails when that is not empty.
 func TestAccListAttributes(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
@@ -250,6 +328,9 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 		for _, a := range attrs {
 			ordered := resourceSchema[a.name].Type == schema.TypeList
 			checks = append(checks, testCheckRouterItemList(address, path, a.arg, want(a), ordered))
+			if a.gone && len(want(a)) == 0 {
+				checks = append(checks, testCheckRouterNoFields(address, path, a.arg))
+			}
 		}
 		return resource.ComposeAggregateTestCheckFunc(checks...)
 	}
@@ -268,6 +349,12 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 		}
 		return strings.Split(a.cleared, ",")
 	}
+	emptyConfig := config(func(a listAttribute) ([]string, bool) {
+		if a.required || a.noClear {
+			return reversed(a), true
+		}
+		return nil, true
+	})
 	test := resource.TestCase{
 		ProviderFactories: testAccProviderFactories,
 		Steps: []resource.TestStep{
@@ -295,17 +382,21 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 				}),
 			},
 			{
-				Config: config(func(a listAttribute) ([]string, bool) {
-					if a.required || a.noClear {
-						return reversed(a), true
-					}
-					return nil, true
-				}),
-				Check: check(cleared),
+				Config: emptyConfig,
+				Check:  check(cleared),
 			},
 		},
 	}
 	if !settings {
+		// Created again, now with the empty lists: "" in an add can mean something else than in a set.
+		test.Steps = append(test.Steps, resource.TestStep{
+			Taint: []string{address},
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(address, plancheck.ResourceActionReplace),
+			}},
+			Config: emptyConfig,
+			Check:  check(cleared),
+		})
 		test.CheckDestroy = testCheckResourceDestroy(path, resourceType)
 	}
 	resource.Test(t, test)

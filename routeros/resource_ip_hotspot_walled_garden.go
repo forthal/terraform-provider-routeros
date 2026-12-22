@@ -24,9 +24,10 @@ import (
 // https://wiki.mikrotik.com/wiki/Manual:IP/Hotspot/Walled_Garden
 func ResourceIpHotspotWalledGarden() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/ip/hotspot/walled-garden"),
-		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("hits", "dst_address"),
+		MetaResourcePath:  PropResourcePath("/ip/hotspot/walled-garden"),
+		MetaId:            PropId(Id),
+		MetaNegatedFields: PropNegatedFields("dst_port"),
+		MetaSkipFields:    PropSkipFields("hits", "dst_address"),
 
 		"action": {
 			Type:     schema.TypeString,
@@ -44,9 +45,11 @@ func ResourceIpHotspotWalledGarden() *schema.Resource {
 			Description: "Domain name of the destination web-server.",
 		},
 		"dst_port": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "TCP port number, client sends request to.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     PortListElem(1),
+			Description: "TCP port number, client sends request to." +
+				negationNote,
 		},
 		KeyDynamic: PropDynamicRo,
 		"method": {
@@ -71,7 +74,7 @@ func ResourceIpHotspotWalledGarden() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return NegatableLists(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -82,5 +85,5 @@ func ResourceIpHotspotWalledGarden() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dst_port"))
 }

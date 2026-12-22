@@ -2,13 +2,13 @@ variable "rule" {
   type = list(object({
     chain              = string
     action             = string
-    connection_state   = optional(string)
+    connection_state   = optional(set(string))
     in_interface_list  = optional(string, "all")
     out_interface_list = optional(string)
     src_address        = optional(string, "0.0.0.0/0")
     dst_address        = optional(string)
-    src_port           = optional(string)
-    dst_port           = optional(string)
+    src_port           = optional(set(string))
+    dst_port           = optional(set(string))
     protocol           = optional(string)
     comment            = optional(string, "(terraform-defined)")
     log                = optional(bool, false)

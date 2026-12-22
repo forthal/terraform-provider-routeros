@@ -27,7 +27,8 @@ func TestAccIpHotspotWalledGardenTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testIpHotspotWalledGarden),
 							resource.TestCheckResourceAttr(testIpHotspotWalledGarden, "action", "deny"),
 							resource.TestCheckResourceAttr(testIpHotspotWalledGarden, "dst_host", "1.2.3.4"),
-							resource.TestCheckResourceAttr(testIpHotspotWalledGarden, "dst_port", "!443"),
+							testCheckSet(testIpHotspotWalledGarden, "dst_port", "!443", "!80"),
+							testCheckRouterItemNegated(testIpHotspotWalledGarden, "/ip/hotspot/walled-garden", "dst-port", "!443", "!80"),
 						),
 					},
 				},
@@ -43,7 +44,7 @@ func testAccIpHotspotWalledGardenConfig() string {
 resource "routeros_ip_hotspot_walled_garden" "test" {
   action   = "deny"
   dst_host = "1.2.3.4"
-  dst_port = "!443"
+  dst_port = ["!443", "!80"]
 }
 `, providerConfig)
 }

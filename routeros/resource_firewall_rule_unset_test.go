@@ -42,10 +42,10 @@ func TestAccFirewallRuleUnsetTest(t *testing.T) {
 					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{
 						{
-							Config: config(tcp, `dst_port = "443"`, `src_port = "1024-65535"`,
+							Config: config(tcp, `dst_port = ["443"]`, `src_port = ["1024-65535"]`,
 								fmt.Sprintf("dst_address = %q", r.address), fmt.Sprintf("src_address = %q", r.address)),
 							Check: resource.ComposeTestCheckFunc(
-								resource.TestCheckResourceAttr(address, "dst_port", "443"),
+								testCheckSet(address, "dst_port", "443"),
 								testCheckRouterFields(address, r.path, "dst-port", "src-port", "dst-address", "src-address"),
 							),
 						},
@@ -54,7 +54,7 @@ func TestAccFirewallRuleUnsetTest(t *testing.T) {
 							Check:  testCheckRouterNoFields(address, r.path, "dst-port", "src-port", "dst-address", "src-address"),
 						},
 						{
-							Config: config(tcp, `port = "53"`),
+							Config: config(tcp, `port = ["53"]`),
 							Check:  testCheckRouterFields(address, r.path, "port"),
 						},
 						{
@@ -83,13 +83,13 @@ func TestAccFirewallRuleUnsetTest_interfacesNatTargets(t *testing.T) {
 		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter", "forward", "accept",
 			nil, []string{`in_interface = "ether1"`, `out_interface = "ether2"`}},
 		{"routeros_ip_firewall_nat", "/ip/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_addresses = "192.0.2.10"`}, []string{`to_ports = "8080"`}},
+			[]string{`protocol = "tcp"`, `dst_port = ["65000"]`, `to_addresses = "192.0.2.10"`}, []string{`to_ports = "8080"`}},
 		{"routeros_ip_firewall_nat", "/ip/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_ports = "8080"`}, []string{`to_addresses = "192.0.2.10"`}},
+			[]string{`protocol = "tcp"`, `dst_port = ["65000"]`, `to_ports = "8080"`}, []string{`to_addresses = "192.0.2.10"`}},
 		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_address = "2001:db8::10/128"`}, []string{`to_ports = "8080"`}},
+			[]string{`protocol = "tcp"`, `dst_port = ["65000"]`, `to_address = "2001:db8::10/128"`}, []string{`to_ports = "8080"`}},
 		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "dst-nat",
-			[]string{`protocol = "tcp"`, `dst_port = "65000"`, `to_ports = "8080"`}, []string{`to_address = "2001:db8::10/128"`}},
+			[]string{`protocol = "tcp"`, `dst_port = ["65000"]`, `to_ports = "8080"`}, []string{`to_address = "2001:db8::10/128"`}},
 	}
 
 	for _, c := range cases {
@@ -146,7 +146,7 @@ func TestAccFirewallRuleUnsetTest_emptyOnCreate(t *testing.T) {
 					Steps: []resource.TestStep{
 						{
 							Config: testAccFirewallRuleUnsetConfig(r.resource, "forward", "accept")(
-								`protocol = "tcp"`, `dst_port = ""`, `in_interface = ""`),
+								`protocol = "tcp"`, `dst_port = []`, `in_interface = ""`),
 							Check: testCheckRouterNoFields(r.resource+".test", r.path, "dst-port", "in-interface"),
 						},
 					},
@@ -226,16 +226,16 @@ func TestAccFirewallRuleUnsetTest_matchers(t *testing.T) {
 		fields map[string]string
 	}{
 		{"tcp", []string{`protocol = "tcp"`}, map[string]string{
-			"connection_bytes": `"1000-2000"`, "connection_mark": `"cm1"`, "connection_nat_state": `"srcnat"`,
-			"connection_rate": `"0-1000000"`, "connection_state": `"established"`, "connection_type": `"ftp"`,
-			"content": `"abc"`, "dst_address_type": `"local"`, "dst_limit": `"10,5,dst-address"`,
-			"hotspot": `"auth"`, "in_bridge_port": `"ether1"`, "ipsec_policy": `"in,ipsec"`,
+			"connection_bytes": `"1000-2000"`, "connection_mark": `"cm1"`, "connection_nat_state": `["srcnat"]`,
+			"connection_rate": `"0-1000000"`, "connection_state": `["established"]`, "connection_type": `"ftp"`,
+			"content": `"abc"`, "dst_address_type": `["local"]`, "dst_limit": `"10,5,dst-address"`,
+			"hotspot": `["auth"]`, "in_bridge_port": `"ether1"`, "ipsec_policy": `"in,ipsec"`,
 			"ipv4_options": `"any"`, "layer7_protocol": `routeros_ip_firewall_layer7_protocol.test.name`,
 			"limit": `"10,5:packet"`, "nth": `"2,1"`, "packet_mark": `"pm1"`, "packet_size": `"100-200"`,
 			"per_connection_classifier": `"src-address:2/0"`, "psd": `"21,3s,3,1"`, "routing_mark": `"main"`,
-			"src_address_type": `"local"`, "src_mac_address": `"00:11:22:33:44:55"`, "tcp_flags": `"syn"`,
-			"tcp_mss": `"1000-1500"`, "time": `"8h-17h,mon,tue"`, "tls_host": `"example.com"`,
-			"ttl": `"equal:64"`, "headers": `"hop"`, "hop_limit": `"equal:64"`,
+			"src_address_type": `["local"]`, "src_mac_address": `"00:11:22:33:44:55"`, "tcp_flags": `"syn"`,
+			"tcp_mss": `"1000-1500"`, "time": `["8h-17h", "mon", "tue"]`, "tls_host": `"example.com"`,
+			"ttl": `"equal:64"`, "headers": `["hop"]`, "hop_limit": `"equal:64"`,
 		}},
 		{"icmp", nil, map[string]string{"icmp_options": `"8:0"`}},
 		{"number", nil, map[string]string{

@@ -514,11 +514,41 @@ func TestRemovedValueIsNotSent(t *testing.T) {
 			map[string]string{"action": "drop", "chain": "input", "dst_port": ""},
 			map[string]cty.Value{"action": cty.StringVal("drop"), "chain": cty.StringVal("input"), "dst_port": cty.StringVal("")},
 			map[string]string{"!dst-port": ""}, []string{"dst-port"}},
+		{"a list and a flag", ResourceIPv6NeighborDiscovery(),
+			map[string]string{"interface": "e", "dns.#": "0", "managed_address_configuration": "false"},
+			map[string]cty.Value{"interface": cty.StringVal("e"), "managed_address_configuration": cty.True,
+				"dns": cty.ListVal([]cty.Value{cty.StringVal("2001:db8::1")})},
+			map[string]string{"interface": "e"}, []string{"dns", "!dns", "managed-address-configuration"}},
+		{"a list that is empty in the configuration, too", ResourceIPv6NeighborDiscovery(),
+			map[string]string{"interface": "e", "dns.#": "0"},
+			map[string]cty.Value{"interface": cty.StringVal("e"), "dns": cty.ListValEmpty(cty.String)},
+			map[string]string{"interface": "e", "dns": ""}, nil},
+		{"fields of a block", &schema.Resource{Schema: nestedBlockSchema()},
+			map[string]string{"name": "example", "output.#": "1", "output.0.as_override": "false",
+				"output.0.filter_chain": "", "output.0.redistribute": "bgp"},
+			map[string]cty.Value{"name": cty.StringVal("example"), "output": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+				"as_override": cty.True, "filter_chain": cty.StringVal("k8s"), "redistribute": cty.StringVal("bgp"),
+				"status": cty.NullVal(cty.String)})})},
+			map[string]string{"output.redistribute": "bgp"}, []string{"output.as-override", "output.filter-chain"}},
+		// A 0 and a false of the user are values.
+		{"0 and false in the configuration", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0", "disabled": "false"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1"),
+				"distance": cty.NumberIntVal(0), "disabled": cty.False},
+			map[string]string{"distance": "0", "disabled": "no"}, nil},
+		// The state has no value yet, and the plan suppresses the one of the configuration.
+		{"a new resource", ResourceSNMP(), nil,
+			map[string]cty.Value{"src_address": cty.StringVal("::")},
+			map[string]string{"src-address": ""}, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
-			tt.state["id"] = "*1"
+			id := "*1"
+			if tt.state == nil {
+				id, tt.state = "", map[string]string{}
+			}
+			tt.state["id"] = id
 			d, err := schema.InternalMap(tt.res.Schema).Data(
-				&terraform.InstanceState{ID: "*1", Attributes: tt.state, RawConfig: rawConfigFor(tt.res, tt.conf)},
+				&terraform.InstanceState{ID: id, Attributes: tt.state, RawConfig: rawConfigFor(tt.res, tt.conf)},
 				&terraform.InstanceDiff{RawConfig: rawConfigFor(tt.res, tt.conf)})
 			if err != nil {
 				t.Fatal(err)

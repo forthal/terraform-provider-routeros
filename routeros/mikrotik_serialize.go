@@ -45,9 +45,10 @@ func GetMetadata(s map[string]*schema.Schema) *MikrotikItemMetadata {
 // although neither the configuration nor the default is: somebody removed the
 // value on the router, a read emptied the state, and ignore_changes keeps that.
 // Sent, the empty value would be a new one, such as distance=0, which RouterOS
-// refuses. An update of another attribute has to leave it alone.
-func removedOnRouter(v interface{}, schemaProp *schema.Schema, confValue cty.Value) bool {
-	if !isZeroValue(v) || !confValue.IsKnown() {
+// refuses. An update of another attribute has to leave it alone. A new resource
+// has nothing on the router yet.
+func removedOnRouter(d *schema.ResourceData, v interface{}, schemaProp *schema.Schema, confValue cty.Value) bool {
+	if d.Id() == "" || !isZeroValue(v) || !confValue.IsKnown() {
 		return false
 	}
 	if confValue.IsNull() {
@@ -66,7 +67,7 @@ func removedOnRouter(v interface{}, schemaProp *schema.Schema, confValue cty.Val
 
 func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData, confValue cty.Value) bool {
 	v := d.Get(propName)
-	if removedOnRouter(v, schemaProp, confValue) {
+	if removedOnRouter(d, v, schemaProp, confValue) {
 		return true
 	}
 	switch schemaProp.Type {

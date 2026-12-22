@@ -36,7 +36,7 @@ resource "routeros_system_routerboard_settings" "settings" {
 ### Optional
 
 - `auto_upgrade` (Boolean) An option to enable firmware upgrade automatically after the RouterOS upgrade.
-- `baud_rate` (Number) An option to choose the onboard RS232 speed in bits per second.
+- `baud_rate` (String) An option to choose the onboard RS232 speed in bits per second. A number or `off`.
 - `boot_delay` (String) A delay for a keystroke while booting.
 - `boot_device` (String) An option to choose the way RouterBOOT loads the operating system. Possible values: `ethernet`, `flash-boot`, `flash-boot-once-then-nand`, `nand-if-fail-then-ethernet`, `nand-only`, `try-ethernet-once-then-nand`.
 - `boot_os` (String) An option to choose the booting operating system for CRS3xx series switches. Possible values: `router-os`, `swos`.

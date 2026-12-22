@@ -14,7 +14,7 @@ resource "routeros_ip_dhcp_client_option" "option" {
 
 ### Required
 
-- `code` (Number) The dhcp-client option code.
+- `code` (String) The dhcp-client option code. A number from 1 to 254, `hostname`, `vendor-specific`, `vendor-class-id` or `client-id`.
 - `name` (String) The name that will be used in dhcp-client.
 
 ### Optional

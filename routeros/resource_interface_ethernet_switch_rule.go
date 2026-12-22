@@ -12,8 +12,9 @@ import (
 // https://help.mikrotik.com/docs/display/ROS/Switch+Chip+Features#SwitchChipFeatures-RuleTable
 func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/interface/ethernet/switch/rule"),
-		MetaId:           PropId(Id),
+		MetaResourcePath:   PropResourcePath("/interface/ethernet/switch/rule"),
+		MetaId:             PropId(Id),
+		MetaSetUnsetFields: PropSetUnsetFields("dst_port", "src_port"),
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -42,10 +43,11 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 			Description: "Matching destination MAC address and mask.",
 		},
 		"dst_port": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Matching destination protocol port number or range.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matching destination protocol port number or range (`80-90`).",
+			ValidateFunc:     numberRange{}.Validate,
+			DiffSuppressFunc: numberRange{}.Equal,
 		},
 		"dscp": {
 			Type:         schema.TypeInt,
@@ -148,10 +150,11 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 			Description: "Matching source MAC address and mask.",
 		},
 		"src_port": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Matching source protocol port number or range.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matching source protocol port number or range (`80-90`).",
+			ValidateFunc:     numberRange{}.Validate,
+			DiffSuppressFunc: numberRange{}.Equal,
 		},
 		"switch": {
 			Type:        schema.TypeString,
@@ -180,7 +183,7 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -191,5 +194,5 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dst_port", "src_port")
 }

@@ -201,10 +201,12 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description: "Sets a new packet-mark value.",
 		},
 		"new_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority",
-			ValidateFunc: Validation64k,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A " +
+				"number from 0 to 7 or `from-ingress`.",
+			ValidateFunc:     newPriorities.Validate,
+			DiffSuppressFunc: NotUserProvidedOr(newPriorities.Equal),
 		},
 		"out_bridge": {
 			Type:        schema.TypeString,
@@ -270,22 +272,25 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			DiffSuppressFunc: stpFlags.Equal,
 		},
 		"stp_forward_delay": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Forward delay timer.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Forward delay timer. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_hello_time": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "STP hello packets time.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "STP hello packets time. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_max_age": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Maximal STP message age.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Maximal STP message age. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_root_address": {
 			Type:         schema.TypeString,
@@ -294,23 +299,26 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: ValidationMacAddress,
 		},
 		"stp_port": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "STP port identifier.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "STP port identifier. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_root_cost": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Root bridge cost.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Root bridge cost. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 
 		"stp_root_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Root bridge priority. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_sender_address": {
 			Type:         schema.TypeString,
@@ -319,10 +327,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: ValidationMacAddress,
 		},
 		"stp_sender_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "STP sender priority.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "STP sender priority. A number, a range (`5-9`) or either with a `!` in front.",
+			ValidateFunc:     numberRange{negated: true}.Validate,
+			DiffSuppressFunc: numberRange{negated: true}.Equal,
 		},
 		"stp_type": {
 			Type:             schema.TypeString,
@@ -351,7 +360,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: validation.IntBetween(0, 7),
 		},
 	}
-	return upgradeNumbersToStrings(&schema.Resource{
+	return upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -361,5 +370,6 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "arp_packet_type", "vlan_encap")
+	}, "arp_packet_type", "vlan_encap"), "new_priority", "stp_forward_delay", "stp_hello_time", "stp_max_age",
+		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority")
 }

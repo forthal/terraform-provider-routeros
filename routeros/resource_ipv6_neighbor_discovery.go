@@ -59,12 +59,9 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: PrefixListEqual,
 		},
 		KeyDisabled: PropDisabledRw,
-		"hop_limit": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The default value that should be placed in the Hop Count field of the IP header for outgoing (unicast) IP packets.",
-			ValidateFunc: validation.IntBetween(0, 255),
-		},
+		"hop_limit": PropNumberNameRw(hopLimits, "The default value that should be placed in the Hop Count field "+
+			"of the IP header for outgoing (unicast) IP packets. A number from 0 to 255 or `unspecified`, which is "+
+			"`0`."),
 		"interface": {
 			Type:     schema.TypeString,
 			Required: true,
@@ -77,12 +74,8 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Optional:    true,
 			Description: "Name of the IPv6 pool in which received IPv6 prefix will be added",
 		},
-		"mtu": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The flag indicates whether hosts should use stateful autoconfiguration (DHCPv6) to obtain addresses",
-			ValidateFunc: ValidationInt(0, maxUint32),
-		},
+		"mtu": PropNumberNameRw(advertisedMtus, "The MTU option of the router advertisements. A number or "+
+			"`unspecified`, which is `0`: the option is not sent then."),
 		"other_configuration": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -145,7 +138,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 	}
-	return upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -155,5 +148,5 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "dns")
+	}, "dns"), "hop_limit", "mtu"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified"})
 }

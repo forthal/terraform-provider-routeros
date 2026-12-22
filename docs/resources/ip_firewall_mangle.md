@@ -58,7 +58,7 @@ resource "routeros_ip_firewall_mangle" "rule" {
 - `log` (Boolean) Add a message to the system log.
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `new_connection_mark` (String) Sets a new connection-mark value.
-- `new_dscp` (Number) Sets a new DSCP value for a packet.
+- `new_dscp` (String) Sets a new DSCP value for a packet. A number from 0 to 63, `from-priority` or `from-priority-to-high-3-bits`.
 - `new_mss` (String) Sets a new MSS for a packet.
   * clamp-to-pmtu feature sets (DF) bit in the IP header to dynamically discover the PMTU of a path.
   * Host sends all datagrams on that path with the DF bit set until receives ICMP.

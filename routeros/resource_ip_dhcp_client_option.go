@@ -16,9 +16,12 @@ func ResourceDhcpClientOption() *schema.Resource {
 			Description: "The name that will be used in dhcp-client.",
 		},
 		"code": {
-			Type:        schema.TypeInt,
-			Required:    true,
-			Description: "The dhcp-client option code.",
+			Type:     schema.TypeString,
+			Required: true,
+			Description: "The dhcp-client option code. A number from 1 to 254, `hostname`, `vendor-specific`, " +
+				"`vendor-class-id` or `client-id`.",
+			ValidateFunc:     dhcpClientOptionCodes.Validate,
+			DiffSuppressFunc: dhcpClientOptionCodes.Equal,
 		},
 		"value": {
 			Type:        schema.TypeString,
@@ -31,7 +34,7 @@ func ResourceDhcpClientOption() *schema.Resource {
 			Description: "The option value as sent, computed from value.",
 		},
 	}
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -41,5 +44,5 @@ func ResourceDhcpClientOption() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "code")
 }

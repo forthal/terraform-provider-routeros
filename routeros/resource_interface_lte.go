@@ -88,10 +88,11 @@ func ResourceInterfaceLte() *schema.Resource {
 		},
 		KeyRunning: PropRunningRo,
 		"operator": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Used to lock the device to a specific operator full PLMN number is used for the lock " +
 				"consisting of MCC+MNC. [PLMN codes](https://en.wikipedia.org/wiki/Public_land_mobile_network).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pin": {
 			Type:        schema.TypeString,
@@ -136,7 +137,7 @@ func ResourceInterfaceLte() *schema.Resource {
 		return ResourceRead(ctx, resSchema, d, m)
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreateUpdate,
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: resCreateUpdate,
@@ -147,5 +148,5 @@ func ResourceInterfaceLte() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "apn_profiles")
+	}, "apn_profiles"), "operator")
 }

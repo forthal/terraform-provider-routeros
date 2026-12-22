@@ -465,8 +465,26 @@ func TestSameCurve(t *testing.T) {
 
 // numbersNowStrings are the attributes that were a number in a release.
 var numbersNowStrings = map[string][]string{
-	"/interface/bridge/filter":                  {"arp_packet_type", "vlan_encap"},
-	"/interface/l2tp-client":                    {"l2tpv3_cookie_length"},
+	"/caps-man/datapath": {"bridge_horizon"},
+	"/interface/bridge/filter": {"arp_packet_type", "new_priority", "stp_forward_delay", "stp_hello_time", "stp_max_age",
+		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority", "vlan_encap"},
+	"/interface/ethernet/switch/rule": {"dst_port", "src_port"},
+	"/interface/l2tp-client":          {"keepalive_timeout", "l2tpv3_cookie_length"},
+	"/interface/lte":                  {"operator"},
+	"/interface/ovpn-server/server":   {"netmask"},
+	"/interface/wireless":             {"tdma_period_size"},
+	"/ip/dhcp-client/option":          {"code"},
+	"/ip/dhcp-server":                 {"client_mac_limit"},
+	"/ip/dhcp-server/matcher":         {"code"},
+	"/ip/dhcp-server/network":         {"netmask"},
+	"/ip/dhcp-server/option":          {"code"},
+	"/ip/firewall/mangle":             {"new_dscp"},
+	"/ip/hotspot/user":                {"address", "limit_uptime", "mac_address"},
+	"/ipv6/nd":                        {"hop_limit", "mtu"},
+	"/queue/simple":                   {"total_burst_time"},
+	"/queue/type": {"codel_ce_threshold", "fq_codel_ce_threshold", "pcq_dst_address_mask",
+		"pcq_src_address_mask"},
+	"/system/routerboard/settings":              {"baud_rate"},
 	"/interface/wifi/access-list":               {"vlan_id"},
 	"/interface/wifi/datapath":                  {"vlan_id"},
 	"/interface/wifi/security/multi-passphrase": {"vlan_id"},
@@ -477,26 +495,47 @@ var numbersNowStrings = map[string][]string{
 // the schema, and a configuration that still writes the number plans no change
 // (Terraform turns the number into the string).
 func TestNumbersToStringsUpgrade(t *testing.T) {
+	testUpgradeToStrings(t, numbersNowStrings, cty.Number, "5")
+}
+
+func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type, values ...string) {
+	t.Helper()
 	provider := Provider()
 	provider.SetMeta(nameToIdTestClient{})
 	server := schema.NewGRPCProviderServer(provider)
-	seen := 0
+	seen := map[string]bool{}
 	for name, r := range Provider().ResourcesMap {
 		path, _ := r.Schema[MetaResourcePath].Default.(string)
-		if len(numbersNowStrings[path]) == 0 {
-			continue
-		}
-		seen++
 		ty := r.CoreConfigSchema().ImpliedType()
-		if len(r.StateUpgraders) != r.SchemaVersion {
-			t.Errorf("%s: schema version %d with %d upgraders", name, r.SchemaVersion, len(r.StateUpgraders))
-		}
-		for _, key := range numbersNowStrings[path] {
-			for _, u := range r.StateUpgraders {
-				if got := u.Type.AttributeType(key); got != cty.Number {
+		for _, key := range table[path] {
+			if r.Schema[key] == nil {
+				continue // of another resource of this menu
+			}
+			seen[path+" "+key] = true
+			if len(r.StateUpgraders) != r.SchemaVersion {
+				t.Errorf("%s: schema version %d with %d upgraders", name, r.SchemaVersion, len(r.StateUpgraders))
+			}
+			// The upgrader that turns the attribute into a string: the last one
+			// whose state has the old type.
+			last := -1
+			for i, u := range r.StateUpgraders {
+				got := u.Type.AttributeType(key)
+				if got == old && last == i-1 {
+					last = i
+				} else if got != cty.String {
 					t.Errorf("%s: %s of version %d is %s", name, key, u.Version, got.FriendlyName())
 				}
-				for in, want := range map[string]cty.Value{"5": cty.StringVal("5"), "null": cty.NullVal(cty.String)} {
+			}
+			if last < 0 {
+				t.Errorf("%s: no version has %s as a %s", name, key, old.FriendlyName())
+				continue
+			}
+			states := map[string]cty.Value{"null": cty.NullVal(cty.String)}
+			for _, v := range values {
+				states[v] = cty.StringVal(v)
+			}
+			for _, u := range r.StateUpgraders[:last+1] {
+				for in, want := range states {
 					resp, err := server.UpgradeResourceState(context.Background(), &tfprotov5.UpgradeResourceStateRequest{
 						TypeName: name, Version: int64(u.Version),
 						RawState: &tfprotov5.RawState{JSON: []byte(`{"id":"*1","` + key + `":` + in + `}`)},
@@ -511,24 +550,34 @@ func TestNumbersToStringsUpgrade(t *testing.T) {
 					if got := state.GetAttr(key); !got.RawEquals(want) {
 						t.Errorf("%s: %s = %s of version %d became %#v", name, key, in, u.Version, got)
 					}
-					if got := planAttribute(t, server, name, ty, state, key, want); !got.RawEquals(want) {
+					planned := want
+					if def, ok := r.Schema[key].Default.(string); ok && want.IsNull() {
+						planned = cty.StringVal(def)
+					}
+					if got := planAttribute(t, server, name, ty, state, key, want); !got.RawEquals(planned) {
 						t.Errorf("%s: %s = %s of version %d: planned %#v", name, key, in, u.Version, got)
 					}
 				}
 			}
-			// The SDK turns a JSON number into a string on its own: the last
+			// The SDK turns a JSON number into a string on its own: the
 			// upgrader is checked without it.
-			var raw map[string]any
-			if err := json.Unmarshal([]byte(`{"`+key+`":5}`), &raw); err != nil {
-				t.Fatal(err)
-			}
-			up, err := r.StateUpgraders[len(r.StateUpgraders)-1].Upgrade(context.Background(), raw, nil)
-			if err != nil || up[key] != "5" {
-				t.Errorf("%s: the upgrader leaves %s = %#v (%v)", name, key, up[key], err)
+			for _, v := range values {
+				var raw map[string]any
+				if err := json.Unmarshal([]byte(`{"`+key+`":`+v+`}`), &raw); err != nil {
+					t.Fatal(err)
+				}
+				up, err := r.StateUpgraders[last].Upgrade(context.Background(), raw, nil)
+				if err != nil || up[key] != v {
+					t.Errorf("%s: the upgrader leaves %s = %#v (%v)", name, key, up[key], err)
+				}
 			}
 		}
 	}
-	if seen != len(numbersNowStrings) {
-		t.Errorf("%d resources, want %d", seen, len(numbersNowStrings))
+	for path, keys := range table {
+		for _, key := range keys {
+			if !seen[path+" "+key] {
+				t.Errorf("%s has no %s", path, key)
+			}
+		}
 	}
 }

@@ -80,12 +80,8 @@ func ResourceInterfaceL2tpClient() *schema.Resource {
 			Sensitive:   true,
 			Description: "Preshared key used when use-ipsec is enabled.",
 		},
-		"keepalive_timeout": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Since v6.0rc13, tunnel keepalive timeout in seconds.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"keepalive_timeout": PropNumberNameRw(keepaliveTimeouts, "Since v6.0rc13, tunnel keepalive timeout in "+
+			"seconds. A number or `disabled`, which RouterOS writes for `0`."),
 		"l2tpv3_circuit_id": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -181,7 +177,7 @@ func ResourceInterfaceL2tpClient() *schema.Resource {
 		},
 	}
 
-	return upgradeNumbersToStrings(&schema.Resource{
+	return upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -192,5 +188,5 @@ func ResourceInterfaceL2tpClient() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "l2tpv3_cookie_length")
+	}, "l2tpv3_cookie_length"), "keepalive_timeout")
 }

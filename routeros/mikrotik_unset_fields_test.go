@@ -1503,7 +1503,7 @@ func TestClearUnsetFields(t *testing.T) {
 			map[string]interface{}{"interface": "w", "client_listen_port": 5555, "comment": "c"},
 			MikrotikItem{".id": "*1", "interface": "w"}, []string{"comment", "client_listen_port"}, nil},
 		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
-			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
+			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": "80"}, MikrotikItem{".id": "*1", "switch": "s"},
 			nil, []string{"comment", "dst_port"}},
 	}
 	for _, tt := range tests {

@@ -20,11 +20,12 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"code": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Required: true,
 			Description: "DHCP option code. All codes are available at " +
-				"http://www.iana.org/assignments/bootp-dhcp-parameters",
-			ValidateFunc: validation.IntBetween(1, 254),
+				"http://www.iana.org/assignments/bootp-dhcp-parameters. A number from 1 to 254 or `vendor-specific`.",
+			ValidateFunc:     dhcpOptionCodes.Validate,
+			DiffSuppressFunc: dhcpOptionCodes.Equal,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -61,7 +62,7 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 				"- HEX",
 		},
 	}
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -71,5 +72,5 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "code")
 }

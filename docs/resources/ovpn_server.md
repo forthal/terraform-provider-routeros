@@ -75,7 +75,7 @@ resource "routeros_interface_ovpn_server" "user1" {
 - `max_mtu` (Number) Maximum Transmission Unit. Max packet size that the OVPN interface will be able to send without packet fragmentation.
 - `mode` (String) Layer3 or layer2 tunnel mode (alternatively tun, tap)
 - `name` (String) Name of the OVPN server instance. Without a name the resource manages the only server, and adds one named `ovpn-server1` if there is none.
-- `netmask` (Number) Subnet mask to be applied to the client.
+- `netmask` (String) Subnet mask to be applied to the client. A number from 0 to 32 or a netmask (`255.255.255.0`).
 - `port` (Number) Port to run the server on.
 - `protocol` (String) indicates the protocol to use when connecting with the remote endpoint.
 - `push_routes` (Set of String) Push routes to the VPN client (available since RouterOS 7.14).

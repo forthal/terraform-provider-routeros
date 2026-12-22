@@ -3,7 +3,6 @@ package routeros
 import (
 	"context"
 	"slices"
-	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -144,11 +143,12 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pcq_dst_address_mask": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Size of IPv4 network that will be used as dst-address sub-stream identifier.",
-			ValidateFunc:     validation.IntBetween(0, 32),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Size of IPv4 network that will be used as dst-address sub-stream identifier. A number " +
+				"from 0 to 32 or a netmask (`255.255.255.0`).",
+			ValidateFunc:     validateNetmask,
+			DiffSuppressFunc: NotUserProvidedOr(netmaskEqual),
 		},
 		"pcq_dst_address6_mask": {
 			Type:             schema.TypeInt,
@@ -170,11 +170,12 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: BitsEqual,
 		},
 		"pcq_src_address_mask": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Size of IPv4 network that will be used as src-address sub-stream identifier.",
-			ValidateFunc:     validation.IntBetween(0, 32),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Size of IPv4 network that will be used as src-address sub-stream identifier. A number " +
+				"from 0 to 32 or a netmask (`255.255.255.0`).",
+			ValidateFunc:     validateNetmask,
+			DiffSuppressFunc: NotUserProvidedOr(netmaskEqual),
 		},
 		"pcq_src_address6_mask": {
 			Type:             schema.TypeInt,
@@ -192,10 +193,12 @@ func ResourceQueueType() *schema.Resource {
 		},
 		// CoDel
 		"codel_ce_threshold": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Marks packets above a configured threshold with ECN.",
-			DiffSuppressFunc: TimeEqualU(time.Nanosecond),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Marks packets above a configured threshold with ECN." +
+				bareTimeNote,
+			ValidateFunc:     ValidationTimeOr(),
+			DiffSuppressFunc: TimeEqual,
 		},
 		"codel_ecn": {
 			Type:        schema.TypeBool,
@@ -225,10 +228,12 @@ func ResourceQueueType() *schema.Resource {
 		},
 		// FQ-Codel
 		"fq_codel_ce_threshold": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "Marks packets above a configured threshold with ECN.",
-			DiffSuppressFunc: TimeEqualU(time.Nanosecond),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Marks packets above a configured threshold with ECN." +
+				bareTimeNote,
+			ValidateFunc:     ValidationTimeOr(),
+			DiffSuppressFunc: TimeEqual,
 		},
 		"fq_codel_ecn": {
 			Type:             schema.TypeBool,
@@ -415,7 +420,7 @@ func ResourceQueueType() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   queueTypeRead(resSchema),
 		UpdateContext: queueTypeUpdate(resSchema),
@@ -427,7 +432,7 @@ func ResourceQueueType() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "codel_ce_threshold", "fq_codel_ce_threshold", "pcq_dst_address_mask", "pcq_src_address_mask")
 }
 
 // queueTypePlan marks the values that another scheme or kind sets as not known

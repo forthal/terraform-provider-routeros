@@ -137,7 +137,7 @@ On station:
 - `station_roaming` (String) Station Roaming feature is available only for 802.11 wireless protocol and only for station modes.
 - `supported_rates_ag` (Set of String) List of supported rates, used for all bands except 2ghz-b.
 - `supported_rates_b` (Set of String) List of supported rates, used for `2ghz-b, `2ghz-b/g` and `2ghz-b/g/n` bands. Two devices will communicate only using rates that are supported by both devices. This property has effect only when value of rate-set is configured.
-- `tdma_period_size` (Number) Specifies TDMA period in milliseconds. It could help on the longer distance links, it could slightly increase bandwidth, while latency is increased too.
+- `tdma_period_size` (String) Specifies TDMA period in milliseconds. It could help on the longer distance links, it could slightly increase bandwidth, while latency is increased too. A number from 1 to 10 or `auto`.
 - `tx_chains` (Set of Number) Which antennas to use for transmitting. In current MikroTik routers, both RX and TX chain must be enabled, for the chain to be enabled.
 - `tx_power` (Number) For 802.11ac wireless interface it's total power but for 802.11a/b/g/n it's power per chain.
 - `tx_power_mode` (String) Sets up tx-power mode for wireless card `default` - use values stored in the card `all-rates-fixed` - use same transmit power for all data rates. Can damage the card if transmit power is set above rated value of the card for used rate. `manual-table` - define transmit power for each rate separately. Can damage the card if transmit power is set above rated value of the card for used rate. `card-rates` - use transmit power calculated for each rate based on value of tx-power parameter. Legacy mode only compatible with currently discontinued products.

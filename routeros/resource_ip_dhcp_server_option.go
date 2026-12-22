@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -24,10 +23,11 @@ func ResourceDhcpServerOption() *schema.Resource {
 		MetaId:           PropId(Id),
 		KeyComment:       PropCommentRw,
 		"code": {
-			Type:         schema.TypeInt,
-			Required:     true,
-			Description:  "The number of the DHCP option",
-			ValidateFunc: validation.IntBetween(1, 254),
+			Type:             schema.TypeString,
+			Required:         true,
+			Description:      "The number of the DHCP option. A number from 1 to 254 or `vendor-specific`.",
+			ValidateFunc:     dhcpOptionCodes.Validate,
+			DiffSuppressFunc: dhcpOptionCodes.Equal,
 		},
 		"force": {
 			Type:        schema.TypeBool,
@@ -50,7 +50,7 @@ func ResourceDhcpServerOption() *schema.Resource {
 			Description: "The value with formatting using Mikrotik settings https://wiki.mikrotik.com/wiki/Manual:IP/DHCP_Server#DHCP_Options",
 		},
 	}
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		Description: "Creates a DHCP lease on the mikrotik device.",
 
 		CreateContext: DefaultCreate(resSchema),
@@ -62,5 +62,5 @@ func ResourceDhcpServerOption() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "code")
 }

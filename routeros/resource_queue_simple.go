@@ -175,9 +175,10 @@ func ResourceQueueSimple() *schema.Resource {
 			Description: "",
 		},
 		"total_burst_time": {
-			Type:             schema.TypeInt,
+			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "",
+			Description:      "Period of time over which the average data rate of the total queue is calculated.",
+			ValidateFunc:     ValidationTimeOr(),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"total_limit_at": {
@@ -202,7 +203,7 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 	}
 
-	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeNumbersToStrings(validateTimeMatcher(NegatableLists(upgradeStringsToLists(&schema.Resource{
 		CreateContext: sendFull(queueShortForm, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: sendFull(queueShortForm, DefaultUpdate(resSchema)),
@@ -213,5 +214,5 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "time")))
+	}, "time"))), "total_burst_time"), map[string]string{"total_burst_time": "0s"})
 }

@@ -37,7 +37,7 @@ resource "routeros_queue_simple" "test" {
 - `total_bucket_size` (Number)
 - `total_burst_limit` (Number)
 - `total_burst_threshold` (Number)
-- `total_burst_time` (Number)
+- `total_burst_time` (String) Period of time over which the average data rate of the total queue is calculated.
 - `total_limit_at` (Number)
 - `total_max_limit` (Number)
 - `total_priority` (Number)

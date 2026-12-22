@@ -227,6 +227,7 @@ func ValidationTimeOr(words ...string) schema.SchemaValidateFunc {
 // has for some of them, and reads a number back as its name, or in hexadecimal
 // (2048 as ip, 5 as 0x5). A matcher takes a "!" in front.
 type numberNames struct {
+	min    uint64 // for Validate only
 	max    uint64
 	names  map[string]uint64
 	others []string // names that stand for no number
@@ -235,6 +236,10 @@ type numberNames struct {
 	// units lets Validate pass a number with a unit or a fraction, for an
 	// attribute that took any text in a release.
 	units bool
+	// anyNumber lets Validate pass a negative or too large number, for an
+	// attribute that was a number in a release and that no router was at hand
+	// for, to show that RouterOS refuses it or stores another one.
+	anyNumber bool
 }
 
 // value is v in one form for each way to write it: the name for a number that
@@ -270,18 +275,20 @@ func (n numberNames) Validate(i interface{}, k string) ([]string, []error) {
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if _, ok := n.value(v); ok || v == "" {
-		return nil, nil
-	}
-	if _, errs := ValidationNumber(0, n.max)(v, k); n.units && len(errs) == 0 {
-		return nil, nil
+	if number, isNumber := parseWholeNumber(v); !isNumber || number >= n.min {
+		if _, ok := n.value(v); ok || v == "" || n.anyNumber && isAnyNumber(v) {
+			return nil, nil
+		}
+		if _, errs := ValidationNumber(n.min, n.max)(v, k); n.units && len(errs) == 0 {
+			return nil, nil
+		}
 	}
 	names := append([]string{}, n.others...)
 	for name := range n.names {
 		names = append(names, name)
 	}
 	slices.Sort(names)
-	expected := fmt.Sprintf("a number from 0 to %d", n.max)
+	expected := fmt.Sprintf("a number from %d to %d", n.min, n.max)
 	if len(names) > 0 {
 		expected += " or one of " + strings.Join(names, ", ")
 	}
@@ -365,27 +372,16 @@ func PropVlanIdOrNoneRw(description string) *schema.Schema {
 // attributes keys, numbers until then, are strings, so that they also take a
 // word or a hexadecimal number. The upgraders r already has stay in front of it.
 func upgradeNumbersToStrings(r *schema.Resource, keys ...string) *schema.Resource {
-	types := make(map[string]schema.ValueType, len(keys))
-	for _, k := range keys {
-		types[k] = schema.TypeInt
-	}
-	// The older upgraders took the type of these attributes from the schema of
-	// today; they were numbers in every earlier version.
-	for i := range r.StateUpgraders {
-		r.StateUpgraders[i].Type = stateTypeStringsToNumbers(r.StateUpgraders[i].Type, keys)
-	}
-	r.StateUpgraders = append(r.StateUpgraders, schema.StateUpgrader{
-		Version: r.SchemaVersion,
-		Type:    stateTypeWithOldTypes(r.Schema, types),
-		Upgrade: stateMigrationNumberToString(keys...),
-	})
-	r.SchemaVersion++
-	return r
+	return upgradeToStrings(r, schema.TypeInt, keys...)
 }
 
-// stateTypeStringsToNumbers is the state type t with the strings among keys as
-// numbers.
-func stateTypeStringsToNumbers(t cty.Type, keys []string) cty.Type {
+// stateTypeStringsTo is the state type t with the strings among keys as numbers
+// or bools, the type they had.
+func stateTypeStringsTo(old schema.ValueType, t cty.Type, keys []string) cty.Type {
+	was := cty.Number
+	if old == schema.TypeBool {
+		was = cty.Bool
+	}
 	if !t.IsObjectType() {
 		return t
 	}
@@ -395,7 +391,7 @@ func stateTypeStringsToNumbers(t cty.Type, keys []string) cty.Type {
 	}
 	for _, k := range keys {
 		if attrs[k] == cty.String {
-			attrs[k] = cty.Number
+			attrs[k] = was
 		}
 	}
 	return cty.Object(attrs)

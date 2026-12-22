@@ -268,7 +268,7 @@ func (c *routerClient) has(ctx context.Context, path, name string) (bool, error)
 		if attempt == 3 || !errors.As(err, &wrongType) {
 			return false, err
 		}
-		logf("  attempt %d of 3: %v", attempt, err)
+		noticef("lookup %d of 3 answered with no list: %v", attempt, err)
 		if err := sleep(ctx, 2*time.Second); err != nil {
 			return false, err
 		}

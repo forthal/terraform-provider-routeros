@@ -370,7 +370,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 	var containerImage string
 	if slices.Contains(s.deviceMode, "container") && pkgFiles["container"] != "" {
 		if containerImage, err = ensureContainerImage(ctx, s.cacheDir, arch); err != nil {
-			logf("Warning: %v", err)
+			noticef("%v", err)
 		}
 	}
 
@@ -454,7 +454,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 	rc := newRouterClient(base)
 	logf("Waiting for REST on %s ...", rc.base)
 	if err := rc.waitFirstBoot(ctx, s.bootTimeout, in.running, min(s.bootTimeout/2, slowBoot(accel)),
-		func() { fixDHCPClient(ctx, in.path("console.sock")) }); err != nil {
+		func() { fixDHCPClient(ctx, in.path("console.sock"), consoleQuiet) }); err != nil {
 		return err
 	}
 	if len(pkgFiles) > 0 {
@@ -494,7 +494,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 		// After the power cycles of device-mode, which could lose a file
 		// the router has not written to its disk yet.
 		if err := rc.putContainerImage(ctx, containerImage, "127.0.0.1:0", qemuHostAddr); err != nil {
-			logf("Warning: no container image on the router: %v", err)
+			noticef("no container image on the router: %v", err)
 		} else if err := in.write("container_file", containerFile()); err != nil {
 			return err
 		}

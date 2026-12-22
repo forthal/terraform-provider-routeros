@@ -34,9 +34,18 @@ import (
 //
 // A router that does not start is started once more from a clean disk. The
 // summary, and in Actions a warning and the output router_retried, say so; a
-// router that does not start twice is a failure.
+// router that does not start twice is a failure. So do the notices of up
+// (noticef): what it had to work around, or could not do.
+//
+// MUST_RUN=1 makes a skipped test a failure, for a selection that is there to
+// run (make check-container). Without it a skip is fine: some tests need
+// hardware, another architecture or a device-mode.
 func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	root, err := repoRoot()
+	if err != nil {
+		return err
+	}
+	self, err := os.Executable()
 	if err != nil {
 		return err
 	}
@@ -60,6 +69,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	run := os.Getenv("RUN")
 	// The smoke test runs with the whole suite, or with RUN when SMOKE=1.
 	smoke := run == "" || os.Getenv("SMOKE") == "1"
+	mustRun := os.Getenv("MUST_RUN") == "1"
 	logDir := os.Getenv("OUT")
 	if logDir == "" {
 		if logDir, err = os.MkdirTemp("", "check."); err != nil {
@@ -102,7 +112,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := runShards(ctx, root, s.name, t, tests, shards, dir, testBin, timeout, smoke, firstBoot, out)
+			r := runShards(ctx, root, self, s.name, t, tests, shards, dir, testBin, timeout, smoke, mustRun, firstBoot, out)
 			results[i] = r
 		}()
 		time.Sleep(5 * time.Second) // stagger the downloads and boots
@@ -131,8 +141,9 @@ func firstBootTimeout(s *settings, given string) (time.Duration, error) {
 	return kvmFirstBoot, nil
 }
 
-// reportRetries tells Actions about routers that needed a second start: a
-// warning on the run, and an output for the step that uploads the logs.
+// reportRetries tells Actions about routers that needed a second start (a
+// warning on the run, and an output for the step that uploads the logs) and
+// about the notices of up.
 func reportRetries(a *githubactions.Action, targets []checkTarget, results []checkResult) {
 	if a.Getenv("GITHUB_ACTIONS") != "true" {
 		return
@@ -142,6 +153,9 @@ func reportRetries(a *githubactions.Action, targets []checkTarget, results []che
 		for _, why := range r.retried {
 			retried = true
 			a.Warningf("RouterOS %s: %s", targets[i].version, why)
+		}
+		for _, n := range r.notices {
+			a.Noticef("RouterOS %s: %s", targets[i].version, n)
 		}
 	}
 	if retried && a.Getenv("GITHUB_OUTPUT") != "" {
@@ -228,6 +242,7 @@ type checkResult struct {
 	pass, fail, skip int
 	failures         []string // top-level --- FAIL lines
 	retried          []string // routers that needed a second start, and why
+	notices          []string // of up (noticef), with the router's name
 	smoke            string   // "", "OK" or "FAILED"
 	elapsed          time.Duration
 	err              error
@@ -237,15 +252,12 @@ func (r checkResult) failed() bool {
 	return r.err != nil || r.fail > 0 || r.smoke == "FAILED"
 }
 
-// runShards runs the tests of one version on shards fresh routers.
-func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []string, shards int,
-	dir, testBin, timeout string, smoke bool, firstBoot time.Duration, out io.Writer) checkResult {
+// runShards runs the tests of one version on shards fresh routers. self is
+// the testenv that starts and removes them.
+func runShards(ctx context.Context, root, self, prefix string, t checkTarget, tests []string, shards int,
+	dir, testBin, timeout string, smoke, mustRun bool, firstBoot time.Duration, out io.Writer) checkResult {
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
-		return checkResult{err: err}
-	}
-	self, err := os.Executable()
-	if err != nil {
 		return checkResult{err: err}
 	}
 	groups := make([][]string, shards)
@@ -286,19 +298,42 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 			r.retried = append(r.retried, why)
 		}
 	}
+	readLogs(&r, dir, mustRun)
+	if mustRun && r.fail == 0 && r.pass < len(tests) {
+		r.fail++
+		r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %d of %d tests passed, and all have to (MUST_RUN)",
+			r.pass, len(tests)))
+	}
+	return r
+}
+
+// readLogs adds the results and notices in the logs of a version's shards.
+func readLogs(r *checkResult, dir string, mustRun bool) {
 	logs, _ := filepath.Glob(filepath.Join(dir, "shard-*.log"))
 	for _, l := range logs {
+		upLog := strings.HasSuffix(l, ".up.log")
+		shard, _, _ := strings.Cut(filepath.Base(l), ".")
 		f, err := os.Open(l)
 		if err != nil {
 			continue
 		}
 		sc := bufio.NewScanner(f)
 		sc.Buffer(make([]byte, 1<<20), 16<<20)
-		for sc.Scan() {
+		for last := ""; sc.Scan(); last = sc.Text() {
 			line := sc.Text()
+			if upLog {
+				if n, ok := strings.CutPrefix(line, noticePrefix); ok {
+					r.notices = append(r.notices, shard+": "+n)
+				}
+				continue
+			}
 			switch {
 			case strings.HasPrefix(line, "--- PASS"):
 				r.pass++
+			case strings.HasPrefix(line, "--- SKIP") && mustRun:
+				r.fail++ // go test prints the reason on the line before
+				r.failures = append(r.failures, fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
+					strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last)))
 			case strings.HasPrefix(line, "--- SKIP"):
 				r.skip++
 			case strings.HasPrefix(line, "--- FAIL"):
@@ -308,7 +343,6 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 		}
 		f.Close()
 	}
-	return r
 }
 
 // runShard starts router name, runs the tests in it, optionally the smoke
@@ -506,6 +540,9 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 		r := results[i]
 		if len(r.retried) > 0 {
 			fmt.Fprintf(out, "\n== second starts of %s (%s)\n%s\n", t.version, t.label(), strings.Join(r.retried, "\n"))
+		}
+		if len(r.notices) > 0 {
+			fmt.Fprintf(out, "\n== notices of %s (%s)\n%s\n", t.version, t.label(), strings.Join(r.notices, "\n"))
 		}
 		if !r.failed() {
 			continue

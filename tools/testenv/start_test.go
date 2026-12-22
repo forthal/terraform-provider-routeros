@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -75,8 +76,10 @@ func TestWaitRESTSaysWhy(t *testing.T) {
 }
 
 // fakeConsole is the serial console of a fresh CHR: login, empty password,
-// the licence question, the prompt for a new password, then commands.
-func fakeConsole(t *testing.T, password string) string {
+// the licence question, the prompt for a new password, then commands, which
+// answer has the output of. Output that ends in a NUL is not followed by a
+// prompt.
+func fakeConsole(t *testing.T, password string, answer func(cmd string) string) string {
 	dir, err := os.MkdirTemp("", "con") // t.TempDir is too long for a socket
 	if err != nil {
 		t.Fatal(err)
@@ -130,17 +133,22 @@ func fakeConsole(t *testing.T, password string) string {
 		if line() != "\x03" {
 			t.Error("the new password was not skipped")
 		}
-		for {
-			say("\r\n[admin@CHR] > ")
+		for prompt := true; ; {
+			if prompt {
+				say("\r\n[admin@CHR] > ")
+			}
 			cmd := line()
 			if cmd == "\x00" {
 				return
 			}
 			say(cmd + "\n")
-			// The output comes in two parts, the prompt sign in the first.
-			say("answer [x] > to ")
+			text := answer(strings.TrimSuffix(cmd, "\r"))
+			prompt = !strings.HasSuffix(text, "\x00")
+			// In two parts, the first of which may end in a prompt sign.
+			half := strings.Index(text, "> ") + 1
+			say(text[:half])
 			time.Sleep(5 * time.Millisecond)
-			say(cmd)
+			say(strings.TrimSuffix(text[half:], "\x00"))
 		}
 	}()
 	return sock
@@ -149,7 +157,8 @@ func fakeConsole(t *testing.T, password string) string {
 func TestConsoleRun(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	text, err := consoleRun(ctx, fakeConsole(t, ""), 50*time.Millisecond, consoleCommands...)
+	echo := func(cmd string) string { return "answer [x] > to " + cmd }
+	text, err := consoleRun(ctx, fakeConsole(t, "", echo), 50*time.Millisecond, consoleCommands...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}
@@ -164,7 +173,7 @@ func TestConsoleRun(t *testing.T) {
 
 	// A console that does not let us in, or says nothing, is an error, with
 	// what it printed.
-	if text, err := consoleRun(ctx, fakeConsole(t, "secret"), 20*time.Millisecond); err == nil ||
+	if text, err := consoleRun(ctx, fakeConsole(t, "secret", echo), 20*time.Millisecond); err == nil ||
 		!strings.Contains(text, "Login failed") {
 		t.Errorf("wrong password: %v\n%s", err, text)
 	}
@@ -275,12 +284,14 @@ func TestFirstBootTimeout(t *testing.T) {
 func TestRetriesAreReported(t *testing.T) {
 	targets := []checkTarget{{version: "7.25.3", channels: []string{"stable"}}, {version: "7.24.8", channels: []string{"long-term"}}}
 	why := "router r1 needed a second start: timeout"
-	results := []checkResult{{pass: 3, retried: []string{why}}, {pass: 3}}
+	notice := "shard-1: moved it to ether1"
+	results := []checkResult{{pass: 3, retried: []string{why}, notices: []string{notice}}, {pass: 3}}
 	var out bytes.Buffer
 	if err := printCheckSummary(&out, targets, results); err != nil {
 		t.Error(err)
 	}
-	if s := out.String(); strings.Count(s, "1 router(s) needed a second start") != 1 || strings.Count(s, why) != 1 {
+	if s := out.String(); strings.Count(s, "1 router(s) needed a second start") != 1 || strings.Count(s, why) != 1 ||
+		strings.Count(s, notice) != 1 {
 		t.Errorf("summary:\n%s", s)
 	}
 	results[0].fail = 1
@@ -298,22 +309,171 @@ func TestRetriesAreReported(t *testing.T) {
 	}
 	reportRetries(a, targets, results)
 	b, _ := os.ReadFile(output)
-	if !strings.Contains(log.String(), "::warning::RouterOS 7.25.3: "+why) || !strings.Contains(string(b), "router_retried") {
+	if !strings.Contains(log.String(), "::warning::RouterOS 7.25.3: "+why) ||
+		!strings.Contains(log.String(), "::notice::RouterOS 7.25.3: "+notice) || !strings.Contains(string(b), "router_retried") {
 		t.Errorf("Actions: %q, output %q", log.String(), b)
 	}
 }
 
-// The DHCP client is moved over the console, and the echo of the command is
-// not taken for its answer.
+// fixDHCPClient asks where the client is, moves it, and logs what the router
+// says after that, not what it asked for.
 func TestFixDHCPClient(t *testing.T) {
-	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
-	defer cancel()
-	text, err := consoleRun(ctx, fakeConsole(t, ""), 50*time.Millisecond, dhcpToEther1)
-	if err != nil || !strings.Contains(text, dhcpToEther1) || reDHCPMoved.MatchString(text) {
-		t.Errorf("only an echo: %v\n%s", err, text)
+	for name, tc := range map[string]struct {
+		on    string // the client's interface; empty: no client
+		stuck bool   // set does nothing
+		after string // the client's interface in the end
+		log   string
+	}{
+		"moved":     {"ether3", false, "ether1", "Notice: no answer yet: RouterOS put its DHCP client on ether3; moved it to ether1\n"},
+		"stuck":     {"ether3", true, "ether3", "Notice: no answer yet: the DHCP client is on ether3 and did not move to ether1\n"},
+		"right":     {"ether1", false, "ether1", "  no answer yet; the DHCP client is on ether1\n"},
+		"no client": {"", false, "", "Notice: no answer yet, and the console shows no DHCP client\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			on := make(chan string, 1)
+			on <- tc.on
+			sock := fakeConsole(t, "", func(cmd string) string {
+				now := <-on
+				defer func() { on <- now }()
+				switch {
+				case cmd == dhcpToEther1 && now != "" && now != "ether1":
+					was := now
+					if !tc.stuck {
+						now = "ether1"
+					}
+					return "client was on " + was + "\r\n"
+				case cmd == dhcpInterfaces && now != "":
+					return "client is on " + now + "\r\n"
+				case cmd != dhcpToEther1 && cmd != dhcpInterfaces:
+					t.Errorf("command %q", cmd)
+				}
+				return ""
+			})
+			log := captureLog(t)
+			fixDHCPClient(context.Background(), sock, 50*time.Millisecond)
+			if !strings.HasPrefix(log.String(), tc.log) {
+				t.Errorf("log %q, want %q", log, tc.log)
+			}
+			if now := <-on; now != tc.after {
+				t.Errorf("the client is on %q, want %q", now, tc.after)
+			}
+		})
 	}
-	if m := reDHCPMoved.FindStringSubmatch(text + "\nclient was on ether3\n"); m == nil || m[1] != "ether3" {
-		t.Errorf("moved: %v", m)
+
+	log := captureLog(t)
+	fixDHCPClient(context.Background(), filepath.Join(t.TempDir(), "none"), time.Millisecond)
+	if !strings.HasPrefix(log.String(), "Notice: no answer yet, and the console did not say where the DHCP client is: ") {
+		t.Errorf("no console: %q", log)
+	}
+}
+
+// captureLog collects what logf writes until the test ends.
+func captureLog(t *testing.T) *bytes.Buffer {
+	var b bytes.Buffer
+	old := logOut
+	logOut = &b
+	t.Cleanup(func() { logOut = old })
+	return &b
+}
+
+// RouterOS prints log lines on the console. One after the prompt hides it,
+// and a return key brings a new one.
+func TestConsoleLogLineAfterPrompt(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	sock := fakeConsole(t, "", func(cmd string) string {
+		if cmd == "" {
+			return "" // the return key: only a new prompt
+		}
+		return "answer\r\n[admin@CHR] > \r\n(1 messages not shown)\r\n2026-12-22 15:00:21 system,error,critical x\x00"
+	})
+	if text, err := consoleRun(ctx, sock, 20*time.Millisecond, "/a", "/b"); err != nil || strings.Count(text, "answer") != 2 {
+		t.Errorf("%v\n%s", err, text)
+	}
+}
+
+// TestHelperSleep is not a test: TestSkippedTestFailsTheCheck runs it as the
+// QEMU of its router.
+func TestHelperSleep(t *testing.T) {
+	if os.Getenv("HELPER_SLEEP") != "1" {
+		t.Skip("only a helper")
+	}
+	time.Sleep(time.Minute)
+}
+
+// Without the image on the router the container test skips. That fails a
+// check whose test has to run, and the output has the reason; everything but
+// up, down and the test binary is the real check.
+func TestSkippedTestFailsTheCheck(t *testing.T) {
+	dir := t.TempDir()
+	exe, err := os.Executable()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// A process called qemu-fake, and this one (testenv.test) as the proxy.
+	b, err := os.ReadFile(exe)
+	if err != nil {
+		t.Fatal(err)
+	}
+	fake := filepath.Join(dir, "qemu-fake")
+	if err := os.WriteFile(fake, b, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	qemu := exec.Command(fake, "-test.run=^TestHelperSleep$")
+	qemu.Env = append(os.Environ(), "HELPER_SLEEP=1")
+	if err := qemu.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = qemu.Process.Kill(); _ = qemu.Wait() }()
+
+	t.Setenv("ROUTEROS_CHR_CACHE", dir)
+	t.Setenv("BOOT_TIMEOUT", "")
+	script := func(name, body string) string {
+		p := filepath.Join(dir, name)
+		if err := os.WriteFile(p, []byte("#!/bin/sh\n"+body), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+	// up could not get the image: a notice, and no container_file.
+	self := script("testenv", fmt.Sprintf(`[ "$1" = up ] || exit 0
+d=%q/instances/$NAME
+mkdir -p "$d" && cd "$d" || exit 1
+echo 21000 > port_base; echo 7.26rc2 > version; echo container > device_mode
+echo %d > qemu.pid; echo %d > proxy.pid
+echo "Notice: container image library/busybox: 429 Too Many Requests" >&2
+`, dir, qemu.Process.Pid, os.Getpid()))
+	// What the test does then, as go test -v prints it.
+	testBin := script("routeros.test", `if [ -z "$ROS_TEST_CONTAINER_FILE" ]; then
+  echo "=== RUN   TestAccContainerTest_basic"
+  echo "    resource_container_test.go:29: needs the image file on the router"
+  echo "--- SKIP: TestAccContainerTest_basic (0.00s)"
+  echo PASS
+fi
+`)
+	target := checkTarget{version: "7.26rc2"}
+	for _, mustRun := range []bool{false, true} {
+		root := t.TempDir()
+		if err := os.Mkdir(filepath.Join(root, "routeros"), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		var out bytes.Buffer
+		r := runShards(context.Background(), root, self, "c", target, []string{"TestAccContainerTest_basic"}, 1,
+			filepath.Join(root, "logs"), testBin, "1m", false, mustRun, 0, &out)
+		err := printCheckSummary(&out, []checkTarget{target}, []checkResult{r})
+		if (err != nil) != mustRun {
+			t.Errorf("MUST_RUN %v: error %v\n%s", mustRun, err, out.String())
+		}
+		want := []string{"shard-1: container image library/busybox: 429 Too Many Requests"}
+		if mustRun {
+			want = append(want, "--- FAIL: TestAccContainerTest_basic (0.00s) was skipped, but has to run: "+
+				"resource_container_test.go:29: needs the image file on the router")
+		}
+		for _, w := range want {
+			if !strings.Contains(out.String(), w) {
+				t.Errorf("MUST_RUN %v: no %q in:\n%s", mustRun, w, out.String())
+			}
+		}
 	}
 }
 

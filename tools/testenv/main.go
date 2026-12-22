@@ -71,7 +71,7 @@ commands:
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
-SHARDS, RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
+SHARDS, RUN, MUST_RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
 TERRAFORM
 `
 
@@ -128,9 +128,21 @@ func loadSettings() (*settings, error) {
 
 func (s *settings) instancesDir() string { return filepath.Join(s.cacheDir, "instances") }
 
+// logOut is where logf writes; tests replace it.
+var logOut io.Writer = os.Stderr
+
 // logf writes progress to stderr; stdout is reserved for data (env, list).
 func logf(format string, a ...any) {
-	fmt.Fprintf(os.Stderr, format+"\n", a...)
+	fmt.Fprintf(logOut, format+"\n", a...)
+}
+
+// noticePrefix marks a line of up that check repeats in its summary.
+const noticePrefix = "Notice: "
+
+// noticef logs what went another way than it should, though the router may
+// be fine: something worked around, or left out.
+func noticef(format string, a ...any) {
+	logf(noticePrefix+format, a...)
 }
 
 func main() {

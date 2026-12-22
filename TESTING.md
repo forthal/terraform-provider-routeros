@@ -107,7 +107,9 @@ the power cycle as `testenv-busybox-<digest>-oci.tar`, then checks its size on
 the router. The test environment exports `ROS_TEST_CONTAINER_FILE` with
 that name and the test creates the container with `file` from it. Without
 the variable the test skips; with it but no such file on the router it
-fails before it adds anything. A failed download is a warning of `up`.
+fails before it adds anything. A failed download is a notice of `up`;
+`make check-container` fails then, because its test has to run
+(`MUST_RUN=1`: a skipped test is a failure).
 
 `TestAccContainerTest_remoteImage` pulls `library/busybox` with
 `remote_image` instead (the pull, `latest` left out, another image forcing
@@ -190,9 +192,12 @@ Two causes are known, and handled without a second start:
   `ether2`, `ether3` or `ether4` in about 5 of 100 boots (7.24.8 did it once
   in CI). A router that has
   not answered after 40 s under KVM (90 s under emulation) has it moved to
-  `ether1` over the serial console; the log says `moved it to ether1`.
+  `ether1` over the serial console.
 - The first lookup after a boot sometimes gets the answer of the request
-  before it. It is asked again; the log has the answer.
+  before it. It is asked again.
+
+Both are notices below the summary of `make check`, and on the CI run, so it
+shows when they become frequent.
 
 ## CI
 

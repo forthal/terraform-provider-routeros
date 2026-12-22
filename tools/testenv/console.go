@@ -67,7 +67,9 @@ type console struct {
 }
 
 // send writes text and returns what the console stopped at (lower case),
-// after adding everything it printed to the transcript.
+// after adding everything it printed to the transcript. A console that stops
+// at none of its prompts gets one more return key after nudgeAfter quiet
+// periods: RouterOS prints log lines there, and one after the prompt hides it.
 func (c *console) send(ctx context.Context, text string) (string, error) {
 	if _, err := c.conn.Write([]byte(text)); err != nil {
 		return "", err
@@ -75,7 +77,7 @@ func (c *console) send(ctx context.Context, text string) (string, error) {
 	var out strings.Builder
 	defer func() { c.transcript.WriteString(cleanConsole(out.String())) }()
 	buf := make([]byte, 4096)
-	for {
+	for silent := 0; ; {
 		if err := ctx.Err(); err != nil {
 			return "", fmt.Errorf("the console does not answer: %w", err)
 		}
@@ -87,11 +89,22 @@ func (c *console) send(ctx context.Context, text string) (string, error) {
 			if m := reConsoleStop.FindStringSubmatch(cleanConsole(out.String())); m != nil {
 				return strings.ToLower(m[1]), nil
 			}
+			if silent++; silent == nudgeAfter {
+				if _, err := c.conn.Write([]byte("\r")); err != nil {
+					return "", err
+				}
+			}
 		case err != nil:
 			return "", err
+		default:
+			silent = 0
 		}
 	}
 }
+
+// nudgeAfter is longer than any of the commands is silent, 5 s on a real
+// router: a return key sent while one runs would answer the next.
+const nudgeAfter = 10
 
 // login logs in as admin with an empty password, the state of a fresh CHR.
 func (c *console) login(ctx context.Context) error {
@@ -120,12 +133,21 @@ func (c *console) login(ctx context.Context) error {
 // On its first boot RouterOS adds a DHCP client, meant for ether1, the only
 // NIC with forwarded ports. 7.26rc2 puts it on ether2, ether3 or ether4 in
 // about 5 of 100 boots, whether these have link or not: it seems to take the
-// first interface it knows by then. CI saw it once on 7.24.8 too. That router has no address on ether1 and
-// never answers. dhcpToEther1 moves the client, and says from where.
-const dhcpToEther1 = `:foreach c in=[/ip/dhcp-client/find where interface!="ether1"] do={` +
-	`:put ("client was on " . [/ip/dhcp-client/get $c interface]); /ip/dhcp-client/set $c interface=ether1}`
+// first interface it knows by then. CI saw it once on 7.24.8 too. That router
+// has no address on ether1 and never answers. dhcpToEther1 says where such a
+// client is and moves it; dhcpInterfaces says where every client is after
+// that.
+const (
+	dhcpToEther1 = `:foreach c in=[/ip/dhcp-client/find where interface!="ether1"] do={` +
+		`:put ("client was on " . [/ip/dhcp-client/get $c interface]); /ip/dhcp-client/set $c interface=ether1}`
+	dhcpInterfaces = `:foreach c in=[/ip/dhcp-client/find] do={:put ("client is on " . [/ip/dhcp-client/get $c interface])}`
+)
 
-var reDHCPMoved = regexp.MustCompile(`client was on (ether\d+)`)
+// The echo of the commands has a quote after "on ", so it does not match.
+var (
+	reDHCPWas = regexp.MustCompile(`client was on ([\w.-]+)`)
+	reDHCPIs  = regexp.MustCompile(`client is on ([\w.-]+)`)
+)
 
 // slowBoot is when a first boot is slow enough to look at its DHCP client:
 // later than a healthy router answers (up to 28 s, under TCG too).
@@ -137,21 +159,27 @@ func slowBoot(accel string) time.Duration {
 }
 
 // fixDHCPClient moves the DHCP client of a router that does not answer to
-// ether1, if it is on another interface. It only logs what it did: whether
-// the router then answers is what counts.
-func fixDHCPClient(ctx context.Context, sock string) {
+// ether1, if it is on another interface, and logs where the router says it is
+// after that. Whether the router then answers is what counts.
+func fixDHCPClient(ctx context.Context, sock string, quiet time.Duration) {
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
-	text, err := consoleRun(ctx, sock, consoleQuiet, dhcpToEther1)
-	if err != nil {
-		logf("  no answer yet; looking at the DHCP client on the console: %v", err)
-		return
+	text, err := consoleRun(ctx, sock, quiet, dhcpToEther1, dhcpInterfaces)
+	was, is := reDHCPWas.FindStringSubmatch(text), reDHCPIs.FindStringSubmatch(text)
+	switch {
+	case err != nil:
+		noticef("no answer yet, and the console did not say where the DHCP client is: %v", err)
+		logf("%s", lastLines(text, 10))
+	case is == nil:
+		noticef("no answer yet, and the console shows no DHCP client")
+		logf("%s", lastLines(text, 10))
+	case is[1] != "ether1":
+		noticef("no answer yet: the DHCP client is on %s and did not move to ether1", is[1])
+	case was != nil:
+		noticef("no answer yet: RouterOS put its DHCP client on %s; moved it to ether1", was[1])
+	default:
+		logf("  no answer yet; the DHCP client is on ether1")
 	}
-	if m := reDHCPMoved.FindStringSubmatch(text); m != nil {
-		logf("  no answer yet: RouterOS put its DHCP client on %s; moved it to ether1", m[1])
-		return
-	}
-	logf("  no answer yet; the DHCP client is on ether1")
 }
 
 // consoleQuiet is console.quiet for a real router.

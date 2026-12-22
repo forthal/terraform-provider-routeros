@@ -1,8 +1,10 @@
 # Runs `make check` on the newest RouterOS of every release channel, the way
-# TESTING.md describes, and the tests of arm64-only features (names ending in
+# TESTING.md describes, the container test on a router with device-mode
+# container=yes, and the tests of arm64-only features (names ending in
 # _arm64) on arm64 CHR. long-term and stable must pass; testing and
 # development only report. Every job can be repeated locally with
-# `make check VERSION=<version>` and `make check-arm64 VERSION=<version>`.
+# `make check VERSION=<version>`, `make check-container VERSION=<version>` and
+# `make check-arm64 VERSION=<version>`.
 #
 # Pull requests start it; on main, routeros-release-watch.yml starts it when
 # MikroTik publishes a new release and once a week, which is what the README
@@ -88,9 +90,11 @@ jobs:
     name: x86 ${{ matrix.channels }} (${{ matrix.version }})
     needs: versions
     runs-on: ubuntu-latest
-    # A shard takes about 5 minutes under KVM; TESTACC_TIMEOUT below stops a
-    # hanging test binary well before this, with a stack dump in its log.
-    timeout-minutes: 40
+    # About 11 minutes: a shard takes 5 to 8 under KVM, the container test 2.
+    # At worst a router needs its second start (7 minutes) and the test
+    # binary hangs until TESTACC_TIMEOUT below stops it, with a stack dump in
+    # its log (20 minutes), and both again in the container test (17).
+    timeout-minutes: 60
     continue-on-error: ${{ !matrix.required }}
     strategy:
       fail-fast: false
@@ -121,6 +125,13 @@ jobs:
         with:
           path: ~/.cache/routeros-chr/${{ matrix.version }}
           key: routeros-chr-${{ runner.arch }}-${{ matrix.version }}
+
+      # The image of the container test, so that a limit of Docker Hub does
+      # not fail it. container.go pins the image and names the file.
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/routeros-chr/containers
+          key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
 
       - name: make check VERSION=${{ matrix.version }}
         id: check

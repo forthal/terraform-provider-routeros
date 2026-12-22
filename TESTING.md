@@ -228,7 +228,8 @@ it is the check to require before merging. The logs of a failed job, and of
 one with a router that needed a second start, are
 uploaded as an artifact. The job log has the output of each failed test below
 its `--- FAIL` line, cut to 40 lines a test and 400 a version, with
-private keys, passwords and tokens masked. The x86 jobs also run `make check-container`. Any job can be repeated locally with the same
+private keys, passwords and tokens masked. A shard also fails when its test
+binary ended without `PASS` or a test has no result, whatever its log says. The x86 jobs also run `make check-container`. Any job can be repeated locally with the same
 command. The summary of each run has a table of every job: channel, version,
 architecture and result.
 

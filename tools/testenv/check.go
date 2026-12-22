@@ -6,10 +6,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"maps"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"regexp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -273,8 +275,7 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 	}
 	prefix += "-" + strings.ReplaceAll(t.version, ".", "-")
 	var wg sync.WaitGroup
-	smokeResult := ""
-	retried := make([]string, shards) // by shard: each goroutine has its own
+	runs := make([]shardRun, shards) // each goroutine has its own
 	for i, group := range groups {
 		if len(group) == 0 {
 			continue
@@ -284,25 +285,30 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r, why := runShard(ctx, root, self, t.version, name, group, testBin, timeout,
+			runs[i] = runShard(ctx, root, self, t.version, name, group, testBin, timeout,
 				filepath.Join(dir, fmt.Sprintf("shard-%d", n)), smoke && n == 1, filepath.Join(dir, "smoke"), firstBoot, out)
-			if r != "" {
-				smokeResult = r
-			}
-			retried[i] = why
 			fmt.Fprintf(out, "%s shard %d: done\n", t.version, n)
 		}()
-		time.Sleep(2 * time.Second) // stagger the boots
+		if n < shards {
+			time.Sleep(2 * time.Second) // stagger the boots
+		}
 	}
 	wg.Wait()
 
-	r := checkResult{smoke: smokeResult, elapsed: time.Since(start)}
-	for _, why := range retried {
-		if why != "" {
-			r.retried = append(r.retried, why)
+	r := checkResult{elapsed: time.Since(start)}
+	for i, run := range runs {
+		if len(groups[i]) == 0 {
+			continue
 		}
+		if run.smoke != "" {
+			r.smoke = run.smoke
+		}
+		if run.retried != "" {
+			r.retried = append(r.retried, run.retried)
+		}
+		readShard(&r, dir, fmt.Sprintf("shard-%d", i+1), run, mustRun)
 	}
-	readLogs(&r, dir, mustRun)
+	readNotices(&r, dir)
 	if mustRun && r.fail == 0 && r.pass < len(tests) {
 		r.fail++
 		r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %d of %d tests passed, and all have to (MUST_RUN)",
@@ -316,8 +322,7 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 // the proxy.
 var reShardLog = regexp.MustCompile(`^(shard-\d+)(?:\.start-\d+\.(up|console|proxy))?\.log$`)
 
-// removeShardLogs removes the logs of an earlier run in dir: readLogs would
-// count them again.
+// removeShardLogs removes the logs of an earlier run in dir.
 func removeShardLogs(dir string) error {
 	files, err := os.ReadDir(dir)
 	if err != nil {
@@ -333,74 +338,134 @@ func removeShardLogs(dir string) error {
 	return nil
 }
 
-// readLogs adds the results and notices in the logs of a version's shards.
+// shardRun is how the run of a shard went, as far as check itself knows.
+// The logs have the details, but the disk may be full.
+type shardRun struct {
+	name    string   // of the router
+	tests   []string // that had to run
+	broken  string   // why they did not run, "" when they did
+	exit    string   // how the test binary failed, "" when it did not
+	smoke   string   // result of the smoke test, "" when it did not run
+	retried string   // why the router needed a second start
+}
+
+// readShard adds the results of a shard from its log. Whatever the log has,
+// or if it has nothing, the shard only counts as good when the test binary
+// did not fail, ended with PASS, and had a result for each test.
+//
 // It reads the lines as they are, and masks what it keeps: a masked line may
 // not be a result any more.
-func readLogs(r *checkResult, dir string, mustRun bool) {
+func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
+	mask := checkMasker()
+	output := newTestOutput(run.tests)
+	fail := func(failLine string) {
+		r.fail++
+		r.failures = append(r.failures, r.withReason(mask, failLine, output.reason(failLine), shard+".log"))
+	}
+	if run.broken != "" {
+		fail("--- FAIL: " + run.broken)
+		return
+	}
+	var failLines []string
+	end := map[string]bool{} // has the PASS or FAIL after the last test
+	readErr := eachLine(filepath.Join(dir, shard+".log"), func(line, last string) string {
+		line = output.add(line)
+		m := reTestResult.FindStringSubmatch(line)
+		switch {
+		case m == nil || m[1] != "":
+			for _, e := range []string{"PASS", "FAIL"} {
+				if strings.HasSuffix(line, e) {
+					end[e] = true
+				}
+			}
+			return line
+		case m[2] == "PASS":
+			r.pass++
+		case m[2] == "SKIP" && mustRun:
+			r.fail++ // go test prints the reason on the line before
+			r.failures = append(r.failures, mask.text(fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
+				strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last))))
+		case m[2] == "SKIP":
+			r.skip++
+		default:
+			failLines = append(failLines, line)
+		}
+		clear(end)
+		return line
+	})
+	for _, l := range failLines {
+		fail(l)
+	}
+
+	var why []string
+	if run.exit != "" && !end["FAIL"] {
+		why = append(why, run.exit+" before the end of the tests")
+	} else if run.exit != "" && len(failLines) == 0 {
+		why = append(why, run.exit+", but no test has a FAIL line")
+	} else if run.exit == "" && !end["PASS"] {
+		why = append(why, "test binary ended without PASS")
+	}
+	if readErr != nil {
+		why = append(why, readErr.Error())
+	}
+	if missing := output.missing; len(missing) > 0 {
+		names := slices.Sorted(maps.Keys(missing))
+		if len(names) > 5 {
+			names = append(names[:5], "...")
+		}
+		why = append(why, fmt.Sprintf("%d of %d tests have no result: %s", len(missing), len(run.tests), strings.Join(names, ", ")))
+	}
+	if len(why) > 0 {
+		fail("--- FAIL: " + run.name + ": " + strings.Join(why, "; "))
+	}
+}
+
+// readNotices adds the notices in the logs of up.
+func readNotices(r *checkResult, dir string) {
 	mask := checkMasker()
 	files, _ := os.ReadDir(dir)
 	for _, file := range files {
 		m := reShardLog.FindStringSubmatch(file.Name())
-		if m == nil || m[2] != "" && m[2] != "up" {
+		if m == nil || m[2] != "up" {
 			continue
 		}
-		shard, upLog := m[1], m[2] == "up"
-		f, err := os.Open(filepath.Join(dir, file.Name()))
-		if err != nil {
-			r.fail++
-			r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %v", err))
-			continue
-		}
-		sc := bufio.NewScanner(f)
-		sc.Buffer(make([]byte, 1<<20), 16<<20)
-		output := newTestOutput()
-		var failLines []string
-		for last := ""; sc.Scan(); {
-			line := sc.Text()
-			if upLog {
-				if n, ok := strings.CutPrefix(line, noticePrefix); ok {
-					r.notices = append(r.notices, shard+": "+mask.text(n))
-				}
-				continue
+		_ = eachLine(filepath.Join(dir, file.Name()), func(line, _ string) string {
+			if n, ok := strings.CutPrefix(line, noticePrefix); ok {
+				r.notices = append(r.notices, m[1]+": "+mask.text(n))
 			}
-			line = output.add(line)
-			switch {
-			case strings.HasPrefix(line, "--- PASS"):
-				r.pass++
-			case strings.HasPrefix(line, "--- SKIP") && mustRun:
-				r.fail++ // go test prints the reason on the line before
-				r.failures = append(r.failures, mask.text(fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
-					strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last))))
-			case strings.HasPrefix(line, "--- SKIP"):
-				r.skip++
-			case strings.HasPrefix(line, "--- FAIL"):
-				r.fail++
-				failLines = append(failLines, line)
-			}
-			last = line
-		}
-		f.Close()
-		for _, l := range failLines {
-			r.failures = append(r.failures, r.withReason(mask, l, output.reason(l), shard+".log"))
-		}
-		if err := sc.Err(); err != nil { // the rest was not read
-			r.fail++
-			r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %s: %v", file.Name(), err))
-		}
+			return line
+		})
 	}
 }
 
+// eachLine calls f with each line of a file and what f returned for the one
+// before.
+func eachLine(path string, f func(line, last string) string) error {
+	file, err := os.Open(path)
+	if err != nil {
+		return err
+	}
+	defer file.Close()
+	sc := bufio.NewScanner(file)
+	sc.Buffer(make([]byte, 1<<20), 16<<20)
+	for last := ""; sc.Scan(); {
+		last = f(sc.Text(), last)
+	}
+	if err := sc.Err(); err != nil { // the rest was not read
+		return fmt.Errorf("%s: %w", filepath.Base(path), err)
+	}
+	return nil
+}
+
 // runShard starts router name, runs the tests in it, optionally the smoke
-// test, and removes the router. Results go to base+".log"; failures that
-// stop the tests from running are written there as --- FAIL lines. It
-// returns the smoke test result ("" when it did not run) and why the router
-// needed a second start ("" when it did not).
+// test, and removes the router. The output of the tests goes to base+".log".
 func runShard(ctx context.Context, root, self, version, name string, tests []string,
 	testBin, timeout, base string, smoke bool, smokeDir string, firstBoot time.Duration,
-	out io.Writer) (smokeResult, retried string) {
-	logPath := base + ".log"
-	fail := func(format string, a ...any) {
-		_ = os.WriteFile(logPath, []byte("--- FAIL: "+fmt.Sprintf(format, a...)+"\n"), 0o644)
+	out io.Writer) shardRun {
+	run := shardRun{name: name, tests: tests}
+	broken := func(err error) shardRun {
+		run.broken = fmt.Sprintf("router %s: %v", name, err)
+		return run
 	}
 	routerEnvVars := []string{"NAME=" + name, "VERSION=" + version, "CHANNEL="}
 	down := func() {
@@ -412,69 +477,63 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 
 	s, err := loadSettings()
 	if err != nil {
-		fail("router %s: %v", name, err)
-		return "", ""
+		return broken(err)
 	}
 	s.name = name
 	in, err := getInstance(s)
 	if err != nil {
-		fail("router %s: %v", name, err)
-		return "", ""
+		return broken(err)
 	}
-	retried, err = startRouter(ctx, self, in, routerEnvVars, base, firstBoot, down, out)
+	run.retried, err = startRouter(ctx, self, in, routerEnvVars, base, firstBoot, down, out)
 	if err != nil {
-		fail("%v", err)
-		return "", retried
+		run.broken = err.Error()
+		return run
 	}
 	renv, err := routerEnv(s)
 	if err != nil {
-		fail("router %s: %v", name, err)
-		return "", retried
+		return broken(err)
 	}
 
 	strict := "1"
 	if v, ok := os.LookupEnv("ROS_STRICT_SCHEMA"); ok {
 		strict = v
 	}
-	logFile, err := os.Create(logPath)
+	logFile, err := os.Create(base + ".log")
 	if err != nil {
-		fail("router %s: %v", name, err)
-		return "", retried
+		return broken(err)
 	}
-	cmd := exec.CommandContext(ctx, testBin, "-test.v", "-test.count=1", "-test.timeout", timeout,
+	// paniconexit0, as go test sets it: an os.Exit(0) in a test is a panic.
+	cmd := exec.CommandContext(ctx, testBin, "-test.v", "-test.count=1", "-test.paniconexit0", "-test.timeout", timeout,
 		"-test.run", "^("+strings.Join(quoteTests(tests), "|")+")$")
 	cmd.Dir = filepath.Join(root, "routeros")
 	cmd.Env = append(append(os.Environ(), renv...), "TF_ACC=1", "ROS_STRICT_SCHEMA="+strict)
 	cmd.Stdout, cmd.Stderr = logFile, logFile
 	err = cmd.Run()
 	logFile.Close()
-	// A timeout or crash ends the run without a final FAIL line, and the
-	// tests that did not run report nothing: count it as a failure. So is one
-	// that says it failed and has no FAIL line that readLogs counts.
 	var exit *exec.ExitError
-	if errors.As(err, &exit) && !hasLine(logPath, "FAIL") {
-		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: test binary exited with status %d (timeout or crash)",
-			name, exit.ExitCode()))
-	} else if exit != nil && countFails(logPath) == 0 {
-		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: test binary exited with status %d, but no test has a FAIL line",
-			name, exit.ExitCode()))
-	} else if err != nil && exit == nil {
-		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: %v", name, err))
+	if err != nil && ctx.Err() != nil {
+		run.exit = fmt.Sprintf("test binary stopped (%v)", ctx.Err())
+	} else if errors.As(err, &exit) {
+		run.exit = fmt.Sprintf("test binary failed (%v)", exit) // status or signal
+	} else if err != nil {
+		return broken(err)
 	}
 
 	if !smoke {
-		return "", retried
+		return run
 	}
+	run.smoke = "FAILED"
 	f, err := os.Create(filepath.Join(filepath.Dir(base), "smoke.log"))
 	if err != nil {
-		return "FAILED", retried
+		return run
 	}
 	defer f.Close()
 	if err := runSmoke(ctx, root, renv, smokeDir, f); err != nil {
 		fmt.Fprintf(f, "smoke: %v\n", err)
-		return "FAILED", retried
+		return run
 	}
-	return "OK", retried
+	run.smoke = "OK"
+	return run
 }
 
 // startRouter runs "up" for a router and, when it fails, once more from a
@@ -534,49 +593,6 @@ func quoteTests(tests []string) []string {
 		q[i] = regexp.QuoteMeta(t)
 	}
 	return q
-}
-
-func hasLine(path, want string) bool {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return false
-	}
-	for _, line := range strings.Split(string(b), "\n") {
-		if line == want {
-			return true
-		}
-	}
-	return false
-}
-
-// countFails returns how many failures readLogs finds in a log.
-func countFails(path string) int {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return 0
-	}
-	n := 0
-	output := newTestOutput()
-	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(output.add(line), "--- FAIL") {
-			n++
-		}
-	}
-	return n
-}
-
-// appendLine adds a line to a file, on its own also when the last one there
-// has no newline.
-func appendLine(path, line string) {
-	if b, err := os.ReadFile(path); err == nil && len(b) > 0 && b[len(b)-1] != '\n' {
-		line = "\n" + line
-	}
-	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
-	if err != nil {
-		return
-	}
-	defer f.Close()
-	fmt.Fprintln(f, line)
 }
 
 // printCheckSummary prints one line per version and the failing tests, and

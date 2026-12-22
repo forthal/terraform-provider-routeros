@@ -20,14 +20,15 @@ var (
 	// The result of a test, or indented, of a subtest.
 	reTestResult = regexp.MustCompile(`^(\s*)--- (PASS|FAIL|SKIP): (\S+) \(`)
 	// The same after output without a newline at its end.
-	reLateResult = regexp.MustCompile(`^.*\S.*(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
+	reLateResult = regexp.MustCompile(`^.+(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
 	reCrash      = regexp.MustCompile(`^(panic|fatal error): `)
 )
 
 // testOutput sorts the lines of a go test -v log by test: parallel tests are
 // mixed in it.
 type testOutput struct {
-	current string // test or subtest that prints
+	current string          // test or subtest that prints
+	missing map[string]bool // tests without a result yet
 	lines   map[string][]outputLine
 	quiet   map[string]bool // subtests that passed or were skipped
 	crash   []string        // from a panic to the end
@@ -35,18 +36,21 @@ type testOutput struct {
 
 type outputLine struct{ test, text string }
 
-func newTestOutput() *testOutput {
-	return &testOutput{lines: map[string][]outputLine{}, quiet: map[string]bool{}}
+// newTestOutput takes the tests that had to run.
+func newTestOutput(tests []string) *testOutput {
+	missing := map[string]bool{}
+	for _, t := range tests {
+		missing[t] = true
+	}
+	return &testOutput{missing: missing, lines: map[string][]outputLine{}, quiet: map[string]bool{}}
 }
 
-// add takes the next line of the log, and returns it without output of the
-// test before its result.
+// add takes the next line of the log, and returns it without output that a
+// test, any of the parallel ones, left before the result without a newline.
 func (o *testOutput) add(line string) string {
-	if m := reLateResult.FindStringSubmatch(line); m != nil && !strings.HasPrefix(line, "---") {
-		if top, _, _ := strings.Cut(o.current, "/"); m[2] == top {
-			o.addLine(strings.TrimSuffix(line, m[1]))
-			line = m[1]
-		}
+	if m := reLateResult.FindStringSubmatch(line); m != nil && o.missing[m[2]] {
+		o.addLine(strings.TrimSuffix(line, m[1]))
+		line = m[1]
 	}
 	o.addLine(line)
 	return line
@@ -63,6 +67,7 @@ func (o *testOutput) addLine(line string) {
 	if m := reTestResult.FindStringSubmatch(line); m != nil {
 		if m[1] == "" {
 			o.current = m[3]
+			delete(o.missing, m[3])
 			if m[2] != "FAIL" {
 				delete(o.lines, m[3])
 			}

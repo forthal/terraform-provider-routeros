@@ -76,7 +76,7 @@ func ReadItems(id *ItemId, resourcePath string, c Client) (*[]MikrotikItem, erro
 // has another one. The caller may put the id of the item into the state, and
 // a later destroy would then remove an item Terraform does not manage.
 //
-// RouterOS compares these three as text. Other fields it parses, and an item
+// RouterOS compares these three as text, with the case. Other fields it parses, and an item
 // it found rightly can show another value than the one asked for (1m30s for
 // 90s, false for no), so they are not checked.
 func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) error {
@@ -87,7 +87,8 @@ func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) er
 	}
 
 	for _, item := range items {
-		if got, ok := item[field]; ok && got != value {
+		// RouterOS leaves out an empty field, such as a comment that is not set.
+		if got := item[field]; got != value {
 			return fmt.Errorf("looking for %v=%q in %v, the router returned an item with %v=%q",
 				field, value, resourcePath, field, got)
 		}

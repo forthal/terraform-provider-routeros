@@ -116,10 +116,14 @@ func TestReadItemsREST(t *testing.T) {
 	}
 }
 
-// An item with another id, name or comment than the one asked for is an error;
+// An item with another id, name or comment (or none) than the one asked for is an error;
 // other fields RouterOS may show in another form.
 func TestReadItemsRejectsOtherItem(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/no/comment" {
+			_, _ = w.Write([]byte(`[{".id":"*1","name":"b"}]`))
+			return
+		}
 		_, _ = w.Write([]byte(`[{".id":"*1","name":"b","comment":"c","ageing-time":"1m30s"}]`))
 	}))
 	defer srv.Close()
@@ -135,6 +139,12 @@ func TestReadItemsRejectsOtherItem(t *testing.T) {
 		res, err := ReadItemsFiltered([]string{tt.filter}, "/interface/bridge", c)
 		if (err == nil) != tt.ok || (len(*res) == 1) != tt.ok {
 			t.Errorf("ReadItemsFiltered %s: got %v, %v, want ok %v", tt.filter, *res, err, tt.ok)
+		}
+	}
+	for filter, ok := range map[string]bool{"comment=c": false, "comment=": true, "name=b": true} {
+		res, err := ReadItemsFiltered([]string{filter}, "/no/comment", c)
+		if (err == nil) != ok || (len(*res) == 1) != ok {
+			t.Errorf("item without a comment, %s: got %v, %v, want ok %v", filter, *res, err, ok)
 		}
 	}
 	for id, ok := range map[ItemId]bool{
@@ -186,6 +196,32 @@ func TestAccReadItems_specialCharacters(t *testing.T) {
 					if err != nil || len(*res) != 1 || (*res)[0].GetID(Id) != ids[name] {
 						t.Errorf("%q by %v: got %v, %v, want %s", name, id.Type, *res, err, ids[name])
 					}
+				}
+			}
+
+			// checkFoundItems compares exactly: RouterOS must not find an item by its id or name in another case.
+			dns, err := CreateItem(context.Background(),
+				MikrotikItem{"name": "Case.Esc.test", "address": "192.0.2.1"}, "/ip/dns/static", c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() {
+				if err := DeleteItem(&ItemId{Id, dns.GetID(Id)}, "/ip/dns/static", c); err != nil {
+					t.Errorf("removing the DNS record: %v", err)
+				}
+			}()
+			lookups := map[ItemId]string{{Name, "case.esc.test"}: "/ip/dns/static"}
+			for _, id := range ids {
+				if lower := strings.ToLower(id); lower != id {
+					lookups[ItemId{Id, lower}] = path
+				}
+			}
+			if len(lookups) < 2 {
+				t.Error("no list has an id with a letter")
+			}
+			for id, path := range lookups {
+				if res, err := ReadItems(&id, path, c); err != nil || len(*res) != 0 {
+					t.Errorf("%v %s in lower case: got %v, %v, want nothing", id.Type, id.Value, *res, err)
 				}
 			}
 		})

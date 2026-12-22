@@ -220,7 +220,6 @@
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
 /interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/wireless secondary_frequency not-probed                     # todo: the hAP ac3 refuses 5775 on wlan2 ("secondary channel not allowed": its radio has no 80+80 MHz channel-width), and no other test router has the wireless package; the manual gives multi { array-id, secondary-channel }, and the provider's validation takes only the word "integer"
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change

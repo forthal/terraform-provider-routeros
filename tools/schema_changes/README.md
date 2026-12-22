@@ -521,15 +521,8 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each:
-
-* `/interface/wireless secondary_frequency`: no test router can take one.
-  The hAP ac3 refuses 5775 on `wlan2` ("secondary channel not allowed"): its
-  radio has no 80+80 MHz `channel-width`, which a second frequency is for,
-  and no other test router has the `wireless` package. The manual gives
-  `multi { array-id, secondary-channel }`; the provider has a string whose
-  validation takes only the word `integer`. It needs a router with an
-  80+80 MHz radio, or a decision from the manual.
+settles each. There are none now: every attribute has a verdict of a probe
+or, below, of the manual.
 
 ### Verdicts from the manual
 
@@ -547,6 +540,15 @@ file in step:
   ac3's lists its modem's bands for `band` only. No test router has a 5G
   modem; the LTE modem of the
   hAP ac3 takes `nr-band` but never shows it.
+* `/interface/wireless secondary_frequency`: `list`. The `interface/wireless`
+  page gives `secondary-frequency multi { array-id, secondary-channel: enum
+  (auto) }`, and every dump (7.24.8 to 7.26rc2, CHR and hAP ac3) has the
+  syntax `SecondaryChannel[,SecondaryFrequency]`, a channel being `auto` or
+  a number. The hAP ac3 parses `5775,5795` and `auto,5795`, refusing them
+  only as it refuses `5775` alone ("secondary channel not allowed": its
+  radio has no 80+80 MHz `channel-width`), while `5775,abc` fails on the
+  element ("input does not match any value of secondary-channel"). No test
+  router has an 80+80 MHz radio that stores one.
 
 ## Acceptance tests of lists
 

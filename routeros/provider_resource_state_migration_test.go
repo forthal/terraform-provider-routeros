@@ -165,6 +165,22 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 			want:     cty.ListValEmpty(cty.String),
 		},
 		{
+			name:     "interface_wireless secondary_frequency",
+			resource: ResourceInterfaceWireless(),
+			version:  0,
+			state:    `{"id":"*4","name":"wlan2","secondary_frequency":"5775,auto"}`,
+			key:      "secondary_frequency",
+			want:     cty.ListVal([]cty.Value{cty.StringVal("5775"), cty.StringVal("auto")}),
+		},
+		{
+			name:     "interface_wireless secondary_frequency unset",
+			resource: ResourceInterfaceWireless(),
+			version:  0,
+			state:    `{"id":"*4","name":"wlan2","secondary_frequency":""}`,
+			key:      "secondary_frequency",
+			want:     cty.ListValEmpty(cty.String),
+		},
+		{
 			name:     "capsman_channel secondary_frequency",
 			resource: ResourceCapsManChannel(),
 			version:  1,

@@ -73,13 +73,13 @@
 /container entrypoint list order=kept dup=kept values=t012a,t012b
 /container env list order=kept dup=kept values=t012a,t012b
 /container envlists list order=kept dup=kept values=t012a,t012b
-/container file unknown # t012a.tar refused: from RouterOS device: input does not match any value of file
+/container file single values=t012b.tar,t012a.tar ignored fixed
 /container hosts list order=kept dup=kept values=t012a,t012b
 /container interface list order=kept dup=refused duperr=failure:%20duplicate%20interface values=t012-extra1,t012-extra2
 /container layer-dir single values=t012l1,t012l2 read=/t012l1,/t012l2 fixed
 /container memory-high single values=unlimited
 /container memory-max single values=unlimited
-/container mount unknown # t012-extra1 refused: from RouterOS device: failure: cannot mount volume on root (/)
+/container mount list order=kept dup=kept values=/t012-extra1:/t012a,/t012-extra2:/t012b read=/t012-extra1:/t012a:rw,/t012-extra2:/t012b:rw
 /container mountlists list order=kept dup=kept values=t012a,t012b
 /container restart-policy single values=always,no
 /container root-dir single values=t012r1,t012r2 read=/t012r1,/t012r2 ignored fixed
@@ -95,7 +95,7 @@
 /container/mounts src both order=kept dup=kept values=/t012a,/t012b
 /disk/settings auto-media-interface single values=ether2,ether3
 /disk/settings auto-smb-user both dup=kept values=guest
-/file name unknown # no sample value
+/file name both order=kept dup=kept values=t012-probe-a.txt,t012-probe-b.txt fixed
 /interface/6to4 dont-fragment single values=inherit,no
 /interface/6to4 dscp single values=inherit
 /interface/6to4 keepalive single values=10s,20s read=10s%2C10,20s%2C10

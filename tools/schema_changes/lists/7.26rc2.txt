@@ -73,14 +73,14 @@
 /container entrypoint list json=array order=kept dup=kept values=t012a,t012b
 /container env list json=array order=kept dup=kept values=t012a,t012b
 /container envlists list json=array order=kept dup=kept values=t012a,t012b
-/container file unknown json=string # t012a.tar refused: from RouterOS device: input does not match any value of file
+/container file single values=t012b.tar,t012a.tar ignored fixed
 /container hosts list json=array order=kept dup=kept values=t012a,t012b
 /container interface list json=array order=kept dup=refused duperr=failure:%20duplicate%20interface values=t012-extra1,t012-extra2
 /container labels list json=array order=kept dup=kept values=t012a,t012b
 /container layer-dir single values=t012l1,t012l2 read=/t012l1,/t012l2 fixed
 /container memory-high single json=number values=unlimited
 /container memory-max single json=number values=unlimited
-/container mount unknown json=array # t012-extra1 refused: from RouterOS device: failure: cannot mount volume on root (/)
+/container mount list json=array order=kept dup=kept values=/t012-extra1:/t012a,/t012-extra2:/t012b read=/t012-extra1:/t012a:rw,/t012-extra2:/t012b:rw
 /container mountlists list json=array order=kept dup=kept values=t012a,t012b
 /container restart-policy single json=string values=always,no
 /container root-dir single values=t012r1,t012r2 read=/t012r1,/t012r2 ignored fixed
@@ -96,7 +96,7 @@
 /container/mounts src both json=string order=kept dup=kept values=/t012a,/t012b
 /disk/settings auto-media-interface single json=string values=ether2,ether3
 /disk/settings auto-smb-user both json=string dup=kept values=guest
-/file name unknown json=string # no sample value
+/file name both json=string order=kept dup=kept values=t012-probe-a.txt,t012-probe-b.txt fixed
 /interface/6to4 dont-fragment single json=string values=inherit,no
 /interface/6to4 dscp single json=number values=inherit
 /interface/6to4 keepalive single json=string values=10s,20s read=10s%2C10,20s%2C10

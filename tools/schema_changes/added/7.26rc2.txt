@@ -36,7 +36,6 @@
 /container/mounts * required=dst,list
 /container/mounts mode default=rw json=string
 /container/mounts src default=/ json=string
-/file * unknown # from RouterOS device: missing =name= (no sample value for name)
 /interface/6to4 * required= compared
 /interface/6to4 clamp-tcp-mss default=true json=bool
 /interface/6to4 dont-fragment default=no json=string

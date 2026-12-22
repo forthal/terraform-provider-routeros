@@ -31,7 +31,7 @@
 /container entrypoint list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container env set-order                                               # (c) the order may mean something (a later environment list overrides an earlier one): a list
 /container envlist list                                                # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/container file not-probed                                             # todo: needs an image archive of the probe's own on the router (t012a.tar); the probe uploads none
+/container file fixed                                                  # (b) RouterOS takes another file after the add and reads it back, but the container keeps the image it was added with (tag, 7.24-7.26): mark it ForceNew, as remote_image is
 /container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
@@ -41,7 +41,8 @@
 /container labels list                                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations (7.26)
 /container layer_dir fixed                                             # (b) RouterOS refuses a change after the add: mark it ForceNew
 /container layer_dir normalised                                        # (b) RouterOS reads the value back in another form (t012l1 as /t012l1): compare it as RouterOS writes it
-/container mount not-probed                                            # todo: the mount lists of the probe (dst /t012a) are refused: cannot mount volume on root (/); mountlists is a list
+/container mount normalised                                            # (b) RouterOS adds the mode to a mount written without one: the mode the same src:dst had, rw for a new one (7.24-7.26), so src:dst shows a change on every plan and a DiffSuppressFunc that reads it as :rw would hide a kept :ro: take src:dst for any mode, or ask for the mode
+/container mount set-order                                             # ok: RouterOS keeps the order given, but each mount has a destination of its own: a set fits
 /container mounts set-order                                            # (c) the order may mean something (a mount over another one): a list
 /container root_dir fixed                                              # (b) RouterOS takes a change after the add and keeps the directory it was added with: mark it ForceNew
 /container root_dir normalised                                         # (b) RouterOS reads the value back in another form (t012r1 as /t012r1): compare it as RouterOS writes it
@@ -53,7 +54,7 @@
 /container/config tmpdir normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
-/file name not-probed                                                  # todo: left out: the probe does not rename files on the router
+/file name fixed                                                       # (b) a rename gives the file another id (RouterOS makes the id from the name; the old one is not found, 7.24-7.26): the provider updates by id and then loses the file, so mark it ForceNew, or have the update find the file again by its new name
 /interface/6to4 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_ip_targets list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations

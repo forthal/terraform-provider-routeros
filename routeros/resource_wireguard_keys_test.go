@@ -29,12 +29,7 @@ func TestAccResourceWireGuardKeys_basic(t *testing.T) {
 }
 
 func testAccResourceWireGuardKeysConfig() string {
-	return `
-
-provider "routeros" {
-	insecure = true
-}
-
+	return providerConfig + `
 resource "routeros_wireguard_keys" "keys" {
 	number = 3
 }

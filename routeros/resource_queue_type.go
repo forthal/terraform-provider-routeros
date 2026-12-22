@@ -282,9 +282,10 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_atm": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Compensates for ATM cell framing, which is normally found on ADSL links.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Compensates for ATM cell framing, which is normally found on ADSL links.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_autorate_ingress": {
 			Type:     schema.TypeBool,
@@ -348,10 +349,12 @@ func ResourceQueueType() *schema.Resource {
 				"on the bandwidth and RTT settings.",
 		},
 		"cake_mpu": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Rounds each packet (including overhead) up to a minimum length BYTES. ",
-			ValidateFunc: validation.IntBetween(-64, 256),
+			Type:     schema.TypeInt,
+			Optional: true,
+			Description: "Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` " +
+				"may set it.",
+			ValidateFunc:     validation.IntBetween(-64, 256),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_nat": {
 			Type:        schema.TypeBool,
@@ -393,6 +396,7 @@ func ResourceQueueType() *schema.Resource {
 				"completely disable AQM actions. Equivalent to `RTT 3600s`.",
 			ValidateFunc: validation.StringInSlice([]string{"datacentre", "internet", "interplanetary", "lan", "metro",
 				"none", "oceanic", "regional", "satellite"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_wash": {
 			Type:     schema.TypeBool,

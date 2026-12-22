@@ -112,3 +112,51 @@ resource "routeros_queue_type" "cake" {
 		})
 	}
 }
+
+// A queue type of every kind with nothing but its name shows no change, nor
+// does one from which the attributes were removed: resource.Test expects an
+// empty plan after each apply.
+func TestAccQueueTypeTest_leftOut(t *testing.T) {
+	kinds := []string{"bfifo", "cake", "codel", "fq-codel", "mq-pfifo", "none", "pcq", "pfifo", "red", "sfq"}
+	config := func(attrs map[string]string) string {
+		s := providerConfig
+		for _, kind := range kinds {
+			s += fmt.Sprintf(`
+resource "routeros_queue_type" "%[1]s" {
+  name = "t049-%[1]s"
+  kind = "%[1]s"
+  %[2]s
+}
+`, kind, attrs[kind])
+		}
+		return s
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				Steps: []resource.TestStep{
+					{Config: config(nil)},
+					{Config: config(map[string]string{
+						"cake":     "cake_atm = \"ptm\"\n  cake_rtt_scheme = \"lan\"\n  cake_nat = true\n  cake_wash = true",
+						"codel":    "codel_ecn = true\n  codel_limit = 1001",
+						"fq-codel": "fq_codel_ecn = false\n  fq_codel_flows = 512",
+						"pcq":      "pcq_classifier = [\"dst-address\"]\n  pcq_rate = 1000",
+						"red":      "red_limit = 61",
+						"sfq":      "sfq_perturb = 6",
+					})},
+					{Config: config(nil)},
+					// The scheme sets the overhead and the MPU.
+					{Config: config(map[string]string{"cake": `cake_overhead_scheme = "docsis"`}),
+						Check: testCheckRouterItemAttr("routeros_queue_type.cake", "/queue/type", "cake-mpu", "64")},
+					{Config: config(nil)},
+				},
+			})
+		})
+	}
+}

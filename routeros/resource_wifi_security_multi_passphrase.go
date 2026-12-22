@@ -56,12 +56,12 @@ func ResourceWifiSecurityMultiPassphrase() *schema.Resource {
 				"Not compatible with WPA3-PSK.",
 			ValidateFunc: validation.StringLenBetween(8, 64),
 		},
-		KeyVlanId: PropVlanIdRw("vlan-id that will be assigned to clients using this passphrase Only supported on wifi-qcom "+
-			"interfaces, if wifi-qcom-ac AP has a client that uses a passphrase that has vlan-id associated with "+
-			"it, the client will not be able to join.", false),
+		KeyVlanId: PropVlanIdOrNoneRw("vlan-id that will be assigned to clients using this passphrase Only supported on wifi-qcom " +
+			"interfaces, if wifi-qcom-ac AP has a client that uses a passphrase that has vlan-id associated with " +
+			"it, the client will not be able to join."),
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -72,5 +72,5 @@ func ResourceWifiSecurityMultiPassphrase() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, KeyVlanId)
 }

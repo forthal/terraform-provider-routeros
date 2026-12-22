@@ -31,9 +31,10 @@ func ResourceWifiDatapath() *schema.Resource {
 			Description: "Bridge interface to add the interface as a bridge port.",
 		},
 		"bridge_cost": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Spanning tree protocol cost of the bridge port.",
+			Type:         schema.TypeString,
+			Optional:     true,
+			Description:  "Spanning tree protocol cost of the bridge port.",
+			ValidateFunc: ValidationNumber(1, 200000000),
 		},
 		"bridge_horizon": {
 			Type:        schema.TypeString,
@@ -57,13 +58,13 @@ func ResourceWifiDatapath() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "",
-			ValidateFunc:     validation.StringInSlice([]string{"on-cap", "on-capsman"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"on-cap", "on-capsman", "on-capsman-secure"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		KeyVlanId: PropVlanIdRw("Default VLAN ID to assign to client devices connecting to this interface.", false),
+		KeyVlanId: PropVlanIdOrNoneRw("Default VLAN ID to assign to client devices connecting to this interface."),
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -74,5 +75,5 @@ func ResourceWifiDatapath() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, KeyVlanId)
 }

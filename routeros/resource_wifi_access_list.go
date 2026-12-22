@@ -107,10 +107,10 @@ func ResourceWifiAccessList() *schema.Resource {
 			Optional:    true,
 			Description: "Time of the day and days of the week when the rule is applicable.",
 		},
-		KeyVlanId: PropVlanIdRw("VLAN ID to use for VLAN tagging or `none`.", false),
+		KeyVlanId: PropVlanIdOrNoneRw("VLAN ID to use for VLAN tagging or `none`."),
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -121,5 +121,5 @@ func ResourceWifiAccessList() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, KeyVlanId)
 }

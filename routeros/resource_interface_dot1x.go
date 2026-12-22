@@ -25,14 +25,13 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"eap_methods": {
-			Type:     schema.TypeList,
+			Type:     schema.TypeSet,
 			Required: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"eap-tls", "eap-ttls", "eap-peap", "eap-mschapv2"}, false),
 			},
-			Description: "EAP methods used for authentication, in order: `eap-tls`, `eap-ttls`, `eap-peap`, " +
-				"`eap-mschapv2`.",
+			Description: "A set of EAP methods used for authentication: `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschapv2`.",
 		},
 		"identity": {
 			Type:        schema.TypeString,

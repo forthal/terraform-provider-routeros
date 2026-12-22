@@ -23,8 +23,8 @@ resource "routeros_ip_dns_forwarders" "test" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `dns_servers` (List of String) IP addresses or DNS names of the servers, in order of use.
-- `doh_servers` (List of String) URLs of the DoH servers, in order of use.
+- `dns_servers` (Set of String) IP addresses or DNS names of the servers. RouterOS asks them in turn, one query each.
+- `doh_servers` (Set of String) URLs of the DoH servers. RouterOS asks them in turn, one query each.
 - `verify_doh_cert` (Boolean) Specifies whether to validate the DoH server, when one is being used. Will use the `/certificate` list in order to verify server validity.
 
 ### Read-Only

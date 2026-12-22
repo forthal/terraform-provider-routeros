@@ -95,10 +95,11 @@ func ResourceContainer() *schema.Resource {
 			Description: "The CMD of the image.",
 		},
 		"default_dns": {
-			Type:             schema.TypeList,
-			Optional:         true,
-			Elem:             ListElem(),
-			Description:      "DNS servers the container uses when `dns` is not set, in order of use.",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "DNS servers the container uses when `dns` is not set, in order of use. RouterOS sets them itself and " +
+				"ignores a value written here, so a value shows a change in every plan: use `dns` instead.",
 			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"default_entrypoint": {
@@ -181,14 +182,14 @@ func ResourceContainer() *schema.Resource {
 		"entrypoint": {
 			Type:     schema.TypeList,
 			Optional: true,
-			Elem:     ListElem(),
+			Elem:     TextListElem(),
 			Description: "The executable to run when starting the container, and its arguments, for example " +
 				"`[\"/bin/sh\", \"-c\"]`.",
 		},
 		"env": {
-			Type:             schema.TypeList,
+			Type:             schema.TypeSet,
 			Optional:         true,
-			Elem:             ListElem(),
+			Elem:             TextListElem(),
 			Description:      "Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -291,13 +292,14 @@ func ResourceContainer() *schema.Resource {
 		"interface": {
 			Type:        schema.TypeList,
 			Required:    true,
+			MinItems:    1,
 			Elem:        ListElem(),
 			Description: "veth interfaces of the container, in order.",
 		},
 		"labels": {
 			Type:        schema.TypeSet,
 			Optional:    true,
-			Elem:        ListElem(),
+			Elem:        TextListElem(),
 			Description: "Labels of the container (RouterOS 7.26 and later).",
 		},
 		"layer_dir": {
@@ -343,10 +345,11 @@ func ResourceContainer() *schema.Resource {
 			DiffSuppressFunc: containerMountsEqual,
 		},
 		"mounts": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Elem:        ListElem(),
-			Description: "Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order.",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "Mount lists (the `name` of `routeros_container_mounts`) the container uses, in " +
+				"order: a mount hides the earlier ones at or below its destination.",
 		},
 		"name": {
 			Type:        schema.TypeString,
@@ -424,7 +427,7 @@ func ResourceContainer() *schema.Resource {
 		"shell": {
 			Type:     schema.TypeList,
 			Optional: true,
-			Elem:     ListElem(),
+			Elem:     TextListElem(),
 			Description: "Shell that runs `cmd` and `healthcheck_cmd`, and its arguments, for example `[\"/bin/sh\", " +
 				"\"-c\"]`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -486,7 +489,8 @@ func ResourceContainer() *schema.Resource {
 			Optional: true,
 			Elem:     ListElem(),
 			Description: "tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` " +
-				"(RouterOS takes a mode without a leading 0 as decimal).",
+				"(RouterOS takes a mode without a leading 0 as decimal). Leaving the attribute out " +
+				"does not change them on the router: write `[]` to remove them.",
 			DiffSuppressFunc: NotUserProvidedOr(containerTmpfsEqual),
 		},
 		"user": {

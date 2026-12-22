@@ -39,6 +39,7 @@ func ResourceSystemScheduler() *schema.Resource {
 		"policy": {
 			Type:     schema.TypeSet,
 			Optional: true,
+			MinItems: 1,
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"ftp", "reboot", "read", "write", "policy", "test",

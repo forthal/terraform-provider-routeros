@@ -32,12 +32,12 @@ resource "routeros_container" "busybox" {
 - `cmd` (String) The main purpose of a CMD is to provide defaults for an executing container. These defaults can include an executable, or they can omit the executable, in which case you must specify an ENTRYPOINT instruction as well.
 - `comment` (String)
 - `cpu_list` (Set of String) CPU cores the container may use, for example `cpu0`.
-- `default_dns` (List of String) DNS servers the container uses when `dns` is not set, in order of use.
+- `default_dns` (List of String) DNS servers the container uses when `dns` is not set, in order of use. RouterOS sets them itself and ignores a value written here, so a value shows a change in every plan: use `dns` instead.
 - `devices` (Set of String) Passes through physical device to the container.
 - `dns` (List of String) Custom DNS servers of the container, in order of use.
 - `domain_name` (String) Container NIS domain name
 - `entrypoint` (List of String) The executable to run when starting the container, and its arguments, for example `["/bin/sh", "-c"]`.
-- `env` (List of String) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
+- `env` (Set of String) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
 - `envlist` (List of String) Lists of environment variables (configured under `/container/envs`) the container uses, in order.
 - `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
 - `healthcheck_cmd` (String) Command that checks the health of the container.
@@ -55,7 +55,7 @@ resource "routeros_container" "busybox" {
 - `memory_high` (String) RAM usage limit in bytes for a specific container (string value).
 - `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`.
 - `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it (`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change.
-- `mounts` (List of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order.
+- `mounts` (List of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses, in order: a mount hides the earlier ones at or below its destination.
 - `name` (String) Name of the container. RouterOS picks one when it is not set.
 - `privileged` (Boolean) Run the container with extended privileges.
 - `remote_image` (String) The container image name to be installed if an external registry is used (configured under /container/config set registry-url=...)
@@ -72,7 +72,7 @@ resource "routeros_container" "busybox" {
 - `stop_time` (String) Time to wait after the stop signal before the container is killed.
 - `swap_max` (String) Swap limit of the container, in bytes, or `unlimited`.
 - `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
-- `tmpfs` (Set of String) tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` (RouterOS takes a mode without a leading 0 as decimal).
+- `tmpfs` (Set of String) tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` (RouterOS takes a mode without a leading 0 as decimal). Leaving the attribute out does not change them on the router: write `[]` to remove them.
 - `user` (String) Sets the username used
 - `workdir` (String) The working directory for cmd entrypoint
 

@@ -28,6 +28,7 @@ func ResourceDhcpRelay() *schema.Resource {
 		"dhcp_server": {
 			Type:        schema.TypeSet,
 			Required:    true,
+			MinItems:    1,
 			Elem:        ListElem(),
 			Description: "IP addresses of the DHCP servers the DHCP requests are forwarded to.",
 		},

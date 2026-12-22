@@ -102,13 +102,13 @@ func ResourceWifiSecurity() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"dont-verify-certificate", "no-certificates", "verify-certificate", "verify-certificate-with-crl"}, false),
 		},
 		"eap_methods": {
-			Type:     schema.TypeList,
+			Type:     schema.TypeSet,
 			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"peap", "tls", "ttls"}, false),
 			},
-			Description: "EAP methods to consider for authentication, in order.",
+			Description: "A set of EAP methods to consider for authentication.",
 		},
 		"eap_password": {
 			Type:        schema.TypeString,

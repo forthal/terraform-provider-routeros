@@ -65,9 +65,13 @@ func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData,
 		if confValue.Type().ElementType().IsObjectType() {
 			return len(v.([]interface{})) == 0
 		}
-		return len(v.([]interface{})) == 0 && confValue.IsNull()
+		// Left out, and the plan does not change it: the value in the state is
+		// the router's own, such as the address families a BGP connection
+		// takes from its template. Written back, it would become a setting of
+		// the item, which no longer follows the template.
+		return confValue.IsNull()
 	case schema.TypeSet:
-		return v.(*schema.Set).Len() == 0 && confValue.IsNull()
+		return confValue.IsNull()
 	case schema.TypeMap:
 		return len(v.(map[string]interface{})) == 0
 	default:

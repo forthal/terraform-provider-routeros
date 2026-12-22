@@ -18,8 +18,12 @@
 /certificate key_size rejects=secp256r1                                # (b) validation refuses values RouterOS takes
 /certificate trust_store enum=all,api,capsman,container,dns,dot1x,email,fetch,ipsec,logging,lora,mqtt,netwatch,openflow,ovpn,radius,reverse-proxy,sstp,tr069,userman,wiliot,wpa-eap,www # (b) any text taken: validate the keywords
 /certificate trust_store not-list                                      # ok: a set of components kept as one text (fetch,api reads back as written, "" as all); the probe tried all with another
+# /container default_dns: RouterOS reads back the DNS it gives the container (10.0.2.3 on a CHR, empty on the
+# hAP ax3), not the value written, so a value shows a change on every plan. The check does not compare the values
+# of lists, so this is a note and not an entry.
 /container devices enum=1-0,2-0,3-0,4-0                                 # ok: the completion lists the USB devices plugged into the router (a hAP ax3), not keywords
 /container devices set-order                                           # ok: the order means nothing (devices passed to the container); a set fits
+/container env set-order                                               # ok: the order matters only for a variable given twice (the last one wins); a set fits
 /container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
@@ -66,7 +70,7 @@
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
-/interface/dot1x/client eap_methods list-sorted                        # ok: RouterOS keeps the order, which may rank the methods, and drops only a method given twice
+/interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
 /interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/eoip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/eoip remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
@@ -181,6 +185,7 @@
 /interface/wifi/provisioning supported_bands rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
 /interface/wifi/security authentication_types rejects=wpa2-psk-sha2,wpa3-psk-gd # (b) validation refuses values RouterOS takes
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
+/interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
 /interface/wifi/security ft_mobility_domain not-number                 # (b) any text taken: validate a number
 /interface/wifi/security/multi-passphrase passphrase required          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
@@ -246,6 +251,8 @@
 /ip/dhcp-server/option value not-required                              # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /ip/dns address_list_extra_time time                                   # (b) no TimeEqual: equal times written differently show a change
 /ip/dns mdns_repeat_ifaces set-order                                   # ok: the order means nothing (interfaces); a set fits
+/ip/dns/forwarders dns_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
+/ip/dns/forwarders doh_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
 /ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
 /ip/firewall/address-list address not-required                         # ok: RouterOS fills a placeholder (0.0.0.0); the provider asks for a value that does something
 /ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change

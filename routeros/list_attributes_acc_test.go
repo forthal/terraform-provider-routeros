@@ -153,7 +153,7 @@ resource "routeros_ip_dhcp_server_option" "b" {
 	{resource: "routeros_tool_sniffer", path: "/tool/sniffer", settings: true,
 		base: "streaming_enabled = true\nfilter_interface = [\"ether3\"]", restore: []string{"streaming-enabled", "filter-interface"}, attrs: []listAttribute{
 			{name: "filter_size", arg: "filter-size", values: []string{"1500", "64-128"}},
-			{name: "filter_cpu", arg: "filter-cpu", values: []string{"0"}},
+			{name: "filter_cpu", arg: "filter-cpu", values: []string{"1", "0"}},
 		}},
 	{resource: "routeros_ip_ssh_server", path: "/ip/ssh", settings: true,
 		base: "strong_crypto = true", restore: []string{"strong-crypto"}, attrs: []listAttribute{

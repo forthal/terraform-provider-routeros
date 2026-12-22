@@ -40,9 +40,22 @@ func ListElem(keywords ...string) *schema.Schema {
 }
 
 // ListElemFunc is the element of a list or set of strings that validate
-// accepts. An empty element and one with a comma are refused: RouterOS would
-// read ["a,b"] back as ["a", "b"] and [""] as [], a change in every plan.
+// accepts. An empty element, one with a comma and one with a space around it
+// are refused: RouterOS would read ["a,b"] back as ["a", "b"], [""] as [] and
+// [" a"] as ["a"], a change in every plan.
 func ListElemFunc(validate schema.SchemaValidateFunc) *schema.Schema {
+	return listElem(validate, strings.TrimSpace)
+}
+
+// TextListElem is ListElem for free text, such as the variables of a
+// container: RouterOS keeps a space at the end and drops only the one in
+// front.
+func TextListElem() *schema.Schema {
+	return listElem(nil, func(s string) string { return strings.TrimLeft(s, " \t\r\n") })
+}
+
+// listElem refuses a value that trim changes.
+func listElem(validate schema.SchemaValidateFunc, trim func(string) string) *schema.Schema {
 	return &schema.Schema{
 		Type: schema.TypeString,
 		ValidateFunc: func(i interface{}, k string) ([]string, []error) {
@@ -55,6 +68,9 @@ func ListElemFunc(validate schema.SchemaValidateFunc) *schema.Schema {
 			case strings.Contains(v, ","):
 				return nil, []error{fmt.Errorf("%s holds a comma (%q): write each value as an element of its own, "+
 					`["a", "b"] and not ["a,b"]`, k, v)}
+			case trim(v) != v:
+				return nil, []error{fmt.Errorf("%s has a space around the value (%q), which RouterOS drops: write %q",
+					k, v, trim(v))}
 			case validate == nil:
 				return nil, nil
 			}

@@ -826,7 +826,7 @@
 /ip/hotspot/user profile single values=default
 /ip/hotspot/user server single values=all
 /ip/hotspot/user/profile address-pool single values=t012-extra1,t012-extra2
-/ip/hotspot/user/profile advertise-interval unknown values=10s,20s hidden # taken, but not shown when read back
+/ip/hotspot/user/profile advertise-interval list order=kept dup=kept values=10s,20s
 /ip/hotspot/user/profile insert-queue-before single values=bottom,first
 /ip/hotspot/user/profile on-login both order=kept dup=kept values=t012a,t012b
 /ip/hotspot/user/profile on-logout both order=kept dup=kept values=t012a,t012b
@@ -1275,6 +1275,8 @@
 /system/routerboard/mode-button on-event unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/routerboard/reset-button hold-time unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))
 /system/routerboard/reset-button on-event unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))
+/system/routerboard/settings boot-protocol unknown # not probed (/system/routerboard/settings shows none of boot-protocol, cpu-frequency, preboot-etherboot-server)
+/system/routerboard/settings preboot-etherboot-server unknown # not probed (/system/routerboard/settings shows none of boot-protocol, cpu-frequency, preboot-etherboot-server)
 /system/routerboard/usb type single values=USB-type-A,auto hidden
 /system/routerboard/usb usb-mode single values=automatic,force-host hidden
 /system/routerboard/wps-button hold-time unknown # no item to probe (from RouterOS device: error - contact MikroTik support and send a supout file (2))

@@ -804,7 +804,7 @@
 /ip/hotspot/user profile single values=default
 /ip/hotspot/user server single values=all
 /ip/hotspot/user/profile address-pool single values=t012-extra1,t012-extra2
-/ip/hotspot/user/profile advertise-interval unknown values=10s,20s hidden # taken, but not shown when read back
+/ip/hotspot/user/profile advertise-interval list order=kept dup=kept values=10s,20s
 /ip/hotspot/user/profile insert-queue-before single values=bottom,first
 /ip/hotspot/user/profile on-login both order=kept dup=kept values=t012a,t012b
 /ip/hotspot/user/profile on-logout both order=kept dup=kept values=t012a,t012b

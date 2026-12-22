@@ -24,7 +24,7 @@ resource "routeros_queue_type" "test" {
 
 - `bfifo_limit` (Number) Maximum number of bytes that the BFIFO queue can hold. Applies if `kind` is `bfifo`.
 - `cake_ack_filter` (String)
-- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links.
+- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links. `cake_overhead_scheme` sets it, and wins over it.
 - `cake_autorate_ingress` (Boolean) Automatic capacity estimation based on traffic arriving at this qdisc. This is most likely to be useful with cellular links, which tend to change quality randomly.  The Bandwidth Limit parameter can be used in conjunction to specify an initial estimate. The shaper will periodically be set to a bandwidth slightly below the estimated rate.  This estimator cannot estimate the bandwidth of links downstream of itself.
 - `cake_bandwidth` (Number) Sets the shaper bandwidth.
 - `cake_diffserv` (String) CAKE can divide traffic into `tins` based on the Diffserv field:
@@ -41,11 +41,11 @@ resource "routeros_queue_type" "test" {
   * `nat` Instructs Cake to perform a NAT lookup before applying flow- isolation rules, to determine the true addresses and port numbers of the packet, to improve fairness between hosts `inside` the NAT. This has no practical effect in `flowblind` or `flows` modes, or if NAT is performed on a different host.
   * `nonat` (default) The cake will not perform a NAT lookup. Flow isolation will be performed using the addresses and port numbers directly visible to the interface Cake is attached to.
 - `cake_memlimit` (Number) Limit the memory consumed by Cake to LIMIT bytes. By default, the limit is calculated based on the bandwidth and RTT settings.
-- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it.
+- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it.
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
 - `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative.
 - `cake_overhead_scheme` (String)
-- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
+- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. `cake_rtt_scheme` sets it, and wins over it. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `cake_rtt_scheme` (String) * `datacentre` - For extremely high-performance 10GigE+ networks only. Equivalent to `RTT 100us`.
   * `lan` - For pure Ethernet (not Wi-Fi) networks, at home or in the office. Don't use this when shaping for an Internet access link. Equivalent to `RTT 1ms`.
   * `metro` - For traffic mostly within a single city. Equivalent to `RTT 10ms`. regional For traffic mostly within a European-sized country. Equivalent to `RTT 30ms`.

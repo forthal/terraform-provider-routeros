@@ -1,8 +1,10 @@
 package routeros
 
 import (
+	"context"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -282,10 +284,11 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_atm": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Compensates for ATM cell framing, which is normally found on ADSL links.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Compensates for ATM cell framing, which is normally found on ADSL links. " +
+				"`cake_overhead_scheme` sets it, and wins over it.",
+			DiffSuppressFunc: leftOutOrUnset("none"),
 		},
 		"cake_autorate_ingress": {
 			Type:     schema.TypeBool,
@@ -352,9 +355,9 @@ func ResourceQueueType() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` " +
-				"may set it.",
+				"may set it, and wins over it.",
 			ValidateFunc:     validation.IntBetween(-64, 256),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: leftOutOrUnset("0"),
 		},
 		"cake_nat": {
 			Type:        schema.TypeBool,
@@ -376,7 +379,8 @@ func ResourceQueueType() *schema.Resource {
 		"cake_rtt": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Manually specify an RTT. Default 100ms is suitable for most Internet traffic." +
+			Description: "Manually specify an RTT. Default 100ms is suitable for most Internet traffic. " +
+				"`cake_rtt_scheme` sets it, and wins over it." +
 				bareTimeNote,
 			DiffSuppressFunc: TimeEqual,
 		},
@@ -396,7 +400,7 @@ func ResourceQueueType() *schema.Resource {
 				"completely disable AQM actions. Equivalent to `RTT 3600s`.",
 			ValidateFunc: validation.StringInSlice([]string{"datacentre", "internet", "interplanetary", "lan", "metro",
 				"none", "oceanic", "regional", "satellite"}, false),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: cakeRttSchemeEqual,
 		},
 		"cake_wash": {
 			Type:     schema.TypeBool,
@@ -408,8 +412,8 @@ func ResourceQueueType() *schema.Resource {
 
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		ReadContext:   queueTypeRead(resSchema),
+		UpdateContext: queueTypeUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -418,4 +422,71 @@ func ResourceQueueType() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// queueTypeRead reads a queue type. RouterOS leaves these out when they have no
+// value, for example after another cake_overhead_scheme.
+func queueTypeRead(s map[string]*schema.Schema) schema.ReadContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		var hidden []string
+		if d.Get("kind").(string) == "cake" {
+			hidden = []string{"cake_atm", "cake_mpu", "cake_rtt_scheme"}
+		}
+		return readAnew(s, DefaultRead(s), hidden...)(ctx, d, m)
+	}
+}
+
+// queueTypeUpdate sends only what the configuration has or the plan changes. The
+// other attributes are in the state with the values of the router, which another
+// scheme or kind changes: they are read again and not sent back.
+func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		leftOut := unchangedLeftOut(s, d)
+		// RouterOS takes no empty scheme.
+		if d.HasChange("cake_rtt_scheme") && d.Get("cake_rtt_scheme").(string) == "" {
+			if err := d.Set("cake_rtt_scheme", "none"); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+		if diags := ResourceUpdate(ctx, schemaWithSkipFields(s, leftOut...), d, m); diags.HasError() {
+			d.Partial(true) // the state must not have the values that were not written
+			return diags
+		}
+		return readAnew(s, queueTypeRead(s), leftOut...)(ctx, d, m)
+	}
+}
+
+// unchangedLeftOut returns the optional attributes that are not in the
+// configuration and that the plan does not change.
+func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
+	config := d.GetRawConfig()
+	if config.IsNull() {
+		return nil
+	}
+	for name, attr := range s {
+		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && config.GetAttr(name).IsNull() &&
+			!d.HasChange(name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// leftOutOrUnset is a DiffSuppressFunc for an attribute that keeps the value of
+// the router when it is left out, and that RouterOS does not show when it has
+// the value unset.
+func leftOutOrUnset(unset string) schema.SchemaDiffSuppressFunc {
+	return func(k, old, new string, d *schema.ResourceData) bool {
+		return AlwaysPresentNotUserProvided(k, old, new, d) ||
+			d.Id() != "" && (old == "" || old == unset) && new == unset
+	}
+}
+
+// cakeRttSchemeEqual shows the removal of a scheme when the configuration has
+// cake_rtt: RouterOS ignores cake-rtt as long as there is a scheme.
+func cakeRttSchemeEqual(k, old, new string, d *schema.ResourceData) bool {
+	if config := d.GetRawConfig(); new == "" && old != "none" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+		return false
+	}
+	return leftOutOrUnset("none")(k, old, new, d)
 }

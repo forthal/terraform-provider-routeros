@@ -27,7 +27,7 @@ resource "routeros_tool_romon_port" "all" {
 
 ### Required
 
-- `interface` (String) Interface that takes part in the RoMON network, or an interface list. RouterOS has an entry for `all` from the start: the resource takes it over and changes its `cost`, `forbid` and `secrets`. RouterOS does not let anyone disable or remove it, so destroying the resource leaves it on the router as it is.
+- `interface` (String) Interface that takes part in the RoMON network, or an interface list. RouterOS has an entry for `all` from the start: the resource takes it over and changes its `cost`, `forbid`, `secrets` and `comment`. RouterOS does not let anyone disable or remove it, so destroying the resource leaves it on the router as it is.
 
 ### Optional
 

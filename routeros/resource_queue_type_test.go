@@ -182,6 +182,15 @@ func TestAccQueueTypeTest_scheme(t *testing.T) {
 		{"cake_nat = true", map[string]string{"cake-rtt": "10ms", "cake-rtt-scheme": "metro"}},
 		{`cake_rtt = "50ms"`, map[string]string{"cake-rtt": "50ms", "cake-rtt-scheme": ""}},
 		{`cake_rtt_scheme = "none"`, map[string]string{"cake-rtt": "50ms", "cake-rtt-scheme": ""}},
+		// none in the configuration, which RouterOS does not report: later updates work.
+		{"cake_rtt = \"50ms\"\n  cake_rtt_scheme = \"none\"", map[string]string{"cake-rtt": "50ms", "cake-rtt-scheme": ""}},
+		{"cake_rtt = \"60ms\"\n  cake_rtt_scheme = \"none\"", map[string]string{"cake-rtt": "60ms", "cake-rtt-scheme": ""}},
+		{`cake_atm = "none"`, map[string]string{"cake-atm": ""}},
+		{"cake_atm = \"none\"\n  cake_nat = true", map[string]string{"cake-atm": "", "cake-nat": "true"}},
+		{`cake_overhead_scheme = "docsis"`, map[string]string{"cake-atm": "", "cake-mpu": "64"}},
+		{`cake_atm = "none"`, map[string]string{"cake-atm": ""}},
+		{`cake_overhead_scheme = "pppoa-vcmux"`, map[string]string{"cake-atm": "atm"}},
+		{`cake_atm = "none"`, map[string]string{"cake-atm": ""}},
 	}
 	config := func(kind, attrs string) string {
 		return fmt.Sprintf(`%s
@@ -189,6 +198,12 @@ resource "routeros_queue_type" "test" {
   name = "t049-scheme"
   kind = "%s"
   %s
+}
+
+// Its plan has values that a scheme of the other one changes.
+resource "routeros_queue_type" "other" {
+  name = "t049-${coalesce(routeros_queue_type.test.cake_rtt, "x")}-${coalesce(routeros_queue_type.test.cake_overhead, 0)}"
+  kind = "pfifo"
 }
 `, providerConfig, kind, attrs)
 	}

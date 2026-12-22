@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"slices"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -286,6 +287,7 @@ func ResourceQueueType() *schema.Resource {
 		"cake_atm": {
 			Type:     schema.TypeString,
 			Optional: true,
+			Computed: true, // queueTypePlan
 			Description: "Compensates for ATM cell framing, which is normally found on ADSL links. " +
 				"`cake_overhead_scheme` sets it, and wins over it.",
 			DiffSuppressFunc: leftOutOrUnset("none"),
@@ -354,6 +356,7 @@ func ResourceQueueType() *schema.Resource {
 		"cake_mpu": {
 			Type:     schema.TypeInt,
 			Optional: true,
+			Computed: true, // queueTypePlan
 			Description: "Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` " +
 				"may set it, and wins over it.",
 			ValidateFunc:     validation.IntBetween(-64, 256),
@@ -367,6 +370,7 @@ func ResourceQueueType() *schema.Resource {
 		"cake_overhead": {
 			Type:             schema.TypeInt,
 			Optional:         true,
+			Computed:         true, // queueTypePlan
 			Description:      "Adds BYTES to the size of each packet. BYTES may be negative.",
 			ValidateFunc:     validation.IntBetween(-64, 256),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -379,6 +383,7 @@ func ResourceQueueType() *schema.Resource {
 		"cake_rtt": {
 			Type:     schema.TypeString,
 			Optional: true,
+			Computed: true, // queueTypePlan
 			Description: "Manually specify an RTT. Default 100ms is suitable for most Internet traffic. " +
 				"`cake_rtt_scheme` sets it, and wins over it." +
 				bareTimeNote,
@@ -415,6 +420,7 @@ func ResourceQueueType() *schema.Resource {
 		ReadContext:   queueTypeRead(resSchema),
 		UpdateContext: queueTypeUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
+		CustomizeDiff: queueTypePlan,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
@@ -424,15 +430,66 @@ func ResourceQueueType() *schema.Resource {
 	}
 }
 
+// queueTypePlan marks the values that another scheme or kind sets as not known
+// yet. A resource that uses one of them would get another value in the apply than
+// in its plan otherwise, which Terraform refuses.
+func queueTypePlan(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
+	config := d.GetRawConfig()
+	if d.Id() == "" || config.IsNull() {
+		return nil
+	}
+	changes := func(scheme string) bool {
+		_, v := d.GetChange(scheme)
+		return d.HasChange("kind") || d.HasChange(scheme) && v.(string) != "" && v.(string) != "none"
+	}
+	for scheme, names := range map[string][]string{
+		"cake_overhead_scheme": {"cake_atm", "cake_mpu", "cake_overhead"},
+		"cake_rtt_scheme":      {"cake_rtt"},
+	} {
+		if !changes(scheme) {
+			continue
+		}
+		for _, name := range names {
+			if config.GetAttr(name).IsNull() {
+				if err := d.SetNewComputed(name); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	return nil
+}
+
+// cakeNone are the attributes RouterOS does not report when they are none. It
+// takes no empty value for them.
+var cakeNone = []string{"cake_atm", "cake_rtt_scheme"}
+
 // queueTypeRead reads a queue type. RouterOS leaves these out when they have no
-// value, for example after another cake_overhead_scheme.
+// value, for example after another cake_overhead_scheme. One that is none in the
+// state stays none.
 func queueTypeRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		var hidden []string
-		if d.Get("kind").(string) == "cake" {
-			hidden = []string{"cake_atm", "cake_mpu", "cake_rtt_scheme"}
+		if d.Get("kind").(string) != "cake" {
+			return readAnew(s, DefaultRead(s))(ctx, d, m)
 		}
-		return readAnew(s, DefaultRead(s), hidden...)(ctx, d, m)
+		var none []string
+		for _, name := range cakeNone {
+			if d.Get(name).(string) == "none" {
+				none = append(none, name)
+			}
+		}
+		diags := readAnew(s, DefaultRead(s), append([]string{"cake_mpu"}, cakeNone...)...)(ctx, d, m)
+		if d.Id() == "" {
+			return diags
+		}
+		for _, name := range none {
+			if d.Get(name).(string) == "" {
+				if err := d.Set(name, "none"); err != nil {
+					diags = append(diags, diag.FromErr(err)...)
+				}
+			}
+		}
+		return diags
 	}
 }
 
@@ -442,14 +499,30 @@ func queueTypeRead(s map[string]*schema.Schema) schema.ReadContextFunc {
 func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		leftOut := unchangedLeftOut(s, d)
-		// RouterOS takes no empty scheme.
-		if d.HasChange("cake_rtt_scheme") && d.Get("cake_rtt_scheme").(string) == "" {
-			if err := d.Set("cake_rtt_scheme", "none"); err != nil {
-				return diag.FromErr(err)
+		// Sent as none, and empty in the state as planned: a scheme that is removed, and none in the
+		// configuration of an item that was imported (leftOutOrUnset).
+		var empty []string
+		for _, name := range cakeNone {
+			if d.Get(name).(string) == "" && !slices.Contains(leftOut, name) {
+				empty = append(empty, name)
 			}
+		}
+		set := func(value string) (diags diag.Diagnostics) {
+			for _, name := range empty {
+				if err := d.Set(name, value); err != nil {
+					diags = append(diags, diag.FromErr(err)...)
+				}
+			}
+			return diags
+		}
+		if diags := set("none"); diags.HasError() {
+			return diags
 		}
 		if diags := ResourceUpdate(ctx, schemaWithSkipFields(s, leftOut...), d, m); diags.HasError() {
 			d.Partial(true) // the state must not have the values that were not written
+			return diags
+		}
+		if diags := set(""); diags.HasError() {
 			return diags
 		}
 		return readAnew(s, queueTypeRead(s), leftOut...)(ctx, d, m)

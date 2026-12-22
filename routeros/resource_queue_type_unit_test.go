@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"maps"
 	"slices"
 	"strings"
@@ -11,12 +12,14 @@ import (
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 // queueTypeTestClient is a router with one queue type: it keeps what an update
 // sends, and answers with item.
 type queueTypeTestClient struct {
 	item, sent MikrotikItem
+	refuse     error // the answer to an update
 }
 
 func (c *queueTypeTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
@@ -27,6 +30,9 @@ func (c *queueTypeTestClient) SendRequest(method crudMethod, _ *URL, item Mikrot
 		*result.(*[]MikrotikItem) = []MikrotikItem{maps.Clone(c.item)}
 	case crudUpdate:
 		c.sent = maps.Clone(item)
+		if c.refuse != nil {
+			return c.refuse
+		}
 		*result.(*MikrotikItem) = maps.Clone(c.item)
 	}
 	return nil
@@ -122,5 +128,31 @@ func TestQueueTypeUpdate(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// After an update RouterOS refuses, the state is the one before: the next plan
+// shows the change again.
+func TestQueueTypeUpdateRefused(t *testing.T) {
+	r := ResourceQueueType()
+	attrs := nullAttributes(r.CoreConfigSchema().ImpliedType())
+	attrs["name"], attrs["kind"], attrs["cake_rtt"] = cty.StringVal("q"), cty.StringVal("cake"), cty.StringVal("50ms")
+	config := cty.ObjectVal(attrs)
+	state := &terraform.InstanceState{ID: "*1", RawConfig: config, Attributes: map[string]string{
+		"id": "*1", "name": "q", "kind": "cake", "cake_rtt": "1ms", "cake_rtt_scheme": "lan"}}
+	client := &queueTypeTestClient{item: MikrotikItem{".id": "*1", "name": "q", "kind": "cake"}, refuse: errors.New("refused")}
+	diff, err := r.Diff(t.Context(), state, terraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), client)
+	if err != nil {
+		t.Fatal(err)
+	}
+	diff.RawConfig = config
+	after, diags := r.Apply(t.Context(), state, diff, client)
+	if !diags.HasError() {
+		t.Fatal("no error")
+	}
+	for k, want := range map[string]string{"cake_rtt": "1ms", "cake_rtt_scheme": "lan"} {
+		if got := after.Attributes[k]; got != want {
+			t.Errorf("%s = %q in the state, want %q", k, got, want)
+		}
 	}
 }

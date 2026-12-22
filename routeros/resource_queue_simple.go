@@ -145,7 +145,7 @@ func ResourceQueueSimple() *schema.Resource {
 		"time": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     TimeMatcherElem(),
 			Description: "Allow to specify time when particular queue will be active. Router must have correct time settings." +
 				" The hours, then the days they apply to: `[\"8h-16h\", \"mon\", \"tue\"]`." +
 				negationNote,
@@ -194,7 +194,7 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 	}
 
-	return NegatableLists(upgradeStringsToLists(&schema.Resource{
+	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -205,5 +205,5 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "time"))
+	}, "time")))
 }

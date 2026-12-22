@@ -54,7 +54,7 @@ var firewallRuleLists = []string{"connection_nat_state", "connection_state", "ds
 	"port", "src_address_type", "src_port", "time"}
 
 // firewallRule adds the list matchers of the schema to the resource r of a
-// firewall rule: their negation and the state upgrader.
+// firewall rule: their checks and the state upgrader.
 func firewallRule(r *schema.Resource) *schema.Resource {
 	var negated []string
 	for _, f := range firewallRuleLists {
@@ -67,7 +67,10 @@ func firewallRule(r *schema.Resource) *schema.Resource {
 	if _, ok := r.Schema["hotspot"]; ok {
 		lists = append(slices.Clone(negated), "hotspot")
 	}
-	return NegatableLists(upgradeStringsToLists(r, lists...))
+	if _, ok := r.Schema["headers"]; ok {
+		validateHeaders(r)
+	}
+	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(r, lists...)))
 }
 
 // firewallRuleIntBetween validates a number matcher kept as a string.

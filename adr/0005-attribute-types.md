@@ -94,7 +94,9 @@ Where the types can come from:
    rule (`hop,dst:contains`) are lists although they are compound values:
    `["8h-16h", "mon", "tue"]`. `time` is a set, and the provider sends the
    hours first, as RouterOS needs them; `headers` is a list, as its match
-   mode follows the last header.
+   mode follows the last header. What RouterOS refuses (days without
+   hours, hours without a day, a second range of hours, a match mode before
+   the last header) fails at validate.
 
    Where RouterOS negates a list as a whole with one `!` (`!a,b`: the
    firewall matchers except `hotspot`, `dst_port` of the walled garden,

@@ -389,7 +389,7 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		"time": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     TimeMatcherElem(),
 			Description: "Allows to create a filter based on the packets' arrival time and date or, for locally " +
 				"generated packets, departure time and date." +
 				" The hours, then the days they apply to: `[\"8h-16h\", \"mon\", \"tue\"]`." +

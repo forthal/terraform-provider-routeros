@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -85,44 +86,100 @@ func TestNegatedFieldsSerialize(t *testing.T) {
 	}
 }
 
+// What RouterOS refuses fails at validate and plan, with the form to write; a
+// value that is not known yet is no error.
 func TestNegatableListsValidate(t *testing.T) {
-	set := func(v ...cty.Value) cty.Value { return cty.SetVal(v) }
-	str := cty.StringVal
-	unknown := cty.UnknownVal(cty.String)
+	const unknown = "?"
+	filter, filter6, queue := "routeros_ip_firewall_filter", "routeros_ipv6_firewall_filter", "routeros_queue_simple"
 	for _, c := range []struct {
-		name, resource, attr string
-		value                cty.Value
-		ok                   bool
+		resource, attr string
+		values         []string // nil: null
+		want           string   // in the error; empty: no error
 	}{
-		{"none", "routeros_ip_firewall_filter", "connection_state", set(str("established"), str("related")), true},
-		{"all", "routeros_ip_firewall_filter", "connection_state", set(str("!established"), str("!related")), true},
-		{"mixed", "routeros_ip_firewall_filter", "connection_state", set(str("!established"), str("related")), false},
-		{"mixed ports", "routeros_ipv6_firewall_nat", "dst_port", set(str("!80"), str("443")), false},
-		{"mixed time", "routeros_ip_firewall_raw", "time", set(str("!8h-16h"), str("mon")), false},
-		{"mixed queue time", "routeros_queue_simple", "time", set(str("!8h-16h"), str("mon")), false},
-		{"mixed walled garden", "routeros_ip_hotspot_walled_garden", "dst_port", set(str("!80"), str("443")), false},
-		{"mixed headers", "routeros_ipv6_firewall_filter", "headers", cty.ListVal([]cty.Value{str("!hop"), str("dst")}), false},
-		{"mixed hotspot", "routeros_ip_firewall_filter", "hotspot", set(str("!auth"), str("from-client")), true},
-		{"one unknown", "routeros_ip_firewall_filter", "dst_port", set(str("!80"), unknown), true},
-		{"unknown", "routeros_ip_firewall_filter", "dst_port", cty.UnknownVal(cty.Set(cty.String)), true},
-		{"empty", "routeros_ip_firewall_filter", "dst_port", cty.SetValEmpty(cty.String), true},
-		{"null", "routeros_ip_firewall_filter", "dst_port", cty.NullVal(cty.Set(cty.String)), true},
+		{filter, "connection_state", []string{"established", "related"}, ""},
+		{filter, "connection_state", []string{"!established", "!related"}, ""},
+		{filter, "connection_state", []string{"!established", "related"}, `connection_state = ["!established", "!related"]`},
+		{"routeros_ipv6_firewall_nat", "dst_port", []string{"!80", "443"}, "in front of every value"},
+		{"routeros_ip_hotspot_walled_garden", "dst_port", []string{"!80", "443"}, "in front of every value"},
+		{filter, "hotspot", []string{"!auth", "from-client"}, ""},
+		{filter, "dst_port", []string{"!80", unknown}, ""},
+		{filter, "dst_port", []string{}, ""},
+		{filter, "dst_port", nil, ""},
+		{filter, "time", []string{"tue", "8h-16h", "mon"}, ""},
+		{filter, "time", []string{"!8h-16h", "!mon"}, ""},
+		{filter, "time", []string{}, ""},
+		{filter, "time", []string{"!8h-16h", "mon"}, `time = ["!8h-16h", "!mon"]`},
+		{filter, "time", []string{"mon", "tue"}, "days without the hours"},
+		{filter6, "time", []string{"8h-16h"}, "hours without a day"},
+		{queue, "time", []string{"mon"}, "days without the hours"},
+		{queue, "time", []string{"8h-16h"}, "hours without a day"},
+		{queue, "time", []string{"8h-10h", "12h-14h", "mon"}, "more than one range"},
+		{filter, "time", []string{"mon", unknown}, ""},
+		{filter, "time", []string{"8h-16h", unknown}, ""},
+		{filter, "time", []string{"8h-10h", "12h-14h", unknown}, "more than one range"},
+		{filter, "time", []string{"8h-16h", "monday"}, "neither hours"},
+		{filter, "time", []string{"8h", "mon"}, "neither hours"},
+		{filter6, "headers", []string{"hop", "dst"}, ""},
+		{filter6, "headers", []string{"hop", "dst:contains"}, ""},
+		{filter6, "headers", []string{"!hop", "!dst:contains"}, ""},
+		{filter6, "headers", []string{"!hop", "dst"}, `headers = ["!hop", "!dst"]`},
+		{filter6, "headers", []string{"hop:exact", "dst:exact"}, "before the last value"},
+		{filter6, "headers", []string{"hop:exact", "dst"}, "before the last value"},
+		{filter6, "headers", []string{unknown, "dst:exact"}, ""},
 	} {
-		t.Run(c.name, func(t *testing.T) {
+		t.Run(fmt.Sprintf("%s/%s/%s", c.resource, c.attr, strings.Join(c.values, ",")), func(t *testing.T) {
 			r := Provider().ResourcesMap[c.resource]
+			ty := r.CoreConfigSchema().ImpliedType()
+			value := cty.NullVal(ty.AttributeType(c.attr))
+			if c.values != nil {
+				elems := make([]cty.Value, len(c.values))
+				for i, v := range c.values {
+					elems[i] = cty.StringVal(v)
+					if v == unknown {
+						elems[i] = cty.UnknownVal(cty.String)
+					}
+				}
+				switch isSet := ty.AttributeType(c.attr).IsSetType(); {
+				case isSet && len(elems) == 0:
+					value = cty.SetValEmpty(cty.String)
+				case isSet:
+					value = cty.SetVal(elems)
+				default:
+					value = cty.ListVal(elems)
+				}
+			}
+			config := rawConfigFor(r, map[string]cty.Value{c.attr: value})
 			var resp schema.ValidateResourceConfigFuncResponse
-			attrs := map[string]cty.Value{}
-			for k, ty := range r.CoreConfigSchema().ImpliedType().AttributeTypes() {
-				attrs[k] = cty.NullVal(ty)
-			}
-			attrs[c.attr] = c.value
 			for _, f := range r.ValidateRawResourceConfigFuncs {
-				f(context.Background(), schema.ValidateResourceConfigFuncRequest{RawConfig: cty.ObjectVal(attrs)}, &resp)
+				f(context.Background(), schema.ValidateResourceConfigFuncRequest{RawConfig: config}, &resp)
 			}
-			if resp.Diagnostics.HasError() == c.ok {
-				t.Errorf("diagnostics %v, want ok = %v", resp.Diagnostics, c.ok)
+			var got []string
+			for _, d := range resp.Diagnostics {
+				got = append(got, d.Summary+": "+d.Detail)
+			}
+			for _, v := range c.values {
+				if v == unknown {
+					continue
+				}
+				_, errs := r.Schema[c.attr].Elem.(*schema.Schema).ValidateFunc(v, c.attr)
+				for _, err := range errs {
+					got = append(got, err.Error())
+				}
+			}
+			all := strings.Join(got, "\n")
+			if c.want == "" && all != "" || !strings.Contains(all, c.want) {
+				t.Errorf("errors %q, want %q", all, c.want)
 			}
 		})
+	}
+	resp := schema.ValidateResourceConfigFuncResponse{}
+	r := Provider().ResourcesMap[filter]
+	for _, f := range r.ValidateRawResourceConfigFuncs {
+		f(context.Background(), schema.ValidateResourceConfigFuncRequest{RawConfig: rawConfigFor(r, map[string]cty.Value{
+			"time": cty.UnknownVal(cty.Set(cty.String))})}, &resp)
+	}
+	if resp.Diagnostics.HasError() {
+		t.Errorf("a list that is not known: %v", resp.Diagnostics)
 	}
 }
 
@@ -254,6 +311,18 @@ resource %q "test" {
 	time = ["!mon", "!sun", "!08:00:00-16:30:00"]
 	` + r.more),
 						Check: resource.ComposeAggregateTestCheckFunc(checks...),
+					},
+					{
+						// The days in another order: RouterOS sorts them, and nothing changes.
+						Config: config(`dst_port = ["!1000-2000", "!443"]
+	src_address_type = ["!local", "!unicast"]
+	time = ["!8h-16h30m", "!sun", "!mon"]
+	` + r.more),
+						PlanOnly: true,
+					},
+					{
+						Config:      config(`time = ["mon", "tue"]`),
+						ExpectError: regexp.MustCompile(`days without the hours`),
 					},
 					{
 						Config: config(`dst_port = ["443", "1000-2000"]

@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -74,42 +75,131 @@ func splitNegatable(s string) []string {
 }
 
 // NegatableLists adds the check of the MetaNegatedFields of the resource r: a
-// "!" on every value or on none. A value not known yet is checked when it is.
+// "!" on every value or on none.
 func NegatableLists(r *schema.Resource) *schema.Resource {
-	fields := sortedFields(r.Schema[MetaNegatedFields])
+	for _, f := range sortedFields(r.Schema[MetaNegatedFields]) {
+		validateList(r, f, func(values []string, _ bool) (summary, detail string) {
+			var with, without, negated []string
+			for _, v := range values {
+				switch {
+				case v == "":
+					continue
+				case strings.HasPrefix(v, "!"):
+					with = append(with, v)
+				default:
+					without = append(without, v)
+				}
+				negated = append(negated, "!"+strings.TrimPrefix(v, "!"))
+			}
+			if len(with) == 0 || len(without) == 0 {
+				return "", ""
+			}
+			return "negates only some of its values", fmt.Sprintf("RouterOS negates all the values or none. "+
+				"To negate them, write \"!\" in front of every value: %s = %s. Without it: %s.", f, hclList(negated), hclList(without))
+		})
+	}
+	return r
+}
+
+// validateList adds a check of the list or set attr to the resource r, which
+// runs at validate and at plan. check gets the values, "" for one that is not
+// known yet (allKnown is false then), and returns what is wrong, if anything.
+// An empty list and one that is not known at all are not checked.
+func validateList(r *schema.Resource, attr string, check func(values []string, allKnown bool) (summary, detail string)) {
 	r.ValidateRawResourceConfigFuncs = append(r.ValidateRawResourceConfigFuncs,
 		func(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
 			if req.RawConfig.IsNull() || !req.RawConfig.IsKnown() {
 				return
 			}
-			for _, f := range fields {
-				list := req.RawConfig.GetAttr(f)
-				if list.IsNull() || !list.IsKnown() {
-					continue
+			list := req.RawConfig.GetAttr(attr)
+			if list.IsNull() || !list.IsKnown() || list.LengthInt() == 0 {
+				return
+			}
+			var values []string
+			allKnown := true
+			for _, e := range list.AsValueSlice() {
+				v := ""
+				if e.IsKnown() && !e.IsNull() {
+					v = e.AsString()
+				} else {
+					allKnown = false
 				}
-				var with, without []string
-				for _, e := range list.AsValueSlice() {
-					if e.IsNull() || !e.IsKnown() {
-						continue
-					}
-					if v := e.AsString(); strings.HasPrefix(v, "!") {
-						with = append(with, v)
-					} else {
-						without = append(without, v)
-					}
-				}
-				if len(with) == 0 || len(without) == 0 {
-					continue
-				}
+				values = append(values, v)
+			}
+			if summary, detail := check(values, allKnown); summary != "" {
 				resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
-					Severity: diag.Error,
-					Summary:  fmt.Sprintf("%s negates only some of its values", f),
-					Detail: fmt.Sprintf("RouterOS negates all the values or none. Write \"!\" in front of every value, or of none: "+
-						"%q have it, %q do not.", with, without),
-					AttributePath: cty.GetAttrPath(f),
+					Severity:      diag.Error,
+					Summary:       attr + " " + summary,
+					Detail:        detail,
+					AttributePath: cty.GetAttrPath(attr),
 				})
 			}
 		})
+}
+
+// hclList writes the values as in a configuration.
+func hclList(values []string) string {
+	quoted := make([]string, len(values))
+	for i, v := range values {
+		quoted[i] = strconv.Quote(v)
+	}
+	return "[" + strings.Join(quoted, ", ") + "]"
+}
+
+var timeMatcherDays = []string{"sun", "mon", "tue", "wed", "thu", "fri", "sat"}
+
+// TimeMatcherElem is the element of the time of a rule or a simple queue:
+// hours, or a day.
+func TimeMatcherElem() *schema.Schema {
+	return ListElemFunc(func(i interface{}, k string) ([]string, []error) {
+		v := strings.TrimPrefix(i.(string), "!")
+		if strings.Contains(v, "-") || slices.Contains(timeMatcherDays, v) {
+			return nil, nil
+		}
+		return nil, []error{fmt.Errorf("%s: %q is neither hours, such as \"8h-16h\", nor a day (%s)", k, i,
+			strings.Join(timeMatcherDays, ", "))}
+	})
+}
+
+// validateTimeMatcher checks the time of a rule or a simple queue: RouterOS
+// refuses hours without days, days without hours, and hours given twice.
+func validateTimeMatcher(r *schema.Resource) *schema.Resource {
+	validateList(r, "time", func(values []string, allKnown bool) (summary, detail string) {
+		const form = ` Write the hours once and every day they apply to: time = ["8h-16h", "mon", "tue"].`
+		var hours, days []string
+		for _, v := range values {
+			switch {
+			case strings.Contains(v, "-"):
+				hours = append(hours, v)
+			case v != "":
+				days = append(days, v)
+			}
+		}
+		switch {
+		case len(hours) > 1:
+			return "has more than one range of hours", fmt.Sprintf("RouterOS takes one, not %s.", hclList(hours)) + form
+		case allKnown && len(hours) == 0:
+			return "has days without the hours", "RouterOS does not take days alone. For whole days write \"0s-1d\"." + form
+		case allKnown && len(days) == 0:
+			return "has hours without a day", "RouterOS does not take hours alone. For every day write all seven." + form
+		}
+		return "", ""
+	})
+	return r
+}
+
+// validateHeaders checks the extension headers of an IPv6 rule: RouterOS
+// takes one match mode, on the last header.
+func validateHeaders(r *schema.Resource) *schema.Resource {
+	validateList(r, "headers", func(values []string, _ bool) (summary, detail string) {
+		for _, v := range values[:len(values)-1] {
+			if strings.Contains(v, ":") {
+				return "has a match mode before the last value", fmt.Sprintf("RouterOS takes one mode for all the headers, "+
+					"on the last one, but %q is not the last. Write it once: headers = [\"hop\", \"dst:contains\"].", v)
+			}
+		}
+		return "", ""
+	})
 	return r
 }
 

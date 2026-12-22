@@ -25,8 +25,8 @@ resource "routeros_ip_ssh_server" "test" {
   * both - Allow both local and remote forwarding methods.
 - `host_key_size` (Number) RSA key size when host key is being regenerated.
 - `host_key_type` (String) Select host key type.
-- `known_hosts_trusted_subnets` (Set of String) RouterOS `known-hosts-trusted-subnets` setting.
-- `known_hosts_validation` (Boolean) RouterOS `known-hosts-validation` setting.
+- `known_hosts_trusted_subnets` (Set of String) RouterOS `known-hosts-trusted-subnets` setting. RouterOS 7.25+.
+- `known_hosts_validation` (Boolean) RouterOS `known-hosts-validation` setting. RouterOS 7.25+.
 - `password_authentication` (String) Password login: `yes` (always), `yes-if-no-key` (only for users without a public key) or `no` (never).
 - `publickey_authentication_options` (String) Sets public key authentication options.
 The touch-required option causes public key authentication using a FIDO authenticator algorithm to always require the signature to attest that a physically present user explicitlyconfirmed the authentication (usually by touching the authenticator).

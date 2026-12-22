@@ -29,7 +29,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
 ### Optional
 
 - `add_dns_entries` (Boolean) Whether to add a dynamic AAAA DNS entry for each address binding, named after the FQDN the client sends followed by `add_dns_entries_suffix`. RouterOS 7.25+.
-- `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters).
+- `add_dns_entries_suffix` (String) Domain suffix of the DNS entries added for bindings (1..64 characters). RouterOS 7.25+.
 - `address_lists` (Set of String) Firewall address lists to which the allocated addresses and prefixes will be added if the lease is bound.
 - `address_pool` (String) IPv6 pool, from which to take IPv6 address for the clients. The prefix length of the pool must be 128.
 - `allow_dual_stack_queue` (Boolean) Creates a single simple queue entry for both IPv4 and IPv6 addresses, and uses the MAC address and DUID for identification. Requires IPv6 DHCP Server to have this option enabled as well to work properly.

@@ -57,7 +57,7 @@ func TestMinVersionAttributes_schema(t *testing.T) {
 		if !s.Optional || s.Default != nil {
 			t.Errorf("Optional %v, Default %v: a value nobody configured must not be sent", s.Optional, s.Default)
 		}
-		if !strings.Contains(s.Description, "RouterOS "+min) {
+		if !strings.Contains(s.Description, min) {
 			t.Errorf("the description does not name RouterOS %s: %q", min, s.Description)
 		}
 	})
@@ -73,9 +73,9 @@ func TestMinVersionAttributes_plan(t *testing.T) {
 			fails   bool
 		}{
 			{"7.24.8", configured, true},
-			{"7.25.3", configured, true},
-			{"7.25.3", nil, false},
-			{"7.25.3", map[string]cty.Value{attr: cty.UnknownVal(value.Type())}, false},
+			{"7.25.3", configured, min == "7.26"},
+			{"7.24.8", nil, false},
+			{"7.24.8", map[string]cty.Value{attr: cty.UnknownVal(value.Type())}, false},
 			{min + "rc2", configured, false},
 			{min, configured, false},
 			{min + ".1", configured, false},
@@ -113,6 +113,37 @@ func TestMinVersionAttributes_sent(t *testing.T) {
 	})
 }
 
+// Removing an attribute from the configuration clears it on a release that has
+// it, where the attribute works that way, and sends nothing to an older one.
+func TestMinVersionAttributes_removed(t *testing.T) {
+	res := Provider().ResourcesMap["routeros_interface_vlan"]
+	const attr = "forced_mac_address"
+	for version, sent := range map[string]bool{"7.24.8": false, "7.25.3": true, "": true} {
+		setTestRouterOSVersion(t, version)
+		state := &terraform.InstanceState{
+			ID:         "*1",
+			Attributes: map[string]string{"id": "*1", attr: "02:00:00:00:09:00"},
+			RawConfig:  rawConfigFor(res, nil),
+		}
+		d, err := schema.InternalMap(res.Schema).Data(state, &terraform.InstanceDiff{
+			Attributes: map[string]*terraform.ResourceAttrDiff{attr: {Old: "02:00:00:00:09:00", NewRemoved: true}},
+			RawConfig:  rawConfigFor(res, nil),
+		})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !d.HasChange(attr) {
+			t.Fatal("the test does not remove the attribute")
+		}
+		item, _ := TerraformResourceDataToMikrotik(res.Schema, d)
+		_, set := item["forced-mac-address"]
+		_, unset := item["!forced-mac-address"]
+		if set || unset != sent {
+			t.Errorf("RouterOS %q: sent %v, want the unset sent: %v", version, item, sent)
+		}
+	}
+}
+
 // Every configured attribute is named, and a CustomizeDiff the resource already
 // has still runs.
 func TestAddMinVersionDiffs(t *testing.T) {
@@ -131,7 +162,8 @@ func TestAddMinVersionDiffs(t *testing.T) {
 	if err == nil {
 		t.Fatal("no error")
 	}
-	for _, want := range []string{"its own check", "http_host needs RouterOS 7.26", "sni needs RouterOS 7.26"} {
+	for _, want := range []string{"its own check", "http_host needs RouterOS 7.26", "sni needs RouterOS 7.26",
+		"from ignore_changes"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("%q is not in the error: %v", want, err)
 		}
@@ -141,45 +173,52 @@ func TestAddMinVersionDiffs(t *testing.T) {
 // The error on a router without the attributes. The attributes themselves are
 // tested with their resources.
 func TestAccMinVersionAttributes_olderRelease(t *testing.T) {
-	if testCheckMinVersion(t, "7.26") {
-		t.Skip("RouterOS 7.26 and later have the attributes")
-	}
-	for attr, config := range map[string]string{
-		"dhcp_snooping_option82_policy": `
+	for _, tt := range []struct{ attr, min, config string }{
+		{"dhcp_snooping_option82_policy", "7.26", `
 resource "routeros_interface_bridge" "test" {
 	name                          = "min-version"
 	dhcp_snooping_option82_policy = "keep"
-}`,
-		"lacp_strict": `
+}`},
+		{"lacp_strict", "7.26", `
 resource "routeros_interface_bonding" "test" {
 	name        = "min-version"
 	mode        = "802.3ad"
 	slaves      = ["ether3", "ether4"]
 	lacp_strict = true
-}`,
-		"check_certificate": `
+}`},
+		{"check_certificate", "7.26", `
 resource "routeros_interface_dot1x_client" "test" {
 	interface         = "ether3"
 	identity          = "min-version"
 	eap_methods       = ["eap-peap", "eap-mschapv2"]
 	check_certificate = "yes"
-}`,
-		"address_lists": `
+}`},
+		{"address_lists", "7.26", `
 resource "routeros_ipv6_pool" "test" {
 	name          = "min-version"
 	prefix        = "2001:db8::/56"
 	prefix_length = 64
 	address_lists = ["min-version"]
-}`,
-		"thr_fail_count": `
+}`},
+		{"thr_fail_count", "7.26", `
 resource "routeros_tool_netwatch" "test" {
 	name           = "min-version"
 	host           = "127.0.0.1"
 	thr_fail_count = 3
-}`,
+}`},
+		{"forced_mac_address", "7.25", `
+resource "routeros_interface_vlan" "test" {
+	name               = "min-version"
+	vlan_id            = 901
+	interface          = "bridge"
+	forced_mac_address = "02:00:00:00:09:01"
+}`},
 	} {
 		for _, name := range testNames {
-			t.Run(attr+"/"+name, func(t *testing.T) {
+			t.Run(tt.attr+"/"+name, func(t *testing.T) {
+				if testCheckMinVersion(t, tt.min) {
+					t.Skipf("RouterOS %s and later have %s", tt.min, tt.attr)
+				}
 				resource.Test(t, resource.TestCase{
 					PreCheck: func() {
 						testAccPreCheck(t)
@@ -187,9 +226,9 @@ resource "routeros_tool_netwatch" "test" {
 					},
 					ProviderFactories: testAccProviderFactories,
 					Steps: []resource.TestStep{{
-						Config:      providerConfig + config,
+						Config:      providerConfig + tt.config,
 						PlanOnly:    true,
-						ExpectError: regexp.MustCompile(attr + ` needs RouterOS 7\.26`),
+						ExpectError: regexp.MustCompile(tt.attr + " needs RouterOS " + regexp.QuoteMeta(tt.min)),
 					}},
 				})
 			})

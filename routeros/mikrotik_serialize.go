@@ -227,8 +227,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			continue
 		}
 
-		// An attribute that older supported releases lack goes out only when it is configured.
-		if _, ok := newerAttributes[terraformSnakeName]; ok && !attributeConfigured(d, terraformSnakeName) {
+		if min, ok := newerAttributes[terraformSnakeName]; ok && skipNewerAttribute(d, terraformSnakeName, min) {
 			continue
 		}
 

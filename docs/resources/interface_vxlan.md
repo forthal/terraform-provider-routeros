@@ -25,7 +25,7 @@ resource "routeros_interface_vxlan" "test" {
   * local-proxy-arp - the router performs proxy ARP on the interface and sends replies to the same interface
   * proxy-arp - the router performs proxy ARP on the interface and sends replies to other interfaces
   * reply-only - the interface will only reply to requests originated from matching IP address/MAC address combinations which are entered as static entries in the ARP table. No dynamic entries will be automatically stored in the ARP table. Therefore for communications to be successful, a valid static entry must already exist.
-- `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface.
+- `arp_accept` (Boolean) RouterOS `arp-accept` setting of the interface. RouterOS 7.25+.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
 - `bridge` (String) Bridge to which RouterOS adds the VXLAN interface as a dynamic port. Removing it from the configuration removes the interface from the bridge.
 - `bridge_pvid` (Number) Port VLAN ID of the dynamic bridge port that `bridge` creates; it has an effect only when the bridge has `vlan_filtering`. RouterOS reports `1` when only `bridge` is set. Leaving the attribute out does not change it on the router.

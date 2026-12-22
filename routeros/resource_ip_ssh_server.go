@@ -80,14 +80,14 @@ func ResourceIpSSHServer() *schema.Resource {
 			Type:             schema.TypeSet,
 			Optional:         true,
 			Elem:             ListElem(),
-			Description:      "RouterOS `known-hosts-trusted-subnets` setting.",
+			Description:      "RouterOS `known-hosts-trusted-subnets` setting. RouterOS 7.25+.",
 			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"known_hosts_validation": {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Computed:    true,
-			Description: "RouterOS `known-hosts-validation` setting.",
+			Description: "RouterOS `known-hosts-validation` setting. RouterOS 7.25+.",
 		},
 		"password_authentication": {
 			Type:     schema.TypeString,

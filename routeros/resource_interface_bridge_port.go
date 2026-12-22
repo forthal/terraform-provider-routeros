@@ -441,7 +441,7 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Computed:    true,
-			Description: "RouterOS `trusted-arp` setting of the port.",
+			Description: "RouterOS `trusted-arp` setting of the port. RouterOS 7.25+.",
 		},
 		"trusted_dhcpv6": {
 			Type:        schema.TypeBool,

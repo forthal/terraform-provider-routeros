@@ -64,8 +64,8 @@ resource "routeros_interface_bridge" "mlag_bridge" {
 - `max_message_age` (String) Changes the Max Age value in BPDU packets, which is transmitted by the root bridge. This property only has effect when protocol-mode is set to stp or rstp. Value: 6s..40s
 - `membership_interval` (String) Amount of time after an entry in the Multicast Database (MDB) is removed if a IGMP membership report is not received on a certain port. This property only has effect when igmp-snooping is set to yes.
 - `mlag_heartbeat` (String) MLAG heartbeat interval (`none` or 1s..10s).
-- `mlag_init_delay` (String) MLAG initialization delay (1m..1h).
-- `mlag_lacp_fallback` (Boolean) RouterOS `mlag-lacp-fallback` setting of the bridge.
+- `mlag_init_delay` (String) MLAG initialization delay (1m..1h). RouterOS 7.25+.
+- `mlag_lacp_fallback` (Boolean) RouterOS `mlag-lacp-fallback` setting of the bridge. RouterOS 7.25+.
 - `mlag_peer_port` (String) Interface used as the MLAG peer port (`none` when unused).
 - `mlag_priority` (Number) MLAG priority (0..128).
 - `mld_version` (Number) Selects the MLD version. Version 2 adds support for source-specific multicast. This property only has effect when RouterOS IPv6 package is enabled and igmp-snooping is set to yes.

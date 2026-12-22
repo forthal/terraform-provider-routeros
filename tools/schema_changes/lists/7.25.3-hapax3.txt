@@ -1103,9 +1103,9 @@
 /system/routerboard/mode-button on-event both order=kept dup=kept values=t012a,t012b
 /system/routerboard/reset-button hold-time single values=10s,20s read=10s..1m,20s..1m
 /system/routerboard/reset-button on-event both order=kept dup=kept values=t012a,t012b
-/system/routerboard/settings boot-protocol unknown values=bootp # dhcp refused: from RouterOS device: failure: not allowed by device-mode
-/system/routerboard/settings cpu-frequency unknown # 1056MHz refused: from RouterOS device: failure: not allowed by device-mode
-/system/routerboard/settings preboot-etherboot-server unknown # 192.0.2.1 refused: from RouterOS device: failure: not allowed by device-mode
+/system/routerboard/settings boot-protocol single values=bootp,dhcp
+/system/routerboard/settings cpu-frequency single values=1056MHz,1200MHz
+/system/routerboard/settings preboot-etherboot-server single values=192.0.2.1,192.0.2.2
 /system/routerboard/usb type single values=USB-type-A,auto hidden
 /system/routerboard/usb usb-mode single values=automatic,force-host hidden
 /system/routerboard/wps-button hold-time single values=10s,20s read=10s..1m,20s..1m

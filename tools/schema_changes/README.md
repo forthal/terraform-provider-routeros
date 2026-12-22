@@ -171,16 +171,22 @@ locks `/system/routerboard/settings` (all but `auto-upgrade`): `routerboard`
 is `no` in every mode until enabled. A change then fails with `failure: not
 allowed by device-mode`, while writing the value the router has is taken.
 This is RouterOS's own lock, not a provider bug, and the resource docs say
-so. `/system/device-mode/update routerboard=yes` lifts it only once
-confirmed on the router itself, within the activation timeout (5 minutes by
-default, `activation-timeout=`): a press of the reset or mode button, or a
-cold reboot (unplug the power; a plain reboot cancels the update, and some
-end-of-life devices take only the power cycle). The router reboots after.
-The probe never changes the device mode. On such a router the refusals of
-the RouterBOARD settings are `!trap`s like any other, so each argument
-gets an `unknown` line ("refused: ... not allowed by device-mode") and
-stays `not-probed` in `known_types.txt`, as on the hAP ax3, whose device
-mode is `advanced` with `routerboard=no`.
+so (with the console steps). `/system/device-mode/update routerboard=yes`
+(only that: an update that names `mode` replaces every per-feature setting)
+lifts it only once confirmed on the router itself, within the activation
+timeout (5 minutes by default, `activation-timeout=`): a press of the reset
+or mode button, or a cold reboot (unplug the power; a plain reboot cancels
+the update, and some end-of-life devices take only the power cycle). The
+router reboots after; `/system/device-mode/print` then shows
+`routerboard: yes` and `attempt-count: 0`, and `print config` lists
+`routerboard: yes` among the settings that differ from the mode. The probe
+never changes the device mode. On a locked router the refusals of the
+RouterBOARD settings are `!trap`s like any other, so each argument gets an
+`unknown` line ("refused: ... not allowed by device-mode") and stays
+`not-probed` in `known_types.txt`. The hAP ax3 (mode `advanced`) refused
+them so until the owner enabled `routerboard` on it; probed again then,
+all three are `single`, each written back right away and all three as
+before at the end, with no reboot.
 
 The check takes the files of a real router as one more release
 (`7.25.3-hapac3`), and a verdict of its probe settles `not-probed` for every
@@ -517,14 +523,6 @@ The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
 settles each:
 
-* `/system/routerboard/settings boot_protocol`,
-  `/system/routerboard/settings cpu_frequency`,
-  `/system/routerboard/settings preboot_etherboot_server`: written and put
-  back on a real router, checked at the end (a CHR shows no values). The
-  hAP ax3 refuses each change, "not allowed by device-mode" (writing the
-  value it has is taken): its device mode has `routerboard=no`, which only
-  `/system device-mode update routerboard=yes` confirmed on the router
-  itself (its button or a power cycle) changes.
 * `/interface/wireless master_interface`: on a virtual AP of the probe's own
   on `wlan1` (`argTargets`), on the hAP ac3.
 * `/interface/wireless secondary_frequency`: on `wlan2` of the hAP ac3. Its

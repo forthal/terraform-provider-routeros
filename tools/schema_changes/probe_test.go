@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -453,5 +454,117 @@ func TestHardwareSkip(t *testing.T) {
 		if got := hardwareSkip(c.path, c.arg); got != c.want {
 			t.Errorf("%s %s: %v, want %v", c.path, c.arg, got, c.want)
 		}
+	}
+}
+
+// sentenceArgs splits the words of a sentence into =arg=value and ?arg=value.
+func sentenceArgs(sentence []string) (args, query map[string]string) {
+	args, query = map[string]string{}, map[string]string{}
+	for _, w := range sentence[1:] {
+		m := args
+		if strings.HasPrefix(w, "?") {
+			m = query
+		}
+		if k, v, ok := strings.Cut(w[1:], "="); ok {
+			m[k] = v
+		}
+	}
+	return args, query
+}
+
+// A file renamed gets another id, as RouterOS makes it from the name: the
+// probe follows it by the new name, marks the name fixed (the provider,
+// which changes an item by its id, loses it) and puts the old name back.
+func TestProbeRename(t *testing.T) {
+	files := map[string]string{"*t012-probe.txt": "t012-probe.txt"} // id: name
+	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
+		args, query := sentenceArgs(sentence)
+		switch sentence[0] {
+		case "/file/print":
+			var out []map[string]string
+			for id, name := range files {
+				if (query[".id"] == "" || query[".id"] == id) && (query["name"] == "" || query["name"] == name) {
+					out = append(out, map[string]string{".id": id, "name": name})
+				}
+			}
+			return out, nil, nil
+		case "/file/set":
+			if _, ok := files[args[".id"]]; !ok {
+				return nil, nil, errors.New("no such item")
+			}
+			delete(files, args[".id"])
+			files["*"+args["name"]] = args["name"]
+			return nil, nil, nil
+		case "/execute":
+			return nil, map[string]string{"ret": "str"}, nil
+		}
+		return nil, nil, errors.New("fake: " + sentence[0])
+	})
+	p := &prober{r: r}
+	tg := &probeTarget{path: "/file", id: "*t012-probe.txt", values: map[string]string{"name": "t012-probe.txt"},
+		created: true}
+	b := p.probeArg(context.Background(), tg, "name", []string{"t012-probe-a.txt", "t012-probe-b.txt"})
+	if !b.Fixed || b.Obs == obsUnknown {
+		t.Errorf("got %+v, want fixed with a verdict", b)
+	}
+	if want := map[string]string{"*t012-probe.txt": "t012-probe.txt"}; !maps.Equal(files, want) || tg.id != "*t012-probe.txt" {
+		t.Errorf("not put back: %v, target %s", files, tg.id)
+	}
+	if len(p.failedRestores) != 0 {
+		t.Errorf("failed restores: %v", p.failedRestores)
+	}
+}
+
+// A container takes another file and reads it back, but keeps the image
+// (tag) it was added with: ignored, decided on new items, and fixed as the
+// new items read back different files.
+func TestProbeEffect(t *testing.T) {
+	items := map[string]map[string]string{"*1": {"file": "t012a.tar", "tag": "t012a", "stopped": "true"}}
+	n := 1
+	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
+		args, query := sentenceArgs(sentence)
+		switch sentence[0] {
+		case "/container/print":
+			if it, ok := items[query[".id"]]; ok {
+				return []map[string]string{maps.Clone(it)}, nil, nil
+			}
+			return nil, nil, nil
+		case "/container/set":
+			items[args[".id"]]["file"] = args["file"] // the image stays
+			return nil, nil, nil
+		case "/container/add":
+			if strings.Contains(args["file"], ",") {
+				return nil, nil, errors.New("input does not match any value of file")
+			}
+			n++
+			id := fmt.Sprintf("*%d", n)
+			items[id] = map[string]string{"file": args["file"], "tag": strings.TrimSuffix(args["file"], ".tar"),
+				"stopped": "true"}
+			return nil, map[string]string{"ret": id}, nil
+		case "/container/remove":
+			delete(items, args[".id"])
+			return nil, nil, nil
+		case "/file/print":
+			return nil, nil, nil
+		case "/execute":
+			return nil, map[string]string{"ret": "str"}, nil
+		}
+		return nil, nil, errors.New("fake: " + sentence[0])
+	})
+	p := &prober{r: r}
+	tg := &probeTarget{path: "/container", id: "*1", values: maps.Clone(items["*1"]), created: true,
+		addArgs: map[string]string{"file": "t012a.tar", "interface": "t012-probe-ct"}}
+	b := p.probeArg(context.Background(), tg, "file", []string{"t012b.tar", "t012a.tar"})
+	if !b.Ignored || !b.Fixed || b.Obs != obsSingle {
+		t.Errorf("got %+v, want single, ignored and fixed", b)
+	}
+	if len(items) != 1 || items["*1"]["file"] != "t012a.tar" {
+		t.Errorf("not put back: %v", items)
+	}
+	// The same file written again changes nothing: not ignored.
+	items["*1"]["file"] = "t012a.tar"
+	if b := p.probeArg(context.Background(), &probeTarget{path: "/container", id: "*1",
+		values: maps.Clone(items["*1"])}, "file", []string{"t012a.tar"}); b.Ignored {
+		t.Errorf("the file it has: %+v", b)
 	}
 }

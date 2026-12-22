@@ -56,9 +56,10 @@ var (
 	accessPaths = map[string]bool{"/ip/service": true, "/user": true, "/user/group": true, "/ip/ssh": true,
 		"/certificate": true, "/user/ssh-keys": true}
 	accessArgs = map[string]bool{"/system/clock date": true, "/system/clock time": true}
-	// ownItemPaths: the probe always adds the item it changes. Not /file:
-	// a renamed file has another id, which the probe cannot follow.
-	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true}
+	// ownItemPaths: the probe always adds the item it changes, never one
+	// of the router's (a file of testenv or of a package).
+	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true,
+		"/file": true}
 	// targetNames: the item the probe changes is this one, or none.
 	targetNames = map[string]string{"/ip/service": "www-ssl"}
 )
@@ -186,6 +187,7 @@ type probeTarget struct {
 	addArgs  map[string]string // the arguments it was added with, when created
 	setup    []string          // items added for it (path id), removed after it
 	json     map[string]any    // the item in print .json (7.26+), before the probe
+	renamed  bool              // it got another id when the probe changed it (renameArgs)
 }
 
 func (t *probeTarget) idArgs() []string {
@@ -257,13 +259,14 @@ var probeSetup = map[string]struct {
 	"/interface/wifi/security/multi-passphrase": {nil, map[string]string{"passphrase": "t012-probe-secret"}},
 	"/user-manager/profile-limitation": {[]probeItem{umProfile, umLimitation},
 		map[string]string{"profile": "t012-probe", "limitation": "t012-probe"}},
-	// A container needs a veth and an image: the archive testenv puts on
-	// the router (ROS_TEST_CONTAINER_FILE, set by containerImage), never a
-	// remote image, which a router with internet would pull for each item.
+	// A container needs a veth and an image: one of the probe's own
+	// (probeImage, an extra item), imported with file=, never a remote
+	// image, which a router with internet would pull for each item.
 	// Mounts need device-mode container (make testenv-up
 	// DEVICE_MODE=container).
 	"/container": {[]probeItem{containerVeth}, map[string]string{"interface": "t012-probe-ct",
-		"root-dir": "t012-probe-ct"}},
+		"root-dir": "t012-probe-ct", "file": "t012a.tar"}},
+	"/file":                  {nil, map[string]string{"name": "t012-probe.txt", "contents": "t012\n"}},
 	"/container/mounts":      {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
 	"/tool/netwatch":         {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
 	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3,ether4"}},
@@ -337,7 +340,11 @@ var probeExtras = map[string][]probeItem{
 		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra1"}},
 		{"/ip/hotspot/user/profile", map[string]string{"name": "t012-extra2"}},
 	}, extraCerts...),
+	// Two images of the probe's own: t012a.tar for the container, and
+	// t012b.tar to change file to.
 	"/container": {
+		{"/file", map[string]string{"name": "t012a.tar", "contents": probeImage("t012a")}},
+		{"/file", map[string]string{"name": "t012b.tar", "contents": probeImage("t012b")}},
 		{"/interface/veth", map[string]string{"name": "t012-extra1", "address": "192.0.2.21/24", "gateway": "192.0.2.1"}},
 		{"/interface/veth", map[string]string{"name": "t012-extra2", "address": "192.0.2.22/24", "gateway": "192.0.2.1"}},
 		{"/container/mounts", map[string]string{"list": "t012-extra1", "src": "/t012-extra1", "dst": "/t012a"}},
@@ -608,10 +615,12 @@ func (p *prober) settleContainer(ctx context.Context, id string) {
 		if err != nil {
 			return
 		}
-		switch it["status"] {
-		case "", "stopped", "error":
+		// 7.26 says it in status, 7.24 in flags (stopped, download/extract
+		// failed); an item with neither is still importing.
+		switch st := it["status"]; {
+		case st == "stopped" || st == "error" || it["stopped"] == "true" || it["download/extract failed"] == "true":
 			return
-		case "running":
+		case st == "running" || it["running"] == "true":
 			p.r.run(ctx, "/container/stop", "=.id="+id) // then wait for stopped
 		}
 		select {
@@ -650,10 +659,41 @@ func (p *prober) item(ctx context.Context, t *probeTarget) (map[string]string, e
 	return rows[0], nil
 }
 
-// set changes one argument of the target.
+// set changes one argument of the target. A file renamed gets another id
+// (RouterOS makes the id of a file from its name): the probe follows it by
+// the new name, and the target remembers it was renamed.
 func (p *prober) set(ctx context.Context, t *probeTarget, arg, value string) error {
 	_, _, err := p.r.run(ctx, append(append([]string{t.path + "/set"}, t.idArgs()...), "="+arg+"="+value)...)
-	return err
+	if err != nil || renameArgs[t.path] != arg || t.id == "" {
+		return err
+	}
+	rows, _, err := p.r.run(ctx, t.path+"/print", "?"+arg+"="+value)
+	if err != nil {
+		return err
+	}
+	if len(rows) != 1 || rows[0][".id"] == "" {
+		return fmt.Errorf("%s renamed to %s: %d items of that name", t.path, value, len(rows))
+	}
+	if id := rows[0][".id"]; id != t.id {
+		t.id, t.renamed = id, true
+	}
+	return nil
+}
+
+// renameArgs: the argument of a menu whose change gives the item another id.
+var renameArgs = map[string]string{"/file": "name"}
+
+// effectArgs: an argument RouterOS takes and reads back, but acts on only at
+// the add, shown by another argument: a container changed to another file
+// keeps the image (tag) it was added with.
+var effectArgs = map[string]string{"/container file": "tag"}
+
+// settle waits until RouterOS has done with the target (a container
+// importing its image).
+func (p *prober) settle(ctx context.Context, t *probeTarget) {
+	if t.path == "/container" && t.id != "" {
+		p.settleContainer(ctx, t.id)
+	}
 }
 
 // value reads one argument of the target back from the router.
@@ -751,16 +791,36 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	// until another one is set (frame-types of a bridge without
 	// vlan-filtering): hidden. One it reads back as before took the value
 	// and ignored it.
+	effect, hasEffect := effectArgs[t.path+" "+arg]
 	write := func(v string) (got string, hidden bool, why string) {
+		var before, beforeArg string
+		if hasEffect {
+			p.settle(ctx, t)
+			if it, err := p.item(ctx, t); err == nil {
+				before, beforeArg = it[effect], it[arg]
+			}
+		}
 		if err := p.set(ctx, t, arg, v); err != nil {
 			if reFixed.MatchString(err.Error()) {
 				b.Fixed = true
 			}
 			return "", false, fmt.Sprintf("%s refused: %v", v, err)
 		}
+		if t.renamed {
+			// Taken, but the item has another id: the provider, which
+			// changes an item by its id, loses it.
+			b.Fixed = true
+		}
+		if hasEffect {
+			p.settle(ctx, t)
+		}
 		it, err := p.item(ctx, t)
 		if err != nil {
 			return "", false, err.Error()
+		}
+		if got, shown := it[arg]; hasEffect && shown && holds(got, v) && got != beforeArg && it[effect] == before {
+			b.Ignored = true
+			return got, false, fmt.Sprintf("%s written and read back, but %s still %q", v, effect, before)
 		}
 		got, shown := it[arg]
 		if shown && !holds(got, v) {
@@ -1074,21 +1134,6 @@ func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) stri
 		return jsonType(v)
 	}
 	return ""
-}
-
-// containerImage gives the probe's containers the image archive of testenv
-// (file=), or, without ROS_TEST_CONTAINER_FILE, leaves /container alone.
-func containerImage(file string) {
-	if file == "" {
-		log.Print("/container left alone: no image archive on the router (ROS_TEST_CONTAINER_FILE; " +
-			"make testenv-env, or provision-hardware for a real router)")
-		probeSkipPaths["/container"] = true
-		return
-	}
-	s := probeSetup["/container"]
-	s.args = maps.Clone(s.args)
-	s.args["file"] = file
-	probeSetup["/container"] = s
 }
 
 // freshSkip lists menus whose new items the probe does not add: a container
@@ -1417,7 +1462,6 @@ func listProbeCmd(filter string) error {
 		case <-ctx.Done():
 		}
 	}()
-	containerImage(os.Getenv("ROS_TEST_CONTAINER_FILE"))
 	c, err := dialAPI(ctx, address, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err

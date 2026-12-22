@@ -234,15 +234,17 @@ make testenv-down NAME=probe
 
 `DEVICE_MODE=container` lets the probe add container mounts. Some menus
 need other items first (`probeSetup` in `probe.go`): a veth and an image
-for a container (the archive of `ROS_TEST_CONTAINER_FILE`, imported with
-`file=`, never a remote image a router with internet would pull for each
-item; without the variable the probe leaves `/container` alone), a
+for a container (an image of the probe's own, `probeImage`: an OCI layout of
+one text file, which RouterOS imports on any architecture and 7.26 too,
+written with `/file add contents=` as `t012a.tar` and `t012b.tar` and
+imported with `file=`, never a remote image a router with internet would
+pull for each item), a
 slave for a bonding, a host for netwatch, a remote target for a logging
 action, a VXLAN for its VTEPs. Where the default of a reference is not
 shown (`none`, `main`, `default`), the probe adds two items of its own to
 point at (`probeExtras`: pools, routing tables, VRFs, IPsec groups and
 proposals, hotspot user profiles, DHCPv6 options, certificates with their
-keys, interface lists, VXLANs, files, container mounts, a ZeroTier instance,
+keys, interface lists, VXLANs, files, container images and mounts, a ZeroTier instance,
 `t012-extra1` and `t012-extra2`) and removes them after the menu. An
 argument RouterOS refuses next to another one it cannot unset (`address-pool`
 of a mode config, next to `address`) is probed on an item of its own
@@ -257,13 +259,19 @@ too): `v1,v2` refused is one value, read back as the values one by one or
 an array in scripting a list. An argument that takes a value and reads back
 the one before (a container's `root-dir`) is decided the same way, and is
 `fixed` too where the new items read back different values: RouterOS takes
-it at the add only, and a change applies without effect. The certificate
+it at the add only, and a change applies without effect. So is a
+container's `file`, which RouterOS reads back as written, but the container
+keeps the image it was added with (`tag`, `effectArgs`). A file renamed
+gets another id, as RouterOS makes the id of a file from its name: the
+probe finds it again by the new name (`renameArgs`) and marks `name`
+`fixed`, as the provider, which changes an item by its id, loses it. The
+files the probe changes are its own (`ownItemPaths`). The certificate
 the probe changes is signed (`addItem`), and RouterOS refuses any change of
 a signed certificate ("read only certificate parameter"), so `fixed` of a
 certificate parameter says nothing about an unsigned one. `-types` reports
 a `fixed` argument whose attribute has no `ForceNew`: a change in the
-configuration fails to apply, or applies and shows again on every plan,
-instead of replacing the item.
+configuration fails to apply, applies and shows again on every plan, or
+loses the item (a file renamed), instead of replacing it.
 
 `-access` (on a CHR only, never with `-hardware`) also probes the menus the
 probe otherwise leaves alone so as not to lose the router: `/ip/service` on
@@ -327,9 +335,10 @@ The probe records more than the verdict, as fields of the same line
   default-small` for a queue); a space, comma, hash and percent sign are
   written `%20`, `%2C`, `%23`, `%25`;
 * `hidden`: taken, but not shown when read back (until another argument is
-  set); `ignored`: taken, and read back as before; `fixed`: refused (or
-  ignored, but taken at the add) after the add, the verdict (if any) from
-  new items.
+  set); `ignored`: taken, and read back as before (or another argument
+  shows it had no effect, `effectArgs`); `fixed`: refused (or ignored, but
+  taken at the add) after the add, the verdict (if any) from new items, or
+  taken with another id for the item (`renameArgs`).
 
 The probe also adds new items to every menu of the provider that has items
 (not `/container`, which would fetch an image) as a user would: with

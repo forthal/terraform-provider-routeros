@@ -118,7 +118,7 @@
 /system/logging/action src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
 /container dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
 /container interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
-/container file t012a.tar t012b.tar # https://manual.mikrotik.com/docs/cli-reference/container/
+/container file t012b.tar t012a.tar # https://manual.mikrotik.com/docs/cli-reference/container/ (the probe's own images, probeImage; the container has t012a.tar)
 /container/mounts src /t012a /t012b # https://manual.mikrotik.com/docs/cli-reference/container/mounts/
 
 # Second round: items of the probe's own (probeExtras: certificates with
@@ -135,7 +135,7 @@
 /ip/dns/adlist file t012-extra1.txt t012-extra2.txt # https://manual.mikrotik.com/docs/cli-reference/ip/dns/adlist/
 /tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
 /system/scheduler policy read write # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/
-/container mount t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container mount /t012-extra1:/t012a /t012-extra2:/t012b # https://manual.mikrotik.com/docs/cli-reference/container/ (src:dst[:ro|rw], 7.21+; a bare name is a src mounted on /, refused)
 /container layer-dir t012l1 t012l2 # https://manual.mikrotik.com/docs/cli-reference/container/
 /container root-dir t012r1 t012r2 # https://manual.mikrotik.com/docs/cli-reference/container/
 /container default-dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
@@ -198,3 +198,4 @@
 /interface/wireless/connect-list iw-connection-capabilities 6:80 17:500 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
 /interface/wireless/cap interfaces wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/cap/
 /interface/wireless wds-cost-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/file name t012-probe-a.txt t012-probe-b.txt # https://manual.mikrotik.com/docs/cli-reference/file/ (a file of the probe's own, renamed)

@@ -36,27 +36,30 @@ comment = "t028"`),
 						),
 					},
 					{
-						ResourceName:      testInterfaceBridgeMsti,
-						ImportState:       true,
-						ImportStateId:     "comment=t028",
-						ImportStateVerify: true,
-					},
-					{
 						// The same VLAN IDs and priority written differently.
 						Config: testAccInterfaceBridgeMstiConfig(`identifier = 1
 priority = "0x1000"
-vlan_mapping = ["10-11", "12", "14"]`),
+vlan_mapping = ["10-11", "12", "14"]
+comment = "t028"`),
 						PlanOnly: true,
 					},
 					{
 						Config: testAccInterfaceBridgeMstiConfig(`identifier = 2
 priority = "0xf000"
-vlan_mapping = ["10-12", "20-29"]`),
+vlan_mapping = ["10-12", "20-29"]
+comment = "t028"`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testInterfaceBridgeMsti, path, "identifier", "2"),
 							testCheckRouterItemAttr(testInterfaceBridgeMsti, path, "priority", "0xf000"),
 							testCheckRouterItemAttr(testInterfaceBridgeMsti, path, "vlan-mapping", "10-12,20-29"),
 						),
+					},
+					{
+						// The state keeps the VLAN IDs as configured, here the way RouterOS writes them.
+						ResourceName:      testInterfaceBridgeMsti,
+						ImportState:       true,
+						ImportStateId:     "comment=t028",
+						ImportStateVerify: true,
 					},
 				},
 			})

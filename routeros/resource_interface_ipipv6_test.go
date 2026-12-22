@@ -54,11 +54,14 @@ comment = "t028"`),
 						ImportState:       true,
 						ImportStateId:     "t028",
 						ImportStateVerify: true,
+						// Computed from mtu: an update changes it, the next refresh reads it.
+						ImportStateVerifyIgnore: []string{"actual_mtu"},
 					},
 					{
 						// The same time written differently, and what is left out, show no change.
 						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"
-keepalive = "20,5"`),
+keepalive = "20,5"
+comment = "t028"`),
 						PlanOnly: true,
 					},
 					{

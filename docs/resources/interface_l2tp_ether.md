@@ -35,7 +35,7 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 ### Optional
 
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. RouterOS refuses it together with `use_ipsec`.
-- `circuit_id` (String) Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with `local_address`.
+- `circuit_id` (String) Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with `local_address`, and without `connect_to`.
 - `comment` (String)
 - `connect_to` (String) Address or host name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. `0.0.0.0` waits for incoming connections.
 - `cookie_length` (String) Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only.
@@ -43,7 +43,7 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `disabled` (Boolean) Whether the interface is disabled. RouterOS adds a new interface disabled when it is left out.
 - `ipsec_secret` (String, Sensitive) Pre-shared key of `use_ipsec`. Outgoing connections only.
 - `l2tp_proto_version` (String) Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`.
-- `local_address` (String) IPv4 or IPv6 address of the router to send the tunnel packets from.
+- `local_address` (String) IPv4 or IPv6 address of the router to send the tunnel packets from. Only with `unmanaged_mode`.
 - `local_session_id` (Number) Session ID on this router. Only with `unmanaged_mode`.
 - `local_tunnel_id` (Number) Tunnel ID on this router. Only with `unmanaged_mode`.
 - `mac_address` (String) MAC address of the interface. RouterOS picks one when it is left out.

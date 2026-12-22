@@ -86,7 +86,7 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with " +
-				"`local_address`.",
+				"`local_address`, and without `connect_to`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,
@@ -120,7 +120,7 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		KeyLocalAddress: {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "IPv4 or IPv6 address of the router to send the tunnel packets from.",
+			Description:      unmanaged("IPv4 or IPv6 address of the router to send the tunnel packets from."),
 			ValidateFunc:     validation.IsIPAddress,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

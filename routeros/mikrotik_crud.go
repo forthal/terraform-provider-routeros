@@ -87,8 +87,13 @@ func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) er
 	}
 
 	for _, item := range items {
-		// RouterOS leaves out an empty field, such as a comment that is not set.
-		if got := item[field]; got != value {
+		// RouterOS leaves out a comment that is not set. An item without an id or a name is the settings of
+		// a menu (/ip/dns), which RouterOS returns whatever the query.
+		got, ok := item[field]
+		if !ok && field != "comment" {
+			continue
+		}
+		if got != value {
 			return fmt.Errorf("looking for %v=%q in %v, the router returned an item with %v=%q",
 				field, value, resourcePath, field, got)
 		}

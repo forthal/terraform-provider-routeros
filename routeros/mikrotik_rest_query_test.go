@@ -124,6 +124,11 @@ func TestReadItemsREST(t *testing.T) {
 // other fields RouterOS may show in another form.
 func TestReadItemsRejectsOtherItem(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path == "/rest/ip/dns" {
+			// The settings of a menu: RouterOS ignores the query, and they have no id or name.
+			_, _ = w.Write([]byte(`{"servers":"192.0.2.1"}`))
+			return
+		}
 		if r.URL.Path == "/rest/no/comment" {
 			_, _ = w.Write([]byte(`[{".id":"*1","name":"b"}]`))
 			return
@@ -150,6 +155,9 @@ func TestReadItemsRejectsOtherItem(t *testing.T) {
 		if (err == nil) != ok || (len(*res) == 1) != ok {
 			t.Errorf("item without a comment, %s: got %v, %v, want ok %v", filter, *res, err, ok)
 		}
+	}
+	if res, err := ReadItems(&ItemId{Name, "ip.dns"}, "/ip/dns", c); err != nil || len(*res) != 1 {
+		t.Errorf("settings of a menu: got %v, %v, want them", *res, err)
 	}
 	for id, ok := range map[ItemId]bool{
 		{Name, "b"}: true, {Name, "b#2.txt"}: false, {Id, "*1"}: true, {Id, "*1A"}: false,

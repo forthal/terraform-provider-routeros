@@ -30,9 +30,19 @@ var reBitValue = regexp.MustCompile(`^(?: *\+?(0x[0-9a-fA-F]*|\d+)|(0x[0-9a-fA-F
 // ParseBitValues reads a rate as RouterOS does: 1.5M, 0x10, +10, and 1.9 as 1. A
 // leading zero is octal with a unit or a fraction only (010k is 8000, 010 is 10).
 func ParseBitValues(s string) (uint64, error) {
+	n, err := parseBits(s)
+	if err != nil {
+		return 0, err
+	}
+	// RouterOS does not check for an overflow of a number with a unit.
+	return n.And(n, new(big.Int).SetUint64(math.MaxUint64)).Uint64(), nil
+}
+
+// parseBits is ParseBitValues with the number before RouterOS cuts it to 64 bits.
+func parseBits(s string) (*big.Int, error) {
 	invalid := fmt.Errorf(`bits: invalid value %q`, s)
 	if s == "-0" {
-		return 0, nil
+		return new(big.Int), nil
 	}
 	// Cut 'bps'.
 	if l := len(s); l > 4 && s[l-3:] == "bps" {
@@ -40,7 +50,7 @@ func ParseBitValues(s string) (uint64, error) {
 	}
 	m := reBitValue.FindStringSubmatch(s)
 	if m == nil || m[1]+m[2]+m[3] == "" {
-		return 0, invalid
+		return nil, invalid
 	}
 	whole, fraction, base := m[1], "", 10
 	if whole == "" {
@@ -59,15 +69,14 @@ func ParseBitValues(s string) (uint64, error) {
 	// (whole + fraction/scale) * unit, cut down to a whole number.
 	n, ok := new(big.Int).SetString("0"+whole+fraction, base)
 	if !ok {
-		return 0, invalid
+		return nil, invalid
 	}
 	scale := new(big.Int).Exp(big.NewInt(int64(base)), big.NewInt(int64(len(fraction))), nil)
 	n.Mul(n, new(big.Int).SetUint64(unit)).Quo(n, scale)
 	if unit == 1 && !n.IsUint64() {
-		return 0, invalid
+		return nil, invalid
 	}
-	// RouterOS does not check for an overflow of a number with a unit either.
-	return n.And(n, new(big.Int).SetUint64(math.MaxUint64)).Uint64(), nil
+	return n, nil
 }
 
 // ValidationRate is for a rate of a queue: it refuses what RouterOS refuses, and
@@ -80,8 +89,8 @@ func ValidationRate(i interface{}, k string) ([]string, []error) {
 	if v == "" {
 		return nil, nil
 	}
-	n, err := ParseBitValues(v)
-	if err != nil || n > math.MaxInt64 || strings.HasSuffix(v, "bps") || reExa.MatchString(v) {
+	n, err := parseBits(v)
+	if err != nil || !n.IsInt64() || strings.HasSuffix(v, "bps") || reExa.MatchString(v) {
 		return nil, []error{fmt.Errorf("expected %s to be a number from 0 to %d, with k, M, G, T or P behind it or without, "+
 			"got %q", k, uint64(math.MaxInt64), v)}
 	}

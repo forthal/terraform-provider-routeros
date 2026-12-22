@@ -194,6 +194,9 @@ func otherNumber(got, v string) bool {
 	}
 	stored, ok1 := new(big.Int).SetString(got, 10)
 	written, ok2 := new(big.Int).SetString(digits, base)
+	if n, err := parseBits(v); !ok2 && err == nil && !n.IsInt64() { // a rate, cut to 64 bits
+		written, ok2 = n, true
+	}
 	return ok1 && ok2 && stored.Cmp(written) != 0
 }
 
@@ -204,7 +207,7 @@ func TestOtherNumber(t *testing.T) {
 	}{
 		{"4294967294", "-2", true}, {"2147483647", "4294967296", true}, {"0", "18446744073709551616", true},
 		{"2147483647", "0xffffffffffffffffff", true}, {"0", "-0", false}, {"5", "+5", false}, {"5", "0x5", false},
-		{"10", "010", false}, {"5000", "5k", false}, {"none", "5", false}, {"", "5", false},
+		{"10", "010", false}, {"5000", "5k", false}, {"1553255926290448384", "20000P", true}, {"none", "5", false}, {"", "5", false},
 	} {
 		if got := otherNumber(c.got, c.v); got != c.other {
 			t.Errorf("%q stored for %q: %v", c.got, c.v, got)

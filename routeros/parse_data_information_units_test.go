@@ -34,6 +34,7 @@ func TestParseBitValue(t *testing.T) {
 		{"zero", "0", 0, false},
 		{"minus zero", "-0", 0, false},
 		{"zero 0x", "0x", 0, false},
+		{"cut to 64 bits", "20000P", 1553255926290448384, false},
 		{"no octal", "08k", 0, true},
 		{"plus with a unit", "+10k", 0, true},
 		{"space with a unit", " 1.5M", 0, true},

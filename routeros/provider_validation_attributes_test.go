@@ -125,10 +125,10 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80", "256|abc|-1"}},
 	"/queue/tree": {"burst_limit": {bits, noAnyNumbers + "|10m|10Mi"}, "burst_threshold": {bits, noAnyNumbers + "|10m|10Mi"},
 		"limit_at": {bits, noAnyNumbers + "|10m|10Mi"}, "max_limit": {bits, noAnyNumbers + "|10m|10Mi"}},
-	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asTaken, asRefused},
+	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asPairTaken, asPairRefused},
 		"local.port": {"0|179|65535|4294967295", "-1"}, "remote.port": {"0|179|65535|4294967295", "-1"},
 		"output.redistribute": {"isis|slaac|bgp-mpls-vpn|static", "copy"}},
-	"/routing/bgp/instance":            {"as": {asTaken, asRefused}},
+	"/routing/bgp/instance":            {"as": {asPairTaken, asPairRefused}},
 	"/routing/bgp/template":            {"as": {asTaken, asRefused}, "output.redistribute": {"isis|slaac|static", "copy"}},
 	"/routing/bgp/vpn":                 {"export.redistribute": {"isis|slaac|static", "bgp-mpls-vpn"}},
 	"/routing/ospf/instance":           {"redistribute": {"bgp-mpls-vpn|isis|slaac|static", "all"}},
@@ -150,11 +150,14 @@ var validatedAttributes = map[string]map[string][2]string{
 }
 
 const (
-	asTaken   = "65000|0|4294967295|4294967296|1.10|65000.1|65536.1|0x10| 7|-1"
-	asRefused = "abc|1k|AS65000|0xZZ"
-	bits      = anyNumbers + "|10M|1.5M|2G|1T|100000k|10K|1P|18446744073709551615"
-	times     = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
-	tlsTaken  = "any|only-1.2|min-1.2|min-1.3|only-1.3"
+	asTaken   = "65000|0|4294967295|4294967296|1.10|65000.1|65535.65535|0x10| 7|+7|.5|010|-0"
+	asRefused = "abc|1k|AS65000|0xZZ|43/34|1.|1.2.3|-1|7 "
+	// A BGP instance and the remote side of a connection take a confederation.
+	asPairTaken   = asTaken + "|43/34|65000.1/65000|65000/1.10|0x2b/0x22"
+	asPairRefused = "abc|1k|AS65000|0xZZ|43/|/34|43/34/5|43/x|43 /34|-1/34"
+	bits          = anyNumbers + "|10M|1.5M|2G|1T|100000k|10K|1P|18446744073709551615"
+	times         = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
+	tlsTaken      = "any|only-1.2|min-1.2|min-1.3|only-1.3"
 )
 
 // Menus of attributes of more than one resource, or of a resource for one kind
@@ -265,7 +268,7 @@ func TestValidationNumberForms(t *testing.T) {
 
 // The empty string is "not set" for a text attribute.
 func TestValidationTakesEmptyText(t *testing.T) {
-	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAnyNumber, ValidationAsNumber, macProtocols.Validate} {
+	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAnyNumber, ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate} {
 		if _, errs := v("", "attr"); len(errs) > 0 {
 			t.Error(errs)
 		}
@@ -341,6 +344,24 @@ func TestComparedNumbers(t *testing.T) {
 	}
 	if len(seen) != len(comparedNumbers) {
 		t.Errorf("only %v have a resource", seen)
+	}
+}
+
+// As RouterOS 7.25.3 reads them back.
+func TestAsEqual(t *testing.T) {
+	for _, c := range []struct {
+		old, new string
+		same     bool
+	}{
+		{"65546", "1.10", true}, {"65000", "65000", true}, {"5", ".5", true}, {"5", "0.5", true}, {"327680", "5.0", true},
+		{"43", "0x2b", true}, {"35", "043", true}, {"8", "010", true}, {"65544", "01.010", true}, {"5", "+5", true},
+		{"43/34", "43/34", true}, {"43/34", " 43/+34", true}, {"4259840001/65000", "65000.1/65000", true}, {"43/65546", "43/1.10", true},
+		{"65546", "1.11", false}, {"10", "010", false}, {"43/34", "43", false}, {"43", "43/34", false}, {"43/34", "34/43", false},
+		{"65000", "", false}, {"", "65000", false}, {"0", "4294967296", false}, {"65536", "0.65536", false},
+	} {
+		if got := AsEqual("as", c.old, c.new, nil); got != c.same {
+			t.Errorf("%q -> %q: %v", c.old, c.new, got)
+		}
 	}
 }
 

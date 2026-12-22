@@ -98,10 +98,10 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot " +
-				"formats. The parameter is also used to set up the BGP confederation, in the following " +
-				"format: confederation_as/as . For example, if your AS is 34 and your confederation AS is " +
-				"43, then as configuration should be as =43/34.",
-			ValidateFunc: ValidationAsNumber,
+				"formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of " +
+				"`routeros_routing_bgp_instance` and not here.",
+			ValidateFunc:     ValidationAsNumber,
+			DiffSuppressFunc: AsEqual,
 		},
 		"cisco_vpls_nlri_len_fmt": {
 			Type:         schema.TypeString,
@@ -567,9 +567,10 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 					"as": {
 						Type:     schema.TypeString,
 						Optional: true,
-						Description: "Remote AS number. If not specified BGP will determine remote AS automatically " +
-							"from the OPEN message.",
-						ValidateFunc: ValidationAsNumber,
+						Description: "Remote AS number, in a confederation both numbers (`43/34`). If not specified BGP " +
+							"will determine remote AS automatically from the OPEN message.",
+						ValidateFunc:     ValidationAsConfederation,
+						DiffSuppressFunc: AsEqual,
 					},
 					"port": {
 						Type:         schema.TypeInt,

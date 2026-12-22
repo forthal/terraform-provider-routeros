@@ -42,13 +42,18 @@ func ValidationInt(min, max int64) schema.SchemaValidateFunc {
 	}
 }
 
+// asForm is the number of an autonomous system: 65000, 0x10, 1.10 or .10, and -0,
+// which RouterOS takes for 0.
+const asForm = `[ +]*((0[xX][0-9a-fA-F]+|\d+)(\.(0[xX][0-9a-fA-F]+|\d+))?|\.\d+|-0)`
+
 var (
 	reWholeNumber = regexp.MustCompile(`^(0[xX][0-9a-fA-F]+|\d+)$`)
 	// 10M, 1.5k and 1.5 (which RouterOS cuts down to 1).
-	reNumberWithUnit = regexp.MustCompile(`^(\d+(\.\d+)?|\.\d+)[kKMGTPE]?$`)
-	reSignedNumber   = regexp.MustCompile(`^-(0[xX][0-9a-fA-F]*|\d+)$`)
-	reZero           = regexp.MustCompile(`^(-?0[xX]?|-0[xX]?0+)$`)
-	reAsNumber       = regexp.MustCompile(`^[-+ ]*(0[xX][0-9a-fA-F]+|[0-9.]+) *$`)
+	reNumberWithUnit  = regexp.MustCompile(`^(\d+(\.\d+)?|\.\d+)[kKMGTPE]?$`)
+	reSignedNumber    = regexp.MustCompile(`^-(0[xX][0-9a-fA-F]*|\d+)$`)
+	reZero            = regexp.MustCompile(`^(-?0[xX]?|-0[xX]?0+)$`)
+	reAsNumber        = regexp.MustCompile(`^` + asForm + `$`)
+	reAsConfederation = regexp.MustCompile(`^` + asForm + `(/` + asForm + `)?$`)
 )
 
 // parseWholeNumber reads a decimal or a hexadecimal (0x10) number as RouterOS
@@ -131,18 +136,59 @@ func ValidationNumber(min, max uint64, words ...string) schema.SchemaValidateFun
 }
 
 // ValidationAsNumber is for the number of an autonomous system: a whole number
-// or the asdot notation (1.10 for 65546). It refuses only text that is no
-// number: RouterOS takes one that is too large and reads it back as another
-// (4294967296 as 0).
+// or the asdot notation (1.10 for 65546). It does not refuse one that is too
+// large: RouterOS takes it and reads it back as another (4294967296 as 0).
 func ValidationAsNumber(i interface{}, k string) ([]string, []error) {
+	return validateAs(i, k, reAsNumber, "65000 or 1.10")
+}
+
+// ValidationAsConfederation takes a confederation and the number in it (43/34)
+// too, which RouterOS takes for a BGP instance and the remote side of a
+// connection only.
+func ValidationAsConfederation(i interface{}, k string) ([]string, []error) {
+	return validateAs(i, k, reAsConfederation, "65000, 1.10 or, in a confederation, 43/34")
+}
+
+func validateAs(i interface{}, k string, re *regexp.Regexp, forms string) ([]string, []error) {
 	v, ok := i.(string)
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if v == "" || reAsNumber.MatchString(v) {
+	if v == "" || re.MatchString(v) {
 		return nil, nil
 	}
-	return nil, []error{fmt.Errorf("expected %s to be the number of an autonomous system (65000 or 1.10), got %q", k, v)}
+	return nil, []error{fmt.Errorf("expected %s to be the number of an autonomous system (%s), got %q", k, forms, v)}
+}
+
+// asNumber is the number of an autonomous system as RouterOS reads it back:
+// 65546 for 1.10, and 8 for 010, as only here a leading zero is octal.
+func asNumber(s string) (uint64, bool) {
+	s = strings.TrimLeft(s, " +")
+	if !reAsNumber.MatchString(s) {
+		return 0, false
+	}
+	high, low, dotted := strings.Cut(s, ".")
+	if !dotted {
+		n, err := strconv.ParseUint(s, 0, 32)
+		return n, err == nil
+	}
+	if high == "" {
+		high = "0"
+	}
+	h, err1 := strconv.ParseUint(high, 0, 16)
+	l, err2 := strconv.ParseUint(low, 0, 16)
+	return h<<16 | l, err1 == nil && err2 == nil
+}
+
+// AsEqual is a DiffSuppressFunc for the number of an autonomous system, also
+// one in a confederation.
+func AsEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, w := strings.Split(old, "/"), strings.Split(new, "/")
+	return slices.EqualFunc(o, w, func(a, b string) bool {
+		x, ok1 := asNumber(a)
+		y, ok2 := asNumber(b)
+		return ok1 && ok2 && x == y
+	})
 }
 
 // A time as RouterOS reads one: 90, 1.5h, 1d2h, 01:30:00, 1:30 (hours and

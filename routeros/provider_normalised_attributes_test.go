@@ -22,14 +22,18 @@ const (
 	defaults                // sets the Default
 )
 
+// comparedValues has pairs (router, configuration) of an attribute that are the
+// same and pairs that are not, and what the plan does without the attribute.
+type comparedValues struct {
+	same, other [][2]string
+	leftOut     leftOut
+}
+
 // normalisedAttributes has the attributes that RouterOS reads back in another
 // form than written, with pairs that are the same and pairs that are not:
 // router, configuration. The values of the router in same are what RouterOS
 // 7.24.8, 7.25.3 and 7.26rc2 read back (tools/schema_changes/lists).
-var normalisedAttributes = map[string]map[string]struct {
-	same, other [][2]string
-	leftOut     leftOut
-}{
+var normalisedAttributes = map[string]map[string]comparedValues{
 	"/interface/ethernet": {"bandwidth": {
 		same:    [][2]string{{"10M/unlimited", "10M"}, {"10M/unlimited", "10M/unlimited"}, {"10M/5M", "10M/5M"}},
 		other:   [][2]string{{"10M/unlimited", "5M"}, {"10M/unlimited", "10M/5M"}, {"unlimited/unlimited", "10M"}, {"10M/5M", "10M"}},
@@ -105,6 +109,11 @@ var (
 )
 
 func TestNormalisedAttributes(t *testing.T) {
+	testComparedValues(t, normalisedAttributes)
+}
+
+func testComparedValues(t *testing.T, table map[string]map[string]comparedValues) {
+	t.Helper()
 	provider := Provider()
 	provider.SetMeta(nameToIdTestClient{})
 	server := schema.NewGRPCProviderServer(provider)
@@ -112,7 +121,7 @@ func TestNormalisedAttributes(t *testing.T) {
 	for name, r := range Provider().ResourcesMap {
 		path, _ := r.Schema[MetaResourcePath].Default.(string)
 		ty := r.CoreConfigSchema().ImpliedType()
-		for key, c := range normalisedAttributes[path] {
+		for key, c := range table[path] {
 			if r.Schema[key] == nil {
 				continue // of another resource of this menu
 			}
@@ -144,7 +153,7 @@ func TestNormalisedAttributes(t *testing.T) {
 			check(c.other[0][0], cty.NullVal(cty.String), want[c.leftOut])
 		}
 	}
-	for path, attrs := range normalisedAttributes {
+	for path, attrs := range table {
 		for key := range attrs {
 			if !seen[path+" "+key] {
 				t.Errorf("no resource has %s %s", path, key)

@@ -81,7 +81,7 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Used  priority for the dynamically created bridge port, used by STP/RSTP to  determine " +
 				"the root port, used by MSTP to determine root port between  regions. This property has " +
 				"no effect when a bridge protocol-mode is set  to none.",
-			ValidateFunc:     ValidationNumber(0, 255),
+			ValidateFunc:     ValidationWholeNumber(0, 255),
 			DiffSuppressFunc: HexEqual,
 		},
 		"change_tcp_mss": {

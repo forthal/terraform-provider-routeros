@@ -49,7 +49,7 @@ const asForm = `[ +]*((0[xX][0-9a-fA-F]+|\d+)(\.(0[xX][0-9a-fA-F]+|\d+))?|\.\d+|
 var (
 	reWholeNumber = regexp.MustCompile(`^(0[xX][0-9a-fA-F]+|\d+)$`)
 	// 10M, 1.5k and 1.5 (which RouterOS cuts down to 1).
-	reNumberWithUnit  = regexp.MustCompile(`^(\d+(\.\d+)?|\.\d+)[kKMGTPE]?$`)
+	reNumberWithUnit  = regexp.MustCompile(`^(\d+(\.\d+)?|\.\d+)[kKMGTP]?$`)
 	reSignedNumber    = regexp.MustCompile(`^-(0[xX][0-9a-fA-F]*|\d+)$`)
 	reZero            = regexp.MustCompile(`^(-?0[xX]?|-0[xX]?0+)$`)
 	reAsNumber        = regexp.MustCompile(`^` + asForm + `$`)
@@ -106,6 +106,17 @@ func ValidationAnyNumber(i interface{}, k string) ([]string, []error) {
 // other values the argument takes next to numbers. The empty string passes: a
 // module may give it for "not set".
 func ValidationNumber(min, max uint64, words ...string) schema.SchemaValidateFunc {
+	return validateNumber(true, min, max, words)
+}
+
+// ValidationWholeNumber is ValidationNumber without units and fractions, for an
+// attribute that was a number in a release: 1k never worked there, and HexEqual
+// does not know that RouterOS reads it back as 1000.
+func ValidationWholeNumber(min, max uint64, words ...string) schema.SchemaValidateFunc {
+	return validateNumber(false, min, max, words)
+}
+
+func validateNumber(units bool, min, max uint64, words []string) schema.SchemaValidateFunc {
 	return func(i interface{}, k string) ([]string, []error) {
 		v, ok := i.(string)
 		if !ok {
@@ -124,7 +135,7 @@ func ValidationNumber(min, max uint64, words ...string) schema.SchemaValidateFun
 			if n >= min && n <= max {
 				return nil, nil
 			}
-		} else if !reWholeNumber.MatchString(s) && reNumberWithUnit.MatchString(s) {
+		} else if units && !reWholeNumber.MatchString(s) && reNumberWithUnit.MatchString(s) {
 			return nil, nil
 		}
 		expected := fmt.Sprintf("a number from %d to %d", min, max)
@@ -343,7 +354,7 @@ func PropVlanIdOrNoneRw(description string) *schema.Schema {
 		Type:             schema.TypeString,
 		Optional:         true,
 		Description:      description,
-		ValidateFunc:     ValidationNumber(1, 4095, "none"),
+		ValidateFunc:     ValidationWholeNumber(1, 4095, "none"),
 		DiffSuppressFunc: HexEqual,
 	}
 }

@@ -3,6 +3,7 @@ package routeros
 import (
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
@@ -79,7 +80,7 @@ var reRefusedValue = regexp.MustCompile(`(?i)invalid value|invalid time value|ou
 // valueForms are ways to write a number or a time. The provider may refuse one
 // of them only if RouterOS does.
 var valueForms = []string{"5", "+5", "-1", "-2", "-0", " 5", "5 ", "5.0", "5.9", ".5", "5.", "0x5", "+0x5", "-0x5", "0x",
-	"1e3", "5k", "5K", "0.5k", "5M", "5m", "5Ki", "-5k", "010", "0", "65535", "65536", "200000001", "4294967295",
+	"1e3", "5k", "5K", "0.5k", "5M", "5E", "5Mbps", "5m", "5Ki", "-5k", "010", "0", "65535", "65536", "200000001", "4294967295",
 	"4294967296", "18446744073709551616", "99999999999999999999", "0xffffffffffffffffff", "1,2", "1-2", "1:2", "1.2.3",
 	"5s", "1h", "00:00:05", "00:00:05m", "1:30", "-5s", "+5s", "1D", "5 s", "1d 5"}
 
@@ -146,6 +147,9 @@ func TestAccRefusedValues(t *testing.T) {
 					continue
 				}
 				for _, v := range strings.Split(values[1], "|") {
+					if neverTaken(r.path, attr, v) {
+						continue
+					}
 					switch err := set(SnakeToKebab(attr), v); {
 					case err == nil:
 						t.Errorf("%s: RouterOS takes %q, which the provider refuses", attr, v)
@@ -154,6 +158,9 @@ func TestAccRefusedValues(t *testing.T) {
 					}
 				}
 				for _, v := range valueForms {
+					if neverTaken(r.path, attr, v) {
+						continue
+					}
 					if refusal := refusedAtPlan(r.path, attr, v); refusal != "" && set(SnakeToKebab(attr), v) == nil {
 						t.Errorf("%s: RouterOS takes %q, which the provider refuses: %s", attr, v, refusal)
 					}
@@ -161,6 +168,14 @@ func TestAccRefusedValues(t *testing.T) {
 			}
 		})
 	}
+}
+
+// neverTaken is true for a number with a unit or a fraction (1k, 1.5) of an
+// attribute that was a number in a release, where Terraform refused it: RouterOS
+// takes it, and nothing that worked is refused.
+func neverTaken(path, attr, v string) bool {
+	_, whole := parseWholeNumber(cleanNumber(v))
+	return !whole && isAnyNumber(v) && slices.Contains(numbersNowStrings[path], attr)
 }
 
 // refusedAtPlan is the error of the provider for the value v of an attribute

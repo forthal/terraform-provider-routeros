@@ -73,7 +73,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"}},
 	"/interface/w60g":  {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
 	"/interface/wifi/access-list": {
-		"vlan_id": {"none|1|4095", "0|4096|any"}},
+		"vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
 	"/interface/wifi/channel": {
 		"band":  {"2ghz-be|5ghz-be|60ghz-ad|6ghz-ax|6ghz-be|s1ghz-ah|5ghz-an|2ghz-g", "7ghz"},
 		"width": {"1/2/4/8mhz|1/2/4mhz|1/2mhz|1080mhz|1mhz|20/40/80/160/320mhz|2160mhz|20mhz", "30mhz"},
@@ -82,7 +82,7 @@ var validatedAttributes = map[string]map[string][2]string{
 		"manager": {"easymesh|local", "none"}, "mode": {"meshpoint|station-pseudobridge|ap", "mesh"}},
 	"/interface/wifi/datapath": {
 		"bridge_cost":        {numbers + "|1|200000000", noNumbers + "|0|200000001"},
-		"traffic_processing": {"on-cap|on-capsman|on-capsman-secure", "on"}, "vlan_id": {"none|1|4095", "0|4096"},
+		"traffic_processing": {"on-cap|on-capsman|on-capsman-secure", "on"}, "vlan_id": {vlanIds, "0|4096|1k"},
 	},
 	"/interface/wifi/interworking": {"wan_downlink_load": {"0|4294967295", "-1|4294967296"},
 		"wan_measurement_duration": {"0|4294967295", "-1|4294967296"}, "wan_uplink_load": {"0|4294967295", "-1|4294967296"}},
@@ -92,7 +92,7 @@ var validatedAttributes = map[string]map[string][2]string{
 		"authentication_types": {"wpa2-psk-sha2|wpa3-psk-gd|owe", "wpa4"},
 		"ft_mobility_domain":   {numbers + "|0|0x0000|0xffff|65535", noNumbers + "|0x10000"},
 	},
-	"/interface/wifi/security/multi-passphrase": {"vlan_id": {"none|1|4095", "0|4096"}},
+	"/interface/wifi/security/multi-passphrase": {"vlan_id": {vlanIds, "0|4096|1k"}},
 	"/interface/wireguard/peers": {
 		"endpoint_port":        {numbers + "|0|13231|4294967295", noNumbers + "|4294967296"},
 		"persistent_keepalive": {"0s|0|25|25s|18h12m15s", "18h12m16s|none"},
@@ -122,9 +122,9 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ipv6/route":              {"check_gateway": {"none|ping", "icmp"}},
 	"/ipv6/settings": {"stale_neighbor_detect_interval": {numbers + "|0|4294967295", noNumbers + "|60s"},
 		"stale_neighbor_timeout": {numbers + "|0|4294967295", noNumbers + "|60s"}},
-	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80", "256|abc|-1"}},
-	"/queue/tree": {"burst_limit": {bits, noAnyNumbers + "|10m|10Mi"}, "burst_threshold": {bits, noAnyNumbers + "|10m|10Mi"},
-		"limit_at": {bits, noAnyNumbers + "|10m|10Mi"}, "max_limit": {bits, noAnyNumbers + "|10m|10Mi"}},
+	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80|010", "256|abc|-1|1k|0.1k"}},
+	"/queue/tree": {"burst_limit": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"},
+		"limit_at": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}},
 	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asPairTaken, asPairRefused},
 		"local.port": {"0|179|65535|4294967295", "-1"}, "remote.port": {"0|179|65535|4294967295", "-1"},
 		"output.redistribute": {"isis|slaac|bgp-mpls-vpn|static", "copy"}},
@@ -157,6 +157,7 @@ const (
 	asPairRefused = "abc|1k|AS65000|0xZZ|43/|/34|43/34/5|43/x|43 /34|-1/34"
 	bits          = anyNumbers + "|10M|1.5M|2G|1T|100000k|10K|1P|18446744073709551615"
 	times         = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
+	vlanIds       = "none|1|4095|010|0x10|+10"
 	tlsTaken      = "any|only-1.2|min-1.2|min-1.3|only-1.3"
 )
 
@@ -256,7 +257,7 @@ func TestValidationNumberForms(t *testing.T) {
 		"5": {true, true}, "+5": {true, true}, "+0x5": {true, true}, " 5": {true, true}, "5.9": {true, true},
 		".5": {true, true}, "-0": {true, true}, "0x": {true, true}, "5k": {true, true}, "10": {false, true},
 		"-5": {false, true}, "-0x5": {false, true}, "99999999999999999999": {false, true}, "0xffffffffffffffffff": {false, true},
-		"5.": {}, ".": {}, "-": {}, "+": {}, " ": {}, "k": {}, "-5k": {}, "5m": {}, "1e3": {}, "5 ": {}, "++5": {},
+		"5.": {}, "1E": {}, "10Mbps": {}, ".": {}, "-": {}, "+": {}, " ": {}, "k": {}, "-5k": {}, "5m": {}, "1e3": {}, "5 ": {}, "++5": {},
 	} {
 		for i, validate := range []schema.SchemaValidateFunc{ValidationNumber(0, 9), ValidationAnyNumber} {
 			if _, errs := validate(v, "attr"); (len(errs) == 0) != ok[i] {

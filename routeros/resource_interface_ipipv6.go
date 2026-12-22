@@ -59,7 +59,8 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 			Sensitive: true,
 			Description: "When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key " +
 				"and policy (by default phase2 uses sha1/aes128cbc). RouterOS hides it from a user without the policy " +
-				"`sensitive`: a change made on the router is then not detected.",
+				"`sensitive`: a change made on the router is then not detected. Leaving the attribute out " +
+				"does not change it on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyKeepalive: &keepalive,

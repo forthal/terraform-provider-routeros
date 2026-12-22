@@ -50,7 +50,8 @@ func ResourceRoutingOspfInterface() *schema.Resource {
 		}
 	}
 	authKey := unsettableRw("Key of the authentication, the same on all routers of the network segment. RouterOS hides it "+
-		"from a user without the policy `sensitive`: a change made on the router is then not detected.", nil)
+		"from a user without the policy `sensitive`: a change made on the router is then not detected. Leaving the "+
+		"attribute out does not change the key on the router.", nil)
 	authKey.Sensitive = true
 
 	resSchema := map[string]*schema.Schema{

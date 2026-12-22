@@ -56,7 +56,8 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			Sensitive: true,
 			Description: "Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. " +
 				"RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not " +
-				"detected.",
+				"detected. Leaving the attribute out does not change the secret on the router. It can only be replaced by " +
+				"another one, not removed.",
 			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{2}){32,}$`),
 				"expected 64 hexadecimal digits (32 bytes) or more, an even number of them"),
 			// RouterOS reads it back in upper case.

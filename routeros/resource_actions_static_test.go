@@ -20,6 +20,7 @@ type staticTestClient struct {
 	writes    []staticTestWrite
 	fail      error // of every write
 	gone      bool  // the items, once something was written
+	failRead  error // of every read, once something was written
 }
 
 type staticTestWrite struct {
@@ -32,6 +33,9 @@ func (c *staticTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{}
 func (c *staticTestClient) GetTransport() TransportType  { return c.transport }
 func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if method == crudRead {
+		if c.failRead != nil && len(c.writes) > 0 {
+			return c.failRead
+		}
 		if c.gone && len(c.writes) > 0 {
 			return nil
 		}
@@ -249,6 +253,10 @@ func TestUpdateReadsAnew(t *testing.T) {
 			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"),
 				"hkdf_secret": cty.StringVal(key), "key_size": cty.NumberIntVal(256)},
 			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "key-size": "256"}, "hkdf_secret"},
+		{"service port", ResourceIpFirewallServicePort(),
+			map[string]string{"name": "sip", "sip_timeout": "1h", "ports.#": "1", "ports.5060": "5060"},
+			map[string]cty.Value{"name": cty.StringVal("sip"), "sip_timeout": cty.StringVal("30m")},
+			MikrotikItem{".id": "*5", "name": "sip", "sip-timeout": "30m"}, "ports.#"},
 		{"romon", ResourceToolRomon(),
 			map[string]string{"enabled": "false", "secrets.#": "1", "secrets.0": "a"},
 			map[string]cty.Value{"enabled": cty.True, "secrets": secrets}, MikrotikItem{"enabled": "true"}, "secrets.#"},
@@ -522,6 +530,64 @@ func TestNoSecretStaysNone(t *testing.T) {
 		}
 		if diff, err := staticTestDiff(r, state, config); err != nil || diff != nil && !diff.Empty() {
 			t.Errorf("hidden %v: planned %v, error %v", hidden, diff, err)
+		}
+	}
+}
+
+// Refused ports are planned again, and no ports are no change.
+func TestServicePortPorts(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceIpFirewallServicePort()
+	none := MikrotikItem{".id": "*5", "name": "sip"}
+	ports := func(v ...cty.Value) map[string]cty.Value {
+		set := cty.SetValEmpty(cty.Number)
+		if len(v) > 0 {
+			set = cty.SetVal(v)
+		}
+		return map[string]cty.Value{"name": cty.StringVal("sip"), "ports": set}
+	}
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		c := &staticTestClient{transport: transport, items: []MikrotikItem{none}, fail: errors.New("refused")}
+		state, diags := staticTestApply(t, r, map[string]string{"name": "sip"}, ports(cty.NumberIntVal(5060)), c)
+		if !diags.HasError() || len(c.writes) != 1 {
+			t.Fatalf("%v, writes %v", diags, c.writes)
+		}
+		if n := state.Attributes["ports.#"]; n != "" && n != "0" {
+			t.Errorf("%s refused ports in the state", n)
+		}
+
+		// Removed on the router.
+		d := r.Data(&terraform.InstanceState{ID: "sip",
+			Attributes: map[string]string{"name": "sip", "ports.#": "1", "ports.5060": "5060"}})
+		if diags := r.ReadContext(context.Background(), d, c); len(diags) != 0 {
+			t.Fatal(diags)
+		}
+		if diff, err := staticTestDiff(r, d.State(), ports(cty.NumberIntVal(5060))); err != nil || diff == nil || diff.Empty() {
+			t.Errorf("no change planned for removed ports, error %v", err)
+		}
+		if diff, err := staticTestDiff(r, d.State(), ports()); err != nil || diff != nil && !diff.Empty() {
+			t.Errorf("no ports: planned %v, error %v", diff, err)
+		}
+	}
+}
+
+// The write works and the read after it does not: the state has what was
+// written, not a secret and a comment cleared for the read.
+func TestFailedReadAfterWrite(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		c := &staticTestClient{transport: transport, items: []MikrotikItem{{".id": "*1", "area": "a"}},
+			failRead: errors.New("timeout")}
+		state, diags := staticTestApply(t, ResourceRoutingOspfInterface(),
+			map[string]string{"area": "a", "auth_key": "old", "comment": "c"},
+			map[string]cty.Value{"area": cty.StringVal("a"), "auth_key": cty.StringVal("new"), "comment": cty.StringVal("c")}, c)
+		if !diags.HasError() || len(c.writes) != 1 {
+			t.Fatalf("%v, writes %d", diags, len(c.writes))
+		}
+		for k, want := range map[string]string{"auth_key": "new", "comment": "c"} {
+			if got := state.Attributes[k]; got != want {
+				t.Errorf("%s = %q in the state, want %q", k, got, want)
+			}
 		}
 	}
 }

@@ -114,7 +114,8 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 			Optional:  true,
 			Sensitive: true,
 			Description: "Pre-shared key of `use_ipsec`. Outgoing connections only. RouterOS hides it from a user " +
-				"without the policy `sensitive`: a change made on the router is then not detected.",
+				"without the policy `sensitive`: a change made on the router is then not detected. Leaving the " +
+				"attribute out does not change it on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"l2tp_proto_version": keywordRw("Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`.", "l2tpv3-ip", "l2tpv3-udp"),

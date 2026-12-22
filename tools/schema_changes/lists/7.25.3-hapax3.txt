@@ -8,6 +8,8 @@
 # differs; hidden: not shown when read back; ignored: read back as before.
 /certificate/scep-server ca-cert single values=ssl
 /certificate/scep-server next-ca-cert single values=none
+/certificate/settings builtin-trust-store both order=sorted dup=dropped values=dns,fetch
+/certificate/settings crl-store single values=ram,system
 /container cpu-list list order=sorted dup=dropped values=cpu2,cpu3
 /container default-dns list values=192.0.2.53,192.0.2.54 read=, ignored
 /container devices list order=kept dup=kept values=1-0,2-0
@@ -409,6 +411,9 @@
 /ip/address address single values=192.0.2.1,192.0.2.2 read=192.0.2.1/32,192.0.2.2/32
 /ip/address interface single values=bridge,ether2
 /ip/address network single values=192.0.2.1,192.0.2.2
+/ip/arp address single values=192.0.2.1,192.0.2.2
+/ip/arp interface single values=bridge,ether2
+/ip/arp mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/cloud back-to-home-vpn single values=enabled,revoked-and-disabled
 /ip/cloud ddns-enabled single values=auto,yes
 /ip/dhcp-client add-default-route single values=no,special-classless
@@ -643,6 +648,7 @@
 /ip/firewall/raw tcp-mss single values=100-200,300-400
 /ip/firewall/raw time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/raw ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
+/ip/firewall/service-port ports list order=kept dup=kept values=1,2
 /ip/hotspot address-pool single values=t012-extra1,t012-extra2
 /ip/hotspot addresses-per-mac single values=unlimited
 /ip/hotspot interface single values=bridge,ether2
@@ -1055,6 +1061,11 @@
 /routing/ospf/instance router-id single values=main
 /routing/ospf/instance routing-table single values=main
 /routing/ospf/instance vrf single values=main
+/routing/ospf/interface address single values=bridge,ether2
+/routing/ospf/interface auth single values=md5,sha1
+/routing/ospf/interface interface single values=bridge,ether2
+/routing/ospf/interface type single values=broadcast,nbma
+/routing/ospf/interface vlink-neighbor-id single values=192.0.2.1,192.0.2.2
 /routing/ospf/interface-template auth single values=md5,sha1
 /routing/ospf/interface-template interfaces list order=kept dup=kept values=all,dynamic
 /routing/ospf/interface-template networks list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
@@ -1079,6 +1090,9 @@
 /snmp/community encryption-protocol single values=AES,DES
 /snmp/community security unknown # authorized refused: from RouterOS device: failure: authentication password minimum length is 8 symbols
 /system/clock time-zone-name single values=Africa/Abidjan,Africa/Accra
+/system/keymat-provider hkdf-hash single values=sha256,sha512
+/system/keymat-provider qkd-certificate single values=none
+/system/keymat-provider type unknown values=hkdf # qkd refused: from RouterOS device: failure: QKD KME address is empty
 /system/leds color unknown # blue refused: from RouterOS device: failure: Color can only be used with color led
 /system/leds interface list order=kept dup=kept values=ether3,ether4
 /system/leds leds list order=kept dup=kept values=led4,led5
@@ -1138,6 +1152,10 @@
 /tool/netwatch record-type single values=A,AAAA
 /tool/netwatch src-address single values=192.0.2.5,192.0.2.6
 /tool/netwatch type unknown # dns refused: from RouterOS device: failure: must use dns name when type is dns
+/tool/romon id single values=02:00:00:00:01:01,02:00:00:00:01:02
+/tool/romon secrets list order=kept dup=kept values=t012a,t012b
+/tool/romon/port interface single values=ether2,ether3
+/tool/romon/port secrets list order=kept dup=kept values=t012a,t012b
 /tool/sniffer file-name both order=kept dup=kept values=t012a,t012b
 /tool/sniffer filter-cpu list order=kept dup=kept values=1,2
 /tool/sniffer filter-direction single values=any,rx

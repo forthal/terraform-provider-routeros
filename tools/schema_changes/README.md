@@ -539,18 +539,6 @@ run on any test router, CHR or real, settles them (`-list-probe -f <menu>`):
 * `/interface/l2tp-ether connect_to`
 * `/interface/l2tp-ether local_address`
 * `/interface/l2tp-ether mac_address`
-* `/ip/arp address`
-* `/ip/arp interface`
-* `/ip/arp mac_address`
-* `/ip/firewall/service-port ports`
-* `/routing/ospf/interface address`
-* `/routing/ospf/interface interface`
-* `/routing/ospf/interface vlink_neighbor_id`
-* `/system/keymat-provider qkd_certificate`
-* `/tool/romon romon_id`
-* `/tool/romon secrets`
-* `/tool/romon/port interface`
-* `/tool/romon/port secrets`
 
 ### Verdicts from the manual
 

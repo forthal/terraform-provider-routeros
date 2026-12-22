@@ -61,7 +61,10 @@ var (
 	// ownItemPaths: the probe always adds the item it changes, never one
 	// of the router's (a file of testenv or of a package).
 	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true,
-		"/file": true}
+		"/file": true,
+		// The entry of every router (default) takes no change of its own:
+		// it is a QKD provider without an address.
+		"/system/keymat-provider": true}
 	// targetNames: the item the probe changes is this one, or none.
 	targetNames = map[string]string{"/ip/service": "www-ssl"}
 )

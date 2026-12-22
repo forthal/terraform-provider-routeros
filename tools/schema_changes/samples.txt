@@ -217,3 +217,4 @@
 /interface/l2tp-ether connect-to 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-ether/
 /interface/l2tp-ether local-address 192.0.2.3 192.0.2.4 with=circuit-id=t012 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-ether/
 /tool/romon/port interface ether2 ether3 # https://manual.mikrotik.com/docs/cli-reference/tool/romon/port/
+/certificate/settings builtin-trust-store dns fetch # https://manual.mikrotik.com/docs/cli-reference/certificate/settings/ (all, default and untrusted stand alone)

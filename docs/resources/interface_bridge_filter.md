@@ -71,7 +71,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `arp_gratuitous` (Boolean) Matches ARP gratuitous packets.
 - `arp_hardware_type` (Number) ARP hardware type. This is normally Ethernet (Type 1).
 - `arp_opcode` (String) Action to take if a packet is matched by the rule
-- `arp_packet_type` (Number) ARP Packet Type
+- `arp_packet_type` (String) ARP Packet Type
 - `arp_src_address` (String) ARP source IP address.
 - `arp_src_mac_address` (String) ARP source MAC address.
 - `comment` (String)
@@ -117,7 +117,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `stp_sender_priority` (Number) STP sender priority.
 - `stp_type` (String) The BPDU type: config - configuration BPDU OR tcn - topology change notification
 - `tls_host` (String) Allows matching https traffic based on TLS SNI hostname. Accepts GLOB syntax for wildcard matching
-- `vlan_encap` (Number) Matches the MAC protocol type encapsulated in the VLAN frame.
+- `vlan_encap` (String) Matches the MAC protocol type encapsulated in the VLAN frame.
 - `vlan_id` (Number) Matches the VLAN identifier field.
 - `vlan_priority` (Number) Matches the VLAN identifier field.
 

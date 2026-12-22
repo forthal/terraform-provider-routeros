@@ -56,7 +56,7 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Used  split-horizon value for the dynamically created bridge port. Can be  used to " +
 				"prevent bridging loops and isolate traffic. Set the same value  for a group of ports, to " +
 				"prevent them from sending data to ports with  the same horizon value.",
-			ValidateFunc: validation.IntAtLeast(1),
+			ValidateFunc: ValidationInt(0, maxUint32),
 		},
 		"bridge_learning": {
 			Type:     schema.TypeString,
@@ -76,12 +76,13 @@ func ResourcePPPProfile() *schema.Resource {
 			ValidateFunc: validation.IntAtLeast(0),
 		},
 		"bridge_port_priority": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Used  priority for the dynamically created bridge port, used by STP/RSTP to  determine " +
 				"the root port, used by MSTP to determine root port between  regions. This property has " +
 				"no effect when a bridge protocol-mode is set  to none.",
-			ValidateFunc: validation.IntBetween(0, 240),
+			ValidateFunc:     ValidationNumber(0, 255),
+			DiffSuppressFunc: HexEqual,
 		},
 		"change_tcp_mss": {
 			Type:     schema.TypeString,
@@ -296,7 +297,7 @@ func ResourcePPPProfile() *schema.Resource {
 		},
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -307,7 +308,7 @@ func ResourcePPPProfile() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "address_list")
+	}, "address_list"), "bridge_port_priority")
 }
 
 // use_encryption, use_ipv6 and use_mpls take "required"; RouterOS stores the

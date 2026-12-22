@@ -13,11 +13,13 @@ import (
 // needs no archive from testenv and no network: an OCI layout (index.json,
 // blobs/sha256/<digest>) with one layer of one text file. 7.26 refuses the
 // older layout of docker save, whose layer directory is not the digest of
-// the layer ("layer digest mismatch"); 7.24 takes either. RouterOS does
-// not check the architecture of an image, so one image does for a CHR and
-// an ARM router. A tar of text files is text and NUL bytes only, which
-// /file add contents= writes as given. The tag is what RouterOS shows as
-// the container's tag.
+// the layer ("layer digest mismatch"), though its config names the
+// architecture and os; 7.24 takes either. RouterOS does not check the
+// architecture of an image (7.24 and 7.26 import this one, whose config has
+// os but no architecture), so one image does for a CHR and an ARM router.
+// A tar of text files is text and NUL bytes only, which /file add
+// contents= writes as given. The tag is what RouterOS shows as the
+// container's tag.
 func probeImage(tag string) string {
 	digest := func(b []byte) string {
 		s := sha256.Sum256(b)

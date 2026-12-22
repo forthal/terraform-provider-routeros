@@ -615,13 +615,13 @@ func (p *prober) settleContainer(ctx context.Context, id string) {
 		if err != nil {
 			return
 		}
-		// 7.26 says it in status, 7.24 in flags (stopped, download/extract
-		// failed); an item with neither is still importing.
+		// 7.26 says it in status, 7.24 in flags; an item with neither a
+		// status nor a flag of work in progress has settled.
 		switch st := it["status"]; {
-		case st == "stopped" || st == "error" || it["stopped"] == "true" || it["download/extract failed"] == "true":
-			return
 		case st == "running" || it["running"] == "true":
 			p.r.run(ctx, "/container/stop", "=.id="+id) // then wait for stopped
+		case !containerBusy(it):
+			return
 		}
 		select {
 		case <-ctx.Done():
@@ -630,6 +630,45 @@ func (p *prober) settleContainer(ctx context.Context, id string) {
 		}
 	}
 }
+
+// containerBusy tells whether a container is still at work: its status or
+// a flag of that name says it fetches, imports or extracts its image, or
+// starts or stops (7.24 and 7.26 show the flag downloading/extracting).
+func containerBusy(it map[string]string) bool {
+	for _, w := range []string{"downloading/extracting", "downloading", "pulling", "importing", "extracting",
+		"starting", "stopping"} {
+		if it["status"] == w || it[w] == "true" {
+			return true
+		}
+	}
+	return false
+}
+
+// importedTag waits until a container has imported its image and settled,
+// and returns the tag it shows: "" where the import failed, or did not end
+// within a minute, so that no verdict rests on an image that is not there.
+func (p *prober) importedTag(ctx context.Context, id string) string {
+	for deadline := time.Now().Add(time.Minute); time.Now().Before(deadline); {
+		it, err := p.item(ctx, &probeTarget{path: "/container", id: id})
+		if err != nil || it["status"] == "error" || strings.Contains(it[".about"], "error") {
+			return ""
+		}
+		if it["tag"] != "" && !containerBusy(it) && it["running"] != "true" {
+			return it["tag"]
+		}
+		select {
+		case <-ctx.Done():
+			return ""
+		case <-time.After(2 * time.Second):
+		}
+	}
+	return ""
+}
+
+// effectWait is how long the probe waits after a write before it reads the
+// effect back, so that work RouterOS starts on its own (a container
+// importing another file) has begun.
+var effectWait = 5 * time.Second
 
 // cleanup removes what the probe added for a target.
 func (p *prober) cleanup(ctx context.Context, t *probeTarget) {
@@ -661,23 +700,39 @@ func (p *prober) item(ctx context.Context, t *probeTarget) (map[string]string, e
 
 // set changes one argument of the target. A file renamed gets another id
 // (RouterOS makes the id of a file from its name): the probe follows it by
-// the new name, and the target remembers it was renamed.
+// the new name, and the target remembers it was renamed. One found neither
+// by its id nor by the new name (RouterOS wrote the name in another form) is
+// a renameLost, which is no refusal.
 func (p *prober) set(ctx context.Context, t *probeTarget, arg, value string) error {
 	_, _, err := p.r.run(ctx, append(append([]string{t.path + "/set"}, t.idArgs()...), "="+arg+"="+value)...)
 	if err != nil || renameArgs[t.path] != arg || t.id == "" {
 		return err
+	}
+	if rows, _, err := p.r.run(ctx, t.path+"/print", "?.id="+t.id); err == nil && len(rows) == 1 {
+		return nil // the same id
 	}
 	rows, _, err := p.r.run(ctx, t.path+"/print", "?"+arg+"="+value)
 	if err != nil {
 		return err
 	}
 	if len(rows) != 1 || rows[0][".id"] == "" {
-		return fmt.Errorf("%s renamed to %s: %d items of that name", t.path, value, len(rows))
+		return &renameLost{path: t.path, id: t.id, name: value, n: len(rows)}
 	}
-	if id := rows[0][".id"]; id != t.id {
-		t.id, t.renamed = id, true
-	}
+	t.id, t.renamed = rows[0][".id"], true
 	return nil
+}
+
+// renameLost: a rename RouterOS took, after which the item has another id
+// and no item has the name written. The probe cannot put it back or remove
+// it, which it reports with the name to look for.
+type renameLost struct {
+	path, id, name string
+	n              int
+}
+
+func (e *renameLost) Error() string {
+	return fmt.Sprintf("%s %s renamed to %s, taken, but no longer found by its id, and %d items of that name: "+
+		"remove it by hand", e.path, e.id, e.name, e.n)
 }
 
 // renameArgs: the argument of a menu whose change gives the item another id.
@@ -795,12 +850,22 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	write := func(v string) (got string, hidden bool, why string) {
 		var before, beforeArg string
 		if hasEffect {
-			p.settle(ctx, t)
+			// Only an image that has imported can show whether a write
+			// imports another one.
+			if before = p.importedTag(ctx, t.id); before == "" {
+				return "", false, "the container's image did not import (no tag): nothing to compare"
+			}
 			if it, err := p.item(ctx, t); err == nil {
-				before, beforeArg = it[effect], it[arg]
+				beforeArg = it[arg]
 			}
 		}
+		t.renamed = false
 		if err := p.set(ctx, t, arg, v); err != nil {
+			var lost *renameLost
+			if errors.As(err, &lost) {
+				b.Fixed = true // the old id is gone
+				return "", false, err.Error()
+			}
 			if reFixed.MatchString(err.Error()) {
 				b.Fixed = true
 			}
@@ -811,14 +876,18 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 			// changes an item by its id, loses it.
 			b.Fixed = true
 		}
+		var after string
 		if hasEffect {
-			p.settle(ctx, t)
+			time.Sleep(effectWait)
+			if after = p.importedTag(ctx, t.id); after == "" {
+				return "", false, v + " written: the container shows no imported image (no tag) after it"
+			}
 		}
 		it, err := p.item(ctx, t)
 		if err != nil {
 			return "", false, err.Error()
 		}
-		if got, shown := it[arg]; hasEffect && shown && holds(got, v) && got != beforeArg && it[effect] == before {
+		if got, shown := it[arg]; hasEffect && shown && holds(got, v) && got != beforeArg && after == before {
 			b.Ignored = true
 			return got, false, fmt.Sprintf("%s written and read back, but %s still %q", v, effect, before)
 		}
@@ -941,6 +1010,8 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 		return b
 	}
 	cleanCtx := context.WithoutCancel(ctx)
+	effect, hasEffect := effectArgs[t.path+" "+arg]
+	var effects []string // the effect each new item shows (a container's imported tag)
 	add := func(v string) (read, ty string, err error) {
 		args := maps.Clone(t.addArgs)
 		for k, val := range atAddArgs[t.path] {
@@ -958,6 +1029,9 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 		}
 		defer p.remove(cleanCtx, t.path, id)
 		n := &probeTarget{path: t.path, id: id}
+		if hasEffect && effect == "tag" && t.path == "/container" {
+			effects = append(effects, p.importedTag(ctx, id))
+		}
 		it, err := p.item(ctx, n)
 		if err != nil {
 			return "", "", err
@@ -982,7 +1056,14 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 	if !slices.Equal(read, samples) {
 		b.Read = read
 	}
-	if b.Ignored && read[0] != read[1] {
+	switch {
+	case hasEffect:
+		// What the value does, not its echo: the new items imported
+		// different images.
+		if b.Ignored && len(effects) >= 2 && effects[0] != "" && effects[1] != "" && effects[0] != effects[1] {
+			b.Fixed = true
+		}
+	case b.Ignored && read[0] != read[1]:
 		// Taken and ignored after the add, but taken at the add: for the
 		// provider the same as refused, a change that needs a new item.
 		b.Fixed = true

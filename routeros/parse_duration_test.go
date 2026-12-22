@@ -13,7 +13,10 @@ func TestParseDurationBaseUnits(t *testing.T) {
 			"5":             5 * units,
 			"0":             0,
 			"5ms":           5 * time.Millisecond,
+			"1000us":        time.Millisecond,
+			"1ms500us":      1500 * time.Microsecond,
 			"00:00:05":      5 * time.Second,
+			"1d12:00:00":    36 * time.Hour,
 			"00:00:01.5":    1500 * time.Millisecond,
 			"01:02:03":      time.Hour + 2*time.Minute + 3*time.Second,
 			"1d 00:00:05":   24*time.Hour + 5*time.Second,
@@ -22,6 +25,15 @@ func TestParseDurationBaseUnits(t *testing.T) {
 			if got, err := ParseDuration(s, units); err != nil || got != want {
 				t.Errorf("%q with base unit %v: %v, %v, want %v", s, units, got, err, want)
 			}
+		}
+	}
+}
+
+func TestParseDurationErrors(t *testing.T) {
+	for _, s := range []string{"", "abc", "10q", "00:00:05m", "00:00:5ms", "00:00:05s", "00:00:", "00:00:5.", "00:00:-5",
+		"00m:00:05", "1d 00:00:05m"} {
+		if d, err := ParseDuration(s, time.Millisecond); err == nil {
+			t.Errorf("%q: %v, want an error", s, d)
 		}
 	}
 }

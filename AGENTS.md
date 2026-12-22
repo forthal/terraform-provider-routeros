@@ -25,8 +25,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   (ADR-0003, amended 2026-12-21): `!` after the type or a `BREAKING CHANGE:`
   footer makes a minor release too (`.releaserc`), and puts the footer under
   "BREAKING CHANGES" in the release notes. A major release would need a
-  change of `.releaserc`; ADR-0003 decisions 5 and 6 still name one, which
-  is for the owner to decide. `chore(release)` is reserved for the release
+  change of `.releaserc`; ADR-0003 decisions 5 and 6 still name one for
+  removals and renames, and until the owner decides where they go instead,
+  none ships. `chore(release)` is reserved for the release
   commit.
 - A change existing configurations need a change for (a String that becomes
   a list, an attribute that becomes required) has that footer, and the
@@ -69,7 +70,8 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   release takes (a misspelling, or a name RouterOS changed before the oldest
   supported release) never worked, so it is not translated: rename or remove
   it, and Terraform then rejects it at plan instead of the router at apply.
-  Removing or renaming a provider attribute is a breaking change.
+  Removing or renaming a provider attribute is a breaking change, and waits
+  for the owner's decision on ADR-0003 decisions 5 and 6.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.

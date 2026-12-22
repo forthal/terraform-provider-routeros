@@ -63,7 +63,9 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    parameter in `routeros/mikrotik_compatibility.go` and marked deprecated.
    The conversion applies on every RouterOS version, with no version check.
    When long-term moves past the last release that took it, it may be removed
-   in the next major release.
+   in the next major release. Since 2026-12-21 `.releaserc` cuts no major
+   release (decision 7): until the owner decides where removals and renames
+   (this decision and decision 6) go instead, none ships.
 6. **Attributes no supported release takes** (a misspelling, or a name
    RouterOS changed before long-term without a drift entry) never worked on
    them, so they are renamed or removed; that is a breaking change and goes

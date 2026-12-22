@@ -28,12 +28,16 @@
 /caps-man/provisioning slave-configurations default= json=array
 /caps-man/rates * required=name compared
 /caps-man/security * required=name compared
-/certificate/scep-server * unknown # from RouterOS device: failure: Path must start with /scep/
+/certificate/scep-server * required=ca-cert,path
+/certificate/scep-server days-valid default=1 json=number
+/certificate/scep-server next-ca-cert default=none json=string
+/certificate/scep-server request-lifetime default=1h json=string
 /container/envs * required=key,list,value compared
-/container/mounts * required=dst,list compared
+/container/mounts * required=dst,list
 /container/mounts mode default=rw json=string
 /container/mounts src default=/ json=string
-/file * unknown # from RouterOS device: missing =name= (no sample value for name)
+/file * required=name
+/file type default=.txt%20file json=string
 /interface/6to4 * required= compared
 /interface/6to4 clamp-tcp-mss default=true json=bool
 /interface/6to4 dont-fragment default=no json=string
@@ -42,7 +46,25 @@
 /interface/6to4 mtu default=auto json=number
 /interface/6to4 name picked=6to4-tunnel1 json=string
 /interface/6to4 remote-address default=unspecified json=string
-/interface/bonding * unknown # from RouterOS device: failure: need at least one slave interface
+/interface/bonding * required= filled=slaves compared
+/interface/bonding arp default=enabled json=string
+/interface/bonding arp-interval default=100ms json=string
+/interface/bonding arp-ip-targets default= json=array
+/interface/bonding arp-timeout default=auto json=string
+/interface/bonding down-delay default=0ms json=string
+/interface/bonding lacp-mode default=active json=string
+/interface/bonding lacp-rate default=30secs json=string
+/interface/bonding lacp-strict default=false json=bool
+/interface/bonding lacp-system-priority default=65535 json=number
+/interface/bonding link-monitoring default=mii json=string
+/interface/bonding mii-interval default=100ms json=string
+/interface/bonding min-links default=0 json=number
+/interface/bonding mode default=balance-rr json=string
+/interface/bonding mtu default=1500 json=number
+/interface/bonding name picked=bond2 json=string
+/interface/bonding primary default=none json=string
+/interface/bonding transmit-hash-policy default=layer-2 json=string
+/interface/bonding up-delay default=0ms json=string
 /interface/bridge * required= compared
 /interface/bridge ageing-time default=5m json=string
 /interface/bridge arp default=enabled json=string
@@ -124,7 +146,7 @@
 /interface/eoip loop-protect default=default json=string
 /interface/eoip loop-protect-disable-time default=5m json=string
 /interface/eoip loop-protect-send-interval default=5s json=string
-/interface/eoip mac-address picked=FE:B4:1A:C5:60:6A json=string
+/interface/eoip mac-address picked=redacted-mac json=string
 /interface/eoip mtu default=auto json=number
 /interface/eoip name picked=eoip1 json=string
 /interface/ethernet * unknown # from RouterOS device: no such command
@@ -174,7 +196,7 @@
 /interface/list * required=name compared
 /interface/list exclude default= json=array
 /interface/list include default= json=array
-/interface/list/member * unknown # from RouterOS device: failure: cannot add to builtin list
+/interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: missing =master= (no sample value for master)
 /interface/lte/apn * required=apn compared
 /interface/lte/apn add-default-route default=true json=bool
@@ -201,7 +223,7 @@
 /interface/ovpn-client auth default=sha1 json=string
 /interface/ovpn-client certificate default=none json=string
 /interface/ovpn-client cipher default=blowfish128 json=string
-/interface/ovpn-client mac-address picked=FE:13:EC:AA:62:B3 json=string
+/interface/ovpn-client mac-address picked=redacted-mac json=string
 /interface/ovpn-client max-mtu default=1500 json=number
 /interface/ovpn-client mode default=ip json=string
 /interface/ovpn-client name picked=ovpn-out1 json=string
@@ -223,7 +245,7 @@
 /interface/ovpn-server/server enable-tun-ipv6 default=false json=bool
 /interface/ovpn-server/server ipv6-prefix-len default=64 json=number
 /interface/ovpn-server/server keepalive-timeout default=60 json=number
-/interface/ovpn-server/server mac-address default=FE:F2:A5:32:26:3B json=string
+/interface/ovpn-server/server mac-address default=redacted-mac json=string
 /interface/ovpn-server/server max-mtu default=1500 json=number
 /interface/ovpn-server/server mode default=ip json=string
 /interface/ovpn-server/server netmask default=24 json=number
@@ -348,7 +370,7 @@
 /interface/vxlan ttl default=auto json=number
 /interface/vxlan vtep-vrf default=main json=string
 /interface/vxlan vteps-ip-version default=ipv4 json=string
-/interface/vxlan/vteps * unknown # from RouterOS device: input does not match any value of interface
+/interface/vxlan/vteps * required=interface,remote-ip
 /interface/wifi * unknown # from RouterOS device: input does not match any value of master-interface
 /interface/wifi/aaa * required=name compared
 /interface/wifi/access-list * required= compared
@@ -362,7 +384,7 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=47037 json=number
+/interface/wireguard listen-port picked=60553 json=number
 /interface/wireguard mtu default=1420 json=number
 /interface/wireguard name picked=wg2 json=string
 /interface/wireguard private-key picked=redacted json=string
@@ -476,8 +498,9 @@
 /ip/dhcp-server/option * required=code,name compared
 /ip/dhcp-server/option value default= json=string
 /ip/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
-/ip/dns/adlist * unknown # from RouterOS device: failure: error adding adlist source
-/ip/dns/forwarders * unknown # from RouterOS device: failure: no DoH or DNS servers
+/ip/dns/adlist * required= filled=file compared
+/ip/dns/forwarders * required= filled=dns-servers,name compared
+/ip/dns/forwarders doh-servers default= json=array
 /ip/dns/static * unknown # from RouterOS device: failure: only name or regexp allowed
 /ip/firewall/address-list * required=list compared
 /ip/firewall/address-list address default=0.0.0.0 json=string
@@ -576,7 +599,7 @@
 /ip/ipsec/proposal pfs-group default=modp1024 json=string
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
-/ip/pool name picked=pool1 json=string
+/ip/pool name picked=pool7 json=string
 /ip/route * required= compared
 /ip/tftp * required= compared
 /ip/tftp allow default=true json=bool
@@ -659,7 +682,8 @@
 /ipv6/nd/prefix preferred-lifetime default=1w json=string
 /ipv6/nd/prefix prefix default=::/64 json=string
 /ipv6/nd/prefix valid-lifetime default=4w2d json=string
-/ipv6/pool * unknown # from RouterOS device: failure: prefix length can not be smaller than prefix
+/ipv6/pool * required=name,prefix-length filled=prefix
+/ipv6/pool address-lists default= json=array
 /ipv6/route * required= compared
 /ppp/profile * required=name compared
 /ppp/profile address-list default= json=array
@@ -737,7 +761,7 @@
 /routing/id name picked=id-1 json=string
 /routing/igmp-proxy/interface * required=
 /routing/igmp-proxy/interface alternative-subnets default= json=array
-/routing/igmp-proxy/interface interface default= json=string
+/routing/igmp-proxy/interface interface default=all json=string
 /routing/igmp-proxy/interface threshold default=1 json=number
 /routing/igmp-proxy/interface upstream default=false json=bool
 /routing/ospf/area * required=instance compared
@@ -780,13 +804,19 @@
 /system/logging prefix default= json=string
 /system/logging regex default= json=string
 /system/logging topics default= json=array
-/system/logging/action * unknown # from RouterOS device: failure: action type can only be created by CMR
+/system/logging/action * required=name,target
+/system/logging/action remote default=0.0.0.0 json=string
+/system/logging/action remote-log-format default=default json=string
+/system/logging/action remote-port default=514 json=number
+/system/logging/action remote-protocol default=udp json=string
+/system/logging/action src-address default=0.0.0.0 json=string
+/system/logging/action vrf default=main json=string
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s json=string
 /system/scheduler on-event default= json=string
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon json=array
 /system/scheduler start-date default=2026-12-21 json=string
-/system/scheduler start-time default=18:12:11 json=string
+/system/scheduler start-time default=23:30:22 json=string
 /system/script * required= compared
 /system/script dont-require-permissions default=false json=bool
 /system/script name picked=script1 json=string
@@ -795,7 +825,7 @@
 /system/script source default= json=string
 /tool/graphing/interface * required=
 /tool/graphing/interface allow-address default=0.0.0.0/0 json=string
-/tool/graphing/interface interface default= json=string
+/tool/graphing/interface interface default=all json=string
 /tool/graphing/interface store-on-disk default=true json=bool
 /tool/graphing/queue * required=
 /tool/graphing/queue allow-address default=0.0.0.0/0 json=string
@@ -849,4 +879,3 @@
 /user-manager/user/group allowed-auth-methods default= json=array
 /user-manager/user/group attributes default= json=array
 /user-manager/user/group offered-eap-methods default= json=array
-/user/ssh-keys * unknown # from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!

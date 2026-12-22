@@ -286,7 +286,11 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 			switch terraformMetadata.Elem.(type) {
 			case *schema.Schema:
-
+				if _, ok := setUnsetFields[terraformSnakeName]; ok && len(value.([]interface{})) == 0 {
+					// Unset, as for a string: an empty list sends !name, not name="".
+					item["!"+mikrotikKebabName] = ""
+					continue
+				}
 				item[mikrotikKebabName] = ListToString(value)
 
 			case *schema.Resource:

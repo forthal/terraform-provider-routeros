@@ -127,21 +127,37 @@ func (in inspector) syntaxOf(ctx context.Context, cmd, path string) (argSyntax, 
 	return redactMACs(a), nil
 }
 
-// reMAC is a MAC address. RouterOS offers those of the router itself as
-// completions (the radios of a real router as labels of /interface/wifi):
-// redactMACs puts macPlaceholder in their place, in the syntax and the
-// completions, so a dump keeps no address of the router.
+// reMAC is a MAC address. RouterOS shows those of the router itself: as
+// completions (the radios of a real router as labels of /interface/wifi),
+// read back (the MAC of a port) and picked for a new item. The files keep
+// none of them (redactMAC).
 var reMAC = regexp.MustCompile(`\b[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){5}\b`)
 
 const macPlaceholder = "redacted-mac"
 
+// redactMAC puts macPlaceholder in place of every MAC address in s but the
+// probe's own samples (02:00:00:00:01:xx), and the addresses that are the
+// same on every router: all zeros, all ones (masks, defaults) and
+// multicast (01:80:C2:00:00:00, the group address of STP).
+func redactMAC(s string) string {
+	return reMAC.ReplaceAllStringFunc(s, func(m string) string {
+		u := strings.ToUpper(m)
+		first, _ := strconv.ParseUint(u[:2], 16, 8)
+		if strings.HasPrefix(u, "02:00:00:00:01:") || u == "00:00:00:00:00:00" || u == "FF:FF:FF:FF:FF:FF" ||
+			first&1 == 1 {
+			return m
+		}
+		return macPlaceholder
+	})
+}
+
 func redactMACs(a argSyntax) argSyntax {
 	for i := range a.Syntax {
-		a.Syntax[i].Text = reMAC.ReplaceAllString(a.Syntax[i].Text, macPlaceholder)
+		a.Syntax[i].Text = redactMAC(a.Syntax[i].Text)
 	}
 	for k, v := range a.Completion {
 		for i := range v {
-			v[i] = reMAC.ReplaceAllString(v[i], macPlaceholder)
+			v[i] = redactMAC(v[i])
 		}
 		a.Completion[k] = v
 	}

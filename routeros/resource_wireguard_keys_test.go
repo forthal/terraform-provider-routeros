@@ -12,6 +12,7 @@ func TestAccResourceWireGuardKeys_basic(t *testing.T) {
 	// t.Parallel()
 	t.Run("WG keys", func(t *testing.T) {
 		resource.Test(t, resource.TestCase{
+			PreCheck:          func() { testAccPreCheck(t) },
 			ProviderFactories: testAccProviderFactories,
 			Steps: []resource.TestStep{
 				{
@@ -28,12 +29,7 @@ func TestAccResourceWireGuardKeys_basic(t *testing.T) {
 }
 
 func testAccResourceWireGuardKeysConfig() string {
-	return `
-
-provider "routeros" {
-	insecure = true
-}
-
+	return providerConfig + `
 resource "routeros_wireguard_keys" "keys" {
 	number = 3
 }

@@ -149,6 +149,38 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 			want:     cty.ListValEmpty(cty.Number),
 		},
 		{
+			name:     "system_led interface",
+			resource: ResourceSystemLed(),
+			version:  0,
+			state:    `{"id":"*7","interface":"ether3,ether4,ether3","leds":["led4"],"type":"interface-activity"}`,
+			key:      "interface",
+			want:     cty.ListVal([]cty.Value{cty.StringVal("ether3"), cty.StringVal("ether4"), cty.StringVal("ether3")}),
+		},
+		{
+			name:     "system_led interface unset",
+			resource: ResourceSystemLed(),
+			version:  0,
+			state:    `{"id":"*7","interface":"","leds":["led4"],"type":"on"}`,
+			key:      "interface",
+			want:     cty.ListValEmpty(cty.String),
+		},
+		{
+			name:     "interface_wireless secondary_frequency",
+			resource: ResourceInterfaceWireless(),
+			version:  0,
+			state:    `{"id":"*4","name":"wlan2","secondary_frequency":"5775,auto"}`,
+			key:      "secondary_frequency",
+			want:     cty.ListVal([]cty.Value{cty.StringVal("5775"), cty.StringVal("auto")}),
+		},
+		{
+			name:     "interface_wireless secondary_frequency unset",
+			resource: ResourceInterfaceWireless(),
+			version:  0,
+			state:    `{"id":"*4","name":"wlan2","secondary_frequency":""}`,
+			key:      "secondary_frequency",
+			want:     cty.ListValEmpty(cty.String),
+		},
+		{
 			name:     "capsman_channel secondary_frequency",
 			resource: ResourceCapsManChannel(),
 			version:  1,
@@ -191,5 +223,19 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 				t.Errorf("%s: got %#v, want %#v", tc.key, got, tc.want)
 			}
 		})
+	}
+}
+
+// advertise_interval of a hotspot user profile was a set: its state, a JSON
+// array, decodes as the list it is now, in the order stored.
+func TestHotspotAdvertiseIntervalStateAsList(t *testing.T) {
+	ty := ResourceIpHotspotUserProfile().CoreConfigSchema().ImpliedType()
+	v, err := ctyjson.Unmarshal([]byte(`{"id":"*1","name":"p","advertise_interval":["20s","10s","10s"]}`), ty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := cty.ListVal([]cty.Value{cty.StringVal("20s"), cty.StringVal("10s"), cty.StringVal("10s")})
+	if got := v.GetAttr("advertise_interval"); !got.RawEquals(want) {
+		t.Errorf("got %#v, want %#v", got, want)
 	}
 }

@@ -26,6 +26,11 @@ func TestAccProviderProxyFromEnvironment(t *testing.T) {
 	if err != nil || router.Scheme != "https" || router.Port() == "" {
 		t.Skipf("needs an https:// ROS_HOSTURL with a port, have %q", os.Getenv("ROS_HOSTURL"))
 	}
+	if os.Getenv("ROS_CA_CERTIFICATE") != "" || os.Getenv("MIKROTIK_CA_CERTIFICATE") != "" {
+		// router.invalid matches no certificate, and insecure, which the
+		// test needs for it, cannot be set together with a CA certificate.
+		t.Skip("connects to router.invalid with insecure, which a CA certificate rules out")
+	}
 
 	var connects atomic.Int32
 	proxy := testConnectProxy(t, "router.invalid:"+router.Port(), router.Host, &connects)

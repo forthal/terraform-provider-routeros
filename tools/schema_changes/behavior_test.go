@@ -188,7 +188,7 @@ func TestAddedFile(t *testing.T) {
 // written as redacted: the file says it is picked, not what it was.
 func TestAddedFileSecret(t *testing.T) {
 	menus := map[string]menuFresh{"/interface/wireguard": {Added: true, Compared: true, Values: map[string]freshValue{
-		"private-key": {Value: "MMIpqBB5SugwMkWTGqnNXMGVd4zNI3/2k8e7RU6uPrA=", Picked: true},
+		"private-key": {Value: "c2VjcmV0LWtleS1mb3ItdGhlLXRlc3Qtb25seS0wMDA=", Picked: true},
 		"public-key":  {Value: "pub=", Picked: true},
 		"mtu":         {Value: "1420"},
 	}}}
@@ -197,7 +197,7 @@ func TestAddedFileSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	b, _ := os.ReadFile(file)
-	if strings.Contains(string(b), "MMIpq") || !strings.Contains(string(b), "private-key picked=redacted") ||
+	if strings.Contains(string(b), "c2VjcmV0") || !strings.Contains(string(b), "private-key picked=redacted") ||
 		!strings.Contains(string(b), "public-key picked=pub=") {
 		t.Errorf("written:\n%s", b)
 	}

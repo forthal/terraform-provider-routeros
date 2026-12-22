@@ -26,6 +26,12 @@ func TestAccIpHotspotUserProfileTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpHotspotUserProfile),
 							resource.TestCheckResourceAttr(testIpHotspotUserProfile, "advertise", "true"),
+							// In the order given, the duplicate kept: the
+							// last interval repeats (a list, not a set).
+							resource.TestCheckResourceAttr(testIpHotspotUserProfile, "advertise_interval.#", "3"),
+							resource.TestCheckResourceAttr(testIpHotspotUserProfile, "advertise_interval.0", "20s"),
+							resource.TestCheckResourceAttr(testIpHotspotUserProfile, "advertise_interval.1", "10s"),
+							resource.TestCheckResourceAttr(testIpHotspotUserProfile, "advertise_interval.2", "10s"),
 						),
 					},
 				},
@@ -49,6 +55,7 @@ resource "routeros_ip_hotspot_user_profile" "test" {
   status_autorefresh = "2m"
   transparent_proxy  = true
   advertise          = true
+  advertise_interval = ["20s", "10s", "10s"]
 }
 `, providerConfig)
 }

@@ -160,9 +160,10 @@ func checkDocsTypes(dumps map[string]syntaxDump, docs map[string]docsType) (find
 // allTypeFindings returns the findings of the syntax dumps, the list probe
 // and the manual, and the lines of the manual's types that are of no use.
 func allTypeFindings(dumps map[string]syntaxDump, lists map[string]probeDump,
-	docs map[string]docsType) ([]typeFinding, []string) {
-	findings := checkTypes(dumps, lists)
+	docs map[string]docsType, manual map[string]manualVerdict) ([]typeFinding, []string) {
+	findings := checkTypes(dumps, lists, manual)
 	fromDocs, unused := checkDocsTypes(dumps, docs)
+	unused = append(unused, unusedManual(lists, manual)...)
 	findings = append(findings, fromDocs...)
 	sort.Slice(findings, func(i, j int) bool { return findings[i].key() < findings[j].key() })
 	return findings, unused

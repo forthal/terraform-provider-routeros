@@ -40,7 +40,7 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 							resource.TestCheckResourceAttr(testZerotier, "backup_priorities", "ether1:1"),
 							testResourcePrimaryInstanceId(testZerotierInterface),
 							resource.TestCheckResourceAttr(testZerotierInterface, "instance", "zt-"+name),
-							resource.TestCheckResourceAttr(testZerotierInterface, "network", "8056c2e21c000001"),
+							resource.TestCheckResourceAttr(testZerotierInterface, "network", "0000000000000001"),
 							resource.TestCheckResourceAttr(testZerotierInterface, "allow_managed", "false"),
 							testResourcePrimaryInstanceId(testZerotierController),
 							resource.TestCheckResourceAttr(testZerotierController, "network", "1234567812345678"),
@@ -74,7 +74,7 @@ resource "routeros_zerotier" "test" {
 resource "routeros_zerotier_interface" "test" {
   name          = "zerotier-%[2]v"
   instance      = routeros_zerotier.test.name
-  network       = "8056c2e21c000001"
+  network       = "0000000000000001"
   allow_managed = %[4]v
   disabled      = true
 }

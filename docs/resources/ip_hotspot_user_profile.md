@@ -30,7 +30,7 @@ resource "routeros_ip_hotspot_user_profile" "test" {
 - `address_list` (String) Name of the address list in which users IP address will be added. Useful to mark traffic per user groups for queue tree configurations.
 - `address_pool` (String) IP pool name from which the user will get IP. When user has improper network settings configuration on the computer, HotSpot server makes translation and assigns correct IP address from the pool instead of incorrect one.
 - `advertise` (Boolean) Enable forced advertisement popups. After certain interval specific web-page is being displayed for HotSpot users. Advertisement page might be blocked by browsers popup blockers.
-- `advertise_interval` (Set of String) Set of intervals between advertisement popups. After the list is done, the last value is used for all further advertisements, 10 minutes.
+- `advertise_interval` (List of String) Intervals between advertisement popups, in order. After the list is done, the last value is used for all further advertisements, 10 minutes.
 - `advertise_timeout` (String) How long advertisement is shown, before blocking network access for HotSpot client. Connection to Internet is not allowed, when advertisement is not shown.
 - `advertise_url` (String) List of URLs that is show for advertisement popups. After the last URL is used, list starts from the begining.
 - `idle_timeout` (String) Maximal period of inactivity for authorized HotSpot clients. Timer is counting, when there is no traffic coming from that client and going through the router, for example computer is switched off. User is logged out, dropped of the host list, the address used by the user is freed, when timeout is reached.

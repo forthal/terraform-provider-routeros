@@ -148,11 +148,45 @@ them the completions of a bare router (`all, dynamic, none, static` for an
 interface list) look like keywords, and with the default configuration its
 names (`defconf`, `default-dhcp`) would. The names of its interfaces
 (`wlan1`, `lte1`) are references too. It talks HTTPS to a router that has
-`www-ssl`, plain HTTP the first time, when the router has no certificate
-yet; the dump and the probe of a real router use `api-ssl` (8729), which it
-turns on. With `-hardware` the probe leaves PoE and power-cycle alone, and
+`www-ssl`, plain HTTP only when nothing listens on 443 yet (a router
+without a certificate), and turns `www` and the plain `api` off once
+`www-ssl` answers, as both would send the password in clear; the dump and
+the probe of a real router use `api-ssl` (8729), which it turns on. None of them checks the certificate, the self-signed one provisioning
+makes (`InsecureSkipVerify`): TLS keeps the password from someone who only
+listens on the cable, not from one who answers in place of the router. The
+address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone
+(but `power-cycle-ping-address` with `-poe-port`, see "Menus behind a guard"), and
 never changes the CPU port of a switch chip (`switch1-cpu`), through which
-ether1 reaches the router.
+ether1 reaches the router. The name must also match the router's
+`board-name` (`hardwareBoards` in `hardware.go`: `hapac3` is
+`RBD53GR-5HacD2HnD`, `hapax3` is `hAP ax^3`), checked before anything is
+written, so the files of one router never get the verdicts of another.
+Only a `!trap` of RouterOS counts as a refusal; any other error (EOF, a
+reset, a `!fatal`) counts as a lost connection, and the probe writes
+nothing.
+
+A real router's device mode
+([manual](https://manual.mikrotik.com/docs/system-information-and-utilities/device-mode/#change-device-mode))
+locks `/system/routerboard/settings` (all but `auto-upgrade`): `routerboard`
+is `no` in every mode until enabled. A change then fails with `failure: not
+allowed by device-mode`, while writing the value the router has is taken.
+This is RouterOS's own lock, not a provider bug, and the resource docs say
+so (with the console steps). `/system/device-mode/update routerboard=yes`
+(only that: an update that names `mode` replaces every per-feature setting)
+lifts it only once confirmed on the router itself, within the activation
+timeout (5 minutes by default, `activation-timeout=`): a press of the reset
+or mode button, or a cold reboot (unplug the power; a plain reboot cancels
+the update, and some end-of-life devices take only the power cycle). The
+router reboots after; `/system/device-mode/print` then shows
+`routerboard: yes` and `attempt-count: 0`, and `print config` lists
+`routerboard: yes` among the settings that differ from the mode. The probe
+never changes the device mode. On a locked router the refusals of the
+RouterBOARD settings are `!trap`s like any other, so each argument gets an
+`unknown` line ("refused: ... not allowed by device-mode") and stays
+`not-probed` in `known_types.txt`. The hAP ax3 (mode `advanced`) refused
+them so until the owner enabled `routerboard` on it; probed again then,
+all three are `single`, each written back right away and all three as
+before at the end, with no reboot.
 
 The check takes the files of a real router as one more release
 (`7.25.3-hapac3`), and a verdict of its probe settles `not-probed` for every
@@ -183,15 +217,22 @@ what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
 ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
 ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5.tar \
-ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 ROS_TEST_API_PORT=8728 \
+ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
+
+No `ROS_TEST_API_PORT`: the tests that log in over the plain API (8728:
+transport tests, the dynamic row of `/ip/service`) skip where
+`ROS_HARDWARE` is set or `ROS_TEST_API_PORT` is not (`testPlainAPI`), and
+provisioning turns the plain API off; only a CHR of testenv has it, on
+127.0.0.1.
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles). The
 tests of ports and settings put back what they change (ether2, the switch
-chip, port isolation, the wifi CAP), also when they fail, but not all of a
-run is undone: after one, reset the router
+chip, a switch port, port isolation, the wireless and wifi CAP), key by key
+and also when they fail, but not all of a run is undone: after one, reset
+the router
 (`/system reset-configuration no-defaults=yes`) before the probe or another
 run.
 
@@ -216,10 +257,64 @@ remove it when the router is done with tests:
 `/file remove [find name~"^testenv-busybox"]`.
 
 ```
-make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
+make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all DEVICE_MODE=container
 make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
 make testenv-down NAME=probe
 ```
+
+`DEVICE_MODE=container` lets the probe add container mounts. Some menus
+need other items first (`probeSetup` in `probe.go`): a veth and an image
+for a container (an image of the probe's own, `probeImage`: an OCI layout of
+one text file, which RouterOS imports on any architecture and 7.26 too,
+written with `/file add contents=` as `t012a.tar` and `t012b.tar` and
+imported with `file=`, never a remote image a router with internet would
+pull for each item), a
+slave for a bonding, a host for netwatch, a remote target for a logging
+action, a VXLAN for its VTEPs. Where the default of a reference is not
+shown (`none`, `main`, `default`), the probe adds two items of its own to
+point at (`probeExtras`: pools, routing tables, VRFs, IPsec groups and
+proposals, hotspot user profiles, DHCPv6 options, certificates with their
+keys, interface lists, VXLANs, files, container images and mounts, a ZeroTier instance,
+`t012-extra1` and `t012-extra2`) and removes them after the menu. An
+argument RouterOS refuses next to another one it cannot unset (`address-pool`
+of a mode config, next to `address`) is probed on an item of its own
+(`argTargets`).
+
+An argument RouterOS refuses to change after the add (graphing `interface`:
+"Can't change interface, please create new config"; a container's
+`layer-dir`; SSH keys, which have no set) is marked `fixed`. On an item the
+probe added, it is then decided on new items added next to it with the same
+arguments and each sample value, removed at once (a container's directories
+too): `v1,v2` refused is one value, read back as the values one by one or
+an array in scripting a list. An argument that takes a value and reads back
+the one before (a container's `root-dir`) is decided the same way, and is
+`fixed` too where the new items read back different values: RouterOS takes
+it at the add only, and a change applies without effect. So is a
+container's `file`, which RouterOS reads back as written, but the container
+keeps the image it was added with (`tag`, `effectArgs`). A file renamed
+gets another id, as RouterOS makes the id of a file from its name: the
+probe finds it again by the new name (`renameArgs`) and marks `name`
+`fixed`, as the provider, which changes an item by its id, loses it. The
+files the probe changes are its own (`ownItemPaths`). The certificate
+the probe changes is signed (`addItem`), and RouterOS refuses any change of
+a signed certificate ("read only certificate parameter"), so `fixed` of a
+certificate parameter says nothing about an unsigned one. `-types` reports
+a `fixed` argument whose attribute has no `ForceNew`: a change in the
+configuration fails to apply, applies and shows again on every plan, or
+loses the item (a file renamed), instead of replacing it.
+
+`-access` (on a CHR only, never with `-hardware`) also probes the menus the
+probe otherwise leaves alone so as not to lose the router: `/ip/service` on
+`www-ssl` only (the probe goes over the plain API), a user, a group, a
+certificate and an SSH key of its own (`t012-probe*`, removed afterwards),
+`/ip/ssh`, and the clock's `date` and `time` (after the build date of
+RouterOS, which it refuses to go before; put back to the date and time read
+before, a few seconds late). Reboot and the watchdog are left alone always,
+and RouterBOARD settings but for three, checked at the end (below). It never changes the `api` service it goes over or the user it logs
+in as, and it writes each argument back right after probing it, before the
+next one: the service, the SSH settings, a user or a certificate are back
+before anything else could cut the session. One it could not write back is
+listed at the end, as for every menu.
 
 Where the syntax does not say what an argument takes (`Limit,Netmask`, an
 address with a mask, `see documentation`), `samples.txt` gives the values,
@@ -227,14 +322,17 @@ from the MikroTik manual (manual.mikrotik.com, CLI reference) and tried on a
 test router, as RouterOS reads them back (`2000000`, not `2M`):
 
 ```
-path argument value [value] [with=arg=value,arg=value] # source
+path argument value [value] [with=arg=value,!arg,...] # source
 /ip*/firewall/* tcp-flags syn ack with=protocol=tcp # https://manual.mikrotik.com/...
 ```
 
 `path` may be a pattern (`/ip*/firewall/*`); a line that names the menu wins
 over it. `with=` sets arguments the value needs first (`protocol=tcp` before
-`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`),
-which the probe puts back afterwards. `%20` is a space. The values are used
+`tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`), all
+in one set, as RouterOS may take them only together (`type=dns` of netwatch
+with a DNS name as `host`), and `!arg` unsets one first
+(`!ipv6-interface`; an empty value or `none` where the menu has no unset,
+as an LTE APN); the probe puts them back afterwards. `%20` is a space. The values are used
 for an argument the add of a new item asks for too (`route-distinguisher` of
 a BGP VPN). The manual also states a type for each argument (`multi` or
 `object` is a list, `super`, `composite` and `alt` one value), a weaker
@@ -266,10 +364,15 @@ The probe records more than the verdict, as fields of the same line
   default-small` for a queue); a space, comma, hash and percent sign are
   written `%20`, `%2C`, `%23`, `%25`;
 * `hidden`: taken, but not shown when read back (until another argument is
-  set); `ignored`: taken, and read back as before.
+  set); `ignored`: taken, and read back as before (or another argument
+  shows it had no effect, `effectArgs`); `fixed`: refused (or ignored, but
+  taken at the add) after the add, the verdict (if any) from new items, or
+  taken with another id for the item (`renameArgs`).
 
 The probe also adds new items to every menu of the provider that has items
-(not `/container`, which would fetch an image) as a user would: with
+(not `/container`, which would fetch an image; not `/ip/service`, which
+has no add; not users, groups, certificates and SSH keys, which it adds as
+items of its own only, with `-access`: `freshSkip`) as a user would: with
 nothing but `disabled=yes`, then each argument the error names (`missing
 =name=`, `X required`), filled with a sample value. `/console/inspect`
 marks no argument as required (checked on 7.26rc2, `child` and `syntax`),
@@ -289,11 +392,63 @@ decide (a list attribute, or a string the syntax describes as an address, a
 prefix, an item, the singular of the argument, or only the first part of a
 compound value, which may be a list as well: `gateway` of a DHCP network)
 without a verdict there is a `not-probed` finding: a new attribute of that
-kind does not pass unseen.
+kind does not pass unseen. A verdict of a real router (`-hardware`) settles
+the argument for every release, as a CHR has no radio, LTE or switch chip;
+a verdict of a CHR settles it for a real router of the same version, which
+the probe set up less (a container, ZeroTier), where the syntax of the
+argument is the same on both: where it differs, it may be another argument
+on the router. Where no probe can have a verdict, `manual_verdicts.txt`
+gives one from the MikroTik manual, never taken for a probe's (see
+"Verdicts from the manual").
+
+### Menus behind a guard
+
+`pathGuards` (`guards.go`) prepare a menu before the probe changes it and put
+back what they changed after; a guard that fails leaves the menu unprobed.
+
+* `/system/routerboard/settings`: a real router reads these at boot, and
+  they outlive `/system reset-configuration`. The probe writes only
+  `boot-protocol`, `cpu-frequency` (values of the board's own completion)
+  and `preboot-etherboot-server` (`onlyArgs`), never `boot-device` or
+  `protected-routerboot`, which could keep the router from reaching
+  RouterOS. It logs the values read before with the console command that
+  writes them back, writes each value back right after probing it, as for
+  every argument, and at the end reads all three again: if one differs, it
+  fails with that command. No scheduler or script goes on the router, and
+  the probe never reboots it.
+* `/system/leds`: the probe's own LED item needs LEDs no enabled item has
+  ("One led can't have multiple assigments!"), two for a list, and every
+  LED of the hAP ax3 has a default item. The probe takes LEDs no item has
+  first, else disables the items of two (`ledN`, the last first) and enables
+  them again after: they keep their ids and `default`.
+
+`argItems` probe an argument on an item of the router's other than the
+menu's target, changed and put back the same way:
+
+* `/interface/ethernet power-cycle-ping-address`: only with `-poe-port
+  etherN` (with `-hardware`), on that port, which must be a PoE-out port
+  that does not ping now, with `power-cycle-ping-enabled=no` set first
+  whatever `samples.txt` says: the address is only stored, the port is never
+  power-cycled. The port's PoE settings are logged first with the console
+  command that writes them back, and read again after the probe: one that
+  differs fails with that command. The hAP ax3 has PoE out on ether1 only,
+  the hAP ac3 LTE6 none; on ether1 of the hAP ax3 it is `single`.
+* `/interface/wireless secondary-frequency`: on the 5 GHz radio (`wlan2` of
+  the hAP ac3), the only one with 80+80 MHz channels.
+
+RouterOS has a safe mode over the API as well: `/safe-mode/take`, then
+`release`, `unroll` or `print` (CHR 7.25.3). Changes made in it are undone
+when the session ends without `release`, as Ctrl+X in the console. The
+probe does not use it: it holds about 100 changes, then turns itself off
+and keeps the rest, and it does not help after a power cut.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
-type in the state, patch release; (c) breaking.
+type in the state, patch release; (c) a change existing configurations
+cannot survive: a minor release too, with a state upgrader where the type
+in the state changes, whose pull request and release notes say what to
+change in the configuration (it does not wait for a 3.0, ADR-0003 amended
+2026-12-21).
 
 | Kind | Problem | Group |
 |---|---|---|
@@ -324,7 +479,7 @@ does (DNS servers of a PPP profile) and `ok:` where it does not
 of its elements) with the value read back and the value written; one that
 cannot run without a real plan counts as taking it. `required` is not
 reported for an attribute with a `Default`, which is sent anyway, and is
-breaking (c): a configuration that leaves the attribute out (an imported
+in group (c): a configuration that leaves the attribute out (an imported
 item, or one RouterOS fills, such as `instance` of a BGP connection with
 `AlwaysPresentNotUserProvided`) fails to plan once it is required;
 `not-required` is not reported for `name`, which the provider asks for so
@@ -341,7 +496,7 @@ findings as tables by group (`-f` limits the paths). `known_types.txt` lists
 the accepted ones, one `path attribute kind # reason` per line; `rejects` and
 `enum` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
 or less is a new finding. The reason starts with the group of the kind
-(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet),
+(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet, never `ok:`),
 or with `ok:` for a finding that was looked at and is not a problem (the
 syntax shows only part of what RouterOS takes); `-markdown` lists those
 apart. A line that no longer matches fails the check. The check cannot see
@@ -361,6 +516,39 @@ takes, fails the check. Findings from the manual link to its page (and
 their lines in `known_types.txt` end with `(docs: <url>)`), and
 `-markdown` also lists the attributes whose `Default` differs from the
 manual's (ADR-0003 rule 8; they do not fail the check).
+
+## Attributes without a verdict
+
+The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
+why (a test keeps this list and those lines in step), and the run that
+settles each. There are none now: every attribute has a verdict of a probe
+or, below, of the manual.
+
+### Verdicts from the manual
+
+`manual_verdicts.txt` gives a verdict, `list` or `single`, for an attribute
+no test router can probe, with the manual's page and section it rests on
+(`manual: https://manual.mikrotik.com/...`). It is not a probe's verdict:
+`-types` takes it only where no probe has one, and reports the line once a
+probe has one (the router wins). The same test keeps this list and that
+file in step:
+
+* `/interface/lte nr_band`: `list`. The `interface/lte` page gives
+  `nr-band multi { array-id, nr-band: enum }`, as `band multi { array-id,
+  band: enum }`, which the hAP ac3 probes as a list, and both have the same
+  syntax shape (the value's name aside) in the CHR and hAP ax3 dumps; the hAP
+  ac3's lists its modem's bands for `band` only. No test router has a 5G
+  modem; the LTE modem of the
+  hAP ac3 takes `nr-band` but never shows it.
+* `/interface/wireless secondary_frequency`: `list`. The `interface/wireless`
+  page gives `secondary-frequency multi { array-id, secondary-channel: enum
+  (auto) }`, and every dump (7.24.8 to 7.26rc2, CHR and hAP ac3) has the
+  syntax `SecondaryChannel[,SecondaryFrequency]`, a channel being `auto` or
+  a number. The hAP ac3 parses `5775,5795` and `auto,5795`, refusing them
+  only as it refuses `5775` alone ("secondary channel not allowed": its
+  radio has no 80+80 MHz `channel-width`), while `5775,abc` fails on the
+  element ("input does not match any value of secondary-channel"). No test
+  router has an 80+80 MHz radio that stores one.
 
 ## Acceptance tests of lists
 

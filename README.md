@@ -30,7 +30,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
    }
    ```
 
-   `~> 2.0` takes every 2.x release and stops before 3.0.0, the next one with breaking changes. Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
+   `~> 2.0` takes every 2.x release. Type changes do not wait for a 3.0: a 2.x minor release can ask for a change in your configuration (an attribute that becomes a list where RouterOS takes one, for example), and its release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
 
 2. Move the existing state to the fork and install it:
 
@@ -91,6 +91,70 @@ follows the behaviour of the current long-term release and newer.
 Terraform: the provider uses plugin protocol 5 (terraform-plugin-sdk/v2), so
 any Terraform since 0.12 and OpenTofu can load it; tests run on the newest
 Terraform 1.x only. See [TESTING.md](TESTING.md).
+
+## Upgrading and troubleshooting
+
+The 2.x line has no major release to wait for: a minor release can remove an
+attribute, rename one or change its type. Each such release lists what to
+change under "BREAKING CHANGES" in its [release notes](https://github.com/forthal/terraform-provider-routeros/releases)
+and in [CHANGELOG.md](CHANGELOG.md): read them before you raise the version
+you pin, or after `terraform init -upgrade` picked up a new one.
+
+**An attribute was removed, and your configuration still sets it.** `terraform
+plan` fails:
+
+```
+Error: Unsupported argument
+
+  on main.tf line 12, in resource "routeros_ip_dhcp_server" "lan":
+  12:   old_attribute = "x"
+
+An argument named "old_attribute" is not expected here.
+```
+
+Delete the line. The state needs nothing: when the provider reads it, it
+drops attributes its schema no longer has, and the value on the router stays
+as it is. An attribute is removed only after at least one earlier minor
+release marked it deprecated, so you saw a warning for it first.
+
+**An attribute was renamed.** Until the old name is removed, it still works,
+and every plan warns:
+
+```
+Warning: Argument is deprecated
+```
+
+with the new name in the message. Use the new name:
+
+```terraform
+# before
+old_name = "x"
+# after
+new_name = "x"
+```
+
+Both names are the same field on the router, and the provider reads it on
+refresh, so the plan after the change is empty. Once the old name is
+removed, it fails as above.
+
+**An attribute changed its type** (for example a string that becomes a list,
+where RouterOS takes several values). The provider upgrades the state
+itself, but the configuration needs the new type, or `terraform plan` fails:
+
+```
+Error: Incorrect attribute value type
+
+Inappropriate value for attribute "servers": list of string required.
+```
+
+Change the value as the release notes say:
+
+```terraform
+# before
+servers = "192.0.2.1,192.0.2.2"
+# after
+servers = ["192.0.2.1", "192.0.2.2"]
+```
 
 ## Changelog
 

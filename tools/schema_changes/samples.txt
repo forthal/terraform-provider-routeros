@@ -70,7 +70,7 @@
 /interface/vxlan group 239.0.0.2 239.0.0.3 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
 /interface/vxlan local-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/
 /interface/veth gateway 192.0.2.1 192.0.2.2 with=address=192.0.2.10/24 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
-/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
+/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=192.0.2.10/24%2C2001:db8::10/64 # https://manual.mikrotik.com/docs/cli-reference/interface/veth/
 /container/config tmpdir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
 /container/config layer-dir t012a t012b # https://manual.mikrotik.com/docs/cli-reference/container/config/
 
@@ -86,6 +86,79 @@
 /ipv6/dhcp-client dhcp-options fqdn # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-client/
 /ipv6/nd ra-interval 20s-1m 30s-1m30s # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/
 /ipv6/route dst-address 2001:db8:1::/64 2001:db8:2::/64 # https://manual.mikrotik.com/docs/cli-reference/ipv6/route/
+
+# References to items of the probe's own (probeExtras in probe.go: two pools,
+# routing tables, VRFs, IPsec groups and proposals, hotspot user profiles,
+# DHCPv6 options, named t012-extra1 and t012-extra2), so that two values can
+# be written where the defaults (none, main, default) are not shown. Tried on
+# a CHR (RouterOS 7.25.3).
+/ip/pool next-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/pool/
+/ip/hotspot address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/
+/ip/hotspot/user/profile address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/user/profile/
+/ip/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/mangle/
+/ipv6/firewall/mangle new-routing-mark t012-extra1 t012-extra2 with=action=mark-routing # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/mangle/
+/interface/wireguard vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireguard/
+/ip/ipsec/identity policy-template-group t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/policy proposal t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/policy/
+/ip/hotspot/profile trial-user-profile t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ipv6/dhcp-server dhcp-option t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/
+
+# Values shown only with another setting, and menus the probe can now add an
+# item to (probeSetup in probe.go). Tried on a CHR (RouterOS 7.25.3).
+/ip/ipsec/mode-config static-dns 192.0.2.1 192.0.2.2 with=system-dns=no # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
+/interface/bridge/vlan untagged ether3 ether4 with=tagged=ether2 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/vlan/
+/tool/netwatch host 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch http-codes 200 301 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/tool/netwatch src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/ipv6/pool prefix 2001:db8::/48 2001:db8:1::/48 # https://manual.mikrotik.com/docs/cli-reference/ipv6/pool/
+/ip/dns/forwarders dns-servers 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
+/ip/dns/forwarders doh-servers https://192.0.2.1/dns-query https://192.0.2.2/dns-query # https://manual.mikrotik.com/docs/cli-reference/ip/dns/forwarders/
+/interface/vxlan/vteps remote-ip 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
+/system/logging/action remote 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
+/system/logging/action src-address 192.0.2.5 192.0.2.6 # https://manual.mikrotik.com/docs/cli-reference/system/logging/action/
+/container dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container file t012b.tar t012a.tar # https://manual.mikrotik.com/docs/cli-reference/container/ (the probe's own images, probeImage; the container has t012a.tar)
+/container/mounts src /t012a /t012b # https://manual.mikrotik.com/docs/cli-reference/container/mounts/
+
+# Second round: items of the probe's own (probeExtras: certificates with
+# their keys, interface lists, VXLANs, files, users, a ZeroTier instance),
+# settings needed first (with=, !arg unsets), and with -access the menus of
+# access to the router, on a CHR only. Tried on a CHR (RouterOS 7.25.3).
+/ip/ipsec/identity certificate t012-extra1 t012-extra2 with=auth-method=digital-signature,certificate=ssl # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/ipsec/identity remote-certificate t012-extra1 t012-extra2 with=auth-method=digital-signature,certificate=ssl # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/ip/hotspot/profile ssl-certificate t012-extra1 t012-extra2 with=login-by=https # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/profile/
+/ip/ipsec/mode-config address-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/mode-config/
+/interface/bonding primary ether3 ether4 with=mode=active-backup # https://manual.mikrotik.com/docs/cli-reference/interface/bonding/
+/interface/list/member list t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/list/member/
+/interface/vxlan/vteps interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
+/ip/dns/adlist file t012-extra1.txt t012-extra2.txt # https://manual.mikrotik.com/docs/cli-reference/ip/dns/adlist/
+/tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # https://manual.mikrotik.com/docs/cli-reference/tool/netwatch/
+/system/scheduler policy read write # https://manual.mikrotik.com/docs/cli-reference/system/scheduler/
+/container mount /t012-extra1:/t012a /t012-extra2:/t012b # https://manual.mikrotik.com/docs/cli-reference/container/ (src:dst[:ro|rw], 7.21+; a bare name is a src mounted on /, refused)
+/container layer-dir t012l1 t012l2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container root-dir t012r1 t012r2 # https://manual.mikrotik.com/docs/cli-reference/container/
+/container default-dns 192.0.2.53 192.0.2.54 # https://manual.mikrotik.com/docs/cli-reference/container/
+/zerotier/controller instance zt1 t012-extra1 # https://manual.mikrotik.com/docs/cli-reference/zerotier/controller/
+/zerotier/interface instance zt1 t012-extra1 # https://manual.mikrotik.com/docs/cli-reference/zerotier/interface/
+/zerotier backup-priorities ether3:10 ether4:20 # https://manual.mikrotik.com/docs/cli-reference/zerotier/
+/interface/wifi master-interface wifi1 wifi2 # https://manual.mikrotik.com/docs/cli-reference/interface/wifi/
+/interface/wireless master-interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/interface/wireless tx-power-mode all-rates-fixed default # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/interface/lte/apn passthrough-interface ether2 ether3 with=!ipv6-interface # https://manual.mikrotik.com/docs/cli-reference/interface/lte/apn/
+/interface/lte/apn passthrough-mac auto 02:00:00:00:01:01 with=passthrough-interface=ether2,!ipv6-interface # shown with a passthrough interface only; static reads back as auto without a modem
+/ip/service certificate t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/ip/service vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/ip/service address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
+/user address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/user/
+/user/group policy read write # https://manual.mikrotik.com/docs/cli-reference/user/group/
+/user/ssh-keys user t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/user/ssh-keys/
+/ip/ssh known-hosts-trusted-subnets 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/ssh/
+/certificate key-size prime256v1 secp384r1 # https://manual.mikrotik.com/docs/cli-reference/certificate/
+/certificate subject-alt-name DNS:a.example DNS:b.example # https://manual.mikrotik.com/docs/cli-reference/certificate/
+/ip/ipsec/identity eap-methods eap-mschapv2 eap-peap with=auth-method=eap,username=t012-probe,password=t012-probe-secret # https://manual.mikrotik.com/docs/cli-reference/ip/ipsec/identity/
+/system/clock date 2027-01-01 2027-01-02 # https://manual.mikrotik.com/docs/cli-reference/system/clock/
+/system/clock time 01:02:03 04:05:06 # https://manual.mikrotik.com/docs/cli-reference/system/clock/
 
 # Queues: upload/download pairs, read back in bits per second.
 /queue/simple bucket-size 0.1/0.1 0.2/0.2 # https://manual.mikrotik.com/docs/cli-reference/queue/simple/
@@ -125,3 +198,11 @@
 /interface/wireless/connect-list iw-connection-capabilities 6:80 17:500 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
 /interface/wireless/cap interfaces wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/cap/
 /interface/wireless wds-cost-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
+/file name t012-probe-a.txt t012-probe-b.txt # https://manual.mikrotik.com/docs/cli-reference/file/ (a file of the probe's own, renamed)
+/ip/hotspot/user/profile advertise-interval 10s 20s with=transparent-proxy=yes,advertise=yes # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/user/profile/ (shown only with both, CHR 7.25.3)
+/system/routerboard/settings preboot-etherboot-server 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/ (checked at the end, bootSettings in guards.go)
+/interface/ethernet power-cycle-ping-address 192.0.2.1 192.0.2.2 with=power-cycle-ping-enabled=no # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/ (-poe-port only; poeTarget sets ping off whatever this says)
+/system/leds interface ether3 ether4 with=type=interface-activity # https://manual.mikrotik.com/docs/cli-reference/system/leds/ (on an LED freed by the probe, guards.go)
+/interface/wireless/access-list interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/access-list/ (any reads back empty on a hAP ac3)
+/interface/wireless secondary-frequency 5775 5795 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/ (SecondaryChannel[,SecondaryFrequency], on the 5 GHz radio: radio5GHz)
+/system/routerboard/settings boot-protocol bootp dhcp # https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/ (dhcp, a name of other items too, is left out of the completion samples)

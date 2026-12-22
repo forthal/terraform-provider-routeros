@@ -9,6 +9,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -23,8 +24,8 @@ import (
 func cmdProvisionHardware(ctx context.Context, s *settings) error {
 	host := os.Getenv("ROS_PROBE_HOST")
 	ip := net.ParseIP(host)
-	if ip == nil || !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
-		return fmt.Errorf("ROS_PROBE_HOST=%q: not an IP address of a private network", host)
+	if ip == nil || ip.To4() == nil || !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
+		return fmt.Errorf("ROS_PROBE_HOST=%q: not an IPv4 address of a private network", host)
 	}
 	c := &routerClient{
 		base:     "https://" + net.JoinHostPort(host, "443"),
@@ -38,16 +39,52 @@ func cmdProvisionHardware(ctx context.Context, s *settings) error {
 		c.user = "admin"
 	}
 	// A router reset without its default configuration has no certificate
-	// and no www-ssl yet: the first provisioning, which makes them, goes over
-	// plain HTTP on the cable to the router; any later one over HTTPS.
+	// and no www-ssl yet: only then, when 443 refuses the connection, does
+	// the first provisioning go over plain HTTP on the cable to the router.
+	// Any other failure (a password refused, a timeout, a TLS error) stops
+	// it, so the password is never sent in clear text after HTTPS failed.
 	probe, cancel := context.WithTimeout(ctx, 10*time.Second)
 	err := c.call(probe, "GET", c.base+"/rest/system/resource", nil, nil)
 	cancel()
-	if err != nil {
-		fmt.Fprintf(os.Stderr, "no HTTPS on %s yet (%v): provisioning over plain HTTP\n", host, err)
+	https := c.base
+	switch {
+	case err == nil:
+	case refused(err):
+		fmt.Fprintf(os.Stderr, "no HTTPS on %s yet: the first provisioning goes over plain HTTP\n", host)
 		c.base = "http://" + net.JoinHostPort(host, "80")
+	default:
+		return fmt.Errorf("HTTPS of %s: %w", host, err)
 	}
-	return provisionHardware(ctx, c, host, s.cacheDir)
+	if err := provisionHardware(ctx, c, host, s.cacheDir); err != nil {
+		return err
+	}
+	// Plain HTTP and the plain API off, over HTTPS, once www-ssl answers:
+	// both would send the password in clear. The tests and the probe of a
+	// real router use api-ssl and www-ssl.
+	c.base = https
+	for deadline := time.Now().Add(time.Minute); ; {
+		err := c.call(ctx, http.MethodGet, c.base+"/rest/system/resource", nil, nil)
+		if err == nil {
+			break
+		}
+		if time.Now().After(deadline) {
+			return fmt.Errorf("www-ssl of %s after provisioning: %w", host, err)
+		}
+		if err := sleep(ctx, 2*time.Second); err != nil {
+			return err
+		}
+	}
+	for _, svc := range []string{"www", "api"} {
+		if err := c.rest(ctx, "POST", "/ip/service/set", map[string]string{".id": svc, "disabled": "yes"}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// refused is a connection the router refused: nothing listens on the port.
+func refused(err error) bool {
+	return errors.Is(err, syscall.ECONNREFUSED)
 }
 
 func provisionHardware(ctx context.Context, c *routerClient, host, cacheDir string) error {

@@ -11,6 +11,7 @@ const testDatasourceX509 = "data.routeros_x509.cert"
 func TestAccDatasourceX509Test_basic(t *testing.T) {
 	t.Run("X509", func(t *testing.T) {
 		resource.Test(t, resource.TestCase{
+			PreCheck:          func() { testAccPreCheck(t) },
 			ProviderFactories: testAccProviderFactories,
 			Steps: []resource.TestStep{
 				{

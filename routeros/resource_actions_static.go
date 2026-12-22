@@ -19,11 +19,9 @@ type crudFunc = func(context.Context, *schema.ResourceData, interface{}) diag.Di
 // Terraform would stay in the state, and the plan would show no change.
 //
 // It covers the read-only attributes, the comment, the attributes in
-// MetaSetUnsetFields and those given in more. A secret is kept: RouterOS may
-// leave it out because the user has no policy "sensitive", and taking that for
-// an unset one would plan a change without end. Values that are empty already
-// stay as they are, so false and "" of the configuration do not turn into a
-// change.
+// MetaSetUnsetFields and those given in more. Values that are empty already stay
+// as they are, so false and "" of the configuration do not turn into a change.
+// A secret RouterOS hides stays as it is, too (keepHidden).
 func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFunc {
 	unsettable := map[string]struct{}{KeyComment: {}}
 	if f, ok := s[MetaSetUnsetFields]; ok {
@@ -34,9 +32,9 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 	for _, name := range more {
 		unsettable[name] = struct{}{}
 	}
-	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	return keepHidden(s, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		for name, attr := range s {
-			if reMetadataFields.MatchString(name) || attr.Sensitive {
+			if reMetadataFields.MatchString(name) {
 				continue
 			}
 			if _, ok := unsettable[name]; !ok && (!attr.Computed || attr.Optional) {
@@ -54,19 +52,54 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 			}
 		}
 		return read(ctx, d, m)
+	})
+}
+
+// hiddenSecret is what RouterOS reports in place of a secret, set or not, to a
+// user without the policy "sensitive". A secret it leaves out is not set.
+const hiddenSecret = "*****"
+
+// keepHidden wraps a context function so that a secret RouterOS hides keeps the
+// value it had. The state would otherwise get the asterisks, and every plan a
+// change of the secret.
+func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		before := map[string]interface{}{}
+		for name, attr := range s {
+			if attr.Sensitive {
+				before[name] = d.Get(name)
+			}
+		}
+		diags := f(ctx, d, m)
+		if d.Id() == "" {
+			return diags
+		}
+		for name, v := range before {
+			now := d.Get(name)
+			if list, ok := now.([]interface{}); ok && len(list) == 1 {
+				now = list[0]
+			}
+			if now != hiddenSecret {
+				continue
+			}
+			if err := d.Set(name, v); err != nil {
+				return append(diags, diag.FromErr(err)...)
+			}
+		}
+		return diags
 	}
 }
 
 // thenRead ends a create or an update with a read (readAnew): the answer to
 // them does not show either what RouterOS no longer reports.
-func thenRead(change, read crudFunc) crudFunc {
-	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+func thenRead(s map[string]*schema.Schema, change, read crudFunc) crudFunc {
+	return keepHidden(s, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		diags := change(ctx, d, m)
 		if diags.HasError() || d.Id() == "" {
 			return diags
 		}
 		return append(diags, read(ctx, d, m)...)
-	}
+	})
 }
 
 // importStatic is ImportStateCustomContext for a menu that also lists dynamic

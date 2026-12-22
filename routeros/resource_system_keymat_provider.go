@@ -51,10 +51,12 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"hkdf_secret": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Sensitive:   true,
-			Description: "Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more.",
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more. " +
+				"RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not " +
+				"detected.",
 			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{2}){32,}$`),
 				"expected 64 hexadecimal digits (32 bytes) or more, an even number of them"),
 			// RouterOS reads it back in upper case.
@@ -119,9 +121,9 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 		Description: "A provider of key material (`/system/keymat-provider`), which derives keys on the router or " +
 			"takes them from a QKD device.",
 
-		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

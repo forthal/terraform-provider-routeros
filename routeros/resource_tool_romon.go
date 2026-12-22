@@ -20,7 +20,8 @@ import (
 // port share.
 const romonSecretsDescription = "The order matters: outgoing messages are hashed with the first secret, incoming " +
 	"messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; " +
-	"leaving the attribute out does not change them on the router."
+	"leaving the attribute out does not change them on the router. RouterOS hides them from a user without the " +
+	"policy `sensitive`: a change made on the router is then not detected."
 
 // ResourceToolRomon https://help.mikrotik.com/docs/spaces/ROS/pages/8978569/RoMON
 func ResourceToolRomon() *schema.Resource {
@@ -50,9 +51,9 @@ func ResourceToolRomon() *schema.Resource {
 			"`routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it " +
 			"was: set `enabled = false` first to stop it.",
 
-		CreateContext: thenRead(DefaultSystemCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultSystemCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultSystemUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultSystemUpdate(resSchema), read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

@@ -49,9 +49,8 @@ func ResourceRoutingOspfInterface() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		}
 	}
-	authKey := unsettableRw("Key of the authentication, the same on all routers of the network segment. A key removed on "+
-		"the router outside Terraform is not detected, as RouterOS may hide it from the user of the provider; a "+
-		"removed `auth` is.", nil)
+	authKey := unsettableRw("Key of the authentication, the same on all routers of the network segment. RouterOS hides it "+
+		"from a user without the policy `sensitive`: a change made on the router is then not detected.", nil)
 	authKey.Sensitive = true
 
 	resSchema := map[string]*schema.Schema{
@@ -161,9 +160,9 @@ func ResourceRoutingOspfInterface() *schema.Resource {
 		Description: "A static OSPF interface (`/routing/ospf/interface`), such as a virtual link. Interfaces that " +
 			"are matched by a template are in `routeros_routing_ospf_interface_template`.",
 
-		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

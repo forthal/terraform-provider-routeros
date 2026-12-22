@@ -2,6 +2,9 @@ package routeros
 
 import (
 	"fmt"
+	"os"
+	"slices"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -63,6 +66,82 @@ resource "routeros_routing_bgp_connection" "t049" {
 					{Config: config("010", "0x2b/010"), Check: check("8", "43/8")},
 				},
 			})
+		})
+	}
+}
+
+// RouterOS reads each number of the tables of names back as the name that the
+// provider takes for it: a wrong one would hide a change of a rule.
+func TestAccNumberNames(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	testAccPreCheck(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+
+	const path = "/interface/bridge/filter"
+	stp := MikrotikItem{"dst-mac-address": "01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF"}
+	for _, a := range []struct {
+		arg     string
+		names   numberNames
+		with    MikrotikItem
+		numbers uint64 // also every number below this one, to find a name that the table lacks
+	}{
+		{"arp-opcode", arpOpcodes, MikrotikItem{"mac-protocol": "arp"}, 30},
+		{"ip-protocol", ipProtocols, MikrotikItem{"mac-protocol": "ip"}, 256},
+		{"mac-protocol", macProtocols, nil, 100},
+		{"vlan-encap", macProtocols, MikrotikItem{"mac-protocol": "vlan"}, 0},
+		{"stp-flags", stpFlags, stp, 256},
+		{"stp-type", stpTypes, stp, 256},
+	} {
+		t.Run(a.arg, func(t *testing.T) {
+			item := MikrotikItem{"chain": "forward", "action": "accept", "disabled": "yes"}
+			for k, v := range a.with {
+				item[k] = v
+			}
+			res, err := CreateItem(t.Context(), item, path, c)
+			if err != nil {
+				t.Fatal(err)
+			}
+			id := &ItemId{Type: Id, Value: res.GetID(Id)}
+			t.Cleanup(func() {
+				if err := DeleteItem(id, path, c); err != nil {
+					t.Errorf("deleting the item %s of %s: %v", id.Value, path, err)
+				}
+			})
+			var numbers []uint64
+			for n := range a.numbers {
+				numbers = append(numbers, n)
+			}
+			for _, n := range a.names.names {
+				if n >= a.numbers {
+					numbers = append(numbers, n)
+				}
+			}
+			slices.Sort(numbers)
+			for _, n := range numbers {
+				v := strconv.FormatUint(n, 10)
+				if _, err := UpdateItem(id, path, MikrotikItem{a.arg: v}, c); err != nil {
+					// A number without a name may be out of the range of the argument.
+					if name, _ := a.names.value(v); name != v {
+						t.Errorf("%s = %s (%s): %v", a.arg, v, name, err)
+					}
+					continue
+				}
+				items, err := ReadItems(id, path, c)
+				if err != nil || len(*items) != 1 {
+					t.Fatalf("%s: %v", path, err)
+				}
+				if got := (*items)[0][a.arg]; !a.names.Equal("", got, v, nil) {
+					want, _ := a.names.value(v)
+					t.Errorf("%s = %s: RouterOS reads it back as %q, the provider takes it for %q", a.arg, v, got, want)
+				}
+			}
 		})
 	}
 }

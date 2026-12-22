@@ -221,6 +221,8 @@ type numberNames struct {
 	max    uint64
 	names  map[string]uint64
 	others []string // names that stand for no number
+	// short has text that looks like a number and that RouterOS completes to a name.
+	short map[string]string
 	// anyNumber lets Validate pass every number. It is for an attribute that
 	// took any text in a release and refuses only what is no number and no name.
 	anyNumber bool
@@ -232,6 +234,9 @@ func (n numberNames) value(v string) (string, bool) {
 	not := ""
 	if s, found := strings.CutPrefix(v, "!"); found {
 		not, v = "!", s
+	}
+	if name, ok := n.short[v]; ok {
+		return not + name, true
 	}
 	for _, name := range n.others {
 		if strings.EqualFold(v, name) {
@@ -294,8 +299,10 @@ var (
 		"drarp-error": 7, "inarp-request": 8, "inarp-reply": 9, "arp-nak": 10,
 	}}
 	arpPacketTypes = numberNames{max: math.MaxUint16}
-	macProtocols   = numberNames{max: math.MaxUint16, others: []string{"length"}, names: map[string]uint64{
-		"802.2": 0x0004, "ip": 0x0800, "arp": 0x0806, "rarp": 0x8035, "vlan": 0x8100, "ipx": 0x8137, "ipv6": 0x86dd,
+	macProtocols   = numberNames{max: math.MaxUint16, short: map[string]string{
+		"8": "802.2", "80": "802.2", "802": "802.2",
+	}, names: map[string]uint64{
+		"length": 1, "802.2": 0x0004, "ip": 0x0800, "arp": 0x0806, "rarp": 0x8035, "vlan": 0x8100, "ipx": 0x8137, "ipv6": 0x86dd,
 		"lacp": 0x8809, "mpls-unicast": 0x8847, "mpls-multicast": 0x8848, "pppoe-discovery": 0x8863, "pppoe": 0x8864,
 		"dot1x": 0x888e, "service-vlan": 0x88a8, "capsman": 0x88bb, "romon": 0x88bf, "lldp": 0x88cc,
 		"homeplug-av": 0x88e1, "macsec": 0x88e5, "mvrp": 0x88f5, "packing-simple": 0x9000, "packing-compr": 0x9001,

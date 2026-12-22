@@ -70,7 +70,11 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 		"advertise_interval": {
 			// A list, not a set: the intervals go in the order given and the
 			// last one repeats. A state of the set (a JSON array) reads as a
-			// list as it is.
+			// list as it is, so there is no SchemaVersion bump and no
+			// StateUpgrader (TestHotspotAdvertiseIntervalStateAsList). The
+			// old set was written in hash order, which the router keeps: a
+			// configuration in another order plans one change after the
+			// upgrade, and for_each over the attribute no longer works.
 			Type:     schema.TypeList,
 			Optional: true,
 			Description: "Intervals between advertisement popups, in order. After the list is done, the last value is used " +

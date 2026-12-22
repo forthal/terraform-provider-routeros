@@ -147,7 +147,7 @@ func readArchive(t *testing.T, path string) map[string][]byte {
 	}
 }
 
-func TestPullDockerArchive(t *testing.T) {
+func TestPullOCIArchive(t *testing.T) {
 	reg := newFakeRegistry(t)
 	for _, arch := range []string{"x86_64", "arm64", "arm"} {
 		p, err := containerPlatform(arch)
@@ -160,28 +160,45 @@ func TestPullDockerArchive(t *testing.T) {
 			t.Fatalf("%s: %v", arch, err)
 		}
 		files := readArchive(t, dst)
-		var m []struct {
-			Config   string
-			RepoTags []string
-			Layers   []string
+		// blob returns the file a descriptor names, checked against its
+		// digest and size, as RouterOS 7.26 does.
+		type desc struct {
+			MediaType, Digest string
+			Size              int
+			Annotations       map[string]string
 		}
-		if err := json.Unmarshal(files["manifest.json"], &m); err != nil || len(m) != 1 {
-			t.Fatalf("%s: manifest.json %s: %v", arch, files["manifest.json"], err)
+		blob := func(d desc) []byte {
+			b, ok := files["blobs/sha256/"+strings.TrimPrefix(d.Digest, "sha256:")]
+			if !ok || digestOf(b) != d.Digest || len(b) != d.Size {
+				t.Fatalf("%s: %+v names a blob of %d bytes, digest %s", arch, d, len(b), digestOf(b))
+			}
+			return b
 		}
-		if m[0].RepoTags[0] != "busybox:1.0" || len(m[0].Layers) != 1 {
-			t.Errorf("%s: manifest.json %s", arch, files["manifest.json"])
+		var index struct{ Manifests []desc }
+		if err := json.Unmarshal(files["index.json"], &index); err != nil || len(index.Manifests) != 1 ||
+			index.Manifests[0].Annotations["org.opencontainers.image.ref.name"] != "busybox:1.0" {
+			t.Fatalf("%s: index.json %s: %v", arch, files["index.json"], err)
+		}
+		if string(files["oci-layout"]) != `{"imageLayoutVersion":"1.0.0"}` {
+			t.Errorf("%s: oci-layout %s", arch, files["oci-layout"])
+		}
+		var m struct {
+			Config desc
+			Layers []desc
+		}
+		if err := json.Unmarshal(blob(index.Manifests[0]), &m); err != nil || len(m.Layers) != 1 {
+			t.Fatalf("%s: manifest: %v, %+v", arch, err, m)
 		}
 		var config struct{ Architecture string }
-		if err := json.Unmarshal(files[m[0].Config], &config); err != nil || config.Architecture != p.arch {
-			t.Errorf("%s: config %s: %v", arch, files[m[0].Config], err)
+		if err := json.Unmarshal(blob(m.Config), &config); err != nil || config.Architecture != p.arch {
+			t.Errorf("%s: config of %q: %v", arch, config.Architecture, err)
 		}
 		// The layer is the uncompressed tar of the platform: arm/v7, not v6.
-		if !bytes.Equal(files[m[0].Layers[0]], reg.layers[p.String()]) {
-			t.Errorf("%s: layer of another platform or compressed", arch)
+		if !bytes.Equal(blob(m.Layers[0]), reg.layers[p.String()]) || m.Layers[0].MediaType != mediaOCILayer {
+			t.Errorf("%s: layer of another platform or compressed: %+v", arch, m.Layers[0])
 		}
-		id := strings.TrimSuffix(m[0].Layers[0], "/layer.tar")
-		if string(files[id+"/VERSION"]) != "1.0" || !strings.Contains(string(files["repositories"]), id) {
-			t.Errorf("%s: VERSION %q, repositories %s", arch, files[id+"/VERSION"], files["repositories"])
+		if len(files) != 5 {
+			t.Errorf("%s: %d files, want 3 blobs, index.json and oci-layout", arch, len(files))
 		}
 	}
 }
@@ -251,7 +268,7 @@ func TestEnsureContainerImageCaches(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := filepath.Join(cache, "containers", "busybox-1.0-"+strings.TrimPrefix(reg.indexDigest, "sha256:")[:12]+"-amd64.tar")
+	want := filepath.Join(cache, "containers", "busybox-1.0-"+strings.TrimPrefix(reg.indexDigest, "sha256:")[:12]+"-amd64-oci.tar")
 	if path != want {
 		t.Errorf("path %s, want %s", path, want)
 	}

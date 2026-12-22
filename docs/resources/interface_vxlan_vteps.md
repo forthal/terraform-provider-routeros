@@ -20,12 +20,12 @@ resource "routeros_interface_vxlan_vteps" "test" {
 ### Required
 
 - `interface` (String) Name of the interface.
+- `remote_ip` (String) The IPv4 or IPv6 destination address of remote VTEP.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `remote_ip` (String) The IPv4 or IPv6 destination address of remote VTEP.
 
 ### Read-Only
 

@@ -15,12 +15,12 @@ resource "routeros_interface_lte_apn" "test" {
 
 ### Required
 
+- `apn` (String) Service Provider's Access Point Name.
 - `name` (String) APN profile name
 
 ### Optional
 
 - `add_default_route` (Boolean) Whether to add a default route to forward all traffic over the LTE interface.
-- `apn` (String) Service Provider's Access Point Name.
 - `authentication` (String) Allowed protocol to use for authentication.
 - `comment` (String)
 - `default_route_distance` (Number) Sets distance value applied to auto-created default route, if add-default-route is also selected. LTE route by default is with distance 2 to prefer wired routes over LTE.

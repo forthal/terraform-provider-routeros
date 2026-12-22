@@ -2,14 +2,14 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceUPNPInterfaces https://help.mikrotik.com/docs/display/ROS/UPnP
 func ResourceUPNPInterfaces() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath:   PropResourcePath("/ip/upnp/interfaces"),
-		MetaId:             PropId(Id),
-		MetaSetUnsetFields: PropSetUnsetFields("type"),
+		MetaResourcePath: PropResourcePath("/ip/upnp/interfaces"),
+		MetaId:           PropId(Id),
 
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
@@ -26,11 +26,11 @@ func ResourceUPNPInterfaces() *schema.Resource {
 		},
 		"type": {
 			Type:     schema.TypeString,
-			Optional: true,
+			Required: true,
 			Description: "UPnP interface type:" +
 				"\n  * external - the interface a global IP address is assigned to" +
 				"\n  * internal - router's local interface the clients are connected to",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc: validation.StringInSlice([]string{"external", "internal"}, false),
 		},
 	}
 	return &schema.Resource{

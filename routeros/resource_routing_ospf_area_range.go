@@ -45,9 +45,9 @@ func ResourceRoutingOspfAreaRange() *schema.Resource {
 		KeyInactive: PropInactiveRo,
 		"prefix": {
 			Type:         schema.TypeString,
-			Optional:     true,
+			Required:     true,
 			Description:  "The network prefix of this range.",
-			ValidateFunc: validation.IsCIDR,
+			ValidateFunc: validation.Any(validation.IsCIDR, validation.StringIsEmpty),
 		},
 	}
 

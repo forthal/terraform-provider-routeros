@@ -246,6 +246,8 @@ func TestNegatableListsValidate(t *testing.T) {
 		{filter6, "headers", []string{"hop", "dst:contains"}, ""},
 		{filter6, "headers", []string{"!hop", "!dst:contains"}, ""},
 		{filter6, "headers", []string{"!hop", "dst"}, `headers = ["!hop", "!dst"]`},
+		{filter6, "headers", []string{"hop", "!dst"}, `headers = ["!hop", "!dst"]`},
+		{filter6, "headers", []string{"!hop", unknown, "dst"}, `headers = ["!hop", "!dst"]`},
 		{filter6, "headers", []string{"hop:exact", "dst:exact"}, "before the last value"},
 		{filter6, "headers", []string{"hop:exact", "dst"}, "before the last value"},
 		{filter6, "headers", []string{unknown, "dst:exact"}, ""},
@@ -296,6 +298,9 @@ func TestNegatableListsValidate(t *testing.T) {
 				}
 			}
 			all := strings.Join(got, "\n")
+			if c.attr == "headers" && len(got) > 1 {
+				t.Errorf("%d messages, want at most one: %q", len(got), got)
+			}
 			if c.want == "" && all != "" || !strings.Contains(all, c.want) {
 				t.Errorf("errors %q, want %q", all, c.want)
 			}

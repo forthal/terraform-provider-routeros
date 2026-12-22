@@ -100,6 +100,17 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 5. **Every instance is disposable**: a qcow2 overlay on the cached image, so a
    new router starts from factory state in seconds and nothing leaks between
    runs. State lives in `~/.cache/routeros-chr/instances/<name>/`.
+   *Amended 2026-12-22:* `testenv check` starts a router that did not get
+   ready once more from a clean disk, and says so in the result; a version
+   that never starts still fails. Under KVM the first start gets 90 s instead
+   of 300 s: a healthy one answers after about 26 s, and the 12 first boots
+   that failed in CI until then (all 7.26rc2 on x86) had not answered after
+   300 s. The serial console is a socket too, on which `up` asks a router
+   without network for its state. In a loop of 1123 first boots of 7.26rc2 in
+   CI, 55 routers had the DHCP client RouterOS adds then on `ether2`,
+   `ether3` or `ether4` instead of `ether1`, with the links of these down
+   too; an acceptance run had one such router of 7.24.8. When a router is slow to answer, `up` moves the client to `ether1`
+   over the console.
 6. **Several instances at once**: each instance has a name (default: current
    worktree directory name) and a block of host ports
    (`base+0` → 80, `+1` → 443, `+2` → 8728, `+3` → 8729, `+4` → 22). The base is
@@ -217,6 +228,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make testenv-down [NAME=…]` | Stops the router and deletes its overlay |
     | `make check [CHANNEL=… \| VERSION=…]` | *(added)* Builds, vets, runs unit tests, examples and `schema-check`, then the acceptance tests on fresh routers (4 shards for one version, 2 each for all channels; the first shard also runs the smoke test) and removes the routers |
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
+    | `make check-container VERSION=…` | *(added 2026-12-22)* The container test on a router with device-mode `container=yes`; CI runs it on x86 |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
     | `go run ./tools/ci watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |

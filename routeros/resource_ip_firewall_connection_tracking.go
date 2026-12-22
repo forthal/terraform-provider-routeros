@@ -81,7 +81,7 @@ func ResourceIPConnectionTracking() *schema.Resource {
 				"property should be enabled only when troubleshooting or working around known issues.`",
 		},
 		"loose_tcp_tracking": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeBool,
 			Optional:         true,
 			Description:      "Disable picking up already established connections",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -178,7 +178,7 @@ func ResourceIPConnectionTracking() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToBools(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -188,5 +188,5 @@ func ResourceIPConnectionTracking() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "loose_tcp_tracking")
 }

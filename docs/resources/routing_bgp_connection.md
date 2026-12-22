@@ -46,7 +46,7 @@ resource "routeros_routing_bgp_connection" "test" {
 - `disabled` (Boolean)
 - `hold_time` (String) Specifies the BGP Hold Time value to use when negotiating with peers. According to the BGP specification, if the router does not receive successive KEEPALIVE and/or UPDATE and/or NOTIFICATION messages within the period specified in the Hold Time field of the OPEN message, then the BGP connection to the peer will be closed. The minimal hold-time value of both peers will be actually used (note that the special value 0 or 'infinity' is lower than any other value) infinity - never expire the connection and never send keepalive messages.
 - `input` (Block List, Max: 1) A group of parameters associated with BGP input. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--input))
-- `instance` (String) Name of the instance this VPN is assigned to.
+- `instance` (String) Name of the BGP instance the connection belongs to (`routeros_routing_bgp_instance`). RouterOS 7.20 and later need it to add a connection.
 - `keepalive_time` (String) How long to keep the BGP session open after the last received 'keepalive' message.
 - `listen` (Boolean) Whether to listen for incoming connections.
 - `local` (Block List, Max: 1) A group of parameters associated with the local side of the BGP connection. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--local))

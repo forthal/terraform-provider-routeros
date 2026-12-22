@@ -30,7 +30,7 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		"matching_type": {
 			Type:     schema.TypeString,
-			Optional: true,
+			Required: true,
 			Description: "Matching method:\n\n" +
 				"- exact: option should match exactly to value\n" +
 				"- substring: value can match anywhere in the option string; " +
@@ -39,7 +39,6 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 				[]string{"exact", "substring"},
 				false,
 			),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropNameForceNewRw,
 		"option_set": {
@@ -49,19 +48,17 @@ func ResourceDhcpServerOptionMatcher() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"server": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Server name which serves option matcher.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:        schema.TypeString,
+			Required:    true,
+			Description: "Name of the DHCP server the matcher applies to, or `all`.",
 		},
 		"value": {
 			Type:     schema.TypeString,
-			Optional: true,
+			Required: true,
 			Description: "A value that will be searched for in option.\n" +
 				"Available data types for value are:\n\n" +
 				"- string\n" +
 				"- HEX",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
 	return &schema.Resource{

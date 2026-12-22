@@ -7,7 +7,7 @@ resource "routeros_ip_firewall_connection_tracking" "data" {
   enabled                  = "yes"
   generic_timeout          = "3m"
   icmp_timeout             = "3m"
-  loose_tcp_tracking       = "false"
+  loose_tcp_tracking       = false
   tcp_close_timeout        = "3m"
   tcp_close_wait_timeout   = "3m"
   tcp_established_timeout  = "3m"
@@ -35,7 +35,7 @@ resource "routeros_ip_firewall_connection_tracking" "data" {
 - `liberal_tcp_tracking` (Boolean) Enables or disables liberal TCP connection tracking by toggling the kernel parameter nf_conntrack_tcp_be_liberal. When set to `yes`, the system mark only out of window RST segments as INVALID.
 
 `Enabling this setting may allow malformed packets that would otherwise be considered invalid by the firewall's connection-state matcher. This can increase exposure to certain evasion techniques. This property should be enabled only when troubleshooting or working around known issues.`
-- `loose_tcp_tracking` (String) Disable picking up already established connections
+- `loose_tcp_tracking` (Boolean) Disable picking up already established connections
 - `tcp_close_timeout` (String) No documentation
 - `tcp_close_wait_timeout` (String) No documentation
 - `tcp_established_timeout` (String) Time when established TCP connection times out.

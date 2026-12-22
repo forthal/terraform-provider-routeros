@@ -244,6 +244,45 @@ func TestImportSettings(t *testing.T) {
 	}
 }
 
+// queryTestClient keeps the queries of the reads.
+type queryTestClient struct {
+	staticTestClient
+	queries []string
+}
+
+func (c *queryTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	c.queries = append(c.queries, url.Query...)
+	return c.staticTestClient.SendRequest(method, url, item, result)
+}
+
+// An import by an attribute asks for the field the RouterOS version has.
+func TestImportByRenamedField(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, tt := range []struct {
+		version, id, want string
+		resource          *schema.Resource
+	}{
+		{"7.25.3", "name=a", "list=a", ResourceContainerEnvs()},
+		{"7.25.3", "a", "list=a", ResourceContainerEnvs()},
+		{"7.19.4", "name=a", "name=a", ResourceContainerEnvs()},
+		{"7.25.3", "name=a", "list=a", ResourceContainerMounts()},
+		{"7.25.3", "key=a", "key=a", ResourceContainerEnvs()},
+		{"7.25.3", "vtep_vrf=a", "vtep-vrf=a", ResourceInterfaceVxlan()},
+		{"7.25.3", "vrf=a", "vtep-vrf=a", ResourceInterfaceVxlan()},
+		{"7.25.3", "name=a", "name=a", ResourceInterfaceVxlan()},
+	} {
+		RouterOSVersion = tt.version
+		c := &queryTestClient{staticTestClient: staticTestClient{transport: TransportREST,
+			items: []MikrotikItem{{".id": "*1", "name": "a", "list": "a"}}}}
+		d := tt.resource.Data(nil)
+		d.SetId(tt.id)
+		_, err := tt.resource.Importer.StateContext(context.Background(), d, c)
+		if err != nil || d.Id() != "*1" || strings.Join(c.queries, "&") != tt.want {
+			t.Errorf("RouterOS %s, import of %s: asked for %v, got %s, %v, want %s", tt.version, tt.id, c.queries, d.Id(), err, tt.want)
+		}
+	}
+}
+
 // An update reads again: what RouterOS no longer reports is not kept.
 func TestUpdateReadsAnew(t *testing.T) {
 	staticTestSetVersion(t)

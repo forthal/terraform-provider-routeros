@@ -4,9 +4,11 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net/http"
+	neturl "net/url"
 	"reflect"
 	"strings"
 )
@@ -63,7 +65,13 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 			return err
 		}
 
-		ColorizedDebug(c.ctx, "request body:  "+maskJSON(url.Path, b))
+		debugBody(c.ctx, "request body:  ", func() string {
+			b, err := restRequestBody(maskItem(url.Path, item))
+			if err != nil {
+				return err.Error()
+			}
+			return string(b)
+		})
 		data = bytes.NewBuffer(b)
 	}
 
@@ -71,11 +79,12 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	// GetRestURL escapes the query, this the spaces of the path. The '*' of an id in the path has to
 	// stay: RouterOS does not decode the path.
 	requestUrl := c.HostURL + "/rest" + strings.Replace(url.GetRestURL(), " ", "%20", -1)
-	ColorizedDebug(c.ctx, restMethodName[method]+" request URL:  "+requestUrl)
+	maskedUrl := c.HostURL + "/rest" + strings.ReplaceAll(maskURL(url), " ", "%20")
+	ColorizedDebug(c.ctx, restMethodName[method]+" request URL:  "+maskedUrl)
 
 	req, err := http.NewRequest(restMethodName[method], requestUrl, data)
 	if err != nil {
-		return err
+		return maskURLError(err, maskedUrl)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -83,7 +92,7 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 
 	res, err := c.Do(req)
 	if err != nil {
-		return err
+		return maskURLError(err, maskedUrl)
 	}
 
 	defer func() { _ = res.Body.Close() }()
@@ -93,17 +102,17 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusBadRequest {
 		var errRes errorResponse
 
-		ColorizedDebug(c.ctx, "error response body:\n"+maskJSON(url.Path, body))
+		debugBody(c.ctx, "error response body:\n", func() string { return maskJSON(url.Path, body) })
 
 		if err = json.Unmarshal(body, &errRes); err != nil {
 			return fmt.Errorf("json.Unmarshal - %v", err)
 		} else {
 			return fmt.Errorf("%v '%v' returned response code: %v, message: '%v', details: '%v'",
-				restMethodName[method], requestUrl, res.StatusCode, errRes.Message, errRes.Detail)
+				restMethodName[method], maskedUrl, res.StatusCode, errRes.Message, errRes.Detail)
 		}
 	}
 
-	ColorizedDebug(c.ctx, "response body: "+maskJSON(url.Path, body))
+	debugBody(c.ctx, "response body: ", func() string { return maskJSON(url.Path, body) })
 
 	// Cast single return values to an array.
 	if !isJsonArray(body) {
@@ -139,6 +148,15 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	}
 
 	return nil
+}
+
+// maskURLError puts the masked URL into an error of net/http, which has the one of the request.
+func maskURLError(err error, maskedUrl string) error {
+	var urlErr *neturl.Error
+	if errors.As(err, &urlErr) {
+		urlErr.URL = maskedUrl
+	}
+	return err
 }
 
 // restQueryKey holds the query words of a print (PrintItems), as a JSON array

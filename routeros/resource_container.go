@@ -606,13 +606,15 @@ func ResourceContainer() *schema.Resource {
 		if diags.HasError() {
 			return diags
 		}
-		stopContainer(ctx, resSchema, d, m)
+		ran := status == "running" || status == "starting"
+		stopDiags := stopContainer(ctx, resSchema, d, m)
 
 		// Run DefaultUpdate.
 		diags = ResourceUpdate(ctx, resSchema, d, m)
 		if diags.HasError() {
 			// It ran before the update RouterOS refused: do not leave it stopped.
-			if status == "running" {
+			if ran {
+				diags = append(diags, stopDiags...)
 				diags = append(diags, restartContainer(ctx, resSchema, d, m)...)
 			}
 			return diags
@@ -655,7 +657,7 @@ func ResourceContainer() *schema.Resource {
 
 func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	stopStateConf := &retry.StateChangeConf{
-		Pending: []string{"", "pulling", "extracting"},
+		Pending: []string{"", "pulling", "extracting", "stopping"},
 		Target:  []string{"stopped"},
 		Refresh: func() (result interface{}, state string, err error) {
 			metadata := GetMetadata(s)
@@ -671,7 +673,7 @@ func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.
 	}
 	_, err := stopStateConf.WaitForStateContext(ctx)
 	if err != nil {
-		err = fmt.Errorf("error waiting for container instance (%s) to be pulled: %s", d.Id(), err)
+		err = fmt.Errorf("error waiting for container instance (%s) to be pulled or stopped: %s", d.Id(), err)
 		return diag.FromErr(err)
 	}
 
@@ -730,7 +732,7 @@ func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.R
 	}
 
 	stopStateConf := &retry.StateChangeConf{
-		Pending: []string{"", "stopping"},
+		Pending: []string{"", "starting", "running", "stopping"},
 		Target:  []string{"stopped"},
 		Refresh: func() (result interface{}, state string, err error) {
 			metadata := GetMetadata(s)
@@ -753,10 +755,11 @@ func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.R
 }
 
 // restartContainer starts a container that ran before an update RouterOS
-// refused, unless the stop before the update has failed and it still runs.
+// refused, unless the stop before the update has failed and it still runs. It
+// waits for a stop that takes longer than the update did.
 func restartContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	status, diags := readContainerStatus(s, d, m)
-	if !diags.HasError() && status != "running" {
+	if !diags.HasError() && status != "running" && status != "starting" {
 		diags = startContainer(ctx, s, d, m)
 	}
 	if diags.HasError() {

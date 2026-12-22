@@ -1,7 +1,10 @@
 package routeros
 
 import (
+	"encoding/json"
+	"net/url"
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/go-routeros/routeros/v3"
@@ -20,10 +23,20 @@ var (
 		`contents|client-config|client-qr)$`)
 
 	// secretFields are the ones of a single menu: other menus have harmless fields of the same name.
-	secretFields = map[string]string{
-		"/container":      "env",
-		"/container/envs": "value",
-		"/user/ssh-keys":  "key",
+	// Not all of them are sensitive in the schemas, and some menus have no resource (routeros_api_command
+	// prints them).
+	secretFields = map[string][]string{
+		"/app":               {"environment"},
+		"/container":         {"env", "env-current"},
+		"/container/envs":    {"value"},
+		"/interface/macsec":  {"cak"},
+		"/ip/ipsec/key/psk":  {"key"},
+		"/routing/rip/keys":  {"key"},
+		"/snmp/community":    {"name"}, // the secret of SNMP v1 and v2c
+		"/system/ntp/key":    {"key-val"},
+		"/user-manager/user": {"attributes"}, // and of its groups
+		"/user/ssh-keys":     {"key"},
+		"/zerotier":          {"identity"}, // with the private key; identity.public has none
 	}
 
 	// reJSONString matches a field of a JSON object with a string value. RouterOS sometimes sends a backslash
@@ -38,8 +51,8 @@ func secretField(path, field string) bool {
 	if reSecretField.MatchString(field) {
 		return true
 	}
-	for menu, name := range secretFields {
-		if field != name {
+	for menu, names := range secretFields {
+		if !slices.Contains(names, field) {
 			continue
 		}
 		if rest, ok := strings.CutPrefix(path, menu); ok && (rest == "" || strings.HasPrefix(rest, "/")) {
@@ -57,17 +70,38 @@ func maskValue(path, field, value string) string {
 	return value
 }
 
-// maskWords returns the words of an API request for the log: the command, =field=value and ?field=value.
-func maskWords(path string, words []string) string {
+// maskWords returns the words of a request for the log: a command, =field=value, and the ones of a query,
+// field=value, ?field=value and ?>field=value.
+func maskWords(path string, words []string) []string {
 	masked := make([]string, len(words))
 	for i, word := range words {
 		masked[i] = word
-		name := strings.TrimLeft(word, "=?")
-		if field, value, ok := strings.Cut(name, "="); ok && len(name) < len(word) {
-			masked[i] = word[:len(word)-len(value)] + maskValue(path, field, value)
+		if field, value, ok := strings.Cut(strings.TrimLeft(word, "=?"), "="); ok {
+			masked[i] = word[:len(word)-len(value)] + maskValue(path, strings.TrimLeft(field, "<>-"), value)
 		}
 	}
-	return strings.Join(masked, " ")
+	return masked
+}
+
+// maskURL returns the URL of a REST request, without the host, for the log and for errors.
+func maskURL(u *URL) string {
+	masked := &URL{Path: u.Path, Query: maskWords(u.Path, u.Query)}
+	return strings.ReplaceAll(masked.GetRestURL(), url.QueryEscape(maskedValue), maskedValue)
+}
+
+// maskItem returns the fields of a request for the log.
+func maskItem(path string, item MikrotikItem) MikrotikItem {
+	masked := make(MikrotikItem, len(item))
+	for field, value := range item {
+		masked[field] = maskValue(path, field, value)
+	}
+	var words []string
+	if q, ok := item[restQueryKey]; ok && json.Unmarshal([]byte(q), &words) == nil {
+		if b, err := json.Marshal(maskWords(path, words)); err == nil {
+			masked[restQueryKey] = string(b)
+		}
+	}
+	return masked
 }
 
 // maskReply returns the reply of the API for the log.
@@ -89,7 +123,7 @@ func maskReply(path string, reply *routeros.Reply) string {
 	return masked.String()
 }
 
-// maskJSON returns the body of a REST request or reply for the log.
+// maskJSON returns the body of a REST reply for the log.
 func maskJSON(path string, body []byte) string {
 	return reJSONString.ReplaceAllStringFunc(string(body), func(s string) string {
 		m := reJSONString.FindStringSubmatch(s)

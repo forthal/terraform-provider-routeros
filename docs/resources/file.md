@@ -18,7 +18,7 @@ resource "routeros_file" "test" {
 
 ### Optional
 
-- `contents` (String) The actual content of the file. A change creates the file again. Left out of the configuration, the content on the router stays as it is, also after an import.
+- `contents` (String) The actual content of the file. A change creates the file again. Removing it from the configuration leaves the file as it is, also after an import; `""` empties the file. RouterOS does not return the content of a file of 4096 bytes or more: a change made on the router is not seen, and `""` does not empty such a file after an import.
 
 ### Read-Only
 

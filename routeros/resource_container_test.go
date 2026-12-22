@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -290,6 +291,10 @@ func testRequireRouterFile(t *testing.T, name string) {
 // containerTestClient is a router with one container.
 type containerTestClient struct {
 	running             bool
+	status              string // while it runs, if not running
+	stopTakes           time.Duration
+	lateStop            bool // it is running during the stop, not stopping
+	stopped             time.Time
 	stopErr, updateErr  error
 	startErr            error
 	starts, stops, sets int
@@ -298,7 +303,18 @@ type containerTestClient struct {
 func (c *containerTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
 func (c *containerTestClient) GetTransport() TransportType  { return TransportREST }
 func (c *containerTestClient) SendRequest(method crudMethod, _ *URL, _ MikrotikItem, result interface{}) error {
-	item := MikrotikItem{".id": "*1", "name": "t", map[bool]string{true: "running", false: "stopped"}[c.running]: "true"}
+	status, stopping := "stopped", time.Now().Before(c.stopped)
+	switch {
+	case stopping && c.lateStop:
+		status = "running"
+	case stopping:
+		status = "stopping"
+	case c.running && c.status != "":
+		status = c.status
+	case c.running:
+		status = "running"
+	}
+	item := MikrotikItem{".id": "*1", "name": "t", status: "true"}
 	switch method {
 	case crudRead:
 		*result.(*[]MikrotikItem) = []MikrotikItem{item}
@@ -313,9 +329,13 @@ func (c *containerTestClient) SendRequest(method crudMethod, _ *URL, _ MikrotikI
 		if c.stopErr != nil {
 			return c.stopErr
 		}
-		c.running = false
+		c.running, c.stopped = false, time.Now().Add(c.stopTakes)
 	case crudStart:
 		c.starts++
+		if status != "stopped" {
+			return fmt.Errorf("started while %s", status)
+		}
+		c.status = ""
 		if c.startErr != nil {
 			return c.startErr
 		}
@@ -339,9 +359,14 @@ func TestContainerFailedUpdate(t *testing.T) {
 		starts  int
 	}{
 		{"it ran", containerTestClient{running: true, updateErr: refused}, "value of cpu", true, 1},
+		{"it was starting", containerTestClient{running: true, status: "starting", updateErr: refused}, "value of cpu", true, 1},
 		{"it was stopped", containerTestClient{updateErr: refused}, "value of cpu", false, 0},
+		{"the stop takes effect late", containerTestClient{running: true, stopTakes: 150 * time.Millisecond, lateStop: true, updateErr: refused},
+			"value of cpu", true, 1},
+		{"the stop outlasts its wait", containerTestClient{running: true, stopTakes: 800 * time.Millisecond, updateErr: refused},
+			"to be stopped", true, 1},
 		{"the stop failed", containerTestClient{running: true, stopErr: fmt.Errorf("busy"), updateErr: refused},
-			"value of cpu", true, 0},
+			"busy", true, 0},
 		{"the start fails", containerTestClient{running: true, updateErr: refused, startErr: fmt.Errorf("no memory")},
 			"no memory", false, 1},
 	} {
@@ -353,6 +378,11 @@ func TestContainerFailedUpdate(t *testing.T) {
 			diff, err := staticTestDiff(r, state, values)
 			if err != nil || diff == nil {
 				t.Fatalf("diff %v, error %v", diff, err)
+			}
+			// Delete is the wait for a stop.
+			timeouts := schema.ResourceTimeout{Create: schema.DefaultTimeout(time.Minute), Delete: schema.DefaultTimeout(500 * time.Millisecond)}
+			if err := timeouts.DiffEncode(diff); err != nil {
+				t.Fatal(err)
 			}
 			diff.RawConfig = staticTestConfig(r, values)
 			_, diags := r.Apply(t.Context(), state, diff, &c)

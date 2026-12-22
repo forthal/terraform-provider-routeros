@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"math/big"
 	"os"
 	"regexp"
 	"slices"
@@ -14,7 +15,8 @@ import (
 // refusedValues has the attributes that refuse, since the release after 2.9.0,
 // a value at plan that passed before, by menu. The refused values are the ones
 // of validatedAttributes; TestAccRefusedValues shows on every supported release
-// that RouterOS refuses them too, so nothing that worked is refused.
+// that RouterOS refuses them too, or stores another number for them, which shows
+// a change in every plan: nothing that worked is refused.
 var refusedValues = []struct {
 	path  string
 	item  MikrotikItem // an item to set the values of; none for the settings of a menu
@@ -61,7 +63,7 @@ var refusedValues = []struct {
 		[]string{"burst_threshold", "max_limit"}},
 	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes", "max-limit": "10",
 		"burst-threshold": "10", "burst-time": "10s"}, []string{"burst_limit"}},
-	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes", "max-limit": "1T"},
+	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes", "max-limit": "-1"},
 		[]string{"limit_at"}},
 	{"/routing/bgp/connection", MikrotikItem{"name": "t049r", "instance": "t049r-base", "local.role": "ebgp",
 		"remote.address": "192.0.2.9", "disabled": "yes"}, []string{"as", "remote.as"}},
@@ -70,6 +72,7 @@ var refusedValues = []struct {
 	{"/routing/rule", MikrotikItem{"action": "lookup", "table": "main", "disabled": "yes",
 		"src-address": "192.0.2.9/32"}, []string{"realm"}},
 	{"/tool/e-mail", nil, []string{"port"}},
+	{"/tool/sniffer", nil, []string{"filter_ip_protocol"}},
 }
 
 // reRefusedValue is how RouterOS refuses a value, not an unknown argument or a
@@ -128,8 +131,16 @@ func TestAccRefusedValues(t *testing.T) {
 			set := func(key, value string) error {
 				return c.SendRequest(crudPost, &URL{Path: r.path}, MikrotikItem{key: value}, nil)
 			}
+			var id *ItemId // nil for the settings of a menu
+			get := func(key string) string {
+				items, err := ReadItems(id, r.path, c)
+				if err != nil || len(*items) != 1 {
+					t.Fatalf("reading %s: %v", r.path, err)
+				}
+				return (*items)[0][key]
+			}
 			if r.item != nil {
-				id := create(t, r.path, r.item)
+				id = create(t, r.path, r.item)
 				set = func(key, value string) error {
 					_, err := UpdateItem(id, r.path, MikrotikItem{key: value}, c)
 					return err
@@ -152,7 +163,9 @@ func TestAccRefusedValues(t *testing.T) {
 					}
 					switch err := set(SnakeToKebab(attr), v); {
 					case err == nil:
-						t.Errorf("%s: RouterOS takes %q, which the provider refuses", attr, v)
+						if got := get(SnakeToKebab(attr)); !otherNumber(got, v) {
+							t.Errorf("%s: RouterOS takes %q and stores %q, and the provider refuses it", attr, v, got)
+						}
 					case !reRefusedValue.MatchString(err.Error()):
 						t.Errorf("%s = %q: %v", attr, v, err)
 					}
@@ -162,11 +175,40 @@ func TestAccRefusedValues(t *testing.T) {
 						continue
 					}
 					if refusal := refusedAtPlan(r.path, attr, v); refusal != "" && set(SnakeToKebab(attr), v) == nil {
-						t.Errorf("%s: RouterOS takes %q, which the provider refuses: %s", attr, v, refusal)
+						if got := get(SnakeToKebab(attr)); !otherNumber(got, v) {
+							t.Errorf("%s: RouterOS takes %q and stores %q, and the provider refuses it: %s", attr, v, got, refusal)
+						}
 					}
 				}
 			}
 		})
+	}
+}
+
+// otherNumber is true when RouterOS stored another number (got) for the whole
+// number v, as 2147483647 for 4294967296 or 4294967294 for -2.
+func otherNumber(got, v string) bool {
+	digits, base := strings.TrimLeft(v, " +"), 10
+	if strings.Contains(digits, "0x") {
+		digits, base = strings.Replace(digits, "0x", "", 1), 16
+	}
+	stored, ok1 := new(big.Int).SetString(got, 10)
+	written, ok2 := new(big.Int).SetString(digits, base)
+	return ok1 && ok2 && stored.Cmp(written) != 0
+}
+
+func TestOtherNumber(t *testing.T) {
+	for _, c := range []struct {
+		got, v string
+		other  bool
+	}{
+		{"4294967294", "-2", true}, {"2147483647", "4294967296", true}, {"0", "18446744073709551616", true},
+		{"2147483647", "0xffffffffffffffffff", true}, {"0", "-0", false}, {"5", "+5", false}, {"5", "0x5", false},
+		{"10", "010", false}, {"5000", "5k", false}, {"none", "5", false}, {"", "5", false},
+	} {
+		if got := otherNumber(c.got, c.v); got != c.other {
+			t.Errorf("%q stored for %q: %v", c.got, c.v, got)
+		}
 	}
 }
 
@@ -183,6 +225,10 @@ func neverTaken(path, attr, v string) bool {
 func refusedAtPlan(path, attr, v string) string {
 	for _, r := range Provider().ResourcesMap {
 		if p, _ := r.Schema[MetaResourcePath].Default.(string); p != path {
+			continue
+		}
+		// An element of a list has no comma or space, whatever values the list takes.
+		if a := r.Schema[attr]; a != nil && (a.Type == schema.TypeSet || a.Type == schema.TypeList) && strings.ContainsAny(v, ", ") {
 			continue
 		}
 		// A number attribute refuses other text by its type, as in every release.
@@ -203,7 +249,7 @@ func TestRefusedValuesListed(t *testing.T) {
 	}
 	for path, attrs := range validatedAttributes {
 		for attr, values := range attrs {
-			number := strings.HasPrefix(values[1], noNumbers) || strings.HasPrefix(values[1], noAnyNumbers) ||
+			number := strings.HasPrefix(values[1], noNumbers) || strings.HasPrefix(values[1], "abc|-2|1.") ||
 				values[1] == asRefused || values[1] == asPairRefused
 			if number && !listed[path+" "+attr] {
 				t.Errorf("%s %s refuses text at plan: add it to refusedValues", path, attr)

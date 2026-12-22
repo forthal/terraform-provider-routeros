@@ -18,10 +18,13 @@ import (
 const (
 	numbers   = "10|0x10|1k| 10|+10"
 	noNumbers = "abc|-2|1.|k|0xZZ|10 000|1h"
-	// Of an attribute for which RouterOS stores another number for one that is
-	// negative or too large.
-	anyNumbers   = numbers + "|0|-1|-2|4294967296|18446744073709551616"
-	noAnyNumbers = "abc|1.|k|0xZZ|10 000|1h"
+	// Of an attribute for which RouterOS stores another number instead of refusing
+	// one that is negative or too large: 4294967294 or 18446744073709551614 for
+	// -2, and the largest one it takes for a larger one.
+	int32s   = numbers + "|0|-0|2147483647"
+	noInt32s = "abc|-2|1.|k|0xZZ|10 000|1h|2147483648|4294967296|18446744073709551616"
+	int64s   = numbers + "|0|-0|4294967296|9223372036854775807"
+	noInt64s = "abc|-2|1.|k|0xZZ|10 000|1h|9223372036854775808|18446744073709551616"
 )
 
 // validatedAttributes has the attributes whose validation changed after release
@@ -44,7 +47,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/bridge/filter": {
 		"arp_opcode":      {"request|drarp-reply|REPLY|!reply|0|0x0000|0xffff|65535|!5", "rarp-reply|abc"},
 		"arp_packet_type": {"0|2048|0x800|65535|!0x5", "ip|65536|-1"},
-		"ip_protocol":     {"tcp|TCP|!tcp|ddp|ipv6-encap|0|6|-1|4294967295|4294967296", "ipv6|abc"},
+		"ip_protocol":     {"tcp|TCP|!tcp|ddp|ipv6-encap|0|6|65536|2147483647", "ipv6|abc|-1|2147483648|4294967296"},
 		"mac_protocol":    {"ip|802.2|length|lldp|!lldp|capsman|mvrp|0x88CC|0|0xffff", "abc|0x10000"},
 		"stp_flags":       {"topology-change|topology-change-ack|0|255|!1", "256|change"},
 		"stp_type":        {"config|tcn|0|255|!tcn", "256|bpdu"},
@@ -110,7 +113,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/dns/static":              {"srv_weight": {numbers + "|0|65535", noNumbers + "|65536"}},
 	"/ip/firewall/address-list":   {"timeout": {times, "none-static|none-dynamic|none|5M|5min|0x10"}},
 	"/ipv6/firewall/address-list": {"timeout": {times, "none-static|none-dynamic|none"}},
-	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {anyNumbers, noAnyNumbers}},
+	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {int32s, noInt32s}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},
 	"/ip/tftp":                    {"reading_window_size": {"none|pipelining", "4"}},
@@ -123,8 +126,8 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ipv6/settings": {"stale_neighbor_detect_interval": {numbers + "|0|4294967295", noNumbers + "|60s"},
 		"stale_neighbor_timeout": {numbers + "|0|4294967295", noNumbers + "|60s"}},
 	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80|010", "256|abc|-1|1k|0.1k"}},
-	"/queue/tree": {"burst_limit": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"},
-		"limit_at": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noAnyNumbers + "|10m|10Mi|10Mbps|10Mbit|1E"}},
+	"/queue/tree": {"burst_limit": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"},
+		"limit_at": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}},
 	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asPairTaken, asPairRefused},
 		"local.port": {"0|179|65535|4294967295", "-1"}, "remote.port": {"0|179|65535|4294967295", "-1"},
 		"output.redistribute": {"isis|slaac|bgp-mpls-vpn|static", "copy"}},
@@ -142,7 +145,7 @@ var validatedAttributes = map[string]map[string][2]string{
 		"preboot_etherboot_server": {"any|192.0.2.1", "all|192.0.2"}},
 	"/system/script": {"policy": {"romon|read", "api"}},
 	"/tool/e-mail":   {"port": {numbers + "|0|25|65535", noNumbers + "|65536"}},
-	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|4294967295", "ip"}},
+	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|2147483647", "ip|2147483648|-1"}},
 	"/user-manager/limitation": {
 		"reset_counters_interval": {"disabled|daily|" + times, "none|yearly|5M"}},
 	"/zerotier":            {"port": {"0|9993|65535", "65536"}},
@@ -150,12 +153,12 @@ var validatedAttributes = map[string]map[string][2]string{
 }
 
 const (
-	asTaken   = "65000|0|4294967295|4294967296|1.10|65000.1|65535.65535|0x10| 7|+7|.5|010|-0"
-	asRefused = "abc|1k|AS65000|0xZZ|43/34|1.|1.2.3|-1|7 "
+	asTaken   = "65000|0|4294967295|08|018|1.10|65000.1|65535.65535|0x10| 7|+7|.5|010|-0"
+	asRefused = "abc|1k|AS65000|0xZZ|43/34|1.|1.2.3|-1|7 |4294967296|65536.1"
 	// A BGP instance and the remote side of a connection take a confederation.
 	asPairTaken   = asTaken + "|43/34|65000.1/65000|65000/1.10|0x2b/0x22"
-	asPairRefused = "abc|1k|AS65000|0xZZ|43/|/34|43/34/5|43/x|43 /34|-1/34"
-	bits          = anyNumbers + "|10M|1.5M|2G|1T|100000k|10K|1P|18446744073709551615"
+	asPairRefused = "abc|1k|AS65000|0xZZ|43/|/34|43/34/5|43/x|43 /34|-1/34|5/4294967297"
+	bits          = int64s + "|10M|1.5M|2G|1T|100000k|10K|1P"
 	times         = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
 	vlanIds       = "none|1|4095|010|0x10|+10"
 	tlsTaken      = "any|only-1.2|min-1.2|min-1.3|only-1.3"
@@ -253,13 +256,13 @@ func validateText(s *schema.Schema, v string) string {
 
 // RouterOS 7.25.3 reads +5 as 5, and .5, -0 and 0x as 0.
 func TestValidationNumberForms(t *testing.T) {
-	for v, ok := range map[string][2]bool{ // from 0 to 9, any number
+	for v, ok := range map[string][2]bool{ // from 0 to 9, from 0 to the largest one
 		"5": {true, true}, "+5": {true, true}, "+0x5": {true, true}, " 5": {true, true}, "5.9": {true, true},
 		".5": {true, true}, "-0": {true, true}, "0x": {true, true}, "5k": {true, true}, "10": {false, true},
-		"-5": {false, true}, "-0x5": {false, true}, "99999999999999999999": {false, true}, "0xffffffffffffffffff": {false, true},
+		"-5": {}, "-0x5": {}, "99999999999999999999": {}, "0xffffffffffffffffff": {},
 		"5.": {}, "1E": {}, "10Mbps": {}, ".": {}, "-": {}, "+": {}, " ": {}, "k": {}, "-5k": {}, "5m": {}, "1e3": {}, "5 ": {}, "++5": {},
 	} {
-		for i, validate := range []schema.SchemaValidateFunc{ValidationNumber(0, 9), ValidationAnyNumber} {
+		for i, validate := range []schema.SchemaValidateFunc{ValidationNumber(0, 9), ValidationNumber(0, math.MaxUint64)} {
 			if _, errs := validate(v, "attr"); (len(errs) == 0) != ok[i] {
 				t.Errorf("%q, validation %d: %v", v, i, errs)
 			}
@@ -269,7 +272,7 @@ func TestValidationNumberForms(t *testing.T) {
 
 // The empty string is "not set" for a text attribute.
 func TestValidationTakesEmptyText(t *testing.T) {
-	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAnyNumber, ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate} {
+	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate} {
 		if _, errs := v("", "attr"); len(errs) > 0 {
 			t.Error(errs)
 		}
@@ -355,7 +358,7 @@ func TestAsEqual(t *testing.T) {
 		same     bool
 	}{
 		{"65546", "1.10", true}, {"65000", "65000", true}, {"5", ".5", true}, {"5", "0.5", true}, {"327680", "5.0", true},
-		{"43", "0x2b", true}, {"35", "043", true}, {"8", "010", true}, {"65544", "01.010", true}, {"5", "+5", true},
+		{"43", "0x2b", true}, {"35", "043", true}, {"8", "010", true}, {"8", "08", true}, {"18", "018", true}, {"0", "-0", true}, {"65544", "01.010", true}, {"5", "+5", true},
 		{"43/34", "43/34", true}, {"43/34", " 43/+34", true}, {"4259840001/65000", "65000.1/65000", true}, {"43/65546", "43/1.10", true},
 		{"65546", "1.11", false}, {"10", "010", false}, {"43/34", "43", false}, {"43", "43/34", false}, {"43/34", "34/43", false},
 		{"65000", "", false}, {"", "65000", false}, {"0", "4294967296", false}, {"65536", "0.65536", false},

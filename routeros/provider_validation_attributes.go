@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"errors"
 	"fmt"
 	"math"
 	"regexp"
@@ -86,20 +87,6 @@ func isAnyNumber(v string) bool {
 	return reWholeNumber.MatchString(s) || reNumberWithUnit.MatchString(s) || reSignedNumber.MatchString(s)
 }
 
-// ValidationAnyNumber is for a text attribute that takes only numbers, but does
-// not refuse one that is too large or negative: RouterOS stores another number
-// for it (-2 as 4294967294). It refuses only text that is no number.
-func ValidationAnyNumber(i interface{}, k string) ([]string, []error) {
-	v, ok := i.(string)
-	if !ok {
-		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
-	}
-	if v == "" || isAnyNumber(v) {
-		return nil, nil
-	}
-	return nil, []error{fmt.Errorf("expected %s to be a number, got %q", k, v)}
-}
-
 // ValidationNumber is for a text attribute that takes only a whole number from
 // min to max: decimal, hexadecimal (0x10) or with a unit (10M), as RouterOS
 // reads numbers. A number with a unit is not compared with the range. Words are
@@ -147,8 +134,7 @@ func validateNumber(units bool, min, max uint64, words []string) schema.SchemaVa
 }
 
 // ValidationAsNumber is for the number of an autonomous system: a whole number
-// or the asdot notation (1.10 for 65546). It does not refuse one that is too
-// large: RouterOS takes it and reads it back as another (4294967296 as 0).
+// or the asdot notation (1.10 for 65546).
 func ValidationAsNumber(i interface{}, k string) ([]string, []error) {
 	return validateAs(i, k, reAsNumber, "65000 or 1.10")
 }
@@ -165,14 +151,22 @@ func validateAs(i interface{}, k string, re *regexp.Regexp, forms string) ([]str
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if v == "" || re.MatchString(v) {
+	if v == "" {
+		return nil, nil
+	}
+	valid := re.MatchString(v)
+	for _, part := range strings.Split(v, "/") {
+		_, ok := asNumber(part) // not too large either: RouterOS stores 4294967296 as 0
+		valid = valid && ok
+	}
+	if valid {
 		return nil, nil
 	}
 	return nil, []error{fmt.Errorf("expected %s to be the number of an autonomous system (%s), got %q", k, forms, v)}
 }
 
 // asNumber is the number of an autonomous system as RouterOS reads it back:
-// 65546 for 1.10, and 8 for 010, as only here a leading zero is octal.
+// 65546 for 1.10, and 8 for 010, as only here a leading zero is octal (08 is 8).
 func asNumber(s string) (uint64, bool) {
 	s = strings.TrimLeft(s, " +")
 	if !reAsNumber.MatchString(s) {
@@ -180,7 +174,11 @@ func asNumber(s string) (uint64, bool) {
 	}
 	high, low, dotted := strings.Cut(s, ".")
 	if !dotted {
+		s = strings.TrimPrefix(s, "-") // -0
 		n, err := strconv.ParseUint(s, 0, 32)
+		if errors.Is(err, strconv.ErrSyntax) {
+			n, err = strconv.ParseUint(s, 10, 32)
+		}
 		return n, err == nil
 	}
 	if high == "" {
@@ -234,9 +232,9 @@ type numberNames struct {
 	others []string // names that stand for no number
 	// short has text that looks like a number and that RouterOS completes to a name.
 	short map[string]string
-	// anyNumber lets Validate pass every number. It is for an attribute that
-	// took any text in a release and refuses only what is no number and no name.
-	anyNumber bool
+	// units lets Validate pass a number with a unit or a fraction, for an
+	// attribute that took any text in a release.
+	units bool
 }
 
 // value is v in one form for each way to write it: the name for a number that
@@ -272,7 +270,10 @@ func (n numberNames) Validate(i interface{}, k string) ([]string, []error) {
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if _, ok := n.value(v); ok || v == "" || n.anyNumber && isAnyNumber(v) {
+	if _, ok := n.value(v); ok || v == "" {
+		return nil, nil
+	}
+	if _, errs := ValidationNumber(0, n.max)(v, k); n.units && len(errs) == 0 {
 		return nil, nil
 	}
 	names := append([]string{}, n.others...)
@@ -305,7 +306,7 @@ func (n numberNames) normalize(v string) string {
 
 // The names of the numbers, as RouterOS 7.25.3 reads each number back.
 var (
-	arpOpcodes = numberNames{max: math.MaxUint16, anyNumber: true, names: map[string]uint64{
+	arpOpcodes = numberNames{max: math.MaxUint16, units: true, names: map[string]uint64{
 		"request": 1, "reply": 2, "request-reverse": 3, "reply-reverse": 4, "drarp-request": 5, "drarp-reply": 6,
 		"drarp-error": 7, "inarp-request": 8, "inarp-reply": 9, "arp-nak": 10,
 	}}
@@ -321,7 +322,8 @@ var (
 	}}
 	// The numbers go up to 4294967295 in the syntax, and RouterOS stores another
 	// number for a larger or a negative one.
-	ipProtocols = numberNames{max: maxUint32, anyNumber: true, names: map[string]uint64{
+	// RouterOS stores 2147483647 for a larger number, and 4294967294 for -2.
+	ipProtocols = numberNames{max: math.MaxInt32, units: true, names: map[string]uint64{
 		"icmp": 1, "igmp": 2, "ggp": 3, "ipencap": 4, "st": 5, "tcp": 6, "egp": 8, "pup": 12, "udp": 17, "hmp": 20,
 		"xns-idp": 22, "rdp": 27, "iso-tp4": 29, "dccp": 33, "xtp": 36, "ddp": 37, "idpr-cmtp": 38, "ipv6-encap": 41,
 		"ipv6-route": 43, "ipv6-frag": 44, "rsvp": 46, "gre": 47, "ipsec-esp": 50, "ipsec-ah": 51, "icmpv6": 58,

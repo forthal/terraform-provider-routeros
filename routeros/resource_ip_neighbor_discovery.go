@@ -43,7 +43,7 @@ func ResourceIpNeighborDiscoverySettings() *schema.Resource {
 			Optional: true,
 			Description: "An option to adjust the frequency at which neighbor discovery packets are transmitted. " +
 				"The setting is available since RouterOS version 7.16.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"dying_gasp": {
 			Type:        schema.TypeBool,

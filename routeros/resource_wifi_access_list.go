@@ -38,9 +38,10 @@ func ResourceWifiAccessList() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"accept", "reject", "query-radius"}, false),
 		},
 		"allow_signal_out_of_range": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "An option that permits the client's signal to be out of the range always or for some time interval.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "An option that permits the client's signal to be out of the range always or for some time interval.",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"client_isolation": {
 			Type:        schema.TypeBool,

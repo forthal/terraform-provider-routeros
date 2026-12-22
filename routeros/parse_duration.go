@@ -40,9 +40,12 @@ func ParseDuration(s string, baseUnits time.Duration) (time.Duration, error) {
 	if s == "" {
 		return 0, fmt.Errorf(`time: invalid duration "%v"`, orig)
 	}
-	// hh:mm:ss format
+	// hh:mm:ss format: the last part is seconds, whatever baseUnits is.
 	if ss := strings.Split(s, ":"); len(ss) == 3 {
 		s = ss[0] + "h" + ss[1] + "m" + ss[2]
+		if ss[2] != "" {
+			s += "s"
+		}
 	}
 	for s != "" {
 		var (

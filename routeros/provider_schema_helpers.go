@@ -293,7 +293,7 @@ var (
 			"`ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.",
 		ValidateFunc: validation.StringMatch(regexp.MustCompile(`^$|auto$|(\d+(ms|s|m|h|d)?)+$`),
 			"expected arp_timout value to be 'auto' string or time value"),
-		DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		DiffSuppressFunc: TimeEqual,
 	}
 	PropClampTcpMssRw = &schema.Schema{
 		Type:     schema.TypeBool,
@@ -849,49 +849,12 @@ var (
 		}
 	}
 
-	timeControlWords = []string{"immediately", "infinity", "none", "disabled"}
-
 	timeEqual = func(k, old, new string, d *schema.ResourceData, baseUnits time.Duration) bool {
 		if old == "" {
 			return false
 		}
 
-		if AlwaysPresentNotUserProvided(k, old, new, d) {
-			return true
-		}
-
-		// #447 routeros_ip_dhcp_server_config.store_leases_disk == "immediately"
-		// routeros_ipv6_nd_prefix.preferred_lifetime == "infinity"
-		if slices.Contains(timeControlWords, old) || slices.Contains(timeControlWords, new) {
-			return old == new
-		}
-
-		// Compare intervals:
-		oldSet := strings.FieldsFunc(old, split)
-		newSet := strings.FieldsFunc(new, split)
-		if len(oldSet) != len(newSet) {
-			return false
-		}
-
-		for i, _ := range oldSet {
-			o, err := ParseDuration(oldSet[i], baseUnits)
-			if err != nil {
-				log.Printf("[WARN] [TimeEqual] parse 'old' duration error: %v; not suppressing the diff", err)
-				return false
-			}
-
-			n, err := ParseDuration(newSet[i], baseUnits)
-			if err != nil {
-				log.Printf("[WARN] [TimeEqual] parse 'new' duration error: %v; not suppressing the diff", err)
-				return false
-			}
-
-			if o != n {
-				return false
-			}
-		}
-
-		return true
+		return AlwaysPresentNotUserProvided(k, old, new, d) || sameTime(old, new, baseUnits)
 	}
 
 	// YesNoTrueFalseEqual treats yes/true and no/false as the same value: RouterOS reports some former boolean

@@ -91,7 +91,7 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 			Optional: true,
 			Description: "How long advertisement is shown, before blocking network access for HotSpot client. Connection " +
 				"to Internet is not allowed, when advertisement is not shown.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"advertise_url": {
 			Type:     schema.TypeString,
@@ -108,7 +108,7 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 				"is no traffic coming from that client and going through the router, for example computer is switched " +
 				"off. User is logged out, dropped of the host list, the address used by the user is freed, when timeout " +
 				"is reached.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"incoming_filter": {
 			Type:     schema.TypeString,

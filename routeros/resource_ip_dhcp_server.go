@@ -67,6 +67,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional: true,
 			Description: "Accepts two predefined options or time value: * forever - lease never expires " +
 				"* lease-time - use time from lease-time parameter",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"bootp_support": {
 			Type:             schema.TypeString,
@@ -94,6 +95,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional: true,
 			Description: "If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. " +
 				"If set to none - there is no threshold (all DHCP packets are processed).",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"dhcp_option_set": {
 			Type:        schema.TypeString,
@@ -140,7 +142,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional: true,
 			Description: "The time that a client may use the assigned address. The client will try to renew this " +
 				"address after half of this time and will request a new address after the time limit expires.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		KeyName: PropNameForceNewRw,
 		"parent_queue": {

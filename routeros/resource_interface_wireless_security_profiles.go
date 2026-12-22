@@ -191,7 +191,7 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 			Description: "If this value is set to time interval, the Access Point will cache RADIUS MAC authentication " +
 				"responses for specified time, and will not contact RADIUS server if matching cache entry already exists. " +
 				"Value disabled will disable cache, Access Point will always contact RADIUS server.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"radius_mac_format": {
 			Type:     schema.TypeString,

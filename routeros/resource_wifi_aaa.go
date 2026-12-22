@@ -38,14 +38,16 @@ func ResourceWifiAaa() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"interim_update": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Interval at which to send interim updates about traffic accounting to the RADIUS server.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Interval at which to send interim updates about traffic accounting to the RADIUS server.",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"mac_caching": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Time to cache RADIUS server replies when MAC address authentication is enabled.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time to cache RADIUS server replies when MAC address authentication is enabled.",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		KeyName: PropName("Name of the AAA profile."),
 		"nas_identifier": {

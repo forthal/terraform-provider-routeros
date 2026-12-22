@@ -23,7 +23,7 @@ func ResourceSystemRouterboardButtonWps() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "An option to define the period within which the button should be pressed.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: buttonHoldTimeEqual,
 		},
 		"on_event": {
 			Type:             schema.TypeString,

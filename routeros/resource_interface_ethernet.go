@@ -204,7 +204,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "An options that disables PoE-Out power for 5s between the specified intervals.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"power_cycle_ping_enabled": {
 			Type:             schema.TypeBool,
@@ -225,12 +225,10 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			},
 		},
 		"power_cycle_ping_timeout": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "If the host does not respond over the specified period, the PoE-Out port is switched off for 5s.",
-			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-				return AlwaysPresentNotUserProvided(k, old, new, d) || TimeEqual(k, old, new, d)
-			},
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "If the host does not respond over the specified period, the PoE-Out port is switched off for 5s.",
+			DiffSuppressFunc: TimeEqual,
 		},
 		"running": {
 			Type:        schema.TypeBool,

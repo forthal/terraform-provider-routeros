@@ -190,7 +190,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 			Optional: true,
 			Description: "ARP timeout is time how long ARP record is kept in ARP table after no packets are received " +
 				"from IP. Value auto equals to the value of arp-timeout in `/ip settings`, default is 30s.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"band": {
 			Type:        schema.TypeString,
@@ -822,7 +822,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 			Optional: true,
 			Description: "How often to request update of signals strength and ccq values from clients. Access to registration-table " +
 				" also triggers update of these values.This is proprietary extension.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		KeyVlanId: PropVlanIdRw("VLAN ID to use if doing VLAN tagging.", false),
 		"vlan_mode": {

@@ -99,10 +99,11 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ra_delay": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The minimum time allowed between sending multicast router advertisements from the interface.",
-			Default:     "3s",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The minimum time allowed between sending multicast router advertisements from the interface.",
+			Default:          "3s",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"ra_interval": {
 			Type:        schema.TypeString,
@@ -123,21 +124,22 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Optional: true,
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
-			Default: "30m",
+			Default:          "30m",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"reachable_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"retransmit_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The time between retransmitted Neighbor Solicitation messages." +
 				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461)",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 	}
 	return upgradeStringsToLists(&schema.Resource{

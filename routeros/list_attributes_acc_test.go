@@ -253,7 +253,7 @@ resource "routeros_ip_dhcp_server_option" "b" {
 }
 
 // Every attribute, over the API and REST: the values, the other way round,
-// left out and cleared, read back from the router after each. The test
+// left out, cleared, and created empty, read back from the router after each. The test
 // framework plans again after every step and fails when that is not empty.
 func TestAccListAttributes(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
@@ -349,6 +349,12 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 		}
 		return strings.Split(a.cleared, ",")
 	}
+	emptyConfig := config(func(a listAttribute) ([]string, bool) {
+		if a.required || a.noClear {
+			return reversed(a), true
+		}
+		return nil, true
+	})
 	test := resource.TestCase{
 		ProviderFactories: testAccProviderFactories,
 		Steps: []resource.TestStep{
@@ -376,17 +382,21 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 				}),
 			},
 			{
-				Config: config(func(a listAttribute) ([]string, bool) {
-					if a.required || a.noClear {
-						return reversed(a), true
-					}
-					return nil, true
-				}),
-				Check: check(cleared),
+				Config: emptyConfig,
+				Check:  check(cleared),
 			},
 		},
 	}
 	if !settings {
+		// Created again, now with the empty lists: "" in an add can mean something else than in a set.
+		test.Steps = append(test.Steps, resource.TestStep{
+			Taint: []string{address},
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction(address, plancheck.ResourceActionReplace),
+			}},
+			Config: emptyConfig,
+			Check:  check(cleared),
+		})
 		test.CheckDestroy = testCheckResourceDestroy(path, resourceType)
 	}
 	resource.Test(t, test)

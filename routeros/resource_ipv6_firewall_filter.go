@@ -139,7 +139,7 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 			Elem:     NegatableListElem(),
 			Description: "Extension headers. Look at the Extras tab in the v6 filter rules." +
 				" The match mode, `exact` or `contains`, follows the last one: `[\"hop\", \"dst:contains\"]`. " +
-				"Without a mode, a rule keeps the one it has on the router." +
+				"Always write a mode: without it a rule keeps the one it has on the router, and that shows no change." +
 				negationNote,
 			DiffSuppressFunc: HeadersEqual,
 		},

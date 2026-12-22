@@ -39,7 +39,9 @@ func NegatableListElem(keywords ...string) *schema.Schema {
 // without a "!". RouterOS takes no service names. What it takes but writes in
 // another form (0x50 and 80-80 for 80) would show a change in every plan, so
 // that is refused too, as is a port below min: the walled garden drops port 0
-// without an error (but takes a range from 0).
+// without an error (but takes a range from 0). A range with the higher port
+// first is an error of RouterOS itself, in the firewall and in the walled
+// garden: "start value of range should be less than end value" (7.25.3).
 func PortListElem(min int) *schema.Schema {
 	return ListElemFunc(func(i interface{}, k string) ([]string, []error) {
 		from, to, isRange := strings.Cut(strings.TrimPrefix(i.(string), "!"), "-")
@@ -148,6 +150,12 @@ func NegatableLists(r *schema.Resource) *schema.Resource {
 // known yet (allKnown is false then), and returns what is wrong, if anything.
 // An empty list and one that is not known at all are not checked.
 func validateList(r *schema.Resource, attr string, check func(values []string, allKnown bool) (summary, detail string)) {
+	checkList(r, attr, diag.Error, check)
+}
+
+// checkList is validateList with a severity: diag.Warning lets the plan go on.
+func checkList(r *schema.Resource, attr string, severity diag.Severity,
+	check func(values []string, allKnown bool) (summary, detail string)) {
 	r.ValidateRawResourceConfigFuncs = append(r.ValidateRawResourceConfigFuncs,
 		func(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
 			if req.RawConfig.IsNull() || !req.RawConfig.IsKnown() {
@@ -170,7 +178,7 @@ func validateList(r *schema.Resource, attr string, check func(values []string, a
 			}
 			if summary, detail := check(values, allKnown); summary != "" {
 				resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
-					Severity:      diag.Error,
+					Severity:      severity,
 					Summary:       attr + " " + summary,
 					Detail:        detail,
 					AttributePath: cty.GetAttrPath(attr),
@@ -231,7 +239,8 @@ func validateTimeMatcher(r *schema.Resource) *schema.Resource {
 }
 
 // validateHeaders checks the extension headers of an IPv6 rule: RouterOS
-// takes one match mode, on the last header.
+// takes one match mode, on the last header. Without one there is a warning:
+// see HeadersEqual.
 func validateHeaders(r *schema.Resource) *schema.Resource {
 	validateList(r, "headers", func(values []string, _ bool) (summary, detail string) {
 		for _, v := range values[:len(values)-1] {
@@ -241,6 +250,21 @@ func validateHeaders(r *schema.Resource) *schema.Resource {
 			}
 		}
 		return "", ""
+	})
+	checkList(r, "headers", diag.Warning, func(values []string, _ bool) (summary, detail string) {
+		last := values[len(values)-1]
+		if last == "" || slices.ContainsFunc(values, func(v string) bool { return strings.Contains(v, ":") }) {
+			return "", ""
+		}
+		withMode := func(mode string) string {
+			return hclList(append(slices.Clone(values[:len(values)-1]), last+":"+mode))
+		}
+		if slices.Contains(values, "") { // not known yet
+			withMode = func(mode string) string { return fmt.Sprintf("[..., %q]", last+":"+mode) }
+		}
+		return "has no match mode", fmt.Sprintf("RouterOS keeps the mode a rule already has when the headers come without "+
+			"one, so a rule with another mode than you expect shows no change. Write the mode on the last header: "+
+			"headers = %s or %s.", withMode("exact"), withMode("contains"))
 	})
 	return r
 }
@@ -312,9 +336,13 @@ func parseTimeOfDay(s string) (time.Duration, error) {
 
 // HeadersEqual compares the extension headers of an IPv6 rule, of which
 // RouterOS sorts the names and keeps the mode at the end: ["dst",
-// "hop:exact"] is ["hop", "dst:exact"]. Once a rule has had a mode, RouterOS
-// keeps it when the headers are written without one, even after an unset, so
-// a configuration without a mode takes the one of the router.
+// "hop:exact"] is ["hop", "dst:exact"].
+//
+// No mode stands for no particular one. Measured on 7.25.3: a new rule without
+// a mode reads back without one, and a rule that has had one keeps it when the
+// headers are written without, also with other headers or after an unset. A
+// configuration without a mode can therefore not be brought about on such a
+// rule, and takes the mode of the router; validateHeaders warns about that.
 func HeadersEqual(k, old, new string, d *schema.ResourceData) bool {
 	if !configuredAndKnown(d, "headers") {
 		return false

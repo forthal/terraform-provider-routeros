@@ -11,6 +11,7 @@ import (
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -99,6 +100,43 @@ func TestPortListElem(t *testing.T) {
 	for v, ok := range map[string]bool{"0": false, "!0": false, "1": true, "0-100": true} {
 		if _, errs := PortListElem(1).ValidateFunc(v, "dst_port"); (len(errs) == 0) != ok {
 			t.Errorf("without port 0, %q: %v, want ok = %v", v, errs, ok)
+		}
+	}
+}
+
+// Every list of ports has the check, not only the type of PortListElem.
+func TestPortListsChecked(t *testing.T) {
+	refuses := func(r *schema.Resource, attr, value string) bool {
+		diags := r.Validate(sdkterraform.NewResourceConfigRaw(map[string]any{attr: []any{value}}))
+		return slices.ContainsFunc(diags, func(d diag.Diagnostic) bool {
+			return strings.HasPrefix(d.Summary, attr+".0: ")
+		})
+	}
+	checked := map[string]int{}
+	for name, r := range Provider().ResourcesMap {
+		for _, attr := range []string{"dst_port", "src_port", "port"} {
+			if !isStringList(r.Schema[attr]) {
+				continue
+			}
+			checked[name]++
+			if !refuses(r, attr, "http") {
+				t.Errorf("%s: %s = [\"http\"] is not refused", name, attr)
+			}
+			if refuses(r, attr, "443") {
+				t.Errorf("%s: %s = [\"443\"] is refused", name, attr)
+			}
+			if zero := strings.Contains(name, "walled_garden"); refuses(r, attr, "0") != zero {
+				t.Errorf("%s: %s = [\"0\"] refused: %v, want %v", name, attr, !zero, zero)
+			}
+		}
+	}
+	for name, want := range map[string]int{
+		"routeros_ip_firewall_filter": 3, "routeros_ip_firewall_mangle": 3, "routeros_ip_firewall_nat": 3,
+		"routeros_ip_firewall_raw": 3, "routeros_ipv6_firewall_filter": 3, "routeros_ipv6_firewall_mangle": 3,
+		"routeros_ipv6_firewall_nat": 3, "routeros_ip_hotspot_walled_garden": 1,
+	} {
+		if checked[name] != want {
+			t.Errorf("%s has %d lists of ports, want %d", name, checked[name], want)
 		}
 	}
 }
@@ -199,7 +237,12 @@ func TestNegatableListsValidate(t *testing.T) {
 		{filter, "time", []string{"8h-10h", "12h-14h", unknown}, "more than one range"},
 		{filter, "time", []string{"8h-16h", "monday"}, "neither hours"},
 		{filter, "time", []string{"8h", "mon"}, "neither hours"},
-		{filter6, "headers", []string{"hop", "dst"}, ""},
+		{filter6, "headers", []string{"hop", "dst"}, `warning: headers has no match mode`},
+		{filter6, "headers", []string{"!hop", "!dst"}, `headers = ["!hop", "!dst:exact"] or ["!hop", "!dst:contains"]`},
+		{filter6, "headers", []string{unknown, "dst"}, `headers = [..., "dst:exact"]`},
+		{filter6, "headers", []string{"hop", unknown}, ""},
+		{filter6, "headers", []string{"hop:exact"}, ""},
+		{filter6, "headers", []string{}, ""},
 		{filter6, "headers", []string{"hop", "dst:contains"}, ""},
 		{filter6, "headers", []string{"!hop", "!dst:contains"}, ""},
 		{filter6, "headers", []string{"!hop", "dst"}, `headers = ["!hop", "!dst"]`},
@@ -224,6 +267,8 @@ func TestNegatableListsValidate(t *testing.T) {
 					value = cty.SetValEmpty(cty.String)
 				case isSet:
 					value = cty.SetVal(elems)
+				case len(elems) == 0:
+					value = cty.ListValEmpty(cty.String)
 				default:
 					value = cty.ListVal(elems)
 				}
@@ -235,7 +280,11 @@ func TestNegatableListsValidate(t *testing.T) {
 			}
 			var got []string
 			for _, d := range resp.Diagnostics {
-				got = append(got, d.Summary+": "+d.Detail)
+				v := d.Summary + ": " + d.Detail
+				if d.Severity == diag.Warning {
+					v = "warning: " + v
+				}
+				got = append(got, v)
 			}
 			for _, v := range c.values {
 				if v == unknown {
@@ -433,6 +482,16 @@ resource %q "test" {
 						// Without a mode the rule keeps the one it has.
 						Config: config(`headers = ["hop"]`),
 						Check:  testCheckRouterItemNegated(address, r.path, "headers", "hop:exact"),
+					}, resource.TestStep{
+						// A new rule has none to keep.
+						Taint:  []string{address},
+						Config: config(`headers = ["hop"]`),
+						Check:  testCheckRouterItemNegated(address, r.path, "headers", "hop"),
+					}, resource.TestStep{
+						// Created with an empty list: the matcher is absent, not empty.
+						Taint:  []string{address},
+						Config: config(`headers = []`),
+						Check:  testCheckRouterNoFields(address, r.path, "headers"),
 					})
 				}
 				if r.resource == "routeros_ip_firewall_filter" {

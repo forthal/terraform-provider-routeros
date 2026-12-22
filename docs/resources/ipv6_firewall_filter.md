@@ -40,7 +40,7 @@ resource "routeros_ipv6_firewall_filter" "rule" {
 - `dst_address_type` (Set of String) Matches destination address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
 - `dst_port` (Set of String) List of destination port numbers or port number ranges. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
-- `headers` (List of String) Extension headers. Look at the Extras tab in the v6 filter rules. The match mode, `exact` or `contains`, follows the last one: `["hop", "dst:contains"]`. Without a mode, a rule keeps the one it has on the router. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
+- `headers` (List of String) Extension headers. Look at the Extras tab in the v6 filter rules. The match mode, `exact` or `contains`, follows the last one: `["hop", "dst:contains"]`. Always write a mode: without it a rule keeps the one it has on the router, and that shows no change. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `hop_limit` (String) IPv6 TTL. Look at the Extras tab in the v6 filter rules.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.

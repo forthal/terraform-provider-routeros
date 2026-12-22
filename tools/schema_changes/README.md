@@ -523,16 +523,13 @@ The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
 settles each:
 
-* `/interface/wireless master_interface`: on a virtual AP of the probe's own
-  on `wlan1` (`argTargets`), on the hAP ac3.
-* `/interface/wireless secondary_frequency`: on `wlan2` of the hAP ac3. Its
-  `channel-width` offers no 80+80 MHz value, so the radio may refuse every
-  second frequency; the run says with which error.
-* `/interface/wireless tx_power_mode`: `all-rates-fixed` and `default` on
-  the hAP ac3, whose radio refuses `card-rates` ("tx-power-mode not
-  supported").
-* `/interface/wireless/access-list interface`: `wlan1` and `wlan2` on the
-  hAP ac3, where `any`, the default, reads back empty.
+* `/interface/wireless secondary_frequency`: no test router can take one.
+  The hAP ac3 refuses 5775 on `wlan2` ("secondary channel not allowed"): its
+  radio has no 80+80 MHz `channel-width`, which a second frequency is for,
+  and no other test router has the `wireless` package. The manual gives
+  `multi { array-id, secondary-channel }`; the provider has a string whose
+  validation takes only the word `integer`. It needs a router with an
+  80+80 MHz radio, or a decision from the manual.
 
 ### Verdicts from the manual
 

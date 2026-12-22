@@ -218,19 +218,16 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless master_interface not-probed                        # todo: a virtual AP of the probe's own on wlan1 (argTargets); needs a run on the hAP ac3
 /interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
 /interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/wireless secondary_frequency not-probed                     # todo: 5775 and 5795 on the 5 GHz radio (radio5GHz); needs a run on the hAP ac3, whose channel-width offers no 80+80 MHz
+/interface/wireless secondary_frequency not-probed                     # todo: the hAP ac3 refuses 5775 on wlan2 ("secondary channel not allowed": its radio has no 80+80 MHz channel-width), and no other test router has the wireless package; the manual gives multi { array-id, secondary-channel }, and the provider's validation takes only the word "integer"
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
-/interface/wireless tx_power_mode not-probed                           # todo: all-rates-fixed and default (the radio refuses card-rates); needs a run on the hAP ac3
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
 /interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
 /interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
 /interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
-/interface/wireless/access-list interface not-probed                   # todo: wlan1 and wlan2, as any, the default, reads back empty on the hAP ac3; needs a run there
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/wireless/cap discovery_interfaces set-order                 # ok: the order means nothing (interfaces); a set fits

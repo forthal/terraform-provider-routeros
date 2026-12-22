@@ -378,7 +378,7 @@
 /interface/wireless mtu default=1500
 /interface/wireless multicast-buffering default=enabled
 /interface/wireless multicast-helper default=default
-/interface/wireless name picked=wlan3
+/interface/wireless name picked=wlan5
 /interface/wireless security-profile default=default
 /interface/wireless ssid default=MikroTik
 /interface/wireless station-bridge-clone-mac default=00:00:00:00:00:00
@@ -399,6 +399,7 @@
 /interface/wireless/access-list authentication default=true
 /interface/wireless/access-list client-tx-limit default=0
 /interface/wireless/access-list forwarding default=true
+/interface/wireless/access-list interface default=any
 /interface/wireless/access-list mac-address default=00:00:00:00:00:00
 /interface/wireless/access-list private-algo default=none
 /interface/wireless/access-list signal-range default=-120..120

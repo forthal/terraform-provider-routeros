@@ -449,7 +449,7 @@
 /interface/wireless interworking-profile single values=disabled
 /interface/wireless keepalive-frames single values=disabled,enabled
 /interface/wireless mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
-/interface/wireless master-interface unknown # ether2 refused: from RouterOS device: input does not match any value of master-interface
+/interface/wireless master-interface single values=wlan1,wlan2
 /interface/wireless mode single values=alignment-only,ap-bridge
 /interface/wireless mtu single values=32,33
 /interface/wireless multicast-buffering single values=disabled,enabled
@@ -465,7 +465,7 @@
 /interface/wireless rate-set single values=configured
 /interface/wireless rx-chains unknown # no sample value
 /interface/wireless scan-list list values=default
-/interface/wireless secondary-frequency unknown # no sample value
+/interface/wireless secondary-frequency unknown # 5775 refused: from RouterOS device: failure: secondary channel not allowed
 /interface/wireless security-profile single values=default
 /interface/wireless skip-dfs-channels single values=10min-cac,all
 /interface/wireless station-bridge-clone-mac single values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -473,8 +473,8 @@
 /interface/wireless supported-rates-a/g unknown # no sample value
 /interface/wireless supported-rates-b unknown # no sample value
 /interface/wireless tx-chains unknown # no sample value
-/interface/wireless tx-power-mode unknown values=all-rates-fixed # card-rates refused: from RouterOS device: failure: tx-power-mode not supported
-/interface/wireless vht-basic-mcs unknown values=mcs0-7,mcs0-8 hidden # taken, but not shown when read back
+/interface/wireless tx-power-mode single values=all-rates-fixed,default
+/interface/wireless vht-basic-mcs unknown # mcs0-7 refused: from RouterOS device: failure: supported VHT MCS set does not include all basic
 /interface/wireless vht-supported-mcs unknown values=mcs0-7,mcs0-8 hidden # taken, but not shown when read back
 /interface/wireless vlan-mode single values=no-tag,use-service-tag
 /interface/wireless wds-cost-range single values=100,200
@@ -483,7 +483,7 @@
 /interface/wireless wireless-protocol single values=802.11,any
 /interface/wireless wmm-support single values=disabled,enabled
 /interface/wireless wps-mode single values=disabled,push-button
-/interface/wireless/access-list interface unknown values=all # any written, "" read back
+/interface/wireless/access-list interface single values=wlan1,wlan2
 /interface/wireless/access-list mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wireless/access-list private-algo unknown # 104bit-wep refused: from RouterOS device: failure: too short key
 /interface/wireless/access-list signal-range single values=1,2

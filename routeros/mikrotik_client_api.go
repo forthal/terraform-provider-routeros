@@ -7,7 +7,6 @@ import (
 	"fmt"
 	"net"
 	"reflect"
-	"strings"
 	"sync"
 	"time"
 
@@ -76,14 +75,14 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 	for fieldName, fieldValue := range item {
 		cmd = append(cmd, fmt.Sprintf("=%s=%s", fieldName, fieldValue))
 	}
-	ColorizedDebug(c.ctx, "request body:  "+strings.Join(cmd, " "))
+	ColorizedDebug(c.ctx, "request body:  "+maskWords(url.Path, cmd))
 
 	resp, err := c.run(cmd)
 	if err != nil {
 		return err
 	}
 
-	ColorizedDebug(c.ctx, "response body: "+resp.String())
+	ColorizedDebug(c.ctx, "response body: "+maskReply(url.Path, resp))
 
 	if result == nil {
 		return nil

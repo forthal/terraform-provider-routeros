@@ -81,6 +81,12 @@ func (f *fakeQueueTypes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			f.sent = append(f.sent, fmt.Sprint(sent))
 		}
 		maps.Copy(item, sent)
+		if v, ok := sent["cake-rtt"]; ok {
+			item["cake-rtt"] = map[string]string{"0.05": "50ms", "100": "1m40s", "1500ms": "1s500ms", "1000us": "1ms"}[v]
+			if item["cake-rtt"] == "" {
+				item["cake-rtt"] = v // as RouterOS writes it
+			}
+		}
 		if rtt := map[string]string{"lan": "1ms", "metro": "10ms"}[item["cake-rtt-scheme"]]; rtt != "" {
 			item["cake-rtt"] = rtt
 		}
@@ -121,11 +127,14 @@ func TestQueueTypeTerraform(t *testing.T) {
 	if _, err := exec.LookPath("terraform"); err != nil {
 		t.Skip("needs terraform")
 	}
+	// The value is not known before the apply when it changes.
+	unknown := func(attr, value string) string {
+		return fmt.Sprintf("%s = terraform_data.v.output\n}\nresource \"terraform_data\" \"v\" {\n  input = %q", attr, value)
+	}
 	t.Run("steps on a router", func(t *testing.T) {
 		fake := testFakeQueueTypes(t)
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
 		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
-		t.Log(strings.Join(fake.sent, "\n"))
 	})
 	for _, c := range []struct {
 		name  string
@@ -134,22 +143,43 @@ func TestQueueTypeTerraform(t *testing.T) {
 		{"rtt none", []string{"cake_rtt = \"50ms\"\n cake_rtt_scheme = \"none\"", "cake_rtt = \"60ms\"\n cake_rtt_scheme = \"none\""}},
 		{"atm none", []string{`cake_atm = "none"`, "cake_atm = \"none\"\n cake_nat = true"}},
 		{"overhead scheme to atm none", []string{`cake_overhead_scheme = "docsis"`, `cake_atm = "none"`, `cake_overhead_scheme = "pppoa-vcmux"`, `cake_atm = "none"`}},
+		{"atm none left out with another change", []string{`cake_atm = "none"`, `cake_nat = true`}},
+		{"times", []string{`cake_rtt = "0.05"`, `cake_rtt = "50ms"`, `cake_rtt = "100"`, `cake_rtt = "1500ms"`, `cake_rtt = "1000us"`}},
+		{"kind", []string{`cake_rtt_scheme = "lan"`, `kind = "codel"`, `cake_rtt = "50ms"`, `kind = "codel"`, `cake_nat = true`}},
+		{"unknown rtt scheme", []string{unknown("cake_rtt_scheme", "lan"), unknown("cake_rtt_scheme", "metro"), unknown("cake_rtt_scheme", "none")}},
+		{"unknown overhead scheme", []string{unknown("cake_overhead_scheme", "docsis"), unknown("cake_overhead_scheme", "pppoa-vcmux")}},
+		{"first unknown scheme", []string{`cake_nat = true`, unknown("cake_overhead_scheme", "docsis")}},
+		{"unknown kind", []string{unknown("kind", "cake"), unknown("kind", "codel"), unknown("kind", "cake")}},
 		{"rtt scheme", []string{`cake_rtt_scheme = "lan"`, `cake_rtt_scheme = "metro"`, `cake_rtt = "50ms"`, `cake_rtt_scheme = "none"`}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			testQueueTypeSteps(t, "", c.steps)
 		})
 	}
-	for _, attr := range []string{"cake_rtt", "cake_atm", "cake_rtt_scheme"} {
-		t.Run("dependent/"+attr, func(t *testing.T) {
-			testQueueTypeSteps(t, fmt.Sprintf(`
-resource "routeros_queue_type" "other" {
-  name = "other-${coalesce(routeros_queue_type.test.%s, "x")}"
+	// Each value in the name of another resource, whose plan has to hold in the apply.
+	uses := func(attrs ...string) (others string) {
+		for _, attr := range attrs {
+			others += fmt.Sprintf(`
+resource "routeros_queue_type" "%[1]s" {
+  name = "%[1]s-${coalesce(routeros_queue_type.test.%[1]s, "x")}"
   kind = "pcq"
-}`, attr), []string{"cake_rtt_scheme = \"lan\"\n cake_overhead_scheme = \"pppoa-vcmux\"", "cake_rtt_scheme = \"metro\"\n cake_overhead_scheme = \"docsis\"",
-				`cake_rtt = "50ms"`, `cake_atm = "none"`, `cake_overhead_scheme = "pppoa-vcmux"`, "cake_atm = \"none\"\n cake_rtt_scheme = \"none\""})
-		})
+}
+`, attr)
+		}
+		return others
 	}
+	values := []string{"cake_rtt", "cake_atm", "cake_mpu", "cake_overhead"}
+	t.Run("used by others", func(t *testing.T) {
+		testQueueTypeSteps(t, uses(append(values, "cake_rtt_scheme")...), []string{
+			"cake_rtt_scheme = \"lan\"\n cake_overhead_scheme = \"pppoa-vcmux\"",
+			"cake_rtt_scheme = \"metro\"\n cake_overhead_scheme = \"docsis\"",
+			`cake_rtt = "50ms"`, `cake_atm = "none"`, `cake_nat = true`, `cake_overhead_scheme = "pppoa-vcmux"`,
+			"cake_atm = \"none\"\n cake_rtt_scheme = \"none\"", `cake_wash = true`})
+	})
+	t.Run("used by others, another kind", func(t *testing.T) {
+		testQueueTypeSteps(t, uses(values...), []string{"cake_rtt = \"50ms\"\n cake_overhead_scheme = \"pppoa-vcmux\"",
+			`cake_overhead_scheme = "docsis"`, `kind = "codel"`, `cake_nat = true`})
+	})
 }
 
 // testFakeQueueTypes starts the fake router and has the provider use it.
@@ -174,10 +204,12 @@ func testQueueTypeSteps(t *testing.T, other string, attrs []string) {
 	testFakeQueueTypes(t)
 	var steps []resource.TestStep
 	for _, a := range attrs {
+		if !strings.HasPrefix(a, "kind") {
+			a = "kind = \"cake\"\n  " + a
+		}
 		steps = append(steps, resource.TestStep{Config: fmt.Sprintf(`%s
 resource "routeros_queue_type" "test" {
   name = "test"
-  kind = "cake"
   %s
 }
 %s`, providerConfig, a, other)})

@@ -248,6 +248,10 @@ resource "routeros_queue_type" "other" {
 		{"cake", "", "cake-rtt", "60ms"},
 		{"fq-codel", "", "fq-codel-ecn", "true"},
 		{"pcq", "pcq_rate = 1000", "pcq-rate", "1000"},
+		// The scheme of a cake before does not win over cake_rtt, though it is not shown meanwhile.
+		{"cake", `cake_rtt_scheme = "lan"`, "cake-rtt", "1ms"},
+		{"codel", "", "codel-target", "5ms"},
+		{"cake", `cake_rtt = "50ms"`, "cake-rtt", "50ms"},
 	} {
 		tests = append(tests, resource.TestStep{Config: config(s.kind, s.attrs),
 			Check: testCheckRouterItemAttr(testQueueType, path, s.attr, s.value)})

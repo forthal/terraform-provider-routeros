@@ -439,8 +439,12 @@ func queueTypePlan(ctx context.Context, d *schema.ResourceDiff, m interface{}) e
 		return nil
 	}
 	changes := func(scheme string) bool {
+		// One that is not known yet may turn out to be another one (HasChange is true for such a kind).
+		if d.HasChange("kind") || !d.NewValueKnown(scheme) {
+			return true
+		}
 		_, v := d.GetChange(scheme)
-		return d.HasChange("kind") || d.HasChange(scheme) && v.(string) != "" && v.(string) != "none"
+		return d.HasChange(scheme) && v.(string) != "" && v.(string) != "none"
 	}
 	for scheme, names := range map[string][]string{
 		"cake_overhead_scheme": {"cake_atm", "cake_mpu", "cake_overhead"},
@@ -507,6 +511,15 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 				empty = append(empty, name)
 			}
 		}
+		// RouterOS keeps the scheme of a queue type that was cake before, does not show it, and ignores
+		// cake_rtt as long as it is there.
+		if config := d.GetRawConfig(); d.HasChange("kind") && d.Get("kind").(string) == "cake" &&
+			d.Get("cake_rtt_scheme").(string) == "" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+			if i := slices.Index(leftOut, "cake_rtt_scheme"); i >= 0 {
+				leftOut = slices.Delete(leftOut, i, i+1)
+				empty = append(empty, "cake_rtt_scheme")
+			}
+		}
 		set := func(value string) (diags diag.Diagnostics) {
 			for _, name := range empty {
 				if err := d.Set(name, value); err != nil {
@@ -524,6 +537,10 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		}
 		if diags := set(""); diags.HasError() {
 			return diags
+		}
+		// queueTypeRead has its own rule for these: one that was none stays none.
+		if d.Get("kind").(string) == "cake" {
+			leftOut = slices.DeleteFunc(leftOut, func(name string) bool { return slices.Contains(cakeNone, name) })
 		}
 		return readAnew(s, queueTypeRead(s), leftOut...)(ctx, d, m)
 	}

@@ -1,13 +1,12 @@
 # routeros_system_certificate_settings (Resource)
-Settings of the certificate store (`/certificate/settings`): the certificate authorities built into RouterOS and the use of revocation lists.
+Settings of the certificate store (`/certificate/settings`): the certificate authorities built into RouterOS and the use of revocation lists. Destroying the resource leaves the settings on the router as they are.
 
 ## Example Usage
 ```terraform
 resource "routeros_system_certificate_settings" "settings" {
-  builtin_trust_store = ["fetch", "dns"]
+  builtin_trust_store = ["default"]
   crl_download        = true
   crl_store           = "ram"
-  crl_use             = true
 }
 ```
 
@@ -16,10 +15,10 @@ resource "routeros_system_certificate_settings" "settings" {
 
 ### Optional
 
-- `builtin_trust_store` (Set of String) Services that trust the certificate authorities built into RouterOS: names of services, or one of `all`, `default` (the services in `current_defaults`) and `untrusted` (none) alone.
+- `builtin_trust_store` (Set of String) Services that trust the certificate authorities built into RouterOS: names of services, or one of `all`, `default` (the services in `current_defaults`) and `untrusted` (none) alone. A service that is not in the list no longer trusts the built-in authorities: with `["fetch"]`, DNS over HTTPS, e-mail and the others fail on a public certificate unless its authority is imported. `["default"]` is what a new router has.
 - `crl_download` (Boolean) Whether to download certificate revocation lists (CRL) and keep them up to date.
 - `crl_store` (String) Where the revocation lists are kept: `ram` or `system`.
-- `crl_use` (Boolean) Whether to check the revocation lists when a chain of certificates is validated.
+- `crl_use` (Boolean) Whether to check the revocation lists when a chain of certificates is validated. A certificate can then be refused because its list is missing, so turn on `crl_download` as well and keep a way to the router that does not depend on a certificate.
 
 ### Read-Only
 

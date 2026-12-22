@@ -51,13 +51,12 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"hkdf_secret": {
-			Type:      schema.TypeString,
-			Optional:  true,
-			Sensitive: true,
-			Description: "Secret the HKDF keys are derived from, in hexadecimal digits. RouterOS wants 32 bytes " +
-				"(64 digits) or more.",
-			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{2})+$`),
-				"expected an even number of hexadecimal digits"),
+			Type:        schema.TypeString,
+			Optional:    true,
+			Sensitive:   true,
+			Description: "Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more.",
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{2}){32,}$`),
+				"expected 64 hexadecimal digits (32 bytes) or more, an even number of them"),
 			// RouterOS reads it back in upper case.
 			DiffSuppressFunc: NotUserProvidedOr(func(_, old, new string, _ *schema.ResourceData) bool {
 				return strings.EqualFold(old, new)
@@ -67,7 +66,7 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "Size of the generated keys in bits, a multiple of 8.",
-			ValidateFunc:     validation.IntAtLeast(0),
+			ValidateFunc:     validation.All(validation.IntAtLeast(0), validation.IntDivisibleBy(8)),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the key material provider."),
@@ -109,6 +108,8 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			Description: "Where the keys come from: `hkdf` derives them on the router, `qkd` takes them from a QKD " +
 				"(quantum key distribution) device.",
 			ValidateFunc: validation.StringInSlice([]string{"hkdf", "qkd"}, false),
+			// The values of the other type, such as the secret, must not go along.
+			ForceNew: true,
 		},
 	}
 
@@ -117,12 +118,12 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			"takes them from a QKD device.",
 
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,

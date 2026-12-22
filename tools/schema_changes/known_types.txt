@@ -499,6 +499,7 @@
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids set-order                                  # ok: the order means nothing (OIDs); a set fits
 /snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
+/system/keymat-provider key_size rejects=4294967295                    # ok: a multiple of 8, as the size of a key in bits; 4294967295 is the end of the range in the syntax
 /system/keymat-provider qkd_certificate not-probed                     # todo: a menu new to the provider: probe it on a test router
 /system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
 /system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do

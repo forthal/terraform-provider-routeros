@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"os"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -11,6 +13,8 @@ const testSystemCertificateSettings = "routeros_system_certificate_settings.test
 func TestAccSystemCertificateSettingsTest_basic(t *testing.T) {
 	const path = "/certificate/settings"
 	testRestoreItem(t, path, nil, "builtin-trust-store", "crl-download", "crl-store", "crl-use")
+	// On a real router checking the revocation lists could refuse the certificate of the test's own connection.
+	crlUse := strconv.FormatBool(os.Getenv("ROS_HARDWARE") == "")
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -24,13 +28,13 @@ func TestAccSystemCertificateSettingsTest_basic(t *testing.T) {
 						Config: testAccSystemCertificateSettingsConfig(`builtin_trust_store = ["fetch", "dns"]
 crl_download = false
 crl_store = "system"
-crl_use = true`),
+crl_use = ` + crlUse),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testSystemCertificateSettings),
 							testCheckRouterItemList(testSystemCertificateSettings, path, "builtin-trust-store",
 								[]string{"dns", "fetch"}, false),
 							testCheckRouterItemAttr(testSystemCertificateSettings, path, "crl-store", "system"),
-							testCheckRouterItemAttr(testSystemCertificateSettings, path, "crl-use", "true"),
+							testCheckRouterItemAttr(testSystemCertificateSettings, path, "crl-use", crlUse),
 						),
 					},
 					{

@@ -41,7 +41,7 @@ resource "routeros_system_keymat_provider" "qkd" {
 
 - `disabled` (Boolean)
 - `hkdf_hash` (String) Hash of the HKDF key derivation: `sha256` or `sha512`.
-- `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from, in hexadecimal digits. RouterOS wants 32 bytes (64 digits) or more.
+- `hkdf_secret` (String, Sensitive) Secret the HKDF keys are derived from: 64 hexadecimal digits (32 bytes) or more.
 - `key_size` (Number) Size of the generated keys in bits, a multiple of 8.
 - `qkd_address` (String) Address of the KME (key management entity) device.
 - `qkd_cache_size` (Number) Number of unused keys to keep in the cache.

@@ -42,6 +42,13 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 			}
 		}
 
+	case "/interface/dot1x/client":
+		// 7.26 added check-certificate. The value read from the router stays in
+		// the state, also after a downgrade: send it only when it is configured.
+		if !attributeConfigured(d, "check_certificate") {
+			delete(item, "check-certificate")
+		}
+
 	case "/system/logging/action":
 		delete(item, "bsd-syslog") // removed in 7.18
 

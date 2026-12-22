@@ -174,16 +174,15 @@ func ResourceInterfaceVxlan() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"vni": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "VXLAN Network Identifier (VNI).",
-			ValidateFunc:     validation.IntAtLeast(1),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:         schema.TypeInt,
+			Required:     true,
+			Description:  "VXLAN Network Identifier (VNI).",
+			ValidateFunc: validation.IntAtLeast(1),
 		},
 		"ttl": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
 			Description: "Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for " +
 				"unicast underlays, 1 for multicast) or a number from 0 to 255. Set `auto` to go back to the " +
 				"default; leaving the attribute out does not change it on the router.",

@@ -27,7 +27,7 @@ func ResourceIpTrafficFlowTarget() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		"dst_address": {
 			Type:         schema.TypeString,
-			Optional:     true,
+			Required:     true,
 			Description:  "IP address of the host which receives Traffic-Flow statistic packets from the router.",
 			ValidateFunc: validation.IsIPAddress,
 		},

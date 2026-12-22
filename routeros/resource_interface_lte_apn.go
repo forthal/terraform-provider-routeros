@@ -37,7 +37,7 @@ func ResourceInterfaceLteApn() *schema.Resource {
 		},
 		"apn": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "Service Provider's Access Point Name.",
 		},
 		"authentication": {

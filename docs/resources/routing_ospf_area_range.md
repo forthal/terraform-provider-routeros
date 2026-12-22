@@ -27,6 +27,7 @@ resource "routeros_routing_ospf_area_range" "test" {
 ### Required
 
 - `area` (String) The OSPF area associated with this range.
+- `prefix` (String) The network prefix of this range.
 
 ### Optional
 
@@ -34,7 +35,6 @@ resource "routeros_routing_ospf_area_range" "test" {
 - `comment` (String)
 - `cost` (Number) The cost of the summary LSA this range will createdefault - use the largest cost of all routes used (i.e. routes that fall within this range).
 - `disabled` (Boolean)
-- `prefix` (String) The network prefix of this range.
 
 ### Read-Only
 

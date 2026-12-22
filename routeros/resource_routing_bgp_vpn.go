@@ -90,15 +90,14 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 		KeyInactive: PropInactiveRo,
 		"instance": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "Name of the instance this VPN is assigned to.",
 		},
 		"label_allocation_policy": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Label allocationpolicy.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.StringInSlice([]string{"per-prefix", "per-vrf"}, false),
+			Type:         schema.TypeString,
+			Required:     true,
+			Description:  "Label allocationpolicy.",
+			ValidateFunc: validation.StringInSlice([]string{"per-prefix", "per-vrf"}, false),
 		},
 		KeyName: PropName("VPN instance name."),
 		"route_distinguisher": {
@@ -107,7 +106,11 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 			Description: "Helps to distinguish between overlapping routes from multiple VRFs. Should be unique " +
 				"per VRF. Accepts 3 types of formats.",
 		},
-		KeyVrf: PropVrfRw,
+		KeyVrf: {
+			Type:        schema.TypeString,
+			Required:    true,
+			Description: PropVrfRw.Description,
+		},
 	}
 
 	return upgradeStringsToLists(&schema.Resource{

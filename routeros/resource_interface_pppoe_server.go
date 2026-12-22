@@ -35,12 +35,12 @@ func ResourceInterfacePppoeServer() *schema.Resource {
 		KeyRunning: PropRunningRo,
 		"service": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "This attribute is required in the ROS 7 version.",
 		},
 		"user": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "This attribute is required in the ROS 7 version.",
 		},
 	}

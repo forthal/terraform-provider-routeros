@@ -44,7 +44,7 @@ func ResourceInterfaceEthernetSwitchVlan() *schema.Resource {
 			Required:    true,
 			Description: "Name of the switch for which the respective VLAN entry is intended for.",
 		},
-		KeyVlanId: PropVlanIdRw("The VLAN ID for certain switch port configurations.", false),
+		KeyVlanId: PropVlanIdRw("The VLAN ID for certain switch port configurations.", true),
 	}
 
 	return &schema.Resource{

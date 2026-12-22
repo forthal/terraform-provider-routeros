@@ -22,7 +22,7 @@ func ResourceInterfaceGre6() *schema.Resource {
 		KeyLocalAddress:  PropLocalAddressRw,
 		KeyMtu:           PropMtuRw(),
 		KeyName:          PropNameForceNewRw,
-		KeyRemoteAddress: PropRemoteAddressRw,
+		KeyRemoteAddress: PropTunnelRemoteAddressRw,
 		KeyRunning:       PropRunningRo,
 	}
 

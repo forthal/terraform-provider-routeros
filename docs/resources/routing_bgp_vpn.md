@@ -30,8 +30,11 @@ resource "routeros_routing_bgp_vpn" "test" {
 
 ### Required
 
+- `instance` (String) Name of the instance this VPN is assigned to.
+- `label_allocation_policy` (String) Label allocationpolicy.
 - `name` (String) VPN instance name.
 - `route_distinguisher` (String) Helps to distinguish between overlapping routes from multiple VRFs. Should be unique per VRF. Accepts 3 types of formats.
+- `vrf` (String) The VRF table this resource operates on.
 
 ### Optional
 
@@ -39,9 +42,6 @@ resource "routeros_routing_bgp_vpn" "test" {
 - `disabled` (Boolean)
 - `export` (Block List, Max: 1) A group of parameters associated with the route export. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--export))
 - `import` (Block List, Max: 1) A group of parameters associated with the route import. Leaving the block out of the configuration clears its fields on the router. (see [below for nested schema](#nestedblock--import))
-- `instance` (String) Name of the instance this VPN is assigned to.
-- `label_allocation_policy` (String) Label allocationpolicy.
-- `vrf` (String) The VRF table this resource operates on.
 
 ### Read-Only
 

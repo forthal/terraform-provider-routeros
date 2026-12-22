@@ -28,6 +28,10 @@ var (
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
 	// The same in a word, after a tab.
 	reTabKey = regexp.MustCompile(`(?i)\t\S*?` + secretName + `\\*["'` + "`" + `]?[:=]`)
+	// A value that ends with a key, maybe with the separator too, and a separator after it.
+	reKeyEnd = regexp.MustCompile(`(?i)` + secretName + `\\*["'` + "`" + `]?([:=])?$`)
+	reSep    = regexp.MustCompile(`^\s*[:=]\s*`)
+	reSpace  = regexp.MustCompile(`^\s*`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
 	// The message of validation.StringLenBetween.
@@ -163,7 +167,7 @@ func maskPEM(l string) (_ string, open bool) {
 // heredoc.
 func maskKeys(l string) (_ string, open string) {
 	var b strings.Builder
-	sentence := false
+	sentence, hidden := false, false
 	for {
 		m := reSecretKey.FindStringSubmatchIndex(l)
 		if sentence { // up to the next key
@@ -183,16 +187,30 @@ func maskKeys(l string) (_ string, open string) {
 		k := secretKey{before: l[:m[2]], quoted: m[4] >= 0, sep: l[m[6]:m[7]]}
 		b.WriteString(l[:m[1]])
 		l = l[m[1]:]
-		if k.sentence(l) {
+		if !hidden && k.sentence(l) { // no prose after a secret
 			sentence = true
 			continue
 		}
+		hidden = true
 		for {
 			text, n, open := k.maskValue(l)
 			b.WriteString(text)
+			value := l[:n]
 			l = l[n:]
 			if open != "" {
 				return b.String(), open
+			}
+			// The value took the next key: "a -> secret = b", "a;secret= b".
+			if key := reKeyEnd.FindStringSubmatch(value); key != nil {
+				sep := reSep.FindString(l)
+				if sep == "" && key[len(key)-1] != "" {
+					sep = reSpace.FindString(l)
+				}
+				if sep != "" {
+					b.WriteString(sep)
+					l = l[len(sep):]
+					continue
+				}
 			}
 			arrow := reArrow.FindString(l) // the new value in a plan
 			if arrow == "" {

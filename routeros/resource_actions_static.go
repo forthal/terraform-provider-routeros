@@ -21,7 +21,8 @@ type crudFunc = func(context.Context, *schema.ResourceData, interface{}) diag.Di
 // It covers the read-only attributes, the comment, the attributes in
 // MetaSetUnsetFields and those given in more. Values that are empty already stay
 // as they are, so false and "" of the configuration do not turn into a change.
-// A secret RouterOS hides stays as it is, too (keepHidden).
+// A secret RouterOS hides stays as it is, too (keepHidden), and so does
+// everything when the read fails: after an update, that is what was written.
 func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFunc {
 	unsettable := map[string]struct{}{KeyComment: {}}
 	if f, ok := s[MetaSetUnsetFields]; ok {
@@ -33,6 +34,7 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 		unsettable[name] = struct{}{}
 	}
 	return keepHidden(s, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		cleared := map[string]interface{}{}
 		for name, attr := range s {
 			if reMetadataFields.MatchString(name) {
 				continue
@@ -40,9 +42,11 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 			if _, ok := unsettable[name]; !ok && (!attr.Computed || attr.Optional) {
 				continue
 			}
-			if _, ok := d.GetOk(name); !ok {
+			v, ok := d.GetOk(name)
+			if !ok {
 				continue
 			}
+			cleared[name] = v
 			var unset interface{}
 			if attr.Type == schema.TypeBool {
 				unset = false
@@ -51,7 +55,15 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 				return diag.FromErr(err)
 			}
 		}
-		return read(ctx, d, m)
+		diags := read(ctx, d, m)
+		if diags.HasError() {
+			for name, v := range cleared {
+				if err := d.Set(name, v); err != nil {
+					return append(diags, diag.FromErr(err)...)
+				}
+			}
+		}
+		return diags
 	})
 }
 

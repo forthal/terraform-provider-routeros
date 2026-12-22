@@ -65,7 +65,8 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 		},
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema))
+	// RouterOS leaves out the ports when there are none.
+	read := readAnew(resSchema, DefaultRead(resSchema), "ports")
 	createUpdate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		item, metadata := TerraformResourceDataToMikrotik(resSchema, d)
 		// The name picks the item; it is not an argument of set.
@@ -85,17 +86,16 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 			}
 		}
 		d.SetId(name)
-
-		return read(ctx, d, m)
+		return nil
 	}
 
 	return &schema.Resource{
 		Description: "A connection tracking helper of the firewall (`/ip/firewall/service-port`), also known as an " +
 			"application layer gateway. Destroying the resource leaves the helper on the router as it is.",
 
-		CreateContext: createUpdate,
+		CreateContext: thenRead(resSchema, createUpdate, read),
 		ReadContext:   read,
-		UpdateContext: createUpdate,
+		UpdateContext: thenRead(resSchema, createUpdate, read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

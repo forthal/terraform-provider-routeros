@@ -294,9 +294,6 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 	}
 }
 
-// testCheckRouterItemAttr reads the resource from the router and checks one of
-// its attributes (RouterOS name). An empty want means that RouterOS reports the
-// attribute empty or not at all, as for an unset one.
 // testCheckRouterItemNoValue checks an attribute without a value: RouterOS
 // reports it empty, or leaves it out of the reply.
 func testCheckRouterItemNoValue(name, resourcePath, attr string, reported bool) resource.TestCheckFunc {
@@ -313,6 +310,9 @@ func testCheckRouterItemNoValue(name, resourcePath, attr string, reported bool) 
 	}
 }
 
+// testCheckRouterItemAttr reads the resource from the router and checks one of
+// its attributes (RouterOS name). An empty want means that RouterOS reports the
+// attribute empty or not at all, as for an unset one.
 func testCheckRouterItemAttr(name, resourcePath, attr, want string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		var item MikrotikItem

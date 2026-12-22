@@ -529,6 +529,43 @@ func TestInheritedListNotWritten(t *testing.T) {
 	}
 }
 
+// The same for a list, which is ordered: client_dns of a WireGuard peer and
+// hosts of a container.
+func TestLeftOutListNotWritten(t *testing.T) {
+	for _, c := range []struct {
+		resource, attr, arg string
+		values              []string
+	}{
+		{"routeros_interface_wireguard_peer", "client_dns", "client-dns", []string{"192.0.2.2", "192.0.2.1"}},
+		{"routeros_container", "hosts", "hosts", []string{"nas:192.0.2.9", "gw:192.0.2.1"}},
+	} {
+		r := Provider().ResourcesMap[c.resource]
+		if r.Schema[c.attr].Type != schema.TypeList {
+			t.Fatalf("%s: %s is no list", c.resource, c.attr)
+		}
+		update := func(attrs map[string]cty.Value) (string, bool) {
+			d := r.TestResourceData()
+			d.SetId("*1")
+			if err := d.Set(c.attr, c.values); err != nil {
+				t.Fatal(err)
+			}
+			state := d.State()
+			state.RawConfig = rawConfigFor(r, attrs)
+			item, _ := TerraformResourceDataToMikrotik(r.Schema, r.Data(state))
+			v, ok := item[c.arg]
+			return v, ok
+		}
+		if v, ok := update(map[string]cty.Value{}); ok {
+			t.Errorf("%s: %s left out is written: %q", c.resource, c.attr, v)
+		}
+		want := strings.Join(c.values, ",")
+		if v, _ := update(map[string]cty.Value{c.attr: cty.ListVal([]cty.Value{
+			cty.StringVal(c.values[0]), cty.StringVal(c.values[1])})}); v != want {
+			t.Errorf("%s: %s configured is written as %q, want %q", c.resource, c.attr, v, want)
+		}
+	}
+}
+
 // nullAttributes has a null for every attribute of the object type t.
 func nullAttributes(t cty.Type) map[string]cty.Value {
 	res := map[string]cty.Value{}

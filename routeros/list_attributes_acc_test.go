@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // listAttribute is an attribute of a resource under test in listAttributes.
@@ -30,6 +31,7 @@ type listAttribute struct {
 var listAttributes = []struct {
 	resource, path string
 	base           string   // HCL lines besides the attributes
+	other          string   // HCL line for the step that leaves the attributes out (in settings, base has another value); without it the comment
 	extra          string   // HCL of other resources it needs
 	settings       bool     // the menu holds one item, which stays
 	restore        []string // the arguments of RouterOS that base sets, of a settings menu
@@ -46,15 +48,17 @@ var listAttributes = []struct {
 		attrs: []listAttribute{
 			{name: "ciphers", arg: "ciphers", values: []string{"aes256-sha", "aes256-gcm-sha384"}, noClear: true},
 		}},
-	{resource: "routeros_interface_sstp_server", path: "/interface/sstp-server/server", settings: true, attrs: []listAttribute{
-		{name: "ciphers", arg: "ciphers", values: []string{"aes256-sha", "aes256-gcm-sha384"}, noClear: true},
-	}},
+	{resource: "routeros_interface_sstp_server", path: "/interface/sstp-server/server", settings: true,
+		base: "max_mru = 1500", other: "max_mru = 1450", restore: []string{"max-mru"}, attrs: []listAttribute{
+			{name: "ciphers", arg: "ciphers", values: []string{"aes256-sha", "aes256-gcm-sha384"}, noClear: true},
+		}},
 	{resource: "routeros_interface_bonding", path: "/interface/bonding",
 		base: "name = \"t046\"\nslaves = [\"ether3\", \"ether4\"]", attrs: []listAttribute{
 			{name: "arp_ip_targets", arg: "arp-ip-targets", values: []string{"192.0.2.2", "192.0.2.1"}},
 		}},
 	{resource: "routeros_interface_ethernet", path: "/interface/ethernet", settings: true, hardware: "switch",
-		base: "name = \"ether3\"\nfactory_name = \"ether3\"", find: []string{"default-name=ether3"}, attrs: []listAttribute{
+		base: "name = \"ether3\"\nfactory_name = \"ether3\"", find: []string{"default-name=ether3"},
+		restore: []string{"!comment"}, attrs: []listAttribute{
 			{name: "advertise", arg: "advertise", values: []string{"1G-baseT-full", "100M-baseT-full"}, noClear: true},
 		}},
 	{resource: "routeros_interface_dot1x_client", path: "/interface/dot1x/client",
@@ -71,7 +75,7 @@ var listAttributes = []struct {
 		attrs: []listAttribute{
 			{name: "dynamic_lease_identifiers", arg: "dynamic-lease-identifiers", values: []string{"client-mac", "client-id"}, noClear: true},
 		}},
-	{resource: "routeros_ip_dhcp_relay", path: "/ip/dhcp-relay", base: "name = \"t046\"\ninterface = \"ether1\"\ndisabled = true",
+	{resource: "routeros_ip_dhcp_relay", path: "/ip/dhcp-relay", base: "name = \"t046\"\ninterface = \"ether1\"\ndisabled = true", other: `local_address = "192.0.2.3"`,
 		attrs: []listAttribute{
 			{name: "dhcp_server", arg: "dhcp-server", values: []string{"192.0.2.2", "192.0.2.1"}, required: true},
 		}},
@@ -96,11 +100,12 @@ resource "routeros_ip_dhcp_server_option" "b" {
 		attrs: []listAttribute{
 			{name: "gateway", arg: "gateway", values: []string{"192.0.2.2", "192.0.2.1"}},
 		}},
-	{resource: "routeros_ip_hotspot_user_profile", path: "/ip/hotspot/user/profile", base: "name = \"t046\"\nadd_mac_cookie = true", attrs: []listAttribute{
-		{name: "address_list", arg: "address-list", values: []string{"t046b", "t046a"}},
-	}},
+	{resource: "routeros_ip_hotspot_user_profile", path: "/ip/hotspot/user/profile", base: "name = \"t046\"\nadd_mac_cookie = true",
+		other: "transparent_proxy = true", attrs: []listAttribute{
+			{name: "address_list", arg: "address-list", values: []string{"t046b", "t046a"}},
+		}},
 	{resource: "routeros_ip_ipsec_mode_config", path: "/ip/ipsec/mode-config",
-		base: "name = \"t046\"\nsystem_dns = false", attrs: []listAttribute{
+		base: "name = \"t046\"\nsystem_dns = false", other: `name = "t046-other"`, attrs: []listAttribute{
 			{name: "static_dns", arg: "static-dns", values: []string{"192.0.2.2", "192.0.2.1"}, unset: true},
 		}},
 	{resource: "routeros_ip_dns_forwarders", path: "/ip/dns/forwarders", base: "name = \"t046\"\ndisabled = true",
@@ -128,16 +133,17 @@ resource "routeros_ip_dhcp_server_option" "b" {
 		attrs: []listAttribute{
 			{name: "select_dynamic_id", arg: "select-dynamic-id", values: []string{"only-vrf", "any"}},
 		}},
-	{resource: "routeros_snmp", path: "/snmp", settings: true, attrs: []listAttribute{
+	{resource: "routeros_snmp", path: "/snmp", settings: true, base: `contact = "t046"`, other: `contact = "t046-other"`, restore: []string{"contact"}, attrs: []listAttribute{
 		{name: "trap_generators", arg: "trap-generators", values: []string{"start-trap", "interfaces"}},
 		{name: "trap_interfaces", arg: "trap-interfaces", values: []string{"ether2", "ether1"}},
 	}},
 	{resource: "routeros_snmp_community", path: "/snmp/community", base: "name = \"t046\"\ndisabled = true", attrs: []listAttribute{
 		{name: "denied_oids", arg: "denied-oids", values: []string{"1.3.6.1.2.1.2", "1.3.6.1.2.1.1"}, min: "7.25"},
 	}},
-	{resource: "routeros_system_ntp_server", path: "/system/ntp/server", settings: true, attrs: []listAttribute{
-		{name: "broadcast_addresses", arg: "broadcast-addresses", values: []string{"192.0.2.255", "198.51.100.255"}},
-	}},
+	{resource: "routeros_system_ntp_server", path: "/system/ntp/server", settings: true,
+		base: "local_clock_stratum = 5", other: "local_clock_stratum = 6", restore: []string{"local-clock-stratum"}, attrs: []listAttribute{
+			{name: "broadcast_addresses", arg: "broadcast-addresses", values: []string{"192.0.2.255", "198.51.100.255"}},
+		}},
 	{resource: "routeros_system_user", path: "/user",
 		base: "name = \"t046\"\ngroup = \"read\"\npassword = \"t046-Test-Only\"\ndisabled = true", attrs: []listAttribute{
 			{name: "address", arg: "address", values: []string{"192.0.2.0/24", "2001:db8::/32", "192.0.2.1/32"}, unset: true},
@@ -150,20 +156,22 @@ resource "routeros_ip_dhcp_server_option" "b" {
 		base: "name = \"t046\"\ntype = \"http-get\"\nhost = \"127.0.0.1\"\ndisabled = true", attrs: []listAttribute{
 			{name: "http_codes", arg: "http-codes", values: []string{"404", "200-299"}},
 		}},
-	{resource: "routeros_tool_sniffer", path: "/tool/sniffer", settings: true,
+	{resource: "routeros_tool_sniffer", path: "/tool/sniffer", settings: true, other: "streaming_enabled = false",
 		base: "streaming_enabled = true\nfilter_interface = [\"ether3\"]", restore: []string{"streaming-enabled", "filter-interface"}, attrs: []listAttribute{
 			{name: "filter_size", arg: "filter-size", values: []string{"1500", "64-128"}},
 			{name: "filter_cpu", arg: "filter-cpu", values: []string{"1", "0"}},
 		}},
 	{resource: "routeros_ip_ssh_server", path: "/ip/ssh", settings: true,
-		base: "strong_crypto = true", restore: []string{"strong-crypto"}, attrs: []listAttribute{
+		base: "strong_crypto = true\nforwarding_enabled = \"no\"", other: `forwarding_enabled = "local"`,
+		restore: []string{"strong-crypto", "forwarding-enabled"}, attrs: []listAttribute{
 			{name: "ciphers", arg: "ciphers", values: []string{"aes-gcm", "aes-ctr"}, noClear: true},
 			{name: "known_hosts_trusted_subnets", arg: "known-hosts-trusted-subnets",
 				values: []string{"192.0.2.0/24", "2001:db8::/32"}, min: "7.25"},
 		}},
-	{resource: "routeros_ip_traffic_flow", path: "/ip/traffic-flow", settings: true, attrs: []listAttribute{
-		{name: "interfaces", arg: "interfaces", values: []string{"ether2", "ether1"}, noClear: true},
-	}},
+	{resource: "routeros_ip_traffic_flow", path: "/ip/traffic-flow", settings: true,
+		base: `inactive_flow_timeout = "15s"`, other: `inactive_flow_timeout = "20s"`, restore: []string{"inactive-flow-timeout"}, attrs: []listAttribute{
+			{name: "interfaces", arg: "interfaces", values: []string{"ether2", "ether1"}, noClear: true},
+		}},
 }
 
 // Every attribute, over the API and REST: the values, the other way round,
@@ -188,14 +196,14 @@ func TestAccListAttributes(t *testing.T) {
 			}
 			for _, name := range testNames {
 				t.Run(name, func(t *testing.T) {
-					testListAttributes(t, name, r.resource, r.path, r.base, r.extra, r.settings, r.attrs)
+					testListAttributes(t, name, r.resource, r.path, r.base, r.other, r.extra, r.settings, r.attrs)
 				})
 			}
 		})
 	}
 }
 
-func testListAttributes(t *testing.T, transport, resourceType, path, base, extra string, settings bool, all []listAttribute) {
+func testListAttributes(t *testing.T, transport, resourceType, path, base, other, extra string, settings bool, all []listAttribute) {
 	testAccPreCheck(t)
 	testSetTransportEnv(t, transport)
 	var attrs []listAttribute
@@ -209,7 +217,18 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, extra
 	}
 	address := resourceType + ".test"
 	resourceSchema := Provider().ResourcesMap[resourceType].Schema
-	config := func(value func(listAttribute) (values []string, ok bool)) string {
+	if other == "" {
+		if resourceSchema[KeyComment] == nil {
+			t.Fatalf("%s has no comment: give the row an other line", resourceType)
+		}
+		other = `comment = "t046 left out"`
+	}
+	// base with the line other, in place of the one of the same attribute.
+	otherAttr, _, _ := strings.Cut(other, " ")
+	otherBase := strings.Join(append(slices.DeleteFunc(strings.Split(base, "\n"), func(l string) bool {
+		return strings.HasPrefix(l, otherAttr+" ")
+	}), other), "\n")
+	configWith := func(base string, value func(listAttribute) (values []string, ok bool)) string {
 		var b strings.Builder
 		fmt.Fprintf(&b, "%s\nresource %q \"test\" {\n%s\n", providerConfig, resourceType, base)
 		for _, a := range attrs {
@@ -222,6 +241,9 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, extra
 			}
 		}
 		return b.String() + "}\n" + extra
+	}
+	config := func(value func(listAttribute) (values []string, ok bool)) string {
+		return configWith(base, value)
 	}
 	check := func(want func(listAttribute) []string) resource.TestCheckFunc {
 		var checks []resource.TestCheckFunc
@@ -259,8 +281,12 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, extra
 			},
 			{
 				// Left out: the router keeps the values (ADR-0003, rule 8), or the plan shows the removal and
-				// the apply clears them, for an attribute that has done so since it was a string.
-				Config: config(func(a listAttribute) ([]string, bool) { return reversed(a), a.required }),
+				// the apply clears them, for an attribute that has done so since it was a string. Another
+				// attribute changes, so an update is sent, and it must not write the ones left out.
+				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+				}},
+				Config: configWith(otherBase, func(a listAttribute) ([]string, bool) { return reversed(a), a.required }),
 				Check: check(func(a listAttribute) []string {
 					if s := resourceSchema[a.name]; a.unset || s.DiffSuppressFunc == nil && !s.Computed && !a.required {
 						return cleared(a)

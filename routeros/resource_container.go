@@ -200,9 +200,13 @@ func ResourceContainer() *schema.Resource {
 			Optional: true,
 			// RouterOS takes a new file on an existing container and reads it
 			// back, but keeps the image imported from the old one: a new file
-			// is a new container.
-			ForceNew:     true,
-			Description:  "container *tar.gz tarball if the container is imported from a file",
+			// is a new container. RouterOS reads the file back as written
+			// (t012a.tar, //t012a.tar) and refuses one with a single leading
+			// slash, so there is no other form to compare.
+			ForceNew: true,
+			Description: "container *tar.gz tarball if the container is imported from a file. A change replaces the container: " +
+				"RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the " +
+				"new one from the new file (a `root_dir` that stays the same is taken again). Keep data on a `mount`.",
 			ExactlyOneOf: []string{"file", "remote_image"},
 		},
 		"healthcheck_cmd": {
@@ -322,7 +326,7 @@ func ResourceContainer() *schema.Resource {
 			Description: "Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). " +
 				"RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it " +
 				"(`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: containerMountsEqual,
 		},
 		"mounts": {
 			Type:        schema.TypeSet,
@@ -388,10 +392,13 @@ func ResourceContainer() *schema.Resource {
 		"root_dir": {
 			Type:     schema.TypeString,
 			Optional: true,
-			// RouterOS refuses a new root directory on an existing container.
-			ForceNew:         true,
-			Description:      "Used to save container store outside main memory",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			// RouterOS takes a new root directory on an existing container and
+			// reads it back, but keeps the one the container was added with.
+			ForceNew: true,
+			Description: "Used to save container store outside main memory. RouterOS reads it back as an absolute path " +
+				"(`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the " +
+				"old one and, with it, its root directory and whatever the container wrote there. Keep data on a `mount`.",
+			DiffSuppressFunc: containerRootDirEqual,
 		},
 		"running": {
 			Type:        schema.TypeBool,
@@ -491,24 +498,9 @@ func ResourceContainer() *schema.Resource {
 		item := (*res)[0]
 		d.SetId(item.GetID(metadata.IdType))
 
-		var configured []string
-		if v, ok := d.Get("mount").(*schema.Set); ok {
-			for _, m := range v.List() {
-				configured = append(configured, m.(string))
-			}
-		}
 		diags := MikrotikResourceDataToTerraform(item, resSchema, d)
 		if diags.HasError() {
 			return diags
-		}
-		if v, ok := d.Get("mount").(*schema.Set); ok && len(configured) > 0 {
-			var read []interface{}
-			for _, m := range containerMountsAsConfigured(configured, v.List()) {
-				read = append(read, m)
-			}
-			if err := d.Set("mount", read); err != nil {
-				return diag.FromErr(err)
-			}
 		}
 
 		// RouterOS reports the state as flags (running, stopped, ...); the
@@ -758,30 +750,79 @@ func containerStatus(item MikrotikItem) string {
 	return item["status"]
 }
 
-// containerMountsAsConfigured returns the mounts RouterOS read back
-// (src:dst:mode), each as the configuration or the state had it: a mount
-// given without a mode, src:dst, is read back as src:dst whatever its mode,
-// as writing src:dst keeps the mode the router has for it. A mount given
-// with a mode is read back as it is, so another mode shows as a change.
-func containerMountsAsConfigured(configured []string, read []interface{}) []string {
-	without := map[string]bool{}
-	with := map[string]bool{}
-	for _, m := range configured {
-		if _, ok := containerMountMode(m); ok {
-			with[m] = true
-		} else {
-			without[m] = true
+// containerRootDirEqual suppresses a diff of root_dir that is not
+// configured, and one between two forms of the same directory: RouterOS
+// reads usb1/app, /usb1/app/ and //usb1//app back as /usb1/app.
+func containerRootDirEqual(k, old, new string, d *schema.ResourceData) bool {
+	if AlwaysPresentNotUserProvided(k, old, new, d) {
+		return true
+	}
+	return containerRootDirForm(old) == containerRootDirForm(new)
+}
+
+// containerRootDirForm is a root directory as RouterOS reads it back.
+func containerRootDirForm(dir string) string {
+	if dir == "" {
+		return ""
+	}
+	var parts []string
+	for _, p := range strings.Split(dir, "/") {
+		if p != "" {
+			parts = append(parts, p)
 		}
 	}
-	out := make([]string, 0, len(read))
-	for _, r := range read {
-		m := r.(string)
-		if srcDst, ok := containerMountMode(m); ok && without[srcDst] && !with[m] {
-			m = srcDst
-		}
-		out = append(out, m)
+	return "/" + strings.Join(parts, "/")
+}
+
+// containerMountsEqual suppresses a diff of mount that is not configured,
+// and one between two sets of the same mounts: the SDK calls it for every
+// key of the set (mount.# and each element), so it compares the whole sets,
+// old (the state) and new (the configuration), mount by mount.
+func containerMountsEqual(k, old, new string, d *schema.ResourceData) bool {
+	if AlwaysPresentNotUserProvided(k, old, new, d) {
+		return true
 	}
-	return out
+	o, n := d.GetChange("mount")
+	os, ok1 := o.(*schema.Set)
+	ns, ok2 := n.(*schema.Set)
+	if !ok1 || !ok2 {
+		return false
+	}
+	return containerMountSetsEqual(os.List(), ns.List())
+}
+
+// containerMountSetsEqual tells whether each mount of one set has its match
+// in the other (containerMountEqual), one to one.
+func containerMountSetsEqual(old, new []interface{}) bool {
+	if len(old) != len(new) {
+		return false
+	}
+	used := make([]bool, len(old))
+next:
+	for _, n := range new {
+		for i, o := range old {
+			if !used[i] && containerMountEqual(o.(string), n.(string)) {
+				used[i] = true
+				continue next
+			}
+		}
+		return false
+	}
+	return true
+}
+
+// containerMountEqual tells whether two forms of a mount with the same
+// src:dst are the same to RouterOS: a mount written without a mode keeps the
+// mode the router has for it (rw for a new one), and RouterOS reads it back
+// with that mode, so src:dst matches src:dst:ro and src:dst:rw. Two modes
+// that differ are a change.
+func containerMountEqual(old, new string) bool {
+	if old == new {
+		return true
+	}
+	o, oMode := containerMountMode(old)
+	n, nMode := containerMountMode(new)
+	return o == n && (!oMode || !nMode)
 }
 
 // containerMountMode splits the mode off a mount, src:dst:ro or src:dst:rw,

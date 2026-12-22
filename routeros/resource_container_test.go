@@ -48,6 +48,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testContainer),
 							resource.TestCheckResourceAttr(testContainer, "name", "test-"+name),
 							resource.TestCheckResourceAttr(testContainer, "file", file),
+							resource.TestCheckResourceAttr(testContainer, "root_dir", "/test-"+name+"-root"),
 							resource.TestCheckResourceAttr(testContainer, "status", "running"),
 							resource.TestCheckResourceAttr(testContainer, "running", "true"),
 							resource.TestCheckResourceAttr(testContainer, "env.#", "2"),
@@ -63,13 +64,14 @@ func TestAccContainerTest_basic(t *testing.T) {
 						),
 					},
 					{
-						// The mount without a mode: RouterOS keeps rw, and
-						// the plan after the apply is empty.
+						// The mount without a mode, as after an upgrade from a
+						// state with :rw: no change of the mount, RouterOS
+						// keeps rw, and the plan after the apply is empty.
 						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckTypeSetElemAttr(testContainer, "env.*", "A=2"),
 							resource.TestCheckResourceAttr(testContainer, "status", "running"),
-							resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data"),
+							resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:rw"),
 						),
 					},
 					{
@@ -83,10 +85,13 @@ func TestAccContainerTest_basic(t *testing.T) {
 						Check: resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:ro"),
 					},
 					{
-						// Without a mode again: the router keeps ro, no
-						// change is planned after the apply.
+						// Without a mode again: no change, the router keeps
+						// ro.
 						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
-						Check:  resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:ro"),
 					},
 					{
 						// RouterOS keeps the root directory a container was
@@ -122,7 +127,7 @@ resource "routeros_container" "test" {
   interface      = routeros_interface_veth.test.name
   file           = %[5]q
   cmd            = "sleep 3600"
-  root_dir       = "/test-%[2]v-root%[7]v"
+  root_dir       = "test-%[2]v-root%[7]v" # RouterOS reads it back as /test-...
   env            = [%[4]q, "B=b"]
   mount          = ["/test-%[2]v:/data%[6]v"]
   hosts          = "router:172.17.0.1"

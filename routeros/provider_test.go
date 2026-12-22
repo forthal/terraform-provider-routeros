@@ -294,6 +294,22 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 	}
 }
 
+// testCheckRouterItemNoValue checks an attribute without a value: RouterOS
+// reports it empty, or leaves it out of the reply.
+func testCheckRouterItemNoValue(name, resourcePath, attr string, reported bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		var item MikrotikItem
+		if err := testCheckResourceExists(name, resourcePath, &item)(s); err != nil {
+			return err
+		}
+		if got, ok := item[attr]; got != "" || ok != reported {
+			return fmt.Errorf("%s: RouterOS reports %s = %q (in the reply: %v), want no value (in the reply: %v)",
+				name, attr, got, ok, reported)
+		}
+		return nil
+	}
+}
+
 // testCheckRouterItemAttr reads the resource from the router and checks one of
 // its attributes (RouterOS name). An empty want means that RouterOS reports the
 // attribute empty or not at all, as for an unset one.

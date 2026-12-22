@@ -22,6 +22,7 @@
 /interface/wireless periodic_calibration                     # hardware: legacy wireless radios
 /interface/wireless periodic_calibration_interval            # hardware: legacy wireless radios
 /interface/wireless proprietary_extensions                   # hardware: legacy wireless radios
+/ip/firewall/service-port name                              # command: picks the helper; the provider does not send it
 /system/routerboard/settings *                               # hardware: settings of other RouterBOARD models (cpu-mode, memory-frequency)
 /interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
 /ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add

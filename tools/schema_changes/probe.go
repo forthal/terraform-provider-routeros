@@ -61,7 +61,10 @@ var (
 	// ownItemPaths: the probe always adds the item it changes, never one
 	// of the router's (a file of testenv or of a package).
 	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true,
-		"/file": true}
+		"/file": true,
+		// A router may show an entry default, a QKD provider without an
+		// address: it takes no change, and a reboot removes it.
+		"/system/keymat-provider": true}
 	// targetNames: the item the probe changes is this one, or none.
 	targetNames = map[string]string{"/ip/service": "www-ssl"}
 )
@@ -265,7 +268,9 @@ var probeSetup = map[string]struct {
 	"/routing/ospf/area":      {[]probeItem{ospfInstance}, map[string]string{"instance": "t012-probe"}},
 	"/routing/ospf/area/range": {[]probeItem{ospfInstance, ospfArea},
 		map[string]string{"area": "t012-probe", "prefix": "192.0.2.0/24"}},
+	"/routing/ospf/interface":          {[]probeItem{ospfInstance, ospfArea}, map[string]string{"area": "t012-probe"}},
 	"/routing/ospf/interface-template": {[]probeItem{ospfInstance, ospfArea}, map[string]string{"area": "t012-probe"}},
+	"/ip/arp":                          {nil, map[string]string{"address": "192.0.2.1", "interface": "ether2"}},
 	"/ip/ipsec/identity":               {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe"}},
 	"/ip/ipsec/policy":                 {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe", "tunnel": "yes"}},
 	"/interface/bridge/port":           {nil, map[string]string{"bridge": "bridge", "interface": "ether4"}},
@@ -288,9 +293,12 @@ var probeSetup = map[string]struct {
 	// DEVICE_MODE=container).
 	"/container": {[]probeItem{containerVeth}, map[string]string{"interface": "t012-probe-ct",
 		"root-dir": "t012-probe-ct", "file": "t012a.tar"}},
-	"/file":                  {nil, map[string]string{"name": "t012-probe.txt", "contents": "t012\n"}},
-	"/container/mounts":      {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
-	"/tool/netwatch":         {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
+	"/file":             {nil, map[string]string{"name": "t012-probe.txt", "contents": "t012\n"}},
+	"/container/mounts": {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
+	"/tool/netwatch":    {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
+	"/tool/romon/port":  {nil, map[string]string{"interface": "ether2"}},
+	"/system/keymat-provider": {nil, map[string]string{"type": "hkdf", // 32 bytes or more
+		"hkdf-secret": "00112233445566778899AABBCCDDEEFF00112233445566778899AABBCCDDEEFF"}},
 	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3,ether4"}},
 	"/interface/list/member": {nil, map[string]string{"list": "list", "interface": "ether3"}},
 	// The name of a logging action takes letters and digits only, and the

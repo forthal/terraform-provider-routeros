@@ -398,7 +398,13 @@ func ImportStateCustomContext(s map[string]*schema.Schema) schema.StateContextFu
 
 		path := s[MetaResourcePath].Default.(string)
 
-		res, err := ReadItemsFiltered([]string{SnakeToKebab(fieldName) + "=" + id}, path, m.(Client))
+		// The attribute may have another name on the RouterOS version of the router.
+		filter := fieldName
+		if field, ok := AttributeDrift(RouterOSVersion, path)[strings.ReplaceAll(fieldName, "-", "_")]; ok {
+			filter = field
+		}
+
+		res, err := ReadItemsFiltered([]string{SnakeToKebab(filter) + "=" + id}, path, m.(Client))
 		if err != nil {
 			return nil, err
 		}

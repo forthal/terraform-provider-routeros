@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"maps"
 	"os"
 	"slices"
@@ -172,14 +173,15 @@ func TestFreeLEDs(t *testing.T) {
 
 func TestPoeTarget(t *testing.T) {
 	defer func(s string) { *poePort = s }(*poePort)
-	ping := "false"
+	ping, addr := "false", ""
 	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
 		switch sentence[0] {
 		case "/interface/ethernet/poe/print":
 			if sentence[1] != "?name=ether1" {
 				return nil, nil, nil
 			}
-			return []map[string]string{{".id": "*4", "name": "ether1", "power-cycle-ping-enabled": ping}}, nil, nil
+			return []map[string]string{{".id": "*4", "name": "ether1", "poe-out": "auto-on",
+				"power-cycle-ping-enabled": ping, "power-cycle-ping-address": addr}}, nil, nil
 		case "/interface/ethernet/print":
 			return []map[string]string{{".id": "*1", "name": "ether1"}}, nil, nil
 		}
@@ -187,20 +189,36 @@ func TestPoeTarget(t *testing.T) {
 	})
 	p := &prober{r: r}
 	*poePort = ""
-	if _, _, err := p.poeTarget(context.Background()); err == nil {
+	if _, _, _, err := p.poeTarget(context.Background()); err == nil {
 		t.Error("probed without -poe-port")
 	}
 	*poePort = "ether2"
-	if _, _, err := p.poeTarget(context.Background()); err == nil {
+	if _, _, _, err := p.poeTarget(context.Background()); err == nil {
 		t.Error("probed on a port without PoE")
 	}
 	*poePort = "ether1"
-	tg, with, err := p.poeTarget(context.Background())
-	if err != nil || tg.id != "*1" || !slices.Equal(with, [][2]string{{"power-cycle-ping-enabled", "no"}}) {
-		t.Errorf("target %v, with %v, %v", tg, with, err)
+	var logged strings.Builder
+	log.SetOutput(&logged)
+	defer log.SetOutput(os.Stderr)
+	tg, with, check, err := p.poeTarget(context.Background())
+	if err != nil || tg.id != "*1" || !slices.Equal(with, [][2]string{{"power-cycle-ping-enabled", "no"}}) || check == nil {
+		t.Fatalf("target %v, with %v, %v", tg, with, err)
 	}
-	ping = "true"
-	if _, _, err := p.poeTarget(context.Background()); err == nil {
+	byHand := `/interface ethernet poe set *4 poe-out="auto-on" power-cycle-ping-enabled="false"; ` +
+		`/interface ethernet poe unset *4 value-name=power-cycle-ping-address`
+	if !strings.Contains(logged.String(), byHand) {
+		t.Errorf("log without the restore command: %s", logged.String())
+	}
+	if err := check(context.Background()); err != nil {
+		t.Errorf("all back, but: %v", err)
+	}
+	addr = "192.0.2.1"
+	if err := check(context.Background()); err == nil || !strings.Contains(err.Error(), byHand) ||
+		!strings.Contains(err.Error(), `power-cycle-ping-address "192.0.2.1", was ""`) {
+		t.Errorf("an address left behind: %v", err)
+	}
+	addr, ping = "", "true"
+	if _, _, _, err := p.poeTarget(context.Background()); err == nil {
 		t.Error("probed a port that pings")
 	}
 }

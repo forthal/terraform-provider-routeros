@@ -213,9 +213,10 @@ var poePort = flag.String("poe-port", "", "With -list-probe -hardware: the PoE-o
 	"without it the probe leaves PoE alone")
 
 // argItem returns an existing item to probe an argument on, not the menu's
-// target, and the arguments to set first (nil: those of samples.txt). The
-// probe changes it and puts it back, as the target.
-type argItem func(p *prober, ctx context.Context) (*probeTarget, [][2]string, error)
+// target, the arguments to set first (nil: those of samples.txt), and a
+// check run after the probe (nil: none). The probe changes the item and puts
+// it back, as the target.
+type argItem func(p *prober, ctx context.Context) (*probeTarget, [][2]string, guardUndo, error)
 
 var argItems = map[string]argItem{
 	"/interface/ethernet power-cycle-ping-address": (*prober).poeTarget,
@@ -224,36 +225,82 @@ var argItems = map[string]argItem{
 
 // poeTarget is the port of -poe-port, which must be a PoE-out port that does
 // not ping now. power-cycle-ping-enabled=no is set first whatever
-// samples.txt says: with it off, the address is only stored.
-func (p *prober) poeTarget(ctx context.Context) (*probeTarget, [][2]string, error) {
+// samples.txt says: with it off, the address is only stored. Its PoE
+// settings are logged first with the console command that writes them back,
+// and read again after the probe: one that differs fails with that command.
+func (p *prober) poeTarget(ctx context.Context) (*probeTarget, [][2]string, guardUndo, error) {
 	if *poePort == "" {
-		return nil, nil, errors.New("no -poe-port")
+		return nil, nil, nil, errors.New("no -poe-port")
 	}
-	poe, _, err := p.r.run(ctx, "/interface/ethernet/poe/print", "?name="+*poePort)
+	const poePath = "/interface/ethernet/poe"
+	poe, _, err := p.r.run(ctx, poePath+"/print", "?name="+*poePort)
 	if err != nil || len(poe) != 1 {
-		return nil, nil, fmt.Errorf("-poe-port %s: not a PoE-out port (%v)", *poePort, err)
+		return nil, nil, nil, fmt.Errorf("-poe-port %s: not a PoE-out port (%v)", *poePort, err)
 	}
 	if poe[0]["power-cycle-ping-enabled"] != "false" {
-		return nil, nil, fmt.Errorf("-poe-port %s pings to power-cycle now: left alone", *poePort)
+		return nil, nil, nil, fmt.Errorf("-poe-port %s pings to power-cycle now: left alone", *poePort)
 	}
 	t, err := p.named(ctx, "/interface/ethernet", *poePort)
-	return t, [][2]string{{"power-cycle-ping-enabled", "no"}}, err
+	if err != nil {
+		return nil, nil, nil, err
+	}
+	id, before, set, unset := poe[0][".id"], poeSettings(poe[0]), map[string]string{}, []string{}
+	for k, v := range before {
+		if v == "" {
+			unset = append(unset, unsetCommand(poePath, id, k))
+		} else {
+			set[k] = v
+		}
+	}
+	slices.Sort(unset)
+	byHand := strings.Join(append([]string{restoreCommand(poePath, id, set)}, unset...), "; ")
+	log.Printf("PoE of %s before the probe; to write it back by hand: %s", *poePort, byHand)
+	check := func(ctx context.Context) error {
+		rows, _, err := p.r.run(ctx, poePath+"/print", "?name="+*poePort)
+		if err != nil || len(rows) != 1 {
+			return fmt.Errorf("PoE of %s not read after the probe (%v); to write it back by hand: %s", *poePort, err, byHand)
+		}
+		var diff []string
+		after := poeSettings(rows[0])
+		for _, k := range slices.Sorted(maps.Keys(before)) {
+			if after[k] != before[k] {
+				diff = append(diff, fmt.Sprintf("%s %q, was %q", k, after[k], before[k]))
+			}
+		}
+		if len(diff) > 0 {
+			return fmt.Errorf("PoE of %s not back after the probe (%s); by hand: %s", *poePort, strings.Join(diff, ", "), byHand)
+		}
+		return nil
+	}
+	return t, [][2]string{{"power-cycle-ping-enabled", "no"}}, check, nil
+}
+
+// poeSettings are the PoE and power-cycle settings of a row of
+// /interface/ethernet/poe.
+func poeSettings(row map[string]string) map[string]string {
+	out := map[string]string{}
+	for k, v := range row {
+		if strings.HasPrefix(k, "poe-") || strings.HasPrefix(k, "power-cycle-") {
+			out[k] = v
+		}
+	}
+	return out
 }
 
 // radio5GHz is the radio (wlan2 of a hAP ac3) whose band is 5 GHz: a second
 // frequency is one of 80+80 MHz, which only a 5 GHz radio has.
-func (p *prober) radio5GHz(ctx context.Context) (*probeTarget, [][2]string, error) {
+func (p *prober) radio5GHz(ctx context.Context) (*probeTarget, [][2]string, guardUndo, error) {
 	rows, _, err := p.r.run(ctx, "/interface/wireless/print")
 	if err != nil {
-		return nil, nil, err
+		return nil, nil, nil, err
 	}
 	for _, it := range rows {
 		if it["default-name"] != "" && strings.HasPrefix(it["band"], "5ghz") {
 			t, err := p.named(ctx, "/interface/wireless", it["name"])
-			return t, nil, err
+			return t, nil, nil, err
 		}
 	}
-	return nil, nil, errors.New("no 5 GHz radio")
+	return nil, nil, nil, errors.New("no 5 GHz radio")
 }
 
 // named is the item of a menu with this name, as a target.

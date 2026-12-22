@@ -423,8 +423,10 @@ menu's target, changed and put back the same way:
   etherN` (with `-hardware`), on that port, which must be a PoE-out port
   that does not ping now, with `power-cycle-ping-enabled=no` set first
   whatever `samples.txt` says: the address is only stored, the port is never
-  power-cycled. The hAP ax3 has PoE out on ether1 only, the hAP ac3 LTE6
-  none.
+  power-cycled. The port's PoE settings are logged first with the console
+  command that writes them back, and read again after the probe: one that
+  differs fails with that command. The hAP ax3 has PoE out on ether1 only,
+  the hAP ac3 LTE6 none; on ether1 of the hAP ax3 it is `single`.
 * `/interface/wireless secondary-frequency`: on the 5 GHz radio (`wlan2` of
   the hAP ac3), the only one with 80+80 MHz channels.
 
@@ -533,8 +535,6 @@ settles each:
   supported").
 * `/interface/wireless/access-list interface`: `wlan1` and `wlan2` on the
   hAP ac3, where `any`, the default, reads back empty.
-* `/interface/ethernet power_cycle_ping_address`: with `-poe-port ether1` on
-  the hAP ax3, the only test router with PoE out.
 
 ### Verdicts from the manual
 

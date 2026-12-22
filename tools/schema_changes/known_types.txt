@@ -95,7 +95,6 @@
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
 /interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet power_cycle_ping_address not-probed                # todo: -poe-port ether1 on the hAP ax3 (power-cycle-ping-enabled=no first, poeTarget); the hAP ac3 LTE6 and a CHR have no PoE
 /interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)

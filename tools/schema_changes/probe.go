@@ -1727,13 +1727,18 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 			b.JSON = jsonType(v)
 		}
 		if item, ok := argItems[path+" "+cand.arg]; ok && len(samples) > 0 {
-			if own, with, err := item(p, ctx); err != nil {
+			if own, with, check, err := item(p, ctx); err != nil {
 				b.Why = fmt.Sprintf("no item for it (%v)", err)
 			} else {
 				if with == nil {
 					with = line.with
 				}
 				b = p.probeWith(ctx, own, cand.arg, samples, with)
+				if check != nil {
+					if err := check(context.WithoutCancel(ctx)); err != nil {
+						p.failedRestores = append(p.failedRestores, err.Error())
+					}
+				}
 			}
 		} else if args, ok := argTargets[path+" "+cand.arg]; ok && len(samples) > 0 {
 			if own, err := p.argTarget(ctx, path, args); err != nil {

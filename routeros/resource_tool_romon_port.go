@@ -99,7 +99,7 @@ func ResourceToolRomonPort() *schema.Resource {
 		UpdateContext: thenRead(resSchema, update, read),
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d.Get(KeyInterface).(string) != romonAllPorts {
-				return ResourceDelete(ctx, resSchema, d, m)
+				return deleteStatic(resSchema)(ctx, d, m)
 			}
 			return SystemResourceDelete(ctx, resSchema, d, m)
 		},

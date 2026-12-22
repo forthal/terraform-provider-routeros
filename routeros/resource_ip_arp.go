@@ -84,7 +84,7 @@ func ResourceIpArp() *schema.Resource {
 		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
 		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
-		DeleteContext: DefaultDelete(resSchema),
+		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: importStatic(resSchema),

@@ -62,9 +62,32 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 					return append(diags, diag.FromErr(err)...)
 				}
 			}
+			return diags
+		}
+		// The numbers of removed items are given out again after a reboot: a dynamic item is not the one
+		// Terraform added.
+		if _, ok := s[KeyDynamic]; ok && d.Id() != "" && d.Get(KeyDynamic).(bool) {
+			d.SetId("")
 		}
 		return diags
 	})
+}
+
+// deleteStatic removes the item, unless it is gone and a dynamic one has its
+// RouterOS ID (readAnew). RouterOS would refuse to remove that one.
+func deleteStatic(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		metadata := GetMetadata(s)
+		res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if len(*res) == 0 || BoolFromMikrotikJSON((*res)[0][KeyDynamic]) {
+			d.SetId("")
+			return nil
+		}
+		return ResourceDelete(ctx, s, d, m)
+	}
 }
 
 // hiddenSecret is what RouterOS reports in place of a secret, set or not, to a

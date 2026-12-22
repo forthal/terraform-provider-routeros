@@ -1,3 +1,40 @@
+## [2.5.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.4.0...v2.5.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **interface_wireless:** routeros_interface_wireless secondary_frequency is a
+list. Change `secondary_frequency = "5775"` to
+`secondary_frequency = ["5775"]`; an empty list, or leaving it out,
+disables 80+80 MHz. The state is upgraded on its own.
+* **ip_hotspot_user_profile:** routeros_ip_hotspot_user_profile advertise_interval is a
+list, not a set. The old provider wrote the set in hash order, which the
+router keeps, so a configuration in another order, such as
+["10s", "20s"], shows one change after the upgrade, which writes the
+order configured. for_each over the attribute no longer works; use a
+toset() of it.
+* **system_led:** routeros_system_led interface is a list. Change
+`interface = "ether1"` to `interface = ["ether1"]`, and
+`interface = "a,b"` to `interface = ["a", "b"]`. The state is upgraded on
+its own.
+
+### Features
+
+* **interface_wireless:** secondary_frequency is a list of channels ([5e2f21c](https://github.com/forthal/terraform-provider-routeros/commit/5e2f21c94ff2e05cf169fcb9c06d4a8e253f6a13))
+* **ip_hotspot_user_profile:** advertise_interval keeps its order ([33423c9](https://github.com/forthal/terraform-provider-routeros/commit/33423c98ffaec981070fa47957e8c0e809c0c266))
+* **ip_hotspot_user_profile:** advertise_interval keeps its order ([48d61b1](https://github.com/forthal/terraform-provider-routeros/commit/48d61b18a944e6c5902a8212e504018e750c4a9b))
+* **system_led:** interface is a list ([3fcb9d2](https://github.com/forthal/terraform-provider-routeros/commit/3fcb9d20b9648444e21e0b360a358aab17cfb11f))
+
+### Bug Fixes
+
+* **container:** a new file or root directory replaces the container ([74158df](https://github.com/forthal/terraform-provider-routeros/commit/74158df557f16e50dfe0a4835b378c26ccdf4b8e))
+* **container:** root_dir and mounts compared as RouterOS reads them ([2aa44da](https://github.com/forthal/terraform-provider-routeros/commit/2aa44da81b119b8f4e9306ec7043f178cdfb4440))
+* deprecation warnings no longer promise a major release ([89635d9](https://github.com/forthal/terraform-provider-routeros/commit/89635d9e8d36c7d75e29e66427b3a1a833616f8e))
+* **file:** compare file names as RouterOS stores them ([7fb05c6](https://github.com/forthal/terraform-provider-routeros/commit/7fb05c6b278f6b24ba27e276cb0e1403467317e8))
+* **file:** find a renamed file by its exact name ([2b4b633](https://github.com/forthal/terraform-provider-routeros/commit/2b4b633e2ed10697ad425e23bfc0be6a4d19d944))
+* **file:** keep the file after a rename ([99c9918](https://github.com/forthal/terraform-provider-routeros/commit/99c99187d30b25268d5b120588ca0914768890d8))
+* **file:** keep the state when a rename fails ([a36c9e6](https://github.com/forthal/terraform-provider-routeros/commit/a36c9e65f3f0cadac44429d15c2fc73ff29a84a5))
+* **interface_wireless:** an empty secondary_frequency unsets it ([34ab41a](https://github.com/forthal/terraform-provider-routeros/commit/34ab41ac18ae1b7441b2cbe73ad97dbaaff88987))
+
 ## [2.4.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.3.0...v2.4.0) (2026-12-21)
 
 ### Features

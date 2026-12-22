@@ -36,6 +36,14 @@ func TestAccIpCloudTest_basic(t *testing.T) {
 						),
 					},
 					{
+						Config: testAccIpCloudConfig(0),
+						// Left out while another attribute changes: the router keeps it.
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testIpCloudAddress, "ddns_update_interval", "none"),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "false"),
+						),
+					},
+					{
 						Config: testAccIpCloudConfig(2),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpCloudAddress),
@@ -51,6 +59,10 @@ func TestAccIpCloudTest_basic(t *testing.T) {
 							// Left out: the router keeps it.
 							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "true"),
 						),
+					},
+					{
+						Config: testAccIpCloudConfig(1),
+						Check:  resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "false"),
 					},
 				},
 			})

@@ -104,11 +104,16 @@ Where the types can come from:
    `["!a", "!b"]`, and `terraform validate` refuses a mix. `hotspot` has a
    `!` per value in RouterOS too, so there a mix is allowed.
 
-   Amended 2026-12-22: `fragment` of the firewall rules is a yes/no argument
-   but stays a string that takes `true` and `false`. A rule without it, one
-   with `yes` and one with `no` are three different rules, and
-   terraform-plugin-sdk/v2 plans no change when a bool set to `false` is
-   removed from a configuration: the rule would keep `fragment=no`.
+   Amended 2026-12-22: a yes/no **matcher with three states** stays a string
+   that takes `true` and `false` (and `yes` and `no`). Without it a rule
+   matches both, so not set, yes and no are three different rules.
+   terraform-plugin-sdk/v2 hides the removal of `false`: it plans no change
+   when a bool set to `false` leaves the configuration, and the rule would
+   keep matching on `no`. The removal of a string is planned, and the provider
+   unsets it. This is the case for `fragment` of the IPv4 firewall rules. A
+   yes/no **setting**, which the router always has as yes or no, is a
+   `TypeBool`; left out, it keeps the value it has on the router (ADR-0003,
+   decision 8).
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

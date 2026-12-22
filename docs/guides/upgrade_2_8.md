@@ -228,8 +228,15 @@ resource "routeros_ip_cloud" "cloud" {
 | `""` | remove the line |
 | nothing | nothing: the router keeps the value it has |
 
-`fragment` of the IPv4 firewall rules does not change. It takes `true` and
-`false`, and a rule without it matches both fragments and whole packets.
+Removing `true` or `false` from the configuration does not change the router:
+it keeps the last value, and the plan shows no change. This goes for all of
+these attributes, so also for each field of `routeros_ip_traffic_flow_ipfix`.
+To turn one off, write `false`.
+
+`fragment` of the IPv4 firewall rules does not change: it is a string that
+takes `true` and `false`, and `"yes"` and `"no"` keep working. A rule without
+it matches both fragments and whole packets, and removing it unsets it on the
+router.
 
 ### Where the value is read
 

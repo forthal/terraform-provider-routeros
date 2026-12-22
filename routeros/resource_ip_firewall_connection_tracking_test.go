@@ -80,6 +80,19 @@ func TestAccIPConnectionTrackingTest_basic(t *testing.T) {
 							"loose_tcp_tracking = true", 1),
 						Check: resource.TestCheckResourceAttr(testIPConnectionTracking, "loose_tcp_tracking", "true"),
 					},
+					// Left out while another setting changes: the router keeps it.
+					{
+						Config: strings.NewReplacer("loose_tcp_tracking = false", "", `udp_timeout = "3m"`, `udp_timeout = "4m"`).
+							Replace(testAccIPConnectionTrackingFullConfig()),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testIPConnectionTracking, "udp_timeout", "4m"),
+							resource.TestCheckResourceAttr(testIPConnectionTracking, "loose_tcp_tracking", "true"),
+						),
+					},
+					{
+						Config: testAccIPConnectionTrackingFullConfig(),
+						Check:  resource.TestCheckResourceAttr(testIPConnectionTracking, "loose_tcp_tracking", "false"),
+					},
 				},
 			})
 		})

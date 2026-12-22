@@ -252,7 +252,7 @@
 /ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/filter dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/filter fragment bool                                      # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
+/ip/firewall/filter fragment bool                                      # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/filter ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/filter port set-order                                        # ok: the order means nothing (ports); a set fits
 /ip/firewall/filter psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -263,7 +263,7 @@
 /ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/mangle dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/mangle fragment bool                                      # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
+/ip/firewall/mangle fragment bool                                      # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/mangle ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/mangle new_dscp int-other                                 # (a) RouterOS takes from-priority|from-priority-to-high-3-bits: widen to a string with a state upgrader
 /ip/firewall/mangle port set-order                                        # ok: the order means nothing (ports); a set fits
@@ -275,7 +275,7 @@
 /ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/nat dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/nat fragment bool                                         # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
+/ip/firewall/nat fragment bool                                         # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/nat port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -285,7 +285,7 @@
 /ip/firewall/raw action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/raw dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/raw dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/raw fragment bool                                         # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
+/ip/firewall/raw fragment bool                                         # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/raw ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/raw port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/raw psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part

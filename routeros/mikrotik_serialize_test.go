@@ -479,3 +479,61 @@ func Test_removedBlockUnsets(t *testing.T) {
 		t.Errorf("removedBlockUnsets() = %#v, want %#v", got, want)
 	}
 }
+
+// With ignore_changes, a value that somebody removed on the router stays empty
+// in the state and the plan. An update of another attribute must not send it.
+func TestRemovedValueIsNotSent(t *testing.T) {
+	setTestRouterOSVersion(t, "7.25.3")
+	for _, tt := range []struct {
+		name  string
+		res   *schema.Resource
+		state map[string]string
+		conf  map[string]cty.Value
+		sent  map[string]string // field: value
+		not   []string
+	}{
+		{"defaults of a route", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0", "scope": "30"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1")},
+			map[string]string{"scope": "30"}, []string{"distance", "!distance"}},
+		{"a value of the configuration", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1"),
+				"distance": cty.NumberIntVal(5)},
+			nil, []string{"distance", "!distance"}},
+		{"defaults of a BGP connection", ResourceRoutingBgpConnection(),
+			map[string]string{"name": "c", "nexthop_choice": "", "keepalive_time": ""},
+			map[string]cty.Value{"name": cty.StringVal("c")},
+			map[string]string{"name": "c"}, []string{"nexthop-choice", "keepalive-time", "!keepalive-time"}},
+		{"a matcher", ResourceIPFirewallFilter(),
+			map[string]string{"action": "drop", "chain": "input", "dst_port": "", "log": "false"},
+			map[string]cty.Value{"action": cty.StringVal("drop"), "chain": cty.StringVal("input"),
+				"dst_port": cty.StringVal("22"), "log": cty.False},
+			map[string]string{"log": "no"}, []string{"dst-port", "!dst-port"}},
+		{"empty in the configuration, too", ResourceIPFirewallFilter(),
+			map[string]string{"action": "drop", "chain": "input", "dst_port": ""},
+			map[string]cty.Value{"action": cty.StringVal("drop"), "chain": cty.StringVal("input"), "dst_port": cty.StringVal("")},
+			map[string]string{"!dst-port": ""}, []string{"dst-port"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.state["id"] = "*1"
+			d, err := schema.InternalMap(tt.res.Schema).Data(
+				&terraform.InstanceState{ID: "*1", Attributes: tt.state, RawConfig: rawConfigFor(tt.res, tt.conf)},
+				&terraform.InstanceDiff{RawConfig: rawConfigFor(tt.res, tt.conf)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			item, _ := TerraformResourceDataToMikrotik(tt.res.Schema, d)
+			for k, v := range tt.sent {
+				if got, ok := item[k]; !ok || got != v {
+					t.Errorf("%s: sent %q (%v), want %q", k, got, ok, v)
+				}
+			}
+			for _, k := range tt.not {
+				if v, ok := item[k]; ok {
+					t.Errorf("%s=%q was sent", k, v)
+				}
+			}
+		})
+	}
+}

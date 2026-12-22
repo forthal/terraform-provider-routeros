@@ -41,8 +41,34 @@ func GetMetadata(s map[string]*schema.Schema) *MikrotikItemMetadata {
 	return meta
 }
 
+// removedOnRouter tells whether an attribute the plan does not change is empty
+// although neither the configuration nor the default is: somebody removed the
+// value on the router, a read emptied the state, and ignore_changes keeps that.
+// Sent, the empty value would be a new one, such as distance=0, which RouterOS
+// refuses. An update of another attribute has to leave it alone.
+func removedOnRouter(v interface{}, schemaProp *schema.Schema, confValue cty.Value) bool {
+	if !isZeroValue(v) || !confValue.IsKnown() {
+		return false
+	}
+	if confValue.IsNull() {
+		return schemaProp.Default != nil && !isZeroValue(schemaProp.Default)
+	}
+	switch confValue.Type() {
+	case cty.String:
+		return confValue.AsString() != ""
+	case cty.Number:
+		return confValue.AsBigFloat().Sign() != 0
+	case cty.Bool:
+		return confValue.True()
+	}
+	return confValue.CanIterateElements() && confValue.LengthInt() > 0
+}
+
 func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData, confValue cty.Value) bool {
 	v := d.Get(propName)
+	if removedOnRouter(v, schemaProp, confValue) {
+		return true
+	}
 	switch schemaProp.Type {
 	case schema.TypeString:
 		if schemaProp.Default != nil {

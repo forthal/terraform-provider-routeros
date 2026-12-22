@@ -1121,7 +1121,6 @@ var unsettableMenus = map[string]unsettableMenu{
 			dst-address=bridge
 			interface=bridge
 			min-prefix=1
-			realm=1
 			routing-mark=main
 			src-address=bridge
 		`,

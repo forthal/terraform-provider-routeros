@@ -153,7 +153,7 @@ var unsettableFields = map[string][]string{
 	"/routing/ospf/interface-template": {
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
-	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
+	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "routing-mark", "src-address"},
 	"/system/script": {"policy"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
@@ -183,6 +183,7 @@ var unreportedValues = map[string]map[string][]string{
 	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
 	"/ip/ipsec/policy/group":    {KeyComment: nil},
 	"/ipv6/nd":                  {KeyComment: nil},
+	"/routing/rule":             {"realm": nil}, // reported with the action lookup only
 	"/tool/graphing/interface":  {KeyComment: nil},
 	"/tool/graphing/queue":      {KeyComment: nil},
 	"/user/ssh-keys":            {KeyComment: nil}, // RouterOS cannot change a key

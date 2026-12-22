@@ -222,6 +222,28 @@ func TestImportStatic(t *testing.T) {
 	}
 }
 
+// The settings of a menu are no items: the documented import "." asks for none.
+func TestImportSettings(t *testing.T) {
+	staticTestSetVersion(t)
+	for path, r := range map[string]*schema.Resource{
+		"ip.tftp.settings":               ResourceIpTFTPSettings(),
+		"ip.neighbor.discovery-settings": ResourceIpNeighborDiscoverySettings(),
+		"interface.wireless.cap":         ResourceInterfaceWirelessCap(),
+	} {
+		c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{}}}
+		d := r.Data(nil)
+		d.SetId(".")
+		res, err := r.Importer.StateContext(context.Background(), d, c)
+		if err != nil || len(res) != 1 {
+			t.Errorf("%s: %v, %v", path, res, err)
+			continue
+		}
+		if diags := r.ReadContext(context.Background(), res[0], c); diags.HasError() || res[0].Id() != path {
+			t.Errorf("%s: read after the import: %v, ID %q", path, diags, res[0].Id())
+		}
+	}
+}
+
 // An update reads again: what RouterOS no longer reports is not kept.
 func TestUpdateReadsAnew(t *testing.T) {
 	staticTestSetVersion(t)

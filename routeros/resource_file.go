@@ -2,12 +2,17 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net"
 	"regexp"
 	"strings"
+	"syscall"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -125,8 +130,14 @@ func ResourceFile() *schema.Resource {
 // The update is the set command on both transports. A REST PATCH of
 // /file/<id> renames the file, then reads it back by the old id and answers
 // 404.
+//
+// When an update returns an error, the SDK saves the planned values in the
+// state unless d.Partial is on. A rename that RouterOS refuses would then
+// leave the refused name in the state, so the state keeps its values until
+// the update succeeds.
 func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		d.Partial(true)
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
 		c := m.(Client)
 
@@ -148,14 +159,17 @@ func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		}
 
 		if d.HasChange(KeyName) {
-			id, err := fileIdByName(d.Get(KeyName).(string), c)
+			name := fileName(d.Get(KeyName).(string))
+			id, err := fileIdByName(ctx, name, c)
 			if err != nil {
 				ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
-				return diag.FromErr(err)
+				return diag.Errorf("%v; the next refresh drops the file from the state, import it by its new name "+
+					"(terraform import <address> %q)", err, name)
 			}
 			d.SetId(id)
 		}
 
+		d.Partial(false)
 		return ResourceRead(ctx, s, d, m)
 	}
 }
@@ -170,23 +184,24 @@ func fileName(name string) string {
 }
 
 // fileIdByName returns the id of the one file with the name, written as
-// RouterOS stores it (fileName). The print
-// sends the name in the request body over REST, where a query in the URL
-// would cut it at # or & and send + and % as they are. A request that fails
-// is tried again: the file is already renamed, and without its new id the
-// state loses it.
-func fileIdByName(name string, c Client) (string, error) {
+// RouterOS stores it (fileName). The print sends the name in the request body
+// over REST, where a query in the URL would cut it at # or & and send + and %
+// as they are. A request that fails on the way to the router is tried again
+// until fileLookupTimeout: the file is already renamed, and without its new
+// id the state loses it. An error the router reports is not.
+func fileIdByName(ctx context.Context, name string, c Client) (string, error) {
 	name = fileName(name)
 	var res []MikrotikItem
-	var err error
-	for try := 0; try < fileLookupTries; try++ {
-		if try > 0 {
-			time.Sleep(fileLookupWait)
+	err := retry.RetryContext(ctx, fileLookupTimeout, func() *retry.RetryError {
+		var err error
+		if res, err = PrintItems("/file", []string{KeyName + "=" + name}, nil, c); err != nil {
+			if transportError(err) {
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
 		}
-		if res, err = PrintItems("/file", []string{KeyName + "=" + name}, nil, c); err == nil {
-			break
-		}
-	}
+		return nil
+	})
 	if err != nil {
 		return "", fmt.Errorf("the file was renamed to %q, but finding it failed: %w", name, err)
 	}
@@ -211,11 +226,17 @@ func fileIdByName(name string, c Client) (string, error) {
 	}
 }
 
-// How often and how far apart fileIdByName sends its request.
-var (
-	fileLookupTries = 3
-	fileLookupWait  = time.Second
-)
+// fileLookupTimeout is how long fileIdByName tries again.
+var fileLookupTimeout = 10 * time.Second
+
+// transportError is true for an error on the way to the router or back (a
+// connection refused, reset or timed out), and false for one the router
+// reports: a !trap of the API, an error status of REST.
+func transportError(err error) bool {
+	var netErr net.Error
+	return errors.As(err, &netErr) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
+}
 
 func fileCreate(ctx context.Context, name, contents string, m interface{}) (id string, diags diag.Diagnostics) {
 	res, err := CreateItem(ctx, MikrotikItem{"name": name, "contents": contents}, "/file", m.(Client))

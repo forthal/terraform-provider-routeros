@@ -5,14 +5,17 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/http/httptest"
 	"regexp"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
+	"github.com/go-routeros/routeros/v3"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -83,18 +86,41 @@ func TestAccFileTest_basic(t *testing.T) {
 						},
 					},
 					{
+						// The name is not cut at #, & or a space, nor + or
+						// % read as an escape (the router item is read by
+						// its id).
+						Config: testAccFileConfig(testFileSpecialName),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testFile, "name", testFileSpecialName),
+							testCheckRouterItemAttr(testFile, "/file", "name", testFileSpecialName),
+							testCheckRouterItemAttr(testFile, "/file", "contents", "This is a test"),
+							testCheckNoFile("test-slash"),
+						),
+					},
+					{
+						Config: testAccFileConfig(testFileSpecialName),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+					},
+					{
 						// RouterOS refuses a name another file has, and
 						// both files stay.
 						Config:      testAccFileConfig("test-other"),
 						ExpectError: regexp.MustCompile("file already exists"),
 					},
 					{
-						Config: testAccFileConfig("test-slash"),
+						Config: testAccFileConfig(testFileSpecialName),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
 							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 						},
 						Check: resource.ComposeTestCheckFunc(
-							testCheckRouterItemAttr(testFile, "/file", "name", "test-slash"),
+							testCheckRouterItemAttr(testFile, "/file", "name", testFileSpecialName),
 							testCheckRouterItemAttr("routeros_file.other", "/file", "contents", "Another file"),
 						),
 					},
@@ -104,15 +130,21 @@ func TestAccFileTest_basic(t *testing.T) {
 	}
 }
 
+// testFileSpecialName has the characters a query in a URL cuts or reads
+// otherwise.
+const testFileSpecialName = "R&D #2+%41.txt"
+
 // testCheckNoFile checks that the router has no file with the name.
 func testCheckNoFile(name string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		res, err := ReadItems(&ItemId{Name, name}, "/file", testAccProvider.Meta().(Client))
+		res, err := PrintItems("/file", []string{"name=" + name}, nil, testAccProvider.Meta().(Client))
 		if err != nil {
 			return err
 		}
-		if len(*res) > 0 {
-			return fmt.Errorf("the router still has the file %q", name)
+		for _, f := range res {
+			if f["name"] == name {
+				return fmt.Errorf("the router still has the file %q", name)
+			}
 		}
 		return nil
 	}
@@ -138,8 +170,12 @@ resource "routeros_file" "other" {
 type fileTestClient struct {
 	mu    sync.Mutex
 	files map[string]MikrotikItem
-	// printErrs fails as many prints of /file before one goes through.
+	// printErrs fails as many prints of /file with a reset connection
+	// before one goes through; printErr fails every print with it, as the
+	// router reports an error. prints counts the prints.
 	printErrs int
+	printErr  error
+	prints    int
 }
 
 func fileTestId(name string) string { return "*" + name }
@@ -181,9 +217,13 @@ func (c *fileTestClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 		case "/file/set":
 			return c.set(item[".id"], item)
 		case "/file/print":
+			c.prints++
+			if c.printErr != nil {
+				return c.printErr
+			}
 			if c.printErrs > 0 {
 				c.printErrs--
-				return fmt.Errorf("connection reset by peer")
+				return &net.OpError{Op: "read", Net: "tcp", Err: syscall.ECONNRESET}
 			}
 			var query []string
 			if err := json.Unmarshal([]byte(item[restQueryKey]), &query); err != nil {
@@ -306,33 +346,71 @@ func TestFileName(t *testing.T) {
 }
 
 func TestFileIdByName(t *testing.T) {
-	defer func(w time.Duration) { fileLookupWait = w }(fileLookupWait)
-	fileLookupWait = 0
-
+	ctx := context.Background()
 	c := &fileTestClient{files: map[string]MikrotikItem{
 		"*1": {".id": "*1", "name": "one"},
 		"*2": {".id": "*2", "name": "two"},
 		"*3": {".id": "*3", "name": "two"},
 	}}
 
-	if id, err := fileIdByName("one", c); err != nil || id != "*1" {
+	if id, err := fileIdByName(ctx, "one", c); err != nil || id != "*1" {
 		t.Errorf("one: got %q, %v, want *1", id, err)
 	}
-	if _, err := fileIdByName("none", c); err == nil || !strings.Contains(err.Error(), "no file") {
+	if id, err := fileIdByName(ctx, "//one", c); err != nil || id != "*1" {
+		t.Errorf("//one: got %q, %v, want *1", id, err)
+	}
+	if _, err := fileIdByName(ctx, "none", c); err == nil || !strings.Contains(err.Error(), "no file") {
 		t.Errorf("none: got %v, want an error that no file was found", err)
 	}
-	if _, err := fileIdByName("two", c); err == nil || !strings.Contains(err.Error(), "2 files") {
+	if _, err := fileIdByName(ctx, "two", c); err == nil || !strings.Contains(err.Error(), "2 files") {
 		t.Errorf("two: got %v, want an error that 2 files were found", err)
 	}
 
-	// A failed request is tried again, up to fileLookupTries times.
-	c.printErrs = fileLookupTries - 1
-	if id, err := fileIdByName("one", c); err != nil || id != "*1" {
-		t.Errorf("one after %d failed prints: got %q, %v, want *1", fileLookupTries-1, id, err)
+	// A request that fails on the way is tried again.
+	c.printErrs, c.prints = 2, 0
+	if id, err := fileIdByName(ctx, "one", c); err != nil || id != "*1" || c.prints != 3 {
+		t.Errorf("one after 2 reset connections: got %q, %v after %d prints, want *1 after 3", id, err, c.prints)
 	}
-	c.printErrs = fileLookupTries
-	if _, err := fileIdByName("one", c); err == nil || !strings.Contains(err.Error(), "connection reset") {
-		t.Errorf("one after %d failed prints: got %v, want the request error", fileLookupTries, err)
+
+	// An error the router reports is not.
+	c.printErr, c.prints = fmt.Errorf("POST returned response code: 400, message: 'Bad Request'"), 0
+	if _, err := fileIdByName(ctx, "one", c); err == nil || !strings.Contains(err.Error(), "Bad Request") || c.prints != 1 {
+		t.Errorf("router error: got %v after %d prints, want the error after 1", err, c.prints)
+	}
+	c.printErr = nil
+
+	// Cancelling stops the tries before fileLookupTimeout.
+	c.printErrs = 1 << 30
+	cctx, cancel := context.WithTimeout(ctx, 200*time.Millisecond)
+	defer cancel()
+	start := time.Now()
+	if _, err := fileIdByName(cctx, "one", c); err == nil || time.Since(start) > 2*time.Second {
+		t.Errorf("cancelled: got %v after %v, want an error within 2s", err, time.Since(start))
+	}
+
+	// The tries end at fileLookupTimeout with the last error.
+	defer func(d time.Duration) { fileLookupTimeout = d }(fileLookupTimeout)
+	fileLookupTimeout = time.Second
+	if _, err := fileIdByName(ctx, "one", c); err == nil || !strings.Contains(err.Error(), "connection reset") {
+		t.Errorf("timeout: got %v, want the reset connection", err)
+	}
+}
+
+func TestFileTransportError(t *testing.T) {
+	for _, tc := range []struct {
+		err  error
+		want bool
+	}{
+		{&net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}, true},
+		{fmt.Errorf("reconnecting to the API after EOF: %w", &net.OpError{Op: "dial", Err: syscall.ECONNREFUSED}), true},
+		{io.EOF, true},
+		{fmt.Errorf("read: %w", syscall.ECONNRESET), true},
+		{&routeros.DeviceError{}, false},
+		{fmt.Errorf("POST 'https://r/rest/file/print' returned response code: 400, message: 'Bad Request'"), false},
+	} {
+		if got := transportError(tc.err); got != tc.want {
+			t.Errorf("transportError(%v) = %v, want %v", tc.err, got, tc.want)
+		}
 	}
 }
 
@@ -382,11 +460,9 @@ func TestFileIdByNameREST(t *testing.T) {
 	}))
 	defer srv.Close()
 
-	defer func(w time.Duration) { fileLookupWait = w }(fileLookupWait)
-	fileLookupWait = 0
 	c := &RestClient{ctx: context.Background(), HostURL: srv.URL, Transport: TransportREST, Client: srv.Client()}
 	for _, f := range files[2:] {
-		if id, err := fileIdByName(f["name"], c); err != nil || id != f[".id"] {
+		if id, err := fileIdByName(context.Background(), f["name"], c); err != nil || id != f[".id"] {
 			t.Errorf("%s: got %q, %v, want %s", f["name"], id, err, f[".id"])
 		}
 	}

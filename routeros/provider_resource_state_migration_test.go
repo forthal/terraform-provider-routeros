@@ -149,6 +149,22 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 			want:     cty.ListValEmpty(cty.Number),
 		},
 		{
+			name:     "system_led interface",
+			resource: ResourceSystemLed(),
+			version:  0,
+			state:    `{"id":"*7","interface":"ether3,ether4,ether3","leds":["led4"],"type":"interface-activity"}`,
+			key:      "interface",
+			want:     cty.ListVal([]cty.Value{cty.StringVal("ether3"), cty.StringVal("ether4"), cty.StringVal("ether3")}),
+		},
+		{
+			name:     "system_led interface unset",
+			resource: ResourceSystemLed(),
+			version:  0,
+			state:    `{"id":"*7","interface":"","leds":["led4"],"type":"on"}`,
+			key:      "interface",
+			want:     cty.ListValEmpty(cty.String),
+		},
+		{
 			name:     "capsman_channel secondary_frequency",
 			resource: ResourceCapsManChannel(),
 			version:  1,
@@ -193,3 +209,4 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 		})
 	}
 }
+

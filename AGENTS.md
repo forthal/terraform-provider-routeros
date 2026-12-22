@@ -96,6 +96,11 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.
+- An attribute that long-term does not have yet goes into
+  `minVersionAttributes` (`routeros/mikrotik_min_version.go`) with the first
+  release that has it: configured on an older release it fails at plan, and
+  left out it is never sent. Name the release in its description
+  (`RouterOS 7.26+.`).
 - Every new or changed resource, attribute or behaviour gets an acceptance
   test that sets it (or, for a read-only field, checks that it is read), and
   every bug fix a test step that fails without the fix. Use the test router:

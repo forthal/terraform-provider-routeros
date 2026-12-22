@@ -1,9 +1,6 @@
 package routeros
 
 import (
-	"context"
-	"fmt"
-
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -69,7 +66,6 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
-		CustomizeDiff: dot1xClientCheckCertificateSupported,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
@@ -85,25 +81,6 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 			},
 		},
 	}
-}
-
-// dot1xClientCheckCertificateSupported rejects a configured check_certificate at
-// plan on RouterOS before 7.26, which does not have it. Dropping it silently would
-// leave the user believing the certificate is checked. terraform destroy plans too,
-// so the error says how to get past it.
-func dot1xClientCheckCertificateSupported(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
-	config := d.GetRawConfig()
-	if !config.IsKnown() || config.IsNull() {
-		return nil
-	}
-	if v := config.GetAttr("check_certificate"); !v.IsKnown() || v.IsNull() {
-		return nil
-	}
-	if atLeast, err := routerOSVersionAtLeast("7.26"); err != nil || atLeast {
-		return nil // an unknown version: RouterOS decides
-	}
-	return fmt.Errorf("check_certificate needs RouterOS 7.26 or later, and the provider works with RouterOS %s "+
-		"(detected, or set with routeros_version): remove check_certificate from the configuration", RouterOSVersion)
 }
 
 // https://help.mikrotik.com/docs/display/ROS/Dot1X#Dot1X-Server

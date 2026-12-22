@@ -26,6 +26,17 @@ func TestAccInterfaceBondingTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testInterfaceBondingAddress, "name", "bonding-test"),
 						),
 					},
+					{
+						// RouterOS 7.26 takes lacp_strict; earlier releases do not have it.
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.26"), nil },
+						Config:   testAccInterfaceBondingLacpStrictConfig("true"),
+						Check:    resource.TestCheckResourceAttr(testInterfaceBondingAddress, "lacp_strict", "true"),
+					},
+					{
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.26"), nil },
+						Config:   testAccInterfaceBondingLacpStrictConfig("false"),
+						Check:    resource.TestCheckResourceAttr(testInterfaceBondingAddress, "lacp_strict", "false"),
+					},
 				},
 			})
 		})
@@ -38,6 +49,18 @@ func testAccInterfaceBondingConfig() string {
 resource "routeros_interface_bonding" "test" {
   name   = "bonding-test"
   slaves =  ["ether3", "ether4"]
+}
+`
+}
+
+func testAccInterfaceBondingLacpStrictConfig(lacpStrict string) string {
+	return providerConfig + `
+
+resource "routeros_interface_bonding" "test" {
+  name        = "bonding-test"
+  mode        = "802.3ad"
+  slaves      =  ["ether3", "ether4"]
+  lacp_strict = ` + lacpStrict + `
 }
 `
 }

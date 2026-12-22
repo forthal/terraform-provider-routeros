@@ -197,6 +197,8 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		negatedFields = loadSkipFields(nf.Default.(string))
 	}
 
+	newerAttributes := minVersionAttributes[s[MetaResourcePath].Default.(string)]
+
 	// Schema map iteration.
 	for terraformSnakeName, terraformMetadata := range s {
 		// Fill in the metadata fields.
@@ -222,6 +224,11 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 
 		// Skip all read-only properties.
 		if terraformMetadata.Computed && !terraformMetadata.Optional {
+			continue
+		}
+
+		// An attribute that older supported releases lack goes out only when it is configured.
+		if _, ok := newerAttributes[terraformSnakeName]; ok && !attributeConfigured(d, terraformSnakeName) {
 			continue
 		}
 

@@ -18,7 +18,7 @@ var (
 //
 //go:generate go run ../tools/drift/main.go
 func Provider() *schema.Provider {
-	return &schema.Provider{
+	p := &schema.Provider{
 		Schema: map[string]*schema.Schema{
 			"hosturl": {
 				Type:     schema.TypeString,
@@ -448,6 +448,8 @@ func Provider() *schema.Provider {
 		},
 		ConfigureContextFunc: NewClient,
 	}
+	addMinVersionDiffs(p.ResourcesMap)
+	return p
 }
 
 func NewProvider() *schema.Provider {

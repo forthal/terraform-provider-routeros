@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -54,49 +55,48 @@ func ResourceToolRomonPort() *schema.Resource {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "Interface that takes part in the RoMON network, or an interface list. RouterOS has an entry " +
-				"for `all` from the start: the resource takes it over and changes its `cost`, `forbid` and `secrets`. " +
-				"RouterOS does not let anyone disable or remove it, so destroying the resource leaves it on the router " +
+				"for `all` from the start: the resource takes it over and changes its `cost`, `forbid`, `secrets` and " +
+				"`comment`. RouterOS does not let anyone disable or remove it, so destroying the resource leaves it on the router " +
 				"as it is.",
 		},
 		"secrets": romonSecrets("Secrets that hash the RoMON messages on this port, in place of those of " +
 			"`routeros_tool_romon`. " + romonSecretsDescription),
 	}
 
+	read := readAnew(resSchema, DefaultRead(resSchema))
+	create := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if d.Get(KeyInterface).(string) != romonAllPorts {
+			return ResourceCreate(ctx, resSchema, d, m)
+		}
+		res, err := ReadItemsFiltered([]string{KeyInterface + "=" + romonAllPorts}, GetMetadata(resSchema).Path,
+			m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if len(*res) != 1 {
+			return diag.Errorf("RouterOS has %d entries of /tool/romon/port for all interfaces, want one", len(*res))
+		}
+		id := (*res)[0].GetID(Id)
+		if diags := updateRomonAllPorts(resSchema, d, m.(Client), id); diags.HasError() {
+			return diags
+		}
+		d.SetId(id)
+		return nil
+	}
 	update := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		if d.Get(KeyInterface).(string) != romonAllPorts {
 			return ResourceUpdate(ctx, resSchema, d, m)
 		}
-		if diags := updateRomonAllPorts(resSchema, d, m.(Client), d.Id()); diags.HasError() {
-			return diags
-		}
-		return ResourceRead(ctx, resSchema, d, m)
+		return updateRomonAllPorts(resSchema, d, m.(Client), d.Id())
 	}
 
 	return &schema.Resource{
 		Description: "A port of the RoMON (Router Management Overlay Network) service. The service itself is " +
 			"`routeros_tool_romon`.",
 
-		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			if d.Get(KeyInterface).(string) != romonAllPorts {
-				return ResourceCreate(ctx, resSchema, d, m)
-			}
-			res, err := ReadItemsFiltered([]string{KeyInterface + "=" + romonAllPorts}, GetMetadata(resSchema).Path,
-				m.(Client))
-			if err != nil {
-				return diag.FromErr(err)
-			}
-			if len(*res) != 1 {
-				return diag.Errorf("RouterOS has %d entries of /tool/romon/port for all interfaces, want one", len(*res))
-			}
-			id := (*res)[0].GetID(Id)
-			if diags := updateRomonAllPorts(resSchema, d, m.(Client), id); diags.HasError() {
-				return diags
-			}
-			d.SetId(id)
-			return ResourceRead(ctx, resSchema, d, m)
-		},
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
-		UpdateContext: update,
+		CreateContext: thenRead(create, read),
+		ReadContext:   read,
+		UpdateContext: thenRead(update, read),
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d.Get(KeyInterface).(string) != romonAllPorts {
 				return ResourceDelete(ctx, resSchema, d, m)
@@ -130,7 +130,12 @@ func updateRomonAllPorts(s map[string]*schema.Schema, d *schema.ResourceData, c 
 // a change from or to it a new resource, as it is not an item of its own.
 func romonAllPortsDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	o, n := d.GetChange(KeyInterface)
-	if n.(string) == romonAllPorts && d.Get(KeyDisabled).(bool) {
+	// The configuration, not the state: a disabled port may become the entry for all.
+	disabled := cty.NullVal(cty.Bool)
+	if config := d.GetRawConfig(); config.IsKnown() && !config.IsNull() {
+		disabled = config.GetAttr(KeyDisabled)
+	}
+	if n.(string) == romonAllPorts && disabled.IsKnown() && !disabled.IsNull() && disabled.True() {
 		return fmt.Errorf("RouterOS cannot disable the RoMON port entry for all interfaces: use forbid = true")
 	}
 	if d.Id() != "" && o != n && (o.(string) == romonAllPorts || n.(string) == romonAllPorts) {

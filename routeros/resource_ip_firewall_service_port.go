@@ -65,6 +65,7 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 		},
 	}
 
+	read := readAnew(resSchema, DefaultRead(resSchema))
 	createUpdate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		item, metadata := TerraformResourceDataToMikrotik(resSchema, d)
 		// The name picks the item; it is not an argument of set.
@@ -85,7 +86,7 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 		}
 		d.SetId(name)
 
-		return ResourceRead(ctx, resSchema, d, m)
+		return read(ctx, d, m)
 	}
 
 	return &schema.Resource{
@@ -93,7 +94,7 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 			"application layer gateway. Destroying the resource leaves the helper on the router as it is.",
 
 		CreateContext: createUpdate,
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
+		ReadContext:   read,
 		UpdateContext: createUpdate,
 		DeleteContext: DefaultSystemDelete(resSchema),
 

@@ -72,14 +72,16 @@ func ResourceSystemCertificateSettings() *schema.Resource {
 		},
 	}
 
+	read := readAnew(resSchema, DefaultSystemRead(resSchema))
+
 	return &schema.Resource{
 		Description: "Settings of the certificate store (`/certificate/settings`): the certificate authorities built " +
 			"into RouterOS and the use of revocation lists. Destroying the resource leaves the settings on the router as " +
 			"they are.",
 
-		CreateContext: DefaultSystemCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultSystemRead(resSchema)),
-		UpdateContext: DefaultSystemUpdate(resSchema),
+		CreateContext: thenRead(DefaultSystemCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultSystemUpdate(resSchema), read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 		CustomizeDiff: customdiff.All(builtinTrustStoreKeywordAlone,
 			// RouterOS reports them only with default.

@@ -40,7 +40,7 @@ resource "routeros_routing_ospf_interface" "vlink" {
 - `address` (String) Address of the OSPF interface: an IP address, an interface, or both (`fe80::1%ether1`). An empty string removes the value.
 - `auth` (String) Authentication of the OSPF messages: `simple`, `md5`, `sha1`, `sha256`, `sha384` or `sha512`. An empty string removes the value.
 - `auth_id` (Number) ID of the key, used with MD5 and SHA authentication.
-- `auth_key` (String, Sensitive) Key of the authentication, the same on all routers of the network segment. An empty string removes the value.
+- `auth_key` (String, Sensitive) Key of the authentication, the same on all routers of the network segment. A key removed on the router outside Terraform is not detected, as RouterOS may hide it from the user of the provider; a removed `auth` is. An empty string removes the value.
 - `comment` (String)
 - `cost` (Number) Cost of the interface as a link state metric.
 - `dead_interval` (String) Time without HELLO messages after which a neighbor is declared dead.

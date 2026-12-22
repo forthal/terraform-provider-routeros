@@ -43,14 +43,16 @@ func ResourceToolRomon() *schema.Resource {
 			romonSecretsDescription),
 	}
 
+	read := readAnew(resSchema, DefaultSystemRead(resSchema))
+
 	return &schema.Resource{
 		Description: "The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in " +
 			"`routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it " +
 			"was: set `enabled = false` first to stop it.",
 
-		CreateContext: DefaultSystemCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultSystemRead(resSchema)),
-		UpdateContext: DefaultSystemUpdate(resSchema),
+		CreateContext: thenRead(DefaultSystemCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultSystemUpdate(resSchema), read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

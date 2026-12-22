@@ -29,7 +29,12 @@ func (c *staticTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{}
 func (c *staticTestClient) GetTransport() TransportType  { return c.transport }
 func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if method == crudRead {
-		*result.(*[]MikrotikItem) = append([]MikrotikItem{}, c.items...)
+		switch res := result.(type) {
+		case *[]MikrotikItem:
+			*res = append([]MikrotikItem{}, c.items...)
+		case *MikrotikItem: // the settings of a menu
+			*res = c.items[0]
+		}
 		return nil
 	}
 	c.writes = append(c.writes, staticTestWrite{method, url.Path, item})
@@ -68,17 +73,21 @@ func TestReadAnew(t *testing.T) {
 	staticTestSetVersion(t)
 	r := ResourceRoutingOspfInterface()
 	prior := map[string]string{"id": "*1", "area": "a", "auth": "sha256", "auth_key": "key", "passive": "true",
-		"cost": "20", "dr": "192.0.2.1", "state": "dr"}
+		"auth_id": "7", "comment": "c", "cost": "20", "dr": "192.0.2.1", "state": "dr"}
 	config := map[string]cty.Value{"area": cty.StringVal("a"), "auth": cty.StringVal("sha256"),
-		"auth_key": cty.StringVal("key"), "passive": cty.True}
-	full := MikrotikItem{".id": "*1", "area": "a", "auth": "sha256", "auth-key": "key", "passive": "", "cost": "20",
-		"dr": "192.0.2.1", "state": "dr"}
+		"auth_key": cty.StringVal("key"), "auth_id": cty.NumberIntVal(7), "comment": cty.StringVal("c"),
+		"passive": cty.True}
+	full := MikrotikItem{".id": "*1", "area": "a", "auth": "sha256", "auth-key": "key", "auth-id": "7", "comment": "c",
+		"passive": "", "cost": "20", "dr": "192.0.2.1", "state": "dr"}
 
 	for _, transport := range []TransportType{TransportAPI, TransportREST} {
 		for _, tc := range []struct{ missing, attribute, want string }{
 			{"", "", ""},
 			{"auth", "auth", ""},
-			{"auth-key", "auth_key", ""},
+			// Hidden from a user without the policy "sensitive", or unset: kept.
+			{"auth-key", "", ""},
+			{"auth-id", "auth_id", "0"},
+			{"comment", "comment", ""},
 			{"passive", "passive", "false"},
 			{"dr", "dr", ""},
 			{"state", "state", ""},
@@ -183,6 +192,73 @@ func TestImportStatic(t *testing.T) {
 	}
 }
 
+// An update reads again: what RouterOS no longer reports is not kept.
+func TestUpdateReadsAnew(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, tc := range []struct {
+		name      string
+		resource  *schema.Resource
+		state     map[string]string
+		config    map[string]cty.Value
+		reply     MikrotikItem
+		attribute string
+	}{
+		{"current_defaults", ResourceSystemCertificateSettings(),
+			map[string]string{"builtin_trust_store.#": "1", "builtin_trust_store.0": "default",
+				"current_defaults.#": "1", "current_defaults.0": "fetch"},
+			map[string]cty.Value{"builtin_trust_store": cty.SetVal([]cty.Value{cty.StringVal("dns")})},
+			MikrotikItem{"builtin-trust-store": "dns", "crl-use": "false"}, "current_defaults.#"},
+		{"dr", ResourceRoutingOspfInterface(),
+			map[string]string{"area": "a", "cost": "20", "dr": "192.0.2.1"},
+			map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30)},
+			MikrotikItem{".id": "*1", "area": "a", "cost": "30"}, "dr"},
+	} {
+		for _, transport := range []TransportType{TransportAPI, TransportREST} {
+			t.Run(fmt.Sprintf("%s/%v", tc.name, transport), func(t *testing.T) {
+				state := &terraform.InstanceState{ID: "*1", Attributes: tc.state}
+				diff, err := staticTestDiff(tc.resource, state, tc.config)
+				if err != nil || diff == nil {
+					t.Fatalf("diff %v, error %v", diff, err)
+				}
+				diff.RawConfig = staticTestConfig(tc.resource, tc.config)
+				c := &staticTestClient{transport: transport, items: []MikrotikItem{tc.reply}}
+				after, diags := tc.resource.Apply(context.Background(), state, diff, c)
+				if diags.HasError() {
+					t.Fatal(diags)
+				}
+				if len(c.writes) != 1 {
+					t.Errorf("want one write, got %v", c.writes)
+				}
+				if got := after.Attributes[tc.attribute]; got != "" && got != "0" {
+					t.Errorf("%s = %q in the state after the update", tc.attribute, got)
+				}
+			})
+		}
+	}
+}
+
+// RouterOS reports current-defaults only with the trust store default, so a
+// change of the trust store makes them unknown, and nothing else does.
+func TestCurrentDefaultsPlan(t *testing.T) {
+	r := ResourceSystemCertificateSettings()
+	for _, tc := range []struct {
+		store, crlStore string
+		unknown         bool
+	}{{"dns", "ram", true}, {"default", "system", false}} {
+		state := &terraform.InstanceState{ID: "x", Attributes: map[string]string{"builtin_trust_store.#": "1",
+			"builtin_trust_store.0": "default", "crl_store": "ram", "current_defaults.#": "1", "current_defaults.0": "fetch"}}
+		diff, err := staticTestDiff(r, state, map[string]cty.Value{"crl_store": cty.StringVal(tc.crlStore),
+			"builtin_trust_store": cty.SetVal([]cty.Value{cty.StringVal(tc.store)})})
+		if err != nil || diff == nil {
+			t.Fatalf("%s: diff %v, error %v", tc.store, diff, err)
+		}
+		attr := diff.Attributes["current_defaults.#"]
+		if unknown := attr != nil && attr.NewComputed; unknown != tc.unknown {
+			t.Errorf("%s: known after apply %v, want %v (%v)", tc.store, unknown, tc.unknown, diff)
+		}
+	}
+}
+
 // The entry for all interfaces is taken over and left behind, and RouterOS
 // gets no argument it refuses there.
 func TestRomonPortAll(t *testing.T) {
@@ -238,6 +314,13 @@ func TestRomonPortAll(t *testing.T) {
 		t.Error("disabled entry for all interfaces: no error")
 	}
 
+	// The disabled of the port before is not in the configuration.
+	if _, err := staticTestDiff(r, &terraform.InstanceState{ID: "*2", Attributes: map[string]string{"id": "*2",
+		"interface": "ether2", "disabled": "true"}},
+		map[string]cty.Value{"interface": cty.StringVal("all")}); err != nil {
+		t.Errorf("disabled port to all: %v", err)
+	}
+
 	// From one interface to all and back is another entry; between two interfaces it is not.
 	for _, tc := range []struct {
 		from, to string
@@ -284,6 +367,15 @@ func TestKeymatProviderType(t *testing.T) {
 	}
 	if len(c.writes) == 0 {
 		t.Error("nothing was sent")
+	}
+}
+
+func TestKeymatProviderKeySize(t *testing.T) {
+	validate := ResourceSystemKeymatProvider().Schema["key_size"].ValidateFunc
+	for size, valid := range map[int]bool{-8: false, 0: false, 8: true, 12: false, 128: true, 256: true} {
+		if _, errs := validate(size, "key_size"); (len(errs) == 0) != valid {
+			t.Errorf("%d: errors %v, want valid %v", size, errs, valid)
+		}
 	}
 }
 

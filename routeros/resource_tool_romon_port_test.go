@@ -88,10 +88,12 @@ func TestAccToolRomonPortTest_all(t *testing.T) {
 				Steps: []resource.TestStep{
 					{
 						Config: config(`cost = 150
+comment = "t028"
 secrets = ["t028-b", "t028-a"]`),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testToolRomonPort),
 							testCheckRouterItemAttr(testToolRomonPort, path, "cost", "150"),
+							testCheckRouterItemAttr(testToolRomonPort, path, "comment", "t028"),
 							testCheckRouterItemList(testToolRomonPort, path, "secrets", []string{"t028-b", "t028-a"}, true),
 						),
 					},
@@ -108,6 +110,7 @@ disabled = false
 secrets = []`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testToolRomonPort, path, "cost", "160"),
+							testCheckRouterItemAttr(testToolRomonPort, path, "comment", ""),
 							testCheckRouterItemAttr(testToolRomonPort, path, "forbid", "true"),
 							testCheckRouterItemAttr(testToolRomonPort, path, "secrets", ""),
 						),

@@ -1076,10 +1076,10 @@
 /snmp/community encryption-protocol single values=AES,DES
 /snmp/community security unknown # authorized refused: from RouterOS device: failure: authentication password minimum length is 8 symbols
 /system/clock time-zone-name single values=Africa/Abidjan,Africa/Accra
-/system/leds color unknown # no item to probe (from RouterOS device: failure: One led can't have multiple assigments!)
-/system/leds interface unknown # no item to probe (from RouterOS device: failure: One led can't have multiple assigments!)
-/system/leds leds unknown # no item to probe (from RouterOS device: failure: One led can't have multiple assigments!)
-/system/leds type unknown # no item to probe (from RouterOS device: failure: One led can't have multiple assigments!)
+/system/leds color unknown # blue refused: from RouterOS device: failure: Color can only be used with color led
+/system/leds interface list order=kept dup=kept values=ether3,ether4
+/system/leds leds list order=kept dup=kept values=led4,led5
+/system/leds type single values=ap-cap,fan-fault
 /system/leds/settings all-leds-off single values=after-1h,after-1min
 /system/logging action single values=disk,echo
 /system/logging topics list order=kept dup=kept values=account,acme-client
@@ -1102,6 +1102,9 @@
 /system/routerboard/mode-button on-event both order=kept dup=kept values=t012a,t012b
 /system/routerboard/reset-button hold-time single values=10s,20s read=10s..1m,20s..1m
 /system/routerboard/reset-button on-event both order=kept dup=kept values=t012a,t012b
+/system/routerboard/settings boot-protocol unknown values=bootp # dhcp refused: from RouterOS device: failure: not allowed by device-mode
+/system/routerboard/settings cpu-frequency unknown # 1056MHz refused: from RouterOS device: failure: not allowed by device-mode
+/system/routerboard/settings preboot-etherboot-server unknown # 192.0.2.1 refused: from RouterOS device: failure: not allowed by device-mode
 /system/routerboard/usb type single values=USB-type-A,auto hidden
 /system/routerboard/usb usb-mode single values=automatic,force-host hidden
 /system/routerboard/wps-button hold-time single values=10s,20s read=10s..1m,20s..1m

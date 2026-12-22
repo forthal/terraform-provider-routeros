@@ -598,8 +598,7 @@
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids list                                       # (c) a list in RouterOS (print .json shows an array): a list attribute breaks configurations
 /snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
-/system/leds interface not-probed                                      # todo: on an LED the probe frees (freeLEDs, guards.go); needs a run on the hAP ac3, a CHR has no LED
-/system/leds leds not-probed                                           # todo: on two LEDs the probe frees (freeLEDs, guards.go); needs a run on the hAP ac3, a CHR has no LED
+/system/leds interface list                                            # (c) todo, fix PR after #28: a list in RouterOS (list probe, hAP ax3: ether3,ether4 kept in order, duplicates kept): a list attribute breaks configurations
 /system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
 /system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
@@ -611,11 +610,11 @@
 /system/routerboard/reset-button hold_time normalised                  # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
-/system/routerboard/settings boot_protocol not-probed                  # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
-/system/routerboard/settings cpu_frequency not-probed                  # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
+/system/routerboard/settings boot_protocol not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
+/system/routerboard/settings cpu_frequency not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
-/system/routerboard/settings preboot_etherboot_server not-probed       # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
+/system/routerboard/settings preboot_etherboot_server not-probed       # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
 /system/routerboard/wps-button hold_time normalised                    # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something

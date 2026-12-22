@@ -95,12 +95,12 @@ func (d *serialDialer) proxyConn(client net.Conn, backendAddr string) {
 		closeWrite(backend)
 		done <- "the client"
 	}()
-	who := <-done
-	<-done
-	if !answered.Load() {
-		log.Printf("%s: no answer, %s closed the connection after %s", backendAddr, who,
+	// Logged now: a router without network never ends its side.
+	if who := <-done; !answered.Load() {
+		log.Printf("%s: no answer when %s closed the connection after %s", backendAddr, who,
 			time.Since(start).Round(time.Millisecond))
 	}
+	<-done
 }
 
 func closeWrite(c net.Conn) {

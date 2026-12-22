@@ -1,10 +1,14 @@
 package main
 
 import (
+	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"io"
+	"log"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -297,5 +301,99 @@ func TestRetriesAreReported(t *testing.T) {
 	b, _ := os.ReadFile(output)
 	if !strings.Contains(log.String(), "::warning::RouterOS 7.25.3: "+why) || !strings.Contains(string(b), "router_retried") {
 		t.Errorf("Actions: %q, output %q", log.String(), b)
+	}
+}
+
+// setLinks turns ether2-ether4, and never ether1 (n0), off and on.
+func TestSetLinks(t *testing.T) {
+	dir, err := os.MkdirTemp("", "qmp")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer os.RemoveAll(dir)
+	sock := filepath.Join(dir, "qmp.sock")
+	l, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer l.Close()
+	var got []string
+	unknown := "" // the backend this QEMU does not have
+	served := make(chan struct{})
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			fmt.Fprintln(c, `{"QMP": {"version": {}, "capabilities": []}}`)
+			for sc := bufio.NewScanner(c); sc.Scan(); {
+				var cmd struct {
+					Execute   string
+					Arguments struct {
+						Name string
+						Up   bool
+					}
+				}
+				if err := json.Unmarshal(sc.Bytes(), &cmd); err != nil {
+					t.Error(err)
+				}
+				got = append(got, fmt.Sprint(cmd.Execute, cmd.Arguments))
+				if cmd.Arguments.Name != "" && cmd.Arguments.Name == unknown {
+					fmt.Fprintln(c, `{"error": {"class": "DeviceNotFound", "desc": "no such device"}}`)
+					continue
+				}
+				fmt.Fprintln(c, `{"event": "NIC_RX_FILTER_CHANGED"}`)
+				fmt.Fprintln(c, `{"return": {}}`)
+			}
+			c.Close()
+			served <- struct{}{}
+		}
+	}()
+	for _, up := range []bool{false, true} {
+		got = nil
+		if err := setLinks(context.Background(), sock, up); err != nil {
+			t.Fatal(err)
+		}
+		<-served
+		want := fmt.Sprintf("[qmp_capabilities{ false} set_link{n1 %[1]v} set_link{n2 %[1]v} set_link{n3 %[1]v}]", up)
+		if fmt.Sprint(got) != want {
+			t.Errorf("got %v, want %s", got, want)
+		}
+	}
+	unknown = "n2"
+	if err := setLinks(context.Background(), sock, true); err == nil || !strings.Contains(err.Error(), "n2: no such device") {
+		t.Errorf("a QEMU without n2: %v", err)
+	}
+	<-served
+	// The backends named are the ones qemuArgs gives to ether2-ether4.
+	line := shellLine(qemuArgs("x86_64", "kvm", 21000, "/d", ""))
+	for _, id := range isolatedNICs {
+		if !strings.Contains(line, "-netdev user,id="+id+",restrict=on ") {
+			t.Errorf("no isolated backend %s in %s", id, line)
+		}
+	}
+	if !strings.Contains(line, "-qmp unix:/d/qmp.sock,server=on,wait=off") {
+		t.Errorf("no QMP socket in %s", line)
+	}
+}
+
+// The proxy logs a connection the router never answers on when the client
+// gives up, although the router's side stays open.
+func TestProxyLogsNoAnswer(t *testing.T) {
+	silent, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer silent.Close()
+	pr, pw := io.Pipe()
+	log.SetOutput(pw)
+	defer log.SetOutput(os.Stderr)
+	client, server := net.Pipe()
+	go (&serialDialer{hold: time.Millisecond}).proxyConn(server, silent.Addr().String())
+	client.Close()
+	line, err := bufio.NewReader(pr).ReadString('\n')
+	if err != nil || !strings.Contains(line, silent.Addr().String()+": no answer when the client closed") {
+		t.Errorf("%q, %v", line, err)
 	}
 }

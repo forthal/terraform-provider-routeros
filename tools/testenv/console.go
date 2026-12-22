@@ -48,7 +48,10 @@ var consoleCommands = []string{
 }
 
 var (
-	reANSI = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Za-z0-9]|\x1b[A-Za-z=>]`)
+	// The prompt is drawn again over a line of spaces.
+	rePadding = regexp.MustCompile(` {30,}`)
+	reBlank   = regexp.MustCompile(`\n{3,}`)
+	reANSI    = regexp.MustCompile(`\x1b\[[0-9;?]*[A-Za-z]|\x1b[()][A-Za-z0-9]|\x1b[A-Za-z=>]`)
 	// What the console waits at: a login, the questions of a first login,
 	// the command prompt.
 	reConsoleStop = regexp.MustCompile(`(?i)(login:|password:|\[y/n\]:?|new password>|\] >)\s*$`)
@@ -164,6 +167,7 @@ func explainFailure(ctx context.Context, in instance, base int) {
 		defer cancel()
 		logf("--- console session ---")
 		text, err := consoleReport(reportCtx, in.path("console.sock"), 500*time.Millisecond)
+		text = reBlank.ReplaceAllString(rePadding.ReplaceAllString(text, " "), "\n\n")
 		logf("%s", strings.TrimSpace(text))
 		if err != nil {
 			logf("console session: %v", err)

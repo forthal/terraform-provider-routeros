@@ -23,10 +23,12 @@ func ResourceFile() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"contents": {
-			Type:        schema.TypeString,
-			ForceNew:    true,
-			Optional:    true,
-			Description: "The actual content of the file",
+			Type:     schema.TypeString,
+			ForceNew: true,
+			Optional: true,
+			Description: "The actual content of the file. A change creates the file again. Left out of the " +
+				"configuration, the content on the router stays as it is, also after an import.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"creation_time": {
 			Type:        schema.TypeString,
@@ -139,6 +141,8 @@ func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		d.Partial(true)
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		// New contents are a new file, so these are the ones read from the router.
+		delete(item, "contents")
 		c := m.(Client)
 
 		id, err := dynamicIdLookup(metadata.IdType, metadata.Path, c, d)

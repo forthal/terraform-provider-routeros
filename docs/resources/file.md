@@ -18,7 +18,7 @@ resource "routeros_file" "test" {
 
 ### Optional
 
-- `contents` (String) The actual content of the file
+- `contents` (String) The actual content of the file. A change creates the file again. Left out of the configuration, the content on the router stays as it is, also after an import.
 
 ### Read-Only
 

@@ -540,6 +540,10 @@ func TestRemovedValueIsNotSent(t *testing.T) {
 		{"a new resource", ResourceSNMP(), nil,
 			map[string]cty.Value{"src_address": cty.StringVal("::")},
 			map[string]string{"src-address": ""}, nil},
+		{"the port of a peer, not in the configuration", ResourceInterfaceWireguardPeer(),
+			map[string]string{"interface": "w", "public_key": "k", "client_listen_port": "5555"},
+			map[string]cty.Value{"interface": cty.StringVal("w"), "public_key": cty.StringVal("k")},
+			map[string]string{"client-listen-port": "5555"}, nil},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			id := "*1"

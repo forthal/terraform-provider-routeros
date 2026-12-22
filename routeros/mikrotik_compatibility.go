@@ -42,6 +42,15 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 			}
 		}
 
+	case "/interface/wireguard/peers":
+		// 7.25: a write without client-listen-port drops the port. One that the configuration does not have
+		// stays on the router (ADR-0003, rule 8), so an update sends the one of the state.
+		if _, ok := item["client-listen-port"]; !ok && d.Id() != "" {
+			if port, _ := d.Get("client_listen_port").(int); port != 0 {
+				item["client-listen-port"] = strconv.Itoa(port)
+			}
+		}
+
 	case "/system/logging/action":
 		delete(item, "bsd-syslog") // removed in 7.18
 

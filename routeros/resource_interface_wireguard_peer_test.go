@@ -106,6 +106,26 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							testCheckList(testInterfaceWireguardPeerAddress, "client_dns"),
 						),
 					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						// Left out, the port stays on the router, also when another attribute
+						// changes: RouterOS drops it with a write that lacks it.
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "a"`),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "b"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-listen-port", "51999"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "comment", "b"),
+						),
+					},
 				},
 			})
 

@@ -6,7 +6,7 @@
 resource "routeros_ip_hotspot_walled_garden" "test" {
   action   = "deny"
   dst_host = "1.2.3.4"
-  dst_port = "!443"
+  dst_port = ["!80", "!443"]
 }
 ```
 
@@ -19,7 +19,7 @@ resource "routeros_ip_hotspot_walled_garden" "test" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `dst_host` (String) Domain name of the destination web-server.
-- `dst_port` (String) TCP port number, client sends request to.
+- `dst_port` (Set of String) TCP port number, client sends request to. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `method` (String) HTTP method of the request.
 - `path` (String) The path of the request, path comes after `http://dst_host/`.
 - `server` (String) Name of the HotSpot server, rule is applied to.

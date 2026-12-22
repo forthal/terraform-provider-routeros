@@ -23,12 +23,21 @@ import (
 // values in a release and is a list or a set of strings now, with two values
 // it takes. TestStringsToListsTable fails when one is missing.
 var upgradedStrings = map[string]map[string][2]string{
-	"/caps-man/rates":     {"vht_basic_mcs": {"mcs0-9", "mcs0-7"}, "vht_supported_mcs": {"mcs0-9", "mcs0-7"}},
-	"/caps-man/security":  {"eap_methods": {"eap-tls", "passthrough"}},
-	"/certificate":        {"subject_alt_name": {"DNS:router.lan", "IP:192.0.2.1"}, "trust_store": {"fetch", "api"}},
-	"/container":          {"cpu_list": {"cpu1", "cpu0"}, "default_dns": {"192.0.2.2", "192.0.2.1"}, "dns": {"192.0.2.2", "192.0.2.1"}, "entrypoint": {"/bin/sh", "-c"}, "envlist": {"web", "common"}, "hosts": {"nas:192.0.2.9", "gw:192.0.2.1"}, "interface": {"veth2", "veth1"}, "labels": {"b=2", "a=1"}, "shell": {"/bin/sh", "-c"}, "tmpfs": {"/tmp:64M:01777", "/run:1M"}},
-	"/interface/bonding":  {"arp_ip_targets": {"192.0.2.2", "192.0.2.1"}},
-	"/interface/ethernet": {"advertise": {"1G-baseT-full", "100M-baseT-full"}},
+	"/ip/firewall/filter":                       {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "connection_state": {"related", "established"}, "connection_nat_state": {"srcnat", "dstnat"}, "hotspot": {"from-client", "!auth"}},
+	"/ip/firewall/mangle":                       {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "connection_state": {"related", "established"}, "connection_nat_state": {"srcnat", "dstnat"}, "hotspot": {"from-client", "!auth"}},
+	"/ip/firewall/nat":                          {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "hotspot": {"from-client", "!auth"}},
+	"/ip/firewall/raw":                          {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "hotspot": {"from-client", "!auth"}},
+	"/ipv6/firewall/filter":                     {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "connection_state": {"related", "established"}, "headers": {"hop", "dst:contains"}},
+	"/ipv6/firewall/mangle":                     {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}, "connection_state": {"related", "established"}, "connection_nat_state": {"srcnat", "dstnat"}},
+	"/ipv6/firewall/nat":                        {"dst_address_type": {"local", "unicast"}, "dst_port": {"443", "1000-2000"}, "port": {"443", "80"}, "src_address_type": {"local", "unicast"}, "src_port": {"443", "80"}, "time": {"8h-16h", "mon"}},
+	"/ip/hotspot/walled-garden":                 {"dst_port": {"443", "80"}},
+	"/queue/simple":                             {"time": {"8h-16h", "mon"}},
+	"/caps-man/rates":                           {"vht_basic_mcs": {"mcs0-9", "mcs0-7"}, "vht_supported_mcs": {"mcs0-9", "mcs0-7"}},
+	"/caps-man/security":                        {"eap_methods": {"eap-tls", "passthrough"}},
+	"/certificate":                              {"subject_alt_name": {"DNS:router.lan", "IP:192.0.2.1"}, "trust_store": {"fetch", "api"}},
+	"/container":                                {"cpu_list": {"cpu1", "cpu0"}, "default_dns": {"192.0.2.2", "192.0.2.1"}, "dns": {"192.0.2.2", "192.0.2.1"}, "entrypoint": {"/bin/sh", "-c"}, "envlist": {"web", "common"}, "hosts": {"nas:192.0.2.9", "gw:192.0.2.1"}, "interface": {"veth2", "veth1"}, "labels": {"b=2", "a=1"}, "shell": {"/bin/sh", "-c"}, "tmpfs": {"/tmp:64M:01777", "/run:1M"}},
+	"/interface/bonding":                        {"arp_ip_targets": {"192.0.2.2", "192.0.2.1"}},
+	"/interface/ethernet":                       {"advertise": {"1G-baseT-full", "100M-baseT-full"}},
 	"/interface/ethernet/switch/port-isolation": {"forwarding_override": {"ether4", "ether3"}},
 	"/interface/ethernet/switch/vlan":           {"ports": {"ether4", "ether3"}},
 	"/interface/list":                           {"exclude": {"static", "dynamic"}, "include": {"static", "dynamic"}},
@@ -408,6 +417,16 @@ func TestListEqualLeftOut(t *testing.T) {
 	} {
 		if !listAttributePlans(t, Provider().ResourcesMap[name], attr, []string{"192.0.2.1"}, nil) {
 			t.Errorf("%s: removing %s shows no change", name, attr)
+		}
+	}
+	for name, r := range Provider().ResourcesMap {
+		if _, ok := r.Schema[MetaNegatedFields]; !ok || name == "routeros_queue_simple" {
+			continue
+		}
+		for _, attr := range append(sortedFields(r.Schema[MetaNegatedFields]), "hotspot") {
+			if _, ok := r.Schema[attr]; ok && !listAttributePlans(t, r, attr, []string{"!a", "!b"}, nil) {
+				t.Errorf("%s: removing %s shows no change", name, attr)
+			}
 		}
 	}
 	if !listAttributePlans(t, Provider().ResourcesMap["routeros_container"], "tmpfs", []string{"/tmp"}, nil) {

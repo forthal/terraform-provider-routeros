@@ -155,7 +155,7 @@ resource "routeros_ip_firewall_filter" "test" {
 		resource.TestStep{Config: config(`dscp = 10
   fragment = true
   priority = 0
-  connection_state = "established"`)},
+  connection_state = ["established"]`)},
 		resource.TestStep{
 			Config: config(`priority = 0
   dscp = 0
@@ -202,7 +202,7 @@ func TestFirewallRuleStateUpgradeV0(t *testing.T) {
 	// The type of version 0 decodes a state of version 0.
 	for _, n := range []string{"routeros_ip_firewall_filter", "routeros_ipv6_firewall_mangle"} {
 		r := Provider().ResourcesMap[n]
-		if r.SchemaVersion != 1 || len(r.StateUpgraders) != 1 {
+		if r.SchemaVersion != 2 || len(r.StateUpgraders) != 2 {
 			t.Fatalf("%s: schema version %d, %d upgraders", n, r.SchemaVersion, len(r.StateUpgraders))
 		}
 		ty := r.StateUpgraders[0].Type

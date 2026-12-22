@@ -44,8 +44,11 @@ import (
 // https://wiki.mikrotik.com/Manual:Queue#Simple_Queues
 func ResourceQueueSimple() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/queue/simple"),
-		MetaId:           PropId(Id),
+		MetaResourcePath:  PropResourcePath("/queue/simple"),
+		MetaId:            PropId(Id),
+		MetaNegatedFields: PropNegatedFields("time"),
+		// RouterOS refuses an empty time: time = [] sends !time.
+		MetaSetUnsetFields: PropSetUnsetFields("time"),
 		MetaSkipFields: PropSkipFields("bytes", "dropped", "packet_rate", "packets", "queued_bytes", "queued_packets",
 			"rate", "total_bytes", "total_dropped", "total_packet_rate", "total_packets", "total_queued_bytes",
 			"total_queued_packets", "total_rate"),
@@ -140,10 +143,13 @@ func ResourceQueueSimple() *schema.Resource {
 			},
 		},
 		"time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Allow to specify time when particular queue will be active. Router must have correct time settings.",
-			DiffSuppressFunc: TimeEqual,
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem(),
+			Description: "Allow to specify time when particular queue will be active. Router must have correct time settings." +
+				" The hours, then the days they apply to: `[\"8h-16h\", \"mon\", \"tue\"]`." +
+				negationNote,
+			DiffSuppressFunc: NotUserProvidedOr(TimeMatcherEqual),
 		},
 		"total_bucket_size": {
 			Type:        schema.TypeInt,
@@ -188,7 +194,7 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return NegatableLists(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -199,5 +205,5 @@ func ResourceQueueSimple() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "time"))
 }

@@ -82,10 +82,11 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			Description: "Matches destination address of a packet against user-defined address list.",
 		},
 		"dst_address_type": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Matches destination address type.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"unicast", "local", "broadcast", "multicast"}, false, true),
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast"),
+			Description: "Matches destination address type." +
+				negationNote,
 		},
 		"dst_limit": {
 			Type:        schema.TypeString,
@@ -93,9 +94,11 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			Description: "Matches packets until a given rate is exceeded.",
 		},
 		"dst_port": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "List of destination port numbers or port number ranges.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem(),
+			Description: "List of destination port numbers or port number ranges." +
+				negationNote,
 		},
 		KeyDynamic: PropDynamicRo,
 		"fragment": {
@@ -108,10 +111,11 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"hotspot": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Matches packets received from HotSpot clients against various HotSpot matchers.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"auth", "from-client", "http", "local-dst", "to-client"}, false, true),
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem("auth", "from-client", "http", "local-dst", "to-client"),
+			Description: "Matches packets received from HotSpot clients against various HotSpot matchers." +
+				" `!` in front of a value negates that value.",
 		},
 		"icmp_options": {
 			Type:        schema.TypeString,
@@ -236,10 +240,12 @@ func ResourceIPFirewallRaw() *schema.Resource {
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"port": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     NegatableListElem(),
 			Description: "Matches if any (source or destination) port matches the specified list of ports or port " +
-				"ranges. Applicable only if protocol is TCP or UDP",
+				"ranges. Applicable only if protocol is TCP or UDP." +
+				negationNote,
 		},
 		"priority": {
 			Type:     schema.TypeString,
@@ -277,16 +283,18 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			Description: "Matches source address of a packet against user-defined address list.",
 		},
 		"src_address_type": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Matches source address type.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"unicast", "local", "broadcast", "multicast",
-				"blackhole"}, false, true),
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast", "blackhole"),
+			Description: "Matches source address type." +
+				negationNote,
 		},
 		"src_port": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     NegatableListElem(),
+			Description: "List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP." +
+				negationNote,
 		},
 		"src_mac_address": {
 			Type:         schema.TypeString,
@@ -305,10 +313,14 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			Description: "Matches TCP MSS value of an IP packet.",
 		},
 		"time": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     NegatableListElem(),
 			Description: "Allows to create a filter based on the packets' arrival time and date or, for locally " +
-				"generated packets, departure time and date.",
+				"generated packets, departure time and date." +
+				" The hours, then the days they apply to: `[\"8h-16h\", \"mon\", \"tue\"]`." +
+				negationNote,
+			DiffSuppressFunc: TimeMatcherEqual,
 		},
 		"tls_host": {
 			Type:        schema.TypeString,
@@ -323,7 +335,7 @@ func ResourceIPFirewallRaw() *schema.Resource {
 	}
 	resSchema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(resSchema)
 
-	return &schema.Resource{
+	return firewallRule(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -341,5 +353,5 @@ func ResourceIPFirewallRaw() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	})
 }

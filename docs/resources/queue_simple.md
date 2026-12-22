@@ -33,7 +33,7 @@ resource "routeros_queue_simple" "test" {
 - `parent` (String) Assigns this queue as a child queue for selected target. Target queue can be HTB queue or any other previously created queue.
 - `priority` (String) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts.
 - `queue` (String) Choose the type of the queue.
-- `time` (String) Allow to specify time when particular queue will be active. Router must have correct time settings.
+- `time` (Set of String) Allow to specify time when particular queue will be active. Router must have correct time settings. The hours, then the days they apply to: `["8h-16h", "mon", "tue"]`. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `total_bucket_size` (Number)
 - `total_burst_limit` (Number)
 - `total_burst_threshold` (Number)

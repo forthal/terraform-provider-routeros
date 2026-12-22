@@ -30,18 +30,18 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `connection_bytes` (String) Matches packets only if a given amount of bytes has been transfered through the particular connection.
 - `connection_limit` (String) Matches connections per address or address block after given value is reached. Should be used together with connection-state=new and/or with tcp-flags=syn because matcher is very resource intensive.
 - `connection_mark` (String) Matches packets marked via mangle facility with particular connection mark. If no-mark is set, rule will match any unmarked connection.
-- `connection_nat_state` (String) Can match connections that are srcnatted, dstnatted or both.
+- `connection_nat_state` (Set of String) Can match connections that are srcnatted, dstnatted or both. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_rate` (String) Connection Rate is a firewall matcher that allow to capture traffic based on present speed of the connection (0..4294967295).
-- `connection_state` (String) Interprets the connection tracking analysis data for a particular packet.
+- `connection_state` (Set of String) Interprets the connection tracking analysis data for a particular packet. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `connection_type` (String) Matches packets from related connections based on information from their connection tracking helpers.
 - `content` (String) Match packets that contain specified text.
 - `disabled` (Boolean)
 - `dscp` (String) Matches DSCP IP header field.
 - `dst_address` (String) Matches packets which destination is equal to specified IP or falls into specified IP range.
 - `dst_address_list` (String) Matches destination address of a packet against user-defined address list.
-- `dst_address_type` (String) Matches destination address type.
+- `dst_address_type` (Set of String) Matches destination address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
-- `dst_port` (String) List of destination port numbers or port number ranges.
+- `dst_port` (Set of String) List of destination port numbers or port number ranges. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `hop_limit` (String) Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
@@ -76,19 +76,19 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `port` (String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP
+- `port` (Set of String) Matches if any (source or destination) port matches the specified list of ports or port ranges. Applicable only if protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `priority` (String) Matches the packet's priority after a new priority has been set. Priority may be derived from VLAN, WMM, DSCP, MPLS EXP bit, or from the priority that has been set using the set-priority action.
 - `protocol` (String) Matches particular IP protocol specified by protocol name or number.
 - `random` (String) Matches packets randomly with a given probability.
 - `routing_mark` (String) Matches packets marked by mangle facility with particular routing mark.
 - `src_address` (String) Matches packets which source is equal to specified IP or falls into a specified IP range.
 - `src_address_list` (String) Matches source address of a packet against user-defined address list.
-- `src_address_type` (String) Matches source address type.
+- `src_address_type` (Set of String) Matches source address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `src_mac_address` (String) Matches source MAC address of the packet.
-- `src_port` (String) List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP.
+- `src_port` (Set of String) List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `tcp_flags` (String) Matches specified TCP flags.
 - `tcp_mss` (String) Matches TCP MSS value of an IP packet.
-- `time` (String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date.
+- `time` (Set of String) Allows to create a filter based on the packets' arrival time and date or, for locally generated packets, departure time and date. The hours, then the days they apply to: `["8h-16h", "mon", "tue"]`. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `tls_host` (String) Allows matching HTTPS traffic based on TLS SNI hostname.
 
 ### Read-Only

@@ -24,6 +24,7 @@ const (
 	MetaSetUnsetFields = "___unset___"
 	MetaDropByValue    = "___drop_val___"
 	MetaRevokeFields   = "___revoke___"
+	MetaNegatedFields  = "___negated___"
 )
 
 const (
@@ -161,6 +162,20 @@ func PropRevokeFields(s ...string) *schema.Schema {
 		Optional:    true,
 		Default:     toQuotedCommaSeparatedString(s...),
 		Description: "<em>A set of fields whose removed members are sent negated. This is an internal service field, setting a value is not required.</em>",
+		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+			return true
+		},
+	}
+}
+
+// PropNegatedFields lists the lists and sets of which RouterOS negates the whole value with one "!": "!a,b" there is
+// ["!a", "!b"] in a configuration. NegatableLists checks that a configuration negates all the values or none.
+func PropNegatedFields(s ...string) *schema.Schema {
+	return &schema.Schema{
+		Type:        schema.TypeString,
+		Optional:    true,
+		Default:     toQuotedCommaSeparatedString(s...),
+		Description: "<em>A set of lists that are negated as a whole. This is an internal service field, setting a value is not required.</em>",
 		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 			return true
 		},

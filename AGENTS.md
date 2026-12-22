@@ -89,6 +89,10 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
     a release also goes into `upgradeStringsToLists` around the resource, and
     into the tables `upgradedStrings` (state upgrade) and `listAttributes`
     (acceptance) of the tests.
+  - A list that RouterOS negates as a whole (`!a,b`) also goes into
+    `MetaNegatedFields`, with `NegatableListElem` and `NegatableLists`
+    (`routeros/provider_list_negation.go`): in a configuration every value
+    has the `!`, or none.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.

@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"slices"
 	"strconv"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -36,13 +37,37 @@ var firewallRuleNumberMatchers = []string{"dscp", "fragment", "ingress_priority"
 // firewallRuleSetUnsetFields lists the matchers of the schema in
 // MetaSetUnsetFields.
 func firewallRuleSetUnsetFields(s map[string]*schema.Schema) *schema.Schema {
+	types := []schema.ValueType{schema.TypeString, schema.TypeList, schema.TypeSet}
 	var fields []string
 	for _, f := range firewallRuleMatchers {
-		if p, ok := s[f]; ok && p.Type == schema.TypeString && p.Optional && !p.Computed {
+		if p, ok := s[f]; ok && slices.Contains(types, p.Type) && p.Optional && !p.Computed {
 			fields = append(fields, f)
 		}
 	}
 	return PropSetUnsetFields(fields...)
+}
+
+// firewallRuleLists are the matchers that take several values and one "!" for
+// all of them. They were strings before schema version 2, as was hotspot,
+// where each value has its own "!".
+var firewallRuleLists = []string{"connection_nat_state", "connection_state", "dst_address_type", "dst_port", "headers",
+	"port", "src_address_type", "src_port", "time"}
+
+// firewallRule adds the list matchers of the schema to the resource r of a
+// firewall rule: their negation and the state upgrader.
+func firewallRule(r *schema.Resource) *schema.Resource {
+	var negated []string
+	for _, f := range firewallRuleLists {
+		if _, ok := r.Schema[f]; ok {
+			negated = append(negated, f)
+		}
+	}
+	r.Schema[MetaNegatedFields] = PropNegatedFields(negated...)
+	lists := negated
+	if _, ok := r.Schema["hotspot"]; ok {
+		lists = append(slices.Clone(negated), "hotspot")
+	}
+	return NegatableLists(upgradeStringsToLists(r, lists...))
 }
 
 // firewallRuleIntBetween validates a number matcher kept as a string.

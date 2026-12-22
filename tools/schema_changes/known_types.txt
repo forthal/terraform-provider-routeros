@@ -97,7 +97,7 @@
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
 /interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet power_cycle_ping_address not-probed                # todo: left alone on a real router (power out of a port could cut a device on it), and a CHR has no PoE
+/interface/ethernet power_cycle_ping_address not-probed                # todo: -poe-port ether1 on the hAP ax3 (power-cycle-ping-enabled=no first, poeTarget); the hAP ac3 LTE6 and a CHR have no PoE
 /interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
@@ -140,7 +140,6 @@
 /interface/list exclude list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/lte apn_profiles list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/lte nr_band not-probed                                      # todo: the LTE modem of the hAP ac3 takes it but does not show it (no 5G), and the hAP ax3 has no LTE interface (no such command): needs a router with a 5G modem
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
 /interface/lte/apn apn required                                        # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
@@ -224,19 +223,19 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless master_interface not-probed                        # todo: the probe now adds a virtual AP of its own on wlan1 (argTargets); needs a run on the hAP ac3
+/interface/wireless master_interface not-probed                        # todo: a virtual AP of the probe's own on wlan1 (argTargets); needs a run on the hAP ac3
 /interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
 /interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/wireless secondary_frequency not-probed                     # todo: no sample value (an 80+80 MHz channel)
+/interface/wireless secondary_frequency not-probed                     # todo: 5775 and 5795 on the 5 GHz radio (radio5GHz); needs a run on the hAP ac3, whose channel-width offers no 80+80 MHz
 /interface/wireless supported_rates_b list                             # (c) a list in RouterOS: a list attribute breaks configurations
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
-/interface/wireless tx_power_mode not-probed                           # todo: the radio of the hAP ac3 takes all-rates-fixed only
+/interface/wireless tx_power_mode not-probed                           # todo: all-rates-fixed and default (the radio refuses card-rates); needs a run on the hAP ac3
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
 /interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
 /interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
 /interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
-/interface/wireless/access-list interface not-probed                   # todo: any, the default, is read back empty on some runs (7.24.8, 7.26rc2, hAP ac3): no verdict there
+/interface/wireless/access-list interface not-probed                   # todo: wlan1 and wlan2, as any, the default, reads back empty on the hAP ac3; needs a run there
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/wireless/cap discovery_interfaces set-order                 # ok: the order means nothing (interfaces); a set fits
@@ -385,7 +384,7 @@
 /ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
 /ip/hotspot/user/profile address_list list                             # (c) a list in RouterOS (print .json shows an array): a list attribute breaks configurations
-/ip/hotspot/user/profile advertise_interval not-probed                 # todo: taken, but not shown even with advertise=yes and an advertise-url
+/ip/hotspot/user/profile advertise_interval set-order                  # (c) todo, fix PR after #28: the intervals go in the order given and the last one repeats (the attribute's description says so): a list
 /ip/hotspot/user/profile advertise_timeout time                        # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/user/profile idle_timeout time                             # (b) no TimeEqual: equal times written differently show a change
 /ip/hotspot/walled-garden dst_port list                                # (c) a list in RouterOS: a list attribute breaks configurations
@@ -599,8 +598,8 @@
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids list                                       # (c) a list in RouterOS (print .json shows an array): a list attribute breaks configurations
 /snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
-/system/leds interface not-probed                                      # todo: a CHR has no LED, and every LED of the hAP ax3 belongs to an item already (one LED cannot be in two)
-/system/leds leds not-probed                                           # todo: a CHR has no LED, and every LED of the hAP ax3 belongs to an item already (one LED cannot be in two)
+/system/leds interface not-probed                                      # todo: on an LED the probe frees (freeLEDs, guards.go); needs a run on the hAP ac3, a CHR has no LED
+/system/leds leds not-probed                                           # todo: on two LEDs the probe frees (freeLEDs, guards.go); needs a run on the hAP ac3, a CHR has no LED
 /system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
 /system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
@@ -612,11 +611,11 @@
 /system/routerboard/reset-button hold_time normalised                  # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
-/system/routerboard/settings boot_protocol not-probed                  # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
-/system/routerboard/settings cpu_frequency not-probed                  # todo: the probe leaves the menu alone (RouterBOARD settings)
+/system/routerboard/settings boot_protocol not-probed                  # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
+/system/routerboard/settings cpu_frequency not-probed                  # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
-/system/routerboard/settings preboot_etherboot_server not-probed       # todo: the probe leaves /system/routerboard/settings alone (access to the test router)
+/system/routerboard/settings preboot_etherboot_server not-probed       # todo: behind the dead-man's switch (guards.go); needs a run on the hAP ac3, a CHR shows no values
 /system/routerboard/wps-button hold_time normalised                    # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something

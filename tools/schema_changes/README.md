@@ -154,7 +154,8 @@ without a certificate), and turns `www` and the plain `api` off once
 the probe of a real router use `api-ssl` (8729), which it turns on. None of them checks the certificate, the self-signed one provisioning
 makes (`InsecureSkipVerify`): TLS keeps the password from someone who only
 listens on the cable, not from one who answers in place of the router. The
-address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone, and
+address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone
+(but `power-cycle-ping-address` with `-poe-port`, see "Menus behind a guard"), and
 never changes the CPU port of a switch chip (`switch1-cpu`), through which
 ether1 reaches the router.
 
@@ -279,8 +280,8 @@ probe otherwise leaves alone so as not to lose the router: `/ip/service` on
 certificate and an SSH key of its own (`t012-probe*`, removed afterwards),
 `/ip/ssh`, and the clock's `date` and `time` (after the build date of
 RouterOS, which it refuses to go before; put back to the date and time read
-before, a few seconds late). RouterBOARD settings, reboot and the watchdog
-are left alone always. It never changes the `api` service it goes over or the user it logs
+before, a few seconds late). Reboot and the watchdog are left alone always,
+and RouterBOARD settings but for three behind a dead-man's switch (below). It never changes the `api` service it goes over or the user it logs
 in as, and it writes each argument back right after probing it, before the
 next one: the service, the SSH settings, a user or a certificate are back
 before anything else could cut the session. One it could not write back is
@@ -367,7 +368,53 @@ the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
 the probe set up less (a container, ZeroTier), where the syntax of the
 argument is the same on both: where it differs, it may be another argument
-on the router.
+on the router. An argument of `twinArgs` (`types.go`) that no test router
+shows takes the verdict of its twin, whose syntax has the same shape in a
+dump: `/interface/lte nr-band` (5G NR bands) that of `band` (LTE bands),
+the same list of numbers, as the LTE modem of the hAP ac3 takes `nr-band`
+but has no 5G and shows nothing, and no test router has a 5G modem. That is
+a verdict of the syntax, not of a probe.
+
+### Menus behind a guard
+
+`pathGuards` (`guards.go`) prepare a menu before the probe changes it and put
+back what they changed after; a guard that fails leaves the menu unprobed.
+
+* `/system/routerboard/settings`: a real router reads these at boot, so a
+  power cut during the probe would keep a value written. The probe writes
+  only `boot-protocol`, `cpu-frequency` (among the board's own) and
+  `preboot-etherboot-server` (`onlyArgs`), never `boot-device` or
+  `protected-routerboot`, which could keep the router from reaching
+  RouterOS. First it adds a dead-man's switch, two scheduler items
+  `t012-deadman-*` whose script writes the values read before back and
+  removes both: one at startup, one 10 minutes later by the router's clock.
+  Once the values read back as before, the probe removes both; if not, they
+  stay and do it. If the timer fired during the probe, its verdicts are not
+  kept. The probe never reboots the router. A dead-man's switch of an
+  earlier run left in the scheduler stops the probe of the menu.
+* `/system/leds`: the probe's own LED item needs LEDs no enabled item has
+  ("One led can't have multiple assigments!"), two for a list, and every
+  LED of the hAP ax3 has a default item. The probe takes LEDs no item has
+  first, else disables the items of two (`ledN`, the last first) and enables
+  them again after: they keep their ids and `default`.
+
+`argItems` probe an argument on an item of the router's other than the
+menu's target, changed and put back the same way:
+
+* `/interface/ethernet power-cycle-ping-address`: only with `-poe-port
+  etherN` (with `-hardware`), on that port, which must be a PoE-out port
+  that does not ping now, with `power-cycle-ping-enabled=no` set first
+  whatever `samples.txt` says: the address is only stored, the port is never
+  power-cycled. The hAP ax3 has PoE out on ether1 only, the hAP ac3 LTE6
+  none.
+* `/interface/wireless secondary-frequency`: on the 5 GHz radio (`wlan2` of
+  the hAP ac3), the only one with 80+80 MHz channels.
+
+RouterOS has a safe mode over the API as well: `/safe-mode/take`, then
+`release`, `unroll` or `print` (CHR 7.25.3). Changes made in it are undone
+when the session ends without `release`, as Ctrl+X in the console. It is no
+dead-man's switch for the probe: it holds about 100 changes, then turns
+itself off and keeps the rest, and it does not help after a power cut.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
@@ -447,35 +494,27 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 ## Attributes without a verdict
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
-why (a test keeps this list and those lines in step). Left alone on purpose,
-as a change can cut off or power off something:
+why (a test keeps this list and those lines in step), and the run that
+settles each:
 
 * `/system/routerboard/settings boot_protocol`,
   `/system/routerboard/settings cpu_frequency`,
-  `/system/routerboard/settings preboot_etherboot_server`: the probe leaves
-  RouterBOARD settings alone, which can leave the router unable to boot or
-  be reached, and a CHR has none.
-* `/interface/ethernet power_cycle_ping_address`: on a real router power out
-  of a port could cut a device on it (PoE), and a CHR has no PoE.
-* `/system/leds interface`, `/system/leds leds`: a CHR has no LED, and every
-  LED of the hAP ax3 belongs to an item already (one LED cannot be in two);
-  the probe does not take one from the router's own LED settings.
-
-No way yet to probe:
-
-* `/interface/lte nr_band`: the modem of the hAP ac3 takes it but does not
-  show it (no 5G), and the hAP ax3 has no LTE interface: it needs a 5G
-  modem.
-* `/interface/wireless tx_power_mode`: the radio of the hAP ac3 takes only
-  `all-rates-fixed`, one value.
-* `/interface/wireless secondary_frequency`: no sample value, an 80+80 MHz
-  channel.
-* `/interface/wireless master_interface`: the probe now adds a virtual AP of
-  its own on `wlan1` (`argTargets`); it needs a run on the hAP ac3.
-* `/interface/wireless/access-list interface`: `any`, the default, reads
-  back empty on some runs (7.24.8, 7.26rc2, the hAP ac3).
-* `/ip/hotspot/user/profile advertise_interval`: taken, but not shown, even
-  with `advertise=yes` and an `advertise-url`.
+  `/system/routerboard/settings preboot_etherboot_server`: behind the
+  dead-man's switch on the hAP ac3 (a CHR shows no values).
+* `/system/leds interface`, `/system/leds leds`: on LEDs the probe frees on
+  the hAP ac3 (a CHR has no LED).
+* `/interface/wireless master_interface`: on a virtual AP of the probe's own
+  on `wlan1` (`argTargets`), on the hAP ac3.
+* `/interface/wireless secondary_frequency`: on `wlan2` of the hAP ac3. Its
+  `channel-width` offers no 80+80 MHz value, so the radio may refuse every
+  second frequency; the run says with which error.
+* `/interface/wireless tx_power_mode`: `all-rates-fixed` and `default` on
+  the hAP ac3, whose radio refuses `card-rates` ("tx-power-mode not
+  supported").
+* `/interface/wireless/access-list interface`: `wlan1` and `wlan2` on the
+  hAP ac3, where `any`, the default, reads back empty.
+* `/interface/ethernet power_cycle_ping_address`: with `-poe-port ether1` on
+  the hAP ax3, the only test router with PoE out.
 
 ## Acceptance tests of lists
 

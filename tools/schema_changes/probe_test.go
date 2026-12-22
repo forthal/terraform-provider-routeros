@@ -455,6 +455,11 @@ func TestHardwareSkip(t *testing.T) {
 			t.Errorf("%s %s: %v, want %v", c.path, c.arg, got, c.want)
 		}
 	}
+	defer func(s string) { *poePort = s }(*poePort)
+	*poePort = "ether1"
+	if hardwareSkip("/interface/ethernet", "power-cycle-ping-address") || !hardwareSkip("/interface/ethernet", "power-cycle-interval") {
+		t.Error("-poe-port: only power-cycle-ping-address is probed")
+	}
 }
 
 // sentenceArgs splits the words of a sentence into =arg=value and ?arg=value.

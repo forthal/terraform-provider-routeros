@@ -20,10 +20,15 @@ func TestSkipPathAccess(t *testing.T) {
 	for _, access := range []bool{false, true} {
 		*accessProbe = access
 		for path, want := range map[string]bool{"/ip/service": !access, "/user/ssh-keys": !access,
-			"/certificate": !access, "/system/reboot": true, "/system/routerboard/settings": true, "/ip/dns": false} {
+			"/certificate": !access, "/system/reboot": true, "/system/routerboard/settings": false, "/ip/dns": false} {
 			if got := skipPath(path); got != want {
 				t.Errorf("access %v: skipPath(%s) = %v", access, path, got)
 			}
+		}
+		// RouterBOARD settings only behind the dead-man's switch, and only
+		// the three of onlyArgs.
+		if pathGuards["/system/routerboard/settings"] == nil || len(onlyArgs["/system/routerboard/settings"]) != 3 {
+			t.Error("RouterBOARD settings probed without the dead-man's switch or with other arguments")
 		}
 		if got := skipArg("/system/clock", "date"); got != !access {
 			t.Errorf("access %v: skipArg(/system/clock, date) = %v", access, got)

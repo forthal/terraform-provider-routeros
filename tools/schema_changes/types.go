@@ -572,10 +572,15 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 				pd, hasProbe := lists[v]
 				b, probed := pd.argOf(path, mt)
 				obs := b.verdict()
+				twin := false
+				if obs == obsUnknown {
+					obs, twin = twinVerdict(lists, dumps, path, mt)
+				}
 				problems = append(problems, probeProblems(attr, obs, problems)...)
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
-				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !twin &&
+					!hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"
@@ -647,6 +652,60 @@ func chrVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path
 		}
 	}
 	return false
+}
+
+// twinArgs: an argument no test router shows takes the verdict of its twin,
+// whose syntax has the same shape. nr-band (5G NR bands): the LTE modem of
+// the hAP ac3 takes it but shows nothing, having no 5G, and no test router
+// has a 5G modem; band (LTE bands) is the same number list and has a verdict
+// of the hAP ac3. A verdict of the syntax, not of a probe: README.md lists
+// these.
+var twinArgs = map[string]string{"/interface/lte nr-band": "band"}
+
+// twinVerdict is the verdict of the twin of an argument (twinArgs), if a
+// syntax dump has both in the same shape (but for the name of the value)
+// and a probe has a verdict of the twin.
+func twinVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, path, arg string) (listObservation, bool) {
+	twin, ok := twinArgs[path+" "+arg]
+	if !ok {
+		return obsUnknown, false
+	}
+	same := false
+	for _, d := range dumps {
+		a, okA := d.get(path, arg)
+		b, okB := d.get(path, twin)
+		if okA && okB && sameShape(a, b) {
+			same = true
+			break
+		}
+	}
+	if !same {
+		return obsUnknown, false
+	}
+	for _, v := range slices.Sorted(maps.Keys(lists)) {
+		if b, ok := lists[v].argOf(path, twin); ok && b.verdict() != obsUnknown {
+			return b.verdict(), true
+		}
+	}
+	return obsUnknown, false
+}
+
+// sameShape tells whether two arguments have the same syntax but for the
+// name of the value (NrBand, Band).
+func sameShape(a, b argSyntax) bool {
+	if a.Cmd != b.Cmd || len(a.Syntax) != len(b.Syntax) {
+		return false
+	}
+	for i := range a.Syntax {
+		x, y := a.Syntax[i], b.Syntax[i]
+		if i == 0 {
+			x.Symbol, y.Symbol = "", ""
+		}
+		if x != y {
+			return false
+		}
+	}
+	return true
 }
 
 // attrSchema returns the schema of an attribute, or of block.attribute.

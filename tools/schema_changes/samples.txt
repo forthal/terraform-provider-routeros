@@ -199,3 +199,9 @@
 /interface/wireless/cap interfaces wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/cap/
 /interface/wireless wds-cost-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
 /file name t012-probe-a.txt t012-probe-b.txt # https://manual.mikrotik.com/docs/cli-reference/file/ (a file of the probe's own, renamed)
+/ip/hotspot/user/profile advertise-interval 10s 20s with=transparent-proxy=yes,advertise=yes # https://manual.mikrotik.com/docs/cli-reference/ip/hotspot/user/profile/ (shown only with both, CHR 7.25.3)
+/system/routerboard/settings preboot-etherboot-server 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/ (behind the dead-man's switch, guards.go)
+/interface/ethernet power-cycle-ping-address 192.0.2.1 192.0.2.2 with=power-cycle-ping-enabled=no # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/ (-poe-port only; poeTarget sets ping off whatever this says)
+/system/leds interface ether3 ether4 with=type=interface-activity # https://manual.mikrotik.com/docs/cli-reference/system/leds/ (on an LED freed by the probe, guards.go)
+/interface/wireless/access-list interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/access-list/ (any reads back empty on a hAP ac3)
+/interface/wireless secondary-frequency 5775 5795 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/ (SecondaryChannel[,SecondaryFrequency], on the 5 GHz radio: radio5GHz)

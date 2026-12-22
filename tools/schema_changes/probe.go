@@ -40,9 +40,11 @@ const listsDir = "tools/schema_changes/lists"
 
 // Paths the probe leaves alone: what keeps the test router reachable and
 // running, and users. With -access it probes those of accessPaths on a CHR.
+// The RouterBOARD settings it probes behind a dead-man's switch, and only
+// those of onlyArgs (guards.go).
 var probeSkipPaths = map[string]bool{
 	"/ip/service": true, "/user": true, "/user/group": true, "/user/settings": true, "/ip/ssh": true,
-	"/certificate": true, "/system/routerboard/settings": true, "/system/reboot": true, "/system/watchdog": true,
+	"/certificate": true, "/system/reboot": true, "/system/watchdog": true,
 }
 
 var accessProbe = flag.Bool("access", false, "With -list-probe on a CHR: also probe the menus of access to "+
@@ -79,9 +81,13 @@ func skipArg(path, arg string) bool {
 
 // hardwareSkip is what the probe leaves alone on a real router (-hardware):
 // power out of a port (PoE, power-cycle) could feed or cut a device on its
-// cable. A CHR has none of it.
+// cable. A CHR has none of it. power-cycle-ping-address it probes with
+// -poe-port, on that port, with power-cycle-ping-enabled=no (poeTarget).
 func hardwareSkip(path, arg string) bool {
 	if *hardware == "" {
+		return false
+	}
+	if path == "/interface/ethernet" && arg == "power-cycle-ping-address" && *poePort != "" {
 		return false
 	}
 	return path == "/interface/ethernet/poe" ||
@@ -1222,8 +1228,8 @@ func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) stri
 // has no add, and users, groups, certificates and SSH keys are added only
 // as the probe's own items (ownItemPaths), with -access. Files are added as
 // a user would: a new file has nothing of the router's.
-var freshSkip = map[string]bool{"/container": true, "/ip/service": true, "/user": true, "/user/group": true,
-	"/certificate": true, "/user/ssh-keys": true}
+var freshSkip = map[string]bool{"/container": true, "/system/routerboard/settings": true, "/ip/service": true,
+	"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true}
 
 // fresh adds an item to a menu as a user would, with no argument but those
 // add refuses to go without (and disabled where the menu has it), to learn
@@ -1449,6 +1455,9 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 			if !ok || seen[path+" "+mt] || hardwareSkip(path, mt) || skipArg(path, mt) {
 				continue
 			}
+			if only, ok := onlyArgs[path]; ok && !only[mt] {
+				continue
+			}
 			attr := attrSchema(res.Schema, tf)
 			t := classify(mt, a)
 			switch attr.Type {
@@ -1637,49 +1646,94 @@ func listProbeCmd(filter string) error {
 		if len(cands[path]) == 0 || ctx.Err() != nil {
 			continue
 		}
-		t, err := p.target(ctx, path, dump)
-		if err != nil {
-			unprobed = append(unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
-			for _, cand := range cands[path] {
-				seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("no item to probe (%v)", err)}
-			}
-			continue
-		}
-		for _, cand := range cands[path] {
-			if ctx.Err() != nil {
-				break
-			}
-			a, _ := dump.get(path, cand.arg)
-			samples := p.sampleValues(path, cand.arg, a)
-			line, _ := samplesFor(p.samples, path, cand.arg)
-			b := argBehavior{Obs: obsUnknown, Why: "no sample value"}
-			if v, ok := t.json[cand.arg]; ok {
-				b.JSON = jsonType(v)
-			}
-			if args, ok := argTargets[path+" "+cand.arg]; ok && len(samples) > 0 {
-				if own, err := p.argTarget(ctx, path, args); err != nil {
-					b.Why = fmt.Sprintf("no item of its own (%v)", err)
-				} else {
-					b = p.probeWith(ctx, own, cand.arg, samples, line.with)
-					p.cleanup(context.WithoutCancel(ctx), own)
+		var undo guardUndo
+		if g, ok := pathGuards[path]; ok {
+			var err error
+			if undo, err = g(p, ctx, dump); err != nil {
+				unprobed = append(unprobed, fmt.Sprintf("%s: not probed (%v)", path, err))
+				for _, cand := range cands[path] {
+					seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("not probed (%v)", err)}
 				}
-			} else if len(samples) > 0 {
-				b = p.probeWith(ctx, t, cand.arg, samples, line.with)
+				continue
 			}
-			if b.Obs == obsUnknown {
-				unprobed = append(unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, b.Why))
-			}
-			if b.jsonDisagrees() {
-				log.Printf("%s %s: the probe says %s, print .json %s", path, cand.arg, b.Obs, b.JSON)
-			}
-			seen[path+" "+cand.arg] = b
 		}
-		p.cleanup(context.WithoutCancel(ctx), t)
-		log.Printf("%s: %d argument(s)", path, len(cands[path]))
+		p.probeMenu(ctx, path, dump, cands[path], seen, &unprobed)
+		if undo != nil {
+			spoilt, err := undo(context.WithoutCancel(ctx))
+			if err != nil {
+				p.failedRestores = append(p.failedRestores, err.Error())
+			}
+			if spoilt {
+				for _, cand := range cands[path] {
+					seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown,
+						Why: "the dead-man's switch wrote the settings back while the probe was on them"}
+				}
+			}
+		}
 	}
 	if router.lost != nil {
 		return fmt.Errorf("%v, nothing written; %s", router.lost, restoreReport(p.failedRestores))
 	}
+	return p.finish(ctx, file, addedFile, version, seen, menus, unprobed)
+}
+
+// probeMenu probes the candidates of one menu on its target, or on an item
+// of their own (argTargets, argItems).
+func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, cands []probeCandidate,
+	seen map[string]argBehavior, unprobed *[]string) {
+	t, err := p.target(ctx, path, dump)
+	if err != nil {
+		*unprobed = append(*unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
+		for _, cand := range cands {
+			seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("no item to probe (%v)", err)}
+		}
+		return
+	}
+	for _, cand := range cands {
+		if ctx.Err() != nil {
+			break
+		}
+		a, _ := dump.get(path, cand.arg)
+		samples := p.sampleValues(path, cand.arg, a)
+		line, _ := samplesFor(p.samples, path, cand.arg)
+		b := argBehavior{Obs: obsUnknown, Why: "no sample value"}
+		if v, ok := t.json[cand.arg]; ok {
+			b.JSON = jsonType(v)
+		}
+		if item, ok := argItems[path+" "+cand.arg]; ok && len(samples) > 0 {
+			if own, with, err := item(p, ctx); err != nil {
+				b.Why = fmt.Sprintf("no item for it (%v)", err)
+			} else {
+				if with == nil {
+					with = line.with
+				}
+				b = p.probeWith(ctx, own, cand.arg, samples, with)
+			}
+		} else if args, ok := argTargets[path+" "+cand.arg]; ok && len(samples) > 0 {
+			if own, err := p.argTarget(ctx, path, args); err != nil {
+				b.Why = fmt.Sprintf("no item of its own (%v)", err)
+			} else {
+				b = p.probeWith(ctx, own, cand.arg, samples, line.with)
+				p.cleanup(context.WithoutCancel(ctx), own)
+			}
+		} else if len(samples) > 0 {
+			b = p.probeWith(ctx, t, cand.arg, samples, line.with)
+		}
+		if b.Obs == obsUnknown {
+			*unprobed = append(*unprobed, fmt.Sprintf("%s %s: no verdict (%s)", path, cand.arg, b.Why))
+		}
+		if b.jsonDisagrees() {
+			log.Printf("%s %s: the probe says %s, print .json %s", path, cand.arg, b.Obs, b.JSON)
+		}
+		seen[path+" "+cand.arg] = b
+	}
+	p.cleanup(context.WithoutCancel(ctx), t)
+	log.Printf("%s: %d argument(s)", path, len(cands))
+}
+
+// finish writes what the probe saw, unless it was stopped.
+func (p *prober) finish(ctx context.Context, file, addedFile, version string, seen map[string]argBehavior,
+	menus map[string]menuFresh, unprobed []string) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
 	}

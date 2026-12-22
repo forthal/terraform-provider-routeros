@@ -1,3 +1,22 @@
+## [2.9.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.8.0...v2.9.0) (2026-12-22)
+
+### Features
+
+* **interface_bridge:** add routeros_interface_bridge_host ([76887bf](https://github.com/forthal/terraform-provider-routeros/commit/76887bfbc46b07e8f309c0104af1d617a739cd43))
+* **interface_bridge:** add the MST instances of a bridge and of its ports ([9b9d5ea](https://github.com/forthal/terraform-provider-routeros/commit/9b9d5eae30db0a2372e6964a0336846f884650c9))
+* **interface_ipipv6:** add routeros_interface_ipipv6 ([fd01f56](https://github.com/forthal/terraform-provider-routeros/commit/fd01f56e5f21d573f8e7f4c5fda9a5bb8600e8e8))
+* **interface_l2tp_ether:** add routeros_interface_l2tp_ether ([88e8946](https://github.com/forthal/terraform-provider-routeros/commit/88e8946f191ee32b6e57dbfe8cd817c8057bc5d1))
+
+### Bug Fixes
+
+* **interface_l2tp_ether:** say when RouterOS shows local_address ([309e105](https://github.com/forthal/terraform-provider-routeros/commit/309e10559bcc9b1c27fdb95dc95ac0199c4569df))
+* **interface:** compare and check the values of the new interface resources ([464deb0](https://github.com/forthal/terraform-provider-routeros/commit/464deb043988b353b67784baf5916fd5adbfc091))
+* **interface:** no permanent change for a keepalive of 10s and a remote address of :: ([9f3e34f](https://github.com/forthal/terraform-provider-routeros/commit/9f3e34f36abf920cbfa0cb0918920c7d35b2e226))
+* **interface:** read the new resources again after a change ([8adbeed](https://github.com/forthal/terraform-provider-routeros/commit/8adbeed5d855be185812d87ec7e0a0bfcaa0e9a2))
+* **interface:** replace an L2TPv3 interface also from a DNS name to an address ([0be034b](https://github.com/forthal/terraform-provider-routeros/commit/0be034b6063e4c307f7cb8a927c399db42e82f9d))
+* **interface:** show values unset on the router, import only static entries ([9b73b08](https://github.com/forthal/terraform-provider-routeros/commit/9b73b087546a3a7003adacb47e27ae2fa683709c))
+* **ip_arp:** do not take a dynamic item for the one Terraform added ([00498f8](https://github.com/forthal/terraform-provider-routeros/commit/00498f85083f411f5b08faa3bb69c020334750d5))
+
 ## [2.8.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.7.0...v2.8.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES

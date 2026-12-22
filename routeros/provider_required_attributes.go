@@ -46,8 +46,15 @@ func cutVrf(s string) (address, vrf string) {
 
 // tunnelRemoteAddressEqual: RouterOS leaves out the VRF main and writes an
 // IPv6 address in its short form. It drops an interface behind "::" (measured
-// on 7.25.3: "::%ether1" reads as "::" does), so that is no change either.
-func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
+// on 7.25.3: "::%ether1" reads as "::" does), so that is no change either. A
+// tunnel over IPv6 with "::" has an empty address in the reply ("", "@vrf1").
+func tunnelRemoteAddressEqual(_, old, new string, d *schema.ResourceData) bool {
+	if address, _ := cutVrf(old); address == "" {
+		if d == nil || d.Id() == "" {
+			return false
+		}
+		old = "::" + old
+	}
 	normalize := func(s string) [2]string {
 		address, vrf := cutVrf(s)
 		if vrf == "main" {
@@ -61,7 +68,14 @@ func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 		}
 		return [2]string{address, vrf}
 	}
-	return old != "" && normalize(old) == normalize(new)
+	return normalize(old) == normalize(new)
+}
+
+// ipAddressEqual compares IP addresses without a VRF, however they are written.
+func ipAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, err1 := netip.ParseAddr(old)
+	n, err2 := netip.ParseAddr(new)
+	return err1 == nil && err2 == nil && o.Unmap() == n.Unmap()
 }
 
 // PropTunnelRemoteAddressRw is the remote address of a tunnel that RouterOS

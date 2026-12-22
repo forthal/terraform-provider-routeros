@@ -195,7 +195,7 @@
 /interface/ipip remote-address single values=192.0.2.1,192.0.2.2
 /interface/ipipv6 dont-fragment single values=inherit,no
 /interface/ipipv6 dscp single values=inherit
-/interface/ipipv6 keepalive single values=10s%2C5,20s%2C10
+/interface/ipipv6 keepalive single values=10s,20s read=10s%2C10,20s%2C10
 /interface/ipipv6 local-address single values=2001:db8::1,2001:db8::2
 /interface/ipipv6 mtu single values=auto
 /interface/ipipv6 remote-address single values=2001:db8::3,2001:db8::4

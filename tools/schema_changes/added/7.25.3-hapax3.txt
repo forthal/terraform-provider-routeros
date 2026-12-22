@@ -161,7 +161,7 @@
 /interface/ipipv6 keepalive default=10s%2C10
 /interface/ipipv6 local-address default=::
 /interface/ipipv6 mtu default=auto
-/interface/ipipv6 name picked=ipipv6-tunnel3
+/interface/ipipv6 name picked=ipipv6-tunnel1
 /interface/l2tp-client * required=connect-to,user compared
 /interface/l2tp-client add-default-route default=false
 /interface/l2tp-client allow default=pap%2Cchap%2Cmschap1%2Cmschap2

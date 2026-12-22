@@ -20,7 +20,7 @@ import (
 // reDnsName is a DNS name, loosely: RouterOS has the last word. It takes "-x"
 // and "ü" too, and the name of an interface only if it passes for a DNS name
 // (measured on 7.25.3: "ether1", but not "bridge 1", "wg/home" or "<pppoe-x>").
-var reDnsName = regexp.MustCompile(`^[^\s,/%<>"]+$`)
+var reDnsName = regexp.MustCompile(`^[^\s,;:/%@<>"]+$`)
 
 // validateTunnelRemoteAddress accepts what RouterOS takes as the remote end
 // of a tunnel: an IP address (fe80::1%ether1 too) or a DNS name, with @vrf
@@ -44,8 +44,9 @@ func cutVrf(s string) (address, vrf string) {
 	return s, ""
 }
 
-// tunnelRemoteAddressEqual: RouterOS leaves out the VRF main, and an interface
-// behind "::", and writes an IPv6 address in its short form.
+// tunnelRemoteAddressEqual: RouterOS leaves out the VRF main and writes an
+// IPv6 address in its short form. It drops an interface behind "::" (measured
+// on 7.25.3: "::%ether1" reads as "::" does), so that is no change either.
 func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 	normalize := func(s string) [2]string {
 		address, vrf := cutVrf(s)
@@ -65,11 +66,19 @@ func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 
 // PropTunnelRemoteAddressRw is the remote address of a tunnel that RouterOS
 // does not add without one.
-var PropTunnelRemoteAddressRw = &schema.Schema{
-	Type:     schema.TypeString,
-	Required: true,
-	Description: "The remote end of the tunnel: an IP address (`0.0.0.0` or `::` for any) or a DNS name, " +
-		"optionally with a VRF (`192.0.2.1@vrf1`).",
-	ValidateFunc:     validateTunnelRemoteAddress,
-	DiffSuppressFunc: tunnelRemoteAddressEqual,
+var PropTunnelRemoteAddressRw = propTunnelRemoteAddressRw("The remote end of the tunnel: an IP address " +
+	"(`0.0.0.0` for any) or a DNS name, optionally with a VRF (`192.0.2.1@vrf1`).")
+
+// propGre6RemoteAddressRw is the same for a GRE6 tunnel.
+var propGre6RemoteAddressRw = propTunnelRemoteAddressRw("The remote end of the tunnel: an IPv6 address " +
+	"(`::` for any) or a DNS name, optionally with a VRF (`2001:db8::1@vrf1`).")
+
+func propTunnelRemoteAddressRw(description string) *schema.Schema {
+	return &schema.Schema{
+		Type:             schema.TypeString,
+		Required:         true,
+		Description:      description,
+		ValidateFunc:     validateTunnelRemoteAddress,
+		DiffSuppressFunc: tunnelRemoteAddressEqual,
+	}
 }

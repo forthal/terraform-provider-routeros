@@ -94,6 +94,7 @@ func TestTunnelRemoteAddress(t *testing.T) {
 		"peer.example.net": true, "peer.example.net@vrf1": true, "ether1": true, "a_b": true, "-x": true, "ü": true,
 		"": false, "@vrf1": false, "192.0.2.1@": false, "192.0.2.1,192.0.2.2": false, "192.0.2.0/24": false,
 		"2001:db8::/64": false, "bridge 1": false, "wg/home": false, "<pppoe-x>": false, "peer.example.net%ether1": false,
+		"2001:db8:::1": false, "2001:db8::g": false, "192.0.2.1:80": false, "a@@b": false, "a;b": false,
 	} {
 		if _, errs := validateTunnelRemoteAddress(v, "remote_address"); (len(errs) == 0) != valid {
 			t.Errorf("%q: %v, want valid: %v", v, errs, valid)

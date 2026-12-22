@@ -19,7 +19,7 @@ resource "routeros_interface_eoip" "eoip_tunnel1" {
 - `name` (String) Changing the name of this resource will force it to be recreated.
 	> The links of other configuration properties to this resource may be lost!
 	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
-- `remote_address` (String) The remote end of the tunnel: an IP address (`0.0.0.0` or `::` for any) or a DNS name, optionally with a VRF (`192.0.2.1@vrf1`).
+- `remote_address` (String) The remote end of the tunnel: an IP address (`0.0.0.0` for any) or a DNS name, optionally with a VRF (`192.0.2.1@vrf1`).
 
 ### Optional
 

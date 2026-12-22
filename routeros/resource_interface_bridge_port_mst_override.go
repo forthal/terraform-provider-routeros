@@ -56,7 +56,7 @@ func ResourceInterfaceBridgePortMstOverride() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`, or the " +
-				"same as a decimal number.",
+				"same as a decimal number. Removing it from the configuration does not change it on the router.",
 			ValidateFunc:     validateMstPortPriority,
 			DiffSuppressFunc: HexEqual,
 		},

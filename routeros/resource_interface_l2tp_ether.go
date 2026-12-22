@@ -97,8 +97,10 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Address or DNS name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. " +
-				"`0.0.0.0` waits for incoming connections. A change from an address to a DNS name, or from a name to " +
-				"`0.0.0.0`, replaces the interface: RouterOS keeps the old address or name otherwise.",
+				"`0.0.0.0` waits for incoming connections. A change from an address to a DNS name or back, or from a " +
+				"name to `0.0.0.0`, replaces the interface: RouterOS keeps the old address or name otherwise. Where " +
+				"the new value is known only during the apply, such a change fails with an inconsistent plan; the next " +
+				"apply makes it. Removing it from the configuration does not change it on the router.",
 			ValidateFunc:     validateL2tpEtherConnectTo,
 			DiffSuppressFunc: NotUserProvidedOr(l2tpEtherConnectToEqual),
 		},
@@ -199,19 +201,20 @@ func l2tpEtherAnyRemote(s string) bool {
 // l2tpEtherConnectToDiff replaces the interface where RouterOS does not take
 // another connect-to in place. It has an address and a name, and uses the name
 // only while the address is 0.0.0.0 (measured on 7.25.3): a name does not
-// remove the address, and 0.0.0.0 brings a name set before back.
+// remove the address, an address hides the name, and 0.0.0.0 brings a hidden
+// name back.
 func l2tpEtherConnectToDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	if d.Id() == "" || !d.HasChange("connect_to") || !d.NewValueKnown("connect_to") {
 		return nil
 	}
-	isName := func(s string) bool {
+	isAddress := func(s string) bool {
 		address, _ := cutVrf(s)
 		_, err := netip.ParseAddr(address)
-		return address != "" && err != nil
+		return err == nil
 	}
 	o, n := d.GetChange("connect_to")
 	from, to := o.(string), n.(string)
-	if isName(to) && !isName(from) && !l2tpEtherAnyRemote(from) || isName(from) && l2tpEtherAnyRemote(to) {
+	if from != "" && !l2tpEtherAnyRemote(from) && isAddress(from) != isAddress(to) {
 		return d.ForceNew("connect_to")
 	}
 	return nil

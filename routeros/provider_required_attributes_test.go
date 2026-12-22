@@ -121,20 +121,6 @@ func TestTunnelRemoteAddress(t *testing.T) {
 			t.Errorf("%q and %q: equal %v, want %v", c.old, c.new, got, c.want)
 		}
 	}
-
-	// A GRE6 or IPIPv6 tunnel with "::" reports "", or "@vrf1" with a VRF.
-	d := ResourceInterfaceGre6().Data(&terraform.InstanceState{ID: "*1"})
-	for _, c := range []struct {
-		old, new string
-		want     bool
-	}{
-		{"", "::", true}, {"", "::@main", true}, {"", "::%ether1", true}, {"@vrf1", "::@vrf1", true},
-		{"", "::@vrf1", false}, {"@vrf1", "::", false}, {"", "2001:db8::1", false}, {"", "peer.example.net", false},
-	} {
-		if got := tunnelRemoteAddressEqual("", c.old, c.new, d); got != c.want {
-			t.Errorf("on the router %q and %q: equal %v, want %v", c.old, c.new, got, c.want)
-		}
-	}
 }
 
 // The plan asks for the instance of a BGP connection only to add one, and only

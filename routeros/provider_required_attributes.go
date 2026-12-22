@@ -46,15 +46,8 @@ func cutVrf(s string) (address, vrf string) {
 
 // tunnelRemoteAddressEqual: RouterOS leaves out the VRF main and writes an
 // IPv6 address in its short form. It drops an interface behind "::" (measured
-// on 7.25.3: "::%ether1" reads as "::" does), so that is no change either. A
-// tunnel over IPv6 with "::" has an empty address in the reply ("", "@vrf1").
-func tunnelRemoteAddressEqual(_, old, new string, d *schema.ResourceData) bool {
-	if address, _ := cutVrf(old); address == "" {
-		if d == nil || d.Id() == "" {
-			return false
-		}
-		old = "::" + old
-	}
+// on 7.25.3: "::%ether1" reads as "::" does), so that is no change either.
+func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 	normalize := func(s string) [2]string {
 		address, vrf := cutVrf(s)
 		if vrf == "main" {
@@ -68,7 +61,7 @@ func tunnelRemoteAddressEqual(_, old, new string, d *schema.ResourceData) bool {
 		}
 		return [2]string{address, vrf}
 	}
-	return normalize(old) == normalize(new)
+	return old != "" && normalize(old) == normalize(new)
 }
 
 // ipAddressEqual compares IP addresses without a VRF, however they are written.

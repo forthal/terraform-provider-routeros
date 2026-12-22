@@ -89,6 +89,11 @@ circuit_id = "t028-circuit"`),
 						Check: testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "t028.test"),
 					},
 					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "192.0.2.1"
+circuit_id = "t028-circuit"`),
+						Check: testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "192.0.2.1"),
+					},
+					{
 						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"
 circuit_id = "t028-circuit"`),
 						Check: testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "0.0.0.0"),

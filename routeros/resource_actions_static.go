@@ -74,7 +74,8 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 }
 
 // deleteStatic removes the item, unless it is gone and a dynamic one has its
-// RouterOS ID (readAnew). RouterOS would refuse to remove that one.
+// RouterOS ID (readAnew). RouterOS would refuse to remove that one, and the
+// warning says why nothing was removed.
 func deleteStatic(s map[string]*schema.Schema) crudFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		metadata := GetMetadata(s)
@@ -82,9 +83,19 @@ func deleteStatic(s map[string]*schema.Schema) crudFunc {
 		if err != nil {
 			return diag.FromErr(err)
 		}
-		if len(*res) == 0 || BoolFromMikrotikJSON((*res)[0][KeyDynamic]) {
+		if len(*res) == 0 {
 			d.SetId("")
 			return nil
+		}
+		if BoolFromMikrotikJSON((*res)[0][KeyDynamic]) {
+			id := d.Id()
+			d.SetId("")
+			return diag.Diagnostics{{
+				Severity: diag.Warning,
+				Summary:  "Nothing removed from the router",
+				Detail: fmt.Sprintf("%v item %v is now a dynamic one that RouterOS manages, so the one Terraform added "+
+					"is gone: RouterOS gives the IDs of removed items out again after a reboot.", metadata.Path, id),
+			}}
 		}
 		return ResourceDelete(ctx, s, d, m)
 	}

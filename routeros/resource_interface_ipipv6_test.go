@@ -72,8 +72,40 @@ keepalive = "10s"
 comment = "t028"`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", ""),
+							resource.TestCheckResourceAttr(testInterfaceIpipv6, "remote_address", "::"),
 							testCheckRouterItemAttr(testInterfaceIpipv6, path, "keepalive", "10s,5"),
 						),
+					},
+					{
+						// An update of the comment leaves the address alone, also with a VRF.
+						Config: testAccInterfaceIpipv6Config(`remote_address = "::"
+comment = "t028 other"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", ""),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "comment", "t028 other"),
+						),
+					},
+					{
+						Config: testAccInterfaceIpipv6Config(`remote_address = "::@${routeros_ip_vrf.test.name}"
+comment = "t028 other"`),
+						Check: testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", "@t028-vrf"),
+					},
+					{
+						Config: testAccInterfaceIpipv6Config(`remote_address = "::@${routeros_ip_vrf.test.name}"
+comment = "t028"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", "@t028-vrf"),
+							resource.TestCheckResourceAttr(testInterfaceIpipv6, "remote_address", "::@t028-vrf"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "comment", "t028"),
+						),
+					},
+					{
+						ResourceName:      testInterfaceIpipv6,
+						ImportState:       true,
+						ImportStateId:     "t028",
+						ImportStateVerify: true,
+						// It follows mtu a moment later.
+						ImportStateVerifyIgnore: []string{"actual_mtu"},
 					},
 					{
 						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"
@@ -99,6 +131,11 @@ disabled = true`),
 
 func testAccInterfaceIpipv6Config(attributes string) string {
 	return providerConfig + `
+resource "routeros_ip_vrf" "test" {
+  name       = "t028-vrf"
+  interfaces = ["none"]
+}
+
 resource "routeros_interface_ipipv6" "test" {
 name = "t028"
 ` + attributes + `

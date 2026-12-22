@@ -626,12 +626,55 @@ func TestDynamicItemIsAnother(t *testing.T) {
 				t.Errorf("%s: read of an item with dynamic=%s: gone %v", name, dynamic, gone)
 			}
 			d = r.Data(&terraform.InstanceState{ID: "*1"})
-			if diags := r.DeleteContext(ctx, d, c); diags.HasError() {
-				t.Fatalf("%s: %v", name, diags)
+			diags := r.DeleteContext(ctx, d, c)
+			if diags.HasError() || (len(diags) == 1) != (dynamic == "true") {
+				t.Errorf("%s: delete of an item with dynamic=%s: %v, want a warning for a dynamic one", name, dynamic, diags)
 			}
 			if sent := len(c.writes) > 0; sent != (dynamic == "false") || d.Id() != "" {
 				t.Errorf("%s: delete of an item with dynamic=%s: sent %v, ID %q", name, dynamic, c.writes, d.Id())
 			}
+		}
+
+		// An item that cannot be read is still there: it stays in the state.
+		c := &staticTestClient{transport: TransportREST, failRead: errors.New("no route"), writes: make([]staticTestWrite, 1)}
+		d := r.Data(&terraform.InstanceState{ID: "*1"})
+		if diags := r.DeleteContext(ctx, d, c); !diags.HasError() || d.Id() != "*1" {
+			t.Errorf("%s: delete with a failed read: %v, ID %q", name, diags, d.Id())
+		}
+	}
+}
+
+// An attribute removed from the configuration changes nothing on the router.
+func TestInterfacesRemovedAttribute(t *testing.T) {
+	staticTestSetVersion(t)
+	tunnel := map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::1")}
+	ether := map[string]cty.Value{"name": cty.StringVal("t")}
+	port := map[string]cty.Value{"interface": cty.StringVal("ether3"), "identifier": cty.NumberIntVal(1)}
+	for _, tc := range []struct {
+		resource         *schema.Resource
+		config           map[string]cty.Value
+		attribute, value string
+	}{
+		{ResourceInterfaceIpipv6(), tunnel, "local_address", "2001:db8::2"},
+		{ResourceInterfaceL2tpEther(), ether, "local_address", "192.0.2.1"},
+		{ResourceInterfaceL2tpEther(), ether, "connect_to", "192.0.2.1"},
+		{ResourceInterfaceL2tpEther(), ether, "connect_to", "peer.example.net"},
+		{ResourceInterfaceBridgePortMstOverride(), port, "priority", "0x20"},
+	} {
+		state := map[string]string{"id": "*1", tc.attribute: tc.value}
+		for k, v := range tc.config {
+			if v.Type() == cty.String {
+				state[k] = v.AsString()
+			} else {
+				state[k] = "1"
+			}
+		}
+		diff, err := staticTestDiff(tc.resource, &terraform.InstanceState{ID: "*1", Attributes: state}, tc.config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if diff != nil && !diff.Empty() {
+			t.Errorf("%s = %s removed: %v, want no change", tc.attribute, tc.value, diff)
 		}
 	}
 }
@@ -669,6 +712,8 @@ func TestInterfacesSameValue(t *testing.T) {
 		{ipipv6, MikrotikItem{"remote-address": "2001:db8::1"}, tunnel("remote_address", "2001:DB8:0::1@main"), true},
 		{ipipv6, MikrotikItem{"remote-address": "2001:db8::1"}, tunnel("remote_address", "2001:db8::2"), false},
 		{ipipv6, MikrotikItem{"remote-address": ""}, tunnel("remote_address", "::%ether1"), true},
+		{ipipv6, MikrotikItem{"remote-address": "@vrf1"}, tunnel("remote_address", "::@vrf1"), true},
+		{ipipv6, MikrotikItem{"remote-address": "@vrf1"}, tunnel("remote_address", "::"), false},
 		{ipipv6, MikrotikItem{"local-address": "2001:db8::2"}, tunnel("local_address", "2001:DB8:0::2"), true},
 		{ipipv6, MikrotikItem{"local-address": "2001:db8::2"}, tunnel("local_address", "2001:db8::3"), false},
 		{ipipv6, MikrotikItem{"keepalive": "10s,5"}, tunnel("keepalive", "10"), true},
@@ -718,12 +763,23 @@ func TestMstPortPriority(t *testing.T) {
 		if _, errs := r.Schema["priority"].ValidateFunc(value, "priority"); len(errs) > 0 {
 			t.Errorf("%s: %v", value, errs)
 		}
+		config := map[string]cty.Value{"interface": cty.StringVal("ether3"), "identifier": cty.NumberIntVal(1),
+			"priority": cty.StringVal(value)}
 		c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{".id": "*1", "priority": want}}}
 		_, diags := staticTestApply(t, r, map[string]string{"interface": "ether3", "identifier": "1", "priority": "0x80"},
-			map[string]cty.Value{"interface": cty.StringVal("ether3"), "identifier": cty.NumberIntVal(1),
-				"priority": cty.StringVal(value)}, c)
+			config, c)
 		if diags.HasError() || len(c.writes) != 1 || c.writes[0].item["priority"] != want {
-			t.Errorf("%s: sent %v, %v, want %s", value, c.writes, diags, want)
+			t.Errorf("%s: update sent %v, %v, want %s", value, c.writes, diags, want)
+		}
+		c.writes = nil
+		diff, err := staticTestDiff(r, &terraform.InstanceState{}, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		diff.RawConfig = staticTestConfig(r, config)
+		_, diags = r.Apply(context.Background(), nil, diff, c)
+		if len(c.writes) != 1 || c.writes[0].item["priority"] != want {
+			t.Errorf("%s: create sent %v, %v, want %s", value, c.writes, diags, want)
 		}
 	}
 	for _, value := range []string{"", "33", "256", "040", "0XF0", "0b100000", "0x2_0", "+32"} {
@@ -755,7 +811,7 @@ func TestTunnelAddressValidation(t *testing.T) {
 }
 
 // RouterOS keeps the address of an L2TPv3 interface when it gets a name, and
-// the name when it gets 0.0.0.0.
+// the name when it gets 0.0.0.0, also after an address that hid it.
 func TestL2tpEtherConnectToReplaces(t *testing.T) {
 	staticTestSetVersion(t)
 	r := ResourceInterfaceL2tpEther()
@@ -766,7 +822,7 @@ func TestL2tpEtherConnectToReplaces(t *testing.T) {
 		{"192.0.2.1", "peer.example.net", true}, {"2001:db8::1", "peer.example.net@vrf1", true},
 		{"peer.example.net", "0.0.0.0", true}, {"peer.example.net", "::", true},
 		{"0.0.0.0", "peer.example.net", false}, {"peer.example.net", "other.example.net", false},
-		{"peer.example.net", "192.0.2.1", false}, {"192.0.2.1", "2001:db8::1", false}, {"192.0.2.1", "0.0.0.0", false},
+		{"peer.example.net", "192.0.2.1", true}, {"", "peer.example.net", false}, {"192.0.2.1", "2001:db8::1", false}, {"192.0.2.1", "0.0.0.0", false},
 	} {
 		diff, err := staticTestDiff(r, &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
 			"name": "t", "connect_to": tc.from}},

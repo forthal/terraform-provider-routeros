@@ -76,8 +76,9 @@ func ResourceToolGraphingQueue() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		"simple_queue": {
 			Type:        schema.TypeString,
-			Required:    true,
-			Description: "Defines which queues will be monitored. all means that all queues on router will be monitored.",
+			Optional:    true,
+			Computed:    true,
+			Description: "Defines which queues will be monitored. all means that all queues on router will be monitored, as when it is left out.",
 		},
 		"allow_address": {
 			Type:             schema.TypeString,

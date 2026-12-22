@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -88,8 +90,9 @@ func ResourceZerotierController() *schema.Resource {
 		KeyName: PropName("Name of the ZeroTier controller."),
 		"network": {
 			Type:        schema.TypeString,
-			Required:    true,
-			Description: "The ZeroTier network identifier.",
+			Optional:    true,
+			Computed:    true,
+			Description: "The ZeroTier network identifier. Left out, RouterOS makes one up from the ID of the instance.",
 		},
 		"private": {
 			Type:        schema.TypeBool,
@@ -108,8 +111,17 @@ func ResourceZerotierController() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// Left out, the network is the one RouterOS made up for the instance.
+		UpdateContext: updateWithoutLeftOut(resSchema, DefaultRead(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
+		// Another instance has another network, not known before the apply.
+		CustomizeDiff: func(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
+			config := d.GetRawConfig()
+			if d.Id() == "" || config.IsNull() || !d.HasChange("instance") || !config.GetAttr("network").IsNull() {
+				return nil
+			}
+			return d.SetNewComputed("network")
+		},
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

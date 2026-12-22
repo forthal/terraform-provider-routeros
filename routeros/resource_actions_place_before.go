@@ -40,3 +40,34 @@ func schemaWithSkipFields(s map[string]*schema.Schema, fields ...string) map[str
 
 	return c
 }
+
+// updateWithoutLeftOut sends only what the configuration has or the plan
+// changes. The other attributes are in the state with the values of the router,
+// which a change of another attribute can replace (the network of a ZeroTier
+// instance): they are read again and not sent back.
+func updateWithoutLeftOut(s map[string]*schema.Schema, read crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		leftOut := unchangedLeftOut(s, d)
+		if diags := ResourceUpdate(ctx, schemaWithSkipFields(s, leftOut...), d, m); diags.HasError() {
+			d.Partial(true) // the state must not have the values that were not written
+			return diags
+		}
+		return readAnew(s, read, leftOut...)(ctx, d, m)
+	}
+}
+
+// unchangedLeftOut returns the optional attributes that are not in the
+// configuration and that the plan does not change.
+func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
+	config := d.GetRawConfig()
+	if config.IsNull() {
+		return nil
+	}
+	for name, attr := range s {
+		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && config.GetAttr(name).IsNull() &&
+			!d.HasChange(name) {
+			names = append(names, name)
+		}
+	}
+	return names
+}

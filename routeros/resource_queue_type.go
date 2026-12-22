@@ -546,22 +546,6 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	}
 }
 
-// unchangedLeftOut returns the optional attributes that are not in the
-// configuration and that the plan does not change.
-func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
-	config := d.GetRawConfig()
-	if config.IsNull() {
-		return nil
-	}
-	for name, attr := range s {
-		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && config.GetAttr(name).IsNull() &&
-			!d.HasChange(name) {
-			names = append(names, name)
-		}
-	}
-	return names
-}
-
 // leftOutOrUnset is a DiffSuppressFunc for an attribute that keeps the value of
 // the router when it is left out, and that RouterOS does not show when it has
 // the value unset.

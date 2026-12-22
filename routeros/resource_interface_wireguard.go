@@ -28,8 +28,9 @@ func ResourceInterfaceWireguard() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		"listen_port": {
 			Type:         schema.TypeInt,
-			Required:     true,
-			Description:  "Port for WireGuard service to listen on for incoming sessions.",
+			Optional:     true,
+			Computed:     true,
+			Description:  "Port for WireGuard service to listen on for incoming sessions. Left out, RouterOS picks a free port.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		KeyMtu:  PropMtuRw(),

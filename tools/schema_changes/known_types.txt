@@ -81,7 +81,6 @@
 /interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
 /interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
-/interface/wireguard listen_port not-required                          # (b) RouterOS picks a free port: optional and Computed would do
 /interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
 /interface/wireguard/peers client_allowed_address set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /interface/wireguard/peers client_listen_port rejects=4294967295         # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535): a change in every plan (7.25.3)
@@ -220,7 +219,7 @@
 /queue/type pcq_src_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /routing/bfd/configuration addresses set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/bfd/configuration interfaces set-order                        # ok: the order means nothing (interfaces); a set fits
-/routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed would do
+/routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed, once an update no longer writes a value that is left out (it would stay when the AS of the instance changes)
 /routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
@@ -234,13 +233,11 @@
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
-/routing/table name not-computed                                       # (b) RouterOS picks the value: mark it Computed
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids set-order                                  # ok: the order means nothing (OIDs); a set fits
 /system/keymat-provider key_size rejects=0,4294967295                  # ok: a multiple of 8, as the size of a key in bits; RouterOS takes 0, a key of no bits, and refuses 4294967295
-/system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
 /system/logging topics set-order                                       # ok: the order means nothing (logging topics); a set fits
 /system/ntp/server broadcast_addresses set-order                       # ok: the order means nothing (addresses); a set fits
@@ -252,7 +249,6 @@
 /tool/bandwidth-server allowed_addresses6 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /tool/graphing/interface interface fixed                               # (b) RouterOS refuses a change after the add (create new config): mark it ForceNew
-/tool/graphing/queue simple_queue not-required                         # (b) RouterOS adds the item with all: optional and Computed would do
 /tool/netwatch http_codes set-order                                    # ok: the order means nothing (codes to accept); a set fits
 /tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
 /tool/sniffer filter_cpu set-order                                     # ok: the order means nothing (values to match); a set fits
@@ -279,6 +275,5 @@
 /user/group policy normalised                                          # ok: compared policy by policy: one RouterOS reads back negated (!local) and the configuration leaves out is no change
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits
 /zerotier interfaces set-order                                         # ok: the order means nothing (interfaces); a set fits
-/zerotier port not-computed                                            # (b) RouterOS picks the value: mark it Computed
-/zerotier/controller network not-required                              # (b) RouterOS adds the controller without it and makes up a network ID from its instance: optional and Computed would do
+/zerotier port not-computed                                            # ok: the Default (9993) is released: without it a new instance of an existing configuration would listen on another port
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits

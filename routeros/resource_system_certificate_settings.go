@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/customdiff"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -80,7 +81,11 @@ func ResourceSystemCertificateSettings() *schema.Resource {
 		ReadContext:   readAnew(resSchema, DefaultSystemRead(resSchema)),
 		UpdateContext: DefaultSystemUpdate(resSchema),
 		DeleteContext: DefaultSystemDelete(resSchema),
-		CustomizeDiff: builtinTrustStoreKeywordAlone,
+		CustomizeDiff: customdiff.All(builtinTrustStoreKeywordAlone,
+			// RouterOS reports them only with default.
+			customdiff.ComputedIf("current_defaults", func(_ context.Context, d *schema.ResourceDiff, _ interface{}) bool {
+				return d.HasChange("builtin_trust_store")
+			})),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: schema.ImportStatePassthroughContext,

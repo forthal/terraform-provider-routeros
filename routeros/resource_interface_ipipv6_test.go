@@ -58,11 +58,22 @@ comment = "t028"`),
 						ImportStateVerifyIgnore: []string{"actual_mtu"},
 					},
 					{
-						// The same time written differently, and what is left out, show no change.
-						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"
+						// The same values written differently, and what is left out, show no change.
+						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:DB8:0::3@main"
+local_address = "2001:DB8:0::2"
 keepalive = "20,5"
 comment = "t028"`),
 						PlanOnly: true,
+					},
+					{
+						// RouterOS keeps the number of probes, and reports "::" as an empty address.
+						Config: testAccInterfaceIpipv6Config(`remote_address = "::"
+keepalive = "10s"
+comment = "t028"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", ""),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "keepalive", "10s,5"),
+						),
 					},
 					{
 						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"

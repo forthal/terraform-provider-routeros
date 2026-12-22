@@ -1,5 +1,5 @@
 # routeros_interface_bridge_port_mst_override (Resource)
-Priority and path cost of a bridge port in one MST instance (`/interface/bridge/port/mst-override`).
+Priority and path cost of a bridge port in one MST instance (`/interface/bridge/port/mst-override`). A change can block ports for a moment, while the spanning tree settles.
 
 ## Example Usage
 ```terraform
@@ -41,8 +41,8 @@ resource "routeros_interface_bridge_port_mst_override" "ether2" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `internal_path_cost` (Number) Path cost of the port in the instance, from 1 to 200000000. Without one, RouterOS takes the cost from the speed of the interface.
-- `priority` (String) Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`. RouterOS does not take a decimal number here.
+- `internal_path_cost` (Number) Path cost of the port in the instance, from 1 to 200000000. Without one, RouterOS takes the cost from the speed of the interface. Removing it from the configuration does not change it on the router; replace the resource to go back to the automatic cost.
+- `priority` (String) Priority of the port in the instance, in steps of 16: `0x00`, `0x10` to `0xf0`, or the same as a decimal number.
 
 ### Read-Only
 

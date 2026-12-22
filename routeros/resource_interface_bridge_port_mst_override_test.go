@@ -40,7 +40,7 @@ comment = "t028"`),
 					},
 					{
 						// The path cost is left out and stays.
-						Config: testAccInterfaceBridgePortMstOverrideConfig(`priority = "0xf0"
+						Config: testAccInterfaceBridgePortMstOverrideConfig(`priority = "240"
 disabled = true`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testInterfaceBridgePortMstOverride, path, "priority", "0xf0"),

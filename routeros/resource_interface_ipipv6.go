@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"fmt"
+	"net/netip"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -27,7 +30,8 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 	keepalive := *PropKeepaliveRw
 	keepalive.ValidateFunc = validation.Any(validation.StringIsEmpty, PropKeepaliveRw.ValidateFunc)
 	keepalive.Description = "Interval and number of the keepalive probes (`10s,10`): the interface is no longer " +
-		"running after that many probes without an answer. An empty string turns them off, for a peer that does not " +
+		"running after that many probes without an answer. Without a number (`10s`) the one on the router stays, `10` " +
+		"on a new interface. An empty string turns them off, for a peer that does not " +
 		"answer them, such as a Linux tunnel."
 
 	resSchema := map[string]*schema.Schema{
@@ -68,17 +72,13 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "IPv6 address of the router to send the tunnel packets from.",
-			ValidateFunc:     validation.IsIPv6Address,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     validateIPv6LocalAddress,
+			DiffSuppressFunc: NotUserProvidedOr(ipAddressEqual),
 		},
 		KeyMtu:  PropMtuRw(),
 		KeyName: PropName("Name of the interface."),
-		KeyRemoteAddress: {
-			Type:     schema.TypeString,
-			Required: true,
-			Description: "Remote end of the tunnel: an IPv6 address or a host name, with an interface (`fe80::1%ether1`) " +
-				"or a VRF (`2001:db8::1@vrf1`) where needed.",
-		},
+		KeyRemoteAddress: propTunnelRemoteAddressRw("The remote end of the tunnel: an IPv6 address (`::` for any) or a " +
+			"DNS name, with an interface (`fe80::1%ether1`) or a VRF (`2001:db8::1@vrf1`) where needed."),
 		KeyRunning: PropRunningRo,
 	}
 
@@ -99,4 +99,13 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// validateIPv6LocalAddress: RouterOS takes neither an IPv4 address nor an
+// interface or a VRF behind the address.
+func validateIPv6LocalAddress(i interface{}, k string) ([]string, []error) {
+	if a, err := netip.ParseAddr(i.(string)); err != nil || !a.Is6() || a.Zone() != "" {
+		return nil, []error{fmt.Errorf("expected %s to be an IPv6 address without an interface or a VRF, got %q", k, i)}
+	}
+	return nil, nil
 }

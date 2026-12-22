@@ -93,7 +93,8 @@ func ResourceInterfaceBridgeHost() *schema.Resource {
 			Type:     schema.TypeInt,
 			Optional: true,
 			Description: "VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with " +
-				"`vlan_filtering = true`.",
+				"`vlan_filtering = true`. Removing it from the configuration does not change it on the router; replace " +
+				"the resource for an entry without one.",
 			ValidateFunc:     validation.IntBetween(1, 4094),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -103,12 +104,14 @@ func ResourceInterfaceBridgeHost() *schema.Resource {
 	read := readAnew(resSchema, DefaultRead(resSchema), "vid")
 
 	return &schema.Resource{
-		Description: "A static entry of the MAC address table of a bridge (`/interface/bridge/host`).",
+		Description: "A static entry of the MAC address table of a bridge (`/interface/bridge/host`). It ties the MAC " +
+			"address to one port: behind another one the host is not reached, the computer you manage the router from " +
+			"included.",
 
 		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
 		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
-		DeleteContext: DefaultDelete(resSchema),
+		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: importStatic(resSchema),

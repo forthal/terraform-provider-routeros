@@ -1,5 +1,5 @@
 # routeros_interface_bridge_host (Resource)
-A static entry of the MAC address table of a bridge (`/interface/bridge/host`).
+A static entry of the MAC address table of a bridge (`/interface/bridge/host`). It ties the MAC address to one port: behind another one the host is not reached, the computer you manage the router from included.
 
 ## Example Usage
 ```terraform
@@ -24,7 +24,7 @@ resource "routeros_interface_bridge_host" "printer" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `vid` (Number) VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with `vlan_filtering = true`.
+- `vid` (Number) VLAN ID the entry is for, from 1 to 4094. It has an effect only on a bridge with `vlan_filtering = true`. Removing it from the configuration does not change it on the router; replace the resource for an entry without one.
 
 ### Read-Only
 

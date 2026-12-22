@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -57,7 +58,7 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 			MinItems: 1,
 			Elem:     ListElemFunc(validateVlanRange),
 			Description: "VLAN IDs of the instance, as numbers and ranges: `[\"10-19\", \"30\"]`. The mapping must be the " +
-				"same on all bridges of the MSTP region.",
+				"same on all bridges of the MSTP region, and a VLAN belongs to one instance only.",
 			// RouterOS sorts and joins them: 10,11,12,14 becomes 10-12,14.
 			DiffSuppressFunc: vlanRangesEqual,
 		},
@@ -67,12 +68,13 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "A spanning tree instance (MSTI) of a bridge with MSTP: a group of VLANs with a regional root " +
-			"bridge and a path of its own.",
+			"bridge and a path of its own. A change of the priority or of the VLANs can block ports for a moment, while " +
+			"the spanning tree settles.",
 
 		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
 		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
-		DeleteContext: DefaultDelete(resSchema),
+		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: importStatic(resSchema),
@@ -82,14 +84,21 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 	}
 }
 
+// reMstPriority is a decimal or a hexadecimal number. RouterOS reads 010 as
+// octal, and takes neither 0X10 nor the 0b10 and 0x1_0 of Go.
+var reMstPriority = regexp.MustCompile(`^(0|[1-9][0-9]*|0x[0-9a-fA-F]+)$`)
+
 func validateMstiPriority(i interface{}, k string) ([]string, []error) {
 	v := i.(string)
-	if n, err := strconv.ParseUint(v, 0, 16); err != nil || n%0x1000 != 0 {
+	if n, err := strconv.ParseUint(v, 0, 16); err != nil || n%0x1000 != 0 || !reMstPriority.MatchString(v) {
 		return nil, []error{fmt.Errorf("expected %s to be a multiple of 4096 (0x1000) from 0 to 61440 (0xf000), got %q",
 			k, v)}
 	}
 	return nil, nil
 }
+
+// reVlanRange has no leading zeros: RouterOS reads 010 as octal, VLAN 8.
+var reVlanRange = regexp.MustCompile(`^[1-9][0-9]*(-[1-9][0-9]*)?$`)
 
 // parseVlanRange reads a VLAN ID or a range of them ("10", "10-19").
 func parseVlanRange(v string) (first, last int, err error) {
@@ -99,7 +108,7 @@ func parseVlanRange(v string) (first, last int, err error) {
 	}
 	first, err1 := strconv.Atoi(from)
 	last, err2 := strconv.Atoi(to)
-	if err1 != nil || err2 != nil || first < 1 || last > 4094 || first > last {
+	if err1 != nil || err2 != nil || !reVlanRange.MatchString(v) || first < 1 || last > 4094 || first > last {
 		return 0, 0, fmt.Errorf("%q is not a VLAN ID from 1 to 4094 or a range of them, such as 10-19", v)
 	}
 	return first, last, nil

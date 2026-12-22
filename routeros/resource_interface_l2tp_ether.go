@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"context"
+	"fmt"
+	"net/netip"
 	"regexp"
 	"strings"
 
@@ -93,9 +96,11 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		"connect_to": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Address or host name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. " +
-				"`0.0.0.0` waits for incoming connections.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description: "Address or DNS name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. " +
+				"`0.0.0.0` waits for incoming connections. A change from an address to a DNS name, or from a name to " +
+				"`0.0.0.0`, replaces the interface: RouterOS keeps the old address or name otherwise.",
+			ValidateFunc:     validateL2tpEtherConnectTo,
+			DiffSuppressFunc: NotUserProvidedOr(l2tpEtherConnectToEqual),
 		},
 		"cookie_length": keywordRw("Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only.",
 			"0", "4-bytes", "8-bytes"),
@@ -124,7 +129,7 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 			Optional:         true,
 			Description:      unmanaged("IPv4 or IPv6 address of the router to send the tunnel packets from."),
 			ValidateFunc:     validation.IsIPAddress,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: NotUserProvidedOr(ipAddressEqual),
 		},
 		"local_session_id":  idRw("Session ID on this router."),
 		"local_tunnel_id":   idRw("Tunnel ID on this router."),
@@ -157,7 +162,8 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
 		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
-		DeleteContext: DefaultDelete(resSchema),
+		DeleteContext: deleteStatic(resSchema),
+		CustomizeDiff: l2tpEtherConnectToDiff,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: importStatic(resSchema),
@@ -165,4 +171,48 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// validateL2tpEtherConnectTo is validateTunnelRemoteAddress without an
+// interface behind the address, which RouterOS refuses here.
+func validateL2tpEtherConnectTo(i interface{}, k string) ([]string, []error) {
+	if strings.Contains(i.(string), "%") {
+		return nil, []error{fmt.Errorf("%s: RouterOS takes no interface behind the address, got %q", k, i)}
+	}
+	return validateTunnelRemoteAddress(i, k)
+}
+
+// l2tpEtherConnectToEqual: RouterOS writes "::" as 0.0.0.0.
+func l2tpEtherConnectToEqual(k, old, new string, d *schema.ResourceData) bool {
+	if address, vrf := cutVrf(new); l2tpEtherAnyRemote(address) {
+		new = "0.0.0.0@" + vrf
+	}
+	return tunnelRemoteAddressEqual(k, old, strings.TrimSuffix(new, "@"), d)
+}
+
+func l2tpEtherAnyRemote(s string) bool {
+	address, _ := cutVrf(s)
+	a, err := netip.ParseAddr(address)
+	return err == nil && a.IsUnspecified()
+}
+
+// l2tpEtherConnectToDiff replaces the interface where RouterOS does not take
+// another connect-to in place. It has an address and a name, and uses the name
+// only while the address is 0.0.0.0 (measured on 7.25.3): a name does not
+// remove the address, and 0.0.0.0 brings a name set before back.
+func l2tpEtherConnectToDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	if d.Id() == "" || !d.HasChange("connect_to") || !d.NewValueKnown("connect_to") {
+		return nil
+	}
+	isName := func(s string) bool {
+		address, _ := cutVrf(s)
+		_, err := netip.ParseAddr(address)
+		return address != "" && err != nil
+	}
+	o, n := d.GetChange("connect_to")
+	from, to := o.(string), n.(string)
+	if isName(to) && !isName(from) && !l2tpEtherAnyRemote(from) || isName(from) && l2tpEtherAnyRemote(to) {
+		return d.ForceNew("connect_to")
+	}
+	return nil
 }

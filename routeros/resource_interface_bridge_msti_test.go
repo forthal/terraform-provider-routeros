@@ -96,6 +96,9 @@ func TestVlanIDs(t *testing.T) {
 		{[]string{"12-10"}, nil, false},
 		{[]string{"10-"}, nil, false},
 		{[]string{"any"}, nil, false},
+		{[]string{"+10"}, nil, false},
+		{[]string{"010"}, nil, false},
+		{[]string{"10-012"}, nil, false},
 	} {
 		if got, ok := vlanIDs(tc.ranges); ok != tc.ok || !slices.Equal(got, tc.want) {
 			t.Errorf("%v: got %v, %v, want %v, %v", tc.ranges, got, ok, tc.want, tc.ok)
@@ -105,8 +108,9 @@ func TestVlanIDs(t *testing.T) {
 
 func TestValidateMstiPriority(t *testing.T) {
 	for value, valid := range map[string]bool{
-		"0": true, "0x0000": true, "4096": true, "0xf000": true, "61440": true,
+		"0": true, "0x0000": true, "4096": true, "0xf000": true, "61440": true, "0xF000": true,
 		"": false, "1": false, "0x1001": false, "65535": false, "65536": false, "-4096": false,
+		"010000": false, "0b1000000000000": false, "0x1_000": false, "0XF000": false, "+4096": false,
 	} {
 		if _, errs := validateMstiPriority(value, "priority"); (len(errs) == 0) != valid {
 			t.Errorf("%q: errors %v, want valid %v", value, errs, valid)

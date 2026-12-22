@@ -1,5 +1,5 @@
 # routeros_interface_bridge_msti (Resource)
-A spanning tree instance (MSTI) of a bridge with MSTP: a group of VLANs with a regional root bridge and a path of its own.
+A spanning tree instance (MSTI) of a bridge with MSTP: a group of VLANs with a regional root bridge and a path of its own. A change of the priority or of the VLANs can block ports for a moment, while the spanning tree settles.
 
 ## Example Usage
 ```terraform
@@ -25,7 +25,7 @@ resource "routeros_interface_bridge_msti" "servers" {
 
 - `bridge` (String) Bridge the instance belongs to. It needs `protocol_mode = "mstp"` and `vlan_filtering = true`.
 - `identifier` (Number) Number of the instance, from 1 to 31.
-- `vlan_mapping` (Set of String) VLAN IDs of the instance, as numbers and ranges: `["10-19", "30"]`. The mapping must be the same on all bridges of the MSTP region.
+- `vlan_mapping` (Set of String) VLAN IDs of the instance, as numbers and ranges: `["10-19", "30"]`. The mapping must be the same on all bridges of the MSTP region, and a VLAN belongs to one instance only.
 
 ### Optional
 

@@ -78,6 +78,21 @@ allow_fast_path = true`),
 							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "allow-fast-path", "true"),
 						),
 					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "2001:DB8:0::2@main"`),
+						Check:  testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "2001:db8::2"),
+					},
+					{
+						// RouterOS would keep the address, and then the name: the interface is replaced.
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "t028.test"
+circuit_id = "t028-circuit"`),
+						Check: testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "t028.test"),
+					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"
+circuit_id = "t028-circuit"`),
+						Check: testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "0.0.0.0"),
+					},
 				},
 			})
 		})

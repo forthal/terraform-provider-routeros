@@ -147,6 +147,7 @@ func Provider() *schema.Provider {
 			"routeros_ip_firewall_mangle":              ResourceIPFirewallMangle(),
 			"routeros_ip_firewall_nat":                 ResourceIPFirewallNat(),
 			"routeros_ip_firewall_raw":                 ResourceIPFirewallRaw(),
+			"routeros_ip_firewall_service_port":        ResourceIpFirewallServicePort(),
 			"routeros_ip_hotspot":                      ResourceIpHotspot(),
 			"routeros_ip_hotspot_ip_binding":           ResourceIpHotspotIpBinding(),
 			"routeros_ip_hotspot_profile":              ResourceIpHotspotProfile(),

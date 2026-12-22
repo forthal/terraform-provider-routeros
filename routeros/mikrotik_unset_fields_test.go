@@ -480,6 +480,11 @@ func TestAccUnsettableContainerFields(t *testing.T) {
 // noValues are the values that mean "nothing" for some field.
 var noValues = []string{"0", "0s", "none", "no", "0.0.0.0", "::", "0.0.0.0/0", "::/0", "00:00:00:00:00:00"}
 
+// compoundNoValues are the same for the fields that take none of the others.
+var compoundNoValues = []string{"0-0", "0,0", "0:0", "0/0", "0s,0", "0s-0s", "0s..0s", "0,32", "0,64", "0,128", "0,0:packet",
+	"1,0:packet", "0,0,dst-address/1s", "0,0s,0,0", "0s-1d,sun", "equal:0", "in,none", "out,none", "both-addresses:1/0",
+	"00", "0x0", "0x00000000", "00:00", "::/96", "00:00:00:00:00:00/00:00:00:00:00:00"}
+
 // sweepValues returns the values to try for the field of a menu: every keyword
 // the syntax dumps have for it on any release, and noValues. RouterOS refuses
 // the ones of another type.
@@ -742,12 +747,19 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 					}
 				}
 				taken := 0
-				for _, v := range sweepValues(t, dumps, path+" "+field) {
+				values := sweepValues(t, dumps, path+" "+field)
+				for i := 0; i < len(values); i++ {
+					v := values[i]
 					item[field] = v
-					if emptyValue(ty, v) || write(item) != nil {
+					// Some values cannot be set together with the other fields.
+					if !emptyValue(ty, v) && (write(item) == nil || len(item) > 1 && write(MikrotikItem{field: v}) == nil) {
+						taken++
+					} else {
+						if i == len(values)-1 && taken == 0 && !slices.Contains(values, compoundNoValues[0]) {
+							values = append(values, compoundNoValues...)
+						}
 						continue
 					}
-					taken++
 					if !reports(read(), top) && !slices.Contains(unreportedValues[path][top], v) {
 						t.Errorf("%s: RouterOS takes %s=%s and reports nothing, so a read clears it: add it to unreportedValues", path, field, v)
 					}

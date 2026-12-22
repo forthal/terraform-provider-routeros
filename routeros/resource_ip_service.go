@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"net/netip"
-	"net/url"
 	"slices"
 	"strings"
 
@@ -154,10 +153,6 @@ func ResourceIpService() *schema.Resource {
 func findIpService(field, value string, c Client) (MikrotikItem, error) {
 	if mt, ok := AttributeDrift(RouterOSVersion, "/ip/service")[strings.ReplaceAll(field, "-", "_")]; ok {
 		field = mt
-	}
-	if c.GetTransport() == TransportREST {
-		// The REST client joins the query as written: escape '&', '+', spaces and the like.
-		value = strings.ReplaceAll(url.QueryEscape(value), "+", "%20")
 	}
 	res, err := ReadItemsFiltered([]string{SnakeToKebab(field) + "=" + value, "dynamic=false"}, "/ip/service", c)
 	if err != nil {

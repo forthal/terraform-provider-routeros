@@ -110,10 +110,11 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		KeyIpsecSecret: {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Sensitive:        true,
-			Description:      "Pre-shared key of `use_ipsec`. Outgoing connections only.",
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "Pre-shared key of `use_ipsec`. Outgoing connections only. RouterOS hides it from a user " +
+				"without the policy `sensitive`: a change made on the router is then not detected.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"l2tp_proto_version": keywordRw("Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`.", "l2tpv3-ip", "l2tpv3-udp"),
@@ -152,9 +153,9 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 	return &schema.Resource{
 		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",
 
-		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

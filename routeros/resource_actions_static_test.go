@@ -84,8 +84,7 @@ func TestReadAnew(t *testing.T) {
 		for _, tc := range []struct{ missing, attribute, want string }{
 			{"", "", ""},
 			{"auth", "auth", ""},
-			// Hidden from a user without the policy "sensitive", or unset: kept.
-			{"auth-key", "", ""},
+			{"auth-key", "auth_key", ""},
 			{"auth-id", "auth_id", "0"},
 			{"comment", "comment", ""},
 			{"passive", "passive", "false"},
@@ -138,9 +137,7 @@ func TestReadAnewInterfaces(t *testing.T) {
 		{ResourceInterfaceBridgeHost(), "on_interface", "ether3", ""},
 		{ResourceInterfaceBridgePortMstOverride(), "internal_path_cost", "100", "0"},
 		{ResourceInterfaceBridgeMsti(), "comment", "t028", ""},
-		// Hidden from a user without the policy "sensitive", or unset: kept.
-		{ResourceInterfaceIpipv6(), "ipsec_secret", "key", "key"},
-		{ResourceInterfaceL2tpEther(), "ipsec_secret", "key", "key"},
+		{ResourceInterfaceIpipv6(), "ipsec_secret", "key", ""},
 	} {
 		d := tc.resource.Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
 			tc.attribute: tc.value}})
@@ -261,6 +258,93 @@ func TestCurrentDefaultsPlan(t *testing.T) {
 		if unknown := attr != nil && attr.NewComputed; unknown != tc.unknown {
 			t.Errorf("%s: known after apply %v, want %v (%v)", tc.store, unknown, tc.unknown, diff)
 		}
+	}
+}
+
+// RouterOS reports asterisks for a secret to a user without the policy
+// "sensitive": the state keeps the secret, and the plan shows no change.
+func TestHiddenSecrets(t *testing.T) {
+	staticTestSetVersion(t)
+	key := strings.Repeat("0a", 32)
+	for _, tc := range []struct {
+		name     string
+		resource *schema.Resource
+		config   map[string]cty.Value
+		reply    MikrotikItem
+		secret   string
+		want     map[string]string
+	}{
+		{"string", ResourceRoutingOspfInterface(),
+			map[string]cty.Value{"area": cty.StringVal("a"), "auth_key": cty.StringVal("key")},
+			MikrotikItem{".id": "*1", "area": "a", "auth-key": hiddenSecret}, "auth_key",
+			map[string]string{"auth_key": "key"}},
+		{"list", ResourceToolRomon(),
+			map[string]cty.Value{"secrets": cty.ListVal([]cty.Value{cty.StringVal("a"), cty.StringVal("b")})},
+			MikrotikItem{"enabled": "false", "secrets": hiddenSecret}, "secrets",
+			map[string]string{"secrets.#": "2", "secrets.0": "a", "secrets.1": "b"}},
+		{"keymat", ResourceSystemKeymatProvider(),
+			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"), "hkdf_secret": cty.StringVal(key)},
+			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "hkdf-secret": hiddenSecret}, "hkdf_secret",
+			map[string]string{"hkdf_secret": key}},
+		{"ipipv6", ResourceInterfaceIpipv6(),
+			map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::1"),
+				"ipsec_secret": cty.StringVal("key")},
+			MikrotikItem{".id": "*1", "name": "t", "remote-address": "2001:db8::1", "ipsec-secret": hiddenSecret},
+			"ipsec_secret", map[string]string{"ipsec_secret": "key"}},
+		{"l2tp_ether", ResourceInterfaceL2tpEther(),
+			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("c"), "ipsec_secret": cty.StringVal("key")},
+			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "c", "ipsec-secret": hiddenSecret},
+			"ipsec_secret", map[string]string{"ipsec_secret": "key"}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			ctx := context.Background()
+			r, c := tc.resource, &staticTestClient{transport: TransportREST, items: []MikrotikItem{tc.reply}}
+			prior := map[string]string{"id": "*1"}
+			for k, v := range tc.config {
+				if k != tc.secret {
+					prior[k] = v.AsString()
+				}
+			}
+			state := &terraform.InstanceState{ID: "*1", Attributes: prior}
+			diff, err := staticTestDiff(r, state, tc.config)
+			if err != nil || diff == nil {
+				t.Fatalf("diff %v, error %v", diff, err)
+			}
+			diff.RawConfig = staticTestConfig(r, tc.config)
+			state, diags := r.Apply(ctx, state, diff, c)
+			if diags.HasError() {
+				t.Fatal(diags)
+			}
+			check := func(when string) {
+				t.Helper()
+				for k, want := range tc.want {
+					if got := state.Attributes[k]; got != want {
+						t.Errorf("%s: %s = %q, want %q", when, k, got, want)
+					}
+				}
+			}
+			check("update")
+			d := r.Data(state)
+			if diags := r.ReadContext(ctx, d, c); len(diags) != 0 {
+				t.Fatal(diags)
+			}
+			state = d.State()
+			check("refresh")
+			if diff, err := staticTestDiff(r, state, tc.config); err != nil || diff != nil && !diff.Empty() {
+				t.Errorf("planned %v, error %v", diff, err)
+			}
+
+			// An import has no secret to keep, and must not take the asterisks for one.
+			d = r.Data(&terraform.InstanceState{ID: "*1"})
+			if diags := r.ReadContext(ctx, d, c); len(diags) != 0 {
+				t.Fatal(diags)
+			}
+			for k, v := range d.State().Attributes {
+				if v == hiddenSecret {
+					t.Errorf("import: %s = %q", k, v)
+				}
+			}
+		})
 	}
 }
 

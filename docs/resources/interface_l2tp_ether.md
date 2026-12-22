@@ -41,7 +41,7 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `cookie_length` (String) Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only.
 - `digest_hash` (String) Hash of the control messages: `md5`, `sha1` or `none`. Outgoing connections only.
 - `disabled` (Boolean) Whether the interface is disabled. RouterOS adds a new interface disabled when it is left out.
-- `ipsec_secret` (String, Sensitive) Pre-shared key of `use_ipsec`. Outgoing connections only.
+- `ipsec_secret` (String, Sensitive) Pre-shared key of `use_ipsec`. Outgoing connections only. RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected.
 - `l2tp_proto_version` (String) Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`.
 - `local_address` (String) IPv4 or IPv6 address of the router to send the tunnel packets from. Only with `unmanaged_mode`.
 - `local_session_id` (Number) Session ID on this router. Only with `unmanaged_mode`.

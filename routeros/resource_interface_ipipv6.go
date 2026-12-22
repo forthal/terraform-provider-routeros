@@ -53,8 +53,16 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 			ValidateDiagFunc: PropDscpRw.ValidateDiagFunc,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		KeyIpsecSecret: PropIpsecSecretRw,
-		KeyKeepalive:   &keepalive,
+		KeyIpsecSecret: {
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key " +
+				"and policy (by default phase2 uses sha1/aes128cbc). RouterOS hides it from a user without the policy " +
+				"`sensitive`: a change made on the router is then not detected.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyKeepalive: &keepalive,
 		KeyLocalAddress: {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -73,14 +81,15 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 		KeyRunning: PropRunningRo,
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema))
+	// RouterOS leaves out a secret that is not set.
+	read := readAnew(resSchema, DefaultRead(resSchema), KeyIpsecSecret)
 
 	return &schema.Resource{
 		Description: "An IPIP tunnel over IPv6 (`/interface/ipipv6`): IPv4 packets inside IPv6 ones.",
 
-		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

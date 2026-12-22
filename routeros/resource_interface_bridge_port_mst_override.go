@@ -64,9 +64,9 @@ func ResourceInterfaceBridgePortMstOverride() *schema.Resource {
 		Description: "Priority and path cost of a bridge port in one MST instance " +
 			"(`/interface/bridge/port/mst-override`).",
 
-		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

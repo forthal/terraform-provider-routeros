@@ -25,7 +25,7 @@ resource "routeros_interface_ipipv6" "tunnel" {
 - `disabled` (Boolean)
 - `dont_fragment` (String)
 - `dscp` (String) DSCP value of the tunnel packets: a number from `0` to `63`, or `inherit` for the value of the packet inside.
-- `ipsec_secret` (String, Sensitive) When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc).
+- `ipsec_secret` (String, Sensitive) When secret is specified, router adds dynamic IPsec peer to remote-address with pre-shared key and policy (by default phase2 uses sha1/aes128cbc). RouterOS hides it from a user without the policy `sensitive`: a change made on the router is then not detected.
 - `keepalive` (String) Interval and number of the keepalive probes (`10s,10`): the interface is no longer running after that many probes without an answer. An empty string turns them off, for a peer that does not answer them, such as a Linux tunnel.
 - `local_address` (String) IPv6 address of the router to send the tunnel packets from.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation

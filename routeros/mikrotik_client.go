@@ -209,7 +209,9 @@ func parseHostURL(hostURL string) (*url.URL, error) {
 		return nil, errors.New("invalid URL: leave the login out of it, username and password have it")
 	case err != nil:
 		return nil, err
-	case u.Host == "":
+	// Empty is what the SDK gives for a value that is not known yet: the router is created in the same run,
+	// and with routeros_version the plan needs no connection.
+	case u.Host == "" && hostURL != "":
 		return nil, errors.New("invalid URL: no host")
 	}
 	return u, nil

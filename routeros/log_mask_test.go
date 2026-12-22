@@ -14,8 +14,10 @@ import (
 
 	"github.com/go-routeros/routeros/v3"
 	"github.com/go-routeros/routeros/v3/proto"
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-log/tflogtest"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 // Every attribute the schemas mark as sensitive is hidden in the log, under its RouterOS name.
@@ -350,6 +352,28 @@ func TestHostURLWithPassword(t *testing.T) {
 		if u, err := parseHostURL(hosturl); err != nil || u.String() != want {
 			t.Errorf("%s: %v (%v), want %s", hosturl, u, err, want)
 		}
+	}
+}
+
+// The router is created in the same run, so its hosturl is not known in the plan. With routeros_version the
+// provider makes no connection, and must not fail.
+func TestUnknownHostURL(t *testing.T) {
+	prev, prevSet := RouterOSVersion, routerOSVersionSet
+	t.Cleanup(func() { RouterOSVersion, routerOSVersionSet = prev, prevSet })
+	p := Provider()
+	block := schema.InternalMap(p.Schema).CoreConfigSchema()
+	values := map[string]cty.Value{}
+	for name, ty := range block.ImpliedType().AttributeTypes() {
+		values[name] = cty.NullVal(ty)
+	}
+	values["hosturl"] = cty.UnknownVal(cty.String)
+	values["username"], values["password"] = cty.StringVal("u"), cty.StringVal("x")
+	values["routeros_version"] = cty.StringVal("7.25.3")
+	if diags := p.Configure(context.Background(), terraform.NewResourceConfigShimmed(cty.ObjectVal(values), block)); diags.HasError() {
+		t.Error(diags)
+	}
+	if p.Meta() == nil {
+		t.Error("no client")
 	}
 }
 

@@ -115,7 +115,7 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 		},
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema))
+	read := readAnew(resSchema, DefaultRead(resSchema), "hkdf_secret")
 
 	return &schema.Resource{
 		Description: "A provider of key material (`/system/keymat-provider`), which derives keys on the router or " +

@@ -63,7 +63,7 @@ func ResourceToolRomonPort() *schema.Resource {
 			"`routeros_tool_romon`. " + romonSecretsDescription),
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema))
+	read := readAnew(resSchema, DefaultRead(resSchema), "secrets")
 	create := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		if d.Get(KeyInterface).(string) != romonAllPorts {
 			return ResourceCreate(ctx, resSchema, d, m)

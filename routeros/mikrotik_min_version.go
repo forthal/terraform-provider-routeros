@@ -43,6 +43,9 @@ var minVersionAttributes = map[string]map[string]string{
 	"/interface/dot1x/client": {
 		"check_certificate": "7.26",
 	},
+	"/interface/eoip": {
+		"arp_accept": "7.25",
+	},
 	"/interface/ethernet": {
 		"arp_accept": "7.25",
 	},

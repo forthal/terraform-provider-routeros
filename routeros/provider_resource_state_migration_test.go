@@ -210,3 +210,16 @@ func TestStateMigrationScalarToListResources(t *testing.T) {
 	}
 }
 
+// advertise_interval of a hotspot user profile was a set: its state, a JSON
+// array, decodes as the list it is now, in the order stored.
+func TestHotspotAdvertiseIntervalStateAsList(t *testing.T) {
+	ty := ResourceIpHotspotUserProfile().CoreConfigSchema().ImpliedType()
+	v, err := ctyjson.Unmarshal([]byte(`{"id":"*1","name":"p","advertise_interval":["20s","10s","10s"]}`), ty)
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := cty.ListVal([]cty.Value{cty.StringVal("20s"), cty.StringVal("10s"), cty.StringVal("10s")})
+	if got := v.GetAttr("advertise_interval"); !got.RawEquals(want) {
+		t.Errorf("got %#v, want %#v", got, want)
+	}
+}

@@ -9,7 +9,7 @@
 ### Required
 
 - `name` (String) Name of the ipip interface.
-- `remote_address` (String) The remote end of the tunnel: an IP address or a DNS name, optionally with a VRF (`192.0.2.1@vrf1`).
+- `remote_address` (String) The remote end of the tunnel: an IP address (`0.0.0.0` or `::` for any) or a DNS name, optionally with a VRF (`192.0.2.1@vrf1`).
 
 ### Optional
 

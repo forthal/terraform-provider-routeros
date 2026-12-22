@@ -87,25 +87,13 @@ func TestRequiredAttributeValues(t *testing.T) {
 	}
 }
 
-func TestGre6RemoteAddress(t *testing.T) {
-	validate := Provider().ResourcesMap["routeros_interface_gre6"].Schema["remote_address"].ValidateFunc
-	for v, valid := range map[string]bool{
-		"2001:db8::1": true, "::": true, "::@vrf1": true, "fe80::1%ether1": true, "fe80::1%ether1@vrf1": true,
-		"peer.example.net": true, "peer.example.net%ether1": true, "ether1": true, "bridge 1": true, "wg/home": true,
-		"<pppoe-x>": true, "bridge 1@vrf1": true,
-		"": false, "@vrf1": false, "2001:db8::1@": false, "2001:db8::/64": false,
-	} {
-		if _, errs := validate(v, "remote_address"); (len(errs) == 0) != valid {
-			t.Errorf("%q: %v, want valid: %v", v, errs, valid)
-		}
-	}
-}
-
 func TestTunnelRemoteAddress(t *testing.T) {
 	for v, valid := range map[string]bool{
 		"192.0.2.1": true, "0.0.0.0": true, "192.0.2.1@vrf1": true, "2001:db8::1": true, "::": true,
-		"fe80::1%ether1": true, "peer.example.net": true, "peer.example.net@vrf1": true, "peer": true,
-		"": false, "192.0.2.1@": false, "192.0.2.1,192.0.2.2": false, "192.0.2.0/24": false, "a b": false,
+		"::@vrf1": true, "fe80::1%ether1": true, "fe80::1%bridge 1@vrf1": true, "fe80::1%<pppoe-x>": true,
+		"peer.example.net": true, "peer.example.net@vrf1": true, "ether1": true, "a_b": true, "-x": true, "ü": true,
+		"": false, "@vrf1": false, "192.0.2.1@": false, "192.0.2.1,192.0.2.2": false, "192.0.2.0/24": false,
+		"2001:db8::/64": false, "bridge 1": false, "wg/home": false, "<pppoe-x>": false, "peer.example.net%ether1": false,
 	} {
 		if _, errs := validateTunnelRemoteAddress(v, "remote_address"); (len(errs) == 0) != valid {
 			t.Errorf("%q: %v, want valid: %v", v, errs, valid)
@@ -120,7 +108,7 @@ func TestTunnelRemoteAddress(t *testing.T) {
 		{"2001:db8::1", "2001:DB8:0::1", true},
 		{"2001:db8::1@vrf1", "2001:DB8:0::1@vrf1", true},
 		{"2001:db8::1%ether1@vrf1", "2001:DB8::1%ether1@vrf1", true},
-		{"bridge 1", "bridge 1@main", true},
+		{"::@vrf1", "::%ether1@vrf1", true},
 		{"2001:db8::1@vrf1", "2001:DB8::1@vrf2", false},
 		{"2001:db8::1%ether1", "2001:db8::1%ether2", false},
 		{"192.0.2.1@vrf1", "192.0.2.1", false},
@@ -241,7 +229,18 @@ resource "routeros_interface_bridge" "remote" {
 
 resource "routeros_interface_gre6" "interface" {
   name           = "t048-gre6-if"
-  remote_address = routeros_interface_bridge.remote.name
+  remote_address = "FE80:0::1%${routeros_interface_bridge.remote.name}"
+  disabled       = true
+}
+
+resource "routeros_ip_vrf" "test" {
+  name       = "t048-vrf"
+  interfaces = ["none"]
+}
+
+resource "routeros_interface_gre6" "vrf" {
+  name           = "t048-gre6-vrf"
+  remote_address = "::@${routeros_ip_vrf.test.name}"
   disabled       = true
 }
 
@@ -331,7 +330,8 @@ resource "routeros_wifi_security_multi_passphrase" "test" {
 		"routeros_interface_ipip.test":                 {"remote_address": "0.0.0.0"},
 		"routeros_interface_gre6.test":                 {"remote_address": "2001:db8::2"},
 		"routeros_interface_gre6.any":                  {"remote_address": "::"},
-		"routeros_interface_gre6.interface":            {"remote_address": "t048 remote"},
+		"routeros_interface_gre6.interface":            {"remote_address": "fe80::1%t048 remote"},
+		"routeros_interface_gre6.vrf":                  {"remote_address": "::@t048-vrf"},
 		"routeros_interface_l2tp_client.test":          {"connect_to": "peer.example.net", "user": ""},
 		"routeros_interface_lte_apn.test":              {"apn": ""},
 		"routeros_interface_ovpn_server.test":          {"user": ""},

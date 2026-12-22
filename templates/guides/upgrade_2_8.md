@@ -403,8 +403,7 @@ Some values look unusual but are right:
 - `server = "all"` for a DHCP matcher of all servers, and
   `remote_address = "::"` for a GRE6 tunnel without a fixed remote end. The
   state of 2.7.0 shows both as empty.
-- `remote_address` of a tunnel can be a DNS name, and that of a GRE6 tunnel an
-  interface. 2.7.0 refused both.
+- `remote_address` of a tunnel can be a DNS name, which 2.7.0 refused.
 
 A **new** `routeros_routing_bgp_connection` needs an `instance` on RouterOS
 7.20 and later, and the plan says so. A connection that exists can leave it

@@ -63,13 +63,15 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 		},
 	}
 
+	read := readAnew(resSchema, DefaultRead(resSchema))
+
 	return &schema.Resource{
 		Description: "A spanning tree instance (MSTI) of a bridge with MSTP: a group of VLANs with a regional root " +
 			"bridge and a path of its own.",
 
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

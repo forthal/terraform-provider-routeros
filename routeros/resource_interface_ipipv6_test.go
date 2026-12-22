@@ -54,8 +54,6 @@ comment = "t028"`),
 						ImportState:       true,
 						ImportStateId:     "t028",
 						ImportStateVerify: true,
-						// Computed from mtu: an update changes it, the next refresh reads it.
-						ImportStateVerifyIgnore: []string{"actual_mtu"},
 					},
 					{
 						// The same time written differently, and what is left out, show no change.

@@ -146,13 +146,15 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		"use_l2_specific_sublayer": boolRw("Whether the packets carry the default L2-specific sublayer of L2TPv3."),
 	}
 
+	// RouterOS reports unmanaged-mode only while it is on.
+	read := readAnew(resSchema, DefaultRead(resSchema), "unmanaged_mode")
+
 	return &schema.Resource{
 		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",
 
-		CreateContext: DefaultCreate(resSchema),
-		// RouterOS reports unmanaged-mode only while it is on.
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema), "unmanaged_mode"),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

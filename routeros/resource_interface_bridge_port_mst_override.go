@@ -57,13 +57,16 @@ func ResourceInterfaceBridgePortMstOverride() *schema.Resource {
 		},
 	}
 
+	// RouterOS reports internal-path-cost only while it is set.
+	read := readAnew(resSchema, DefaultRead(resSchema), "internal_path_cost")
+
 	return &schema.Resource{
 		Description: "Priority and path cost of a bridge port in one MST instance " +
 			"(`/interface/bridge/port/mst-override`).",
 
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

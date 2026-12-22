@@ -136,6 +136,11 @@ func TestReadAnewInterfaces(t *testing.T) {
 		{ResourceInterfaceL2tpEther(), "unmanaged_mode", "true", "false"},
 		{ResourceInterfaceIpipv6(), "keepalive", "10s,10", ""},
 		{ResourceInterfaceBridgeHost(), "on_interface", "ether3", ""},
+		{ResourceInterfaceBridgePortMstOverride(), "internal_path_cost", "100", "0"},
+		{ResourceInterfaceBridgeMsti(), "comment", "t028", ""},
+		// Hidden from a user without the policy "sensitive", or unset: kept.
+		{ResourceInterfaceIpipv6(), "ipsec_secret", "key", "key"},
+		{ResourceInterfaceL2tpEther(), "ipsec_secret", "key", "key"},
 	} {
 		d := tc.resource.Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
 			tc.attribute: tc.value}})

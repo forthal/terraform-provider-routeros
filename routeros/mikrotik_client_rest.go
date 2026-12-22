@@ -79,12 +79,12 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	// GetRestURL escapes the query, this the spaces of the path. The '*' of an id in the path has to
 	// stay: RouterOS does not decode the path.
 	requestUrl := c.HostURL + "/rest" + strings.Replace(url.GetRestURL(), " ", "%20", -1)
-	maskedUrl := c.HostURL + "/rest" + strings.ReplaceAll(maskURL(url), " ", "%20")
+	maskedUrl := maskURL(url.Path, requestUrl)
 	ColorizedDebug(c.ctx, restMethodName[method]+" request URL:  "+maskedUrl)
 
 	req, err := http.NewRequest(restMethodName[method], requestUrl, data)
 	if err != nil {
-		return maskURLError(err, maskedUrl)
+		return maskURLError(url.Path, err)
 	}
 
 	req.Header.Set("Content-Type", "application/json")
@@ -92,7 +92,7 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 
 	res, err := c.Do(req)
 	if err != nil {
-		return maskURLError(err, maskedUrl)
+		return maskURLError(url.Path, err)
 	}
 
 	defer func() { _ = res.Body.Close() }()
@@ -150,11 +150,12 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	return nil
 }
 
-// maskURLError puts the masked URL into an error of net/http, which has the one of the request.
-func maskURLError(err error, maskedUrl string) error {
+// maskURLError hides the secrets in the query of the URL in an error of net/http: the one of the request, or
+// the one a redirect led to.
+func maskURLError(path string, err error) error {
 	var urlErr *neturl.Error
 	if errors.As(err, &urlErr) {
-		urlErr.URL = maskedUrl
+		urlErr.URL = maskURL(path, urlErr.URL)
 	}
 	return err
 }

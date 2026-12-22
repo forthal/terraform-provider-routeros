@@ -367,6 +367,8 @@ func TestContainerFailedUpdate(t *testing.T) {
 			"to be stopped", true, 1},
 		{"the stop failed", containerTestClient{running: true, stopErr: fmt.Errorf("busy"), updateErr: refused},
 			"busy", true, 0},
+		{"the stop failed while it was starting", containerTestClient{running: true, status: "starting",
+			stopErr: fmt.Errorf("busy"), updateErr: refused}, "busy", true, 0},
 		{"the start fails", containerTestClient{running: true, updateErr: refused, startErr: fmt.Errorf("no memory")},
 			"no memory", false, 1},
 	} {

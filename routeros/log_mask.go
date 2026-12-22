@@ -26,17 +26,23 @@ var (
 	// Not all of them are sensitive in the schemas, and some menus have no resource (routeros_api_command
 	// prints them).
 	secretFields = map[string][]string{
-		"/app":               {"environment"},
-		"/container":         {"env", "env-current"},
-		"/container/envs":    {"value"},
-		"/interface/macsec":  {"cak"},
-		"/ip/ipsec/key/psk":  {"key"},
-		"/routing/rip/keys":  {"key"},
-		"/snmp/community":    {"name"}, // the secret of SNMP v1 and v2c
-		"/system/ntp/key":    {"key-val"},
-		"/user-manager/user": {"attributes"}, // and of its groups
-		"/user/ssh-keys":     {"key"},
-		"/zerotier":          {"identity"}, // with the private key; identity.public has none
+		"/app":                              {"environment"},
+		"/cmr/alert":                        {"action.http-headers"},
+		"/container":                        {"env", "env-current"},
+		"/container/envs":                   {"value"},
+		"/disk":                             {"encryption-key"},
+		"/interface/macsec":                 {"cak"},
+		"/iot/bluetooth/peripheral-devices": {"mtik-key"},
+		"/iot/lora/servers":                 {"key"},
+		"/ip/ipsec/installed-sa":            {"enc-key"},
+		"/ip/ipsec/key/psk":                 {"key"},
+		"/routing/rip/keys":                 {"key"},
+		"/snmp/community":                   {"name"}, // the secret of SNMP v1 and v2c
+		"/system/ntp/key":                   {"key-val"},
+		"/system/script/environment":        {"value"},
+		"/user-manager/user":                {"attributes"}, // and of its groups
+		"/user/ssh-keys":                    {"key"},
+		"/zerotier":                         {"identity"}, // with the private key; identity.public has none
 	}
 
 	// reJSONString matches a field of a JSON object with a string value. RouterOS sometimes sends a backslash
@@ -83,10 +89,22 @@ func maskWords(path string, words []string) []string {
 	return masked
 }
 
-// maskURL returns the URL of a REST request, without the host, for the log and for errors.
-func maskURL(u *URL) string {
-	masked := &URL{Path: u.Path, Query: maskWords(u.Path, u.Query)}
-	return strings.ReplaceAll(masked.GetRestURL(), url.QueryEscape(maskedValue), maskedValue)
+// maskURL returns the URL of a REST request for the log and for errors, with the secrets in the query hidden.
+// path is the menu.
+func maskURL(path, requestURL string) string {
+	base, query, ok := strings.Cut(requestURL, "?")
+	if !ok {
+		return requestURL
+	}
+	words := strings.Split(query, "&")
+	for i, word := range words {
+		key, value, _ := strings.Cut(word, "=")
+		field, err := url.QueryUnescape(key)
+		if value != "" && (err != nil || secretField(path, strings.TrimLeft(field, "?<>-"))) {
+			words[i] = key + "=" + maskedValue
+		}
+	}
+	return base + "?" + strings.Join(words, "&")
 }
 
 // maskItem returns the fields of a request for the log.

@@ -411,7 +411,7 @@ func ImportStateCustomContext(s map[string]*schema.Schema) schema.StateContextFu
 
 		switch len(*res) {
 		case 0:
-			return nil, fmt.Errorf("resource not found: %v=%v", fieldName, id)
+			return nil, fmt.Errorf("resource not found: %v=%v", fieldName, maskValue(path, SnakeToKebab(filter), id))
 		case 1:
 			retId, ok := (*res)[0][Id.String()]
 			if !ok {
@@ -419,7 +419,7 @@ func ImportStateCustomContext(s map[string]*schema.Schema) schema.StateContextFu
 			}
 			d.SetId(retId)
 		default:
-			return nil, fmt.Errorf("more than one resource found: %v=%v", fieldName, id)
+			return nil, fmt.Errorf("more than one resource found: %v=%v", fieldName, maskValue(path, SnakeToKebab(filter), id))
 		}
 
 		return []*schema.ResourceData{d}, nil

@@ -83,14 +83,21 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		routerUrl, err = url.Parse("https://" + d.Get("hosturl").(string))
 	}
 	if err != nil {
+		summary, hostURL := err.Error(), d.Get("hosturl").(string)
+		if strings.Contains(hostURL, "@") { // both would show a password in it
+			summary, hostURL = "invalid URL", maskedValue
+		}
 		return nil, diag.Diagnostics{
 			{
 				Severity: diag.Error,
-				Summary:  err.Error(),
-				Detail:   "Error while parsing the router URL: '" + d.Get("hosturl").(string) + "'",
+				Summary:  summary,
+				Detail:   "Error while parsing the router URL: '" + hostURL + "'",
 			},
 		}
 	}
+	// The login is always the one of username and password. One in the URL has no effect, and the log and
+	// the errors show the URL.
+	routerUrl.User = nil
 	routerUrl.Path = strings.TrimSuffix(routerUrl.Path, "/")
 
 	var useTLS = true

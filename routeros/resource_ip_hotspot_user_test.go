@@ -27,6 +27,7 @@ func TestAccIpHotspotUserTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testIpHotspotUser),
 							resource.TestCheckResourceAttr(testIpHotspotUser, "name", "user-1"),
 							resource.TestCheckResourceAttr(testIpHotspotUser, "profile", "default"),
+							resource.TestCheckResourceAttr(testIpHotspotUser, "otp_secret", "JBSWY3DPEHPK3PXP"),
 						),
 					},
 				},
@@ -40,7 +41,8 @@ func testAccIpHotspotUserConfig() string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_ip_hotspot_user" "test" {
-  name = "user-1"
+  name       = "user-1"
+  otp_secret = "JBSWY3DPEHPK3PXP"
 }
 `, providerConfig)
 }

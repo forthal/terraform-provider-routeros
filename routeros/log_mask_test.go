@@ -3,6 +3,8 @@ package routeros
 import (
 	"bytes"
 	"context"
+	"fmt"
+	"io"
 	"net"
 	"net/http"
 	"net/http/httptest"
@@ -83,6 +85,13 @@ func TestSecretField(t *testing.T) {
 		{"/user-manager/user", "name", false},
 		{"/ip/ipsec/identity", "key", false}, // the name of a key
 		{"/ip/ipsec/key/psk/print", "key", true},
+		{"/disk", "encryption-key", true},
+		{"/ip/ipsec/installed-sa", "enc-key", true},
+		{"/iot/lora/servers", "key", true},
+		{"/iot/bluetooth/peripheral-devices", "mtik-key", true},
+		{"/cmr/alert", "action.http-headers", true},
+		{"/system/script/environment/print", "value", true},
+		{"/system/script", "source", false},
 		{"/user/ssh-keys", "key", true},
 		{"/ip/dhcp-server/option", "value", false},
 		{"/interface/wireguard", "public-key", false},
@@ -141,7 +150,10 @@ func TestRestLogHasNoSecret(t *testing.T) {
 		http.StatusOK:         `{"name":"a","password":"p4ss"}`,
 		http.StatusBadRequest: `{"password":"p4ss","detail":"d","error":400}`,
 	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if body, _ := io.ReadAll(r.Body); string(body) != `{"password":"p4ss"}` {
+				t.Errorf("the request itself was changed: %s", body)
+			}
 			w.WriteHeader(status)
 			_, _ = w.Write([]byte(reply))
 		}))
@@ -166,6 +178,9 @@ func TestRestQueryHasNoSecret(t *testing.T) {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		if r.Method == http.MethodGet && r.URL.Query().Get("password") != "p4 ss" {
 			t.Errorf("the request itself was changed: %s", r.URL)
+		}
+		if body, _ := io.ReadAll(r.Body); r.Method == http.MethodPost && string(body) != `{".query":["name=a,b","password=p4 ss"]}` {
+			t.Errorf("the request itself was changed: %s", body)
 		}
 		w.WriteHeader(http.StatusBadRequest)
 		_, _ = w.Write([]byte(`{"detail":"d","error":400,"message":"m"}`))
@@ -267,5 +282,88 @@ func TestDebugBody(t *testing.T) {
 		if called != tt.want || strings.Contains(log.String(), "body: x") != tt.want {
 			t.Errorf("%s=%s: masked %v, log %q, want %v", tt.name, tt.value, called, log.String(), tt.want)
 		}
+	}
+}
+
+// A redirect: the error has the URL that failed, not the one of the request, and no secret of its query.
+func TestRestErrorAfterRedirect(t *testing.T) {
+	gone := httptest.NewServer(http.NotFoundHandler())
+	gone.Close()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		http.Redirect(w, r, gone.URL+"/other?"+r.URL.RawQuery, http.StatusFound)
+	}))
+	defer srv.Close()
+	c := &RestClient{ctx: context.Background(), HostURL: srv.URL, Transport: TransportREST, Client: srv.Client()}
+	_, err := ReadItemsFiltered([]string{"password=p4ss"}, "/ppp/secret", c)
+	if want := gone.URL + "/other?password=(sensitive)"; err == nil || !strings.Contains(err.Error(), want) {
+		t.Errorf("error %v, want one with %s", err, want)
+	}
+}
+
+// A login in hosturl has no effect, and its password is in no log and no error.
+func TestHostURLWithPassword(t *testing.T) {
+	t.Setenv("TF_LOG", "DEBUG")
+	prev, prevSet := RouterOSVersion, routerOSVersionSet
+	t.Cleanup(func() { RouterOSVersion, routerOSVersionSet = prev, prevSet })
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		if user, password, _ := r.BasicAuth(); user != "u" || password != "x" {
+			t.Errorf("login %s %s, want the one of username and password", user, password)
+		}
+		_, _ = w.Write([]byte(`{"version":"7.25.3 (stable)"}`))
+	}))
+	host := strings.TrimPrefix(srv.URL, "http://")
+	configure := func(hosturl string) (Client, string, string) {
+		d := schema.TestResourceDataRaw(t, Provider().Schema, map[string]interface{}{"hosturl": hosturl, "username": "u", "password": "x"})
+		var log bytes.Buffer
+		c, diags := NewClient(tflogtest.RootLogger(context.Background(), &log), d)
+		client, _ := c.(Client)
+		return client, fmt.Sprint(diags), log.String()
+	}
+	c, errs, log := configure("http://admin:p4ss@" + host)
+	if c == nil {
+		t.Fatal(errs)
+	}
+	srv.Close()
+	_, err := ReadItems(nil, "/ip/address", c)
+	if err == nil || strings.Contains(err.Error()+errs+log, "p4ss") || strings.Contains(err.Error(), "admin") {
+		t.Errorf("error %v, diagnostics %s, log\n%s", err, errs, log)
+	}
+	// Not a URL: the message has the password nowhere, without one it has the URL.
+	if c, errs, log := configure("http://admin:p4ss%zz@" + host); c != nil || strings.Contains(errs+log, "p4ss") {
+		t.Errorf("diagnostics %s, log %s", errs, log)
+	}
+	if c, errs, _ := configure("http://router%zz"); c != nil || !strings.Contains(errs, "router%zz") {
+		t.Errorf("diagnostics %s", errs)
+	}
+}
+
+// The messages about an import and about a field the schema does not have.
+func TestMessagesHaveNoSecret(t *testing.T) {
+	staticTestSetVersion(t)
+	secret := func(id string) MikrotikItem { return MikrotikItem{".id": id, "name": "a", "password": "p4ss"} }
+	r := ResourcePPPSecret()
+	for id, want := range map[string]string{"password=p4ss": "password=(sensitive)", "name=a": "name=a"} {
+		for _, items := range [][]MikrotikItem{nil, {secret("*1"), secret("*2")}} {
+			d := r.Data(nil)
+			d.SetId(id)
+			_, err := r.Importer.StateContext(context.Background(), d, &staticTestClient{transport: TransportREST, items: items})
+			if err == nil || !strings.HasSuffix(err.Error(), want) {
+				t.Errorf("import of %s with %d items: %v, want %s", id, len(items), err, want)
+			}
+		}
+	}
+	err := checkFoundItems([]MikrotikItem{{"name": "p4ss2"}}, "/snmp/community", "name", "p4ss")
+	if err == nil || strings.Contains(err.Error(), "p4ss") {
+		t.Errorf("another item found: %v", err)
+	}
+
+	t.Setenv("ROS_STRICT_SCHEMA", "")
+	item := MikrotikItem{".id": "*1", "name": "a", "new-password": "p4ss", "new-field": "v4lue"}
+	d := r.Data(nil)
+	lost := MikrotikResourceDataToTerraform(item, r.Schema, d)
+	ds := DatasourceIPAddresses()
+	lost = append(lost, MikrotikResourceDataToTerraformDatasource(&[]MikrotikItem{item}, "addresses", ds.Schema, ds.Data(nil))...)
+	if got := fmt.Sprint(lost); strings.Contains(got, "p4ss") || strings.Count(got, "(sensitive)") != 2 || strings.Count(got, "v4lue") != 2 {
+		t.Errorf("warnings: %s", got)
 	}
 }

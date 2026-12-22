@@ -551,7 +551,7 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 				Severity: lostFieldSeverity(),
 				Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 				Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: ▷ '%s': '%s' ◁",
-					terraformSnakeName, mikrotikValue),
+					terraformSnakeName, maskValue(s[MetaResourcePath].Default.(string), mikrotikKebabName, mikrotikValue)),
 			})
 			// Catch all fields.
 			continue
@@ -763,8 +763,10 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 	var transformSet map[string]string
 	var skipFields map[string]struct{}
 
+	var path = s[MetaResourcePath].Default.(string)
+
 	// Resource attribute drift compensation.
-	if drift := driftAttributeSlice.GetDriftMap(RouterOSVersion, s[MetaResourcePath].Default.(string), true); len(drift) > 0 {
+	if drift := driftAttributeSlice.GetDriftMap(RouterOSVersion, path, true); len(drift) > 0 {
 		if transformSet == nil {
 			transformSet = make(map[string]string)
 		}
@@ -849,7 +851,7 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 					Severity: lostFieldSeverity(),
 					Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 					Detail: fmt.Sprintf("[MikrotikResourceDataToTerraformDatasource] the field was lost during the Schema development: ▷ '%s': '%s' ◁",
-						terraformSnakeName, mikrotikValue),
+						terraformSnakeName, maskValue(path, mikrotikKebabName, mikrotikValue)),
 				})
 				// Catch all fields.
 				continue

@@ -254,8 +254,9 @@ func (c *routerClient) provisionItems(ctx context.Context) error {
 }
 
 // has tells whether the menu has an item of that name. An answer that is no
-// list is logged and asked for again: in CI an arm64 CHR under TCG (7.25.3)
-// gave an object with status 200 to the first lookup after its reboot.
+// list is logged and asked for again: a CHR that has just booted (7.25.3 on
+// arm64, 7.26rc2) sometimes answers the first lookup with the {"ret":"*1"} of
+// the add before it, status 200.
 func (c *routerClient) has(ctx context.Context, path, name string) (bool, error) {
 	for attempt := 1; ; attempt++ {
 		var items []map[string]string

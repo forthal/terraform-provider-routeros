@@ -178,11 +178,20 @@ log directory, `shard-<n>.start-<m>.up.log` and the router's
 - whether QEMU's own port answers without the proxy;
 - a session on the serial console (`console.sock` next to `console.log`):
   interfaces with their MAC addresses, DHCP client, addresses, ARP,
-  services, packages, a ping of the host and the router's log. The first NIC,
-  `52:54:00:12:34:56`, is the one with forwarded ports, so it has to be
-  `ether1`.
+  services, packages, a ping of the host and the router's log. Only `ether1`
+  (`52:54:00:12:34:56`) has forwarded ports, so the DHCP client has to be on
+  it.
 
 `proxy.log` has the connections the router never answered on.
+
+Two causes are known, and handled without a second start:
+
+- On its first boot RouterOS adds a DHCP client, and 7.26rc2 puts it on
+  `ether2`, `ether3` or `ether4` in about 5 of 100 boots. A router that has
+  not answered after 40 s under KVM (90 s under emulation) has it moved to
+  `ether1` over the serial console; the log says `moved it to ether1`.
+- The first lookup after a boot sometimes gets the answer of the request
+  before it. It is asked again; the log has the answer.
 
 ## CI
 

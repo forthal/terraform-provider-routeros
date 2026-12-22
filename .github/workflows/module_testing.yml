@@ -153,6 +153,7 @@ jobs:
           path: |
             ${{ runner.temp }}/check
             !${{ runner.temp }}/check/**/routeros.test
+            !${{ runner.temp }}/check/**/bin/terraform-provider-routeros
           if-no-files-found: ignore
 
   # ZeroTier and Back to Home exist only on arm64 CHR. GitHub's arm64
@@ -203,6 +204,7 @@ jobs:
           path: |
             ${{ runner.temp }}/check
             !${{ runner.temp }}/check/**/routeros.test
+            !${{ runner.temp }}/check/**/bin/terraform-provider-routeros
           if-no-files-found: ignore
 
   # One name to require in branch protection: it fails only when a long-term

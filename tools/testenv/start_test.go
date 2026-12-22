@@ -366,14 +366,14 @@ func TestHasAsksAgain(t *testing.T) {
 		n := 0
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
 			if n++; n <= objects {
-				fmt.Fprint(w, `{"detail":"busy"}`)
+				fmt.Fprint(w, `{"ret":"*1"}`)
 				return
 			}
 			fmt.Fprint(w, `[{"name":"ssl"}]`)
 		}))
 		has, err := (&routerClient{base: srv.URL, http: srv.Client()}).has(context.Background(), "/certificate", "ssl")
 		srv.Close()
-		if has == wantErr || (err != nil) != wantErr || err != nil && !strings.Contains(err.Error(), `{"detail":"busy"}`) {
+		if has == wantErr || (err != nil) != wantErr || err != nil && !strings.Contains(err.Error(), `{"ret":"*1"}`) {
 			t.Errorf("%d objects: %v, %v", objects, has, err)
 		}
 	}

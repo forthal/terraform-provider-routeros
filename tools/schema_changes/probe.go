@@ -694,10 +694,20 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 		q = append(q, "=numbers="+t.id)
 	}
 	_, _, err := p.r.run(ctx, q...)
-	if err == nil || t.created || p.set(ctx, t, arg, "") == nil {
+	if err == nil || t.created || p.clear(ctx, t, arg) == nil {
 		return
 	}
 	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset: %v", t.path, t.id, arg, err))
+}
+
+// clear empties an argument of a menu without unset (an LTE APN): an empty
+// value, or none where RouterOS finds "" ambiguous (an interface).
+func (p *prober) clear(ctx context.Context, t *probeTarget, arg string) error {
+	err := p.set(ctx, t, arg, "")
+	if err != nil && p.set(ctx, t, arg, "none") == nil {
+		return nil
+	}
+	return err
 }
 
 // probeArg finds out whether arg takes a list (the verdict obsUnknown, with

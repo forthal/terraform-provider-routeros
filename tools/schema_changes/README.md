@@ -292,7 +292,8 @@ over it. `with=` sets arguments the value needs first (`protocol=tcp` before
 `tcp-flags`, `mac-protocol=ip` before a bridge filter's `src-address`), all
 in one set, as RouterOS may take them only together (`type=dns` of netwatch
 with a DNS name as `host`), and `!arg` unsets one first
-(`!ipv6-interface`); the probe puts them back afterwards. `%20` is a space. The values are used
+(`!ipv6-interface`; an empty value or `none` where the menu has no unset,
+as an LTE APN); the probe puts them back afterwards. `%20` is a space. The values are used
 for an argument the add of a new item asks for too (`route-distinguisher` of
 a BGP VPN). The manual also states a type for each argument (`multi` or
 `object` is a list, `super`, `composite` and `alt` one value), a weaker

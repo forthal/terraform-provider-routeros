@@ -37,6 +37,13 @@ func TestSkipPathAccess(t *testing.T) {
 // with= arguments are set in one set (type=dns only with a DNS name as
 // host), !arg unset first, and all put back afterwards.
 func TestProbeWithTogether(t *testing.T) {
+	// A menu without unset (an LTE APN) gets an empty value instead.
+	for _, noUnset := range []bool{false, true} {
+		testProbeWithTogether(t, noUnset)
+	}
+}
+
+func testProbeWithTogether(t *testing.T, noUnset bool) {
 	state := map[string]string{"type": "https", "host": "192.0.2.1", "v6": "x", "dns": "192.0.2.9"}
 	var sets [][]string
 	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
@@ -63,9 +70,15 @@ func TestProbeWithTogether(t *testing.T) {
 			if strings.Contains(args["dns"], ",") {
 				return nil, nil, errors.New("failure: invalid value")
 			}
+			if next["v6"] != "" && next["dns"] != "192.0.2.9" {
+				return nil, nil, errors.New("failure: dns can not be used with v6")
+			}
 			state = next
 			return nil, nil, nil
 		case "/m/unset":
+			if noUnset {
+				return nil, nil, errors.New("no such command")
+			}
 			delete(state, args["value-name"])
 			return nil, nil, nil
 		case "/execute":
@@ -78,10 +91,12 @@ func TestProbeWithTogether(t *testing.T) {
 	b := p.probeWith(context.Background(), tg, "dns", []string{"192.0.2.53", "192.0.2.54"},
 		[][2]string{{"type", "dns"}, {"host", "example.com"}, {"!v6", ""}})
 	if b.Obs != obsSingle {
-		t.Errorf("got %s (%s)", b.Obs, b.Why)
+		t.Errorf("unset %v: got %s (%s)", !noUnset, b.Obs, b.Why)
 	}
-	if !slices.Contains(sets[0], "=type=dns") || !slices.Contains(sets[0], "=host=example.com") {
-		t.Errorf("first set %v: not both together", sets[0])
+	if !slices.ContainsFunc(sets, func(q []string) bool {
+		return slices.Contains(q, "=type=dns") && slices.Contains(q, "=host=example.com")
+	}) {
+		t.Errorf("unset %v: type and host never set together: %v", !noUnset, sets)
 	}
 	want := map[string]string{"type": "https", "host": "192.0.2.1", "v6": "x", "dns": "192.0.2.9"}
 	if !maps.Equal(state, want) {

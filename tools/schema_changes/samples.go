@@ -143,7 +143,11 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 			q = append(q, "=numbers="+t.id)
 		}
 		if _, _, err := p.r.run(ctx, q...); err != nil {
-			return refused(err)
+			// A menu without unset (an LTE APN) takes an empty value or
+			// none, as restore does.
+			if p.clear(ctx, t, k) != nil {
+				return refused(err)
+			}
 		}
 	}
 	if len(set) > 0 {

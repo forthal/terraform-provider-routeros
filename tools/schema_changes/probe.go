@@ -286,7 +286,7 @@ var probeSetup = map[string]struct {
 		{"/interface/bridge/port", map[string]string{"bridge": "t012-probe-mst", "interface": "ether4"}}},
 		map[string]string{"interface": "ether4", "identifier": "1"}},
 	"/interface/ipipv6":     {nil, map[string]string{"remote-address": "2001:db8::1"}},
-	"/interface/l2tp-ether": {nil, map[string]string{"connect-to": "192.0.2.1"}},
+	"/interface/l2tp-ether": {nil, map[string]string{"connect-to": "192.0.2.1", "circuit-id": "t012"}},
 	"/interface/wireguard/peers": {nil, map[string]string{"interface": "wg1",
 		"public-key": "yGXQ7Y0p9ny/nrfx4z8dQ7S0mUHkV79+oF5yCkuGSQ4="}},
 	"/interface/pppoe-client": {nil, map[string]string{"interface": "ether2"}},

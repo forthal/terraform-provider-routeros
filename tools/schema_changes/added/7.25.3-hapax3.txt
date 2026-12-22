@@ -63,6 +63,9 @@
 /interface/bridge transmit-hold-count default=6
 /interface/bridge vlan-filtering default=false
 /interface/bridge/filter * required=chain compared
+/interface/bridge/host * required=bridge,interface,mac-address
+/interface/bridge/msti * required=bridge,identifier,vlan-mapping
+/interface/bridge/msti priority default=0x8000
 /interface/bridge/port * required=bridge,interface compared
 /interface/bridge/port auto-isolate default=false
 /interface/bridge/port bpdu-guard default=false
@@ -88,6 +91,8 @@
 /interface/bridge/port trusted-ra default=false
 /interface/bridge/port unknown-multicast-flood default=true
 /interface/bridge/port unknown-unicast-flood default=true
+/interface/bridge/port/mst-override * required=identifier,interface
+/interface/bridge/port/mst-override priority default=0x80
 /interface/bridge/vlan * required=bridge,vlan-ids
 /interface/dot1x/client * required=eap-methods,identity,interface compared
 /interface/dot1x/client certificate default=none
@@ -149,6 +154,14 @@
 /interface/ipip local-address default=0.0.0.0
 /interface/ipip mtu default=auto
 /interface/ipip name picked=ipip-tunnel1
+/interface/ipipv6 * required=remote-address compared
+/interface/ipipv6 clamp-tcp-mss default=true
+/interface/ipipv6 dont-fragment default=no
+/interface/ipipv6 dscp default=inherit
+/interface/ipipv6 keepalive default=10s%2C10
+/interface/ipipv6 local-address default=::
+/interface/ipipv6 mtu default=auto
+/interface/ipipv6 name picked=ipipv6-tunnel3
 /interface/l2tp-client * required=connect-to,user compared
 /interface/l2tp-client add-default-route default=false
 /interface/l2tp-client allow default=pap%2Cchap%2Cmschap1%2Cmschap2
@@ -165,6 +178,16 @@
 /interface/l2tp-client random-source-port default=false
 /interface/l2tp-client use-ipsec default=false
 /interface/l2tp-client use-peer-dns default=no
+/interface/l2tp-ether * required= filled=circuit-id,connect-to compared
+/interface/l2tp-ether allow-fast-path default=false
+/interface/l2tp-ether cookie-length default=0
+/interface/l2tp-ether digest-hash default=md5
+/interface/l2tp-ether l2tp-proto-version default=l2tpv3-udp
+/interface/l2tp-ether mac-address picked=redacted-mac
+/interface/l2tp-ether mtu default=auto
+/interface/l2tp-ether name picked=l2tp-ether5
+/interface/l2tp-ether use-ipsec default=false
+/interface/l2tp-ether use-l2-specific-sublayer default=false
 /interface/list * required=name compared
 /interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command

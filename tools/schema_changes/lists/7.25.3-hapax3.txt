@@ -95,6 +95,12 @@
 /interface/bridge/filter stp-root-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter stp-type unknown # config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/host bridge single values=bridge
+/interface/bridge/host interface single values=ether2,ether3
+/interface/bridge/host mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/msti bridge single values=t012-extra1,t012-extra2
+/interface/bridge/msti priority single values=0x1000,0x2000
+/interface/bridge/msti vlan-mapping list order=other dup=dropped values=200,201
 /interface/bridge/port bridge single values=bridge
 /interface/bridge/port edge single values=auto,no
 /interface/bridge/port frame-types single values=admit-all,admit-only-untagged-and-priority-tagged
@@ -107,6 +113,8 @@
 /interface/bridge/port path-cost single values=1,2
 /interface/bridge/port point-to-point single values=auto,no
 /interface/bridge/port priority single values=0x00,0x10
+/interface/bridge/port/mst-override interface single values=ether3,ether4
+/interface/bridge/port/mst-override priority single values=0x00,0x10
 /interface/bridge/vlan bridge single values=bridge
 /interface/bridge/vlan mvrp-forbidden list order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
 /interface/bridge/vlan tagged list order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
@@ -185,6 +193,12 @@
 /interface/ipip local-address single values=192.0.2.1,192.0.2.2
 /interface/ipip mtu single values=auto
 /interface/ipip remote-address single values=192.0.2.1,192.0.2.2
+/interface/ipipv6 dont-fragment single values=inherit,no
+/interface/ipipv6 dscp single values=inherit
+/interface/ipipv6 keepalive single values=10s%2C5,20s%2C10
+/interface/ipipv6 local-address single values=2001:db8::1,2001:db8::2
+/interface/ipipv6 mtu single values=auto
+/interface/ipipv6 remote-address single values=2001:db8::3,2001:db8::4
 /interface/l2tp-client allow list order=sorted dup=dropped values=chap,mschap1
 /interface/l2tp-client connect-to single values=2001:db8::1,2001:db8::2
 /interface/l2tp-client l2tp-proto-version unknown values=l2tpv2 # l2tpv3-ip refused: from RouterOS device: failure: circuit ID cannot be an empty value when using v3 protocol
@@ -193,6 +207,13 @@
 /interface/l2tp-client profile single values=default,default-encryption
 /interface/l2tp-client src-address single values=192.0.2.1,192.0.2.2
 /interface/l2tp-client use-peer-dns single values=exclusively,no
+/interface/l2tp-ether connect-to single values=192.0.2.1,192.0.2.2
+/interface/l2tp-ether cookie-length single values=4-bytes,8-bytes
+/interface/l2tp-ether digest-hash single values=md5,none
+/interface/l2tp-ether l2tp-proto-version single values=l2tpv3-ip,l2tpv3-udp
+/interface/l2tp-ether local-address single values=192.0.2.3,192.0.2.4 hidden
+/interface/l2tp-ether mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/l2tp-ether mtu single values=auto
 /interface/l2tp-server/server accept-proto-version single values=all,l2tpv2
 /interface/l2tp-server/server accept-pseudowire-type single values=all,ether
 /interface/l2tp-server/server authentication list order=sorted dup=dropped values=chap,mschap1

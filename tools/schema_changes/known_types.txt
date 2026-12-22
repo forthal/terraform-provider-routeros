@@ -38,7 +38,6 @@
 /container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
 /file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
-/interface/6to4 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_ip_targets set-order                            # ok: the order means nothing (addresses to monitor); a set fits
 /interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
@@ -65,13 +64,13 @@
 /interface/bridge/filter stp_type rejects=0,255                        # (b) validation refuses values RouterOS takes
 /interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes 802.2, arp, capsman, dot1x, homeplug-av, ip, ipv6, ipx, lacp, length, lldp, loop-protect, macsec, mpls-multicast, mpls-unicast, mvrp,...
 /interface/bridge/filter vlan_id rejects=4095                          # (b) validation refuses values RouterOS takes
+/interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax
 /interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
 /interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/eoip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
@@ -97,9 +96,6 @@
 /interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/ethernet/switch/vlan ports required                         # ok: routeros_interface_ethernet_switch_vlan (switch chips, measured on a hAP ac3) requires it; not measured on the CRS1xx/2xx of routeros_interface_ethernet_switch_crs_vlan, so it stays optional there
 /interface/ethernet/switch/vlan ports set-order                        # ok: the order means nothing (ports); a set fits
-/interface/gre keepalive normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/gre6 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/ipip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length rejects=0                  # (b) validation refuses values RouterOS takes
 /interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader

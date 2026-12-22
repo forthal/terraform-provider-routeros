@@ -64,6 +64,13 @@ func tunnelRemoteAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 	return old != "" && normalize(old) == normalize(new)
 }
 
+// ipAddressEqual compares IP addresses without a VRF, however they are written.
+func ipAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, err1 := netip.ParseAddr(old)
+	n, err2 := netip.ParseAddr(new)
+	return err1 == nil && err2 == nil && o.Unmap() == n.Unmap()
+}
+
 // PropTunnelRemoteAddressRw is the remote address of a tunnel that RouterOS
 // does not add without one.
 var PropTunnelRemoteAddressRw = propTunnelRemoteAddressRw("The remote end of the tunnel: an IP address " +

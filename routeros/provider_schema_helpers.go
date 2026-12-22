@@ -420,6 +420,10 @@ var (
 
 			o := strings.Split(old, ",")
 			n := strings.Split(new, ",")
+			// Without a number of retries RouterOS keeps the one it has, 10 on a new tunnel.
+			if len(o) == 2 && len(n) == 1 {
+				n = append(n, o[1])
+			}
 			if len(o) != 2 || len(n) != 2 {
 				log.Printf("[WARN] [Keepalive] unexpected format, old: '%v', new: '%v'; not suppressing the diff", old, new)
 				return false

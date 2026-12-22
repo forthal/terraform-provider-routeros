@@ -275,6 +275,18 @@ var probeSetup = map[string]struct {
 	"/ip/ipsec/policy":                 {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe", "tunnel": "yes"}},
 	"/interface/bridge/port":           {nil, map[string]string{"bridge": "bridge", "interface": "ether4"}},
 	"/interface/bridge/vlan":           {nil, map[string]string{"bridge": "bridge", "vlan-ids": "100"}},
+	"/interface/bridge/host": {nil, map[string]string{"bridge": "bridge", "interface": "ether4",
+		"mac-address": "02:00:00:00:01:03"}},
+	// MST instances need a bridge with MSTP and VLAN filtering, and an entry
+	// of a port the port in it.
+	"/interface/bridge/msti": {[]probeItem{mstpBridge}, map[string]string{"bridge": "t012-probe-mst",
+		"identifier": "1", "vlan-mapping": "10"}},
+	"/interface/bridge/port/mst-override": {[]probeItem{mstpBridge, mstpInstance,
+		{"/interface/bridge/port", map[string]string{"bridge": "t012-probe-mst", "interface": "ether3"}},
+		{"/interface/bridge/port", map[string]string{"bridge": "t012-probe-mst", "interface": "ether4"}}},
+		map[string]string{"interface": "ether4", "identifier": "1"}},
+	"/interface/ipipv6":     {nil, map[string]string{"remote-address": "2001:db8::1"}},
+	"/interface/l2tp-ether": {nil, map[string]string{"connect-to": "192.0.2.1", "circuit-id": "t012"}},
 	"/interface/wireguard/peers": {nil, map[string]string{"interface": "wg1",
 		"public-key": "yGXQ7Y0p9ny/nrfx4z8dQ7S0mUHkV79+oF5yCkuGSQ4="}},
 	"/interface/pppoe-client": {nil, map[string]string{"interface": "ether2"}},
@@ -331,7 +343,11 @@ var probeSetup = map[string]struct {
 // of a reference (a second pool for next-pool), so that one sample is not
 // all the probe can write. They are named t012-extra*, never the target.
 var probeExtras = map[string][]probeItem{
-	"/ip/pool":                 extraPools,
+	"/ip/pool": extraPools,
+	"/interface/bridge/msti": {
+		{"/interface/bridge", map[string]string{"name": "t012-extra1", "protocol-mode": "mstp", "vlan-filtering": "yes"}},
+		{"/interface/bridge", map[string]string{"name": "t012-extra2", "protocol-mode": "mstp", "vlan-filtering": "yes"}},
+	},
 	"/ip/hotspot":              extraPools,
 	"/ip/hotspot/user/profile": extraPools,
 	"/ip/ipsec/mode-config":    extraPools,
@@ -419,6 +435,10 @@ var (
 	bgpInstance  = probeItem{"/routing/bgp/instance", map[string]string{"name": "t012-probe", "as": "65000"}}
 	ospfInstance = probeItem{"/routing/ospf/instance", map[string]string{"name": "t012-probe"}}
 	ospfArea     = probeItem{"/routing/ospf/area", map[string]string{"name": "t012-probe", "instance": "t012-probe"}}
+	mstpBridge   = probeItem{"/interface/bridge", map[string]string{"name": "t012-probe-mst",
+		"protocol-mode": "mstp", "vlan-filtering": "yes"}}
+	mstpInstance = probeItem{"/interface/bridge/msti", map[string]string{"bridge": "t012-probe-mst",
+		"identifier": "1", "vlan-mapping": "10"}}
 	// IKEv2: an identity of an IKEv1 peer takes no my-id or remote-id but auto.
 	ipsecPeer = probeItem{"/ip/ipsec/peer", map[string]string{"name": "t012-probe", "address": "192.0.2.1/32",
 		"exchange-mode": "ike2"}}

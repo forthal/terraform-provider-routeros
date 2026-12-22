@@ -45,6 +45,11 @@
 /interface/bridge/* limit 10,5 20,5 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
 /interface/bridge/* stp-root-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
 /interface/bridge/* stp-sender-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/msti bridge t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
+/interface/bridge/msti vlan-mapping 200 201 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
+/interface/bridge/msti priority 0x1000 0x2000 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
+/interface/bridge/port/mst-override interface ether3 ether4 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/port/mst-override/
+/interface/bridge/host interface ether2 ether3 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/host/
 /interface/bridge/vlan vlan-ids 200 201 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/vlan/
 /interface/pppoe-server/server pppoe-over-vlan-range 100 200 # https://manual.mikrotik.com/docs/cli-reference/interface/pppoe-server/server/
 
@@ -206,5 +211,9 @@
 /interface/wireless/access-list interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/access-list/ (any reads back empty on a hAP ac3)
 /interface/wireless secondary-frequency 5775 5795 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/ (SecondaryChannel[,SecondaryFrequency], on the 5 GHz radio: radio5GHz)
 /system/routerboard/settings boot-protocol bootp dhcp # https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/ (dhcp, a name of other items too, is left out of the completion samples)
+/interface/ipipv6 local-address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/interface/ipipv6/
+/interface/ipipv6 remote-address 2001:db8::3 2001:db8::4 # https://manual.mikrotik.com/docs/cli-reference/interface/ipipv6/
+/interface/l2tp-ether connect-to 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-ether/
+/interface/l2tp-ether local-address 192.0.2.3 192.0.2.4 with=circuit-id=t012 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-ether/
 /tool/romon/port interface ether2 ether3 # https://manual.mikrotik.com/docs/cli-reference/tool/romon/port/
 /certificate/settings builtin-trust-store dns fetch # https://manual.mikrotik.com/docs/cli-reference/certificate/settings/ (all, default and untrusted stand alone)

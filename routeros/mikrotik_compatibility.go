@@ -108,7 +108,7 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			item["server"] = "all"
 		}
 
-	case "/interface/gre6":
+	case "/interface/gre6", "/interface/ipipv6":
 		// "::" reads as "", and "::@vrf1" as "@vrf1".
 		if v, ok := item["remote-address"]; ok && (v == "" || strings.HasPrefix(v, "@")) {
 			item = maps.Clone(item)

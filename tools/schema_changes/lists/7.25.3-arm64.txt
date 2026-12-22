@@ -82,7 +82,7 @@
 /container mount unknown # t012-extra1 refused: from RouterOS device: failure: cannot mount volume on root (/)
 /container mountlists list order=kept dup=kept values=t012a,t012b
 /container restart-policy single values=always,no
-/container root-dir single values=t012r1,t012r2 read=/t012r1,/t012r2 ignored
+/container root-dir single values=t012r1,t012r2 read=/t012r1,/t012r2 ignored fixed
 /container shell list order=kept dup=kept values=t012a,t012b
 /container shm-size single values=unlimited
 /container stop-signal single values=1-SIGHUP,10-SIGUSR1
@@ -268,8 +268,8 @@
 /interface/lte/apn authentication single values=chap,none
 /interface/lte/apn ip-type single values=auto,ipv4
 /interface/lte/apn ipv6-interface single values=ether2,ether3
-/interface/lte/apn passthrough-interface unknown # !ipv6-interface, needed first, refused: from RouterOS device: no such command
-/interface/lte/apn passthrough-mac single values=auto,static hidden
+/interface/lte/apn passthrough-interface single values=ether2,ether3
+/interface/lte/apn passthrough-mac single values=auto,02:00:00:00:01:01
 /interface/macvlan arp single values=disabled,enabled
 /interface/macvlan interface single values=bridge,ether2
 /interface/macvlan loop-protect single values=off,on

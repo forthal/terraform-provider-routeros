@@ -43,6 +43,7 @@
 /container layer_dir normalised                                        # (b) RouterOS reads the value back in another form (t012l1 as /t012l1): compare it as RouterOS writes it
 /container mount not-probed                                            # todo: the mount lists of the probe (dst /t012a) are refused: cannot mount volume on root (/); mountlists is a list
 /container mounts set-order                                            # (c) the order may mean something (a mount over another one): a list
+/container root_dir fixed                                              # (b) RouterOS takes a change after the add and keeps the directory it was added with: mark it ForceNew
 /container root_dir normalised                                         # (b) RouterOS reads the value back in another form (t012r1 as /t012r1): compare it as RouterOS writes it
 /container shell list                                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
@@ -141,7 +142,6 @@
 /interface/lte nr_band not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
 /interface/lte/apn apn required                                        # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/lte/apn passthrough_interface not-probed                    # todo: ether2 refused: failure: Passthrough can not be used with ipv6-interface!
 /interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/macvlan interface not-required                              # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
 /interface/ovpn-client auth rejects=sha384                             # (b) validation refuses values RouterOS takes
@@ -223,7 +223,7 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless master_interface not-probed                        # todo: the probe offers ether2, not a radio (the hAP ac3 has wlan1 and wlan2)
+/interface/wireless master_interface not-probed                        # todo: the probe now adds a virtual AP of its own on wlan1 (argTargets); needs a run on the hAP ac3
 /interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
 /interface/wireless scan_list list                                     # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/wireless secondary_frequency not-probed                     # todo: no sample value (an 80+80 MHz channel)

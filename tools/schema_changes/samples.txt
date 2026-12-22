@@ -146,6 +146,7 @@
 /interface/wireless master-interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
 /interface/wireless tx-power-mode all-rates-fixed default # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/
 /interface/lte/apn passthrough-interface ether2 ether3 with=!ipv6-interface # https://manual.mikrotik.com/docs/cli-reference/interface/lte/apn/
+/interface/lte/apn passthrough-mac auto 02:00:00:00:01:01 with=passthrough-interface=ether2,!ipv6-interface # shown with a passthrough interface only; static reads back as auto without a modem
 /ip/service certificate t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
 /ip/service vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/service/
 /ip/service address 192.0.2.0/24 198.51.100.0/24 # https://manual.mikrotik.com/docs/cli-reference/ip/service/

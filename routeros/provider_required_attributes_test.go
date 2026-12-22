@@ -56,6 +56,51 @@ func TestRequiredAttributes(t *testing.T) {
 	}
 }
 
+// An item on a router can have these values, so a configuration has to take them.
+func TestRequiredAttributeValues(t *testing.T) {
+	for _, c := range []struct {
+		name, attr string
+		value      any
+		valid      bool
+	}{
+		{"routeros_routing_ospf_area_range", "prefix", "", true},
+		{"routeros_routing_ospf_area_range", "prefix", "192.0.2.0/24", true},
+		{"routeros_routing_ospf_area_range", "prefix", "192.0.2.0", false},
+		{"routeros_interface_l2tp_client", "user", "", true},
+		{"routeros_interface_ovpn_server", "user", "", true},
+		{"routeros_interface_pppoe_server", "user", "", true},
+		{"routeros_interface_pppoe_server", "service", "", true},
+		{"routeros_interface_lte_apn", "apn", "", true},
+		{"routeros_ip_dhcp_server_option_matcher", "server", "all", true},
+		{"routeros_interface_ethernet_switch_vlan", "vlan_id", 0, true},
+		{"routeros_interface_ethernet_switch_vlan", "vlan_id", 4095, true},
+		{"routeros_interface_ethernet_switch_vlan", "vlan_id", 4096, false},
+	} {
+		s := Provider().ResourcesMap[c.name].Schema[c.attr]
+		var errs []error
+		if s.ValidateFunc != nil {
+			_, errs = s.ValidateFunc(c.value, c.attr)
+		}
+		if (len(errs) == 0) != c.valid {
+			t.Errorf("%s %s = %#v: %v, want valid: %v", c.name, c.attr, c.value, errs, c.valid)
+		}
+	}
+}
+
+func TestGre6RemoteAddress(t *testing.T) {
+	validate := Provider().ResourcesMap["routeros_interface_gre6"].Schema["remote_address"].ValidateFunc
+	for v, valid := range map[string]bool{
+		"2001:db8::1": true, "::": true, "::@vrf1": true, "fe80::1%ether1": true, "fe80::1%ether1@vrf1": true,
+		"peer.example.net": true, "peer.example.net%ether1": true, "ether1": true, "bridge 1": true, "wg/home": true,
+		"<pppoe-x>": true, "bridge 1@vrf1": true,
+		"": false, "@vrf1": false, "2001:db8::1@": false, "2001:db8::/64": false,
+	} {
+		if _, errs := validate(v, "remote_address"); (len(errs) == 0) != valid {
+			t.Errorf("%q: %v, want valid: %v", v, errs, valid)
+		}
+	}
+}
+
 func TestTunnelRemoteAddress(t *testing.T) {
 	for v, valid := range map[string]bool{
 		"192.0.2.1": true, "0.0.0.0": true, "192.0.2.1@vrf1": true, "2001:db8::1": true, "::": true,
@@ -73,6 +118,12 @@ func TestTunnelRemoteAddress(t *testing.T) {
 		{"192.0.2.1", "192.0.2.1@main", true},
 		{"peer.example.net", "peer.example.net@main", true},
 		{"2001:db8::1", "2001:DB8:0::1", true},
+		{"2001:db8::1@vrf1", "2001:DB8:0::1@vrf1", true},
+		{"2001:db8::1%ether1@vrf1", "2001:DB8::1%ether1@vrf1", true},
+		{"bridge 1", "bridge 1@main", true},
+		{"2001:db8::1@vrf1", "2001:DB8::1@vrf2", false},
+		{"2001:db8::1%ether1", "2001:db8::1%ether2", false},
+		{"192.0.2.1@vrf1", "192.0.2.1", false},
 		{"192.0.2.1", "192.0.2.1@vrf1", false},
 		{"192.0.2.1", "192.0.2.2", false},
 		{"", "::", false},
@@ -148,7 +199,7 @@ func TestBgpConnectionInstanceNeeded(t *testing.T) {
 // Items with values RouterOS reads back in another form, not at all or empty
 // can be added and imported, and plan nothing afterwards.
 func TestAccRequiredAttributes(t *testing.T) {
-	config := providerConfig + `
+	config := `
 resource "routeros_interface_bridge" "test" {
   name = "t048-bridge"
 }
@@ -181,6 +232,16 @@ resource "routeros_interface_gre6" "test" {
 resource "routeros_interface_gre6" "any" {
   name           = "t048-gre6-any"
   remote_address = "::"
+  disabled       = true
+}
+
+resource "routeros_interface_bridge" "remote" {
+  name = "t048 remote"
+}
+
+resource "routeros_interface_gre6" "interface" {
+  name           = "t048-gre6-if"
+  remote_address = routeros_interface_bridge.remote.name
   disabled       = true
 }
 
@@ -270,6 +331,7 @@ resource "routeros_wifi_security_multi_passphrase" "test" {
 		"routeros_interface_ipip.test":                 {"remote_address": "0.0.0.0"},
 		"routeros_interface_gre6.test":                 {"remote_address": "2001:db8::2"},
 		"routeros_interface_gre6.any":                  {"remote_address": "::"},
+		"routeros_interface_gre6.interface":            {"remote_address": "t048 remote"},
 		"routeros_interface_l2tp_client.test":          {"connect_to": "peer.example.net", "user": ""},
 		"routeros_interface_lte_apn.test":              {"apn": ""},
 		"routeros_interface_ovpn_server.test":          {"user": ""},
@@ -280,7 +342,7 @@ resource "routeros_wifi_security_multi_passphrase" "test" {
 		"routeros_routing_ospf_area_range.test":        {"prefix": ""},
 		"routeros_wifi_security_multi_passphrase.test": {"passphrase": "t048-passphrase"},
 	}
-	steps := []resource.TestStep{{Config: config}}
+	steps := []resource.TestStep{{Config: providerConfig + config}}
 	var checks []resource.TestCheckFunc
 	for _, address := range slices.Sorted(maps.Keys(want)) {
 		for k, v := range want[address] {
@@ -303,10 +365,13 @@ resource "routeros_wifi_security_multi_passphrase" "test" {
 		})
 	}
 	steps[0].Check = resource.ComposeAggregateTestCheckFunc(checks...)
-	// An update of another attribute writes the same values again.
+	// An update of another attribute of every item writes the same values again.
+	for address := range want {
+		checks = append(checks, resource.TestCheckResourceAttr(address, "comment", "t048"))
+	}
 	steps = append(steps, resource.TestStep{
-		Config: strings.ReplaceAll(config, "  disabled       = true\n", "  disabled       = true\n  comment        = \"t048\"\n"),
-		Check:  steps[0].Check,
+		Config: providerConfig + strings.ReplaceAll(config, "\n}\n", "\n  comment = \"t048\"\n}\n"),
+		Check:  resource.ComposeAggregateTestCheckFunc(checks...),
 	})
 
 	for _, name := range testNames {

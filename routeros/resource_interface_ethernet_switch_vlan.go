@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -44,7 +45,7 @@ func ResourceInterfaceEthernetSwitchVlan() *schema.Resource {
 			Required:    true,
 			Description: "Name of the switch for which the respective VLAN entry is intended for.",
 		},
-		KeyVlanId: PropVlanIdRw("The VLAN ID for certain switch port configurations.", true),
+		KeyVlanId: propSwitchVlanIdRw("The VLAN ID for certain switch port configurations."),
 	}
 
 	return &schema.Resource{
@@ -58,5 +59,16 @@ func ResourceInterfaceEthernetSwitchVlan() *schema.Resource {
 		},
 
 		Schema: resSchema,
+	}
+}
+
+// propSwitchVlanIdRw is the VLAN of an entry of a switch chip, which takes
+// 4095 too; the VLAN of an interface (PropVlanIdRw) ends at 4094.
+func propSwitchVlanIdRw(description string) *schema.Schema {
+	return &schema.Schema{
+		Type:         schema.TypeInt,
+		Required:     true,
+		Description:  description,
+		ValidateFunc: validation.IntBetween(0, 4095),
 	}
 }

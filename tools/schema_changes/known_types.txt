@@ -98,7 +98,6 @@
 /interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/ethernet/switch/vlan ports required                         # ok: routeros_interface_ethernet_switch_vlan (switch chips, measured on a hAP ac3) requires it; not measured on the CRS1xx/2xx of routeros_interface_ethernet_switch_crs_vlan, so it stays optional there
 /interface/ethernet/switch/vlan ports set-order                        # ok: the order means nothing (ports); a set fits
-/interface/ethernet/switch/vlan vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/gre keepalive normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/gre6 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/ipip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it

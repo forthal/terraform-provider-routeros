@@ -81,10 +81,17 @@ pairs of values and takes ten minutes and more, so it runs only with
 ROS_TEST_ALL_PAIRS=1 make testacc RUN=TestAccUnsettableFieldsDepending
 ```
 
-Run it after a change of `unsettableFields` or `MetaSetUnsetFields`.
-`TestAccHiddenFields` checks the fields it has found, in every run. Such a
-field goes into `reportedWith`, or into `unreportedValues`, if its removal shows
-in the other field.
+Run it after a change of `unsettableFields` or `MetaSetUnsetFields`. CI runs it
+on `main` and when the workflow is started by hand, not in pull requests:
+
+```sh
+gh workflow run module_testing.yml --ref <branch>
+```
+
+It fails for a field that RouterOS refused in every pair; `neverAccepted` has
+the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
+run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
+removal shows in the other field.
 
 ### Tests of arm64-only features
 

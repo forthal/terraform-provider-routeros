@@ -724,6 +724,10 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 	"/tool/netwatch": {"type=dns": {"host": "example.com"}},
 }
 
+// neverAccepted are the fields that RouterOS refuses together with each word of
+// each other field, so the search says nothing about them.
+var neverAccepted = map[string][]string{}
+
 // decidingFields returns the settable fields of a menu that may decide what
 // RouterOS reports of the others, with their values: the ones with a fixed set
 // of words, yes and no included, each word of a list of them, the flags, which
@@ -769,20 +773,68 @@ func decidingFields(dumps []syntaxKeywords, path string, s map[string]*schema.Sc
 	return res
 }
 
-func testDependingFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema) (pairs int) {
-	u := addUnsettableItem(t, c, path, menu)
+// dependingFields returns the fields of a menu that a read can clear on this
+// release, each with a value and what RouterOS wants to be set with it.
+func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Schema) map[string]MikrotikItem {
 	fields := map[string]MikrotikItem{}
 	for name, top := range unsettableAttributes(s) {
 		if name == KeyComment {
 			fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
 			continue
 		}
-		for field, item := range parseUnsettableFields(t, u.menu.fields) {
+		for field, item := range parseUnsettableFields(t, menu.fields) {
 			if f, _, _ := strings.Cut(field, "."); f == top {
 				fields[field] = item
 			}
 		}
 	}
+	return fields
+}
+
+// withoutPairs are the menus where no field has a fixed set of words, so there
+// is nothing to try with the comment.
+var withoutPairs = []string{
+	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/pool",
+	"/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/user/group",
+}
+
+// The search for hidden fields has something to try for each field that a read
+// can clear, but for the ones of withoutPairs.
+func TestUnsettableFieldsHavePairs(t *testing.T) {
+	staticTestSetVersion(t)
+	RouterOSVersion = "7.26" // the newest has every field
+	dumps, resources := readSyntaxDumps(t), unsettableByPath()
+	for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
+		r, ok := resources[path]
+		if !ok || path == "/container" {
+			continue
+		}
+		deciding, none := decidingFields(dumps, path, r.Schema), []string{}
+		fields := dependingFields(t, unsettableMenus[path], r.Schema)
+		for _, field := range slices.Sorted(maps.Keys(fields)) {
+			if !hasPairs(deciding, fields[field]) {
+				none = append(none, field)
+			}
+		}
+		if all := len(none) == len(fields); all != slices.Contains(withoutPairs, path) || !all && len(none) > 0 {
+			t.Errorf("%s: %d of %d fields without a pair: %v", path, len(none), len(fields), none)
+		}
+	}
+}
+
+// hasPairs tells whether there is a field to try with the item.
+func hasPairs(deciding map[string][]string, item MikrotikItem) bool {
+	for by := range deciding {
+		if _, ok := item[by]; !ok {
+			return true
+		}
+	}
+	return false
+}
+
+func testDependingFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema) (pairs int) {
+	u := addUnsettableItem(t, c, path, menu)
+	fields := dependingFields(t, menu, s)
 	first := u.read()
 	for k, v := range first {
 		first[k] = map[string]string{"true": "yes", "false": "no"}[v]
@@ -824,7 +876,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 		return true
 	}
 
-	refused, start := []string{}, time.Now()
+	refused, accepted, start := []string{}, map[string]bool{}, time.Now()
 	deciding := decidingFields(readSyntaxDumps(t), path, s)
 	for _, by := range slices.Sorted(maps.Keys(deciding)) {
 		hidden := map[string][]string{} // field: words of by
@@ -845,6 +897,7 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 					continue
 				}
 				pairs++
+				accepted[field] = true
 				top, _, _ := strings.Cut(field, ".")
 				shown := reports(u.read(), top)
 				// RouterOS sets one after the other, and the API client sends them in any
@@ -870,6 +923,17 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 				t.Errorf("hidden with %s=%s: %s", by, words, l)
 			}
 		}
+	}
+
+	// Without this, a router that refuses every write would pass.
+	never := []string{}
+	for _, field := range slices.Sorted(maps.Keys(fields)) {
+		if !accepted[field] && hasPairs(deciding, fields[field]) && !slices.Contains(neverAccepted[path], field) {
+			never = append(never, field)
+		}
+	}
+	if len(never) > 0 {
+		t.Errorf("refused with every word of every other field: %s", strings.Join(wrapFields(path, never), "\n"))
 	}
 
 	// One field after the other, for one that hides another by having a value.

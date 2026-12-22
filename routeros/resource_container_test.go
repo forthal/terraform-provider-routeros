@@ -7,9 +7,13 @@ import (
 	"net/http"
 	"net/url"
 	"os"
+	"regexp"
+	"strings"
 	"testing"
 	"time"
 
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
@@ -96,6 +100,20 @@ func TestAccContainerTest_basic(t *testing.T) {
 							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 						},
 						Check: resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:ro"),
+					},
+					{
+						// RouterOS refuses the update, which needs the
+						// container stopped, and it runs again.
+						Config: strings.Replace(testAccContainerConfig(t, name, i, file, "A=2", "", ""),
+							`["cpu0"]`, `["99"]`, 1),
+						ExpectError: regexp.MustCompile("any value of cpu"),
+					},
+					{
+						Config: testAccContainerConfig(t, name, i, file, "A=2", "", ""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: resource.TestCheckResourceAttr(testContainer, "status", "running"),
 					},
 					{
 						// RouterOS keeps the root directory a container was
@@ -266,5 +284,84 @@ func testRequireRouterFile(t *testing.T, name string) {
 	if len(files) == 0 {
 		t.Fatalf("ROS_TEST_CONTAINER_FILE=%s: no such file on the router "+
 			"(make testenv-up DEVICE_MODE=container, or testenv provision-hardware, puts it there)", name)
+	}
+}
+
+// containerTestClient is a router with one container.
+type containerTestClient struct {
+	running             bool
+	stopErr, updateErr  error
+	startErr            error
+	starts, stops, sets int
+}
+
+func (c *containerTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
+func (c *containerTestClient) GetTransport() TransportType  { return TransportREST }
+func (c *containerTestClient) SendRequest(method crudMethod, _ *URL, _ MikrotikItem, result interface{}) error {
+	item := MikrotikItem{".id": "*1", "name": "t", map[bool]string{true: "running", false: "stopped"}[c.running]: "true"}
+	switch method {
+	case crudRead:
+		*result.(*[]MikrotikItem) = []MikrotikItem{item}
+	case crudUpdate:
+		c.sets++
+		if c.updateErr != nil {
+			return c.updateErr
+		}
+		*result.(*MikrotikItem) = item
+	case crudStop:
+		c.stops++
+		if c.stopErr != nil {
+			return c.stopErr
+		}
+		c.running = false
+	case crudStart:
+		c.starts++
+		if c.startErr != nil {
+			return c.startErr
+		}
+		c.running = true
+	default:
+		return fmt.Errorf("unexpected request %v", method)
+	}
+	return nil
+}
+
+// An update RouterOS refuses leaves the container as it was: running again if
+// it ran, and stopped if it did not, whatever the configuration wants.
+func TestContainerFailedUpdate(t *testing.T) {
+	staticTestSetVersion(t)
+	refused := fmt.Errorf("input does not match any value of cpu")
+	for _, tt := range []struct {
+		name    string
+		client  containerTestClient
+		want    string // in the errors
+		running bool
+		starts  int
+	}{
+		{"it ran", containerTestClient{running: true, updateErr: refused}, "value of cpu", true, 1},
+		{"it was stopped", containerTestClient{updateErr: refused}, "value of cpu", false, 0},
+		{"the stop failed", containerTestClient{running: true, stopErr: fmt.Errorf("busy"), updateErr: refused},
+			"value of cpu", true, 0},
+		{"the start fails", containerTestClient{running: true, updateErr: refused, startErr: fmt.Errorf("no memory")},
+			"no memory", false, 1},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			r, c := ResourceContainer(), tt.client
+			values := map[string]cty.Value{"name": cty.StringVal("t"), "comment": cty.StringVal("new")}
+			state := &terraform.InstanceState{ID: "*1", Attributes: map[string]string{
+				"id": "*1", "name": "t", "comment": "old", "running": fmt.Sprint(c.running)}}
+			diff, err := staticTestDiff(r, state, values)
+			if err != nil || diff == nil {
+				t.Fatalf("diff %v, error %v", diff, err)
+			}
+			diff.RawConfig = staticTestConfig(r, values)
+			_, diags := r.Apply(t.Context(), state, diff, &c)
+			if !diags.HasError() || !strings.Contains(fmt.Sprint(diags), "value of cpu") || !strings.Contains(fmt.Sprint(diags), tt.want) {
+				t.Errorf("errors: %v, want the refused update and %q", diags, tt.want)
+			}
+			if c.running != tt.running || c.starts != tt.starts || c.sets != 1 {
+				t.Errorf("running %v after %d starts and %d updates, want %v, %d and 1", c.running, c.starts, c.sets, tt.running, tt.starts)
+			}
+		})
 	}
 }

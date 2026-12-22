@@ -601,11 +601,20 @@ func ResourceContainer() *schema.Resource {
 	}
 
 	resUpdate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		// A container is changed while it is stopped.
+		status, diags := readContainerStatus(resSchema, d, m)
+		if diags.HasError() {
+			return diags
+		}
 		stopContainer(ctx, resSchema, d, m)
 
 		// Run DefaultUpdate.
-		diags := ResourceUpdate(ctx, resSchema, d, m)
+		diags = ResourceUpdate(ctx, resSchema, d, m)
 		if diags.HasError() {
+			// It ran before the update RouterOS refused: do not leave it stopped.
+			if status == "running" {
+				diags = append(diags, restartContainer(ctx, resSchema, d, m)...)
+			}
 			return diags
 		}
 		if d.Get("running").(bool) {
@@ -741,6 +750,36 @@ func stopContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.R
 		return diag.FromErr(err)
 	}
 	return nil
+}
+
+// restartContainer starts a container that ran before an update RouterOS
+// refused, unless the stop before the update has failed and it still runs.
+func restartContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	status, diags := readContainerStatus(s, d, m)
+	if !diags.HasError() && status != "running" {
+		diags = startContainer(ctx, s, d, m)
+	}
+	if diags.HasError() {
+		diags = append(diag.Diagnostics{{
+			Severity: diag.Error,
+			Summary:  "The container was stopped for the update that failed, and starting it again failed, too",
+		}}, diags...)
+	}
+	return diags
+}
+
+// readContainerStatus returns the state of the container on the router, none
+// when it is gone.
+func readContainerStatus(s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) (string, diag.Diagnostics) {
+	metadata := GetMetadata(s)
+	res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
+	if err != nil {
+		return "", diag.FromErr(err)
+	}
+	if len(*res) == 0 {
+		return "", nil
+	}
+	return containerStatus((*res)[0]), nil
 }
 
 // containerStatus returns the state of a container. RouterOS reports it as

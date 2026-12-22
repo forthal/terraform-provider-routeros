@@ -43,8 +43,10 @@ var (
 	reHarmless  = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
 	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?([\pL\pN_-]+)`)
 	reAPIWord   = regexp.MustCompile(` =[\w.-]+=`)
-	reAPIQuote  = regexp.MustCompile(`\\*["']=$`)
-	reArrow     = regexp.MustCompile(`^\s*->\s*`)
+	// What may follow the word that ends a heredoc: in a plan, the new value.
+	reHeredocEnd = regexp.MustCompile(`^\s*(?:->\s*(?:null|\((?:known after apply|sensitive value)\))\s*)?(?:# forces replacement\s*)?$`)
+	reAPIQuote   = regexp.MustCompile(`\\*["']=$`)
+	reArrow      = regexp.MustCompile(`^\s*->\s*`)
 	// A line of go test, which is in no value.
 	reTestLine = regexp.MustCompile(`^\s*(?:--- (?:PASS|FAIL|SKIP): |=== (?:RUN|PAUSE|CONT|NAME) |[\w./-]+\.go:\d+: )`)
 
@@ -105,7 +107,8 @@ func (m *masker) lines(in []string) []string {
 		text := strings.TrimLeft(l, " \t+~-")
 		indent := len(l) - len(text)
 		if open != "" {
-			goesOn := strings.TrimRight(text, " \t\r") != open // a heredoc ends with its word alone
+			after, isWord := strings.CutPrefix(text, open)
+			goesOn := !isWord || !reHeredocEnd.MatchString(after)
 			if open == "{" {
 				if openFirst && text != "" {
 					// The first line shows if the block is indented.

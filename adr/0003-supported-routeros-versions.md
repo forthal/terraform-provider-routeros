@@ -12,6 +12,13 @@ minor releases, with a state upgrader where the type in the state changes,
 and say what to change in the configuration. Decisions 5 and 6 (removing
 deprecated attributes, renaming or removing ones no release takes) still
 name a major release; where they go instead is for the owner to decide.
+**Amended:** 2026-12-22 — the owner decided decisions 5 and 6, still without
+a 3.0: removing an attribute ships in a minor release with a
+`BREAKING CHANGE:` footer, only after it was `Deprecated` in an earlier
+minor release; a rename adds the new name and keeps the old one as a
+`Deprecated` alias until it is removed that way. A type change of group (c)
+stays as decision 7 says (a minor release, `feat`, with a `SchemaVersion`
+bump and a `StateUpgrader`).
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -63,13 +70,29 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    parameter in `routeros/mikrotik_compatibility.go` and marked deprecated.
    The conversion applies on every RouterOS version, with no version check.
    When long-term moves past the last release that took it, it may be removed
-   in the next major release. Since 2026-12-21 `.releaserc` cuts no major
-   release (decision 7): until the owner decides where removals and renames
-   (this decision and decision 6) go instead, none ships.
+   in the next major release.
+   *Amended 2026-12-22:* the owner decided there is no 3.0 for removals
+   either. Removing an attribute ships as a minor release: its commit has a
+   `BREAKING CHANGE:` footer, which `.releaserc` maps to a minor release and
+   puts under "BREAKING CHANGES" in the release notes, saying what to
+   delete from configurations. Only an attribute marked `Deprecated` (the
+   `Deprecated:` field of terraform-plugin-sdk/v2, a warning in every plan
+   that sets it) in at least one earlier minor release may be removed; one
+   that was never deprecated is deprecated first and removed in a later
+   minor release. When it may be removed stays as above: once long-term no
+   longer takes the old parameter.
 6. **Attributes no supported release takes** (a misspelling, or a name
    RouterOS changed before long-term without a drift entry) never worked on
    them, so they are renamed or removed; that is a breaking change and goes
    into a major release.
+   *Amended 2026-12-22:* a rename adds the attribute under the new name and
+   keeps the old name as a `Deprecated` alias of it: the same RouterOS
+   field, `ConflictsWith` the new name, so that a configuration sets one or
+   the other, and both `Optional` and `Computed`, so that both read the
+   field back and a configuration that moves to the new name plans
+   nothing. The alias is removed later as decision 5 says (a minor
+   release, after at least one minor release with the deprecation). An
+   attribute removed without a new name follows decision 5 too.
 7. **Type changes.** Widening a type so that every existing configuration
    still works (for example Int to String, so that `unlimited` or `disabled`
    can be set) ships in a minor release with a state upgrader and a test of
@@ -159,7 +182,8 @@ cost of carrying the conversions for a while.
   next run; new fields or changed behaviour show up there first, usually on
   testing and development.
 - Deprecations accumulate until long-term moves on; then a major release can
-  drop them. Drift entries for plain renames stay.
+  drop them (*amended 2026-12-22:* a minor release, decision 5). Drift
+  entries for plain renames stay.
 
 ## Action items
 
@@ -169,4 +193,4 @@ cost of carrying the conversions for a while.
    #2, breaking, 2.0.0).
 3. [x] Document the policy in `README.md`, `TESTING.md` and `AGENTS.md`.
 4. [ ] When long-term moves to 7.25, review the deprecated attributes for the
-   next major release.
+   next major release. *Amended 2026-12-22:* a minor release (decision 5).

@@ -1,3 +1,207 @@
+## [2.7.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.6.0...v2.7.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* three sets are lists now, two lists are sets, and some lists
+cannot be empty. What to check when upgrading from 2.6.0:
+
+1. mounts of routeros_container, and dns_server and wins_server of
+routeros_ppp_profile, are lists, because their order means something. Release
+2.6.0 wrote them in an order of its own, so the first plan can show an update
+to the order of your configuration. For mounts, that update restarts the
+container once. Write the values in the order the router has to avoid it.
+
+A for_each over one of them needs toset():
+
+  # before
+  for_each = routeros_ppp_profile.vpn.dns_server
+
+  # after
+  for_each = toset(routeros_ppp_profile.vpn.dns_server)
+
+2. request of routeros_ipv6_dhcp_client and policy of
+routeros_system_scheduler are sets, so an element has no index. Use
+contains(), or one() when there is a single value. tolist(...)[0] works too,
+but sorts the values by name and can give another one than before:
+
+  # before
+  value = routeros_ipv6_dhcp_client.wan.request[0]
+
+  # after
+  value  = one(routeros_ipv6_dhcp_client.wan.request)
+  prefix = contains(routeros_ipv6_dhcp_client.wan.request, "prefix")
+
+3. An empty string of 2.6.0 becomes [], except for the attributes below. They
+refuse [], because RouterOS does not store an empty value. Leave the
+attribute out to keep what the router has, or give it a value:
+
+- routeros_interface_sstp_client, routeros_interface_sstp_server: ciphers
+- routeros_ip_dhcp_server: dynamic_lease_identifiers
+- routeros_ip_ssh_server: ciphers
+- routeros_ip_traffic_flow: interfaces
+- routeros_system_certificate: trust_store (["all"] for all components)
+
+These are required and need at least one value: interface of routeros_container
+and routeros_interface_pppoe_client, dhcp_server of routeros_ip_dhcp_relay,
+request of routeros_ipv6_dhcp_client. policy of routeros_system_scheduler can
+be left out, but not empty.
+* the upgrade can change the router for the attributes below.
+The earlier messages of this branch say it does not.
+
+These sets are lists now, because their order means something:
+
+- routeros_container: mounts (a mount hides the earlier ones at or below its
+  destination)
+- routeros_ppp_profile: dns_server, wins_server (primary and secondary)
+
+2.6.0 wrote them in an order of its own, so the first plan can show an update
+that puts them in the order of the configuration. For mounts that update
+restarts the container, once. To avoid it, write the values in the order the
+router has.
+
+These lists are sets now, because RouterOS sorts them:
+
+- routeros_ipv6_dhcp_client: request
+- routeros_system_scheduler: policy
+
+An element has no index any more: request[0] fails, use
+tolist(...request)[0] or contains(...request, "prefix").
+
+  # before
+  value = routeros_ipv6_dhcp_client.wan.request[0]
+
+  # after
+  value = tolist(routeros_ipv6_dhcp_client.wan.request)[0]
+
+gateway of routeros_ip_dhcp_server_network has no default any more. 2.6.0
+wrote 0.0.0.0, which the DHCP server sent to its clients as their router. A
+new network without gateway sends them no router. An existing one keeps
+0.0.0.0 until gateway is set: write [] to send none.
+* write the attributes below as lists, "a,b" as ["a", "b"] and
+"" as []. The state is upgraded without a change on the router.
+
+  # before
+  resource "routeros_ip_dhcp_server_network" "lan" {
+    address = "192.0.2.0/24"
+    gateway = "192.0.2.1"
+  }
+  resource "routeros_routing_bgp_connection" "peer" {
+    address_families = "ip,ipv6"
+    output {
+      redistribute = "connected,static"
+    }
+  }
+
+  # after
+  resource "routeros_ip_dhcp_server_network" "lan" {
+    address = "192.0.2.0/24"
+    gateway = ["192.0.2.1"]
+  }
+  resource "routeros_routing_bgp_connection" "peer" {
+    address_families = ["ip", "ipv6"]
+    output {
+      redistribute = ["connected", "static"]
+    }
+  }
+
+Attributes that were strings:
+
+- routeros_capsman_rates: vht_basic_mcs, vht_supported_mcs
+- routeros_capsman_security: eap_methods
+- routeros_container: cpu_list, default_dns, dns, entrypoint, envlist,
+  hosts, interface, labels, shell, tmpfs
+- routeros_interface_bonding: arp_ip_targets
+- routeros_interface_ethernet: advertise
+- routeros_interface_ethernet_switch_crs_vlan: ports
+- routeros_interface_ethernet_switch_port_isolation: forwarding_override
+- routeros_interface_list: exclude, include
+- routeros_interface_lte: apn_profiles
+- routeros_interface_pppoe_client: interface
+- routeros_interface_sstp_client: ciphers
+- routeros_interface_sstp_server: ciphers
+- routeros_interface_wireless: scan_list, supported_rates_ag,
+  supported_rates_b
+- routeros_interface_wireless_connect_list: iw_authentication_types,
+  iw_connection_capabilities, iw_realms, iw_roaming_ois
+- routeros_interface_wireless_security_profiles: eap_methods, group_ciphers,
+  unicast_ciphers
+- routeros_ip_dhcp_client: dhcp_options
+- routeros_ip_dhcp_relay: dhcp_server
+- routeros_ip_dhcp_server: dynamic_lease_identifiers
+- routeros_ip_dhcp_server_lease: address_lists, dhcp_option, routes
+- routeros_ip_dhcp_server_network: gateway
+- routeros_ip_hotspot_user_profile: address_list
+- routeros_ip_ipsec_identity: certificate, eap_methods
+- routeros_ip_ipsec_mode_config: static_dns
+- routeros_ip_ssh_server: ciphers, known_hosts_trusted_subnets
+- routeros_ip_traffic_flow: interfaces
+- routeros_ipv6_neighbor_discovery: dns
+- routeros_ipv6_pool: address_lists
+- routeros_ppp_profile: address_list
+- routeros_pppoe_server: pppoe_over_vlan_range
+- routeros_routing_bgp_connection: address_families, input.add_path,
+  output.add_path, output.redistribute
+- routeros_routing_bgp_template: address_families, input.add_path,
+  output.add_path, output.redistribute
+- routeros_routing_bgp_vpn: export.redistribute
+- routeros_routing_id: select_dynamic_id
+- routeros_snmp: trap_generators, trap_interfaces
+- routeros_snmp_community: denied_oids
+- routeros_system_certificate: subject_alt_name, trust_store
+- routeros_system_ntp_server: broadcast_addresses
+- routeros_system_user: address
+- routeros_tool_netwatch: http_codes
+- routeros_tool_sniffer: filter_cpu, filter_size
+- routeros_zerotier: backup_priorities
+
+Three defaults are gone: dhcp_options of routeros_ip_dhcp_client
+("hostname,clientid"), gateway of routeros_ip_dhcp_server_network ("0.0.0.0")
+and address_families of routeros_routing_bgp_connection and _template ("ip").
+Left out, they keep what the router has, and a new connection takes the
+families of its template.
+* **wireguard,ip_service:** write these attributes as lists. The state is upgraded
+without a change on the router.
+
+  # before
+  resource "routeros_interface_wireguard_peer" "phone" {
+    client_address         = "10.0.0.2/32,2001:db8::2/128"
+    client_allowed_address = "0.0.0.0/0,::/0"
+    client_dns             = "10.0.0.1"
+  }
+  resource "routeros_ip_service" "ssh" {
+    address = "192.0.2.0/24,2001:db8::/32"
+  }
+
+  # after
+  resource "routeros_interface_wireguard_peer" "phone" {
+    client_address         = ["10.0.0.2/32", "2001:db8::2/128"]
+    client_allowed_address = ["0.0.0.0/0", "::/0"]
+    client_dns             = ["10.0.0.1"]
+  }
+  resource "routeros_ip_service" "ssh" {
+    address = ["192.0.2.0/24", "2001:db8::/32"]
+  }
+
+An empty string becomes []. address of routeros_ip_service left out no
+longer clears the addresses on the router: write address = [] for that.
+
+Co-authored-by: Jonas Van Malder <jonas.vanmalder@openanalytics.eu>
+
+### Features
+
+* every other list attribute outside the firewall is a list ([5c24492](https://github.com/forthal/terraform-provider-routeros/commit/5c244924397f986442db80cf88aa4d5521d274a8))
+* five sets stay sets, and an inherited list is not written back ([9651a96](https://github.com/forthal/terraform-provider-routeros/commit/9651a963ee5b4eb59bb1e631dce36ef48a44863e))
+* **interface_dot1x_client:** add check_certificate (RouterOS 7.26+) ([667ffc7](https://github.com/forthal/terraform-provider-routeros/commit/667ffc764410e7f8ac0562c4d452c61ddb413955))
+* **wireguard,ip_service:** lists of addresses instead of comma-separated strings ([97bb5d4](https://github.com/forthal/terraform-provider-routeros/commit/97bb5d4203d38f363feaf2431b9ccc753c1bd1e2))
+
+### Bug Fixes
+
+* **interface_dot1x_client:** say how to get past the check_certificate error ([b8d1838](https://github.com/forthal/terraform-provider-routeros/commit/b8d18380ba476410442a332ae1dd95175d3140ec))
+
+### Tests
+
+* a left-out list survives an update, and complete upgrade notes ([a53b8e8](https://github.com/forthal/terraform-provider-routeros/commit/a53b8e8f9daed2e754cc6f0428b1aeb5797ddb35))
+
 ## [2.6.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.5.0...v2.6.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES

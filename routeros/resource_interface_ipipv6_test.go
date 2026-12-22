@@ -1,0 +1,93 @@
+package routeros
+
+import (
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+
+const testInterfaceIpipv6 = "routeros_interface_ipipv6.test"
+
+func TestAccInterfaceIpipv6Test_basic(t *testing.T) {
+	const path = "/interface/ipipv6"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
+				Steps: []resource.TestStep{
+					{
+						// Only what RouterOS requires.
+						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::1"`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testInterfaceIpipv6),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "name", "t028"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", "2001:db8::1"),
+						),
+					},
+					{
+						Config: testAccInterfaceIpipv6Config(`local_address = "2001:db8::2"
+remote_address = "2001:db8::3"
+clamp_tcp_mss = false
+dont_fragment = "inherit"
+dscp = "10"
+keepalive = "20s,5"
+mtu = "1400"
+comment = "t028"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "local-address", "2001:db8::2"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "remote-address", "2001:db8::3"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "clamp-tcp-mss", "false"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "dont-fragment", "inherit"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "dscp", "10"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "keepalive", "20s,5"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "mtu", "1400"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "comment", "t028"),
+						),
+					},
+					{
+						ResourceName:      testInterfaceIpipv6,
+						ImportState:       true,
+						ImportStateId:     "t028",
+						ImportStateVerify: true,
+					},
+					{
+						// The same time written differently, and what is left out, show no change.
+						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"
+keepalive = "20,5"`),
+						PlanOnly: true,
+					},
+					{
+						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::3"
+dscp = "inherit"
+keepalive = ""
+mtu = "auto"
+ipsec_secret = "t028-secret"
+disabled = true`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "dscp", "inherit"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "keepalive", ""),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "mtu", "auto"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "ipsec-secret", "t028-secret"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "disabled", "true"),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "local-address", "2001:db8::2"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccInterfaceIpipv6Config(attributes string) string {
+	return providerConfig + `
+resource "routeros_interface_ipipv6" "test" {
+name = "t028"
+` + attributes + `
+}
+`
+}

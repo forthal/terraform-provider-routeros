@@ -219,6 +219,7 @@ func Provider() *schema.Provider {
 			"routeros_interface_gre":                            ResourceInterfaceGre(),
 			"routeros_interface_gre6":                           ResourceInterfaceGre6(),
 			"routeros_interface_ipip":                           ResourceInterfaceIPIP(),
+			"routeros_interface_ipipv6":                         ResourceInterfaceIpipv6(),
 			"routeros_interface_list":                           ResourceInterfaceList(),
 			"routeros_interface_list_member":                    ResourceInterfaceListMember(),
 			"routeros_interface_lte":                            ResourceInterfaceLte(),

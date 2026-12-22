@@ -268,11 +268,18 @@ func TestAccUnsettableFields(t *testing.T) {
 
 func testUnsettableMenu(t *testing.T, c Client, path string, s map[string]*schema.Schema) {
 	menu, image := unsettableMenus[path], os.Getenv("ROS_TEST_CONTAINER_FILE")
-	if _, err := ReadItems(nil, path, c); err != nil {
+	items, err := ReadItems(nil, path, c)
+	if err != nil {
 		if strings.Contains(err.Error(), "no such command") {
 			t.Skip("not on this router")
 		}
 		t.Fatal(err)
+	}
+	// A virtual router has the WiFi menus, but no radio.
+	if master, ok := menu.item["master-interface"]; ok && !slices.ContainsFunc(*items, func(item MikrotikItem) bool {
+		return item["name"] == master
+	}) {
+		t.Skipf("no interface %s on this router", master)
 	}
 	// The interfaces, VRFs and VETHs share their names: another one for each tree of menus.
 	tree, _, _ := strings.Cut(path[1:], "/")

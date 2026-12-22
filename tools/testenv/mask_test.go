@@ -3,6 +3,7 @@ package main
 import (
 	"strings"
 	"testing"
+	"time"
 )
 
 // Every form a credential was seen in or may come in. The secret is SECRET,
@@ -27,7 +28,7 @@ func TestMask(t *testing.T) {
 		"Go map":              {`map[name:a private-key:SECRET]`, `map[name:a private-key:***`},
 		"import diff":         {"- \t\"preshared_key\": \"SECRET\",\n+ \t\"preshared_key\": \"SECRET2\",", "- \t\"preshared_key\": \"***\",\n+ \t\"preshared_key\": \"***\","},
 		"import diff, joined": {"  \t\"private_key\": strings.Join({\n- \t\t\"SECRET\",\n+ \t\t\"SECRET2\",\n  \t}, \"\"),\n  \t\"name\": \"a\",", "  \t\"private_key\": ***\n***\n***\n  \t}, \"\"),\n  \t\"name\": \"a\","},
-		"check":               {`Check 2/5 error: x: Attribute 'keys.0.private_key' expected "SECRET", got "SECRET2"`, `Check 2/5 error: x: Attribute 'keys.0.private_key' expected "***", got ***`},
+		"check":               {`Check 2/5 error: x: Attribute 'keys.0.private_key' expected "SECRET", got "SECRET2"`, `Check 2/5 error: x: Attribute 'keys.0.private_key' expected "***", got "***"`},
 		"PEM":                 {"a\n" + pem + "\nb", "a\n***\n***\n***\n***\nb"},
 		"PEM, one line":       {`"key":"` + strings.ReplaceAll(pem, "\n", `\n`) + `","name":"a"`, `"key":"***","name":"a"`},
 		"PEM, in a diff":      {"- \t\t\"-----BEGIN PRIVATE KEY-----\\n\",\n- \t\t\"U0VDUkVU\\n\",\n+ \tname: a", "- \t\t\"***\n***\n+ \tname: a"},
@@ -41,13 +42,23 @@ func TestMask(t *testing.T) {
 		"URL":                 {`dial http://user:SEC@RET@127.0.0.1:3128/x`, `dial http://user:***@127.0.0.1:3128/x`},
 		"variables":           {`of ENVSECRETLONGER and ENVSECRET, AWSSECRET, pw, line one`, `of *** and ***, ***, ***, ***`},
 
-		"planned value":  {`planned value .password: was cty.StringVal("SECRET"), but now cty.StringVal("SECRET2")`, `planned value .password: was cty.StringVal("***")`},
-		"validation":     {`Error: expected length of passphrase to be in the range (8 - 63), got SEC RET`, `Error: expected length of passphrase to be in the range (8 - 63), got ***`},
-		"nested block":   {"  \"secret\": {\n    \"a\": {\n      \"b\": \"SECRET\"\n    },\n    \"c\": \"SECRET\"\n  },\n  \"name\": \"a\"", "  \"secret\": ***\n***\n***\n***\n***\n  },\n  \"name\": \"a\""},
-		"block, no end":  {"    x_test.go:1: password = [\n        \"SECRET\",\n    x_test.go:2: next", "    x_test.go:1: password = ***\n***\n    x_test.go:2: next"},
-		"block, flat":    {"password = [\n\"SECRET\",\n]\nb = 1", "password = ***\n***\n]\nb = 1"},
-		"no-break space": {"-\u00a0\"private_key\":\u00a0(\n-\u00a0\u00a0\"\"\"\n-\u00a0\u00a0SECRET\n-\u00a0),", "- \"private_key\": ***\n***\n***\n- ),"},
-		"syntax error":   {"invalid token: unexpected {\n    the reason", "invalid token: unexpected {\n    the reason"},
+		"planned value":           {`planned value .password: was cty.StringVal("SECRET"), but now cty.StringVal("SECRET2")`, `planned value .password: was cty.StringVal***`},
+		"validation":              {`Error: expected length of passphrase to be in the range (8 - 63), got SEC RET`, `Error: expected length of passphrase to be in the range (8 - 63), got ***`},
+		"nested block":            {"  \"secret\": {\n    \"a\": {\n      \"b\": \"SECRET\"\n    },\n    \"c\": \"SECRET\"\n  },\n  \"name\": \"a\"", "  \"secret\": ***\n***\n***\n***\n***\n  },\n  \"name\": \"a\""},
+		"block, no end":           {"    x_test.go:1: password = [\n        \"SECRET\",\n    x_test.go:2: next", "    x_test.go:1: password = ***\n***\n    x_test.go:2: next"},
+		"block, flat":             {"password = [\n\"SECRET\",\n]\nb = 1", "password = ***\n***\n]\nb = 1"},
+		"no-break space":          {"-\u00a0\"private_key\":\u00a0(\n-\u00a0\u00a0\"\"\"\n-\u00a0\u00a0SECRET\n-\u00a0),", "- \"private_key\": ***\n***\n***\n- ),"},
+		"syntax error":            {"invalid token: unexpected {\n  x\nthe reason", "invalid token: ***\n***\nthe reason"},
+		"sentence, single quotes": {"Password: 'SEC RET'", "Password: '***'"},
+		"sentence, backticks":     {"Password: `SEC RET`", "Password: `***`"},
+		"sentence, no end":        {`password: "SEC RET goes on`, `password: "***`},
+		"sentence, list":          {`password: [SECRET RET2]`, `password: ***`},
+		"sentence, struct":        {"Password: Secret {\n  x: \"RET2\",\n}\nb", "Password: ***\n***\n}\nb"},
+		"sentence, another key":   {`password: must differ, secret=SECRET "x"`, `password: must differ, secret=*** ***`},
+		"block, not indented":     {"password = [\nSECRET\n]\nb = 1", "password = ***\n***\n]\nb = 1"},
+		"block, blank line":       {"password = [\n\n  SECRET\n]\nb = 1", "password = ***\n***\n***\n]\nb = 1"},
+		"sentence, late quote":    {`password: is not 'SEC RET', secret: x y`, `password: is not ***`},
+		"name of a resource":      {`routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`, `routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`},
 
 		"no secret": {`Error: from RouterOS device: password: must be at least 8 long`, `Error: from RouterOS device: password: must be at least 8 long`},
 		"no value":  {`password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`, `password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`},
@@ -57,6 +68,24 @@ func TestMask(t *testing.T) {
 			"ROS_PASSWORD=pw", "SHORT_TOKEN=1", "CA_PRIVATE_KEY=line one\nline two", "HOME=/home"})
 		if got := m.text(tc.in); got != tc.want {
 			t.Errorf("%s:\n got %s\nwant %s", name, got, tc.want)
+		}
+	}
+}
+
+// A line may have megabytes. It takes as long as the same text in short
+// lines, not much longer because every key looks at the whole rest of it.
+func TestMaskLongLine(t *testing.T) {
+	m := newMasker(nil)
+	for _, part := range []string{"token: a b ", "=token=a =b=c "} {
+		took := func(repeat, lines int) time.Duration {
+			text := strings.Repeat(strings.Repeat(part, repeat)+"\n", lines)
+			start := time.Now()
+			m.text(text)
+			return time.Since(start)
+		}
+		const n = 1 << 15
+		if long, short := took(n, 1), took(n/64, 64); long > 5*short {
+			t.Errorf("a line of %q took %s, in 64 lines %s", part, long, short)
 		}
 	}
 }

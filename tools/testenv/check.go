@@ -357,7 +357,7 @@ type shardRun struct {
 // not be a result any more.
 func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	mask := checkMasker()
-	output := newTestOutput()
+	output := newTestOutput(run.tests)
 	fail := func(failLine string) {
 		r.fail++
 		r.failures = append(r.failures, r.withReason(mask, failLine, output.reason(failLine), shard+".log"))
@@ -367,11 +367,7 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 		return
 	}
 	var failLines []string
-	end := "" // the PASS or FAIL after the last test
-	missing := map[string]bool{}
-	for _, t := range run.tests {
-		missing[t] = true
-	}
+	end := map[string]bool{} // has the PASS or FAIL after the last test
 	readErr := eachLine(filepath.Join(dir, shard+".log"), func(line, last string) string {
 		line = output.add(line)
 		m := reTestResult.FindStringSubmatch(line)
@@ -379,7 +375,7 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 		case m == nil || m[1] != "":
 			for _, e := range []string{"PASS", "FAIL"} {
 				if strings.HasSuffix(line, e) {
-					end = e
+					end[e] = true
 				}
 			}
 			return line
@@ -394,8 +390,7 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 		default:
 			failLines = append(failLines, line)
 		}
-		delete(missing, m[3])
-		end = ""
+		clear(end)
 		return line
 	})
 	for _, l := range failLines {
@@ -403,17 +398,17 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	}
 
 	var why []string
-	if run.exit != "" && end != "FAIL" {
-		why = append(why, run.exit+" (timeout or crash)")
+	if run.exit != "" && !end["FAIL"] {
+		why = append(why, run.exit+" before the end of the tests")
 	} else if run.exit != "" && len(failLines) == 0 {
 		why = append(why, run.exit+", but no test has a FAIL line")
-	} else if run.exit == "" && end != "PASS" {
+	} else if run.exit == "" && !end["PASS"] {
 		why = append(why, "test binary ended without PASS")
 	}
 	if readErr != nil {
 		why = append(why, readErr.Error())
 	}
-	if len(missing) > 0 {
+	if missing := output.missing; len(missing) > 0 {
 		names := slices.Sorted(maps.Keys(missing))
 		if len(names) > 5 {
 			names = append(names[:5], "...")
@@ -516,8 +511,10 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	err = cmd.Run()
 	logFile.Close()
 	var exit *exec.ExitError
-	if errors.As(err, &exit) {
-		run.exit = fmt.Sprintf("test binary exited with status %d", exit.ExitCode())
+	if err != nil && ctx.Err() != nil {
+		run.exit = fmt.Sprintf("test binary stopped (%v)", ctx.Err())
+	} else if errors.As(err, &exit) {
+		run.exit = fmt.Sprintf("test binary failed (%v)", exit) // status or signal
 	} else if err != nil {
 		return broken(err)
 	}

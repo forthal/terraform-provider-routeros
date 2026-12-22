@@ -28,8 +28,8 @@ var (
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
-	// Of a validation: "expected length of passphrase to be ..., got x".
-	reSecretGot = regexp.MustCompile(`(?i)(\b` + secretName + `\b.*?\bgot:? )(.+)$`)
+	// The message of validation.StringLenBetween.
+	reSecretGot = regexp.MustCompile(`(?i)(\bexpected length of ` + secretName + ` to be .*?, got )(.+)$`)
 	reQuoted    = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
 	reQuote     = regexp.MustCompile(`^\\*["'` + "`" + `]`)
 	reHarmless  = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
@@ -86,14 +86,16 @@ func (m *masker) text(s string) string {
 func (m *masker) lines(in []string) []string {
 	out := make([]string, len(in))
 	inPEM := false
-	open, openIndent := "", 0 // a value that goes on, see maskKeys
+	open, openIndent, openLine := "", 0, 0 // a value that goes on, see maskKeys
 	for i, l := range in {
 		l = strings.ReplaceAll(l, "\u00a0", " ") // a diff of go-cmp has them
 		text := strings.TrimLeft(l, " \t+~-")
 		indent := len(l) - len(text)
 		if open != "" {
-			// A block has its lines further in than the line it starts on.
-			if open == "{" && (indent > openIndent || strings.HasPrefix(text, `"`)) ||
+			// A block has its lines further in than the line it starts on;
+			// the first is masked anyway.
+			if open == "{" && (text == "" || indent > openIndent || text[0] == '"' ||
+				i == openLine+1 && !strings.ContainsAny(text[:1], ")]}")) ||
 				open != "{" && !strings.HasPrefix(text, open) {
 				out[i] = masked
 				continue
@@ -111,7 +113,7 @@ func (m *masker) lines(in []string) []string {
 		}
 		l, inPEM = maskPEM(l)
 		l, open = maskKeys(l)
-		openIndent = indent
+		openIndent, openLine = indent, i
 		if reSecretAttr.MatchString(l) {
 			l = reQuoted.ReplaceAllString(l, `"`+masked+`"`)
 		}
@@ -148,8 +150,19 @@ func maskPEM(l string) (_ string, open bool) {
 // heredoc.
 func maskKeys(l string) (_ string, open string) {
 	var b strings.Builder
+	sentence := false
 	for {
 		m := reSecretKey.FindStringSubmatchIndex(l)
+		if sentence { // up to the next key
+			end := len(l)
+			if m != nil {
+				end = m[0]
+			}
+			if q := strings.IndexAny(l[:end], "\"'`([{"); q >= 0 {
+				b.WriteString(l[:q] + masked)
+				return b.String(), ""
+			}
+		}
 		if m == nil {
 			b.WriteString(l)
 			return b.String(), ""
@@ -157,6 +170,10 @@ func maskKeys(l string) (_ string, open string) {
 		k := secretKey{before: l[:m[2]], quoted: m[4] >= 0, sep: l[m[6]:m[7]]}
 		b.WriteString(l[:m[1]])
 		l = l[m[1]:]
+		if k.sentence(l) {
+			sentence = true
+			continue
+		}
 		for {
 			text, n, open := k.maskValue(l)
 			b.WriteString(text)
@@ -181,6 +198,14 @@ type secretKey struct {
 	sep    string // with the spaces around it
 }
 
+// sentence tells if v is not a value, as in "password: must be longer". Then
+// only what it quotes or has in brackets is masked, and all after that.
+func (k secretKey) sentence(v string) bool {
+	v = strings.TrimSpace(v)
+	return !k.quoted && !strings.HasSuffix(k.before, "=") && strings.TrimSpace(k.sep) != k.sep && strings.Contains(k.sep, ":") &&
+		strings.ContainsAny(v, " \t") && !strings.ContainsAny(v[:1], "\\\"'`([{<") && !strings.ContainsAny(v[len(v)-1:], "([{")
+}
+
 // maskValue returns what to print for the value v starts with, and its
 // length; open as in maskKeys.
 func (k secretKey) maskValue(v string) (text string, n int, open string) {
@@ -189,13 +214,6 @@ func (k secretKey) maskValue(v string) (text string, n int, open string) {
 	switch {
 	case trimmed == "" || reHarmless.MatchString(v):
 		return "", 0, ""
-	case spaced && !k.quoted && strings.Contains(k.sep, ":") && strings.Contains(trimmed, " "):
-		// A sentence, "password: must be longer": only what it quotes.
-		first, last := strings.Index(v, `"`), strings.LastIndex(v, `"`)
-		if first == last {
-			return "", 0, ""
-		}
-		return v[:first+1] + masked, last, ""
 	case reHeredoc.MatchString(v):
 		return masked, len(v), reHeredoc.FindStringSubmatch(v)[1]
 	case strings.HasSuffix(trimmed, "{") || strings.HasSuffix(trimmed, "(") || strings.HasSuffix(trimmed, "["):

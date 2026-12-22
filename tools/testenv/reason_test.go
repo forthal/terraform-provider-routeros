@@ -19,7 +19,7 @@ func readShards(dir string, logs []string) (r checkResult) {
 			run.tests = append(run.tests, m[1])
 		}
 		if !strings.HasSuffix(l, "PASS\n") {
-			run.exit = "test binary exited with status 1"
+			run.exit = "test binary failed (exit status 1)"
 		}
 		readShard(&r, dir, fmt.Sprintf("shard-%d", i+1), run, false)
 	}
@@ -133,7 +133,7 @@ func TestSummaryCutsReasons(t *testing.T) {
 // A timeout has no FAIL line for the test; the one check adds gets the panic.
 func TestSummaryHasCrash(t *testing.T) {
 	added := func(test string) string {
-		return "--- FAIL: check-1: test binary exited with status 1 (timeout or crash); 1 of 1 tests have no result: " + test + "\n"
+		return "--- FAIL: check-1: test binary failed (exit status 1) before the end of the tests; 1 of 1 tests have no result: " + test + "\n"
 	}
 	got := summaryOf(t, `=== RUN   TestAccHangs
     hang_test.go:1: waiting
@@ -204,6 +204,25 @@ FAIL
 `)
 	if !strings.Contains(got, "1 passed, 1 failed") || !strings.HasSuffix(got, "\n--- FAIL: TestAccA (1.00s)\n  |     a_test.go:1: the reason\n") {
 		t.Error(got)
+	}
+}
+
+// Whatever a passing test leaves before its result, it passes.
+func TestSummaryOutputBeforePass(t *testing.T) {
+	for _, before := range []string{"   ", "---", "--- ", "text", "\t", "--- FAIL: TestAccA (", "text\n=== RUN   TestAccA\n  "} {
+		// A goroutine may hide the line that says the test runs, too.
+		for _, run := range []string{"=== RUN   TestAccA\n", "text=== RUN   TestAccA\n"} {
+			dir := t.TempDir()
+			log := run + before + "--- PASS: TestAccA (1.00s)\nPASS\nlate FAIL\n"
+			if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
+				t.Fatal(err)
+			}
+			var r checkResult
+			readShard(&r, dir, "shard-1", shardRun{name: "check-1", tests: []string{"TestAccA"}}, true)
+			if r.failed() || r.pass != 1 {
+				t.Errorf("%q: %d passed, %q", log, r.pass, r.failures)
+			}
+		}
 	}
 }
 

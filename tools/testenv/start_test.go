@@ -417,7 +417,7 @@ func TestHelperSleep(t *testing.T) {
 // fakeShard returns a function that runs a check of one test on one router,
 // where up and the test binary are shell scripts, and returns its output and
 // error; everything else is the real check.
-func fakeShard(t *testing.T, upBody string) func(testBody string, mustRun bool) (string, error) {
+func fakeShard(ctx context.Context, t *testing.T, upBody string) func(testBody string, mustRun bool) (string, error) {
 	dir := t.TempDir()
 	exe, err := os.Executable()
 	if err != nil {
@@ -470,7 +470,7 @@ echo %d > qemu.pid; echo %d > proxy.pid
 		}
 		target := checkTarget{version: "7.26rc2"}
 		var out bytes.Buffer
-		r := runShards(context.Background(), root, self, "c", target, []string{"TestAccX"}, 1,
+		r := runShards(ctx, root, self, "c", target, []string{"TestAccX"}, 1,
 			filepath.Join(root, "logs"), script("routeros.test", testBody), "1m", false, mustRun, 0, &out)
 		err := printCheckSummary(&out, []checkTarget{target}, []checkResult{r})
 		return out.String(), err
@@ -481,7 +481,7 @@ echo %d > qemu.pid; echo %d > proxy.pid
 // check whose test has to run, and the output has the reason.
 func TestSkippedTestFailsTheCheck(t *testing.T) {
 	// up could not get the image: a notice, and no container_file.
-	check := fakeShard(t, `echo "Notice: container image library/busybox: 429 Too Many Requests" >&2`)
+	check := fakeShard(context.Background(), t, `echo "Notice: container image library/busybox: 429 Too Many Requests" >&2`)
 	for _, mustRun := range []bool{false, true} {
 		// What the test does then, as go test -v prints it.
 		out, err := check(`if [ -z "$ROS_TEST_CONTAINER_FILE" ]; then
@@ -509,17 +509,18 @@ echo PASS
 
 // A test binary that fails fails the check, whatever it printed.
 func TestFailedBinaryFailsTheCheck(t *testing.T) {
-	check := fakeShard(t, "")
+	check := fakeShard(context.Background(), t, "")
 	for name, tc := range map[string]struct{ body, want string }{
 		"a FAIL line":        {`printf '=== RUN   TestAccX\n    why\n--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  |     why\n"},
 		"after output":       {`printf '=== RUN   TestAccX\nwhy--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  | why\n"},
-		"no FAIL line":       {`printf '=== RUN   TestAccX\nwhy\nFAIL\n'; exit 1`, "exited with status 1, but no test has a FAIL line; 1 of 1 tests have no result: TestAccX\n  | why\n"},
+		"no FAIL line":       {`printf '=== RUN   TestAccX\nwhy\nFAIL\n'; exit 1`, "test binary failed (exit status 1), but no test has a FAIL line; 1 of 1 tests have no result: TestAccX\n  | why\n"},
 		"hidden FAIL line":   {`printf '=== RUN   TestAccX\nwhy --- FAIL: TestAccX (1.00s) and more\nFAIL\n'; exit 1`, "but no test has a FAIL line; "},
-		"no newline, no end": {`printf '=== RUN   TestAccX\nwhy'; exit 2`, "exited with status 2 (timeout or crash); 1 of 1 tests have no result: TestAccX\n  | why\n"},
+		"no newline, no end": {`printf '=== RUN   TestAccX\nwhy'; exit 2`, "failed (exit status 2) before the end of the tests; 1 of 1 tests have no result: TestAccX\n  | why\n"},
 		// The log is lost or cut, as on a full disk.
-		"log gone":        {`rm ../logs/shard-1.log; exit 1`, "test binary exited with status 1 (timeout or crash); open "},
-		"log empty":       {`exit 1`, "test binary exited with status 1 (timeout or crash); 1 of 1 tests have no result: TestAccX\n"},
+		"log gone":        {`rm ../logs/shard-1.log; exit 1`, "test binary failed (exit status 1) before the end of the tests; open "},
+		"log empty":       {`exit 1`, "test binary failed (exit status 1) before the end of the tests; 1 of 1 tests have no result: TestAccX\n"},
 		"log cut, exit 0": {`echo '=== RUN   TestAccX'`, "test binary ended without PASS; 1 of 1 tests have no result: TestAccX\n"},
+		"killed":          {`echo '=== RUN   TestAccX'; kill -9 $$`, "test binary failed (signal: killed) before the end of the tests; "},
 		// Exit 0 is not enough.
 		"no PASS":          {`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\n'`, "--- FAIL: c-7-26rc2-1: test binary ended without PASS\n"},
 		"test did not run": {`echo PASS`, "--- FAIL: c-7-26rc2-1: 1 of 1 tests have no result: TestAccX\n"},
@@ -534,6 +535,25 @@ func TestFailedBinaryFailsTheCheck(t *testing.T) {
 		if out, err := check(`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\n`+last+`\n'`, false); err != nil {
 			t.Errorf("a test that passes: %v\n%s", err, out)
 		}
+	}
+}
+
+// An interrupted check says so.
+func TestCancelledShard(t *testing.T) {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	started := filepath.Join(t.TempDir(), "started")
+	go func() {
+		for ctx.Err() == nil {
+			if _, err := os.Stat(started); err == nil {
+				cancel()
+			}
+			time.Sleep(10 * time.Millisecond)
+		}
+	}()
+	out, err := fakeShard(ctx, t, "")(fmt.Sprintf("echo > %q; exec sleep 30", started), false)
+	if err == nil || !strings.Contains(out, "test binary stopped (context canceled) before the end of the tests") {
+		t.Errorf("%v\n%s", err, out)
 	}
 }
 

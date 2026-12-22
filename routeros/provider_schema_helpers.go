@@ -885,19 +885,16 @@ var (
 			return true
 		}
 
-		// Compare numbers:
-		var iOld, iNew int64
-		var err error
-
-		iOld, err = strconv.ParseInt(old, 0, 64)
-		if err != nil {
-			log.Printf("[WARN] [HexEqual] 'old' number parse error: %v; not suppressing the diff", err)
+		// As RouterOS reads them: 0x10 is 16, and 010 is ten.
+		iOld, ok := parseWholeNumber(cleanNumber(strings.TrimSpace(old)))
+		if !ok {
+			log.Printf("[WARN] [HexEqual] the old value %q is no number; not suppressing the diff", old)
 			return false
 		}
 
-		iNew, err = strconv.ParseInt(new, 0, 64)
-		if err != nil {
-			log.Printf("[WARN] [HexEqual] 'new' number parse error: %v; not suppressing the diff", err)
+		iNew, ok := parseWholeNumber(cleanNumber(strings.TrimSpace(new)))
+		if !ok {
+			log.Printf("[WARN] [HexEqual] the new value %q is no number; not suppressing the diff", new)
 			return false
 		}
 

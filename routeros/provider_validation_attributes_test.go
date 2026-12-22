@@ -301,13 +301,13 @@ var comparedNumbers = map[string]map[string]struct {
 	"/interface/wifi/access-list": {
 		"vlan_id": {same: [][2]string{{"10", "10"}, {"none", "none"}}, other: [][2]string{{"10", "20"}, {"none", "10"}, {"10", "none"}}, kept: true}},
 	"/interface/wifi/datapath": {
-		"vlan_id": {same: [][2]string{{"10", "0xA"}}, other: [][2]string{{"none", "10"}}, kept: true}},
+		"vlan_id": {same: [][2]string{{"10", "0xA"}, {"10", "010"}, {"10", "+10"}}, other: [][2]string{{"none", "10"}, {"8", "010"}}, kept: true}},
 	"/interface/wifi/security/multi-passphrase": {
 		"vlan_id": {same: [][2]string{{"10", "10"}}, other: [][2]string{{"10", "none"}}, kept: true}},
 	"/interface/wireguard/peers": {
 		"persistent_keepalive": {same: [][2]string{{"25s", "25"}}, other: [][2]string{{"25s", "0s"}, {"25s", "30"}}, kept: true}},
 	"/ppp/profile": {
-		"bridge_port_priority": {same: [][2]string{{"0x80", "128"}, {"0", "0"}}, other: [][2]string{{"0x80", "0x90"}}, kept: true}},
+		"bridge_port_priority": {same: [][2]string{{"0x80", "128"}, {"0", "0"}, {"0xA", "010"}}, other: [][2]string{{"0x80", "0x90"}, {"0x8", "010"}}, kept: true}},
 }
 
 func TestComparedNumbers(t *testing.T) {

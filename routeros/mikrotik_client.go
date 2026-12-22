@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -78,26 +79,20 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		tlsConf.RootCAs = certPool
 	}
 
-	routerUrl, err := url.Parse(d.Get("hosturl").(string))
-	if err != nil || routerUrl.Host == "" {
-		routerUrl, err = url.Parse("https://" + d.Get("hosturl").(string))
-	}
+	routerUrl, err := parseHostURL(d.Get("hosturl").(string))
 	if err != nil {
-		summary, hostURL := err.Error(), d.Get("hosturl").(string)
-		if strings.Contains(hostURL, "@") { // both would show a password in it
-			summary, hostURL = "invalid URL", maskedValue
+		hostURL := d.Get("hosturl").(string)
+		if strings.Contains(hostURL, "@") { // it may have a password
+			hostURL = maskedValue
 		}
 		return nil, diag.Diagnostics{
 			{
 				Severity: diag.Error,
-				Summary:  summary,
+				Summary:  err.Error(),
 				Detail:   "Error while parsing the router URL: '" + hostURL + "'",
 			},
 		}
 	}
-	// The login is always the one of username and password. One in the URL has no effect, and the log and
-	// the errors show the URL.
-	routerUrl.User = nil
 	routerUrl.Path = strings.TrimSuffix(routerUrl.Path, "/")
 
 	var useTLS = true
@@ -195,6 +190,29 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 	}
 
 	return rest, nil
+}
+
+// parseHostURL returns the URL of the router without the login in it, if any: the login is always the one of
+// username and password, and the log and the errors show the URL. An error has nothing of a login either.
+func parseHostURL(hostURL string) (*url.URL, error) {
+	full := hostURL
+	if !strings.Contains(full, "://") {
+		full = "https://" + full
+	}
+	u, err := url.Parse(full)
+	if err == nil {
+		u.User = nil
+	}
+	switch {
+	// An @ that is left comes from a login with a character a URL does not allow, such as / or #.
+	case strings.Contains(hostURL, "@") && (err != nil || u.Host == "" || strings.Contains(u.String(), "@")):
+		return nil, errors.New("invalid URL: leave the login out of it, username and password have it")
+	case err != nil:
+		return nil, err
+	case u.Host == "":
+		return nil, errors.New("invalid URL: no host")
+	}
+	return u, nil
 }
 
 type URL struct {

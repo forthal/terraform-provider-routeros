@@ -328,12 +328,28 @@ func TestHostURLWithPassword(t *testing.T) {
 	if err == nil || strings.Contains(err.Error()+errs+log, "p4ss") || strings.Contains(err.Error(), "admin") {
 		t.Errorf("error %v, diagnostics %s, log\n%s", err, errs, log)
 	}
-	// Not a URL: the message has the password nowhere, without one it has the URL.
-	if c, errs, log := configure("http://admin:p4ss%zz@" + host); c != nil || strings.Contains(errs+log, "p4ss") {
-		t.Errorf("diagnostics %s, log %s", errs, log)
+	// A login a URL does not allow like that: the message has nothing of it. Without one it has the URL.
+	for _, scheme := range []string{"", "http://", "https://", "api://", "apis://"} {
+		for _, password := range []string{"p4%zzss", "p4^ss", "p4/ss", "1/p4ss", "#p4ss", "1#p4ss", "?p4ss", "1?p4ss", "p4[ss", "[p4ss", "p4 ss", "p4://ss"} {
+			c, errs, log := configure(scheme + "admin:" + password + "@" + host)
+			if c != nil || strings.Contains(errs+log, "p4") || strings.Contains(errs+log, "admin") || !strings.Contains(errs, "leave the login out") {
+				t.Errorf("%s with %s: diagnostics %s, log %s", scheme, password, errs, log)
+			}
+		}
 	}
-	if c, errs, _ := configure("http://router%zz"); c != nil || !strings.Contains(errs, "router%zz") {
-		t.Errorf("diagnostics %s", errs)
+	for _, hosturl := range []string{"http://router%zz", "https://", "https:///rest"} {
+		if c, errs, _ := configure(hosturl); c != nil || !strings.Contains(errs, "'"+hosturl+"'") {
+			t.Errorf("%s: diagnostics %s", hosturl, errs)
+		}
+	}
+	for hosturl, want := range map[string]string{
+		"router": "https://router", "router:8443": "https://router:8443", "192.0.2.1:8443": "https://192.0.2.1:8443",
+		"[2001:db8::1]:8443": "https://[2001:db8::1]:8443", "http://router/a%40b": "http://router/a%40b",
+		"apis://admin:p4ss@router": "apis://router", "admin:p4@ss@router": "https://router",
+	} {
+		if u, err := parseHostURL(hosturl); err != nil || u.String() != want {
+			t.Errorf("%s: %v (%v), want %s", hosturl, u, err, want)
+		}
 	}
 }
 
@@ -350,6 +366,17 @@ func TestMessagesHaveNoSecret(t *testing.T) {
 			if err == nil || !strings.HasSuffix(err.Error(), want) {
 				t.Errorf("import of %s with %d items: %v, want %s", id, len(items), err, want)
 			}
+		}
+	}
+	// Menus with dynamic items have an import of their own.
+	dynamic := secret("*1")
+	dynamic["dynamic"] = "true"
+	for want, items := range map[string][]MikrotikItem{"no ": nil, "is dynamic": {dynamic}, "2 ": {secret("*1"), secret("*2")}} {
+		d := r.Data(nil)
+		d.SetId("password=p4ss")
+		_, err := importStatic(r.Schema)(context.Background(), d, &staticTestClient{transport: TransportREST, items: items})
+		if err == nil || !strings.Contains(err.Error(), want) || !strings.Contains(err.Error(), "password=(sensitive)") || strings.Contains(err.Error(), "p4ss") {
+			t.Errorf("import with %d items: %v", len(items), err)
 		}
 	}
 	err := checkFoundItems([]MikrotikItem{{"name": "p4ss2"}}, "/snmp/community", "name", "p4ss")

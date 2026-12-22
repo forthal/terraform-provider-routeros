@@ -221,6 +221,7 @@ func Provider() *schema.Provider {
 			"routeros_interface_ipip":                           ResourceInterfaceIPIP(),
 			"routeros_interface_ipipv6":                         ResourceInterfaceIpipv6(),
 			"routeros_interface_l2tp_ether":                     ResourceInterfaceL2tpEther(),
+			"routeros_interface_bridge_host":                    ResourceInterfaceBridgeHost(),
 			"routeros_interface_bridge_msti":                    ResourceInterfaceBridgeMsti(),
 			"routeros_interface_bridge_port_mst_override":       ResourceInterfaceBridgePortMstOverride(),
 			"routeros_interface_list":                           ResourceInterfaceList(),

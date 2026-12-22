@@ -14,8 +14,8 @@ import (
 // minVersionAttributes lists the settable attributes that long-term does not
 // have yet: the path of the resource, the attribute and the first release with
 // it. For each of them
-//   - a configuration that sets it fails at plan on an older release
-//     (minVersionDiff);
+//   - a configuration that gives it a new value fails at plan on an older
+//     release (minVersionDiff);
 //   - it is sent only when it is configured, or when it was removed from the
 //     configuration on a release that has it (skipNewerAttribute).
 //
@@ -156,14 +156,19 @@ func addMinVersionDiffs(resources map[string]*schema.Resource) {
 	}
 }
 
-// minVersionDiff rejects configured attributes that the connected RouterOS does
-// not have yet. Dropping one silently would leave the user believing that it
-// works. terraform destroy plans too, so the error says how to get past it:
-// also with ignore_changes, where Terraform puts the value of the state into
-// the configuration it gives the provider.
+// minVersionDiff rejects a configured attribute that RouterOS does not have yet.
+// Dropping it silently would leave the user believing that it works.
+//
+// A value the resource already has passes: it came from the router, so either
+// routeros_version is older than the router, or the router was downgraded, and
+// then RouterOS names the attribute when an update sends it. This is also what
+// lets such a resource be destroyed: terraform destroy makes a normal plan
+// first, which the provider cannot tell from any other. With ignore_changes,
+// Terraform puts the value of the state into the configuration, so those
+// attributes never have a new value.
 func minVersionDiff(attrs map[string]string) schema.CustomizeDiffFunc {
 	return func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
-		config := d.GetRawConfig()
+		config, state := d.GetRawConfig(), d.GetRawState()
 		if !config.IsKnown() || config.IsNull() {
 			return nil
 		}
@@ -172,14 +177,28 @@ func minVersionDiff(attrs map[string]string) schema.CustomizeDiffFunc {
 			if v := config.GetAttr(name); !v.IsKnown() || v.IsNull() {
 				continue
 			}
+			// HasChange does not see false or "" where the state has no value.
+			if !state.IsNull() && !state.GetAttr(name).IsNull() && !d.HasChange(name) {
+				continue
+			}
 			if atLeast, err := routerOSVersionAtLeast(attrs[name]); err != nil || atLeast {
 				continue // an unknown version: RouterOS decides
 			}
-			errs = append(errs, fmt.Errorf("%[1]s needs RouterOS %[2]s or later, and the provider works with RouterOS "+
-				"%[3]s (detected, or set with routeros_version): remove %[1]s from the configuration, and from "+
-				"ignore_changes, which keeps the value of the state as if it was configured",
-				name, attrs[name], RouterOSVersion))
+			errs = append(errs, minVersionError(name, attrs[name]))
 		}
 		return errors.Join(errs...)
 	}
+}
+
+// minVersionError says what to change: first routeros_version, when that is
+// where the version comes from.
+func minVersionError(name, min string) error {
+	const destroy = "To destroy the resource without a change of the configuration, use terraform destroy -refresh=false"
+	if routerOSVersionSet {
+		return fmt.Errorf("%[1]s needs RouterOS %[2]s or later, and routeros_version (or ROS_VERSION) is %[3]s: "+
+			"correct or remove routeros_version if the router has a newer release, otherwise remove %[1]s from the "+
+			"configuration. %[4]s", name, min, RouterOSVersion, destroy)
+	}
+	return fmt.Errorf("%[1]s needs RouterOS %[2]s or later, and the router has %[3]s: remove %[1]s from the "+
+		"configuration. %[4]s", name, min, RouterOSVersion, destroy)
 }

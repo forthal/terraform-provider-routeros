@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -95,6 +96,105 @@ func TestMinVersionAttributes_plan(t *testing.T) {
 	})
 }
 
+// A value the resource already has passes: routeros_version may be older than
+// the router, ignore_changes = all puts every value of the state into the
+// configuration, and terraform destroy plans too. A new value is refused.
+func TestMinVersionAttributes_unchanged(t *testing.T) {
+	eachMinVersionAttribute(t, func(t *testing.T, res *schema.Resource, attr, min string, value cty.Value, state map[string]string) {
+		setTestRouterOSVersion(t, "7.24")
+		for _, tt := range []struct {
+			name   string
+			before map[string]cty.Value
+			attrs  map[string]string
+			fails  bool
+		}{
+			{"unchanged", map[string]cty.Value{attr: value}, state, false},
+			{"no value before", nil, map[string]string{"id": "*1"}, true},
+		} {
+			raw := map[string]interface{}{attr: "x"}
+			switch res.Schema[attr].Type {
+			case schema.TypeBool:
+				raw[attr] = true
+			case schema.TypeInt:
+				raw[attr] = 1
+			case schema.TypeSet:
+				raw[attr] = []interface{}{"x"}
+			}
+			// The hash of an element is not 1, as in state.
+			attrs := map[string]string{}
+			for k, v := range tt.attrs {
+				if k == attr+".1" {
+					k = attr + "." + strconv.Itoa(schema.HashSchema(res.Schema[attr].Elem.(*schema.Schema))("x"))
+				}
+				attrs[k] = v
+			}
+			_, err := res.Diff(context.Background(), &terraform.InstanceState{
+				ID:         "*1",
+				Attributes: attrs,
+				RawState:   rawConfigFor(res, tt.before),
+				RawConfig:  rawConfigFor(res, map[string]cty.Value{attr: value}),
+			}, terraform.NewResourceConfigRaw(raw), nil)
+			if fails := err != nil && strings.Contains(err.Error(), attr+" needs RouterOS "+min); fails != tt.fails {
+				t.Errorf("%s: got error %v, want an error: %v", tt.name, err, tt.fails)
+			}
+		}
+	})
+}
+
+// A false that the state does not have is a new value too, and so is another
+// value than the one of the state.
+func TestMinVersionAttributes_newValue(t *testing.T) {
+	setTestRouterOSVersion(t, "7.24")
+	res := Provider().ResourcesMap["routeros_interface_vlan"]
+	const attr = "arp_accept"
+	for _, tt := range []struct {
+		state  cty.Value
+		config bool
+		fails  bool
+	}{
+		{cty.NullVal(cty.Bool), false, true},
+		{cty.True, false, true},
+		{cty.False, true, true},
+		{cty.False, false, false},
+	} {
+		attrs := map[string]string{"id": "*1"}
+		if !tt.state.IsNull() {
+			attrs[attr] = strconv.FormatBool(tt.state.True())
+		}
+		_, err := res.Diff(context.Background(), &terraform.InstanceState{
+			ID:         "*1",
+			Attributes: attrs,
+			RawState:   rawConfigFor(res, map[string]cty.Value{attr: tt.state}),
+			RawConfig:  rawConfigFor(res, map[string]cty.Value{attr: cty.BoolVal(tt.config)}),
+		}, terraform.NewResourceConfigRaw(map[string]interface{}{attr: tt.config}), nil)
+		if (err != nil) != tt.fails {
+			t.Errorf("%#v to %v: got error %v, want an error: %v", tt.state, tt.config, err, tt.fails)
+		}
+	}
+}
+
+// The error names routeros_version first where the version comes from it.
+func TestMinVersionError(t *testing.T) {
+	setTestRouterOSVersion(t, "7.24")
+	detected := minVersionError("arp_accept", "7.25").Error()
+	routerOSVersionSet = true
+	pinned := minVersionError("arp_accept", "7.25").Error()
+
+	if strings.Contains(detected, "routeros_version") || !strings.Contains(detected, "the router has 7.24: remove arp_accept") {
+		t.Errorf("version of the router: %s", detected)
+	}
+	fix, remove := strings.Index(pinned, "correct or remove routeros_version"), strings.Index(pinned, "remove arp_accept")
+	if fix < 0 || remove < fix {
+		t.Errorf("version of the setting: %s", pinned)
+	}
+	for _, msg := range []string{detected, pinned} {
+		if !strings.Contains(msg, "arp_accept needs RouterOS 7.25 or later") ||
+			!strings.Contains(msg, "terraform destroy -refresh=false") {
+			t.Error(msg)
+		}
+	}
+}
+
 // The value read from the router is not sent back when the attribute is not
 // configured: a router downgraded to a release without it would refuse it.
 func TestMinVersionAttributes_sent(t *testing.T) {
@@ -162,8 +262,7 @@ func TestAddMinVersionDiffs(t *testing.T) {
 	if err == nil {
 		t.Fatal("no error")
 	}
-	for _, want := range []string{"its own check", "http_host needs RouterOS 7.26", "sni needs RouterOS 7.26",
-		"from ignore_changes"} {
+	for _, want := range []string{"its own check", "http_host needs RouterOS 7.26", "sni needs RouterOS 7.26"} {
 		if !strings.Contains(err.Error(), want) {
 			t.Errorf("%q is not in the error: %v", want, err)
 		}

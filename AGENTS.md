@@ -98,7 +98,7 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   with `PropSkipFields` only for counters and transient values.
 - An attribute that long-term does not have yet goes into
   `minVersionAttributes` (`routeros/mikrotik_min_version.go`) with the first
-  release that has it: configured on an older release it fails at plan, and
+  release that has it: a new value on an older release fails at plan, and
   left out it is not sent. Name the release in its description
   (`RouterOS 7.26+.`). `go test ./tools/schema_changes` compares the table
   with the syntax dumps.

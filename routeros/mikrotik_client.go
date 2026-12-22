@@ -117,9 +117,10 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		panic("[NewClient] wrong transport type: " + routerUrl.Scheme)
 	}
 
-	RouterOSVersion = ""
+	RouterOSVersion, routerOSVersionSet = "", false
 	if v := d.Get("routeros_version").(string); v != "" {
-		if RouterOSVersion = numericRouterOSVersion(v); RouterOSVersion == "" {
+		RouterOSVersion, routerOSVersionSet = numericRouterOSVersion(v), true
+		if _, err := parseRouterOSVersion(RouterOSVersion); err != nil { // also 0.0
 			return nil, diag.Errorf("routeros_version (or ROS_VERSION) is %q, which is not a RouterOS version: "+
 				"use one such as 7.26, 7.25.3 or 7.26rc2, or leave it out to use the version of the router", v)
 		}
@@ -271,7 +272,7 @@ func GetRouterOSVersion(m interface{}) (string, diag.Diagnostics) {
 	return version, nil
 }
 
-var reNumericVersion = regexp.MustCompile(`^(\d+\.){1,2}\d+`) // d.d | d.d.d
+var reNumericVersion = regexp.MustCompile(`^(\d+\.){1,2}\d+|^\d+$`) // d.d | d.d.d | d
 
 // numericRouterOSVersion returns the numeric part of a RouterOS version (7.26
 // of 7.26rc2 and of "7.26 (stable)"), the form RouterOSVersion has. It returns

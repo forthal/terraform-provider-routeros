@@ -86,6 +86,8 @@ clean:
 #   make check-arm64 [CHANNEL=... | VERSION=...]
 #       the tests of arm64-only features (names ending in _arm64) and the
 #       smoke test on one arm64 router, under TCG
+#   make check-container [CHANNEL=... | VERSION=...]
+#       the container test on one router with device-mode container=yes
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -101,7 +103,7 @@ TESTACC_TIMEOUT ?= 120m
 TOOL_TESTS ?= 1
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-arm64
+	schema-dump schema-probe check check-arm64 check-container
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -135,6 +137,11 @@ smoke:
 # TCG: ZeroTier and Back to Home, which x86 CHR lacks.
 check-arm64:
 	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-arm64) ARCH=arm64 SHARDS=1 RUN='_arm64$$' SMOKE=1 TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
+
+# The container test on a router with device-mode container=yes, which the
+# routers of check do not have.
+check-container:
+	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-container) DEVICE_MODE=container SHARDS=1 RUN='^TestAccContainerTest_basic$$' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development

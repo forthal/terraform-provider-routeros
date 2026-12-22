@@ -500,6 +500,8 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 	// TypeMap,TypeSet initialization information storage.
 	var maps = make(map[string]map[string]interface{})
 	var nestedLists = make(map[string]map[string]interface{})
+	// The attributes in the reply, also those whose value is dropped.
+	var reported = make(map[string]struct{})
 
 	// Incoming map iteration.
 	for mikrotikKebabName, mikrotikValue := range item {
@@ -516,10 +518,6 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 			continue
 		}
 
-		if _, ok := dropByValue[mikrotikValue]; ok {
-			continue
-		}
-
 		// Mikrotik fields transformation: "channel" ---> "channel.config".
 		// For further use in the map.
 		if transformSet != nil {
@@ -530,6 +528,13 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 
 		// field-name => field_name
 		terraformSnakeName := KebabToSnake(mikrotikKebabName)
+
+		attribute, _, _ := strings.Cut(terraformSnakeName, ".")
+		reported[attribute] = struct{}{}
+
+		if _, ok := dropByValue[mikrotikValue]; ok {
+			continue
+		}
 
 		if skipFields != nil {
 			if _, ok := skipFields[terraformSnakeName]; ok {
@@ -551,7 +556,7 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 				Severity: lostFieldSeverity(),
 				Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 				Detail: fmt.Sprintf("[MikrotikResourceDataToTerraform] The field was lost during the Schema development: ▷ '%s': '%s' ◁",
-					terraformSnakeName, mikrotikValue),
+					terraformSnakeName, maskValue(s[MetaResourcePath].Default.(string), mikrotikKebabName, mikrotikValue)),
 			})
 			// Catch all fields.
 			continue
@@ -752,6 +757,11 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 		}
 	}
 
+	// A whole item has its ID. The API's set returns nothing, and the settings of a menu have no ID.
+	if item[Id.String()] != "" {
+		diags = append(diags, clearUnsetFields(s, d, reported)...)
+	}
+
 	return diags
 }
 
@@ -763,8 +773,10 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 	var transformSet map[string]string
 	var skipFields map[string]struct{}
 
+	var path = s[MetaResourcePath].Default.(string)
+
 	// Resource attribute drift compensation.
-	if drift := driftAttributeSlice.GetDriftMap(RouterOSVersion, s[MetaResourcePath].Default.(string), true); len(drift) > 0 {
+	if drift := driftAttributeSlice.GetDriftMap(RouterOSVersion, path, true); len(drift) > 0 {
 		if transformSet == nil {
 			transformSet = make(map[string]string)
 		}
@@ -849,7 +861,7 @@ func MikrotikResourceDataToTerraformDatasource(items *[]MikrotikItem, resourceDa
 					Severity: lostFieldSeverity(),
 					Summary:  "Field '" + terraformSnakeName + "' not found in the schema",
 					Detail: fmt.Sprintf("[MikrotikResourceDataToTerraformDatasource] the field was lost during the Schema development: ▷ '%s': '%s' ◁",
-						terraformSnakeName, mikrotikValue),
+						terraformSnakeName, maskValue(path, mikrotikKebabName, mikrotikValue)),
 				})
 				// Catch all fields.
 				continue

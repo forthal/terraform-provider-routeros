@@ -57,6 +57,19 @@ go run ./tools/schema_changes -r long-term:stable -markdown
 * `-all` - output all changed resources, not just those present in the provider
 * `-markdown` - output in Markdown format for copying to GitHub
 
+## Fields that can be unset
+
+`unset/` has, for each release, the fields each menu of a resource offers to
+unset: what `<menu>/unset value-name=` completes to, one menu a line. A name
+such as `7.25.3-hapax3` is of a real router, which has menus a CHR lacks.
+`TestUnsettableFieldsComplete` compares the files with the table in
+`routeros/mikrotik_unset_fields.go`, and `TestAccUnsetCompletions` the file of
+the release with the router. It prints a line for each menu that differs: `+`
+is a field only the router has, `-` one only the file has. For a release
+without a file it logs the differences to the newest file and does not fail.
+A field that only newer releases can unset is not cleared on the older ones
+(`unsettableSince`).
+
 ## Attribute types
 
 `-check` (and `-types` alone, which needs no download) also compares the type

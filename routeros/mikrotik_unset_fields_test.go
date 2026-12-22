@@ -1,0 +1,1062 @@
+package routeros
+
+import (
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+
+// Somebody removes a value on the router outside Terraform: the next plan has
+// to show it, and the apply has to put it back.
+func TestAccUnsetOutsideTerraform(t *testing.T) {
+	tests := []struct {
+		name, address, path string
+		config              string
+		unset               map[string]string // RouterOS name: the value the configuration gives it
+	}{
+		{"firewall rule", "routeros_ip_firewall_filter.t", "/ip/firewall/filter", `
+resource "routeros_ip_firewall_filter" "t" {
+  chain            = "t047"
+  action           = "accept"
+  protocol         = "tcp"
+  connection_state = ["established", "related"]
+  comment          = "t047"
+}`, map[string]string{"connection-state": "established,related"}},
+		{"firewall rule, every value", "routeros_ip_firewall_filter.t", "/ip/firewall/filter", `
+resource "routeros_ip_firewall_filter" "t" {
+  chain        = "t047"
+  action       = "drop"
+  protocol     = "tcp"
+  dst_port     = ["!80", "!443"]
+  src_address  = "192.0.2.1"
+  dscp         = 0
+  fragment     = false
+  comment      = "t047"
+}`, map[string]string{"dst-port": "!80,443", "src-address": "192.0.2.1", "dscp": "0", "fragment": "false", "comment": "t047"}},
+		{"route", "routeros_ip_route.t", "/ip/route", `
+resource "routeros_ip_route" "t" {
+  dst_address   = "198.51.100.0/24"
+  gateway       = "192.0.2.1"
+  check_gateway = "ping"
+  distance      = 7
+  disabled      = true
+}`, map[string]string{"check-gateway": "ping", "distance": "7"}},
+		{"PPP profile", "routeros_ppp_profile.t", "/ppp/profile", `
+resource "routeros_ppp_profile" "t" {
+  name       = "t047"
+  rate_limit = "1M/1M"
+  dns_server = ["192.0.2.53", "192.0.2.54"]
+}`, map[string]string{"rate-limit": "1M/1M", "dns-server": "192.0.2.53,192.0.2.54"}},
+		{"OSPF interface", "routeros_routing_ospf_interface.t", "/routing/ospf/interface", `
+resource "routeros_routing_ospf_instance" "t" {
+  name     = "t047"
+  version  = 3
+  disabled = true
+}
+resource "routeros_routing_ospf_area" "t" {
+  name     = "t047"
+  instance = routeros_routing_ospf_instance.t.name
+}
+resource "routeros_routing_ospf_interface" "t" {
+  area        = routeros_routing_ospf_area.t.name
+  interface   = "ether4"
+  instance_id = 5
+  disabled    = true
+}`, map[string]string{"instance-id": "5"}},
+		{"BGP connection, a block", "routeros_routing_bgp_connection.t", "/routing/bgp/connection", `
+resource "routeros_routing_bgp_instance" "t" {
+  name     = "t047"
+  as       = 65000
+  disabled = true
+}
+resource "routeros_routing_bgp_connection" "t" {
+  name     = "t047"
+  as       = 65000
+  instance = routeros_routing_bgp_instance.t.name
+  disabled = true
+  local {
+    role = "ebgp"
+  }
+  remote {
+    address = "192.0.2.1"
+  }
+  output {
+    filter_chain = "t047"
+  }
+}`, map[string]string{"output.filter-chain": "t047"}},
+	}
+	for _, tt := range tests {
+		for _, name := range testNames {
+			t.Run(tt.name+"/"+name, func(t *testing.T) {
+				var steps []resource.TestStep
+				step := func(s resource.TestStep) {
+					s.Config = providerConfig + tt.config
+					steps = append(steps, s)
+				}
+				var back []resource.TestCheckFunc
+				for k, v := range tt.unset {
+					back = append(back, testCheckRouterItemAttr(tt.address, tt.path, k, v))
+				}
+				var item MikrotikItem
+				step(resource.TestStep{Check: resource.ComposeTestCheckFunc(append(back,
+					testCheckResourceExists(tt.address, tt.path, &item))...)})
+				for k := range tt.unset {
+					step(resource.TestStep{
+						PreConfig: func() {
+							c, close, err := testRouterClient()
+							if err != nil {
+								t.Fatal(err)
+							}
+							defer close()
+							unset := MikrotikItem{"!" + k: ""}
+							if k == KeyComment { // unset by an empty one
+								unset = MikrotikItem{k: ""}
+							}
+							if _, err := UpdateItem(&ItemId{Id, item.GetID(Id)}, tt.path, unset, c); err != nil {
+								t.Fatal(err)
+							}
+						},
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					})
+					step(resource.TestStep{Check: resource.ComposeTestCheckFunc(back...)})
+				}
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, name)
+					},
+					ProviderFactories: testAccProviderFactories,
+					CheckDestroy:      testCheckResourceDestroy(tt.path, tt.address[:len(tt.address)-2]),
+					Steps:             steps,
+				})
+			})
+		}
+	}
+}
+
+// unsettableNotTested are the menus the test cannot add an item to, and why the
+// read may clear their attributes anyway.
+var unsettableNotTested = map[string]string{
+	"/interface/ethernet": "no item to add; its comment is reported like that of any interface",
+	"/ip/smb":             "the settings of a menu: the reply has no ID, so nothing is cleared",
+}
+
+// unreadableFields cannot be tried: a read fails on any value but 0, a number
+// that RouterOS reports in hex.
+var unreadableFields = map[string][]string{
+	"/interface/bridge/filter": {"arp-packet-type", "vlan-encap"},
+	"/ppp/profile":             {"bridge-port-priority"},
+}
+
+// parseUnsettableFields returns the value of each field, and the fields to set
+// with it.
+func parseUnsettableFields(t *testing.T, fields string) map[string]MikrotikItem {
+	res := map[string]MikrotikItem{}
+	for _, line := range strings.Split(strings.TrimSpace(fields), "\n") {
+		words := strings.Fields(line)
+		if len(words) == 0 {
+			continue
+		}
+		item := MikrotikItem{}
+		for _, w := range words {
+			k, v, ok := strings.Cut(w, "=")
+			if !ok {
+				t.Fatalf("%q: want field=value", line)
+			}
+			item[k] = strings.ReplaceAll(v, "%20", " ")
+		}
+		field, _, _ := strings.Cut(words[0], "=")
+		res[field] = item
+	}
+	return res
+}
+
+// unsettableByPath returns the resources with attributes that can be unset, one
+// for each menu (some menus have two names).
+func unsettableByPath() map[string]*schema.Resource {
+	res := map[string]*schema.Resource{}
+	resources := Provider().ResourcesMap
+	for _, name := range slices.Sorted(maps.Keys(resources)) {
+		s := resources[name].Schema
+		if path := s[MetaResourcePath].Default.(string); res[path] == nil && len(unsettableAttributes(s)) > 0 {
+			res[path] = resources[name]
+		}
+	}
+	return res
+}
+
+// Each attribute that a read can clear has a value TestAccUnsettableFields
+// tries on a router, and each line of the tables an attribute.
+func TestUnsettableFieldsTables(t *testing.T) {
+	staticTestSetVersion(t)
+	RouterOSVersion = "7.26" // the newest has every field
+	resources := unsettableByPath()
+	for path, r := range resources {
+		if unsettableNotTested[path] != "" {
+			continue
+		}
+		menu, ok := unsettableMenus[path]
+		if !ok {
+			t.Errorf("%s: no item in unsettableMenus to try its attributes on", path)
+			continue
+		}
+		fields := parseUnsettableFields(t, menu.fields)
+		clearable := slices.Collect(maps.Values(unsettableAttributes(r.Schema)))
+		settable := slices.Collect(maps.Values(attributeFields(r.Schema)))
+		for sample := range fields {
+			top, _, _ := strings.Cut(sample, ".")
+			// The firewall menus share their samples, and each has some of the matchers.
+			shared := strings.Contains(path, "/firewall/") && !slices.Contains(settable, top)
+			if !slices.Contains(clearable, top) && !shared {
+				t.Errorf("%s: unsettableMenus has a value of %s, and no read clears it: is it missing from unsettableFields?", path, sample)
+			}
+		}
+		for name, field := range unsettableAttributes(r.Schema) {
+			if name != KeyComment && !slices.Contains(unreadableFields[path], field) && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
+				top, _, _ := strings.Cut(f, ".")
+				return top == field
+			}) {
+				t.Errorf("%s: no value of %s (%s) in unsettableMenus", path, field, name)
+			}
+		}
+	}
+	for path, fields := range unsettableFields {
+		r, ok := resources[path]
+		if !ok {
+			t.Errorf("%s: in unsettableFields, but no resource has this path", path)
+			continue
+		}
+		known := slices.Collect(maps.Values(unsettableAttributes(r.Schema)))
+		for _, f := range fields {
+			if !slices.Contains(known, f) {
+				t.Errorf("%s: %s of unsettableFields is no settable attribute", path, f)
+			}
+		}
+	}
+	for path := range unsettableMenus {
+		if resources[path] == nil {
+			t.Errorf("%s: in unsettableMenus, but it has nothing to clear", path)
+		}
+	}
+}
+
+// notCleared are the settable fields RouterOS offers to unset that no read
+// clears, and why. No fields: none of the menu (a comment still goes).
+var notCleared = map[string]struct {
+	why    string
+	fields []string
+}{
+	"/caps-man/access-list":           {"old menu, left for later", nil},
+	"/caps-man/channel":               {"old menu, left for later", nil},
+	"/caps-man/configuration":         {"old menu, left for later", nil},
+	"/caps-man/datapath":              {"old menu, left for later", nil},
+	"/caps-man/interface":             {"old menu, left for later", nil},
+	"/caps-man/rates":                 {"old menu, left for later", nil},
+	"/caps-man/security":              {"old menu, left for later", nil},
+	"/interface/wireless/access-list": {"old menu, left for later", nil},
+	"/container":                      {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
+	"/interface/ethernet":             {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
+	"/interface/wifi":                 {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/ip/route":                       {"a read never leaves this flag true", []string{"blackhole"}},
+	"/ipv6/route":                     {"a read never leaves this flag true", []string{"blackhole"}},
+	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
+}
+
+// clearedAnyway are the fields a read clears on a release that does not offer
+// to unset them, and why that is right.
+var clearedAnyway = map[string]string{
+	// Seen by TestAccUnsettableFields.
+	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value, and takes set !client-listen-port",
+}
+
+// unsetDir has what "<menu>/unset value-name=" completes to on a release, for
+// the menus of the resources: "<menu> field,field". A name with a dash is of a
+// real router, which has menus a CHR lacks.
+const unsetDir = "../tools/schema_changes/unset"
+
+func readUnsetFile(t *testing.T, file string) map[string][]string {
+	t.Helper()
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := map[string][]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		path, fields, ok := strings.Cut(line, " ")
+		if !ok {
+			t.Fatalf("%s: %q: want a menu and its fields", file, line)
+		}
+		res[path] = strings.Split(fields, ",")
+	}
+	return res
+}
+
+// missingUnsettable returns the fields RouterOS offers to unset, and that an
+// attribute has, that no read clears and notCleared does not name: for each
+// menu, one line.
+func missingUnsettable(completions map[string][]string) []string {
+	missing := map[string][]string{}
+	for _, r := range Provider().ResourcesMap {
+		path := r.Schema[MetaResourcePath].Default.(string)
+		if slices.Contains(uncheckedMenus, path) || strings.HasPrefix(path, "/interface/ethernet/switch/") {
+			continue
+		}
+		cleared := unsettableAttributes(r.Schema)
+		for name, field := range attributeFields(r.Schema) {
+			_, never := unreportedValues[path][field]
+			n, menu := notCleared[path]
+			if _, ok := cleared[name]; ok || never || menu && n.fields == nil || slices.Contains(n.fields, field) {
+				continue
+			}
+			if slices.ContainsFunc(completions[path], func(f string) bool {
+				top, _, _ := strings.Cut(f, ".")
+				return top == field
+			}) {
+				missing[path] = append(missing[path], field)
+			}
+		}
+	}
+	var lines []string
+	for _, path := range slices.Sorted(maps.Keys(missing)) {
+		slices.Sort(missing[path])
+		lines = append(lines, wrapFields(path, slices.Compact(missing[path]))...)
+	}
+	return lines
+}
+
+// wrapFields returns "<menu> field field" in as many lines as it takes for none
+// to be cut in the log of a CI job, which has 400 characters for a line.
+func wrapFields(path string, fields []string) []string {
+	lines := []string{path}
+	for _, f := range fields {
+		if l := lines[len(lines)-1]; len(l)+len(f) > 300 && l != path {
+			lines = append(lines, path)
+		}
+		lines[len(lines)-1] += " " + f
+	}
+	return lines
+}
+
+// unsetFileVersion returns the release a file of unsetDir is of.
+func unsetFileVersion(file string) string {
+	v, _, _ := strings.Cut(strings.TrimSuffix(filepath.Base(file), ".txt"), "-")
+	return numericRouterOSVersion(v)
+}
+
+// The table has every field RouterOS offers to unset, and no other.
+func TestUnsettableFieldsComplete(t *testing.T) {
+	staticTestSetVersion(t)
+	files, err := filepath.Glob(unsetDir + "/*.txt")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no files in %s: %v", unsetDir, err)
+	}
+	offered := map[string]bool{}
+	for _, file := range files {
+		RouterOSVersion = unsetFileVersion(file)
+		completions := readUnsetFile(t, file)
+		for _, m := range missingUnsettable(completions) {
+			t.Errorf("%s: can be unset, and neither unsettableFields nor notCleared has it: %s", filepath.Base(file), m)
+		}
+		here := map[string]bool{}
+		for path, fields := range completions {
+			for _, f := range fields {
+				top, _, _ := strings.Cut(f, ".")
+				offered[path+" "+top], here[path+" "+top] = true, true
+			}
+		}
+		// A field this release cannot unset may be missing from the reply for another reason.
+		for path, r := range unsettableByPath() {
+			for name, field := range unsettableAttributes(r.Schema) {
+				if f := path + " " + field; name != KeyComment && !here[f] && clearedAnyway[f] == "" {
+					t.Errorf("%s: a read clears %s, which this release does not offer to unset", filepath.Base(file), f)
+				}
+			}
+		}
+	}
+	for path, fields := range unsettableFields {
+		for _, f := range fields {
+			if !offered[path+" "+f] {
+				t.Errorf("%s: %s of unsettableFields: no release offers to unset it", path, f)
+			}
+		}
+	}
+	for f := range clearedAnyway {
+		if !offered[f] {
+			t.Errorf("%s of clearedAnyway: no release offers to unset it", f)
+		}
+	}
+	for path, n := range notCleared {
+		if n.fields == nil && !slices.ContainsFunc(slices.Collect(maps.Keys(offered)), func(f string) bool {
+			return strings.HasPrefix(f, path+" ")
+		}) {
+			t.Errorf("%s of notCleared: no release offers to unset a field of it", path)
+		}
+		for _, f := range n.fields {
+			if !offered[path+" "+f] {
+				t.Errorf("%s: %s of notCleared: no release offers to unset it", path, f)
+			}
+		}
+	}
+}
+
+// What the router of the test offers to unset is what the file of its release
+// says, and the table has it.
+func TestAccUnsetCompletions(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	completions := map[string][]string{}
+	for _, r := range Provider().ResourcesMap {
+		path := r.Schema[MetaResourcePath].Default.(string)
+		if _, ok := completions[path]; ok || !strings.HasPrefix(path, "/") {
+			continue
+		}
+		reply, err := c.(*ApiClient).run([]string{"/console/inspect", "=request=completion",
+			"=path=" + strings.ReplaceAll(path[1:], "/", ",") + ",unset,value-name"})
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		completions[path] = nil
+		for _, sen := range reply.Re {
+			if f := sen.Map["completion"]; reFieldName.MatchString(f) {
+				completions[path] = append(completions[path], f)
+			}
+		}
+		slices.Sort(completions[path])
+	}
+	resources, err := ReadItems(nil, "/system/resource", c)
+	if err != nil || len(*resources) != 1 {
+		t.Fatalf("/system/resource: %v (%v)", resources, err)
+	}
+	version, _, _ := strings.Cut((*resources)[0]["version"], " ") // with the rc
+
+	file, differs := filepath.Join(unsetDir, version+".txt"), t.Errorf
+	if os.Getenv("ROS_HARDWARE") != "" {
+		files, _ := filepath.Glob(filepath.Join(unsetDir, version+"-*.txt"))
+		if len(files) != 1 {
+			t.Skipf("%d files of real routers with RouterOS %s", len(files), version)
+		}
+		file = files[0]
+	} else if _, err := os.Stat(file); err != nil {
+		// A new release is no error, unless the table lacks a field.
+		differs = t.Logf
+		t.Logf("no %s; the differences to the newest file follow", file)
+		files, _ := filepath.Glob(unsetDir + "/*.txt")
+		file = files[len(files)-1]
+	}
+	want := readUnsetFile(t, file)
+	for _, path := range slices.Sorted(maps.Keys(completions)) {
+		var diff []string
+		for _, f := range completions[path] {
+			if !slices.Contains(want[path], f) {
+				diff = append(diff, "+"+f)
+			}
+		}
+		for _, f := range want[path] {
+			if !slices.Contains(completions[path], f) {
+				diff = append(diff, "-"+f)
+			}
+		}
+		if len(diff) == len(want[path]) && len(completions[path]) == 0 && len(diff) > 0 {
+			diff = []string{"-*"}
+		}
+		if len(diff) > 0 {
+			for _, l := range wrapFields(path, diff) {
+				differs("%s: %s", filepath.Base(file), l)
+			}
+		}
+	}
+	for _, m := range missingUnsettable(completions) {
+		t.Errorf("can be unset, and neither unsettableFields nor notCleared has it: %s", m)
+	}
+}
+
+var reFieldName = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+
+// Every field a read can clear is reported while it has a value, over both
+// transports and on every release, and its attribute is empty after somebody
+// unset it on the router.
+func TestAccUnsettableFields(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	resources := unsettableByPath()
+	for _, transport := range testNames {
+		t.Run(transport, func(t *testing.T) {
+			testSetTransportEnv(t, transport)
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(closeClient)
+			low := testUserWithoutSensitive(t, c)
+			for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
+				r, ok := resources[path]
+				if !ok || path == "/container" {
+					continue
+				}
+				t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
+					testUnsettableMenu(t, c, low, path, r.Schema)
+				})
+			}
+		})
+	}
+}
+
+// The same for a container, on its own for make check-container: the routers of
+// the other tests have no device-mode container.
+func TestAccUnsettableContainerFields(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	if os.Getenv("ROS_TEST_CONTAINER_FILE") == "" {
+		t.Skip("needs device-mode container and ROS_TEST_CONTAINER_FILE")
+	}
+	for _, transport := range testNames {
+		t.Run(transport, func(t *testing.T) {
+			testSetTransportEnv(t, transport)
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(closeClient)
+			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c), "/container", ResourceContainer().Schema)
+		})
+	}
+}
+
+// noValues are the values that mean "nothing" for some field.
+var noValues = []string{"0", "0s", "none", "no", "0.0.0.0", "::", "0.0.0.0/0", "::/0", "00:00:00:00:00:00"}
+
+// compoundNoValues are the same for the fields that take none of the others.
+var compoundNoValues = []string{"0-0", "0,0", "0:0", "0/0", "0s,0", "0s-0s", "0s..0s", "0,32", "0,64", "0,128", "0,0:packet",
+	"1,0:packet", "0,0,dst-address/1s", "0,0s,0,0", "0s-1d,sun", "equal:0", "in,none", "out,none", "both-addresses:1/0",
+	"00", "0x0", "0x00000000", "00:00", "::/96", "00:00:00:00:00:00/00:00:00:00:00:00"}
+
+// sweepValues returns the values to try for the field of a menu: every keyword
+// the syntax dumps have for it on any release, and noValues. RouterOS refuses
+// the ones of another type.
+func sweepValues(t *testing.T, dumps []syntaxKeywords, key string) []string {
+	t.Helper()
+	values := slices.Clone(noValues)
+	for _, d := range dumps {
+		for _, words := range d[key].Completion {
+			values = append(values, words...)
+		}
+		for _, node := range d[key].Syntax {
+			if len(node) != 4 {
+				t.Fatalf("%s: unknown form of a syntax dump: %v", key, node)
+			}
+			for _, w := range strings.Split(fmt.Sprint(node[3]), " | ") {
+				if reFieldName.MatchString(w) {
+					values = append(values, w)
+				}
+			}
+		}
+	}
+	slices.Sort(values)
+	return slices.Compact(values)
+}
+
+// syntaxKeywords is a file of tools/schema_changes/syntax.
+type syntaxKeywords map[string]struct {
+	Syntax     [][]any             `json:"syntax"`
+	Completion map[string][]string `json:"completion"`
+}
+
+func readSyntaxDumps(t *testing.T) []syntaxKeywords {
+	t.Helper()
+	files, err := filepath.Glob("../tools/schema_changes/syntax/*.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no syntax dumps: %v", err)
+	}
+	var dumps []syntaxKeywords
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d syntaxKeywords
+		if err := json.Unmarshal(b, &d); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		dumps = append(dumps, d)
+	}
+	return dumps
+}
+
+// sweepFields returns the fields RouterOS has for an attribute, with their
+// types: itself, or the ones of a block or a map.
+func sweepFields(dumps []syntaxKeywords, path, field string, attr *schema.Schema) map[string]schema.ValueType {
+	if block, ok := attr.Elem.(*schema.Resource); ok {
+		res := map[string]schema.ValueType{}
+		for name, sub := range block.Schema {
+			if !sub.Computed || sub.Optional {
+				res[field+"."+SnakeToKebab(name)] = sub.Type
+			}
+		}
+		return res
+	}
+	res := map[string]schema.ValueType{field: attr.Type}
+	if attr.Type == schema.TypeMap {
+		for _, d := range dumps {
+			for key := range d {
+				if f, ok := strings.CutPrefix(key, path+" "); ok && strings.HasPrefix(f, field+".") {
+					res[f] = schema.TypeString
+				}
+			}
+		}
+	}
+	return res
+}
+
+// emptyValue tells whether the value is none in the state, where nothing can
+// be cleared, or no value of the type at all.
+func emptyValue(ty schema.ValueType, v string) bool {
+	switch ty {
+	case schema.TypeInt, schema.TypeFloat:
+		return strings.Trim(v, "123456789") == v // 0, and what is no number
+	case schema.TypeBool:
+		return v != "yes" && v != "true"
+	}
+	return v == ""
+}
+
+// Every attribute a read can clear has values to try, with the keywords of the
+// field and the ones that mean nothing.
+func TestSweepValues(t *testing.T) {
+	staticTestSetVersion(t)
+	dumps := readSyntaxDumps(t)
+	for path, want := range map[string][]string{
+		"/ip/route check-gateway":                          {"arp", "bfd", "none", "ping"},
+		"/routing/ospf/instance originate-default":         {"always", "if-installed", "never"},
+		"/routing/bgp/connection output.default-originate": {"always", "if-installed", "never"},
+		"/ip/dhcp-server/network next-server":              {"0.0.0.0"},
+		"/interface/bonding forced-mac-address":            {"00:00:00:00:00:00"},
+		"/ppp/secret remote-ipv6-prefix":                   {"::/0"},
+	} {
+		values := sweepValues(t, dumps, path)
+		for _, v := range want {
+			if !slices.Contains(values, v) {
+				t.Errorf("%s: %s is not in %v", path, v, values)
+			}
+		}
+	}
+	connection := ResourceRoutingBgpConnection().Schema["output"]
+	if f := sweepFields(dumps, "/routing/bgp/connection", "output", connection); f["output.default-originate"] != schema.TypeString {
+		t.Errorf("no output.default-originate in %v", f)
+	}
+	aaa := ResourceWifiConfiguration().Schema["aaa"]
+	if f := sweepFields(dumps, "/interface/wifi/configuration", "aaa", aaa); len(f) < 2 {
+		t.Errorf("only %v of a map", f)
+	}
+}
+
+// testUserWithoutSensitive returns a client of a new user that must not see
+// secrets. RouterOS shows them as *****; if it left them out, a read would take
+// them for unset.
+func testUserWithoutSensitive(t *testing.T, c Client) Client {
+	t.Helper()
+	password := rand.Text()
+	for _, add := range []unsettableNeed{
+		{"/user/group", MikrotikItem{"name": "t047low", "policy": "read,api,rest-api"}},
+		{"/user", MikrotikItem{"name": "t047low", "group": "t047low", "password": password}},
+	} {
+		res, err := CreateItem(t.Context(), add.item, add.path, c)
+		if err != nil {
+			t.Fatalf("adding %s t047low: %v", add.path, err)
+		}
+		t.Cleanup(func() {
+			if err := DeleteItem(&ItemId{Id, res.GetID(Id)}, add.path, c); err != nil {
+				t.Errorf("removing %s t047low: %v", add.path, err)
+			}
+		})
+	}
+	t.Setenv("ROS_USERNAME", "t047low")
+	t.Setenv("ROS_PASSWORD", password)
+	low, closeLow, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeLow)
+	return low
+}
+
+// low is a client of a user without the policy sensitive.
+func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*schema.Schema) {
+	menu, image := unsettableMenus[path], os.Getenv("ROS_TEST_CONTAINER_FILE")
+	items, err := ReadItems(nil, path, c)
+	if err != nil {
+		if strings.Contains(err.Error(), "no such command") {
+			t.Skip("not on this router")
+		}
+		t.Fatal(err)
+	}
+	// A virtual router has the WiFi menus, but no radio.
+	if master, ok := menu.item["master-interface"]; ok && !slices.ContainsFunc(*items, func(item MikrotikItem) bool {
+		return item["name"] == master
+	}) {
+		t.Skipf("no interface %s on this router", master)
+	}
+	// The interfaces, VRFs and VETHs share their names: another one for each tree of menus.
+	tree, _, _ := strings.Cut(path[1:], "/")
+	own := func(item MikrotikItem) MikrotikItem {
+		res := MikrotikItem{}
+		for k, v := range item {
+			res[k] = strings.ReplaceAll(v, "t047", "t047"+strings.ReplaceAll(tree, "-", ""))
+		}
+		return res
+	}
+	add := func(path string, item MikrotikItem) string {
+		res, err := CreateItem(t.Context(), own(item), path, c)
+		if err != nil {
+			t.Fatalf("adding %s %v: %v", path, item, err)
+		}
+		id := res.GetID(Id)
+		t.Cleanup(func() {
+			if err := DeleteItem(&ItemId{Id, id}, path, c); err != nil {
+				t.Errorf("removing %s %s: %v", path, id, err)
+			}
+		})
+		return id
+	}
+	item := maps.Clone(menu.item)
+	if path == "/container" {
+		if image == "" {
+			t.Skip("needs device-mode container and ROS_TEST_CONTAINER_FILE")
+		}
+		item["file"] = image
+	}
+	for _, need := range menu.needs {
+		add(need.path, need.item)
+	}
+	id := add(path, item)
+	read := func() MikrotikItem {
+		res, err := ReadItems(&ItemId{Id, id}, path, c)
+		if err != nil || len(*res) != 1 {
+			t.Fatalf("reading %s %s: %v (%v)", path, id, res, err)
+		}
+		return (*res)[0]
+	}
+	if path == "/container" { // it can be changed only when the image is unpacked
+		for start := time.Now(); !BoolFromMikrotikJSON(read()["stopped"]); time.Sleep(time.Second) {
+			if time.Since(start) > 2*time.Minute {
+				t.Fatalf("the container is not ready: %v", read())
+			}
+		}
+	}
+
+	d := (&schema.Resource{Schema: s}).TestResourceData()
+	d.SetId(id)
+	refresh := func() MikrotikItem {
+		item := read()
+		if diags := MikrotikResourceDataToTerraform(maps.Clone(item), s, d); diags.HasError() {
+			t.Fatalf("%s: %v", path, diags)
+		}
+		return item
+	}
+	reports := func(item MikrotikItem, field string) bool {
+		for k := range item {
+			if k == field || strings.HasPrefix(k, field+".") {
+				return true
+			}
+		}
+		return false
+	}
+	write := func(item MikrotikItem) error {
+		_, err := UpdateItem(&ItemId{Id, id}, path, own(item), c)
+		return err
+	}
+	attributes := map[string]string{}
+	for name, field := range unsettableAttributes(s) {
+		attributes[field] = name
+	}
+
+	fields := parseUnsettableFields(t, menu.fields)
+	if c.GetTransport() == TransportAPI { // both transports report the same fields
+		dumps := readSyntaxDumps(t)
+		for _, top := range slices.Sorted(maps.Keys(attributes)) {
+			if top == KeyComment {
+				continue
+			}
+			for field, ty := range sweepFields(dumps, path, top, s[attributes[top]]) {
+				// A value alone, with what RouterOS wants to be set with the field.
+				item, unset := maps.Clone(fields[field]), MikrotikItem{"!" + field: ""}
+				if item == nil {
+					item = MikrotikItem{}
+				}
+				base := MikrotikItem{}
+				for k := range item {
+					unset["!"+k] = ""
+				}
+				for k := range unset {
+					if v, ok := menu.item[k[1:]]; ok {
+						base[k[1:]] = v
+					}
+				}
+				taken := 0
+				values := sweepValues(t, dumps, path+" "+field)
+				for i := 0; i < len(values); i++ {
+					v := values[i]
+					item[field] = v
+					// Some values cannot be set together with the other fields.
+					if !emptyValue(ty, v) && (write(item) == nil || len(item) > 1 && write(MikrotikItem{field: v}) == nil) {
+						taken++
+					} else {
+						if i == len(values)-1 && taken == 0 && !slices.Contains(values, compoundNoValues[0]) {
+							values = append(values, compoundNoValues...)
+						}
+						continue
+					}
+					if !reports(read(), top) && !slices.Contains(unreportedValues[path][top], v) {
+						t.Errorf("%s: RouterOS takes %s=%s and reports nothing, so a read clears it: add it to unreportedValues", path, field, v)
+					}
+				}
+				if taken == 0 {
+					continue
+				}
+				if err := write(unset); err != nil {
+					t.Errorf("%s: %v: %v", path, unset, err)
+				}
+				if len(base) > 0 {
+					if err := write(base); err != nil {
+						t.Errorf("%s: %v: %v", path, base, err)
+					}
+				}
+			}
+		}
+	}
+	if _, ok := attributes[KeyComment]; ok {
+		fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
+	}
+	for _, field := range slices.Sorted(maps.Keys(fields)) {
+		top, _, _ := strings.Cut(field, ".")
+		name, ok := attributes[top]
+		if !ok {
+			continue // a firewall matcher this menu does not have
+		}
+		if min := minVersionAttributes[path][name]; min != "" && !testCheckMinVersion(t, min) {
+			continue
+		}
+		if err := write(fields[field]); err != nil {
+			t.Errorf("%s: setting %v: %v", path, fields[field], err)
+			continue
+		}
+		if item := refresh(); !reports(item, field) {
+			t.Errorf("%s: RouterOS took %v and does not report %s: %v", path, fields[field], field, item)
+		}
+		if res, err := ReadItems(&ItemId{Id, id}, path, low); err != nil || len(*res) != 1 {
+			t.Errorf("reading %s %s without the policy sensitive: %v (%v)", path, id, res, err)
+		} else if !reports((*res)[0], field) {
+			t.Errorf("%s: RouterOS does not report %s to a user without the policy sensitive", path, field)
+		}
+		if v, ok := d.GetOk(name); !ok || hasNoValue(v) {
+			t.Errorf("%s: %s is %v after setting %v", path, name, v, fields[field])
+		}
+
+		unset, base := MikrotikItem{}, MikrotikItem{}
+		for k := range fields[field] {
+			unset["!"+k] = ""
+			if v, ok := menu.item[k]; ok {
+				base[k] = v
+			}
+		}
+		if field == KeyComment {
+			unset = MikrotikItem{KeyComment: ""}
+		}
+		if err := write(unset); err != nil {
+			t.Errorf("%s: %v: %v", path, unset, err)
+			continue
+		}
+		if item := refresh(); reports(item, top) {
+			t.Logf("%s: %s reported also after the unset: %v", path, top, item[top])
+		} else if v, ok := d.GetOk(name); ok && !hasNoValue(v) {
+			t.Errorf("%s: %s is still %v in the state after the unset", path, name, v)
+		}
+		if len(base) > 0 {
+			if err := write(base); err != nil {
+				t.Errorf("%s: %v: %v", path, base, err)
+			}
+		}
+	}
+	// What RouterOS takes and does not report stays in the state.
+	for field, values := range unreportedValues[path] {
+		for _, v := range values {
+			if err := write(MikrotikItem{field: v}); err != nil {
+				t.Errorf("%s: %s=%s: %v", path, field, v, err)
+				continue
+			}
+			var state interface{} = v
+			if s[attributes[field]].Type == schema.TypeSet {
+				state = []interface{}{v}
+			}
+			if err := d.Set(attributes[field], state); err != nil {
+				t.Fatal(err)
+			}
+			if item := refresh(); reports(item, field) {
+				t.Logf("%s: RouterOS reports %s=%s by now: %q", path, field, v, item[field])
+			} else if _, ok := d.GetOk(attributes[field]); !ok {
+				t.Errorf("%s: %s=%s is gone from the state", path, field, v)
+			}
+		}
+	}
+}
+
+// clearTest reads item into a state and returns what is left of it.
+func clearTest(t *testing.T, r *schema.Resource, state map[string]interface{}, item MikrotikItem) *schema.ResourceData {
+	t.Helper()
+	// The state is the oldest level of a ResourceData, as in a refresh.
+	old := r.TestResourceData()
+	old.SetId("*1")
+	for k, v := range state {
+		if err := old.Set(k, v); err != nil {
+			t.Fatal(err)
+		}
+	}
+	d := r.Data(old.State())
+	if diags := MikrotikResourceDataToTerraform(item, r.Schema, d); diags.HasError() {
+		t.Fatal(diags)
+	}
+	return d
+}
+
+func TestClearUnsetFields(t *testing.T) {
+	staticTestSetVersion(t)
+	tests := []struct {
+		name     string
+		resource *schema.Resource
+		state    map[string]interface{}
+		item     MikrotikItem
+		cleared  []string
+		kept     []string
+	}{
+		{"matchers of a firewall rule", ResourceIPFirewallFilter(),
+			map[string]interface{}{"chain": "input", "action": "reject", "reject_with": "icmp-host-prohibited",
+				"connection_state": []interface{}{"new"}, "dst_port": []interface{}{"!80", "!443"}, "dscp": "0", "comment": "c"},
+			MikrotikItem{".id": "*1", "chain": "input", "action": "reject"},
+			[]string{"connection_state", "dst_port", "dscp", "comment"},
+			// RouterOS cannot unset reject-with and leaves it out in other cases.
+			[]string{"chain", "action", "reject_with"}},
+		{"what the reply has stays", ResourceIPFirewallFilter(),
+			map[string]interface{}{"connection_state": []interface{}{"new"}, "dst_port": []interface{}{"80"}, "comment": "c"},
+			MikrotikItem{".id": "*1", "connection-state": "new", "dst-port": "80", "comment": "c"},
+			nil, []string{"connection_state", "dst_port", "comment"}},
+		{"the API answers an update with nothing", ResourceIPFirewallFilter(),
+			map[string]interface{}{"connection_state": []interface{}{"new"}, "comment": "c"}, MikrotikItem{},
+			nil, []string{"connection_state", "comment"}},
+		{"a number, a bool and read-only attributes", ResourceRoutingOspfInterface(),
+			map[string]interface{}{"area": "a", "instance_id": 5, "auth_id": 3, "use_bfd": true, "passive": true, "cost": 7,
+				"priority": 9, "type": "ptp", "dead_interval": "50s", "state": "dr"},
+			MikrotikItem{".id": "*1", "area": "a"},
+			[]string{"instance_id", "auth_id", "use_bfd", "passive"},
+			[]string{"area", "cost", "priority", "type", "dead_interval", "state"}},
+		{"a secret that is gone", ResourceInterfaceGre(),
+			map[string]interface{}{"name": "g", "ipsec_secret": "s", "keepalive": "10s,10"}, MikrotikItem{".id": "*1", "name": "g"},
+			[]string{"ipsec_secret", "keepalive"}, []string{"name"}},
+		{"a secret of a menu without unset", ResourceUser(),
+			map[string]interface{}{"name": "u", "group": "read", "password": "s", "comment": "c"},
+			MikrotikItem{".id": "*1", "name": "u", "group": "read"}, []string{"comment"}, []string{"password"}},
+		{"maps", ResourceWifiConfiguration(),
+			map[string]interface{}{"name": "w", "channel": map[string]interface{}{"config": "c"},
+				"security": map[string]interface{}{"config": "s"}},
+			MikrotikItem{".id": "*1", "name": "w", "security": "s"}, []string{"channel"}, []string{"security"}},
+		{"values RouterOS does not report", ResourceInterfaceVxlan(),
+			map[string]interface{}{"name": "x", "vni": 1, "group": "0.0.0.0", "local_address": "192.0.2.1"},
+			MikrotikItem{".id": "*1", "name": "x", "vni": "1"}, []string{"local_address"}, []string{"group"}},
+		{"a list RouterOS reports nothing of", ResourceIpHotspotWalledGarden(),
+			map[string]interface{}{"dst_port": []interface{}{"0"}, "path": "/a"}, MikrotikItem{".id": "*1"},
+			[]string{"path"}, []string{"dst_port"}},
+		{"a comment RouterOS never reports", ResourceIPv6NeighborDiscovery(),
+			map[string]interface{}{"interface": "e", "comment": "c", "dns": []interface{}{"2001:db8::1"}},
+			MikrotikItem{".id": "*1", "interface": "e"}, []string{"dns"}, []string{"comment"}},
+		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
+			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
+			nil, []string{"comment", "dst_port"}},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			d := clearTest(t, tt.resource, tt.state, tt.item)
+			for _, name := range tt.cleared {
+				if v, ok := d.GetOk(name); ok {
+					t.Errorf("%s = %v, want no value", name, v)
+				}
+			}
+			for _, name := range tt.kept {
+				if _, ok := d.GetOk(name); !ok {
+					t.Errorf("%s is gone, want %v", name, tt.state[name])
+				}
+			}
+		})
+	}
+}
+
+// A read leaves alone what the release cannot unset, and what it does not have:
+// the plan of a destroy fails when the configuration gives that a new value.
+func TestClearUnsetFieldsOlderRelease(t *testing.T) {
+	staticTestSetVersion(t)
+	peer := map[string]interface{}{"interface": "w", "client_dns": []interface{}{"192.0.2.53"},
+		"client_address": []interface{}{"192.0.2.2/32"}, "client_allowed_address": []interface{}{"0.0.0.0/0"}}
+	vlan := map[string]interface{}{"name": "v", "forced_mac_address": "02:00:00:00:01:01"}
+	for _, tt := range []struct {
+		version string
+		r       *schema.Resource
+		state   map[string]interface{}
+		names   []string
+		cleared bool
+	}{
+		{"7.25.3", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, false},
+		{"7.26", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, true},
+		{"7.24.8", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, false},
+		{"7.25.3", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, true},
+	} {
+		RouterOSVersion = tt.version
+		d := clearTest(t, tt.r, tt.state, MikrotikItem{".id": "*1"})
+		for _, name := range tt.names {
+			if _, ok := d.GetOk(name); ok == tt.cleared {
+				t.Errorf("%s: %s = %v, want it cleared: %v", tt.version, name, d.Get(name), tt.cleared)
+			}
+		}
+	}
+}
+
+// A block goes when RouterOS reports none of its fields, unless all it had was
+// empty: the configuration may say so, and RouterOS reports no empty field.
+func TestClearUnsetBlocks(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceRoutingBgpConnection()
+	item := MikrotikItem{".id": "*1", "name": "b", "local.role": "ebgp"}
+	for want, output := range map[int]map[string]interface{}{
+		0: {"filter_chain": "out"},
+		1: {"filter_chain": "", "no_client_to_client_reflection": false},
+	} {
+		d := clearTest(t, r, map[string]interface{}{"name": "b",
+			"local": []interface{}{map[string]interface{}{"role": "ebgp"}}, "output": []interface{}{output}}, item)
+		if got := len(d.Get("output").([]interface{})); got != want {
+			t.Errorf("output %v: %d blocks, want %d", output, got, want)
+		}
+		if got := len(d.Get("local").([]interface{})); got != 1 {
+			t.Errorf("local: %d blocks, want 1", got)
+		}
+	}
+}

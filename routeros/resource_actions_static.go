@@ -85,7 +85,7 @@ func deleteStatic(s map[string]*schema.Schema) crudFunc {
 		}
 		if len(*res) == 0 {
 			d.SetId("")
-			return nil
+			return diag.Diagnostics{{Severity: diag.Warning, Summary: errorNoLongerExists.Error()}} // as ResourceDelete
 		}
 		if BoolFromMikrotikJSON((*res)[0][KeyDynamic]) {
 			id := d.Id()
@@ -207,15 +207,16 @@ func importStatic(s map[string]*schema.Schema) schema.StateContextFunc {
 				static = append(static, item)
 			}
 		}
+		shown := maskValue(metadata.Path, field, value)
 		switch {
 		case len(*res) == 0:
-			return nil, fmt.Errorf("no %v item with %v=%v", metadata.Path, field, value)
+			return nil, fmt.Errorf("no %v item with %v=%v", metadata.Path, field, shown)
 		case len(static) == 0:
 			return nil, fmt.Errorf("the %v item with %v=%v is dynamic: RouterOS manages it, Terraform cannot",
-				metadata.Path, field, value)
+				metadata.Path, field, shown)
 		case len(static) > 1:
 			return nil, fmt.Errorf("%d %v items with %v=%v: import one by its RouterOS ID", len(static),
-				metadata.Path, field, value)
+				metadata.Path, field, shown)
 		}
 		d.SetId(static[0].GetID(metadata.IdType))
 

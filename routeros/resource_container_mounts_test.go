@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
@@ -42,6 +43,13 @@ func TestAccContainerMountsTest_basic(t *testing.T) {
 					{
 						Config: testAccContainerMountsConfig(name, "ro"),
 						Check:  testContainerMountsNameId(name),
+					},
+					{
+						// The name is found, as "list" on RouterOS 7.20+, and both mounts have it.
+						ResourceName:  testContainerMounts,
+						ImportState:   true,
+						ImportStateId: "name=mounts-" + name,
+						ExpectError:   regexp.MustCompile("more than one resource found"),
 					},
 				},
 			})

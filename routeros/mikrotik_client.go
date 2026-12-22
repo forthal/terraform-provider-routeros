@@ -5,6 +5,7 @@ import (
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
@@ -78,16 +79,17 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		tlsConf.RootCAs = certPool
 	}
 
-	routerUrl, err := url.Parse(d.Get("hosturl").(string))
-	if err != nil || routerUrl.Host == "" {
-		routerUrl, err = url.Parse("https://" + d.Get("hosturl").(string))
-	}
+	routerUrl, err := parseHostURL(d.Get("hosturl").(string))
 	if err != nil {
+		hostURL := d.Get("hosturl").(string)
+		if strings.Contains(hostURL, "@") { // it may have a password
+			hostURL = maskedValue
+		}
 		return nil, diag.Diagnostics{
 			{
 				Severity: diag.Error,
 				Summary:  err.Error(),
-				Detail:   "Error while parsing the router URL: '" + d.Get("hosturl").(string) + "'",
+				Detail:   "Error while parsing the router URL: '" + hostURL + "'",
 			},
 		}
 	}
@@ -188,6 +190,31 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 	}
 
 	return rest, nil
+}
+
+// parseHostURL returns the URL of the router without the login in it, if any: the login is always the one of
+// username and password, and the log and the errors show the URL. An error has nothing of a login either.
+func parseHostURL(hostURL string) (*url.URL, error) {
+	full := hostURL
+	if !strings.Contains(full, "://") {
+		full = "https://" + full
+	}
+	u, err := url.Parse(full)
+	if err == nil {
+		u.User = nil
+	}
+	switch {
+	// An @ that is left comes from a login with a character a URL does not allow, such as / or #.
+	case strings.Contains(hostURL, "@") && (err != nil || u.Host == "" || strings.Contains(u.String(), "@")):
+		return nil, errors.New("invalid URL: leave the login out of it, username and password have it")
+	case err != nil:
+		return nil, err
+	// Empty is what the SDK gives for a value that is not known yet: the router is created in the same run,
+	// and with routeros_version the plan needs no connection.
+	case u.Host == "" && hostURL != "":
+		return nil, errors.New("invalid URL: no host")
+	}
+	return u, nil
 }
 
 type URL struct {

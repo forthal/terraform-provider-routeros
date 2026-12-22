@@ -130,6 +130,108 @@ func TestAccFileTest_basic(t *testing.T) {
 	}
 }
 
+// testFileImportSteps import a file the configuration gives no contents, rename
+// it, and then give it contents. add puts the file on the router, and contents
+// checks what a file has there.
+func testFileImportSteps(provider string, add func(), contents func(name, want string) resource.TestCheckFunc) []resource.TestStep {
+	config := func(name, contents string) string {
+		return fmt.Sprintf("%s\nresource \"routeros_file\" \"test\" {\n  name = %q\n  %s\n}\n", provider, name, contents)
+	}
+	return []resource.TestStep{
+		{
+			PreConfig:          add,
+			Config:             config("t040.txt", ""),
+			ResourceName:       testFile,
+			ImportState:        true,
+			ImportStateId:      "name=t040.txt",
+			ImportStatePersist: true,
+		},
+		{
+			Config: config("t040.txt", ""),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: contents("t040.txt", "keep me"),
+		},
+		{
+			Config: config("t040-renamed.txt", ""),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionUpdate)},
+			},
+			Check: contents("t040-renamed.txt", "keep me"),
+		},
+		{
+			Config: config("t040-renamed.txt", `contents = "new"`),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionReplace)},
+			},
+			Check: contents("t040-renamed.txt", "new"),
+		},
+		{
+			// The contents left out again: the file stays.
+			Config: config("t040-renamed.txt", ""),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+			},
+			Check: contents("t040-renamed.txt", "new"),
+		},
+		{
+			// Written as empty, they are a change.
+			Config: config("t040-renamed.txt", `contents = ""`),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionReplace)},
+			},
+			Check: contents("t040-renamed.txt", ""),
+		},
+	}
+}
+
+// An imported file stays as it is when the configuration has no contents. It
+// was replaced by an empty one.
+func TestAccFileTest_importWithoutContents(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/file", "routeros_file"),
+				Steps: testFileImportSteps(providerConfig, func() {
+					c, closeClient, err := testRouterClient()
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer closeClient()
+					if _, diags := fileCreate(t.Context(), "t040.txt", "keep me", c); diags.HasError() {
+						t.Fatal(diags)
+					}
+				}, func(_, want string) resource.TestCheckFunc {
+					if want == "" {
+						return testCheckRouterItemNoValue(testFile, "/file", "contents", false)
+					}
+					return testCheckRouterItemAttr(testFile, "/file", "contents", want)
+				}),
+			})
+		})
+	}
+}
+
+func TestFileImportWithoutContents(t *testing.T) {
+	c := &fileTestClient{files: map[string]MikrotikItem{}}
+	testRuleUnitTest(t, Provider(), c, testFileImportSteps("", func() {
+		c.files[fileTestId("t040.txt")] = MikrotikItem{".id": fileTestId("t040.txt"), "name": "t040.txt", "contents": "keep me"}
+	}, func(name, want string) resource.TestCheckFunc {
+		return func(*terraform.State) error {
+			if f := c.files[fileTestId(name)]; len(c.files) != 1 || f == nil || f["contents"] != want {
+				return fmt.Errorf("files on the router: %v, want %s with %q", c.files, name, want)
+			}
+			return nil
+		}
+	})...)
+}
+
 // testFileSpecialName has the characters a query in a URL cuts or reads
 // otherwise.
 const testFileSpecialName = "R&D #2+%41.txt"
@@ -255,6 +357,9 @@ func (c *fileTestClient) set(id string, item MikrotikItem) error {
 	f, ok := c.files[id]
 	if !ok {
 		return fmt.Errorf("no such item (%s)", id)
+	}
+	if _, ok := item["contents"]; ok {
+		return fmt.Errorf("an update sends the contents")
 	}
 	if n, ok := item["name"]; ok {
 		n = fileTestName(n)

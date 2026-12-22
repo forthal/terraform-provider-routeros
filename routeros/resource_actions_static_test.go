@@ -117,6 +117,29 @@ func TestReadAnew(t *testing.T) {
 	}
 }
 
+// The same for values only some RouterOS menus leave out.
+func TestReadAnewInterfaces(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, tc := range []struct {
+		resource                *schema.Resource
+		attribute, value, unset string
+	}{
+		{ResourceInterfaceL2tpEther(), "unmanaged_mode", "true", "false"},
+		{ResourceInterfaceIpipv6(), "keepalive", "10s,10", ""},
+		{ResourceInterfaceBridgeHost(), "on_interface", "ether3", ""},
+	} {
+		d := tc.resource.Data(&terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
+			tc.attribute: tc.value}})
+		c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{".id": "*1"}}}
+		if diags := tc.resource.ReadContext(context.Background(), d, c); len(diags) != 0 {
+			t.Fatal(diags)
+		}
+		if got := d.State().Attributes[tc.attribute]; got != tc.unset {
+			t.Errorf("%s = %q in the state, want %q", tc.attribute, got, tc.unset)
+		}
+	}
+}
+
 func TestImportStatic(t *testing.T) {
 	static := MikrotikItem{".id": "*1", "address": "192.0.2.1", "dynamic": "false"}
 	unmarked := MikrotikItem{".id": "*2", "address": "192.0.2.1"}
@@ -138,6 +161,9 @@ func TestImportStatic(t *testing.T) {
 		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{static, unmarked}, "", "2 /ip/arp items"},
 		{ResourceIpArp(), "address=192.0.2.1", nil, "", "no /ip/arp item"},
 		{ResourceIpArp(), "192.0.2.1", []MikrotikItem{static}, "", "field=value"},
+		// The bridge learns the address of a host on one port while another has a static entry for it.
+		{ResourceInterfaceBridgeHost(), "mac-address=02:00:00:00:00:20", []MikrotikItem{dynamic, static}, "*1", ""},
+		{ResourceInterfaceBridgeHost(), "mac-address=02:00:00:00:00:20", []MikrotikItem{dynamic}, "", "is dynamic"},
 		{ResourceIpFirewallServicePort(), "sip", []MikrotikItem{helper}, "sip", ""},
 		{ResourceIpFirewallServicePort(), "*4", []MikrotikItem{helper}, "sip", ""},
 	} {

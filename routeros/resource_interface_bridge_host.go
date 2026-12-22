@@ -103,12 +103,12 @@ func ResourceInterfaceBridgeHost() *schema.Resource {
 		Description: "A static entry of the MAC address table of a bridge (`/interface/bridge/host`).",
 
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,

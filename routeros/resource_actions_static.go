@@ -15,15 +15,18 @@ import (
 // only what it finds in the reply: a value unset on the router outside
 // Terraform would stay in the state, and the plan would show no change.
 //
-// It covers the read-only attributes and those in MetaSetUnsetFields. Other
-// attributes RouterOS always reports, so one missing there is hidden (a secret
-// from a user without the policy "sensitive"), not unset. Values that are empty
-// already stay as they are, so false and "" of the configuration do not turn
-// into a change.
-func readAnew(s map[string]*schema.Schema, read schema.ReadContextFunc) schema.ReadContextFunc {
+// It covers the read-only attributes, those in MetaSetUnsetFields and those
+// given in more. Other attributes RouterOS always reports, so one missing
+// there is hidden (a secret from a user without the policy "sensitive"), not
+// unset. Values that are empty already stay as they are, so false and "" of
+// the configuration do not turn into a change.
+func readAnew(s map[string]*schema.Schema, read schema.ReadContextFunc, more ...string) schema.ReadContextFunc {
 	unsettable := map[string]struct{}{}
 	if f, ok := s[MetaSetUnsetFields]; ok {
 		unsettable = loadSkipFields(f.Default.(string))
+	}
+	for _, name := range more {
+		unsettable[name] = struct{}{}
 	}
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		for name, attr := range s {

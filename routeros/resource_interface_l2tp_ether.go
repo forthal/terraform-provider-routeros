@@ -150,12 +150,13 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",
 
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
+		// RouterOS reports unmanaged-mode only while it is on.
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema), "unmanaged_mode"),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,

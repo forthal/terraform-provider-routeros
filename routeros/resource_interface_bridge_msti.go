@@ -68,12 +68,12 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 			"bridge and a path of its own.",
 
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,

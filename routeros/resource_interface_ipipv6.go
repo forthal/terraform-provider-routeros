@@ -77,12 +77,12 @@ func ResourceInterfaceIpipv6() *schema.Resource {
 		Description: "An IPIP tunnel over IPv6 (`/interface/ipipv6`): IPv4 packets inside IPv6 ones.",
 
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: ImportStateCustomContext(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,

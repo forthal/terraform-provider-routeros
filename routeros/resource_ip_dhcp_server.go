@@ -67,7 +67,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional: true,
 			Description: "Accepts two predefined options or time value: * forever - lease never expires " +
 				"* lease-time - use time from lease-time parameter",
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"bootp_support": {
 			Type:             schema.TypeString,

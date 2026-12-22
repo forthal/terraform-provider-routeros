@@ -25,7 +25,7 @@ resource "routeros_interface_ethernet_switch_crs_egress_vlan_translation" "test"
 - `disabled` (Boolean)
 - `new_customer_vid` (String) The new customer VLAN ID replaces the matching customer VLAN ID. If set to 4095 and ingress VLAN translation is used, then traffic is dropped.
 - `new_service_vid` (String) The new service VLAN ID replaces the matching service VLAN ID.
-- `pcp_propagation` (String) Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from the service PCP.If the port type is Network, the service PCP is copied from the customer PCP.
+- `pcp_propagation` (Boolean) Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from the service PCP.If the port type is Network, the service PCP is copied from the customer PCP.
 - `ports` (Set of String) Matching switch ports for VLAN translation rule.
 - `service_dei` (String) Matching DEI of the service tag.
 - `service_pcp` (String) Matching PCP of the service tag.

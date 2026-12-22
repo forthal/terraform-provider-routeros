@@ -70,10 +70,11 @@ func ResourceInterfaceEthernetSwitchCrsIngressVlanTranslation() *schema.Resource
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pcp_propagation": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from " +
 				"the service PCP.If the port type is Network, the service PCP is copied from the customer PCP.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ports": {
 			Type:     schema.TypeSet,
@@ -90,9 +91,10 @@ func ResourceInterfaceEthernetSwitchCrsIngressVlanTranslation() *schema.Resource
 			ValidateFunc: validation.StringInSlice([]string{"protocols"}, false),
 		},
 		"sa_learning": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Enables or disables source MAC learning after VLAN translation (only for Ingress VLAN Translation).",
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      "Enables or disables source MAC learning after VLAN translation (only for Ingress VLAN Translation).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"service_dei": {
 			Type:             schema.TypeString,
@@ -126,7 +128,7 @@ func ResourceInterfaceEthernetSwitchCrsIngressVlanTranslation() *schema.Resource
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToBools(&schema.Resource{
 		Description: "Resource for managing CRS (Cloud Router Switch) series device properties.",
 
 		CreateContext: DefaultCreate(resSchema),
@@ -139,5 +141,5 @@ func ResourceInterfaceEthernetSwitchCrsIngressVlanTranslation() *schema.Resource
 		},
 
 		Schema: resSchema,
-	}
+	}, "pcp_propagation", "sa_learning")
 }

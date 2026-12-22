@@ -87,11 +87,8 @@
 /interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch rspan_egress_vlan_id rejects=4095           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch rspan_ingress_vlan_id rejects=4095          # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/host mac_address not-required               # ok: RouterOS fills a placeholder (00:00:00:00:00:00); the provider asks for a value that does something
-/interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
-/interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/port-isolation forwarding_override set-order # ok: the order means nothing (ports); a set fits
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
@@ -224,7 +221,6 @@
 /interface/wireless/security-profiles radius_mac_format rejects=xx%20xx%20xx%20xx%20xx%20xx,xx-xx-xx-xx-xx-xx,xx:xx:xx:xx:xx:xx,xxxx:xxxx:xxxx,xxxxxx-xxxxxx,xxxxxx:xxxxxx,xxxxxxxxxxxx # (b) validation refuses values RouterOS takes
 /ip/address address normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/cloud ddns_update_interval time                                    # (b) no TimeEqual: equal times written differently show a change
-/ip/cloud update_time bool                                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/dhcp-client dhcp_options set-order                                 # ok: the order means nothing (options sent); a set fits
 /ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
 /ip/dhcp-relay dhcp_server set-order                                   # ok: the order means nothing (the relay sends to every server); a set fits
@@ -258,7 +254,6 @@
 /ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking generic_timeout time                  # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking icmp_timeout time                     # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking loose_tcp_tracking bool               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/connection/tracking tcp_close_timeout time                # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking tcp_close_wait_timeout time           # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking tcp_established_timeout time          # (b) no TimeEqual: equal times written differently show a change
@@ -275,7 +270,7 @@
 /ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/filter dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/filter fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/filter fragment bool                                      # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
 /ip/firewall/filter ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/filter port set-order                                        # ok: the order means nothing (ports); a set fits
 /ip/firewall/filter psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -286,7 +281,7 @@
 /ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/mangle dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/mangle fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/mangle fragment bool                                      # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
 /ip/firewall/mangle ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/mangle new_dscp int-other                                 # (a) RouterOS takes from-priority|from-priority-to-high-3-bits: widen to a string with a state upgrader
 /ip/firewall/mangle port set-order                                        # ok: the order means nothing (ports); a set fits
@@ -298,7 +293,7 @@
 /ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/nat dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/nat fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/nat fragment bool                                         # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
 /ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/nat port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -308,7 +303,7 @@
 /ip/firewall/raw action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/raw dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/raw dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/raw fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/raw fragment bool                                         # ok: three states (not set, yes, no); the SDK plans no change when a bool set to false is removed, so the rule would keep fragment=no; the string takes true and false
 /ip/firewall/raw ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/raw port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/raw psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -338,42 +333,6 @@
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp reading_window_size enum=none,pipelining                      # (b) any text taken: validate the keywords
-/ip/traffic-flow/ipfix bytes bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix first_forwarded bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix gateway bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix icmp_code bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix icmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix igmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix in_interface bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ip_header_length bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ip_total_length bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ipv6_flow_label bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix is_multicast bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix last_forwarded bool                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_dst_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_dst_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_events bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_src_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_src_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix out_interface bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix packets bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix protocol bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix sys_init_time bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_ack_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_flags bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_seq_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_window_size bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tos bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ttl bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix udp_length bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/traffic-flow/target dst_address required                           # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ip/traffic-flow/target version rejects=ipfix                          # (b) validation refuses values RouterOS takes
 /ip/upnp/interfaces type required                                      # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out

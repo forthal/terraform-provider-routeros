@@ -103,6 +103,12 @@ Where the types can come from:
    `time` and `headers`), every value has the `!` in the configuration,
    `["!a", "!b"]`, and `terraform validate` refuses a mix. `hotspot` has a
    `!` per value in RouterOS too, so there a mix is allowed.
+
+   Amended 2026-12-22: `fragment` of the firewall rules is a yes/no argument
+   but stays a string that takes `true` and `false`. A rule without it, one
+   with `yes` and one with `no` are three different rules, and
+   terraform-plugin-sdk/v2 plans no change when a bool set to `false` is
+   removed from a configuration: the rule would keep `fragment=no`.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

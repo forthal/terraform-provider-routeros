@@ -66,7 +66,7 @@ func ResourceInterfaceL2tpServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Maximum Receive Unit.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.IntBetween(512, 18432),
+			ValidateFunc:     validation.IntBetween(512, 65535),
 		},
 		"keepalive_timeout": {
 			Type:             schema.TypeString,
@@ -80,7 +80,7 @@ func ResourceInterfaceL2tpServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Maximum Transmission Unit.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.IntBetween(512, 18432),
+			ValidateFunc:     validation.IntBetween(512, 65535),
 		},
 		"use_ipsec": {
 			Type:        schema.TypeBool,

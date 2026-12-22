@@ -63,7 +63,7 @@ func ResourceInterfaceEthernetSwitchVlan() *schema.Resource {
 }
 
 // propSwitchVlanIdRw is the VLAN of an entry of a switch chip, which takes
-// 4095 too; the VLAN of an interface (PropVlanIdRw) ends at 4094.
+// 4095 too; the VLAN of a VLAN interface ends at 4094.
 func propSwitchVlanIdRw(description string) *schema.Schema {
 	return &schema.Schema{
 		Type:         schema.TypeInt,

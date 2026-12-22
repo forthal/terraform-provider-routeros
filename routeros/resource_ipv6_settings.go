@@ -130,12 +130,14 @@ func ResourceIpv6Settings() *schema.Resource {
 			Optional:         true,
 			Description:      "",
 			DiffSuppressFunc: TimeEqual,
+			ValidateFunc:     ValidationNumber(0, maxUint32),
 		},
 		"stale_neighbor_timeout": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Timeout after which stale IPv6/Neighbor entries should be purged.",
 			DiffSuppressFunc: TimeEqual,
+			ValidateFunc:     ValidationNumber(0, maxUint32),
 		},
 	}
 

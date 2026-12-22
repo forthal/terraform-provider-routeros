@@ -1,0 +1,409 @@
+package routeros
+
+import (
+	"context"
+	"encoding/json"
+	"math"
+	"strconv"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-cty/cty/msgpack"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+// Values of numbers RouterOS takes and refuses in a text attribute.
+const (
+	numbers   = "10|0x10|1k| 10"
+	noNumbers = "abc|-2|1.|k|0xZZ|10 000|1h"
+)
+
+// validatedAttributes has the attributes whose validation changed after release
+// 2.9.0, with values that pass and values that do not, separated by "|". The
+// first are what one of the supported releases takes, and what passed before.
+var validatedAttributes = map[string]map[string][2]string{
+	"/caps-man/access-list":   {"vlan_id": {"1|4094|4095", "4096|-1"}},
+	"/caps-man/channel":       {"extension_channel": {"XX|XXXX|XXXXXXXX|xx|Ce|disabled", "X"}},
+	"/caps-man/configuration": {"guard_interval": {"any|any |long", "short"}},
+	"/caps-man/datapath":      {"vlan_id": {"1|4095", "4096"}},
+	"/certificate": {
+		"key_size":    {"2048|prime256v1|secp256r1|secp384r1", "2049"},
+		"trust_store": {"all|fetch|reverse-proxy|www|wpa-eap", "ALL|other"},
+	},
+	"/container/mounts": {"mode": {"ro|rw|ro,noexec|rw,noexec", "noexec"}},
+	"/interface/bonding": {
+		"arp": {"local-proxy-arp|enabled", "auto"}, "mtu": {"64|1500|65536", "0|65537"},
+		"transmit_hash_policy": {"layer-2|encap-2-and-3|encap-3-and-4", "encap"},
+	},
+	"/interface/bridge/filter": {
+		"arp_opcode":      {"request|drarp-reply|REPLY|!reply|0|0x0000|0xffff|65535|!5", "rarp-reply|65536|-1"},
+		"arp_packet_type": {"0|2048|0x800|65535|!0x5", "ip|65536|-1"},
+		"ip_protocol":     {"tcp|TCP|!tcp|ddp|ipv6-encap|0|6|4294967295", "ipv6|4294967296|abc"},
+		"mac_protocol":    {"ip|802.2|length|lldp|!lldp|capsman|mvrp|0x88CC|0|0xffff", "abc|0x10000"},
+		"stp_flags":       {"topology-change|topology-change-ack|0|255|!1", "256|change"},
+		"stp_type":        {"config|tcn|0|255|!tcn", "256|bpdu"},
+		"vlan_encap":      {"0|2048|65535|ip|!ip|802.2|0x1234", "65536|abc"},
+		"vlan_id":         {"0|4095", "4096"},
+	},
+	"/interface/bridge/port":          {"path_cost": {numbers + "|1|200000000", noNumbers + "|0|200000001"}},
+	"/interface/ethernet":             {"l2mtu": {"0|1598|65536", "65537"}, "poe_out": {"auto-on|forced-on-a|forced-on-bt", "on"}},
+	"/interface/ethernet/switch/rule": {"new_vlan_id": {"0|4095", "4096"}, "vlan_id": {"0|4095", "4096"}},
+	"/interface/l2tp-client":          {"l2tpv3_cookie_length": {"0|4-bytes|8-bytes", "4"}},
+	"/interface/l2tp-server/server":   {"max_mru": {"512|65535", "511|65536"}, "max_mtu": {"512|65535", "511|65536"}},
+	"/interface/ovpn-client":          {"auth": {"sha384|sha1,md5", "sha3"}, "tls_version": {tlsTaken, "1.2"}},
+	"/interface/ovpn-server/server":   {"auth": {"sha384|null", "sha3"}, "tls_version": {tlsTaken, "1.2"}},
+	"/interface/pppoe-server/server":  {"pado_delay": {numbers + "|0|10000", noNumbers + "|10001"}},
+	"/interface/sstp-client": {
+		"default_route_distance": {numbers + "|1|255", noNumbers + "|0|256"},
+		"max_mru":                {"512|65535", "511|65536"}, "max_mtu": {"512|65535", "511|65536"},
+		"port":        {numbers + "|1|65535", noNumbers + "|0|65536"},
+		"proxy_port":  {numbers + "|1|65535", noNumbers + "|0|65536"},
+		"tls_version": {tlsTaken, "1.2"},
+	},
+	"/interface/sstp-server/server": {
+		"port": {numbers + "|1|65535", noNumbers + "|0|65536"}, "tls_version": {tlsTaken, "1.2"}},
+	"/interface/vlan":  {"vlan_id": {"1|4094", "4095"}},
+	"/interface/vrrp":  {"vrid": {"0|1|255", "256"}},
+	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"}},
+	"/interface/w60g":  {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
+	"/interface/wifi/access-list": {
+		"vlan_id": {"none|1|4095", "0|4096|any"}},
+	"/interface/wifi/channel": {
+		"band":  {"2ghz-be|5ghz-be|60ghz-ad|6ghz-ax|6ghz-be|s1ghz-ah|5ghz-an|2ghz-g", "7ghz"},
+		"width": {"1/2/4/8mhz|1/2/4mhz|1/2mhz|1080mhz|1mhz|20/40/80/160/320mhz|2160mhz|20mhz", "30mhz"},
+	},
+	"/interface/wifi/configuration": {
+		"manager": {"easymesh|local", "none"}, "mode": {"meshpoint|station-pseudobridge|ap", "mesh"}},
+	"/interface/wifi/datapath": {
+		"bridge_cost":        {numbers + "|1|200000000", noNumbers + "|0|200000001"},
+		"traffic_processing": {"on-cap|on-capsman|on-capsman-secure", "on"}, "vlan_id": {"none|1|4095", "0|4096"},
+	},
+	"/interface/wifi/interworking": {"wan_downlink_load": {"0|4294967295", "-1|4294967296"},
+		"wan_measurement_duration": {"0|4294967295", "-1|4294967296"}, "wan_uplink_load": {"0|4294967295", "-1|4294967296"}},
+	"/interface/wifi/provisioning": {
+		"action": {"none|use-network-config", "create"}, "supported_bands": {"2ghz-be|6ghz-ax|s1ghz-ah|5ghz-n", "5ghz-an"}},
+	"/interface/wifi/security": {
+		"authentication_types": {"wpa2-psk-sha2|wpa3-psk-gd|owe", "wpa4"},
+		"ft_mobility_domain":   {numbers + "|0|0x0000|0xffff|65535", noNumbers + "|0x10000"},
+	},
+	"/interface/wifi/security/multi-passphrase": {"vlan_id": {"none|1|4095", "0|4096"}},
+	"/interface/wireguard/peers": {
+		"endpoint_port":        {numbers + "|0|13231|4294967295", noNumbers + "|4294967296"},
+		"persistent_keepalive": {"0s|0|25|25s|18h12m15s", "18h12m16s|none"},
+	},
+	"/interface/wireless": {"arp": {"local-proxy-arp|enabled", "auto"}, "vht_basic_mcs": {"none|mcs0-8|`mcs0-8`|mcs0-9,none", "mcs0-6"},
+		"vht_supported_mcs": {"none|mcs0-8|`mcs0-8`", "mcs0-6"}, "vlan_id": {"1|4095", "4096"}, "wps_mode": {"push-button-5s|disabled", "on"}},
+	"/interface/wireless/access-list": {"vlan_id": {"1|4095", "4096"}},
+	"/interface/wireless/connect-list": {"interworking": {"any|auto|yes|no", "all"}, "iw_asra": {"any|auto|yes|no", "all"},
+		"iw_esr": {"any|auto|yes|no", "all"}, "iw_hotspot20": {"any|auto|yes|no", "all"},
+		"iw_hotspot20_dgaf": {"any|auto|yes|no", "all"}},
+	"/interface/wireless/security-profiles": {"radius_mac_format": {
+		"xx xx xx xx xx xx|xx-xx-xx-xx-xx-xx|xx:xx:xx:xx:xx:xx|xxxx:xxxx:xxxx|xxxxxx-xxxxxx|xxxxxx:xxxxxx|xxxxxxxxxxxx|" +
+			"XX:XX:XX:XX:XX:XX", "xx"}},
+	"/ip/dhcp-server":             {"dynamic_lease_identifiers": {"client-id|client-mac|opt-82", "mac"}},
+	"/ip/dns/static":              {"srv_weight": {numbers + "|0|65535", noNumbers + "|65536"}},
+	"/ip/firewall/address-list":   {"timeout": {times, "none-static|none-dynamic|none|5M|5min|0x10"}},
+	"/ipv6/firewall/address-list": {"timeout": {times, "none-static|none-dynamic|none"}},
+	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {numbers + "|0|4294967295|-1", noNumbers}},
+	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
+	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},
+	"/ip/tftp":                    {"reading_window_size": {"none|pipelining", "4"}},
+	"/ipv6/dhcp-client":           {"custom_iana_id": {numbers + "|0|4294967295", noNumbers}, "custom_iapd_id": {numbers, noNumbers}},
+	// IPFIX passed before, but RouterOS refuses it.
+	"/ip/traffic-flow/target":  {"version": {"1|5|9|ipfix", "IPFIX|10"}},
+	"/ipv6/dhcp-server/option": {"code": {"1|254|65535", "0|65536"}},
+	"/ipv6/nd":                 {"mtu": {"0|1280|4294967295", "-1|4294967296"}},
+	"/ipv6/route":              {"check_gateway": {"none|ping", "icmp"}},
+	"/ipv6/settings": {"stale_neighbor_detect_interval": {numbers + "|0|4294967295", noNumbers + "|60s"},
+		"stale_neighbor_timeout": {numbers + "|0|4294967295", noNumbers + "|60s"}},
+	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80", "256|abc|-1"}},
+	"/queue/tree": {"burst_limit": {bits, noNumbers + "|10m|10Mi"}, "burst_threshold": {bits, noNumbers + "|10m|10Mi"},
+		"limit_at": {bits, noNumbers + "|10m|10Mi"}, "max_limit": {bits, noNumbers + "|10m|10Mi"}},
+	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asTaken, asRefused},
+		"local.port": {"0|179|65535|4294967295", "-1"}, "remote.port": {"0|179|65535|4294967295", "-1"},
+		"output.redistribute": {"isis|slaac|bgp-mpls-vpn|static", "copy"}},
+	"/routing/bgp/instance":            {"as": {asTaken, asRefused}},
+	"/routing/bgp/template":            {"as": {asTaken, asRefused}, "output.redistribute": {"isis|slaac|static", "copy"}},
+	"/routing/bgp/vpn":                 {"export.redistribute": {"isis|slaac|static", "bgp-mpls-vpn"}},
+	"/routing/ospf/instance":           {"redistribute": {"bgp-mpls-vpn|isis|slaac|static", "all"}},
+	"/routing/ospf/interface-template": {"type": {"ptmp-broadcast|ptmp|broadcast", "p2p"}},
+	"/routing/rule":                    {"action": {"mangle|lookup", "accept"}, "realm": {numbers + "|0|4294967295", noNumbers}},
+	"/snmp/community":                  {"encryption_protocol": {"AES256|AES|DES", "aes256"}},
+	"/system/leds":                     {"type": {"interface-speed-100G|interface-speed-2.5G|off", "blink"}},
+	"/system/logging":                  {"topics": {"acme-client|cmr|!poe-in|zerotier|info", "packets"}},
+	"/system/logging/action":           {"target": {"cmr|memory", "file"}},
+	"/system/routerboard/settings": {"boot_device": {"compact-flash|try-ethernet-then-compact-flash|nand-only", "usb"},
+		"preboot_etherboot_server": {"any|192.0.2.1", "all|192.0.2"}},
+	"/system/script": {"policy": {"romon|read", "api"}},
+	"/tool/e-mail":   {"port": {numbers + "|0|25|65535", noNumbers + "|65536"}},
+	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|4294967295", "ip|4294967296"}},
+	"/user-manager/limitation": {
+		"reset_counters_interval": {"disabled|daily|" + times, "none|yearly|5M"}},
+	"/zerotier":            {"port": {"0|9993|65535", "65536"}},
+	"/zerotier/controller": {"mtu": {"0|1500|4294967295", "-1"}},
+}
+
+const (
+	asTaken   = "65000|0|4294967295|4294967296|1.10|65000.1|65536.1|0x10| 7|-1"
+	asRefused = "abc|1k|AS65000|0xZZ"
+	bits      = "0|10M|1.5M|2G|1T|100000k|10K|1P|0x10|18446744073709551615|-1"
+	times     = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
+	tlsTaken  = "any|only-1.2|min-1.2|min-1.3|only-1.3"
+)
+
+// Menus of attributes of more than one resource, or of a resource for one kind
+// of switch chip.
+var validatedByResource = map[string]map[string][2]string{
+	"routeros_ip_firewall_mangle": {"action": {"drop|accept", "reject"}},
+	"routeros_interface_ethernet_switch": {
+		"rspan_egress_vlan_id": {"1|4095", "0|4096"}, "rspan_ingress_vlan_id": {"1|4095", "0|4096"}},
+	"routeros_ip_service": {"tls_version": {tlsTaken, "1.2"}},
+}
+
+func TestValidatedAttributes(t *testing.T) {
+	seen := map[string]bool{}
+	for name, r := range Provider().ResourcesMap {
+		path, _ := r.Schema[MetaResourcePath].Default.(string)
+		check := func(attrs map[string][2]string) {
+			for attr, values := range attrs {
+				s := nestedAttribute(r.Schema, attr)
+				if s == nil {
+					continue // of another resource of this menu
+				}
+				seen[path+" "+attr], seen[name+" "+attr] = true, true
+				for _, v := range strings.Split(values[0], "|") {
+					if err := validateText(s, v); err != "" {
+						t.Errorf("%s: %s = %q is refused: %s", name, attr, v, err)
+					}
+				}
+				for _, v := range strings.Split(values[1], "|") {
+					if validateText(s, v) == "" {
+						t.Errorf("%s: %s = %q passes", name, attr, v)
+					}
+				}
+			}
+		}
+		check(validatedAttributes[path])
+		check(validatedByResource[name])
+	}
+	for _, table := range []map[string]map[string][2]string{validatedAttributes, validatedByResource} {
+		for of, attrs := range table {
+			for attr := range attrs {
+				if !seen[of+" "+attr] {
+					t.Errorf("%s: no attribute %s", of, attr)
+				}
+			}
+		}
+	}
+}
+
+// nestedAttribute is the attribute "a", or b of the block a ("a.b"), or the
+// element of a list of values.
+func nestedAttribute(s map[string]*schema.Schema, attr string) *schema.Schema {
+	block, nested, found := strings.Cut(attr, ".")
+	a := s[block]
+	if a == nil {
+		return nil
+	}
+	if found {
+		r, ok := a.Elem.(*schema.Resource)
+		if !ok {
+			return nil
+		}
+		return nestedAttribute(r.Schema, nested)
+	}
+	if elem, ok := a.Elem.(*schema.Schema); ok && a.Type != schema.TypeMap {
+		return elem
+	}
+	return a
+}
+
+// validateText is the error for v, which a number attribute gets as a number.
+func validateText(s *schema.Schema, v string) string {
+	var value any = v
+	if s.Type == schema.TypeInt {
+		n, err := strconv.Atoi(v)
+		if err != nil {
+			return err.Error()
+		}
+		value = n
+	}
+	if s.ValidateFunc != nil {
+		if _, errs := s.ValidateFunc(value, "attr"); len(errs) > 0 {
+			return errs[0].Error()
+		}
+	}
+	if s.ValidateDiagFunc != nil {
+		if d := s.ValidateDiagFunc(value, cty.GetAttrPath("attr")); d.HasError() {
+			return d[0].Summary
+		}
+	}
+	return ""
+}
+
+// The empty string is "not set" for a text attribute.
+func TestValidationTakesEmptyText(t *testing.T) {
+	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, macProtocols.Validate} {
+		if _, errs := v("", "attr"); len(errs) > 0 {
+			t.Error(errs)
+		}
+	}
+	if _, errs := ValidationNumber(0, math.MaxUint64)("18446744073709551616", "attr"); len(errs) == 0 {
+		t.Error("a number above 64 bits passes")
+	}
+}
+
+// comparedNumbers has the attributes that take a number in more than one form,
+// with values that are the same and values that are not: router, configuration.
+var comparedNumbers = map[string]map[string]struct {
+	same, other [][2]string
+	kept        bool // left out, the value of the router stays
+}{
+	"/interface/bridge/filter": {
+		"arp_opcode": {same: [][2]string{{"reply", "2"}, {"0xFFFF", "65535"}, {"!reply", "!0x2"}, {"reply", "REPLY"}},
+			other: [][2]string{{"reply", "1"}, {"reply", "!reply"}}},
+		"arp_packet_type": {same: [][2]string{{"0x800", "2048"}, {"!0x5", "!5"}, {"0", "0x0"}},
+			other: [][2]string{{"0x800", "2049"}, {"0x5", "!5"}}},
+		"ip_protocol": {same: [][2]string{{"tcp", "6"}, {"udp", "0x11"}, {"255", "0xff"}, {"tcp", "TCP"}},
+			other: [][2]string{{"tcp", "17"}, {"tcp", "udp"}, {"tcp", "!tcp"}}},
+		"mac_protocol": {same: [][2]string{{"lldp", "0x88cc"}, {"ipv6", "34525"}, {"length", "LENGTH"}, {"!0", "!0x0000"}},
+			other: [][2]string{{"lldp", "ip"}, {"length", "0"}}},
+		"stp_flags": {same: [][2]string{{"topology-change", "1"}, {"255", "0xff"}},
+			other: [][2]string{{"topology-change", "128"}}},
+		"stp_type":   {same: [][2]string{{"config", "0"}, {"tcn", "0x80"}}, other: [][2]string{{"config", "tcn"}}},
+		"vlan_encap": {same: [][2]string{{"ip", "2048"}, {"0x1234", "4660"}}, other: [][2]string{{"ip", "2054"}}},
+	},
+	"/interface/wifi/access-list": {
+		"vlan_id": {same: [][2]string{{"10", "10"}, {"none", "none"}}, other: [][2]string{{"10", "20"}, {"none", "10"}, {"10", "none"}}, kept: true}},
+	"/interface/wifi/datapath": {
+		"vlan_id": {same: [][2]string{{"10", "0xA"}}, other: [][2]string{{"none", "10"}}, kept: true}},
+	"/interface/wifi/security/multi-passphrase": {
+		"vlan_id": {same: [][2]string{{"10", "10"}}, other: [][2]string{{"10", "none"}}, kept: true}},
+	"/interface/wireguard/peers": {
+		"persistent_keepalive": {same: [][2]string{{"25s", "25"}}, other: [][2]string{{"25s", "0s"}, {"25s", "30"}}, kept: true}},
+	"/ppp/profile": {
+		"bridge_port_priority": {same: [][2]string{{"0x80", "128"}, {"0", "0"}}, other: [][2]string{{"0x80", "0x90"}}, kept: true}},
+}
+
+func TestComparedNumbers(t *testing.T) {
+	provider := Provider()
+	provider.SetMeta(nameToIdTestClient{})
+	server := schema.NewGRPCProviderServer(provider)
+	seen := map[string]bool{}
+	for name, r := range Provider().ResourcesMap {
+		path, _ := r.Schema[MetaResourcePath].Default.(string)
+		ty := r.CoreConfigSchema().ImpliedType()
+		for key, c := range comparedNumbers[path] {
+			seen[path] = true
+			check := func(router string, config, want cty.Value) {
+				t.Helper()
+				state := nullAttributes(ty)
+				state["id"], state[key] = cty.StringVal("*1"), cty.StringVal(router)
+				if got := planAttribute(t, server, name, ty, cty.ObjectVal(state), key, config); !got.RawEquals(want) {
+					t.Errorf("%s: %s = %q on the router, configuration %#v: planned %#v, want %#v", name, key, router,
+						config, got, want)
+				}
+			}
+			for _, v := range c.same {
+				check(v[0], cty.StringVal(v[1]), cty.StringVal(v[0]))
+			}
+			for _, v := range c.other {
+				check(v[0], cty.StringVal(v[1]), cty.StringVal(v[1]))
+			}
+			want := cty.NullVal(cty.String)
+			if c.kept {
+				want = cty.StringVal(c.same[0][0])
+			}
+			check(c.same[0][0], cty.NullVal(cty.String), want)
+		}
+	}
+	if len(seen) != len(comparedNumbers) {
+		t.Errorf("only %v have a resource", seen)
+	}
+}
+
+func TestSameCurve(t *testing.T) {
+	for _, c := range []struct {
+		old, new string
+		same     bool
+	}{
+		{"prime256v1", "secp256r1", true}, {"secp256r1", "prime256v1", true}, {"2048", "2048", true},
+		{"prime256v1", "secp384r1", false}, {"2048", "4096", false}, {"", "prime256v1", false},
+	} {
+		if got := sameCurve("key_size", c.old, c.new, nil); got != c.same {
+			t.Errorf("%q -> %q: %v", c.old, c.new, got)
+		}
+	}
+}
+
+// numbersNowStrings are the attributes that were a number in a release.
+var numbersNowStrings = map[string][]string{
+	"/interface/bridge/filter":                  {"arp_packet_type", "vlan_encap"},
+	"/interface/l2tp-client":                    {"l2tpv3_cookie_length"},
+	"/interface/wifi/access-list":               {"vlan_id"},
+	"/interface/wifi/datapath":                  {"vlan_id"},
+	"/interface/wifi/security/multi-passphrase": {"vlan_id"},
+	"/ppp/profile":                              {"bridge_port_priority"},
+}
+
+// A state with a number becomes one with a string from every older version of
+// the schema, and a configuration that still writes the number plans no change
+// (Terraform turns the number into the string).
+func TestNumbersToStringsUpgrade(t *testing.T) {
+	provider := Provider()
+	provider.SetMeta(nameToIdTestClient{})
+	server := schema.NewGRPCProviderServer(provider)
+	seen := 0
+	for name, r := range Provider().ResourcesMap {
+		path, _ := r.Schema[MetaResourcePath].Default.(string)
+		if len(numbersNowStrings[path]) == 0 {
+			continue
+		}
+		seen++
+		ty := r.CoreConfigSchema().ImpliedType()
+		if len(r.StateUpgraders) != r.SchemaVersion {
+			t.Errorf("%s: schema version %d with %d upgraders", name, r.SchemaVersion, len(r.StateUpgraders))
+		}
+		for _, key := range numbersNowStrings[path] {
+			for _, u := range r.StateUpgraders {
+				if got := u.Type.AttributeType(key); got != cty.Number {
+					t.Errorf("%s: %s of version %d is %s", name, key, u.Version, got.FriendlyName())
+				}
+				for in, want := range map[string]cty.Value{"5": cty.StringVal("5"), "null": cty.NullVal(cty.String)} {
+					resp, err := server.UpgradeResourceState(context.Background(), &tfprotov5.UpgradeResourceStateRequest{
+						TypeName: name, Version: int64(u.Version),
+						RawState: &tfprotov5.RawState{JSON: []byte(`{"id":"*1","` + key + `":` + in + `}`)},
+					})
+					if err != nil || len(resp.Diagnostics) != 0 {
+						t.Fatal(name, err, resp.Diagnostics)
+					}
+					state, err := msgpack.Unmarshal(resp.UpgradedState.MsgPack, ty)
+					if err != nil {
+						t.Fatal(err)
+					}
+					if got := state.GetAttr(key); !got.RawEquals(want) {
+						t.Errorf("%s: %s = %s of version %d became %#v", name, key, in, u.Version, got)
+					}
+					if got := planAttribute(t, server, name, ty, state, key, want); !got.RawEquals(want) {
+						t.Errorf("%s: %s = %s of version %d: planned %#v", name, key, in, u.Version, got)
+					}
+				}
+			}
+			// The SDK turns a JSON number into a string on its own: the last
+			// upgrader is checked without it.
+			var raw map[string]any
+			if err := json.Unmarshal([]byte(`{"`+key+`":5}`), &raw); err != nil {
+				t.Fatal(err)
+			}
+			up, err := r.StateUpgraders[len(r.StateUpgraders)-1].Upgrade(context.Background(), raw, nil)
+			if err != nil || up[key] != "5" {
+				t.Errorf("%s: the upgrader leaves %s = %#v (%v)", name, key, up[key], err)
+			}
+		}
+	}
+	if seen != len(numbersNowStrings) {
+		t.Errorf("%d resources, want %d", seen, len(numbersNowStrings))
+	}
+}

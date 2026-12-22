@@ -119,6 +119,7 @@ func ResourcePppoeServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Delay before the server answers a PADI message, to let other servers answer first.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(0, 10000),
 		},
 		"pppoe_over_vlan_range": {
 			Type:     schema.TypeSet,

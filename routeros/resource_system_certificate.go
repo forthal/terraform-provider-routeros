@@ -197,7 +197,8 @@ func ResourceSystemCertificate() *schema.Resource {
 			Computed: true,
 			ForceNew: true,
 			ValidateFunc: validation.StringInSlice([]string{"1024", "1536", "2048", "4096", "8192",
-				"prime256v1", "secp384r1", "secp521r1"}, false),
+				"prime256v1", "secp384r1", "secp521r1", "secp256r1"}, false),
+			DiffSuppressFunc: sameCurve,
 		},
 		"key_usage": {
 			Type:        schema.TypeSet,
@@ -375,7 +376,7 @@ func ResourceSystemCertificate() *schema.Resource {
 			Type:             schema.TypeSet,
 			Optional:         true,
 			MinItems:         1, // RouterOS keeps no empty value
-			Elem:             ListElem(),
+			Elem:             ListElem("all", "api", "capsman", "container", "dns", "dot1x", "email", "fetch", "ipsec", "logging", "lora", "mqtt", "netwatch", "openflow", "ovpn", "radius", "reverse-proxy", "sstp", "tr069", "userman", "wiliot", "wpa-eap", "www"),
 			Description:      "Components that trust the certificate, or `all`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

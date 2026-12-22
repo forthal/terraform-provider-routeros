@@ -188,7 +188,7 @@ func ResourceSystemLoggingAction() *schema.Resource {
 			Type:             schema.TypeString,
 			Required:         true,
 			Description:      "Storage facility or target of log messages.",
-			ValidateFunc:     validation.StringInSlice([]string{"disk", "echo", "email", "memory", "remote", "script"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"disk", "echo", "email", "memory", "remote", "script", "cmr"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyVrf: PropVrfRw,

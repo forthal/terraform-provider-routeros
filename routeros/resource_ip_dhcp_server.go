@@ -106,7 +106,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Type:        schema.TypeSet,
 			Optional:    true,
 			MinItems:    1, // RouterOS refuses none
-			Elem:        ListElem(),
+			Elem:        ListElem("client-id", "client-mac", "opt-82"),
 			Description: "What identifies the client of a dynamic lease (`client-mac`, `client-id`).",
 			// RouterOS 7.25 reports "client-mac,client-id" when it is not set.
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,

@@ -28,7 +28,7 @@ func ResourceContainerMounts() *schema.Resource {
 			Optional:     true,
 			Computed:     true,
 			Description:  "Access of the container to the mount: `rw` (read-write) or `ro` (read-only).",
-			ValidateFunc: validation.StringInSlice([]string{"rw", "ro"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"rw", "ro", "ro,noexec", "rw,noexec"}, false),
 		},
 		"src": {
 			Type:        schema.TypeString,

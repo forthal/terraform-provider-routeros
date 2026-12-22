@@ -204,7 +204,7 @@ func ResourceInterfaceVrrp() *schema.Resource {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "Virtual Router identifier. Each Virtual router must have a unique id number.",
-			ValidateFunc:     validation.IntBetween(1, 255),
+			ValidateFunc:     validation.IntBetween(0, 255),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyHwOffloaded: PropHwOffloadedRo,

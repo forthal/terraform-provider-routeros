@@ -101,6 +101,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 				"formats. The parameter is also used to set up the BGP confederation, in the following " +
 				"format: confederation_as/as . For example, if your AS is 34 and your confederation AS is " +
 				"43, then as configuration should be as =43/34.",
+			ValidateFunc: ValidationAsNumber,
 		},
 		"cisco_vpls_nlri_len_fmt": {
 			Type:         schema.TypeString,
@@ -370,7 +371,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 						Optional:     true,
 						Default:      179,
 						Description:  "Local connection port.",
-						ValidateFunc: Validation64k,
+						ValidateFunc: ValidationInt(0, maxUint32),
 					},
 					"role": {
 						Type:     schema.TypeString,
@@ -530,7 +531,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 					"redistribute": {
 						Type:        schema.TypeSet,
 						Optional:    true,
-						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
+						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "isis", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 						Description: "Enable redistribution of specified route types.",
 					},
 					"remove_private_as": {
@@ -568,13 +569,14 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 						Optional: true,
 						Description: "Remote AS number. If not specified BGP will determine remote AS automatically " +
 							"from the OPEN message.",
+						ValidateFunc: ValidationAsNumber,
 					},
 					"port": {
 						Type:         schema.TypeInt,
 						Optional:     true,
 						Description:  "Local connection port.",
 						Default:      179,
-						ValidateFunc: Validation64k,
+						ValidateFunc: ValidationInt(0, maxUint32),
 					},
 					"ttl": {
 						Type:     schema.TypeInt,

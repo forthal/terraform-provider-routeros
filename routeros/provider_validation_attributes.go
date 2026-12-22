@@ -27,10 +27,6 @@ var ValidationTlsVersion = validation.StringInSlice([]string{"any", "only-1.2", 
 var wifiBands = []string{"2ghz-ax", "2ghz-be", "2ghz-g", "2ghz-n", "5ghz-a", "5ghz-ac", "5ghz-ax", "5ghz-be",
 	"5ghz-n", "6ghz-ax", "6ghz-be", "60ghz-ad", "s1ghz-ah"}
 
-// switchMirrorRatios are the ratios of the CRS1xx and CRS2xx switch chips.
-var switchMirrorRatios = []string{"1/1", "1/2", "1/4", "1/8", "1/16", "1/32", "1/64", "1/128", "1/256", "1/512",
-	"1/1024", "1/2048", "1/4096", "1/8192", "1/16384", "1/32768"}
-
 // ValidationInt is validation.IntBetween with a largest value that may not fit
 // into an int: the provider is built for 32-bit systems too.
 func ValidationInt(min, max int64) schema.SchemaValidateFunc {
@@ -50,7 +46,7 @@ var (
 	reWholeNumber = regexp.MustCompile(`^(0[xX][0-9a-fA-F]+|\d+)$`)
 	// 10M, 1.5k and 1.5 (which RouterOS cuts down to 1).
 	reNumberWithUnit = regexp.MustCompile(`^\d+(\.\d+)?[kKMGTPE]?$`)
-	reAsdot          = regexp.MustCompile(`^(\d+)\.(\d+)$`)
+	reAsNumber       = regexp.MustCompile(`^[-+ ]*(0[xX][0-9a-fA-F]+|[0-9.]+) *$`)
 )
 
 // parseWholeNumber reads a decimal or a hexadecimal (0x10) number as RouterOS
@@ -104,27 +100,41 @@ func ValidationNumber(min, max uint64, words ...string) schema.SchemaValidateFun
 }
 
 // ValidationAsNumber is for the number of an autonomous system: a whole number
-// or the asdot notation (1.10 for 65546).
+// or the asdot notation (1.10 for 65546). It refuses only text that is no
+// number: RouterOS takes one that is too large and reads it back as another
+// (4294967296 as 0).
 func ValidationAsNumber(i interface{}, k string) ([]string, []error) {
 	v, ok := i.(string)
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if v == "" {
+	if v == "" || reAsNumber.MatchString(v) {
 		return nil, nil
 	}
-	if n, ok := parseWholeNumber(v); ok && n <= maxUint32 {
-		return nil, nil
-	}
-	if m := reAsdot.FindStringSubmatch(v); m != nil {
-		high, ok1 := parseWholeNumber(m[1])
-		low, ok2 := parseWholeNumber(m[2])
-		if ok1 && ok2 && high <= math.MaxUint16 && low <= math.MaxUint16 {
+	return nil, []error{fmt.Errorf("expected %s to be the number of an autonomous system (65000 or 1.10), got %q", k, v)}
+}
+
+// A time as RouterOS reads one: 90, 1.5h, 1d2h, 01:30:00, 1:30 (hours and
+// minutes), 1d 02:00:00.
+var reTime = regexp.MustCompile(`^ *[0-9.][0-9.:smhdwu ]*$`)
+
+// ValidationTimeOr is for a time interval, or one of the words the argument
+// takes next to it. It refuses text that cannot be a time, not every wrong one.
+func ValidationTimeOr(words ...string) schema.SchemaValidateFunc {
+	return func(i interface{}, k string) ([]string, []error) {
+		v, ok := i.(string)
+		if !ok {
+			return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+		}
+		if v == "" || slices.Contains(words, v) || reTime.MatchString(v) {
 			return nil, nil
 		}
+		expected := "a time (90, 5m, 1d2h)"
+		if len(words) > 0 {
+			expected += " or one of " + strings.Join(words, ", ")
+		}
+		return nil, []error{fmt.Errorf("expected %s to be %s, got %q", k, expected, v)}
 	}
-	return nil, []error{fmt.Errorf("expected %s to be the number of an autonomous system, from 0 to %d or as 1.10, got %q",
-		k, uint32(maxUint32), v)}
 }
 
 // numberNames is an argument that takes a number or one of the names RouterOS

@@ -49,7 +49,7 @@ func ResourceOpenVPNClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Authentication methods that the server will accept.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"md5", "sha1", "null", "sha256", "sha512"}, false, false),
+			ValidateDiagFunc: ValidationMultiValInSlice([]string{"md5", "sha1", "null", "sha256", "sha512", "sha384"}, false, false),
 		},
 		"certificate": {
 			Type:             schema.TypeString,
@@ -133,7 +133,7 @@ func ResourceOpenVPNClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Specifies which TLS versions to allow.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.StringInSlice([]string{"any", "only-1.2"}, false),
+			ValidateFunc:     ValidationTlsVersion,
 		},
 		"use_peer_dns": {
 			Type:             schema.TypeBool,

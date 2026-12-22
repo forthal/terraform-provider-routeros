@@ -94,7 +94,7 @@ func ResourceInterfaceEthernetSwitchRule() *schema.Resource {
 			Optional: true,
 			Description: "Changes the VLAN ID to the specified value or adds a new VLAN tag if one was not already present " +
 				"(the property only applies to the Atheros8316, and 88E6393X switch chips).",
-			ValidateFunc:     validation.IntBetween(0, 4094),
+			ValidateFunc:     validation.IntBetween(0, 4095),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"new_vlan_priority": {

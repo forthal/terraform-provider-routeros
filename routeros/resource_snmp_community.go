@@ -78,7 +78,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 			Default:  "DES",
 			Description: "encryption protocol to be used to encrypt the communication (SNMPv3). AES (see rfc3826) " +
 				"available since v6.16.",
-			ValidateFunc: validation.StringInSlice([]string{"DES", "AES"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"DES", "AES", "AES256"}, false),
 		},
 
 		"name": {

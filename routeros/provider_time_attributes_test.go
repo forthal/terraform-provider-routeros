@@ -61,6 +61,7 @@ var timeAttributes = map[string]struct {
 	"/system/routerboard/settings":     {kept: []string{"preboot_etherboot"}},
 	"/system/routerboard/wps-button":   {kept: []string{"hold_time"}},
 	"/system/scheduler":                {kept: []string{"interval"}},
+	"/user-manager/limitation":         {removed: []string{"reset_counters_interval"}},
 	"/user-manager/profile":            {removed: []string{"validity"}},
 	"/zerotier/interface":              {kept: []string{"arp_timeout"}},
 }

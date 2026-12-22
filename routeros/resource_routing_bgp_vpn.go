@@ -47,7 +47,7 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 					"redistribute": {
 						Type:        schema.TypeSet,
 						Optional:    true,
-						Elem:        ListElem("bgp", "connected", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
+						Elem:        ListElem("bgp", "connected", "dhcp", "fantasy", "isis", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 						Description: "Enable redistribution of specified route types from VRF to VPNv4.",
 					},
 					"route_targets": {

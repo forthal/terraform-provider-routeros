@@ -84,6 +84,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 				"formats. The parameter is also used to set up the BGP confederation, in the following " +
 				"format: confederation_as/as . For example, if your AS is 34 and your confederation AS is " +
 				"43, then as configuration should be as =43/34.",
+			ValidateFunc: ValidationAsNumber,
 		},
 		"cisco_vpls_nlri_len_fmt": {
 			Type:         schema.TypeString,
@@ -437,7 +438,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 					"redistribute": {
 						Type:        schema.TypeSet,
 						Optional:    true,
-						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
+						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "isis", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 						Description: "Enable redistribution of specified route types.",
 					},
 					"remove_private_as": {

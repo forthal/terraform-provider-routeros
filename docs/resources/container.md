@@ -54,7 +54,7 @@ resource "routeros_container" "busybox" {
 - `logging` (Boolean) if set to yes, all container-generated output will be shown in the RouterOS log
 - `memory_high` (String) RAM usage limit in bytes for a specific container (string value).
 - `memory_max` (String) Hard memory limit of the container, in bytes, or `unlimited`.
-- `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later).
+- `mount` (Set of String) Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it (`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change.
 - `mounts` (Set of String) Mount lists (the `name` of `routeros_container_mounts`) the container uses.
 - `name` (String) Name of the container. RouterOS picks one when it is not set.
 - `privileged` (Boolean) Run the container with extended privileges.

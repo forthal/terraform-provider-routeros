@@ -196,8 +196,12 @@ func ResourceContainer() *schema.Resource {
 			Description: "list of environmental variables (configured under /container envs ) to be used with container",
 		},
 		"file": {
-			Type:         schema.TypeString,
-			Optional:     true,
+			Type:     schema.TypeString,
+			Optional: true,
+			// RouterOS takes a new file on an existing container and reads it
+			// back, but keeps the image imported from the old one: a new file
+			// is a new container.
+			ForceNew:     true,
 			Description:  "container *tar.gz tarball if the container is imported from a file",
 			ExactlyOneOf: []string{"file", "remote_image"},
 		},
@@ -312,10 +316,12 @@ func ResourceContainer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"mount": {
-			Type:             schema.TypeSet,
-			Optional:         true,
-			Elem:             &schema.Schema{Type: schema.TypeString},
-			Description:      "Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later).",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     &schema.Schema{Type: schema.TypeString},
+			Description: "Mounts of the container, as `src:dst[:ro|rw]`, without a `routeros_container_mounts` list (RouterOS 7.21 and later). " +
+				"RouterOS reads each back with its mode: a mount given without one keeps the mode the router has for it " +
+				"(`rw` for a new one) and plans no change, while a mount given with a mode shows any other mode as a change.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"mounts": {
@@ -380,8 +386,10 @@ func ResourceContainer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"root_dir": {
-			Type:             schema.TypeString,
-			Optional:         true,
+			Type:     schema.TypeString,
+			Optional: true,
+			// RouterOS refuses a new root directory on an existing container.
+			ForceNew:         true,
 			Description:      "Used to save container store outside main memory",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -483,9 +491,24 @@ func ResourceContainer() *schema.Resource {
 		item := (*res)[0]
 		d.SetId(item.GetID(metadata.IdType))
 
+		var configured []string
+		if v, ok := d.Get("mount").(*schema.Set); ok {
+			for _, m := range v.List() {
+				configured = append(configured, m.(string))
+			}
+		}
 		diags := MikrotikResourceDataToTerraform(item, resSchema, d)
 		if diags.HasError() {
 			return diags
+		}
+		if v, ok := d.Get("mount").(*schema.Set); ok && len(configured) > 0 {
+			var read []interface{}
+			for _, m := range containerMountsAsConfigured(configured, v.List()) {
+				read = append(read, m)
+			}
+			if err := d.Set("mount", read); err != nil {
+				return diag.FromErr(err)
+			}
 		}
 
 		// RouterOS reports the state as flags (running, stopped, ...); the
@@ -733,4 +756,43 @@ func containerStatus(item MikrotikItem) string {
 		return "stopped"
 	}
 	return item["status"]
+}
+
+// containerMountsAsConfigured returns the mounts RouterOS read back
+// (src:dst:mode), each as the configuration or the state had it: a mount
+// given without a mode, src:dst, is read back as src:dst whatever its mode,
+// as writing src:dst keeps the mode the router has for it. A mount given
+// with a mode is read back as it is, so another mode shows as a change.
+func containerMountsAsConfigured(configured []string, read []interface{}) []string {
+	without := map[string]bool{}
+	with := map[string]bool{}
+	for _, m := range configured {
+		if _, ok := containerMountMode(m); ok {
+			with[m] = true
+		} else {
+			without[m] = true
+		}
+	}
+	out := make([]string, 0, len(read))
+	for _, r := range read {
+		m := r.(string)
+		if srcDst, ok := containerMountMode(m); ok && without[srcDst] && !with[m] {
+			m = srcDst
+		}
+		out = append(out, m)
+	}
+	return out
+}
+
+// containerMountMode splits the mode off a mount, src:dst:ro or src:dst:rw,
+// and returns src:dst; ok is false for a mount without a mode.
+func containerMountMode(m string) (srcDst string, ok bool) {
+	i := strings.LastIndex(m, ":")
+	if i <= 0 || strings.Count(m, ":") < 2 {
+		return m, false
+	}
+	if mode := m[i+1:]; mode != "ro" && mode != "rw" {
+		return m, false
+	}
+	return m[:i], true
 }

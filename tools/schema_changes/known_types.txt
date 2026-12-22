@@ -31,7 +31,6 @@
 /container entrypoint list                                             # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container env set-order                                               # (c) the order may mean something (a later environment list overrides an earlier one): a list
 /container envlist list                                                # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/container file fixed                                                  # (b) todo, fix PR after #28: RouterOS takes another file after the add and reads it back, but the container keeps the image it was added with (tag, 7.24-7.26): mark it ForceNew, as remote_image is
 /container healthcheck_interval time                                   # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_interval time                             # (b) no TimeEqual: equal times written differently show a change
 /container healthcheck_start_period time                               # (b) no TimeEqual: equal times written differently show a change
@@ -41,10 +40,9 @@
 /container labels list                                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations (7.26)
 /container layer_dir fixed                                             # (b) RouterOS refuses a change after the add: mark it ForceNew
 /container layer_dir normalised                                        # (b) RouterOS reads the value back in another form (t012l1 as /t012l1): compare it as RouterOS writes it
-/container mount normalised                                            # (b) todo, fix PR after #28: RouterOS adds the mode to a mount written without one: the mode the same src:dst had, rw for a new one (7.24-7.26), so src:dst shows a change on every plan and a DiffSuppressFunc that reads it as :rw would hide a kept :ro: take src:dst for any mode, or ask for the mode
+/container mount normalised                                            # ok: RouterOS adds the mode the same src:dst had (rw for a new one); the read gives a mount configured without a mode back as src:dst (containerMountsAsConfigured), and one with a mode as read, so another mode shows as a change
 /container mount set-order                                             # ok: RouterOS keeps the order given, but each mount has a destination of its own: a set fits
 /container mounts set-order                                            # (c) the order may mean something (a mount over another one): a list
-/container root_dir fixed                                              # (b) todo, fix PR after #28: RouterOS takes a change after the add and keeps the directory it was added with: mark it ForceNew
 /container root_dir normalised                                         # (b) RouterOS reads the value back in another form (t012r1 as /t012r1): compare it as RouterOS writes it
 /container shell list                                                  # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change

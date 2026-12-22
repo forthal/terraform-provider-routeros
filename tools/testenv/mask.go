@@ -31,7 +31,9 @@ var (
 	// A value that ends with a key, maybe with the separator too, and a separator after it.
 	reKeyEnd = regexp.MustCompile(`(?i)` + secretName + `\\*["'` + "`" + `]?([:=])?$`)
 	reSep    = regexp.MustCompile(`^\s*[:=]\s*`)
-	reSpace  = regexp.MustCompile(`^\s*`)
+	// A word of an API sentence, which starts with a separator of its own.
+	reNextAPIWord = regexp.MustCompile(`^\s+=[\w.-]+=`)
+	reSpace       = regexp.MustCompile(`^\s*`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
 	// The message of validation.StringLenBetween.
@@ -191,9 +193,9 @@ func maskKeys(l string) (_ string, open string) {
 			sentence = true
 			continue
 		}
-		hidden = true
 		for {
 			text, n, open := k.maskValue(l)
+			hidden = hidden || strings.Contains(text, masked)
 			b.WriteString(text)
 			value := l[:n]
 			l = l[n:]
@@ -201,7 +203,7 @@ func maskKeys(l string) (_ string, open string) {
 				return b.String(), open
 			}
 			// The value took the next key: "a -> secret = b", "a;secret= b".
-			if key := reKeyEnd.FindStringSubmatch(value); key != nil {
+			if key := reKeyEnd.FindStringSubmatch(value); key != nil && !reNextAPIWord.MatchString(l) {
 				sep := reSep.FindString(l)
 				if sep == "" && key[len(key)-1] != "" {
 					sep = reSpace.FindString(l)

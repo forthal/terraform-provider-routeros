@@ -20,9 +20,9 @@ const masked = "***"
 var (
 	reSecretEnv = regexp.MustCompile(`(?i)PASSWORD|PASSPHRASE|PASSWD|TOKEN|SECRET|CREDENTIAL|(API|ACCESS|PRIVATE)_?KEY`)
 
-	secretName = `[\w.-]*(?:password|passwd|passphrase|secret|token|psk|trap[-_]community|` +
+	secretName = `[\w.-]*(?:password|passwd|passphrase|secrets?|token|psk|trap[-_]community|` +
 		`(?:private|shared|preshared|psk|transmit|auth|authentication|md5|reconfigure|protection|user|access|api|encryption)[-_]?key|` +
-		`static[-_]key[-_]\d)`
+		`static[-_]key[-_]\d)(?:\.\d+)?` // .0: an element of a list, in the state
 	// A key, its closing quote (escaped in JSON inside a string), and the
 	// separator.
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
@@ -33,10 +33,12 @@ var (
 	reQuoted    = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
 	reQuote     = regexp.MustCompile(`^\\*["'` + "`" + `]`)
 	reHarmless  = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
-	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?(\w+)`)
+	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?([\pL\pN_-]+)`)
 	reAPIWord   = regexp.MustCompile(` =[\w.-]+=`)
 	reAPIQuote  = regexp.MustCompile(`\\*["']=$`)
 	reArrow     = regexp.MustCompile(`^\s*->\s*`)
+	// A line of go test, which is in no value.
+	reTestLine = regexp.MustCompile(`^\s*(?:--- (?:PASS|FAIL|SKIP): |=== (?:RUN|PAUSE|CONT|NAME) |[\w./-]+\.go:\d+: )`)
 
 	rePEMBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
 	rePEMEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY-----`)
@@ -86,17 +88,26 @@ func (m *masker) text(s string) string {
 func (m *masker) lines(in []string) []string {
 	out := make([]string, len(in))
 	inPEM := false
-	open, openIndent, openLine := "", 0, 0 // a value that goes on, see maskKeys
+	open, openIndent := "", 0 // a value that goes on, see maskKeys
+	// Of a block: its first line is still to come, and it has its lines no
+	// further in than the line it starts on, so only a bracket ends it.
+	openFirst, openFlat := false, false
 	for i, l := range in {
 		l = strings.ReplaceAll(l, "\u00a0", " ") // a diff of go-cmp has them
 		text := strings.TrimLeft(l, " \t+~-")
 		indent := len(l) - len(text)
 		if open != "" {
-			// A block has its lines further in than the line it starts on;
-			// the first is masked anyway.
-			if open == "{" && (text == "" || indent > openIndent || text[0] == '"' ||
-				i == openLine+1 && !strings.ContainsAny(text[:1], ")]}")) ||
-				open != "{" && !strings.HasPrefix(text, open) {
+			goesOn := strings.TrimRight(text, " \t\r") != open // a heredoc ends with its word alone
+			if open == "{" {
+				if openFirst && text != "" {
+					// The first line shows if the block is indented.
+					openFirst = false
+					openFlat = indent <= openIndent
+				}
+				closes := text != "" && strings.ContainsAny(text[:1], ")]}")
+				goesOn = text == "" || indent > openIndent || text[0] == '"' || openFlat && !closes
+			}
+			if goesOn && !reTestLine.MatchString(l) {
 				out[i] = masked
 				continue
 			}
@@ -113,7 +124,7 @@ func (m *masker) lines(in []string) []string {
 		}
 		l, inPEM = maskPEM(l)
 		l, open = maskKeys(l)
-		openIndent, openLine = indent, i
+		openIndent, openFirst, openFlat = indent, true, false
 		if reSecretAttr.MatchString(l) {
 			l = reQuoted.ReplaceAllString(l, `"`+masked+`"`)
 		}
@@ -244,8 +255,8 @@ func (k secretKey) maskValue(v string) (text string, n int, open string) {
 		if end := strings.IndexAny(v, ",}]"); end >= 0 {
 			n = end
 		}
-	case !spaced:
-		if end := strings.IndexAny(v, " \t"); end >= 0 {
+	case !spaced: // up to the next word; a tab is part of the value
+		if end := strings.IndexByte(v, ' '); end >= 0 {
 			n = end
 		}
 	}

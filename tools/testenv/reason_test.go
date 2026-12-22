@@ -226,6 +226,26 @@ func TestSummaryOutputBeforePass(t *testing.T) {
 	}
 }
 
+// PASS or FAIL in the output of a test, before its result, is not the end of
+// the binary: one that stops after the last result did not end well.
+func TestSummaryOfEarlyEnd(t *testing.T) {
+	for _, tc := range []struct{ word, exit, want string }{
+		{"PASS", "", "test binary ended without PASS"},
+		{"FAIL", "test binary failed (exit status 2)", "test binary failed (exit status 2) before the end of the tests"},
+	} {
+		dir := t.TempDir()
+		log := "=== RUN   TestAccA\nsome text " + tc.word + "\n--- PASS: TestAccA (1.00s)\n"
+		if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		var r checkResult
+		readShard(&r, dir, "shard-1", shardRun{name: "check-1", tests: []string{"TestAccA"}, exit: tc.exit}, true)
+		if got := strings.Join(r.failures, "\n"); !r.failed() || !strings.Contains(got, tc.want) {
+			t.Errorf("%s: failures %q, want %q", tc.word, got, tc.want)
+		}
+	}
+}
+
 // A log that cannot be read to its end may hide a failure.
 func TestSummaryOfUnreadableLog(t *testing.T) {
 	got := summaryOf(t, "=== RUN   TestAccBig\n"+strings.Repeat("x", 17<<20)+"\n--- FAIL: TestAccBig (1.00s)\nFAIL\n")

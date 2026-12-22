@@ -60,6 +60,18 @@ func TestMask(t *testing.T) {
 		"sentence, late quote":    {`password: is not 'SEC RET', secret: x y`, `password: is not ***`},
 		"name of a resource":      {`routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`, `routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`},
 
+		"tab":                       {"set password=SEC\tRET name=a", "set password=*** name=a"},
+		"heredoc, word in the text": {"password = <<E\nEASECRET\nE \nb = 2", "password = ***\n***\nE \nb = 2"},
+		"heredoc, word with a dash": {"password = <<-END-KEY\n  END\n  SECRET\n  END-KEY\nb = 2", "password = ***\n***\n***\n  END-KEY\nb = 2"},
+		"heredoc, no end":           {"password = <<E\nSECRET\n    x_test.go:2: next", "password = ***\n***\n    x_test.go:2: next"},
+		"block, flat, no quotes":    {"password = [\nSECRET\nRET2\n]\nb = 1", "password = ***\n***\n***\n]\nb = 1"},
+		"block, flat, blank first":  {"password = [\n\nSECRET\nRET2\n]\nb = 1", "password = ***\n***\n***\n***\n]\nb = 1"},
+		"block, flat, no end":       {"password = [\nSECRET\n--- FAIL: TestAccA (1.00s)\nb = 1", "password = ***\n***\n--- FAIL: TestAccA (1.00s)\nb = 1"},
+		"secrets":                   {`secrets = ["SECRET", "RET2"]`, `secrets = ***`},
+		"secrets, API":              {`=secrets=SECRET,RET2 =id=1`, `=secrets=*** =id=1`},
+		"secrets, state":            {"  secrets.0 = SECRET\n  secrets.# = 1", "  secrets.0 = ***\n  secrets.# = 1"},
+		"secrets, check":            {`x: Attribute 'secrets.0' expected "SECRET", got "RET2"`, `x: Attribute 'secrets.0' expected "***", got "***"`},
+
 		"no secret": {`Error: from RouterOS device: password: must be at least 8 long`, `Error: from RouterOS device: password: must be at least 8 long`},
 		"no value":  {`password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`, `password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`},
 		"test":      {`    resource_ppp_secret_test.go:29: Step 1/2 error: x`, `    resource_ppp_secret_test.go:29: Step 1/2 error: x`},

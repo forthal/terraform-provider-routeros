@@ -48,7 +48,8 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Priority of the bridge in the election of the regional root bridge of the instance, in steps " +
-				"of 4096: `0x0000`, `0x1000` to `0xf000`, or the same as a decimal number.",
+				"of 4096: `0x0000`, `0x1000` to `0xf000`, or the same as a decimal number. Removing it from the " +
+				"configuration does not change it on the router.",
 			ValidateFunc:     validateMstiPriority,
 			DiffSuppressFunc: HexEqual,
 		},

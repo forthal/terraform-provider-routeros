@@ -85,7 +85,7 @@ func deleteStatic(s map[string]*schema.Schema) crudFunc {
 		}
 		if len(*res) == 0 {
 			d.SetId("")
-			return nil
+			return diag.Diagnostics{{Severity: diag.Warning, Summary: errorNoLongerExists.Error()}} // as ResourceDelete
 		}
 		if BoolFromMikrotikJSON((*res)[0][KeyDynamic]) {
 			id := d.Id()

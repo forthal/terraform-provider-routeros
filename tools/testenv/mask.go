@@ -1,0 +1,264 @@
+package main
+
+import (
+	"os"
+	"regexp"
+	"slices"
+	"strings"
+)
+
+// The job log of a public repository is public. masker takes credentials out
+// of what check prints there: the values of environment variables named like
+// one, the values of keys named like one (a private key, a password) in
+// JSON, HCL, a diff or RouterOS's =key=value, PEM private keys,
+// Authorization headers, and passwords in URLs. It knows the forms, not the
+// secrets, so it hides a word too many now and then.
+type masker struct{ values *strings.Replacer }
+
+const masked = "***"
+
+var (
+	reSecretEnv = regexp.MustCompile(`(?i)PASSWORD|PASSPHRASE|PASSWD|TOKEN|SECRET|CREDENTIAL|(API|ACCESS|PRIVATE)_?KEY`)
+
+	secretName = `[\w.-]*(?:password|passwd|passphrase|secret|token|psk|trap[-_]community|` +
+		`(?:private|shared|preshared|psk|transmit|auth|authentication|md5|reconfigure|protection|user|access|api|encryption)[-_]?key|` +
+		`static[-_]key[-_]\d)`
+	// A key, its closing quote (escaped in JSON inside a string), and the
+	// separator.
+	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
+	// The message of a failed resource.TestCheckResourceAttr.
+	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
+	reQuoted     = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
+	reQuote      = regexp.MustCompile(`^\\*["'` + "`" + `]`)
+	reHarmless   = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
+	reHeredoc    = regexp.MustCompile(`^<<[-~]?"?(\w+)`)
+	reAPIWord    = regexp.MustCompile(` =[\w.-]+=`)
+	reAPIQuote   = regexp.MustCompile(`\\*["']=$`)
+	reBlockEnd   = regexp.MustCompile(`^[\s+~-]*[})\]]`)
+	reArrow      = regexp.MustCompile(`^\s*->\s*`)
+
+	rePEMBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
+	rePEMEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY-----`)
+	// A line of a PEM block, in a diff or a quoted string too.
+	rePEMLine = regexp.MustCompile(`^[\s"'+|-]*(?:[A-Za-z0-9+/=]*|(?:Proc-Type|DEK-Info): .*)(?:\\[nr])*[\s"',+]*$`)
+
+	reAuthHeader = regexp.MustCompile(`(?i)\bauthorization(?:\\*")?\s*[:=]\s*`)
+	reAuthScheme = regexp.MustCompile(`\b(Basic|Bearer)\s+[A-Za-z0-9+/=_.~-]{6,}`)
+	reUserinfo   = regexp.MustCompile(`(://[^/\s:@"]*:)[^/\s"]+@`)
+)
+
+// newMasker takes the environment the tests run with.
+func newMasker(env []string) *masker {
+	var values []string
+	for _, kv := range env {
+		k, v, _ := strings.Cut(kv, "=")
+		if !reSecretEnv.MatchString(k) {
+			continue
+		}
+		for _, l := range strings.Split(v, "\n") { // a PEM block has several
+			// A shorter one would match everywhere; the password of a
+			// router is one all the same.
+			if len(l) >= 6 || l != "" && (k == "ROS_PASSWORD" || k == "MIKROTIK_PASSWORD") {
+				values = append(values, l)
+			}
+		}
+	}
+	// The longest first: one may be the start of another.
+	slices.SortFunc(values, func(a, b string) int { return len(b) - len(a) })
+	var pairs []string
+	for _, v := range values {
+		pairs = append(pairs, v, masked)
+	}
+	return &masker{values: strings.NewReplacer(pairs...)}
+}
+
+// checkMasker is the masker for the environment of check.
+func checkMasker() *masker { return newMasker(os.Environ()) }
+
+// text masks text of one or more lines.
+func (m *masker) text(s string) string {
+	return strings.Join(m.lines(strings.Split(s, "\n")), "\n")
+}
+
+// lines masks lines that follow each other, and returns as many: a value or
+// a PEM block may go over several.
+func (m *masker) lines(in []string) []string {
+	out := make([]string, len(in))
+	inPEM := false
+	var blockEnd *regexp.Regexp // of a value that goes on
+	for i, l := range in {
+		if blockEnd != nil {
+			if blockEnd.MatchString(l) {
+				blockEnd = nil
+			} else {
+				out[i] = masked
+				continue
+			}
+		}
+		if inPEM {
+			if end := rePEMEnd.FindStringIndex(l); end != nil {
+				inPEM, l = false, masked+l[end[1]:]
+			} else if rePEMLine.MatchString(l) {
+				out[i] = masked
+				continue
+			}
+			inPEM = false // a block without an end
+		}
+		l, inPEM = maskPEM(l)
+		l, blockEnd = maskKeys(l)
+		if reSecretAttr.MatchString(l) {
+			l = reQuoted.ReplaceAllString(l, `"`+masked+`"`)
+		}
+		l = maskAuth(l)
+		l = reUserinfo.ReplaceAllString(l, "${1}"+masked+"@")
+		out[i] = m.values.Replace(l)
+	}
+	return out
+}
+
+// maskPEM masks the private keys in a line. open says that one goes on in
+// the next line.
+func maskPEM(l string) (_ string, open bool) {
+	var b strings.Builder
+	for {
+		begin := rePEMBegin.FindStringIndex(l)
+		if begin == nil {
+			b.WriteString(l)
+			return b.String(), false
+		}
+		b.WriteString(l[:begin[0]] + masked)
+		l = l[begin[1]:]
+		end := rePEMEnd.FindStringIndex(l)
+		if end == nil {
+			return b.String(), true
+		}
+		l = l[end[1]:]
+	}
+}
+
+// maskKeys masks the values of secret keys in a line. blockEnd is what the
+// line after the value matches when it goes on in the next lines.
+func maskKeys(l string) (_ string, blockEnd *regexp.Regexp) {
+	var b strings.Builder
+	for {
+		m := reSecretKey.FindStringSubmatchIndex(l)
+		if m == nil {
+			b.WriteString(l)
+			return b.String(), nil
+		}
+		k := secretKey{before: l[:m[2]], quoted: m[4] >= 0, sep: l[m[6]:m[7]]}
+		b.WriteString(l[:m[1]])
+		l = l[m[1]:]
+		for {
+			text, n, end := k.maskValue(l)
+			b.WriteString(text)
+			l = l[n:]
+			if end != nil {
+				return b.String(), end
+			}
+			arrow := reArrow.FindString(l) // the new value in a plan
+			if arrow == "" {
+				break
+			}
+			b.WriteString(arrow)
+			l = l[len(arrow):]
+		}
+	}
+}
+
+// secretKey is what stands around a key whose value is masked.
+type secretKey struct {
+	before string // it
+	quoted bool   // the key itself, as in JSON
+	sep    string // with the spaces around it
+}
+
+// maskValue returns what to print for the value v starts with, and its
+// length.
+func (k secretKey) maskValue(v string) (text string, n int, blockEnd *regexp.Regexp) {
+	trimmed := strings.TrimSpace(v)
+	switch {
+	case trimmed == "" || reHarmless.MatchString(v):
+		return "", 0, nil
+	case reHeredoc.MatchString(v):
+		return masked, len(v), regexp.MustCompile(`^[\s+~-]*` + reHeredoc.FindStringSubmatch(v)[1] + `\b`)
+	case strings.HasSuffix(trimmed, "{") || strings.HasSuffix(trimmed, "(") || strings.HasSuffix(trimmed, "["):
+		return masked, len(v), reBlockEnd
+	}
+	if q := reQuote.FindString(v); q != "" {
+		end := closingQuote(v[len(q):], q)
+		if end == 0 {
+			return q + q, 2 * len(q), nil // empty
+		}
+		if end < 0 {
+			return q + masked, len(v), nil
+		}
+		return q + masked + q, end + 2*len(q), nil
+	}
+	n = len(v)
+	spaced := strings.TrimSpace(k.sep) != k.sep
+	switch {
+	case strings.HasSuffix(k.before, "="): // =key=value, a word of the API
+		if q := reAPIQuote.FindString(k.before); q != "" {
+			if end := closingQuote(v, q[:len(q)-1]); end >= 0 {
+				n = end
+			}
+		} else if next := reAPIWord.FindStringIndex(v); next != nil {
+			n = next[0]
+		}
+	case strings.ContainsAny(v[:1], "[{"):
+	case k.quoted: // a number in JSON
+		if end := strings.IndexAny(v, ",}]"); end >= 0 {
+			n = end
+		}
+	case spaced && strings.Contains(k.sep, ":") && strings.Contains(trimmed, " "):
+		return "", 0, nil // a sentence, "password: must be longer"
+	case !spaced:
+		if end := strings.IndexAny(v, " \t"); end >= 0 {
+			n = end
+		}
+	}
+	return masked, n, nil
+}
+
+// closingQuote returns where the string s, opened by q, ends, or -1. q may
+// have backslashes, in JSON that is itself in a string.
+func closingQuote(s, q string) int {
+	escapes := len(q) - 1
+	run := 0
+	for i := range len(s) {
+		switch s[i] {
+		case '\\':
+			run++
+			continue
+		case q[escapes]:
+			if run%(2*(escapes+1)) == escapes {
+				return i - escapes
+			}
+		}
+		run = 0
+	}
+	return -1
+}
+
+// maskAuth masks Authorization headers, whatever their scheme.
+func maskAuth(l string) string {
+	if m := reAuthHeader.FindStringIndex(l); m != nil {
+		head, v := l[:m[1]], l[m[1]:]
+		n := len(v)
+		if q := reQuote.FindString(v); q != "" {
+			head, v = head+q, v[len(q):]
+			if n = closingQuote(v, q); n < 0 {
+				n = len(v)
+			}
+		} else if strings.HasPrefix(v, "[") { // a Go map
+			if end := strings.Index(v, "]"); end >= 0 {
+				head, v, n = head+"[", v[1:], end-1
+			}
+		}
+		if n > 0 {
+			l = head + masked + v[n:]
+		}
+	}
+	return reAuthScheme.ReplaceAllString(l, "${1} "+masked)
+}

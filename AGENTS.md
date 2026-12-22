@@ -30,7 +30,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   the release commit.
 - A change existing configurations need a change for (a String that becomes
   a list, an attribute that becomes required) has that footer, and the
-  footer says what users have to change in their configuration.
+  footer says what users have to change in their configuration. Examples in
+  it are fenced code (```` ```terraform ````): text that is only indented is
+  not shown as code in the release notes.
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
   `ci/`, `test/`).
 - Commit with the GitHub noreply address; pushes that expose a private email
@@ -89,6 +91,15 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
     a release also goes into `upgradeStringsToLists` around the resource, and
     into the tables `upgradedStrings` (state upgrade) and `listAttributes`
     (acceptance) of the tests.
+  - A yes/no argument is a `TypeBool`. One that was a string in a release
+    also goes into `upgradeStringsToBools` around the resource
+    (`routeros/provider_bool_attributes.go`), and into the table
+    `upgradedBools` of the tests. A matcher where not set differs from no
+    (`fragment`) stays a string: the SDK hides the removal of `false`
+    (ADR-0005).
+  - An attribute becomes `Required` only if it takes every value an item on a
+    router can have, also an empty one, so that an imported item can be
+    managed (`routeros/provider_required_attributes.go`).
   - A list that RouterOS negates as a whole (`!a,b`) also goes into
     `MetaNegatedFields`, with `NegatableListElem` and `NegatableLists`
     (`routeros/provider_list_negation.go`): in a configuration every value

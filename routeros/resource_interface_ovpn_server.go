@@ -47,7 +47,7 @@ func ResourceInterfaceOpenVPNServer() *schema.Resource {
 		},
 		"user": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "User name used for authentication.",
 		},
 	}

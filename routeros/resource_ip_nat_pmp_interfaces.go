@@ -2,14 +2,14 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceNatPmpInterfaces https://help.mikrotik.com/docs/display/ROS/NAT-PMP
 func ResourceNatPmpInterfaces() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath:   PropResourcePath("/ip/nat-pmp/interfaces"),
-		MetaId:             PropId(Id),
-		MetaSetUnsetFields: PropSetUnsetFields("type"),
+		MetaResourcePath: PropResourcePath("/ip/nat-pmp/interfaces"),
+		MetaId:           PropId(Id),
 
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
@@ -26,11 +26,11 @@ func ResourceNatPmpInterfaces() *schema.Resource {
 		},
 		"type": {
 			Type:     schema.TypeString,
-			Optional: true,
+			Required: true,
 			Description: "NAT-PMP interface type:" +
 				"\n  * external - the interface a global IP address is assigned to" +
 				"\n  * internal - router's local interface the clients are connected to",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc: validation.StringInSlice([]string{"external", "internal"}, false),
 		},
 	}
 	return &schema.Resource{

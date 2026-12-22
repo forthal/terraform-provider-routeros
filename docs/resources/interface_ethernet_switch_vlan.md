@@ -18,13 +18,13 @@ resource "routeros_interface_ethernet_switch_vlan" "test" {
 
 - `ports` (List of String) Interface member list for the respective VLAN.
 - `switch` (String) Name of the switch for which the respective VLAN entry is intended for.
+- `vlan_id` (Number) The VLAN ID for certain switch port configurations.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean)
 - `independent_learning` (Boolean) Whether to use shared-VLAN-learning (SVL) or independent-VLAN-learning (IVL).
-- `vlan_id` (Number) The VLAN ID for certain switch port configurations.
 
 ### Read-Only
 

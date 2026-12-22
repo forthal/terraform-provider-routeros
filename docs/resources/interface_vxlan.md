@@ -15,6 +15,7 @@ resource "routeros_interface_vxlan" "test" {
 ### Required
 
 - `name` (String) Name of the interface.
+- `vni` (Number) VXLAN Network Identifier (VNI).
 
 ### Optional
 
@@ -54,7 +55,6 @@ If hardware offloading is used for packet transmission, this setting is ignored,
 - `rem_csum` (String) Changes the Remote Checksum Offload (RCO) settings for VXLAN interface. RCO is a technique for eliding the inner checksum of an encapsulated datagram, allowing the outer checksum to be offloaded by network driver. It does, however, involve a change to the encapsulation protocols, which the receiver must also support. For this reason, it is disabled by default and setting is available to ensure compatibility with systems that rely on this feature.
 If hardware offloading is used, this setting is ignored, and the behavior defaults to `none`.
 - `ttl` (String) Time to live of the outer IPv4 packets (hop limit for IPv6): `auto` (the default: 64 for unicast underlays, 1 for multicast) or a number from 0 to 255. Set `auto` to go back to the default; leaving the attribute out does not change it on the router.
-- `vni` (Number) VXLAN Network Identifier (VNI).
 - `vrf` (String) The VRF table this resource operates on.
 - `vteps_ip_version` (String) Used IP protocol version for statically configured VTEPs. The RouterOS VXLAN interface does not support dual-stack, any configured remote VTEPs with the opposite IP version will be ignored. When multicast group or local-address properties are set, the vteps-ip-version automatically gets updated to the used IP version. The setting is available since RouterOS version 7.6.
 

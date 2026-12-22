@@ -98,11 +98,11 @@ func ResourceIpCloud() *schema.Resource {
 				"possible cause is if router runs out of memory.",
 		},
 		"update_time": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "If set to yes then router clock will be set to time, provided by cloud server IF there " +
-				"is no NTP or SNTP client enabled. If set to no, then IP/Cloud service will never update " +
-				"the device's clock. If update-time is set to yes, Clock will be updated even when " +
+			Description: "If set to `true` then router clock will be set to time, provided by cloud server IF there " +
+				"is no NTP or SNTP client enabled. If set to `false`, then IP/Cloud service will never update " +
+				"the device's clock. If it is `true`, the clock will be updated even when " +
 				"ddns-enabled is set to no.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -123,7 +123,7 @@ func ResourceIpCloud() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToBools(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -134,5 +134,5 @@ func ResourceIpCloud() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "update_time")
 }

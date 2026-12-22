@@ -36,7 +36,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 - `dst_address_type` (Set of String) Matches destination address type. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
 - `dst_port` (Set of String) List of destination port numbers or port number ranges. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
-- `fragment` (String) Matches fragmented packets. First (starting) fragment does not count. If connection tracking is enabled there will be no fragments as system automatically assembles every packet. `true` or `false`; `yes` and `no` also work.
+- `fragment` (String) Matches fragmented packets: `true` the second and later fragments of a packet, `false` everything else, as the first fragment does not count. Without it the rule matches both, and removing it from the configuration unsets it. If connection tracking is enabled there will be no fragments as system automatically assembles every packet. `yes` and `no` also work.
 - `hotspot` (Set of String) Matches packets received from HotSpot clients against various HotSpot matchers. `!` in front of a value negates that value.
 - `icmp_options` (String) Matches ICMP type: code fields.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.

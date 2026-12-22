@@ -2,6 +2,7 @@ package main
 
 import (
 	"archive/tar"
+	"bytes"
 	"compress/gzip"
 	"context"
 	"crypto/sha256"
@@ -45,10 +46,14 @@ func shortDigest() string {
 	return d
 }
 
+// containerFormat is part of both file names, so that a cache or a router with
+// the image in the docker save layout of before gets the new archive.
+const containerFormat = "oci"
+
 // containerFile is the name of the image on the router: another pinned image
 // gets another name, so a router never keeps an old one under the new name.
 func containerFile() string {
-	return "testenv-" + filepath.Base(containerRepo) + "-" + shortDigest() + ".tar"
+	return "testenv-" + filepath.Base(containerRepo) + "-" + shortDigest() + "-" + containerFormat + ".tar"
 }
 
 // imagePlatform is an OCI platform: architecture and variant (empty: any).
@@ -80,7 +85,7 @@ func (p imagePlatform) String() string {
 func containerImagePath(cacheDir string, p imagePlatform) string {
 	name := strings.ReplaceAll(strings.TrimPrefix(p.String(), "linux/"), "/", "-")
 	return filepath.Join(cacheDir, "containers",
-		filepath.Base(containerRepo)+"-"+containerTag+"-"+shortDigest()+"-"+name+".tar")
+		filepath.Base(containerRepo)+"-"+containerTag+"-"+shortDigest()+"-"+name+"-"+containerFormat+".tar")
 }
 
 // ensureContainerImage returns the cached image of the router's
@@ -157,8 +162,8 @@ type manifest struct {
 }
 
 // pull writes the image of the platform from the index (or manifest) with
-// that digest to dst in the format of docker save, which /container add
-// file=... imports, named tag there.
+// that digest to dst as a tar of an OCI layout, which /container add file=...
+// imports, named tag there.
 func (r *registry) pull(ctx context.Context, tag, digest string, p imagePlatform, dst string) error {
 	if !strings.HasPrefix(digest, "sha256:") {
 		return fmt.Errorf("%q: the image is pinned by a sha256 digest", digest)
@@ -204,7 +209,7 @@ func (r *registry) pull(ctx context.Context, tag, digest string, p imagePlatform
 		return err
 	}
 	repoTag := strings.TrimPrefix(r.repo, "library/") + ":" + tag
-	err = writeDockerArchive(out, repoTag, configJSON, config.RootFS.DiffIDs, layers)
+	err = writeOCIArchive(out, repoTag, configJSON, config.RootFS.DiffIDs, layers)
 	if cerr := out.Close(); err == nil {
 		err = cerr
 	}
@@ -449,80 +454,84 @@ func parseChallenge(s string) map[string]string {
 	return out
 }
 
-// writeDockerArchive writes an image in the format of docker save before
-// Docker 25: a directory per layer (<id>/layer.tar, VERSION, json), the
-// config as <hex>.json, manifest.json and repositories. RouterOS imports
-// this format; the layers are uncompressed tars.
-func writeDockerArchive(w io.Writer, repoTag string, configJSON []byte, diffIDs, layers []string) error {
+// Media types of the image the archive holds.
+const (
+	mediaOCIConfig = "application/vnd.oci.image.config.v1+json"
+	mediaOCILayer  = "application/vnd.oci.image.layer.v1.tar"
+)
+
+// writeOCIArchive writes an image as a tar of an OCI layout: index.json,
+// oci-layout and blobs/sha256/<digest>, with a manifest of its own, as the
+// layers are uncompressed tars (their diff ID is their digest). 7.24, 7.25
+// and 7.26 import it; 7.26 refuses the older layout of docker save, whose
+// layer directory is not the digest of the layer ("layer digest mismatch").
+// probeImage in tools/schema_changes writes the same layout.
+func writeOCIArchive(w io.Writer, repoTag string, configJSON []byte, diffIDs, layers []string) error {
 	tw := tar.NewWriter(w)
-	mtime := time.Unix(0, 0)
-	add := func(name string, mode int64, size int64, body io.Reader) error {
-		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: mode, Size: size, ModTime: mtime,
+	written := map[string]bool{}
+	add := func(name string, size int64, body io.Reader) error {
+		if err := tw.WriteHeader(&tar.Header{Name: name, Mode: 0o644, Size: size, ModTime: time.Unix(0, 0),
 			Typeflag: tar.TypeReg, Format: tar.FormatUSTAR}); err != nil {
 			return err
 		}
 		_, err := io.Copy(tw, body)
 		return err
 	}
-	addBytes := func(name string, b []byte) error {
-		return add(name, 0o644, int64(len(b)), strings.NewReader(string(b)))
+	blob := func(digest string, size int64, body io.Reader) error {
+		if written[digest] { // two layers with the same content
+			return nil
+		}
+		written[digest] = true
+		return add("blobs/sha256/"+strings.TrimPrefix(digest, "sha256:"), size, body)
+	}
+	// jsonBlob adds b as a blob and returns its descriptor.
+	jsonBlob := func(mediaType string, b []byte) (map[string]any, error) {
+		sum := sha256.Sum256(b)
+		digest := "sha256:" + hex.EncodeToString(sum[:])
+		return map[string]any{"mediaType": mediaType, "digest": digest, "size": len(b)},
+			blob(digest, int64(len(b)), bytes.NewReader(b))
 	}
 
-	var ids []string
-	parent := ""
+	layerDescs := make([]map[string]any, len(layers))
 	for i, path := range layers {
-		// The ID of a layer depends on its parent, as in docker save.
-		sum := sha256.Sum256([]byte(parent + "\n" + diffIDs[i]))
-		id := hex.EncodeToString(sum[:])
-		if err := tw.WriteHeader(&tar.Header{Name: id + "/", Mode: 0o755, ModTime: mtime,
-			Typeflag: tar.TypeDir, Format: tar.FormatUSTAR}); err != nil {
-			return err
-		}
-		if err := addBytes(id+"/VERSION", []byte("1.0")); err != nil {
-			return err
-		}
-		v1 := map[string]string{"id": id}
-		if parent != "" {
-			v1["parent"] = parent
-		}
-		js, _ := json.Marshal(v1)
-		if err := addBytes(id+"/json", js); err != nil {
-			return err
-		}
 		f, err := os.Open(path)
 		if err != nil {
 			return err
 		}
 		st, err := f.Stat()
 		if err == nil {
-			err = add(id+"/layer.tar", 0o644, st.Size(), f)
+			layerDescs[i] = map[string]any{"mediaType": mediaOCILayer, "digest": diffIDs[i], "size": st.Size()}
+			err = blob(diffIDs[i], st.Size(), f)
 		}
 		f.Close()
 		if err != nil {
 			return err
 		}
-		ids = append(ids, id)
-		parent = id
 	}
-	sum := sha256.Sum256(configJSON)
-	configName := hex.EncodeToString(sum[:]) + ".json"
-	if err := addBytes(configName, configJSON); err != nil {
+	config, err := jsonBlob(mediaOCIConfig, configJSON)
+	if err != nil {
 		return err
 	}
-	layerPaths := make([]string, len(ids))
-	for i, id := range ids {
-		layerPaths[i] = id + "/layer.tar"
-	}
-	js, _ := json.Marshal([]map[string]any{{"Config": configName, "RepoTags": []string{repoTag}, "Layers": layerPaths}})
-	if err := addBytes("manifest.json", js); err != nil {
+	js, err := json.Marshal(map[string]any{"schemaVersion": 2, "mediaType": mediaOCIManifest,
+		"config": config, "layers": layerDescs})
+	if err != nil {
 		return err
 	}
-	if len(ids) > 0 {
-		name, tag, _ := strings.Cut(repoTag, ":")
-		js, _ = json.Marshal(map[string]map[string]string{name: {tag: ids[len(ids)-1]}})
-		if err := addBytes("repositories", js); err != nil {
-			return err
-		}
+	image, err := jsonBlob(mediaOCIManifest, js)
+	if err != nil {
+		return err
+	}
+	image["annotations"] = map[string]string{"org.opencontainers.image.ref.name": repoTag}
+	if js, err = json.Marshal(map[string]any{"schemaVersion": 2, "mediaType": mediaOCIIndex,
+		"manifests": []any{image}}); err != nil {
+		return err
+	}
+	if err := add("index.json", int64(len(js)), bytes.NewReader(js)); err != nil {
+		return err
+	}
+	const layout = `{"imageLayoutVersion":"1.0.0"}`
+	if err := add("oci-layout", int64(len(layout)), strings.NewReader(layout)); err != nil {
+		return err
 	}
 	return tw.Close()
 }

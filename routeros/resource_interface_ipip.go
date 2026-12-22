@@ -24,7 +24,7 @@ func ResourceInterfaceIPIP() *schema.Resource {
 		KeyLocalAddress:  PropLocalAddressRw,
 		KeyMtu:           PropMtuRw(),
 		KeyName:          PropName("Name of the ipip interface."),
-		KeyRemoteAddress: PropRemoteAddressRw,
+		KeyRemoteAddress: PropTunnelRemoteAddressRw,
 		KeyRunning:       PropRunningRo,
 	}
 

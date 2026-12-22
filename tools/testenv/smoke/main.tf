@@ -57,7 +57,7 @@ resource "routeros_ip_pool" "lan" {
 
 resource "routeros_ip_dhcp_server_network" "lan" {
   address    = "${local.net}.0/24"
-  gateway    = "${local.net}.1"
+  gateway    = ["${local.net}.1"]
   dns_server = ["${local.net}.1"]
 }
 

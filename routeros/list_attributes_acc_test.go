@@ -19,6 +19,7 @@ type listAttribute struct {
 	cleared   string   // what RouterOS reads back after []
 	required  bool     // cannot be left out or cleared
 	noClear   bool     // refuses []
+	unset     bool     // leaving it out clears it, though it has a DiffSuppressFunc
 	min       string   // first RouterOS release that has it
 }
 
@@ -100,16 +101,16 @@ resource "routeros_ip_dhcp_server_option" "b" {
 	}},
 	{resource: "routeros_ip_ipsec_mode_config", path: "/ip/ipsec/mode-config",
 		base: "name = \"t046\"\nsystem_dns = false", attrs: []listAttribute{
-			{name: "static_dns", arg: "static-dns", values: []string{"192.0.2.2", "192.0.2.1"}},
+			{name: "static_dns", arg: "static-dns", values: []string{"192.0.2.2", "192.0.2.1"}, unset: true},
 		}},
 	{resource: "routeros_ip_dns_forwarders", path: "/ip/dns/forwarders", base: "name = \"t046\"\ndisabled = true",
 		attrs: []listAttribute{
-			{name: "dns_servers", arg: "dns-servers", values: []string{"192.0.2.2", "192.0.2.1"}, noClear: true}, // one of the two is needed
+			{name: "dns_servers", arg: "dns-servers", values: []string{"192.0.2.2", "192.0.2.1"}, required: true}, // one of the two is needed
 			{name: "doh_servers", arg: "doh-servers", values: []string{"https://b.example/dns-query", "https://a.example/dns-query"}},
 		}},
 	{resource: "routeros_ipv6_neighbor_discovery", path: "/ipv6/nd", base: "interface = \"ether4\"\ndisabled = true",
 		attrs: []listAttribute{
-			{name: "dns", arg: "dns", values: []string{"2001:db8::2", "2001:db8::1"}},
+			{name: "dns", arg: "dns", values: []string{"2001:db8::2", "2001:db8::1"}, unset: true},
 		}},
 	{resource: "routeros_ipv6_pool", path: "/ipv6/pool", base: "name = \"t046\"\nprefix = \"2001:db8::/56\"\nprefix_length = 64",
 		attrs: []listAttribute{
@@ -139,7 +140,7 @@ resource "routeros_ip_dhcp_server_option" "b" {
 	}},
 	{resource: "routeros_system_user", path: "/user",
 		base: "name = \"t046\"\ngroup = \"read\"\npassword = \"t046-Test-Only\"\ndisabled = true", attrs: []listAttribute{
-			{name: "address", arg: "address", values: []string{"192.0.2.0/24", "2001:db8::/32", "192.0.2.1/32"}},
+			{name: "address", arg: "address", values: []string{"192.0.2.0/24", "2001:db8::/32", "192.0.2.1/32"}, unset: true},
 		}},
 	{resource: "routeros_system_scheduler", path: "/system/scheduler", base: "name = \"t046\"\non_event = \"\"\ndisabled = true",
 		attrs: []listAttribute{
@@ -261,7 +262,7 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, extra
 				// the apply clears them, for an attribute that has done so since it was a string.
 				Config: config(func(a listAttribute) ([]string, bool) { return reversed(a), a.required }),
 				Check: check(func(a listAttribute) []string {
-					if s := resourceSchema[a.name]; s.DiffSuppressFunc == nil && !s.Computed && !a.required {
+					if s := resourceSchema[a.name]; a.unset || s.DiffSuppressFunc == nil && !s.Computed && !a.required {
 						return cleared(a)
 					}
 					return reversed(a)

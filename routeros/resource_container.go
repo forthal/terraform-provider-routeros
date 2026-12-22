@@ -860,7 +860,7 @@ func containerMountMode(m string) (srcDst string, ok bool) {
 // containerTmpfsEqual suppresses a diff between two sets of the same tmpfs
 // mounts (see containerMountsEqual).
 func containerTmpfsEqual(k, old, new string, d *schema.ResourceData) bool {
-	if !d.GetRawConfig().GetAttr("tmpfs").IsWhollyKnown() {
+	if !configuredAndKnown(d, "tmpfs") {
 		return false
 	}
 	o, n := d.GetChange("tmpfs")

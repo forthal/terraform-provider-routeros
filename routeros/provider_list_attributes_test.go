@@ -396,6 +396,25 @@ func TestPrefixListEqual(t *testing.T) {
 	}
 }
 
+// A list removed from the configuration shows a change, unless the attribute
+// keeps the value of the router (NotUserProvidedOr).
+func TestListEqualLeftOut(t *testing.T) {
+	for name, attr := range map[string]string{
+		"routeros_container":               "dns",
+		"routeros_ip_dns_forwarders":       "dns_servers",
+		"routeros_ip_ipsec_mode_config":    "static_dns",
+		"routeros_ipv6_neighbor_discovery": "dns",
+		"routeros_system_user":             "address",
+	} {
+		if !listAttributePlans(t, Provider().ResourcesMap[name], attr, []string{"192.0.2.1"}, nil) {
+			t.Errorf("%s: removing %s shows no change", name, attr)
+		}
+	}
+	if !listAttributePlans(t, Provider().ResourcesMap["routeros_container"], "tmpfs", []string{"/tmp"}, nil) {
+		t.Error("routeros_container: removing tmpfs shows no change")
+	}
+}
+
 // listAttributePlans tells whether the attribute attr of r, old in the state,
 // has a planned change when it is new in the configuration (nil: left out).
 func listAttributePlans(t *testing.T, r *schema.Resource, attr string, old, new []string) bool {

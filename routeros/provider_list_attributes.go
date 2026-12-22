@@ -70,13 +70,25 @@ func ListElemFunc(validate schema.SchemaValidateFunc) *schema.Schema {
 func ListEqual(normalize func(string) string) schema.SchemaDiffSuppressFunc {
 	return func(k, old, new string, d *schema.ResourceData) bool {
 		attr, _, _ := strings.Cut(k, ".")
-		// The SDK shows a list with a value that is not known yet as empty.
-		if config := d.GetRawConfig(); config.IsNull() || !config.GetAttr(attr).IsWhollyKnown() {
+		if !configuredAndKnown(d, attr) {
 			return false
 		}
 		o, n := d.GetChange(attr)
 		return slices.Equal(normalizedList(o, normalize), normalizedList(n, normalize))
 	}
+}
+
+// configuredAndKnown is false when a DiffSuppressFunc cannot compare the
+// values of the list attr. GetChange shows a list with a value that is not
+// known yet as empty, and one removed from the configuration with the values
+// of the state: comparing those would hide the removal.
+func configuredAndKnown(d *schema.ResourceData, attr string) bool {
+	config := d.GetRawConfig()
+	if config.IsNull() {
+		return false
+	}
+	value := config.GetAttr(attr)
+	return !value.IsNull() && value.IsWhollyKnown()
 }
 
 func normalizedList(v interface{}, normalize func(string) string) []string {

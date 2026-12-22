@@ -205,6 +205,7 @@ var unsettableMenus = map[string]unsettableMenu{
 			arp-gratuitous=yes mac-protocol=arp
 			arp-hardware-type=1 mac-protocol=arp
 			arp-opcode=arp-nak mac-protocol=arp
+			arp-packet-type=0x800 mac-protocol=arp
 			arp-src-address=192.0.2.1/32 mac-protocol=arp
 			arp-src-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF mac-protocol=arp
 			dst-address=192.0.2.1/32 mac-protocol=ip
@@ -239,6 +240,7 @@ var unsettableMenus = map[string]unsettableMenu{
 			stp-sender-priority=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
 			stp-type=config mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
 			tls-host=example.com mac-protocol=ip ip-protocol=tcp dst-port=443
+			vlan-encap=ip mac-protocol=vlan
 			vlan-id=5 mac-protocol=vlan
 			vlan-priority=1 mac-protocol=vlan
 		`,
@@ -888,6 +890,7 @@ var unsettableMenus = map[string]unsettableMenu{
 			bridge=bridge
 			bridge-horizon=1
 			bridge-path-cost=1
+			bridge-port-priority=0x80
 			dhcpv6-lease-time=0s
 			dhcpv6-use-radius=yes
 			dns-server=192.0.2.1

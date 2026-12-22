@@ -153,13 +153,6 @@ var unsettableNotTested = map[string]string{
 	"/ip/smb":             "the settings of a menu: the reply has no ID, so nothing is cleared",
 }
 
-// unreadableFields cannot be tried: a read fails on any value but 0, a number
-// that RouterOS reports in hex.
-var unreadableFields = map[string][]string{
-	"/interface/bridge/filter": {"arp-packet-type", "vlan-encap"},
-	"/ppp/profile":             {"bridge-port-priority"},
-}
-
 // parseUnsettableFields returns the value of each field, and the fields to set
 // with it.
 func parseUnsettableFields(t *testing.T, fields string) map[string]MikrotikItem {
@@ -224,7 +217,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 			}
 		}
 		for name, field := range unsettableAttributes(r.Schema) {
-			if name != KeyComment && !slices.Contains(unreadableFields[path], field) && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
+			if name != KeyComment && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
 				return top == field
 			}) {

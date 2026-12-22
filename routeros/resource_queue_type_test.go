@@ -70,6 +70,7 @@ resource "routeros_queue_type" "fq_codel" {
   kind              = "fq-codel"
   fq_codel_interval = "%[2]s"
   fq_codel_target   = "%[2]s"
+  fq_codel_ecn      = true
 }
 
 resource "routeros_queue_type" "cake" {

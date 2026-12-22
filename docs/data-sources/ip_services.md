@@ -26,7 +26,7 @@ resource "routeros_ip_service" "router-disabled" {
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: attribute names and the values to look for. A value is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).
 
 ### Read-Only
 

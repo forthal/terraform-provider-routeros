@@ -22,7 +22,7 @@ This datasource contains all supported firewall resources:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: attribute names and the values to look for. A value is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).
 
 Read-Only:
 
@@ -99,7 +99,7 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: attribute names and the values to look for. A value is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).
 
 Read-Only:
 
@@ -167,7 +167,7 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: attribute names and the values to look for. A value is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).
 
 Read-Only:
 

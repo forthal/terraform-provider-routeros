@@ -11,7 +11,7 @@ data "routeros_ip_addresses" "ip_addresses" {}
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: attribute names and the values to look for. A value is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).
 
 ### Read-Only
 

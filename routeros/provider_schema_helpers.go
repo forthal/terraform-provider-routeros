@@ -331,10 +331,11 @@ var (
 			"and cannot be directly modified.",
 	}
 	PropFilterRw = &schema.Schema{
-		Type:             schema.TypeMap,
-		Optional:         true,
-		Elem:             schema.TypeString,
-		Description:      "Additional request filtering options.",
+		Type:     schema.TypeMap,
+		Optional: true,
+		Elem:     schema.TypeString,
+		Description: "Additional request filtering options: attribute names and the values to look for. A value " +
+			"is taken literally: a comma is part of it, and no character needs escaping (write `&`, not `%26`).",
 		ValidateDiagFunc: ValidationMapKeyNames,
 	}
 	PropHwOffloadedRo = &schema.Schema{

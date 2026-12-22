@@ -57,7 +57,7 @@ func ResourceInterfaceVlan() *schema.Resource {
 			Optional: true,
 		},
 		KeyHwOffloaded: PropHwOffloadedRo,
-		KeyVlanId:      PropVlanIdRw("Virtual LAN identifier or tag that is used to distinguish VLANs. Must be equal for all computers that belong to the same VLAN.", false),
+		KeyVlanId:      PropVlanIdRw("Virtual LAN identifier or tag that is used to distinguish VLANs. Must be equal for all computers that belong to the same VLAN.", true),
 	}
 
 	return &schema.Resource{

@@ -16,7 +16,10 @@ resource "routeros_interface_l2tp_client" "test" {
 
 ### Required
 
+- `connect_to` (String) Remote address of L2TP server (if the address is in VRF table, VRF should be specified) `/interface l2tp-client`
+`add connect-to=192.168.88.1@vrf1 name=l2tp-out1 user=l2tp-client`.
 - `name` (String) Descriptive name of the interface.
+- `user` (String) User name used for authentication.
 
 ### Optional
 
@@ -24,8 +27,6 @@ resource "routeros_interface_l2tp_client" "test" {
 - `allow` (Set of String) Allowed authentication methods.
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. Must be disabled if IPsec tunneling is used.
 - `comment` (String)
-- `connect_to` (String) Remote address of L2TP server (if the address is in VRF table, VRF should be specified) `/interface l2tp-client`
-`add connect-to=192.168.88.1@vrf1 name=l2tp-out1 user=l2tp-client`.
 - `default_route_distance` (Number) Since v6.2, sets distance value applied to auto created default route, if add-default-route is also selected.
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from `10.112.112.0/24` network will be added while connection is not established.
 - `disabled` (Boolean)
@@ -44,7 +45,6 @@ resource "routeros_interface_l2tp_client" "test" {
 - `src_address` (String) Specify source address.
 - `use_ipsec` (Boolean) When this option is enabled, dynamic IPSec peer configuration and policy (transport mode) is added to encapsulate L2TP connection into IPSec tunnel. Multiple L2tp/ipsec clients behind the same NAT will not work in this mode. To achieve such scenario, disable use-ipsec and set static policies for clients with enabled `tunnel=yes`, `level=unique` settings.
 - `use_peer_dns` (String) To use peer dns.
-- `user` (String) User name used for authentication.
 
 ### Read-Only
 

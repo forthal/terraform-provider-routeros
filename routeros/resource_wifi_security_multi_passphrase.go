@@ -23,6 +23,11 @@ func ResourceWifiSecurityMultiPassphrase() *schema.Resource {
 
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
+		"expired": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Whether the passphrase has expired.",
+		},
 		"expires": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -45,7 +50,7 @@ func ResourceWifiSecurityMultiPassphrase() *schema.Resource {
 		},
 		"passphrase": {
 			Type:      schema.TypeString,
-			Optional:  true,
+			Required:  true,
 			Sensitive: true,
 			Description: "The passphrase to use for PSK authentication types. Multiple users can use the same passphrase. " +
 				"Not compatible with WPA3-PSK.",

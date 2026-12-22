@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"context"
+	"fmt"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -324,9 +327,10 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			},
 		},
 		"instance": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Name of the instance this VPN is assigned to.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of the BGP instance the connection belongs to (`routeros_routing_bgp_instance`). " +
+				"RouterOS 7.20 and later need it to add a connection.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"keepalive_time": {
@@ -635,6 +639,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
+		CustomizeDiff: bgpConnectionInstanceNeeded,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
@@ -642,4 +647,19 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 
 		Schema: resSchema,
 	}, "address_families", "input.add_path", "output.add_path", "output.redistribute")
+}
+
+// bgpConnectionInstanceNeeded refuses, at plan, to add a connection without an
+// instance, which RouterOS 7.20 and later need. A connection that exists can
+// leave it out and keeps the instance it has.
+func bgpConnectionInstanceNeeded(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	config := d.GetRawConfig()
+	if d.Id() != "" || config.IsNull() || !config.IsKnown() || !config.GetAttr("instance").IsNull() {
+		return nil
+	}
+	if needed, err := routerOSVersionAtLeast("7.20"); err != nil || !needed {
+		return nil // an older or an unknown version: RouterOS decides
+	}
+	return fmt.Errorf("instance is missing: RouterOS %s does not add a BGP connection without one, "+
+		"set it to the name of a routeros_routing_bgp_instance", RouterOSVersion)
 }

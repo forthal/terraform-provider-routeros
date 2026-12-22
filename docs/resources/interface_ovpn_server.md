@@ -20,12 +20,12 @@ resource "routeros_interface_ovpn_server" "user1" {
 ### Required
 
 - `name` (String) Interface name (Example: ovpn-in1).
+- `user` (String) User name used for authentication.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `user` (String) User name used for authentication.
 
 ### Read-Only
 

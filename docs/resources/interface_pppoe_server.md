@@ -18,13 +18,13 @@ resource "routeros_interface_pppoe_server" "test" {
 ### Required
 
 - `name` (String)
+- `service` (String) This attribute is required in the ROS 7 version.
+- `user` (String) This attribute is required in the ROS 7 version.
 
 ### Optional
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `service` (String) This attribute is required in the ROS 7 version.
-- `user` (String) This attribute is required in the ROS 7 version.
 
 ### Read-Only
 

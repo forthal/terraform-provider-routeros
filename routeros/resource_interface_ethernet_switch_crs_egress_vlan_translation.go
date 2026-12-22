@@ -69,10 +69,11 @@ func ResourceInterfaceEthernetSwitchCrsEgressVlanTranslation() *schema.Resource 
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pcp_propagation": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Enables or disables PCP propagation.If the port type is Edge, the customer PCP is copied from " +
 				"the service PCP.If the port type is Network, the service PCP is copied from the customer PCP.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ports": {
 			Type:     schema.TypeSet,
@@ -114,7 +115,7 @@ func ResourceInterfaceEthernetSwitchCrsEgressVlanTranslation() *schema.Resource 
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToBools(&schema.Resource{
 		Description: "Resource for managing CRS (Cloud Router Switch) series device properties.",
 
 		CreateContext: DefaultCreate(resSchema),
@@ -127,5 +128,5 @@ func ResourceInterfaceEthernetSwitchCrsEgressVlanTranslation() *schema.Resource 
 		},
 
 		Schema: resSchema,
-	}
+	}, "pcp_propagation")
 }

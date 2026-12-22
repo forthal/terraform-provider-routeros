@@ -152,15 +152,7 @@ func ResourceIPFirewallMangle() *schema.Resource {
 				negationNote,
 		},
 		KeyDynamic: PropDynamicRo,
-		"fragment": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "Matches fragmented packets. First (starting) fragment does not count. If connection tracking " +
-				"is enabled there will be no fragments as system automatically assembles every packet. " +
-				"`true` or `false`; `yes` and `no` also work.",
-			ValidateFunc:     firewallRuleBoolValidate,
-			DiffSuppressFunc: firewallRuleBoolSuppress,
-		},
+		"fragment": propFirewallFragmentRw,
 		"hotspot": {
 			Type:     schema.TypeSet,
 			Optional: true,

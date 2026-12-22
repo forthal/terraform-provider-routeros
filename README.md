@@ -2,7 +2,7 @@
 
 [![Acceptance tests on main](https://github.com/forthal/terraform-provider-routeros/actions/workflows/module_testing.yml/badge.svg?branch=main&event=workflow_dispatch)](https://github.com/forthal/terraform-provider-routeros/actions/workflows/module_testing.yml?query=branch%3Amain+event%3Aworkflow_dispatch)
 
-This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published in the Terraform Registry as [`forthal/routeros`](https://registry.terraform.io/providers/forthal/routeros/latest). It keeps the resource and data source names of upstream, so most configurations work with it unchanged. What is different:
+This is a fork of [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros), published in the Terraform Registry as [`forthal/routeros`](https://registry.terraform.io/providers/forthal/routeros/latest). It keeps the resource and data source names of upstream, but many attributes have another type, so most configurations [need changes](#switching-from-terraform-routerosrouteros). What is different:
 
 - **RouterOS support.** It tests the current release of each MikroTik channel: long-term, stable, testing and development (in December 2026: 7.24.8, 7.25.3 and 7.26rc2; `make testenv-versions` shows the current ones). Long-term and stable are supported; testing and development are tested as an early warning. Parameters that RouterOS renamed or removed are translated, and attributes that no supported release takes were renamed or removed. Older RouterOS releases are not tested.
 - **Testing.** Every change is tested on RouterOS CHR in QEMU, on the newest release of every channel: `make check` starts the routers on your machine, and CI runs the same on every pull request that changes the provider, and on `main` when MikroTik publishes a new release (the badge above). See [TESTING.md](TESTING.md).
@@ -32,14 +32,17 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
 
    `~> 2.0` takes every 2.x release. Type changes do not wait for a 3.0: a 2.x minor release can ask for a change in your configuration (an attribute that becomes a list where RouterOS takes one, for example), and its release notes say what to change, under "BREAKING CHANGES" (see [Upgrading and troubleshooting](#upgrading-and-troubleshooting)). Prereleases from the `devel` branch (`2.x.y-devel.N`) install only when pinned exactly.
 
-2. Move the existing state to the fork and install it:
+2. Back up the state, which upstream cannot read once the fork has written it. Then move it to the fork and install the fork:
 
    ```sh
+   terraform state pull > "before-switch-$(terraform workspace show).tfstate"
    terraform state replace-provider registry.terraform.io/terraform-routeros/routeros registry.terraform.io/forthal/routeros
    terraform init -upgrade
    ```
 
-3. Run `terraform plan`. Resources that use none of the renamed or removed attributes (see the guide) show no changes.
+3. Change the configuration. Almost every firewall rule needs it (`dst_port = "80,443"` is `dst_port = ["80", "443"]` now), and other lists, yes/no attributes and renamed attributes do too. `terraform validate` reports almost every line; the guide says where to find what to write.
+
+4. Run `terraform plan`. With the configuration changed, it shows no changes, except that a list can be put in the order of your configuration. For `mounts` of a container that restarts it once.
 
 Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
 

@@ -92,6 +92,20 @@ func firewallRuleIntBetween(min, max int) schema.SchemaValidateFunc {
 // it.
 var firewallRuleBoolValidate = validation.StringInSlice([]string{"true", "false", "yes", "no"}, false)
 
+// propFirewallFragmentRw is a yes/no matcher with a third state: a rule without
+// it matches both. So it is a string and not a TypeBool, see
+// provider_bool_attributes.go.
+var propFirewallFragmentRw = &schema.Schema{
+	Type:     schema.TypeString,
+	Optional: true,
+	Description: "Matches fragmented packets: `true` the second and later fragments of a packet, `false` " +
+		"everything else, as the first fragment does not count. Without it the rule matches both, and removing it " +
+		"from the configuration unsets it. If connection tracking is enabled there will be no fragments as system " +
+		"automatically assembles every packet. `yes` and `no` also work.",
+	ValidateFunc:     firewallRuleBoolValidate,
+	DiffSuppressFunc: firewallRuleBoolSuppress,
+}
+
 func firewallRuleBoolSuppress(k, old, new string, d *schema.ResourceData) bool {
 	normalize := map[string]string{"yes": "true", "no": "false"}
 	if v, ok := normalize[old]; ok {

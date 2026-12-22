@@ -13,6 +13,7 @@ func ResourceInterfaceEoip() *schema.Resource {
 
 		KeyActualMtu:               PropActualMtuRo,
 		KeyArp:                     PropArpRw,
+		KeyArpAccept:               PropArpAcceptRw,
 		KeyArpTimeout:              PropArpTimeoutRw,
 		KeyAllowFastPath:           PropAllowFastPathRw,
 		KeyClampTcpMss:             PropClampTcpMssRw,
@@ -31,7 +32,7 @@ func ResourceInterfaceEoip() *schema.Resource {
 		KeyMacAddress:              PropMacAddressRo,
 		KeyMtu:                     PropMtuRw(),
 		KeyName:                    PropNameForceNewRw,
-		KeyRemoteAddress:           PropRemoteAddressRw,
+		KeyRemoteAddress:           PropTunnelRemoteAddressRw,
 		KeyRunning:                 PropRunningRo,
 		"tunnel_id": {
 			Type:        schema.TypeInt,

@@ -26,19 +26,19 @@ func TestAccInterfaceEthernetSwitchPortIsolationTest_basic(t *testing.T) {
 				ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
-						Config: testAccInterfaceEthernetSwitchPortIsolationConfig("ether3"),
+						Config: testAccInterfaceEthernetSwitchPortIsolationConfig(`"ether3"`),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceEthernetSwitchPortIsolation),
 							resource.TestCheckResourceAttr(testInterfaceEthernetSwitchPortIsolation, "switch", "switch1"),
-							testCheckRouterItemAttr(testInterfaceEthernetSwitchPortIsolation,
+							testCheckRouterItemValues(testInterfaceEthernetSwitchPortIsolation,
 								"/interface/ethernet/switch/port-isolation", "forwarding-override", "ether3"),
 						),
 					},
 					{
-						Config: testAccInterfaceEthernetSwitchPortIsolationConfig("ether3,ether4"),
+						Config: testAccInterfaceEthernetSwitchPortIsolationConfig(`"ether3", "ether4"`),
 						Check: resource.ComposeTestCheckFunc(
-							testCheckRouterItemAttr(testInterfaceEthernetSwitchPortIsolation,
-								"/interface/ethernet/switch/port-isolation", "forwarding-override", "ether3,ether4"),
+							testCheckRouterItemValues(testInterfaceEthernetSwitchPortIsolation,
+								"/interface/ethernet/switch/port-isolation", "forwarding-override", "ether3", "ether4"),
 						),
 					},
 				},
@@ -52,7 +52,7 @@ func testAccInterfaceEthernetSwitchPortIsolationConfig(ports string) string {
 
 resource "routeros_interface_ethernet_switch_port_isolation" "test" {
   name                = "ether2"
-  forwarding_override = %q
+  forwarding_override = [%v]
 }
 `, providerConfig, ports)
 }

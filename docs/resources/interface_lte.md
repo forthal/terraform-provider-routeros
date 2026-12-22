@@ -5,7 +5,7 @@
 ```terraform
 resource "routeros_interface_lte" "test" {
   allow_roaming = false
-  apn_profiles  = "default"
+  apn_profiles  = ["default"]
   band          = []
   disabled      = false
   mtu           = "1500"
@@ -25,7 +25,7 @@ resource "routeros_interface_lte" "test" {
 ### Optional
 
 - `allow_roaming` (Boolean) Enable data roaming for connecting to other countries data-providers. Not all LTE modems support this feature. Some modems, that do not fully support this feature, will connect to the network but will not establish an IP data connection with allow-roaming set to no.
-- `apn_profiles` (String) Which APN profile to use for this interface.
+- `apn_profiles` (List of String) APN profiles to use for this interface, in order.
 - `band` (Set of Number) LTE Frequency band used in communication [LTE Bands and bandwidths](https://en.wikipedia.org/wiki/LTE_frequency_bands#Frequency_bands_and_channel_bandwidths).
 - `comment` (String)
 - `disabled` (Boolean)

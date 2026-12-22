@@ -27,7 +27,7 @@ func TestAccRoutingIdTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testRoutingId),
 							resource.TestCheckResourceAttr(testRoutingId, "name", "router-id-test"),
 							resource.TestCheckResourceAttr(testRoutingId, "router_id", "10.10.10.10"),
-							resource.TestCheckResourceAttr(testRoutingId, "select_dynamic_id", "any"),
+							testCheckSet(testRoutingId, "select_dynamic_id", "any"),
 						),
 					},
 				},
@@ -43,7 +43,7 @@ func testAccRoutingIdConfig() string {
 resource "routeros_routing_id" "test" {
   name              = "router-id-test"
   router_id         = "10.10.10.10"
-  select_dynamic_id = "any"
+  select_dynamic_id = ["any"]
 }
 `, providerConfig)
 }

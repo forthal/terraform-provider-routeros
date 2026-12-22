@@ -6,7 +6,7 @@
 resource "routeros_routing_id" "test" {
   name              = "router-id-test"
   router_id         = "10.10.10.10"
-  select_dynamic_id = "any"
+  select_dynamic_id = ["any"]
 }
 ```
 
@@ -22,7 +22,7 @@ resource "routeros_routing_id" "test" {
 - `comment` (String)
 - `disabled` (Boolean) ID reference is not used.
 - `router_id` (String) Parameter to explicitly set the Router ID. If not specified, it can be elected from one of the configured IP addresses on the router.
-- `select_dynamic_id` (String) States what IP addresses to use for ID election.
+- `select_dynamic_id` (Set of String) States what IP addresses to use for ID election.
 - `select_from_vrf` (String) VRF from which to select IP addresses for the ID election.
 
 ### Read-Only

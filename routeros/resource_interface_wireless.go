@@ -700,18 +700,16 @@ func ResourceInterfaceWireless() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"scan_list": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "The default value is all channels from selected band that are supported by card and allowed " +
 				"by the country and frequency-mode settings (this list can be seen in  info). For default scan list in " +
 				"5ghz band channels are taken with 20MHz step, in 5ghz-turbo band - with 40MHz step, for all other bands " +
 				"- with 5MHz step. If scan-list is specified manually, then all matching channels are taken. (Example: " +
-				"scan-list=default,5200-5245,2412-2427 - This will use the default value of scan list for current band, " +
-				"and add to it supported frequencies from 5200-5245 or 2412-2427 range.) Since RouterOS v6.0 with Winbox " +
-				"or Webfig, for inputting of multiple frequencies, add each frequency or range of frequencies into separate " +
-				"multiple scan-lists. Using a comma to separate frequencies is no longer supported in Winbox/Webfig since " +
-				"v6.0.Since RouterOS v6.35 (wireless-rep) scan-list support step feature where it is possible to manually " +
-				"specify the scan step. Example: scan-list=5500-5600:20 will generate such scan-list values 5500,5520,5540,5560,5580,5600.",
+				"`[\"default\", \"5200-5245\", \"2412-2427\"]` - This will use the default value of scan list for current band, " +
+				"and add to it supported frequencies from 5200-5245 or 2412-2427 range.) Since RouterOS " +
+				"v6.35 a range can have a scan step. Example: `5500-5600:20` will generate such scan-list values 5500,5520,5540,5560,5580,5600.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"security_profile": {
@@ -767,26 +765,19 @@ func ResourceInterfaceWireless() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"supported_rates_ag": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "List of supported rates, used for all bands except 2ghz-b.",
-			Elem: &schema.Schema{
-				Type: schema.TypeString,
-				ValidateDiagFunc: ValidationMultiValInSlice([]string{"12Mbps", "18Mbps", "24Mbps", "36Mbps", "48Mbps",
-					"54Mbps", "6Mbps", "9Mbps"}, false, false),
-			},
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             ListElem("12Mbps", "18Mbps", "24Mbps", "36Mbps", "48Mbps", "54Mbps", "6Mbps", "9Mbps"),
+			Description:      "List of supported rates, used for all bands except 2ghz-b.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"supported_rates_b": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem("1Mbps", "2Mbps", "5.5Mbps", "11Mbps"),
 			Description: "List of supported rates, used for `2ghz-b, `2ghz-b/g` and `2ghz-b/g/n` bands. Two devices will " +
 				"communicate only using rates that are supported by both devices. This property has effect only when " +
 				"value of rate-set is configured.",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				ValidateDiagFunc: ValidationMultiValInSlice([]string{"1Mbps", "2Mbps", "5.5Mbps", "11Mbps"}, false, false),
-			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"tdma_period_size": {
@@ -946,7 +937,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		// Interaction with mixed types of elements within a single resource.
 		// In this case, there are physical and virtual interfaces that need to be created and deleted in different ways.
 		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -1020,7 +1011,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	}, "scan_list", "supported_rates_ag", "supported_rates_b")
 }
 
 // reWirelessSecondaryChannel is one secondary channel of a wireless

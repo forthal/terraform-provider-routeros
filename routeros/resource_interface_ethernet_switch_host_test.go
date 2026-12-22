@@ -80,6 +80,7 @@ func TestAccInterfaceEthernetSwitchHost_basic(t *testing.T) {
 func TestAccInterfaceEthernetSwitchHost_stateUpgrade(t *testing.T) {
 	testRequireHardware(t, "switch-vlan")
 	testAccStateUpgradeFromRelease(t, "/interface/ethernet/switch/host", testInterfaceEthernetSwitchHost,
+		testAccInterfaceEthernetSwitchHostConfig(`"ether2"`, `vlan_id = 100`),
 		testAccInterfaceEthernetSwitchHostConfig(`"ether2"`, `vlan_id = 100`), "vlan_id", "100",
 		testAccInterfaceEthernetSwitchHostConfig(`"ether2"`, `vlan_id = "auto"`), "auto")
 }

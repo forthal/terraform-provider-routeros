@@ -82,13 +82,14 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Deprecated:    "RouterOS 7.22 replaced add-path-out with output.add-path: use `output.add_path` instead.",
 		},
 		"address_families": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Default:  "ip",
-			Description: "List of address families about which this peer will exchange routing information. The " +
-				"remote peer must support (they usually do) BGP capabilities optional parameter to " +
-				"negotiate any other families than IP.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6", "l2vpn", "l2vpn-cisco", "vpnv4", "vpnv6", "evpn"}, false, false),
+			Elem:     ListElem("ip", "ipv6", "l2vpn", "l2vpn-cisco", "vpnv4", "vpnv6", "evpn"),
+			Description: "Address families about which this peer will exchange routing information (RouterOS uses " +
+				"`ip` when none is set). The remote peer must support (they usually do) BGP capabilities " +
+				"optional parameter to negotiate any other families than IP. Leaving the attribute out " +
+				"does not change them on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"as": {
 			Type:     schema.TypeString,
@@ -150,10 +151,10 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
-						Type:             schema.TypeString,
+						Type:             schema.TypeSet,
 						Optional:         true,
+						Elem:             ListElem("ip", "ipv6"),
 						Description:      "Address families (`ip`, `ipv6`) for which additional paths are accepted.",
-						ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6"}, false, false),
 						DiffSuppressFunc: BlockAttributeNotUserProvided,
 					},
 					"accept_communities": {
@@ -433,11 +434,11 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"add_path": {
-						Type:     schema.TypeString,
+						Type:     schema.TypeSet,
 						Optional: true,
+						Elem:     ListElem("ip", "ipv6"),
 						Description: "Address families (`ip`, `ipv6`) for which additional paths are advertised. " +
 							"Removing it from the `output` block turns them off.",
-						ValidateDiagFunc: ValidationMultiValInSlice([]string{"ip", "ipv6"}, false, false),
 						DiffSuppressFunc: outputAddPathNotUserProvided,
 					},
 					// May be "0" ?!?
@@ -522,12 +523,10 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 							"should be used to disable the early cut feature.",
 					},
 					"redistribute": {
-						Type:        schema.TypeString,
+						Type:        schema.TypeSet,
 						Optional:    true,
+						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
 						Description: "Enable redistribution of specified route types.",
-						ValidateDiagFunc: ValidationMultiValInSlice([]string{
-							"bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn",
-						}, false, false),
 					},
 					"remove_private_as": {
 						Type:     schema.TypeBool,
@@ -628,7 +627,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 		KeyVrf: PropVrfRw,
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		Description: "> [!WARNING] Using this resource you may happen unexpected behavior, for example, some of the attributes " +
 			"may not be removable after adding them to the TF configuration. Please report this to GitHub and it " +
 			"may be possible to fix it. Use the resource at your own risk as it is!",
@@ -642,5 +641,5 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address_families", "input.add_path", "output.add_path", "output.redistribute")
 }

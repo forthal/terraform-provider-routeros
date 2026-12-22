@@ -27,7 +27,7 @@ resource "routeros_ipv6_dhcp_client" "client" {
 ### Required
 
 - `interface` (String) Name of the interface.
-- `request` (List of String) To choose if the DHCPv6 request will ask for the address, info or the IPv6 prefix.
+- `request` (Set of String) To choose if the DHCPv6 request will ask for the address, info or the IPv6 prefix.
 
 ### Optional
 

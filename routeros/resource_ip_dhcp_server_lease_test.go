@@ -39,13 +39,13 @@ func TestAccIpDhcpServerLeaseTest_basic(t *testing.T) {
 	agent_remote_id  = "0x72656d"
 	parent_queue     = "none"
 	queue_type       = "default"
-	routes           = "10.0.0.0/24 192.168.88.1 1"`),
+	routes           = ["10.0.0.0/24 192.168.88.1 1"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttrWith(testIpDhcpServerLease, "agent_circuit_id", testDhcpAgentId("0A1B2C")),
 							resource.TestCheckResourceAttrWith(testIpDhcpServerLease, "agent_remote_id", testDhcpAgentId("72656D")),
 							resource.TestCheckResourceAttr(testIpDhcpServerLease, "parent_queue", "none"),
 							resource.TestCheckResourceAttr(testIpDhcpServerLease, "queue_type", "default"),
-							resource.TestCheckResourceAttr(testIpDhcpServerLease, "routes", "10.0.0.0/24 192.168.88.1 1"),
+							testCheckSet(testIpDhcpServerLease, "routes", "10.0.0.0/24 192.168.88.1 1"),
 						),
 					},
 					{
@@ -66,7 +66,7 @@ func TestAccIpDhcpServerLeaseTest_basic(t *testing.T) {
 	agent_remote_id  = ""
 	parent_queue     = ""
 	queue_type       = ""
-	routes           = ""`),
+	routes           = []`),
 						Check: resource.ComposeTestCheckFunc(
 							testLeaseRouterAttr("agent-circuit-id", ""),
 							testLeaseRouterAttr("agent-remote-id", ""),

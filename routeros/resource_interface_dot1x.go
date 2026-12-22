@@ -25,13 +25,14 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"eap_methods": {
-			Type:     schema.TypeSet,
+			Type:     schema.TypeList,
 			Required: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"eap-tls", "eap-ttls", "eap-peap", "eap-mschapv2"}, false),
 			},
-			Description: "A set of EAP methods used for authentication: `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschapv2`.",
+			Description: "EAP methods used for authentication, in order: `eap-tls`, `eap-ttls`, `eap-peap`, " +
+				"`eap-mschapv2`.",
 		},
 		"identity": {
 			Type:        schema.TypeString,
@@ -100,7 +101,7 @@ func ResourceInterfaceDot1xServer() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"dot1x", "mac-auth"}, false),
 			},
-			Description: "Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`. " +
+			Description: "Used authentication type on a server interface. A set of `dot1x` and `mac-auth`. " +
 				"Removing the attribute keeps the types on the router: set `[\"dot1x\"]` to go back to the default.",
 		},
 		KeyComment:  PropCommentRw,

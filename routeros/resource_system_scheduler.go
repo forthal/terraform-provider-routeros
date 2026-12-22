@@ -37,8 +37,7 @@ func ResourceSystemScheduler() *schema.Resource {
 			Computed: true,
 		},
 		"policy": {
-			Type:     schema.TypeList,
-			Computed: true,
+			Type:     schema.TypeSet,
 			Optional: true,
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
@@ -59,6 +58,7 @@ func ResourceSystemScheduler() *schema.Resource {
     * write - Policy that grants write access to the router's configuration, except for user management. This policy does not allow to read the configuration, so make sure to enable read policy as well.  
 policy = ["ftp", "read", "write"]
 `,
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"run_count": {
 			Type:        schema.TypeString,

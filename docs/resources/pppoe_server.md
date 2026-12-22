@@ -34,7 +34,7 @@ resource "routeros_pppoe_server" "server" {
 - `mrru` (String) Maximum packet size that can be received on the link, or `disabled`. A packet bigger than the tunnel MTU is split into several, so full-size IP or Ethernet packets can be sent over the tunnel.
 - `one_session_per_host` (Boolean) Allow only one session per host (by MAC address): a new session from the same host closes the old one.
 - `pado_delay` (String) Delay before the server answers a PADI message, to let other servers answer first.
-- `pppoe_over_vlan_range` (String) VLAN IDs on which the server also accepts 802.1Q tagged packets from clients and replies on the same VLAN, as ranges and single IDs, e.g. `100-115,120,128-130`.
+- `pppoe_over_vlan_range` (Set of String) VLAN IDs on which the server also accepts 802.1Q tagged packets from clients and replies on the same VLAN, as single IDs and ranges, for example `["100-115", "120"]`.
 - `service_name` (String) The PPPoE service name. The server accepts clients whose PADI message asks for this service name, or for none.
 
 ### Read-Only

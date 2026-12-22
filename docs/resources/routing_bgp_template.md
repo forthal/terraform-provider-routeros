@@ -30,7 +30,7 @@ resource "routeros_routing_bgp_template" "test" {
 ### Optional
 
 - `add_path_out` (String, Deprecated) Whether to advertise additional paths: `all` sends `output.add_path = "ip,ipv6"`, `none` an empty `output.add_path`. RouterOS 7.22 replaced it with `output.add_path`.
-- `address_families` (String) List of address families about which this peer will exchange routing information. The remote peer must support (they usually do) BGP capabilities optional parameter to negotiate any other families than IP.
+- `address_families` (Set of String) Address families about which this peer will exchange routing information (RouterOS uses `ip` when none is set). The remote peer must support (they usually do) BGP capabilities optional parameter to negotiate any other families than IP. Leaving the attribute out does not change them on the router.
 - `cisco_vpls_nlri_len_fmt` (String) VPLS NLRI length format type. Used for compatibility with Cisco VPLS.
 - `cluster_id` (String, Deprecated) In case this instance is a route reflector: the cluster ID of the router reflector cluster to this instance belongs. This attribute helps to recognize routing updates that come from another route reflector in this cluster and avoid routing information looping. Note that normally there is only one route reflector in a cluster; in this case, 'cluster-id' does not need to be configured and BGP router ID is used instead.
 - `comment` (String)
@@ -63,7 +63,7 @@ Optional:
 - `accept_large_communities` (String) A quick way to filter incoming updates with specific large communities. It allows filtering incoming messages directly before they are even parsed and stored in memory, that way significantly reducing memory usage. Regular input filter chain can only reject prefixes which means that it will still eat memory and will be visible in /routing route table as 'not active, filtered'. Changes to be applied required session refresh.
 - `accept_nlri` (String) Name of the ipv4/6 address-list. A quick way to filter incoming updates with specific NLRIs. It allows filtering incoming messages directly before they are even parsed and stored in memory, that way significantly reducing memory usage. Regular input filter chain can only reject prefixes which means that it will still eat memory and will be visible in /routing route table as 'not active, filtered'. Changes to be applied required session restart.
 - `accept_unknown` (String, Deprecated) A quick way to filter incoming updates with specific 'unknown' attributes. It allows filtering incoming messages directly before they are even parsed and stored in memory, that way significantly reducing memory usage. Regular input filter chain can only reject prefixes which means that it will still eat memory and will be visible in /routing route table as 'not active, filtered'. Changes to be applied required session refresh.
-- `add_path` (String) Address families (`ip`, `ipv6`) for which additional paths are accepted.
+- `add_path` (Set of String) Address families (`ip`, `ipv6`) for which additional paths are accepted.
 - `affinity` (String) Configure input multi-core processing. Read more in Routing Protocol Multi-core Support article. alone - input and output of each session are processed in its own process, most likely the best option when there are a lot of cores and a lot of peers afi, instance, vrf, remote-as - try to run input/output of new session in process with similar parameters main - run input/output in the main process (could potentially increase performance on single-core even possibly on multi-core devices with a small amount of cores) input - run output in the same process as input (can be set only for output affinity)
 - `allow_as` (Number) Indicates how many times to allow your own AS number in AS-PATH, before discarding a prefix.
 - `attr_error_handling` (String) How to handle malformed path attributes in received updates: `default`, or `revised` (RFC 7606: treat the update as a withdrawal instead of resetting the session). RouterOS cannot unset it: leaving it out sets `default`.
@@ -83,7 +83,7 @@ Optional:
 
 Optional:
 
-- `add_path` (String) Address families (`ip`, `ipv6`) for which additional paths are advertised. Removing it from the `output` block turns them off.
+- `add_path` (Set of String) Address families (`ip`, `ipv6`) for which additional paths are advertised. Removing it from the `output` block turns them off.
 - `affinity` (String) Configure output multicore processing. Read more in Routing Protocol Multi-core Support article. alone - input and output of each session is processed in its own process, the most likely best option when there are a lot of cores and a lot of peers afi, instance, vrf, remote-as - try to run input/output of new session in process with similar parameters main - run input/output in the main process (could potentially increase performance on single-core even possibly on multicore devices with small amount of cores) input - run output in the same process as input (can be set only for output affinity).
 - `as_override` (Boolean) If set, then all instances of the remote peer's AS number in the BGP AS-PATH attribute are replaced with the local AS number before sending a route update to that peer. Happens before routing filters and prepending.
 - `default_originate` (String) Specifies default route (0.0.0.0/0) distribution method.
@@ -95,7 +95,7 @@ Optional:
 - `network_blackhole` (Boolean) Add a blackhole route (distance 255) for each prefix of the `network` address list, so the prefixes are advertised even when no other route for them exists.
 - `no_client_to_client_reflection` (Boolean) Disable client-to-client route reflection in Route Reflector setups.
 - `no_early_cut` (Boolean) The early cut is the mechanism, to guess (based on default RFC behavior) what would happen with the sent NPLRI when received by the remote peer. If the algorithm determines that the NLRI is going to be dropped, a peer will not even try to send it. However such behavior may not be desired in specific scenarios, then then this option should be used to disable the early cut feature.
-- `redistribute` (String) Enable redistribution of specified route types.
+- `redistribute` (Set of String) Enable redistribution of specified route types.
 - `remove_private_as` (Boolean) If set, then the BGP AS-PATH attribute is removed before sending out route updates if the attribute contains only private AS numbers. The removal process happens before routing filters are applied and before the local, AS number is prepended to the AS path.
 
 ## Import

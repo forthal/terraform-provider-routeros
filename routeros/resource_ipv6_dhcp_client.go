@@ -178,13 +178,13 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 			Description: "Enable DHCP rapid commit (fast address assignment)",
 		},
 		"request": {
-			Type:        schema.TypeList,
-			Required:    true,
-			Description: "To choose if the DHCPv6 request will ask for the address, info or the IPv6 prefix.",
+			Type:     schema.TypeSet,
+			Required: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"info", "address", "prefix"}, false),
 			},
+			Description: "To choose if the DHCPv6 request will ask for the address, info or the IPv6 prefix.",
 		},
 		"script": {
 			Type:     schema.TypeString,

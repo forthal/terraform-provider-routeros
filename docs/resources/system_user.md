@@ -5,7 +5,7 @@ The provider checks that the user at the saved ID still has the saved name. If i
 ```terraform
 resource "routeros_system_user" "test" {
   name     = "test-user-1"
-  address  = "0.0.0.0/0"
+  address  = ["0.0.0.0/0"]
   group    = "read"
   password = "secret"
   comment  = "Test User"
@@ -22,7 +22,7 @@ resource "routeros_system_user" "test" {
 
 ### Optional
 
-- `address` (String) Host or network address from which the user is allowed to log in.
+- `address` (Set of String) Host or network addresses from which the user is allowed to log in.
 - `comment` (String)
 - `disabled` (Boolean)
 - `inactivity_policy` (String) Inactivity policy.

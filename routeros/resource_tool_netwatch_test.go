@@ -28,7 +28,7 @@ func TestAccToolNetwatchTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testToolNetwatch, "host", "8.8.8.8"),
 							resource.TestCheckResourceAttr(testToolNetwatch, "interval", "30s"),
 							resource.TestCheckResourceAttr(testToolNetwatch, "up_script", ":log info \"Ping to 8.8.8.8 successful\""),
-							resource.TestCheckResourceAttr("routeros_tool_netwatch.http", "http_codes", "200-299"),
+							testCheckSet("routeros_tool_netwatch.http", "http_codes", "200-299"),
 						),
 					},
 					{
@@ -64,7 +64,7 @@ resource "routeros_tool_netwatch" "http" {
   type       = "http-get"
   host       = "127.0.0.1"
   interval   = "1m"
-  http_codes = "200-299"
+  http_codes = ["200-299"]
 }
 `, providerConfig)
 }

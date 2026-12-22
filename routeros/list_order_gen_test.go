@@ -164,7 +164,7 @@ resource "routeros_ip_pool" "test" {
 	}
 }
 
-// routeros_ppp_profile dns_server (/ppp/profile dns-server, TypeSet). The probe files: order kept, duplicates kept.
+// routeros_ppp_profile dns_server (/ppp/profile dns-server, TypeList). The probe files: order kept, duplicates kept.
 func TestAccListOrder_PppProfile_dns_server(t *testing.T) {
 	config := func(v string) string {
 		return providerConfig + `
@@ -184,30 +184,31 @@ resource "routeros_ppp_profile" "test" {
 						Config: config(`["192.0.2.1", "192.0.2.2"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.#", "2"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.1"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.2"),
-							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1", "192.0.2.2"}, false),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.0", "192.0.2.1"),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.1", "192.0.2.2"),
+							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1", "192.0.2.2"}, true),
 						),
 					},
 					{Config: config(`["192.0.2.1", "192.0.2.2"]`), PlanOnly: true},
-					// The other way round: the same set, no change.
+					// The other way round: RouterOS keeps the new order.
 					{
 						Config: config(`["192.0.2.2", "192.0.2.1"]`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.#", "2"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.1"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.2"),
-							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1", "192.0.2.2"}, false),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.0", "192.0.2.2"),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.1", "192.0.2.1"),
+							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.2", "192.0.2.1"}, true),
 						),
 					},
 					{Config: config(`["192.0.2.2", "192.0.2.1"]`), PlanOnly: true},
-					// The same value twice: one value of the set.
+					// The same value twice: RouterOS keeps both.
 					{
 						Config: config(`["192.0.2.1", "192.0.2.1"]`),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.#", "1"),
-							resource.TestCheckTypeSetElemAttr("routeros_ppp_profile.test", "dns_server.*", "192.0.2.1"),
-							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1"}, false),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.#", "2"),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.0", "192.0.2.1"),
+							resource.TestCheckResourceAttr("routeros_ppp_profile.test", "dns_server.1", "192.0.2.1"),
+							testCheckRouterItemList("routeros_ppp_profile.test", "/ppp/profile", "dns-server", []string{"192.0.2.1", "192.0.2.1"}, true),
 						),
 					},
 					{Config: config(`["192.0.2.1", "192.0.2.1"]`), PlanOnly: true},

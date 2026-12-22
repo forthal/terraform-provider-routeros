@@ -81,11 +81,12 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"any", "only-1.2"}, false),
 		},
 		"ciphers": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeSet,
 			Optional:         true,
+			MinItems:         1, // RouterOS keeps no empty value
+			Elem:             ListElem("null", "aes256-sha", "aes256-gcm-sha384"),
 			Description:      `Allowed ciphers.`,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"null", "aes256-sha", "aes256-gcm-sha384"}, false, false),
 		},
 		"verify_client_certificate": {
 			Type:             schema.TypeBool,
@@ -117,7 +118,7 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -128,5 +129,5 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "ciphers")
 }

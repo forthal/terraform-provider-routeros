@@ -49,9 +49,10 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 			Description: "Allows to add mac cookie for users.",
 		},
 		"address_list": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Name of the address list in which users IP address will be added. Useful to mark traffic per " +
+			Elem:     ListElem(),
+			Description: "Address lists to which the IP address of the user is added. Useful to mark traffic per " +
 				"user groups for queue tree configurations.",
 		},
 		"address_pool": {
@@ -230,7 +231,7 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -241,5 +242,5 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address_list")
 }

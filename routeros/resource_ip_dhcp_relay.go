@@ -26,9 +26,10 @@ func ResourceDhcpRelay() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"dhcp_server": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Required:    true,
-			Description: "List of DHCP servers' IP addresses which should the DHCP requests be forwarded to.",
+			Elem:        ListElem(),
+			Description: "IP addresses of the DHCP servers the DHCP requests are forwarded to.",
 		},
 		"dhcp_server_vrf": PropVrfRw,
 		"interface": {
@@ -59,7 +60,7 @@ func ResourceDhcpRelay() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -69,5 +70,5 @@ func ResourceDhcpRelay() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dhcp_server")
 }

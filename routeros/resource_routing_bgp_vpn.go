@@ -45,11 +45,10 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 						Description: "The name of the select filter chain that is used to select prefixes to be exported exporting.",
 					},
 					"redistribute": {
-						Type:        schema.TypeString,
+						Type:        schema.TypeSet,
 						Optional:    true,
+						Elem:        ListElem("bgp", "connected", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
 						Description: "Enable redistribution of specified route types from VRF to VPNv4.",
-						ValidateFunc: validation.StringInSlice([]string{"bgp", "connected", "dhcp", "fantasy", "modem", "ospf", "rip",
-							"static", "vpn"}, false),
 					},
 					"route_targets": {
 						Type:     schema.TypeSet,
@@ -111,7 +110,7 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 		KeyVrf: PropVrfRw,
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -122,5 +121,5 @@ func ResourceRoutingBgpVpn() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "export.redistribute")
 }

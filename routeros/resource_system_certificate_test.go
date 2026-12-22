@@ -30,6 +30,7 @@ func TestAccSystemCertificatesTest_basic(t *testing.T) {
 							testCheckMikrotikItemAttr(testSystemCertificatesAddress, &rootCa, "name", "Test-Root-CA"),
 							testCheckMikrotikItemAttrSet(testSystemCertificatesAddress, &rootCa, "fingerprint"),
 							resource.TestCheckResourceAttr(testSystemCertificatesAddress, "name", "Test-Root-CA"),
+							testCheckRouterItemValues(testSystemCertificatesAddress, "/certificate", "trust-store", "fetch", "api"),
 							resource.TestCheckResourceAttrSet(testSystemCertificatesAddress, "fingerprint"),
 							// ca_crt
 							testCheckResourceExists("routeros_system_certificate.ca_crt", "/certificate", &caCrt),
@@ -130,6 +131,7 @@ resource "routeros_system_certificate" "root_ca" {
 	common_name = "RootCA"
 	key_usage   = ["key-cert-sign", "crl-sign"]
 	trusted     = true
+	trust_store = ["fetch", "api"]
 	sign {
 	}
 }	  
@@ -167,7 +169,7 @@ resource "routeros_system_certificate" "unsigned_crt" {
 	name             = "Unsigned-Certificate"
 	common_name      = "unsigned.crt"
 	key_size         = "1024"
-	subject_alt_name = "DNS:router.lan,DNS:myrouter.lan,IP:192.168.88.1"
+	subject_alt_name = ["DNS:router.lan", "DNS:myrouter.lan", "IP:192.168.88.1"]
 }
 
 resource "routeros_system_certificate" "scep_client" {
@@ -234,7 +236,7 @@ resource "routeros_system_certificate" "unsigned_crt" {
   name             = "Unsigned-Certificate"
   common_name      = "unsigned.crt"
   key_size         = "1024"
-  subject_alt_name = "DNS:router.lan,DNS:myrouter.lan,IP:192.168.88.1"
+  subject_alt_name = ["DNS:router.lan", "DNS:myrouter.lan", "IP:192.168.88.1"]
   sign {
     ca = routeros_system_certificate.root_ca.name
   }

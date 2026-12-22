@@ -70,15 +70,17 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_authentication_types": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "This property is only effective when `asra` is set to `yes`. Value of `url` is optional and " +
 				"not needed if `dns-redirection` or `online-enrollment` is selected. To set the value of `url` to empty " +
 				"string use double quotes. For example: `authentication-types=online-enrollment:\"\"`",
 		},
 		"iw_connection_capabilities": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "This option allows to provide information about the allowed IP protocols and ports. This " +
 				"information can be provided in ANQP response. The first number represents the IP protocol number, " +
 				"the second number represents a port number.\n  * closed - set if protocol and port combination is not " +
@@ -176,14 +178,16 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_realms": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "Information about supported realms and the corresponding EAP method. " +
-				"`realms=example.com:eap-tls,foo.ba:not-specified`",
+				"For example `[\"example.com:eap-tls\", \"foo.ba:not-specified\"]`",
 		},
 		"iw_roaming_ois": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "Organization identifier (OI) usually are 24-bit is unique identifiers like organizationally " +
 				"unique identifier (OUI) or company identifier (CID). In some cases, OI is longer for example OUI-36." +
 				"A subscription service provider (SSP) can be specified by its OI. roaming-ois property can contain " +
@@ -243,7 +247,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -254,5 +258,5 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "iw_authentication_types", "iw_connection_capabilities", "iw_realms", "iw_roaming_ois")
 }

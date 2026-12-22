@@ -24,20 +24,17 @@ func ResourceIpDnsForwarders() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"dns_servers": {
-			Type:     schema.TypeSet,
-			Optional: true,
-			Elem: &schema.Schema{
-				Type: schema.TypeString,
-			},
-			Description: "An IP address or DNS name of a domain name server. Can contain multiple records.",
+			Type:             schema.TypeList,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "IP addresses or DNS names of the servers, in order of use.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"doh_servers": {
-			Type:     schema.TypeSet,
-			Optional: true,
-			Elem: &schema.Schema{
-				Type: schema.TypeString,
-			},
-			Description: "A URL of DoH server. Can contain multiple records.",
+			Type:        schema.TypeList,
+			Optional:    true,
+			Elem:        ListElem(),
+			Description: "URLs of the DoH servers, in order of use.",
 		},
 		KeyName: PropName("Forwarder name."),
 		"verify_doh_cert": {

@@ -42,9 +42,10 @@ func ResourceInterfaceLte() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"apn_profiles": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeList,
 			Optional:         true,
-			Description:      "Which APN profile to use for this interface.",
+			Elem:             ListElem(),
+			Description:      "APN profiles to use for this interface, in order.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"band": {
@@ -135,7 +136,7 @@ func ResourceInterfaceLte() *schema.Resource {
 		return ResourceRead(ctx, resSchema, d, m)
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreateUpdate,
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: resCreateUpdate,
@@ -146,5 +147,5 @@ func ResourceInterfaceLte() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "apn_profiles")
 }

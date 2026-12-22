@@ -17,6 +17,6 @@ resource "routeros_routing_bgp_connection" "test" {
   }
   output {
     as_override = true
-    add_path    = "ip"
+    add_path    = ["ip"]
   }
 }

@@ -39,9 +39,10 @@ func ResourceSystemNtpServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"broadcast_addresses": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Set broadcast address to use for NTP server broadcast mode.",
+			Elem:        ListElem(),
+			Description: "Broadcast addresses to use for NTP server broadcast mode.",
 		},
 		KeyEnabled: PropEnabled("Enable NTP server."),
 		"local_clock_stratum": {
@@ -72,7 +73,7 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -83,5 +84,5 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "broadcast_addresses")
 }

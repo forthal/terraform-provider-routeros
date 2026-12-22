@@ -43,7 +43,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccContainerConfig(name, i, file, "A=1", ":rw", ""),
+						Config: testAccContainerConfig(t, name, i, file, "A=1", ":rw", ""),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testContainer),
 							resource.TestCheckResourceAttr(testContainer, "name", "test-"+name),
@@ -54,9 +54,13 @@ func TestAccContainerTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testContainer, "env.#", "2"),
 							resource.TestCheckTypeSetElemAttr(testContainer, "env.*", "A=1"),
 							resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:rw"),
-							resource.TestCheckResourceAttr(testContainer, "hosts", "router:172.17.0.1"),
-							resource.TestCheckResourceAttr(testContainer, "dns", fmt.Sprintf("172.17.%v.1", 10+i)),
-							resource.TestCheckResourceAttr(testContainer, "cpu_list", "cpu0"),
+							testCheckList(testContainer, "hosts", "router:172.17.0.1"),
+							testCheckList(testContainer, "dns", fmt.Sprintf("172.17.%v.1", 10+i)),
+							testCheckSet(testContainer, "cpu_list", "cpu0"),
+							testCheckList(testContainer, "entrypoint", "/bin/busybox", "env"),
+							testCheckList(testContainer, "shell", "/bin/sh", "-c"),
+							testCheckList(testContainer, "envlist", "t046b-"+name, "t046a-"+name),
+							resource.TestCheckResourceAttr(testContainer, "tmpfs.#", "2"),
 							resource.TestCheckResourceAttr(testContainer, "stop_time", "5s"),
 							resource.TestCheckResourceAttr(testContainer, "restart_policy", "on-failure"),
 							resource.TestCheckResourceAttrSet(testContainer, "image_id"),
@@ -67,7 +71,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 						// The mount without a mode, as after an upgrade from a
 						// state with :rw: no change of the mount, RouterOS
 						// keeps rw, and the plan after the apply is empty.
-						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
+						Config: testAccContainerConfig(t, name, i, file, "A=2", "", ""),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckTypeSetElemAttr(testContainer, "env.*", "A=2"),
 							resource.TestCheckResourceAttr(testContainer, "status", "running"),
@@ -76,7 +80,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 					},
 					{
 						// rw to ro is a change, made in place.
-						Config: testAccContainerConfig(name, i, file, "A=2", ":ro", ""),
+						Config: testAccContainerConfig(t, name, i, file, "A=2", ":ro", ""),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
 							PreApply: []plancheck.PlanCheck{
 								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionUpdate),
@@ -87,7 +91,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 					{
 						// Without a mode again: no change, the router keeps
 						// ro.
-						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
+						Config: testAccContainerConfig(t, name, i, file, "A=2", "", ""),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
 							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 						},
@@ -96,7 +100,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 					{
 						// RouterOS keeps the root directory a container was
 						// added with: a new one is a new container.
-						Config: testAccContainerConfig(name, i, file, "A=2", "", "-2"),
+						Config: testAccContainerConfig(t, name, i, file, "A=2", "", "-2"),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
 							PreApply: []plancheck.PlanCheck{
 								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionReplace),
@@ -113,7 +117,11 @@ func TestAccContainerTest_basic(t *testing.T) {
 	}
 }
 
-func testAccContainerConfig(name string, n int, file, env, mountMode, rootSuffix string) string {
+func testAccContainerConfig(t *testing.T, name string, n int, file, env, mountMode, rootSuffix string) string {
+	labels := ""
+	if testCheckMinVersion(t, "7.26") {
+		labels = "\n  labels         = [\"b=2\", \"a=1\"]"
+	}
 	return fmt.Sprintf(`%v
 
 resource "routeros_interface_veth" "test" {
@@ -122,21 +130,37 @@ resource "routeros_interface_veth" "test" {
   gateway = "172.17.%[3]v.1"
 }
 
+resource "routeros_container_envs" "a" {
+  name  = "t046a-%[2]v"
+  key   = "T046A"
+  value = "a"
+}
+
+resource "routeros_container_envs" "b" {
+  name  = "t046b-%[2]v"
+  key   = "T046B"
+  value = "b"
+}
+
 resource "routeros_container" "test" {
   name           = "test-%[2]v"
-  interface      = routeros_interface_veth.test.name
+  interface      = [routeros_interface_veth.test.name]
   file           = %[5]q
   cmd            = "sleep 3600"
   root_dir       = "test-%[2]v-root%[7]v" # RouterOS reads it back as /test-...
   env            = [%[4]q, "B=b"]
   mount          = ["/test-%[2]v:/data%[6]v"]
-  hosts          = "router:172.17.0.1"
-  dns            = "172.17.%[3]v.1"
-  cpu_list       = "cpu0"
+  hosts          = ["router:172.17.0.1"]
+  dns            = ["172.17.%[3]v.1"]
+  cpu_list       = ["cpu0"]
+  entrypoint     = ["/bin/busybox", "env"] # runs cmd
+  shell          = ["/bin/sh", "-c"]
+  envlist        = [routeros_container_envs.b.name, routeros_container_envs.a.name]
+  tmpfs          = ["/scratch:1M:01777", "/run:64k"]%[8]v
   stop_time      = "5s"
   restart_policy = "on-failure"
 }
-`, providerConfig, name, 10+n, env, file, mountMode, rootSuffix)
+`, providerConfig, name, 10+n, env, file, mountMode, rootSuffix, labels)
 }
 
 // Pulls busybox from Docker Hub with remote_image, so it needs internet on
@@ -204,7 +228,7 @@ resource "routeros_interface_veth" "test" {
 
 resource "routeros_container" "test" {
   name         = "test-pull-%[2]v"
-  interface    = routeros_interface_veth.test.name
+  interface    = [routeros_interface_veth.test.name]
   remote_image = %[4]q
   cmd          = "sleep 3600"
   root_dir     = "/test-pull-%[2]v-root"

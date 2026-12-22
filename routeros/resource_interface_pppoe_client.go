@@ -84,9 +84,11 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 			DiffSuppressFunc: HexEqual,
 		},
 		"interface": {
-			Type:        schema.TypeString,
-			Required:    true,
-			Description: "Interface name on which client will run.",
+			Type:     schema.TypeList,
+			Required: true,
+			Elem:     ListElem(),
+			Description: "Interfaces the client runs on. With several, or one given more than once, the client " +
+				"uses MLPPP over several links.",
 		},
 		KeyInvalid: PropInvalidRo,
 		"keepalive_timeout": PropNumberOrWordRw("disabled", 10, "Sets keepalive timeout in seconds. "+
@@ -147,7 +149,7 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -167,5 +169,5 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	}, "interface")
 }

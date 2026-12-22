@@ -30,7 +30,7 @@ func TestAccPppoeServerTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testPppoeServer, "max_sessions", "10"),
 							resource.TestCheckResourceAttr(testPppoeServer, "one_session_per_host", "true"),
 							resource.TestCheckResourceAttr(testPppoeServer, "authentication.#", "2"),
-							resource.TestCheckResourceAttr(testPppoeServer, "pppoe_over_vlan_range", "100-110,120"),
+							testCheckSet(testPppoeServer, "pppoe_over_vlan_range", "100-110", "120"),
 							resource.TestCheckResourceAttr(testPppoeServer, "keepalive_timeout", "disabled"),
 						),
 					},
@@ -62,7 +62,7 @@ resource "routeros_pppoe_server" "test" {
   keepalive_timeout     = %q
   one_session_per_host  = true
   authentication        = ["chap", "mschap2"]
-  pppoe_over_vlan_range = "100-110,120"
+  pppoe_over_vlan_range = ["100-110", "120"]
   disabled              = true
 }
 `, providerConfig, name, service, maxSessions, padoDelay, keepalive)

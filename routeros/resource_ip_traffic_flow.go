@@ -45,10 +45,11 @@ func ResourceIpTrafficFlow() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"interfaces": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "Names of those interfaces will be used to gather statistics for traffic-flow. To specify more " +
-				"than one interface, separate them with a comma.",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			MinItems:         1, // RouterOS keeps no empty value
+			Elem:             ListElem(),
+			Description:      "Interfaces used to gather statistics for traffic-flow, or `all`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"packet_sampling": {
@@ -68,7 +69,7 @@ func ResourceIpTrafficFlow() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -79,5 +80,5 @@ func ResourceIpTrafficFlow() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "interfaces")
 }

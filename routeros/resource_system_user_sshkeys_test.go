@@ -72,7 +72,7 @@ func testUserSshKeyConfig() string {
 	return providerConfig + `
 resource "routeros_system_user" "test" {
   name     = "test-user-1"
-  address  = "0.0.0.0/0"
+  address  = ["0.0.0.0/0"]
   group    = "read"
   password = "secret"
   comment  = "Test User"
@@ -91,7 +91,7 @@ func testUserSshKeyCommentConfig(extra string) string {
 	return providerConfig + `
 resource "routeros_system_user" "test" {
   name     = "test-user-1"
-  address  = "0.0.0.0/0"
+  address  = ["0.0.0.0/0"]
   group    = "read"
   password = "secret"
   comment  = "Test User"

@@ -16,8 +16,8 @@ resource "routeros_ip_ipsec_peer" "test" {
 
 resource "routeros_ip_ipsec_identity" "test" {
   auth_method     = "eap"
-  certificate     = ""
-  eap_methods     = "eap-mschapv2"
+  certificate     = []
+  eap_methods     = ["eap-mschapv2"]
   generate_policy = "port-strict"
   mode_config     = routeros_ip_ipsec_mode_config.test.name
   peer            = routeros_ip_ipsec_peer.test.name
@@ -43,10 +43,10 @@ resource "routeros_ip_ipsec_identity" "test" {
   * rsa-key - authenticate using an RSA key imported in keys menu. Only supported in IKEv1;
   * pre-shared-key-xauth - authenticate by a password (pre-shared secret) string shared between the peers + XAuth username and password. Only supported in IKEv1;
   * rsa-signature-hybrid - responder certificate authentication with initiator XAuth. Only supported in IKEv1.
-- `certificate` (String) Name of a certificate listed in System/Certificates (signing packets; the certificate must have the private key). Applicable if digital signature authentication method (`auth-method=digital-signature`) or EAP (a`uth-method=eap`) is used.
+- `certificate` (List of String) Name of a certificate listed in System/Certificates (signing packets; the certificate must have the private key). Applicable if digital signature authentication method (`auth-method=digital-signature`) or EAP (a`uth-method=eap`) is used.
 - `comment` (String)
 - `disabled` (Boolean)
-- `eap_methods` (String) All EAP methods requires whole certificate chain including intermediate and root CA certificates to be present in System/Certificates menu. Also, the username and password (if required by the authentication server) must be specified. Multiple EAP methods may be specified and will be used in a specified order. Currently supported EAP methods:
+- `eap_methods` (List of String) All EAP methods requires whole certificate chain including intermediate and root CA certificates to be present in System/Certificates menu. Also, the username and password (if required by the authentication server) must be specified. Multiple EAP methods may be specified and will be used in a specified order. Currently supported EAP methods:
   * eap-mschapv2;
   * eap-peap - also known as PEAPv0/EAP-MSCHAPv2;
   * eap-tls - requires additional client certificate specified under certificate parameter;

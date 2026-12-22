@@ -23,8 +23,8 @@ resource "routeros_ip_dns_forwarders" "test" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `dns_servers` (Set of String) An IP address or DNS name of a domain name server. Can contain multiple records.
-- `doh_servers` (Set of String) A URL of DoH server. Can contain multiple records.
+- `dns_servers` (List of String) IP addresses or DNS names of the servers, in order of use.
+- `doh_servers` (List of String) URLs of the DoH servers, in order of use.
 - `verify_doh_cert` (Boolean) Specifies whether to validate the DoH server, when one is being used. Will use the `/certificate` list in order to verify server validity.
 
 ### Read-Only

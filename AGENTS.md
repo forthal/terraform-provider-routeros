@@ -84,6 +84,11 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
     type in the state changes. A set becoming a list needs none: the state
     of either is a JSON array. Say so next to the attribute, with a test
     that the old state decodes.
+  - A list of strings uses `ListElem` and the other helpers of
+    `routeros/provider_list_attributes.go`. One that was a string `"a,b"` in
+    a release also goes into `upgradeStringsToLists` around the resource, and
+    into the tables `upgradedStrings` (state upgrade) and `listAttributes`
+    (acceptance) of the tests.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.

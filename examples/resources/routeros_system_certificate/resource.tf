@@ -37,7 +37,7 @@ resource "routeros_system_certificate" "unsigned_crt" {
   name             = "Unsigned-Certificate"
   common_name      = "unsigned.crt"
   key_size         = "1024"
-  subject_alt_name = "DNS:router.lan,DNS:myrouter.lan,IP:192.168.88.1"
+  subject_alt_name = ["DNS:router.lan", "DNS:myrouter.lan", "IP:192.168.88.1"]
 }
 
 resource "routeros_system_certificate" "scep_client" {

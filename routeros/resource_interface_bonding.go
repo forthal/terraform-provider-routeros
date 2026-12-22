@@ -59,10 +59,10 @@ func ResourceInterfaceBonding() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"arp_ip_targets": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Description: "IP target address which will be monitored if link-monitoring is set to arp. You can " +
-				"specify multiple IP addresses, separated by a comma.",
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Elem:        ListElem(),
+			Description: "IP addresses to monitor if link-monitoring is set to arp.",
 		},
 		KeyArpTimeout: PropArpTimeoutRw,
 		KeyComment:    PropCommentRw,
@@ -212,7 +212,7 @@ func ResourceInterfaceBonding() *schema.Resource {
 		"slaves": {
 			Type:     schema.TypeSet,
 			Required: true,
-			Description: "At least two ethernet-like interfaces separated by a comma, which will be used for " +
+			Description: "At least two ethernet-like interfaces, which will be used for " +
 				"bonding",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
@@ -259,7 +259,7 @@ func ResourceInterfaceBonding() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -270,5 +270,5 @@ func ResourceInterfaceBonding() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "arp_ip_targets")
 }

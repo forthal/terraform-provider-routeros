@@ -36,7 +36,7 @@ resource "routeros_tool_netwatch" "test" {
 - `down_script` (String) Script to execute on the event of probe state change `OK` --> `fail`.
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
-- `http_codes` (String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
+- `http_codes` (Set of String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
 - `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot.
 - `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot.
 - `interval` (String) The time interval between probe tests.

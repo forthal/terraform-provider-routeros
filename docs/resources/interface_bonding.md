@@ -15,13 +15,13 @@ resource "routeros_interface_bonding" "test" {
 ### Required
 
 - `name` (String) Name of the bonding interface.
-- `slaves` (Set of String) At least two ethernet-like interfaces separated by a comma, which will be used for bonding
+- `slaves` (Set of String) At least two ethernet-like interfaces, which will be used for bonding
 
 ### Optional
 
 - `arp` (String) Address Resolution Protocol for the interface. disabled - the interface will not use ARP enabled - the interface will use ARP proxy-arp - the interface will use the ARP proxy feature reply-only -the interface will only reply to requests originated from matching IPaddress/MAC address combinations which are entered as static entries inthe '/ip arp' table. No dynamic entries will be automatically stored inthe '/ip arp' table. Therefore for communications to be successful, avalid static entry must already exist.
 - `arp_interval` (String) Time in milliseconds defines how often to monitor ARP requests.
-- `arp_ip_targets` (String) IP target address which will be monitored if link-monitoring is set to arp. You can specify multiple IP addresses, separated by a comma.
+- `arp_ip_targets` (Set of String) IP addresses to monitor if link-monitoring is set to arp.
 - `arp_timeout` (String) ARP timeout is time how long ARP record is kept in ARP table after no packets are received from IP. Value auto equals to the value of arp-timeout in IP/Settings, default is 30s. Can use postfix `ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.
 - `comment` (String)
 - `disabled` (Boolean)

@@ -56,7 +56,7 @@ resource "routeros_interface_wireless_connect_list" "test" {
   mac_address       = "02:00:00:00:01:01"
   signal_range      = %q
   wireless_protocol = "802.11"
-  iw_realms         = "t012a:not-specified"
+  iw_realms         = ["t012a:not-specified"]
   connect           = false
 }
 `, providerConfig, signal)

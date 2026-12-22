@@ -62,10 +62,12 @@ func ResourceDhcpClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"dhcp_options": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Default:     "hostname,clientid",
-			Description: "Options that are sent to the DHCP server.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "Options that are sent to the DHCP server. RouterOS sends `hostname` and `clientid` by " +
+				"default; leaving the attribute out does not change them on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"dhcp_server": {
 			Type:        schema.TypeString,
@@ -164,7 +166,7 @@ func ResourceDhcpClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -174,5 +176,5 @@ func ResourceDhcpClient() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dhcp_options")
 }

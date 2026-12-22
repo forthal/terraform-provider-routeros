@@ -35,11 +35,9 @@ func ResourceInterfaceEthernetSwitchCrsVlan() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ports": {
-			Type:     schema.TypeString,
-			Optional: true,
-			Elem: &schema.Schema{
-				Type: schema.TypeString,
-			},
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Elem:        ListElem(),
 			Description: "Member ports of the VLAN.",
 		},
 		"qos_group": {
@@ -58,7 +56,7 @@ func ResourceInterfaceEthernetSwitchCrsVlan() *schema.Resource {
 		KeyVlanId: PropVlanIdRw("VLAN ID of the VLAN member entry.", true),
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		Description:   "Resource for managing CRS (Cloud Router Switch) series device properties.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
@@ -70,5 +68,5 @@ func ResourceInterfaceEthernetSwitchCrsVlan() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "ports")
 }

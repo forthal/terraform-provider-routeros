@@ -24,7 +24,7 @@ resource "routeros_system_scheduler" "schedule1" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `interval` (String) Interval between two script executions, if time interval is set to zero, the script is only executed at its start time, otherwise it is executed repeatedly at the time interval is specified.
-- `policy` (List of String) List of applicable policies:
+- `policy` (Set of String) List of applicable policies:
     * dude - Policy that grants rights to log in to dude server.  
     * ftp - Policy that grants full rights to log in remotely via FTP, to read/write/erase files and to transfer files from/to the router. Should be used together with read/write policies.  
     * password - Policy that grants rights to change the password.  

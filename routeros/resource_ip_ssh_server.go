@@ -39,10 +39,10 @@ func ResourceIpSSHServer() *schema.Resource {
 			ConflictsWith: []string{"password_authentication"},
 		},
 		"ciphers": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeList,
 			Optional:         true,
-			Description:      "Allow to configure SSH ciphers.",
-			ValidateFunc:     validation.StringInSlice([]string{"3des-cbc", "aes-cbc", "aes-ctr", "aes-gcm", "auto"}, false),
+			Elem:             ListElem("3des-cbc", "aes-cbc", "aes-ctr", "aes-gcm", "auto"),
+			Description:      "SSH ciphers to allow, in the order the router offers them.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"forwarding_enabled": {
@@ -76,10 +76,11 @@ func ResourceIpSSHServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"known_hosts_trusted_subnets": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "RouterOS `known-hosts-trusted-subnets` setting.",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "RouterOS `known-hosts-trusted-subnets` setting.",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"known_hosts_validation": {
 			Type:        schema.TypeBool,
@@ -114,7 +115,7 @@ func ResourceIpSSHServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -125,5 +126,5 @@ func ResourceIpSSHServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "ciphers", "known_hosts_trusted_subnets")
 }

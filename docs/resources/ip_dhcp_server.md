@@ -38,7 +38,7 @@ resource "routeros_ip_dhcp_server" "server" {
 - `delay_threshold` (String) If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. If set to none - there is no threshold (all DHCP packets are processed).
 - `dhcp_option_set` (String) Use custom set of DHCP options defined in option sets menu.
 - `disabled` (Boolean)
-- `dynamic_lease_identifiers` (String) Dynamic lease identifier
+- `dynamic_lease_identifiers` (Set of String) What identifies the client of a dynamic lease (`client-mac`, `client-id`).
 - `insert_queue_before` (String) Specify where to place dynamic simple queue entries for static DCHP leases with rate-limit parameter set.
 - `ipv6_only_preferred` (Boolean) Whether to send the IPv6-Only Preferred option (option 108, RFC 8925) to clients that request it; such a client then gets no IPv4 address. RouterOS 7.25+.
 - `lease_script` (String) A script that will be executed after a lease is assigned or de-assigned.

@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -66,10 +67,11 @@ func TestAccInterfacePPPoEClientTest_basic(t *testing.T) {
 	}
 }
 
-// A state written by the last release, where keepalive_timeout was a number,
-// is upgraded without a change.
+// A state written by the last release, where keepalive_timeout was a number and
+// interface a string, is upgraded without a change.
 func TestAccInterfacePPPoEClientTest_stateUpgrade(t *testing.T) {
 	testAccStateUpgradeFromRelease(t, "/interface/pppoe-client", testInterfacePPPoEClientAddress,
+		strings.Replace(testAccInterfacePPPoEClientConfig(`keepalive_timeout = 20`), `["ether1"]`, `"ether1"`, 1),
 		testAccInterfacePPPoEClientConfig(`keepalive_timeout = 20`), "keepalive_timeout", "20",
 		testAccInterfacePPPoEClientConfig(`keepalive_timeout = "disabled"`), "disabled")
 }
@@ -78,7 +80,7 @@ func testAccInterfacePPPoEClientConfig(attrs string) string {
 	return providerConfig + `
 
 resource "routeros_interface_pppoe_client" "test" {
-  interface    = "ether1"
+  interface    = ["ether1"]
   password     = "StrongPass"
   service_name = "pppoeservice"
   name         = "PPPoE-Out"

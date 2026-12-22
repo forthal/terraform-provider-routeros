@@ -5,7 +5,7 @@
 ```terraform
 resource "routeros_ip_hotspot_user_profile" "test" {
   add_mac_cookie     = true
-  address_list       = "list-1"
+  address_list       = ["list-1"]
   idle_timeout       = "none"
   keepalive_timeout  = "2m"
   mac_cookie_timeout = "3d"
@@ -27,7 +27,7 @@ resource "routeros_ip_hotspot_user_profile" "test" {
 ### Optional
 
 - `add_mac_cookie` (Boolean) Allows to add mac cookie for users.
-- `address_list` (String) Name of the address list in which users IP address will be added. Useful to mark traffic per user groups for queue tree configurations.
+- `address_list` (Set of String) Address lists to which the IP address of the user is added. Useful to mark traffic per user groups for queue tree configurations.
 - `address_pool` (String) IP pool name from which the user will get IP. When user has improper network settings configuration on the computer, HotSpot server makes translation and assigns correct IP address from the pool instead of incorrect one.
 - `advertise` (Boolean) Enable forced advertisement popups. After certain interval specific web-page is being displayed for HotSpot users. Advertisement page might be blocked by browsers popup blockers.
 - `advertise_interval` (List of String) Intervals between advertisement popups, in order. After the list is done, the last value is used for all further advertisements, 10 minutes.

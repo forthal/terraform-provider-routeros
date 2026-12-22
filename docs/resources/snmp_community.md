@@ -31,7 +31,7 @@ resource "routeros_snmp_community" "mything" {
 - `authentication_password` (String, Sensitive) Password used to authenticate the connection to the server (SNMPv3).
 - `authentication_protocol` (String) The protocol used for authentication (SNMPv3). `SHA256`, `SHA384` and `SHA512` need RouterOS 7.25 or newer.
 - `comment` (String)
-- `denied_oids` (String) RouterOS `denied-oids` setting of the community.
+- `denied_oids` (Set of String) RouterOS `denied-oids` setting of the community.
 - `disabled` (Boolean)
 - `encryption_password` (String, Sensitive) The password used for encryption (SNMPv3).
 - `encryption_protocol` (String) encryption protocol to be used to encrypt the communication (SNMPv3). AES (see rfc3826) available since v6.16.

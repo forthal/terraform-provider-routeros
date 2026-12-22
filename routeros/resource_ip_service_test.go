@@ -4,7 +4,6 @@ import (
 	"context"
 	"fmt"
 	"os"
-	"strings"
 	"testing"
 	"time"
 
@@ -44,14 +43,13 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 					{
 						// RouterOS 7.24 and newer call it available-from. RouterOS adds /32 and /128 to
 						// hosts written without a prefix length, which must not show as a change.
-						Config: testAccIpServiceConfig("192.0.2.0/24,198.51.100.20,2001:db8::1"),
-						Check: resource.TestCheckResourceAttrWith(testIpServiceAddress, "address", func(value string) error {
-							if !strings.Contains(value, "192.0.2.0/24") || !strings.Contains(value, "198.51.100.20") ||
-								!strings.Contains(value, "2001:db8::1") {
-								return fmt.Errorf("unexpected address: %q", value)
-							}
-							return nil
-						}),
+						Config: testAccIpServiceConfig(`address = ["192.0.2.0/24", "198.51.100.20", "2001:db8::1"]`),
+						Check:  testIpServiceAddresses("192.0.2.0/24", "198.51.100.20/32", "2001:db8::1/128"),
+					},
+					{
+						// The order does not matter.
+						Config:   testAccIpServiceConfig(`address = ["2001:db8::1", "198.51.100.20/32", "192.0.2.0/24"]`),
+						PlanOnly: true,
 					},
 					{
 						// By a field that RouterOS 7.24 and newer call available-from; the value
@@ -59,13 +57,25 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 						// /32 and /128 it added, so the imported address differs from the config.
 						ResourceName:            testIpServiceAddress,
 						ImportState:             true,
-						ImportStateId:           "address=192.0.2.0/24,198.51.100.20/32,2001:db8::1/128",
+						ImportStateIdFunc:       testIpServiceImportByAddress, // in the order on the router
 						ImportStateVerify:       true,
 						ImportStateVerifyIgnore: []string{"address"},
 					},
 					{
+						// Leaving it out does not change the router (ADR-0003, rule 8).
 						Config: testAccIpServiceConfig(""),
-						Check:  resource.TestCheckResourceAttr(testIpServiceAddress, "address", ""),
+						Check:  testIpServiceAddresses("192.0.2.0/24", "198.51.100.20/32", "2001:db8::1/128"),
+					},
+					{
+						// One address less, then none.
+						Config: testAccIpServiceConfig(`address = ["192.0.2.0/24"]`),
+						Check:  testIpServiceAddresses("192.0.2.0/24"),
+					},
+					{
+						Config: testAccIpServiceConfig(`address = []`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckSet(testIpServiceAddress, "address"),
+							testIpServiceAddresses()),
 					},
 				},
 			})
@@ -179,6 +189,35 @@ func testIpServiceDynamicRowExists(session **ApiClient) resource.TestCheckFunc {
 	}
 }
 
+// testIpServiceAddresses checks the addresses on the router.
+func testIpServiceAddresses(want ...string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		attr, _, err := testIpServiceAddressAttr(s)
+		if err != nil {
+			return err
+		}
+		return testCheckRouterItemValues(testIpServiceAddress, "/ip/service", attr, want...)(s)
+	}
+}
+
+func testIpServiceImportByAddress(s *terraform.State) (string, error) {
+	_, value, err := testIpServiceAddressAttr(s)
+	return "address=" + value, err
+}
+
+// testIpServiceAddressAttr is the name, available-from on RouterOS 7.24 and
+// newer, and the value of address on the router.
+func testIpServiceAddressAttr(s *terraform.State) (attr, value string, err error) {
+	var item MikrotikItem
+	if err := testCheckResourceExists(testIpServiceAddress, "/ip/service", &item)(s); err != nil {
+		return "", "", err
+	}
+	if v, ok := item["available-from"]; ok {
+		return "available-from", v, nil
+	}
+	return "address", item["address"], nil
+}
+
 func testAccIpServiceConfig(address string) string {
 	return fmt.Sprintf(`%v
 
@@ -186,7 +225,7 @@ resource "routeros_ip_service" "telnet" {
 	numbers  = "telnet"
 	disabled = true
 	port     = 23
-	address  = %q
+	%v
 }
 `, providerConfig, address)
 }
@@ -200,33 +239,4 @@ resource "routeros_ip_service" "api" {
 	port     = 8728
 }
 `
-}
-
-func TestPrefixListEqual(t *testing.T) {
-	tests := []struct {
-		name     string
-		old, new string
-		want     bool
-	}{
-		{"Empty", "", "", true},
-		{"Empty vs value", "", "192.0.2.0/24", false},
-		{"Empty vs any", "", "0.0.0.0/0", false},
-		{"Identical", "192.0.2.0/24", "192.0.2.0/24", true},
-		{"IPv4 host without prefix", "192.0.2.20", "192.0.2.20/32", true},
-		{"IPv6 host without prefix", "2001:db8::1", "2001:db8::1/128", true},
-		{"Host bits kept", "192.0.2.0/24", "192.0.2.1/24", false},
-		{"Order", "198.51.100.0/24,192.0.2.20", "192.0.2.20/32,198.51.100.0/24", true},
-		{"Whitespace", "192.0.2.0/24,198.51.100.7", "192.0.2.0/24, 198.51.100.7/32", true},
-		{"Different prefix", "192.0.2.0/24", "192.0.2.0/25", false},
-		{"Different host", "192.0.2.20", "192.0.2.21/32", false},
-		{"Extra element", "192.0.2.0/24", "192.0.2.0/24,198.51.100.0/24", false},
-		{"Not an address", "foo", "foo", true},
-	}
-	for _, tt := range tests {
-		t.Run(tt.name, func(t *testing.T) {
-			if got := PrefixListEqual("", tt.old, tt.new, nil); got != tt.want {
-				t.Errorf("PrefixListEqual(%q, %q) = %v, want %v", tt.old, tt.new, got, tt.want)
-			}
-		})
-	}
 }

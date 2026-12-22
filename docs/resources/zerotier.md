@@ -25,7 +25,7 @@ resource "routeros_zerotier" "zt1" {
 
 ### Optional
 
-- `backup_priorities` (String) Priorities of the interfaces for backup paths, as comma-separated `interface:priority` pairs, e.g. `ether1:1,ether2:2`.
+- `backup_priorities` (Set of String) Priorities of the interfaces for backup paths, as `interface:priority` pairs, for example `["ether1:1", "ether2:2"]`.
 - `comment` (String)
 - `disabled` (Boolean)
 - `identity` (String) The 40-bit unique instance address.

@@ -123,6 +123,8 @@ func identityTestConfig(t *testing.T, r *schema.Resource, values map[string]stri
 			config[k] = cty.NullVal(cty.Bool)
 		case schema.TypeInt:
 			config[k] = cty.NullVal(cty.Number)
+		case schema.TypeSet:
+			config[k] = cty.NullVal(cty.Set(cty.String))
 		default:
 			t.Fatalf("%s: unexpected type %v", k, f.Type)
 		}

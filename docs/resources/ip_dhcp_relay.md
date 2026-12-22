@@ -6,7 +6,7 @@
 resource "routeros_ip_dhcp_relay" "relay" {
   name        = "test relay"
   interface   = "ether1"
-  dhcp_server = "0.0.0.1"
+  dhcp_server = ["0.0.0.1"]
 }
 ```
 
@@ -15,7 +15,7 @@ resource "routeros_ip_dhcp_relay" "relay" {
 
 ### Required
 
-- `dhcp_server` (String) List of DHCP servers' IP addresses which should the DHCP requests be forwarded to.
+- `dhcp_server` (Set of String) IP addresses of the DHCP servers the DHCP requests are forwarded to.
 - `interface` (String) Interface name the DHCP relay will be working on.
 - `name` (String) Descriptive name for the relay.
 

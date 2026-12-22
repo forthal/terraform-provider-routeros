@@ -27,8 +27,8 @@ func TestAccIpIpsecIdentityTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpIpsecIdentity),
 							resource.TestCheckResourceAttr(testIpIpsecIdentity, "auth_method", "eap"),
-							resource.TestCheckResourceAttr(testIpIpsecIdentity, "certificate", ""),
-							resource.TestCheckResourceAttr(testIpIpsecIdentity, "eap_methods", "eap-mschapv2"),
+							testCheckList(testIpIpsecIdentity, "certificate"),
+							testCheckList(testIpIpsecIdentity, "eap_methods", "eap-mschapv2"),
 							resource.TestCheckResourceAttr(testIpIpsecIdentity, "generate_policy", "port-strict"),
 							resource.TestCheckResourceAttr(testIpIpsecIdentity, "mode_config", "NordVPN-i"),
 							resource.TestCheckResourceAttr(testIpIpsecIdentity, "peer", "NordVPN-i"),
@@ -71,8 +71,8 @@ resource "routeros_ip_ipsec_peer" "peer-for-identity" {
 
 resource "routeros_ip_ipsec_identity" "identity" {
   auth_method     = "eap"
-  certificate     = ""
-  eap_methods     = "eap-mschapv2"
+  certificate     = []
+  eap_methods     = ["eap-mschapv2"]
   generate_policy = "port-strict"
   mode_config     = routeros_ip_ipsec_mode_config.mode-for-identity.name
   peer            = routeros_ip_ipsec_peer.peer-for-identity.name

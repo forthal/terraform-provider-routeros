@@ -232,8 +232,9 @@ func ResourceToolNetwatch() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"http_codes": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any " +
 				"other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -270,7 +271,7 @@ func ResourceToolNetwatch() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -281,5 +282,5 @@ func ResourceToolNetwatch() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "http_codes")
 }

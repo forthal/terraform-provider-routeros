@@ -141,19 +141,19 @@ func TestOutputOnlyFromAddPathOut(t *testing.T) {
 	}{
 		{"add_path_out, no output block, block from output.add-path",
 			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
-			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.as_override": "false"},
+			map[string]string{"output.#": "1", "output.0.add_path.#": "2", "output.0.add_path.1": "ip", "output.0.add_path.2": "ipv6", "output.0.as_override": "false"},
 			true},
 		{"add_path_out, no output block, block with another field",
 			map[string]cty.Value{"add_path_out": cty.StringVal("all")},
-			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6", "output.0.redistribute": "connected"},
+			map[string]string{"output.#": "1", "output.0.add_path.#": "2", "output.0.add_path.1": "ip", "output.0.add_path.2": "ipv6", "output.0.redistribute.#": "1", "output.0.redistribute.1": "connected"},
 			false},
 		{"no add_path_out",
 			nil,
-			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			map[string]string{"output.#": "1", "output.0.add_path.#": "2", "output.0.add_path.1": "ip", "output.0.add_path.2": "ipv6"},
 			false},
 		{"output block configured",
 			map[string]cty.Value{"add_path_out": cty.StringVal("all"), "output": outputBlock},
-			map[string]string{"output.#": "1", "output.0.add_path": "ip,ipv6"},
+			map[string]string{"output.#": "1", "output.0.add_path.#": "2", "output.0.add_path.1": "ip", "output.0.add_path.2": "ipv6"},
 			false},
 	}
 	for _, tt := range tests {

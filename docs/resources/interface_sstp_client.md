@@ -19,7 +19,7 @@
 - `add_sni` (Boolean) Enables/disables service.
 - `authentication` (Set of String) Authentication algorithm.
 - `certificate` (String) Name of the certificate in use.
-- `ciphers` (String) Allowed ciphers.
+- `ciphers` (Set of String) Allowed ciphers.
 - `comment` (String)
 - `default_route_distance` (String) Sets distance value applied to auto created default route, if add-default-route is also selected.
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from 10.112.112.0/24 network will be added while connection is not established.

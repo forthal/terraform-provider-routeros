@@ -600,7 +600,6 @@
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7 json=string
 /ip/route * required= compared
-/ip/service * unknown # from RouterOS device: no such command
 /ip/tftp * required= compared
 /ip/tftp allow default=true json=bool
 /ip/tftp allow-overwrite default=false json=bool

@@ -257,11 +257,13 @@ var probeSetup = map[string]struct {
 	"/interface/wifi/security/multi-passphrase": {nil, map[string]string{"passphrase": "t012-probe-secret"}},
 	"/user-manager/profile-limitation": {[]probeItem{umProfile, umLimitation},
 		map[string]string{"profile": "t012-probe", "limitation": "t012-probe"}},
-	// A container needs a veth and an image; without internet the add is
-	// taken and the image waits to download. Mounts need device-mode
-	// container (make testenv-up DEVICE_MODE=container).
+	// A container needs a veth and an image: the archive testenv puts on
+	// the router (ROS_TEST_CONTAINER_FILE, set by containerImage), never a
+	// remote image, which a router with internet would pull for each item.
+	// Mounts need device-mode container (make testenv-up
+	// DEVICE_MODE=container).
 	"/container": {[]probeItem{containerVeth}, map[string]string{"interface": "t012-probe-ct",
-		"remote-image": "library/busybox", "root-dir": "t012-probe-ct"}},
+		"root-dir": "t012-probe-ct"}},
 	"/container/mounts":      {nil, map[string]string{"list": "t012-probe", "dst": "/data"}},
 	"/tool/netwatch":         {nil, map[string]string{"host": "192.0.2.1", "type": "https"}},
 	"/interface/bonding":     {nil, map[string]string{"slaves": "ether3,ether4"}},
@@ -585,14 +587,21 @@ func (p *prober) remove(ctx context.Context, path, id string) {
 		return
 	}
 	for _, d := range dirs {
-		p.r.run(ctx, "/file/remove", "=numbers="+d) // gone already, or never made: nothing to put back
+		// By id: a name with a comma (t012l1,t012l2, from atAdd) would be
+		// two names. Gone already, or never made: nothing to put back.
+		rows, _, _ := p.r.run(ctx, "/file/print", "?name="+d)
+		for _, r := range rows {
+			if r[".id"] != "" {
+				p.r.run(ctx, "/file/remove", "=.id="+r[".id"])
+			}
+		}
 	}
 }
 
 // settleContainer waits until a container the probe added is neither
 // fetching, extracting nor starting (RouterOS refuses to remove it then),
-// stopping it if it runs, for up to two minutes. A router with internet may
-// pull the image of the target (remote-image); one without fails at once.
+// stopping it if it runs, for up to two minutes: the import of the archive
+// (file=) takes seconds.
 func (p *prober) settleContainer(ctx context.Context, id string) {
 	for deadline := time.Now().Add(2 * time.Minute); time.Now().Before(deadline); {
 		it, err := p.item(ctx, &probeTarget{path: "/container", id: id})
@@ -1067,9 +1076,25 @@ func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) stri
 	return ""
 }
 
+// containerImage gives the probe's containers the image archive of testenv
+// (file=), or, without ROS_TEST_CONTAINER_FILE, leaves /container alone.
+func containerImage(file string) {
+	if file == "" {
+		log.Print("/container left alone: no image archive on the router (ROS_TEST_CONTAINER_FILE; " +
+			"make testenv-env, or provision-hardware for a real router)")
+		probeSkipPaths["/container"] = true
+		return
+	}
+	s := probeSetup["/container"]
+	s.args = maps.Clone(s.args)
+	s.args["file"] = file
+	probeSetup["/container"] = s
+}
+
 // freshSkip lists menus whose new items the probe does not add: a container
-// would fetch its image from the network.
-var freshSkip = map[string]bool{"/container": true}
+// would fetch its image from the network, and /ip/service (probed with
+// -access) has no add.
+var freshSkip = map[string]bool{"/container": true, "/ip/service": true}
 
 // fresh adds an item to a menu as a user would, with no argument but those
 // add refuses to go without (and disabled where the menu has it), to learn
@@ -1392,6 +1417,7 @@ func listProbeCmd(filter string) error {
 		case <-ctx.Done():
 		}
 	}()
+	containerImage(os.Getenv("ROS_TEST_CONTAINER_FILE"))
 	c, err := dialAPI(ctx, address, user, os.Getenv("ROS_PASSWORD"))
 	if err != nil {
 		return err

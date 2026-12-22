@@ -234,7 +234,9 @@ make testenv-down NAME=probe
 
 `DEVICE_MODE=container` lets the probe add container mounts. Some menus
 need other items first (`probeSetup` in `probe.go`): a veth and an image
-for a container (without internet the add is taken, the image waits), a
+for a container (the archive of `ROS_TEST_CONTAINER_FILE`, imported with
+`file=`, never a remote image a router with internet would pull for each
+item; without the variable the probe leaves `/container` alone), a
 slave for a bonding, a host for netwatch, a remote target for a logging
 action, a VXLAN for its VTEPs. Where the default of a reference is not
 shown (`none`, `main`, `default`), the probe adds two items of its own to

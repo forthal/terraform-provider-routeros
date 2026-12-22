@@ -515,7 +515,6 @@
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7
 /ip/route * required= compared
-/ip/service * unknown # from RouterOS device: no such command
 /ip/tftp * required= compared
 /ip/tftp allow default=true
 /ip/tftp allow-overwrite default=false

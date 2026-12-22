@@ -373,7 +373,7 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Optional:         true,
 			Description:      "Name of existing socksify service.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     ValidationNumber(0, maxUint32, "-1"),
+			ValidateFunc:     ValidationAnyNumber,
 		},
 		"tcp_mss": {
 			Type:        schema.TypeString,

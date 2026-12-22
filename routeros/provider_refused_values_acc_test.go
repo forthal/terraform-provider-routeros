@@ -6,6 +6,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -35,7 +36,8 @@ var refusedValues = []struct {
 	{"/interface/wifi/security/multi-passphrase", MikrotikItem{"group": "t049r", "passphrase": "t049r-t049r",
 		"disabled": "yes"}, []string{"vlan_id"}},
 	{"/interface/wireguard/peers", MikrotikItem{"interface": "t049r-wg", "disabled": "yes",
-		"public-key": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI="}, []string{"endpoint_port"}},
+		"public-key": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=", "allowed-address": "192.0.2.49/32"},
+		[]string{"endpoint_port"}},
 	{"/ip/dhcp-server", MikrotikItem{"name": "t049r", "interface": "t049r", "disabled": "yes"},
 		[]string{"dynamic_lease_identifiers"}},
 	{"/ip/dns/static", MikrotikItem{"name": "t049r.example", "type": "SRV", "srv-target": "a.example", "srv-port": "1",
@@ -55,7 +57,11 @@ var refusedValues = []struct {
 	{"/ipv6/settings", nil, []string{"stale_neighbor_detect_interval", "stale_neighbor_timeout"}},
 	{"/ppp/profile", MikrotikItem{"name": "t049r"}, []string{"bridge_horizon", "bridge_port_priority"}},
 	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes"},
-		[]string{"burst_limit", "burst_threshold", "limit_at", "max_limit"}},
+		[]string{"burst_threshold", "max_limit"}},
+	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes", "max-limit": "10",
+		"burst-threshold": "10", "burst-time": "10s"}, []string{"burst_limit"}},
+	{"/queue/tree", MikrotikItem{"name": "t049r", "parent": "global", "disabled": "yes", "max-limit": "1T"},
+		[]string{"limit_at"}},
 	{"/routing/bgp/connection", MikrotikItem{"name": "t049r", "instance": "t049r-base", "local.role": "ebgp",
 		"remote.address": "192.0.2.9", "disabled": "yes"}, []string{"as", "remote.as"}},
 	{"/routing/bgp/instance", MikrotikItem{"name": "t049r", "as": "65000", "disabled": "yes"}, []string{"as"}},
@@ -67,7 +73,15 @@ var refusedValues = []struct {
 
 // reRefusedValue is how RouterOS refuses a value, not an unknown argument or a
 // missing item.
-var reRefusedValue = regexp.MustCompile(`(?i)invalid value|invalid time value|out of range|does not match|trailing`)
+var reRefusedValue = regexp.MustCompile(`(?i)invalid value|invalid time value|out of range|does not match|trailing|` +
+	`ambiguous|must not be negative`)
+
+// valueForms are ways to write a number or a time. The provider may refuse one
+// of them only if RouterOS does.
+var valueForms = []string{"5", "+5", "-1", "-2", "-0", " 5", "5 ", "5.0", "5.9", ".5", "5.", "0x5", "+0x5", "-0x5", "0x",
+	"1e3", "5k", "5K", "0.5k", "5M", "5m", "5Ki", "-5k", "010", "0", "65535", "65536", "200000001", "4294967295",
+	"4294967296", "18446744073709551616", "99999999999999999999", "0xffffffffffffffffff", "1,2", "1-2", "1:2", "1.2.3",
+	"5s", "1h", "00:00:05", "00:00:05m", "1:30", "-5s", "+5s", "1D", "5 s", "1d 5"}
 
 func TestAccRefusedValues(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
@@ -139,9 +153,29 @@ func TestAccRefusedValues(t *testing.T) {
 						t.Errorf("%s = %q: %v", attr, v, err)
 					}
 				}
+				for _, v := range valueForms {
+					if refusal := refusedAtPlan(r.path, attr, v); refusal != "" && set(SnakeToKebab(attr), v) == nil {
+						t.Errorf("%s: RouterOS takes %q, which the provider refuses: %s", attr, v, refusal)
+					}
+				}
 			}
 		})
 	}
+}
+
+// refusedAtPlan is the error of the provider for the value v of an attribute
+// of the menu path, empty if it passes.
+func refusedAtPlan(path, attr, v string) string {
+	for _, r := range Provider().ResourcesMap {
+		if p, _ := r.Schema[MetaResourcePath].Default.(string); p != path {
+			continue
+		}
+		// A number attribute refuses other text by its type, as in every release.
+		if s := nestedAttribute(r.Schema, attr); s != nil && s.Type == schema.TypeString {
+			return validateText(s, v)
+		}
+	}
+	return ""
 }
 
 // Every attribute with a refusal of its own is in the table above.
@@ -154,7 +188,7 @@ func TestRefusedValuesListed(t *testing.T) {
 	}
 	for path, attrs := range validatedAttributes {
 		for attr, values := range attrs {
-			number := strings.HasPrefix(values[1], noNumbers) || values[1] == asRefused
+			number := strings.HasPrefix(values[1], noNumbers) || strings.HasPrefix(values[1], noAnyNumbers) || values[1] == asRefused
 			if number && !listed[path+" "+attr] {
 				t.Errorf("%s %s refuses text at plan: add it to refusedValues", path, attr)
 			}

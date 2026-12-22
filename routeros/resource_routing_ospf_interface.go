@@ -155,7 +155,7 @@ func ResourceRoutingOspfInterface() *schema.Resource {
 			"belong to.", nil),
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema), "auth_id")
+	read := readAnew(resSchema, DefaultRead(resSchema), "auth_id", "use_bfd")
 
 	return &schema.Resource{
 		Description: "A static OSPF interface (`/routing/ospf/interface`), such as a virtual link. Interfaces that " +

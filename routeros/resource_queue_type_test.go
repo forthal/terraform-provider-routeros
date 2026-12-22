@@ -166,6 +166,24 @@ resource "routeros_queue_type" "%[1]s" {
 // scheme or kind changes them, and no update writes the old values back. The
 // plan after each apply is empty (resource.Test checks it).
 func TestAccQueueTypeTest_scheme(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				Steps:             queueTypeSchemeSteps(),
+			})
+		})
+	}
+}
+
+// queueTypeSchemeSteps are the steps of TestAccQueueTypeTest_scheme.
+// TestQueueTypeTerraform goes through them without a router.
+func queueTypeSchemeSteps() []resource.TestStep {
 	const path = "/queue/type"
 	type step struct {
 		attrs string
@@ -219,34 +237,22 @@ resource "routeros_queue_type" "other" {
 		}
 		return resource.ComposeAggregateTestCheckFunc(checks...)
 	}
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			var tests []resource.TestStep
-			for _, s := range steps {
-				tests = append(tests, resource.TestStep{Config: config("cake", s.attrs), Check: check(s.want)})
-			}
-			// Another kind, with the attributes of the old one left out.
-			for _, s := range []struct{ kind, attrs, attr, value string }{
-				{"fq-codel", `fq_codel_target = "7ms"`, "fq-codel-target", "7ms"},
-				{"codel", "", "codel-target", "5ms"},
-				{"cake", "", "cake-rtt", "50ms"},
-				{"fq-codel", "", "fq-codel-ecn", "true"},
-				{"pcq", "pcq_rate = 1000", "pcq-rate", "1000"},
-			} {
-				tests = append(tests, resource.TestStep{Config: config(s.kind, s.attrs),
-					Check: testCheckRouterItemAttr(testQueueType, path, s.attr, s.value)})
-			}
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_queue_type"),
-				Steps:             tests,
-			})
-		})
+	var tests []resource.TestStep
+	for _, s := range steps {
+		tests = append(tests, resource.TestStep{Config: config("cake", s.attrs), Check: check(s.want)})
 	}
+	// Another kind, with the attributes of the old one left out.
+	for _, s := range []struct{ kind, attrs, attr, value string }{
+		{"fq-codel", `fq_codel_target = "7ms"`, "fq-codel-target", "7ms"},
+		{"codel", "", "codel-target", "5ms"},
+		{"cake", "", "cake-rtt", "60ms"},
+		{"fq-codel", "", "fq-codel-ecn", "true"},
+		{"pcq", "pcq_rate = 1000", "pcq-rate", "1000"},
+	} {
+		tests = append(tests, resource.TestStep{Config: config(s.kind, s.attrs),
+			Check: testCheckRouterItemAttr(testQueueType, path, s.attr, s.value)})
+	}
+	return tests
 }
 
 // testCheckEmpty checks that the state has no value for the attribute.

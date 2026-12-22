@@ -22,6 +22,7 @@ type fakeQueueTypes struct {
 	mu    sync.Mutex
 	items map[string]MikrotikItem
 	last  int
+	sent  []string // the updates
 }
 
 func (f *fakeQueueTypes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
@@ -74,7 +75,10 @@ func (f *fakeQueueTypes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		if !ok {
 			f.last++
 			id = fmt.Sprintf("*%d", f.last)
-			item = MikrotikItem{".id": id, "default": "false", "cake-rtt": "100ms", "cake-overhead": "0"}
+			item = MikrotikItem{".id": id, "default": "false", "cake-rtt": "100ms", "cake-overhead": "0", "codel-target": "5ms",
+				"fq-codel-target": "5ms", "fq-codel-ecn": "true", "pcq-rate": "0"}
+		} else {
+			f.sent = append(f.sent, fmt.Sprint(sent))
 		}
 		maps.Copy(item, sent)
 		if rtt := map[string]string{"lan": "1ms", "metro": "10ms"}[item["cake-rtt-scheme"]]; rtt != "" {
@@ -85,6 +89,8 @@ func (f *fakeQueueTypes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			item["cake-atm"], item["cake-overhead"], item["cake-mpu"] = "atm", "10", "0"
 		case "docsis":
 			item["cake-atm"], item["cake-overhead"], item["cake-mpu"] = "none", "18", "64"
+		case "pppoe-ptm":
+			item["cake-atm"], item["cake-overhead"], item["cake-mpu"] = "ptm", "30", "0"
 		}
 		f.items[id] = item
 		reply(http.StatusOK, f.reported(item))
@@ -94,8 +100,17 @@ func (f *fakeQueueTypes) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 func (f *fakeQueueTypes) reported(item MikrotikItem) MikrotikItem {
 	res := MikrotikItem{}
 	for k, v := range item {
-		if strings.HasPrefix(k, "cake-") && (item["kind"] != "cake" || v == "none" || v == "" || k == "cake-mpu" && v == "0") {
+		// The values of the other kinds are kept, and not reported.
+		for _, kind := range []string{"cake", "codel", "fq-codel", "pcq"} {
+			if strings.HasPrefix(k, kind+"-") && item["kind"] != kind {
+				v = ""
+			}
+		}
+		if v == "" || v == "none" || k == "cake-mpu" && v == "0" {
 			continue
+		}
+		if b, ok := map[string]string{"yes": "true", "no": "false"}[v]; ok {
+			v = b
 		}
 		res[k] = v
 	}
@@ -106,6 +121,12 @@ func TestQueueTypeTerraform(t *testing.T) {
 	if _, err := exec.LookPath("terraform"); err != nil {
 		t.Skip("needs terraform")
 	}
+	t.Run("steps on a router", func(t *testing.T) {
+		fake := testFakeQueueTypes(t)
+		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
+		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
+		t.Log(strings.Join(fake.sent, "\n"))
+	})
 	for _, c := range []struct {
 		name  string
 		steps []string
@@ -131,7 +152,8 @@ resource "routeros_queue_type" "other" {
 	}
 }
 
-func testQueueTypeSteps(t *testing.T, other string, attrs []string) {
+// testFakeQueueTypes starts the fake router and has the provider use it.
+func testFakeQueueTypes(t *testing.T) *fakeQueueTypes {
 	// The settings of a test router must not get to this one.
 	for _, v := range os.Environ() {
 		if name, _, _ := strings.Cut(v, "="); strings.HasPrefix(name, "ROS_") || strings.HasPrefix(name, "MIKROTIK_") {
@@ -139,23 +161,26 @@ func testQueueTypeSteps(t *testing.T, other string, attrs []string) {
 			os.Unsetenv(name)
 		}
 	}
-	server := httptest.NewTLSServer(&fakeQueueTypes{items: map[string]MikrotikItem{}})
+	fake := &fakeQueueTypes{items: map[string]MikrotikItem{}}
+	server := httptest.NewTLSServer(fake)
 	t.Cleanup(server.Close)
+	for name, v := range map[string]string{"HOSTURL": server.URL, "USERNAME": "u", "PASSWORD": "p", "INSECURE": "true"} {
+		t.Setenv("ROS_"+name, v)
+	}
+	return fake
+}
+
+func testQueueTypeSteps(t *testing.T, other string, attrs []string) {
+	testFakeQueueTypes(t)
 	var steps []resource.TestStep
 	for _, a := range attrs {
-		steps = append(steps, resource.TestStep{Config: fmt.Sprintf(`
-provider "routeros" {
-  hosturl  = "%s"
-  username = "u"
-  password = "p"
-  insecure = true
-}
+		steps = append(steps, resource.TestStep{Config: fmt.Sprintf(`%s
 resource "routeros_queue_type" "test" {
   name = "test"
   kind = "cake"
   %s
 }
-%s`, server.URL, a, other)})
+%s`, providerConfig, a, other)})
 	}
 	resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
 }

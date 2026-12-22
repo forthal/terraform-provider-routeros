@@ -30,8 +30,9 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 			Optional: true,
 			Computed: true,
 			Description: "Whether to validate the certificate of the authentication server: `yes`, `no` or " +
-				"`yes-without-crl` (without checking certificate revocation lists). Leaving the attribute out does " +
-				"not change it on the router. RouterOS 7.26+.",
+				"`yes-without-crl` (without checking certificate revocation lists). RouterOS sets `yes` on a new " +
+				"client. Leaving the attribute out, or removing it, keeps the value on the router: set `yes` to " +
+				"turn the validation back on. RouterOS 7.26+.",
 			ValidateFunc: validation.StringInSlice([]string{"no", "yes", "yes-without-crl"}, false),
 		},
 		KeyComment:  PropCommentRw,
@@ -88,7 +89,8 @@ func ResourceInterfaceDot1xClient() *schema.Resource {
 
 // dot1xClientCheckCertificateSupported rejects a configured check_certificate at
 // plan on RouterOS before 7.26, which does not have it. Dropping it silently would
-// leave the user believing the certificate is checked.
+// leave the user believing the certificate is checked. terraform destroy plans too,
+// so the error says how to get past it.
 func dot1xClientCheckCertificateSupported(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	config := d.GetRawConfig()
 	if !config.IsKnown() || config.IsNull() {
@@ -100,7 +102,8 @@ func dot1xClientCheckCertificateSupported(_ context.Context, d *schema.ResourceD
 	if atLeast, err := routerOSVersionAtLeast("7.26"); err != nil || atLeast {
 		return nil // an unknown version: RouterOS decides
 	}
-	return fmt.Errorf("check_certificate needs RouterOS 7.26 or later, the router runs %s", RouterOSVersion)
+	return fmt.Errorf("check_certificate needs RouterOS 7.26 or later, and the provider works with RouterOS %s "+
+		"(detected, or set with routeros_version): remove check_certificate from the configuration", RouterOSVersion)
 }
 
 // https://help.mikrotik.com/docs/display/ROS/Dot1X#Dot1X-Server

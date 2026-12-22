@@ -36,6 +36,12 @@ func TestAccInterfaceDot1xClientTest_checkCertificate(t *testing.T) {
 						),
 					},
 					{
+						// RouterOS 7.26 sets yes on a new client.
+						SkipFunc: before726,
+						Config:   testAccInterfaceDot1xClientConfig("one", ""),
+						Check:    resource.TestCheckResourceAttr(testInterfaceDot1xClient, "check_certificate", "yes"),
+					},
+					{
 						// RouterOS before 7.26 does not have check-certificate.
 						SkipFunc:    from726,
 						Config:      testAccInterfaceDot1xClientConfig("one", "yes"),

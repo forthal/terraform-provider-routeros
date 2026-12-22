@@ -584,6 +584,198 @@ func TestAccUnsettableFields(t *testing.T) {
 	}
 }
 
+// A field that RouterOS takes and hides because of another field must not be
+// cleared: a routing rule has a realm with every action, and reports it with
+// lookup only. This writes each field a read can clear together with each word
+// of each field that has a fixed set of them.
+func TestAccUnsettableFieldsDepending(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	resources, pairs, start := unsettableByPath(), 0, time.Now()
+	for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
+		r, ok := resources[path]
+		if !ok || path == "/container" {
+			continue
+		}
+		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
+			pairs += testDependingFields(t, c, path, r.Schema)
+		})
+	}
+	t.Logf("%d pairs in %s", pairs, time.Since(start).Round(time.Second))
+}
+
+// protocols are the words of a field that names a protocol which can matter to
+// other fields.
+var protocols = map[string][]string{
+	"protocol":     {"tcp", "udp", "icmp", "icmpv6", "gre", "ipsec-esp"},
+	"ip-protocol":  {"tcp", "udp", "icmp", "icmpv6", "gre"},
+	"mac-protocol": {"ip", "ipv6", "arp", "vlan", "length", "802.2", "pppoe"},
+}
+
+// decidingFields returns the settable fields of a menu that may decide what
+// RouterOS reports of the others, with their values: the ones with a fixed set
+// of words, yes and no included, and the protocols.
+func decidingFields(dumps []syntaxKeywords, path string, s map[string]*schema.Schema) map[string][]string {
+	res := map[string][]string{}
+	for name, field := range attributeFields(s) {
+		switch s[name].Type {
+		case schema.TypeString, schema.TypeBool, schema.TypeInt:
+		default:
+			continue
+		}
+		if words, ok := protocols[field]; ok {
+			res[field] = words
+			continue
+		}
+		var words []string
+		for _, d := range dumps {
+			e, ok := d[path+" "+field]
+			// A name of its own is of a number, an address or the items of the router.
+			if !ok || len(e.Syntax) != 1 || fmt.Sprint(e.Syntax[0][2], e.Syntax[0][3]) != "" {
+				continue
+			}
+			for _, w := range e.Completion {
+				words = append(words, w...)
+			}
+		}
+		slices.Sort(words)
+		if words = slices.Compact(words); len(words) > 1 {
+			res[field] = words
+		}
+	}
+	return res
+}
+
+func testDependingFields(t *testing.T, c Client, path string, s map[string]*schema.Schema) (pairs int) {
+	u := addUnsettableItem(t, c, path)
+	fields := map[string]MikrotikItem{}
+	for name, top := range unsettableAttributes(s) {
+		if name == KeyComment {
+			fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
+			continue
+		}
+		for field, item := range parseUnsettableFields(t, u.menu.fields) {
+			if f, _, _ := strings.Cut(field, "."); f == top {
+				fields[field] = item
+			}
+		}
+	}
+	first := u.read()
+	for k, v := range first {
+		first[k] = map[string]string{"true": "yes", "false": "no"}[v]
+		if first[k] == "" {
+			first[k] = v
+		}
+	}
+	// undo is what takes back the last write, and stuck what RouterOS did not take of it.
+	undo, stuck := MikrotikItem{}, map[string]bool{}
+	write := func(item MikrotikItem) bool {
+		all := maps.Clone(undo)
+		for k := range item {
+			delete(all, "!"+k)
+		}
+		maps.Copy(all, item)
+		if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(all), c); err != nil {
+			if len(undo) == 0 {
+				return false
+			}
+			// It may be the undo that does not go with the item.
+			if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(undo), c); err != nil {
+				for k, v := range undo {
+					if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{k: v}), c); err != nil {
+						stuck[k+"="+v] = true
+					}
+				}
+			}
+			undo = MikrotikItem{}
+			if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c); err != nil {
+				return false
+			}
+		}
+		undo = MikrotikItem{}
+		for k := range item {
+			if v, ok := first[k]; ok {
+				undo[k] = v
+			} else if k == KeyComment {
+				undo[k] = ""
+			} else {
+				undo["!"+k] = ""
+			}
+		}
+		return true
+	}
+
+	refused, start := []string{}, time.Now()
+	deciding := decidingFields(readSyntaxDumps(t), path, s)
+	for _, by := range slices.Sorted(maps.Keys(deciding)) {
+		hidden := map[string][]string{} // field: words of by
+		for _, word := range deciding[by] {
+			if !write(MikrotikItem{by: word}) {
+				refused = append(refused, by+"="+word)
+			}
+			for _, field := range slices.Sorted(maps.Keys(fields)) {
+				if _, ok := fields[field][by]; ok {
+					continue // it needs a value of its own there
+				}
+				item := maps.Clone(fields[field])
+				item[by] = word
+				if !write(item) {
+					continue
+				}
+				pairs++
+				top, _, _ := strings.Cut(field, ".")
+				if !reports(u.read(), top) {
+					hidden[field] = append(hidden[field], word)
+				}
+			}
+		}
+		// The fields that are hidden by the same words, in one line.
+		same := map[string][]string{}
+		for _, field := range slices.Sorted(maps.Keys(hidden)) {
+			words := strings.Join(hidden[field], ",")
+			same[words] = append(same[words], field)
+		}
+		for _, words := range slices.Sorted(maps.Keys(same)) {
+			for _, l := range wrapFields(path, same[words]) {
+				t.Errorf("hidden with %s=%s: %s", by, words, l)
+			}
+		}
+	}
+
+	// One field after the other, for one that hides another by having a value.
+	write(MikrotikItem{})
+	undo = MikrotikItem{}
+	set := MikrotikItem{}
+	for _, field := range slices.Sorted(maps.Keys(fields)) {
+		item := maps.Clone(fields[field])
+		if slices.ContainsFunc(slices.Collect(maps.Keys(item)), func(k string) bool { v, ok := set[k]; return ok && v != item[k] }) {
+			continue
+		}
+		if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c); err != nil {
+			continue
+		}
+		maps.Copy(set, item)
+		got := u.read()
+		for _, k := range slices.Sorted(maps.Keys(set)) {
+			if top, _, _ := strings.Cut(k, "."); fields[k] != nil && !reports(got, top) {
+				t.Errorf("hidden after %v: %s %s", item, path, k)
+				delete(set, k)
+			}
+		}
+	}
+	t.Logf("%s: %d pairs in %s, %d fields; refused alone: %v; not taken back: %v", path, pairs, time.Since(start).Round(time.Millisecond), len(fields),
+		refused, slices.Sorted(maps.Keys(stuck)))
+	return pairs
+}
+
 // The same for a container, on its own for make check-container: the routers of
 // the other tests have no device-mode container.
 func TestAccUnsettableContainerFields(t *testing.T) {
@@ -765,7 +957,17 @@ func testUserWithoutSensitive(t *testing.T, c Client) Client {
 }
 
 // low is a client of a user without the policy sensitive.
-func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*schema.Schema) {
+// unsettableItem is an item of a menu to try the fields on.
+type unsettableItem struct {
+	menu unsettableMenu
+	id   string
+	own  func(MikrotikItem) MikrotikItem // with the names of this menu
+	read func() MikrotikItem
+}
+
+// addUnsettableItem adds an item to the menu and what it needs, until the end
+// of the test. It skips a menu the router does not have.
+func addUnsettableItem(t *testing.T, c Client, path string) unsettableItem {
 	menu, image := unsettableMenus[path], os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {
@@ -827,7 +1029,22 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 			}
 		}
 	}
+	return unsettableItem{menu, id, own, read}
+}
 
+// reports tells whether the item has the field, or one of its sub-fields.
+func reports(item MikrotikItem, field string) bool {
+	for k := range item {
+		if k == field || strings.HasPrefix(k, field+".") {
+			return true
+		}
+	}
+	return false
+}
+
+func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*schema.Schema) {
+	u := addUnsettableItem(t, c, path)
+	menu, id, own, read := u.menu, u.id, u.own, u.read
 	d := (&schema.Resource{Schema: s}).TestResourceData()
 	d.SetId(id)
 	refresh := func() MikrotikItem {
@@ -836,14 +1053,6 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 			t.Fatalf("%s: %v", path, diags)
 		}
 		return item
-	}
-	reports := func(item MikrotikItem, field string) bool {
-		for k := range item {
-			if k == field || strings.HasPrefix(k, field+".") {
-				return true
-			}
-		}
-		return false
 	}
 	write := func(item MikrotikItem) error {
 		_, err := UpdateItem(&ItemId{Id, id}, path, own(item), c)

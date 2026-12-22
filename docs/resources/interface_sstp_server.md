@@ -17,7 +17,7 @@
 - `max_mru` (Number) Maximum Receive Unit.
 - `max_mtu` (Number) Maximum Transmission Unit.
 - `mrru` (String) Maximum packet size that can be received on the link. If a packet is bigger than tunnel MTU, it will be split into multiple packets, allowing full size IP or Ethernet packets to be sent over the tunnel.
-- `pfs` (Boolean) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE.
+- `pfs` (String) Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE. `true`, `false` or `required`.
 - `port` (String) Sets port used.
 - `tls_version` (String) Specifies which TLS versions to allow.
 - `verify_client_certificate` (Boolean) SSTP server will verify client certificate.

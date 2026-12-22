@@ -82,14 +82,9 @@ func ResourceInterfaceL2tpServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     validation.IntBetween(512, 65535),
 		},
-		"use_ipsec": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "When this option is enabled, dynamic IPSec peer configuration is added to suite" +
-			  "most of the L2TP road-warrior setups. When require is selected server will accept only" +
-				"those L2TP connection attempts that were encapsulated in the IPSec tunnel.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"use_ipsec": PropBoolOrWordRw("When this option is enabled, dynamic IPSec peer configuration is added to "+
+			"suite most of the L2TP road-warrior setups. With `required` the server accepts only those L2TP "+
+			"connection attempts that were encapsulated in the IPSec tunnel.", "required"),
 		"ipsec_secret": {
 			Type: schema.TypeString,
 			Optional: true,
@@ -163,7 +158,7 @@ func ResourceInterfaceL2tpServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeBoolsToStrings(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -174,5 +169,5 @@ func ResourceInterfaceL2tpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "use_ipsec")
 }

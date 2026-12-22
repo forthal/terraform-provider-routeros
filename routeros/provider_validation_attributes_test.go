@@ -491,11 +491,26 @@ var numbersNowStrings = map[string][]string{
 	"/ppp/profile":                              {"bridge_port_priority"},
 }
 
+// boolsNowStrings are the attributes that were a bool in a release.
+var boolsNowStrings = map[string][]string{
+	"/interface/l2tp-server/server": {"use_ipsec"},
+	"/interface/ovpn-client":        {"use_peer_dns"},
+	"/interface/sstp-client":        {"pfs"},
+	"/interface/sstp-server/server": {"pfs"},
+	"/ipv6/dhcp-server":             {"use_radius"},
+	"/ipv6/nd":                      {"advertise_dns"},
+}
+
 // A state with a number becomes one with a string from every older version of
 // the schema, and a configuration that still writes the number plans no change
 // (Terraform turns the number into the string).
 func TestNumbersToStringsUpgrade(t *testing.T) {
 	testUpgradeToStrings(t, numbersNowStrings, cty.Number, "5")
+}
+
+// The same for bools: true is "true" in the state and from the configuration.
+func TestBoolsToStringsUpgrade(t *testing.T) {
+	testUpgradeToStrings(t, boolsNowStrings, cty.Bool, "true", "false")
 }
 
 func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type, values ...string) {

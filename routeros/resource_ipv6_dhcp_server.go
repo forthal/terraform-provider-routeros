@@ -156,11 +156,7 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 			Description: "Do not pass the DNS servers of the router to the clients when the server has none set " +
 				"(RouterOS `dns-none`, 7.26 and later).",
 		},
-		"use_radius": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Whether to use RADIUS server.",
-		},
+		"use_radius": PropBoolOrWordRw("Whether to use RADIUS server.", "accounting"),
 		"use_reconfigure": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -168,7 +164,7 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeBoolsToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -179,5 +175,5 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "use_radius")
 }

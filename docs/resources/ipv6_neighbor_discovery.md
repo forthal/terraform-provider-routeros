@@ -31,7 +31,7 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 
 ### Optional
 
-- `advertise_dns` (Boolean) Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information.
+- `advertise_dns` (String) Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information. `true`, `false` or `self`.
 - `advertise_mac_address` (Boolean) When set, the link-layer address of the outgoing interface is included in the RA.
 - `comment` (String)
 - `disabled` (Boolean)

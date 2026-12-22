@@ -37,12 +37,14 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/nd"),
 		MetaId:           PropId(Id),
 		MetaDropByValue:  PropDropByValue("unspecified"),
-		"advertise_dns": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information.",
-			Default:     true,
-		},
+		"advertise_dns": func() *schema.Schema {
+			s := PropBoolOrWordRw("Option to redistribute DNS server information using RADVD. You will need a running "+
+				"client-side software with Router Advertisement DNS support to take advantage of the advertised DNS "+
+				"information.", "self")
+			// Left out, it is the Default, not the value of the router.
+			s.Default, s.DiffSuppressFunc = "true", boolWordEqual
+			return s
+		}(),
 		"advertise_mac_address": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -138,7 +140,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 	}
-	return readHiddenAs(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeBoolsToStrings(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -148,5 +150,5 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "dns"), "hop_limit", "mtu"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified"})
+	}, "dns"), "hop_limit", "mtu"), "advertise_dns"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified"})
 }

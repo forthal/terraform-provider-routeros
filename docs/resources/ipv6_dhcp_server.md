@@ -51,7 +51,7 @@ resource "routeros_ipv6_dhcp_server" "test" {
 - `prefix_pool` (String) IPv6 pool, from which to take IPv6 prefix for the clients.
 - `rapid_commit` (Boolean)
 - `route_distance` (Number) Distance of the route.
-- `use_radius` (Boolean) Whether to use RADIUS server.
+- `use_radius` (String) Whether to use RADIUS server. `true`, `false` or `accounting`.
 - `use_reconfigure` (Boolean) Allow the server to send Reconfigure messages to clients.
 
 ### Read-Only

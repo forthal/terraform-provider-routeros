@@ -29,7 +29,7 @@
 - `protocol` (String) Indicates the protocol to use when connecting with the remote endpoint.
 - `route_nopull` (Boolean) Specifies whether to allow the OVPN server to add routes to the OVPN client instance routing table.
 - `tls_version` (String) Specifies which TLS versions to allow.
-- `use_peer_dns` (Boolean) Whether to add DNS servers provided by the OVPN server to IP/DNS configuration.
+- `use_peer_dns` (String) Whether to add DNS servers provided by the OVPN server to IP/DNS configuration. `true`, `false` or `exclusively`.
 - `verify_server_certificate` (Boolean) Checks the certificates CN or SAN against the "connect-to" parameter. The IP or hostname must be present in the server's certificate.
 
 ### Read-Only

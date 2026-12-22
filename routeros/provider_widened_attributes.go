@@ -11,14 +11,40 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
-// Attributes that were a number in a release, and are text now
+// Attributes that were a number or a bool in a release, and are text now
 // because RouterOS takes more: a word (unlimited), a range, a time. Terraform
-// turns the number of a configuration into text, so it keeps
-// working, and a state upgrader (upgradeNumbersToStrings)
+// turns the number or the bool of a configuration into text, so it keeps
+// working, and a state upgrader (upgradeNumbersToStrings, upgradeBoolsToStrings)
 // does the same to the state. Left out, a setting keeps the value it has on the
 // router (ADR-0003, decision 8).
+
+// upgradeBoolsToStrings is upgradeNumbersToStrings for attributes that were
+// bools (PropBoolOrWordRw). RouterOS takes yes and no for them, but not true and
+// false: the provider sends yes and no, and has true and false in the state, so
+// that an expression that uses the attribute as a condition keeps working.
+func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource {
+	replace := func(d *schema.ResourceData, words map[string]string) diag.Diagnostics {
+		for _, k := range keys {
+			if w, ok := words[d.Get(k).(string)]; ok {
+				if err := d.Set(k, w); err != nil {
+					return diag.FromErr(err)
+				}
+			}
+		}
+		return nil
+	}
+	aroundCalls(r,
+		func(d *schema.ResourceData) diag.Diagnostics {
+			return replace(d, map[string]string{"true": "yes", "false": "no"})
+		},
+		func(d *schema.ResourceData) diag.Diagnostics {
+			return replace(d, map[string]string{"yes": "true", "no": "false"})
+		})
+	return upgradeToStrings(r, schema.TypeBool, keys...)
+}
 
 // readHiddenAs is for attributes whose value RouterOS does not show when it is
 // the one words gives (the address 0.0.0.0 of a hotspot user): the state has
@@ -61,6 +87,33 @@ func aroundCalls(r *schema.Resource, before, after func(*schema.ResourceData) di
 	r.CreateContext = wrap(r.CreateContext, true)
 	r.UpdateContext = wrap(r.UpdateContext, true)
 	r.ReadContext = wrap(r.ReadContext, false)
+}
+
+// PropBoolOrWordRw is an optional attribute that takes yes, no or one of words.
+// Its resource goes through upgradeBoolsToStrings.
+func PropBoolOrWordRw(description string, words ...string) *schema.Schema {
+	return &schema.Schema{
+		Type:             schema.TypeString,
+		Optional:         true,
+		Description:      fmt.Sprintf("%s `true`, `false` or `%s`.", description, strings.Join(words, "`, `")),
+		ValidateFunc:     validation.StringInSlice(append([]string{"true", "false", "yes", "no"}, words...), false),
+		DiffSuppressFunc: NotUserProvidedOr(boolWordEqual),
+	}
+}
+
+// boolWordEqual takes yes for true and no for false.
+func boolWordEqual(_, old, new string, _ *schema.ResourceData) bool {
+	return old != "" && boolWord(old) == boolWord(new)
+}
+
+func boolWord(s string) string {
+	switch s {
+	case "yes":
+		return "true"
+	case "no":
+		return "false"
+	}
+	return s
 }
 
 // PropNumberNameRw is an optional setting that takes a number or a word.

@@ -135,12 +135,8 @@ func ResourceOpenVPNClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     ValidationTlsVersion,
 		},
-		"use_peer_dns": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      "Whether to add DNS servers provided by the OVPN server to IP/DNS configuration.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"use_peer_dns": PropBoolOrWordRw("Whether to add DNS servers provided by the OVPN server to IP/DNS "+
+			"configuration.", "exclusively"),
 		"user": {
 			Type:             schema.TypeString,
 			Required:         true,
@@ -156,7 +152,7 @@ func ResourceOpenVPNClient() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeBoolsToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -167,5 +163,5 @@ func ResourceOpenVPNClient() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "use_peer_dns")
 }

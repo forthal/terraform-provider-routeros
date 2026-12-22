@@ -22,9 +22,14 @@ func ResourceToolGraphingInterface() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/graphing/interface"),
 		MetaId:           PropId(Id),
 
-		KeyComment:   PropCommentRw,
-		KeyDisabled:  PropDisabledRw,
-		KeyInterface: PropInterfaceRw,
+		KeyComment:  PropCommentRw,
+		KeyDisabled: PropDisabledRw,
+		KeyInterface: {
+			Type:        schema.TypeString,
+			Required:    true,
+			ForceNew:    true, // RouterOS: Can't change interface, please create new config
+			Description: "Name of the interface.",
+		},
 		"allow_address": {
 			Type:             schema.TypeString,
 			Optional:         true,

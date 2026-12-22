@@ -248,7 +248,6 @@
 /tool/bandwidth-server allowed_addresses4 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/bandwidth-server allowed_addresses6 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/tool/graphing/interface interface fixed                               # (b) RouterOS refuses a change after the add (create new config): mark it ForceNew
 /tool/netwatch http_codes set-order                                    # ok: the order means nothing (codes to accept); a set fits
 /tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
 /tool/sniffer filter_cpu set-order                                     # ok: the order means nothing (values to match); a set fits

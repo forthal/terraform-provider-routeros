@@ -27,7 +27,7 @@ func TestMask(t *testing.T) {
 		"Go map":              {`map[name:a private-key:SECRET]`, `map[name:a private-key:***`},
 		"import diff":         {"- \t\"preshared_key\": \"SECRET\",\n+ \t\"preshared_key\": \"SECRET2\",", "- \t\"preshared_key\": \"***\",\n+ \t\"preshared_key\": \"***\","},
 		"import diff, joined": {"  \t\"private_key\": strings.Join({\n- \t\t\"SECRET\",\n+ \t\t\"SECRET2\",\n  \t}, \"\"),\n  \t\"name\": \"a\",", "  \t\"private_key\": ***\n***\n***\n  \t}, \"\"),\n  \t\"name\": \"a\","},
-		"check":               {`Check 2/5 error: x: Attribute 'keys.0.private_key' expected "SECRET", got "SECRET2"`, `Check 2/5 error: x: Attribute 'keys.0.private_key' expected "***", got "***"`},
+		"check":               {`Check 2/5 error: x: Attribute 'keys.0.private_key' expected "SECRET", got "SECRET2"`, `Check 2/5 error: x: Attribute 'keys.0.private_key' expected "***", got ***`},
 		"PEM":                 {"a\n" + pem + "\nb", "a\n***\n***\n***\n***\nb"},
 		"PEM, one line":       {`"key":"` + strings.ReplaceAll(pem, "\n", `\n`) + `","name":"a"`, `"key":"***","name":"a"`},
 		"PEM, in a diff":      {"- \t\t\"-----BEGIN PRIVATE KEY-----\\n\",\n- \t\t\"U0VDUkVU\\n\",\n+ \tname: a", "- \t\t\"***\n***\n+ \tname: a"},
@@ -40,6 +40,14 @@ func TestMask(t *testing.T) {
 		"scheme alone":        {`sent Bearer SECRET-2 to it`, `sent Bearer *** to it`},
 		"URL":                 {`dial http://user:SEC@RET@127.0.0.1:3128/x`, `dial http://user:***@127.0.0.1:3128/x`},
 		"variables":           {`of ENVSECRETLONGER and ENVSECRET, AWSSECRET, pw, line one`, `of *** and ***, ***, ***, ***`},
+
+		"planned value":  {`planned value .password: was cty.StringVal("SECRET"), but now cty.StringVal("SECRET2")`, `planned value .password: was cty.StringVal("***")`},
+		"validation":     {`Error: expected length of passphrase to be in the range (8 - 63), got SEC RET`, `Error: expected length of passphrase to be in the range (8 - 63), got ***`},
+		"nested block":   {"  \"secret\": {\n    \"a\": {\n      \"b\": \"SECRET\"\n    },\n    \"c\": \"SECRET\"\n  },\n  \"name\": \"a\"", "  \"secret\": ***\n***\n***\n***\n***\n  },\n  \"name\": \"a\""},
+		"block, no end":  {"    x_test.go:1: password = [\n        \"SECRET\",\n    x_test.go:2: next", "    x_test.go:1: password = ***\n***\n    x_test.go:2: next"},
+		"block, flat":    {"password = [\n\"SECRET\",\n]\nb = 1", "password = ***\n***\n]\nb = 1"},
+		"no-break space": {"-\u00a0\"private_key\":\u00a0(\n-\u00a0\u00a0\"\"\"\n-\u00a0\u00a0SECRET\n-\u00a0),", "- \"private_key\": ***\n***\n***\n- ),"},
+		"syntax error":   {"invalid token: unexpected {\n    the reason", "invalid token: unexpected {\n    the reason"},
 
 		"no secret": {`Error: from RouterOS device: password: must be at least 8 long`, `Error: from RouterOS device: password: must be at least 8 long`},
 		"no value":  {`password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`, `password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`},

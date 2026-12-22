@@ -28,14 +28,15 @@ var (
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
-	reQuoted     = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
-	reQuote      = regexp.MustCompile(`^\\*["'` + "`" + `]`)
-	reHarmless   = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
-	reHeredoc    = regexp.MustCompile(`^<<[-~]?"?(\w+)`)
-	reAPIWord    = regexp.MustCompile(` =[\w.-]+=`)
-	reAPIQuote   = regexp.MustCompile(`\\*["']=$`)
-	reBlockEnd   = regexp.MustCompile(`^[\s+~-]*[})\]]`)
-	reArrow      = regexp.MustCompile(`^\s*->\s*`)
+	// Of a validation: "expected length of passphrase to be ..., got x".
+	reSecretGot = regexp.MustCompile(`(?i)(\b` + secretName + `\b.*?\bgot:? )(.+)$`)
+	reQuoted    = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
+	reQuote     = regexp.MustCompile(`^\\*["'` + "`" + `]`)
+	reHarmless  = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
+	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?(\w+)`)
+	reAPIWord   = regexp.MustCompile(` =[\w.-]+=`)
+	reAPIQuote  = regexp.MustCompile(`\\*["']=$`)
+	reArrow     = regexp.MustCompile(`^\s*->\s*`)
 
 	rePEMBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
 	rePEMEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY-----`)
@@ -85,15 +86,19 @@ func (m *masker) text(s string) string {
 func (m *masker) lines(in []string) []string {
 	out := make([]string, len(in))
 	inPEM := false
-	var blockEnd *regexp.Regexp // of a value that goes on
+	open, openIndent := "", 0 // a value that goes on, see maskKeys
 	for i, l := range in {
-		if blockEnd != nil {
-			if blockEnd.MatchString(l) {
-				blockEnd = nil
-			} else {
+		l = strings.ReplaceAll(l, "\u00a0", " ") // a diff of go-cmp has them
+		text := strings.TrimLeft(l, " \t+~-")
+		indent := len(l) - len(text)
+		if open != "" {
+			// A block has its lines further in than the line it starts on.
+			if open == "{" && (indent > openIndent || strings.HasPrefix(text, `"`)) ||
+				open != "{" && !strings.HasPrefix(text, open) {
 				out[i] = masked
 				continue
 			}
+			open = ""
 		}
 		if inPEM {
 			if end := rePEMEnd.FindStringIndex(l); end != nil {
@@ -105,10 +110,12 @@ func (m *masker) lines(in []string) []string {
 			inPEM = false // a block without an end
 		}
 		l, inPEM = maskPEM(l)
-		l, blockEnd = maskKeys(l)
+		l, open = maskKeys(l)
+		openIndent = indent
 		if reSecretAttr.MatchString(l) {
 			l = reQuoted.ReplaceAllString(l, `"`+masked+`"`)
 		}
+		l = reSecretGot.ReplaceAllString(l, "${1}"+masked)
 		l = maskAuth(l)
 		l = reUserinfo.ReplaceAllString(l, "${1}"+masked+"@")
 		out[i] = m.values.Replace(l)
@@ -136,25 +143,26 @@ func maskPEM(l string) (_ string, open bool) {
 	}
 }
 
-// maskKeys masks the values of secret keys in a line. blockEnd is what the
-// line after the value matches when it goes on in the next lines.
-func maskKeys(l string) (_ string, blockEnd *regexp.Regexp) {
+// maskKeys masks the values of secret keys in a line. open says how a value
+// goes on in the next lines: "{" for a block, or the word that ends a
+// heredoc.
+func maskKeys(l string) (_ string, open string) {
 	var b strings.Builder
 	for {
 		m := reSecretKey.FindStringSubmatchIndex(l)
 		if m == nil {
 			b.WriteString(l)
-			return b.String(), nil
+			return b.String(), ""
 		}
 		k := secretKey{before: l[:m[2]], quoted: m[4] >= 0, sep: l[m[6]:m[7]]}
 		b.WriteString(l[:m[1]])
 		l = l[m[1]:]
 		for {
-			text, n, end := k.maskValue(l)
+			text, n, open := k.maskValue(l)
 			b.WriteString(text)
 			l = l[n:]
-			if end != nil {
-				return b.String(), end
+			if open != "" {
+				return b.String(), open
 			}
 			arrow := reArrow.FindString(l) // the new value in a plan
 			if arrow == "" {
@@ -174,29 +182,36 @@ type secretKey struct {
 }
 
 // maskValue returns what to print for the value v starts with, and its
-// length.
-func (k secretKey) maskValue(v string) (text string, n int, blockEnd *regexp.Regexp) {
+// length; open as in maskKeys.
+func (k secretKey) maskValue(v string) (text string, n int, open string) {
 	trimmed := strings.TrimSpace(v)
+	spaced := strings.TrimSpace(k.sep) != k.sep
 	switch {
 	case trimmed == "" || reHarmless.MatchString(v):
-		return "", 0, nil
+		return "", 0, ""
+	case spaced && !k.quoted && strings.Contains(k.sep, ":") && strings.Contains(trimmed, " "):
+		// A sentence, "password: must be longer": only what it quotes.
+		first, last := strings.Index(v, `"`), strings.LastIndex(v, `"`)
+		if first == last {
+			return "", 0, ""
+		}
+		return v[:first+1] + masked, last, ""
 	case reHeredoc.MatchString(v):
-		return masked, len(v), regexp.MustCompile(`^[\s+~-]*` + reHeredoc.FindStringSubmatch(v)[1] + `\b`)
+		return masked, len(v), reHeredoc.FindStringSubmatch(v)[1]
 	case strings.HasSuffix(trimmed, "{") || strings.HasSuffix(trimmed, "(") || strings.HasSuffix(trimmed, "["):
-		return masked, len(v), reBlockEnd
+		return masked, len(v), "{"
 	}
 	if q := reQuote.FindString(v); q != "" {
 		end := closingQuote(v[len(q):], q)
 		if end == 0 {
-			return q + q, 2 * len(q), nil // empty
+			return q + q, 2 * len(q), "" // empty
 		}
 		if end < 0 {
-			return q + masked, len(v), nil
+			return q + masked, len(v), ""
 		}
-		return q + masked + q, end + 2*len(q), nil
+		return q + masked + q, end + 2*len(q), ""
 	}
 	n = len(v)
-	spaced := strings.TrimSpace(k.sep) != k.sep
 	switch {
 	case strings.HasSuffix(k.before, "="): // =key=value, a word of the API
 		if q := reAPIQuote.FindString(k.before); q != "" {
@@ -211,14 +226,12 @@ func (k secretKey) maskValue(v string) (text string, n int, blockEnd *regexp.Reg
 		if end := strings.IndexAny(v, ",}]"); end >= 0 {
 			n = end
 		}
-	case spaced && strings.Contains(k.sep, ":") && strings.Contains(trimmed, " "):
-		return "", 0, nil // a sentence, "password: must be longer"
 	case !spaced:
 		if end := strings.IndexAny(v, " \t"); end >= 0 {
 			n = end
 		}
 	}
-	return masked, n, nil
+	return masked, n, ""
 }
 
 // closingQuote returns where the string s, opened by q, ends, or -1. q may

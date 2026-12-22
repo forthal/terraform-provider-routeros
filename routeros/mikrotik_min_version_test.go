@@ -173,6 +173,31 @@ func TestMinVersionAttributes_newValue(t *testing.T) {
 	}
 }
 
+// The value of the state in another spelling is no new value.
+func TestMinVersionAttributes_otherSpelling(t *testing.T) {
+	setTestRouterOSVersion(t, "7.24")
+	for _, tt := range []struct {
+		resource, attr, state, config string
+		fails                         bool
+	}{
+		{"routeros_routing_igmp_proxy_interface", "query_interval", "2m5s", "125s", false},
+		{"routeros_routing_igmp_proxy_interface", "query_interval", "2m5s", "130s", true},
+		{"routeros_interface_vlan", "forced_mac_address", "02:00:00:00:0A:01", "02:00:00:00:0a:01", false},
+		{"routeros_interface_vlan", "forced_mac_address", "02:00:00:00:0A:01", "02:00:00:00:0a:02", true},
+	} {
+		res := Provider().ResourcesMap[tt.resource]
+		_, err := res.Diff(context.Background(), &terraform.InstanceState{
+			ID:         "*1",
+			Attributes: map[string]string{"id": "*1", tt.attr: tt.state},
+			RawState:   rawConfigFor(res, map[string]cty.Value{tt.attr: cty.StringVal(tt.state)}),
+			RawConfig:  rawConfigFor(res, map[string]cty.Value{tt.attr: cty.StringVal(tt.config)}),
+		}, terraform.NewResourceConfigRaw(map[string]interface{}{tt.attr: tt.config}), nil)
+		if (err != nil) != tt.fails {
+			t.Errorf("%s %s to %s: got error %v, want an error: %v", tt.attr, tt.state, tt.config, err, tt.fails)
+		}
+	}
+}
+
 // The error names routeros_version first where the version comes from it.
 func TestMinVersionError(t *testing.T) {
 	setTestRouterOSVersion(t, "7.24")
@@ -214,12 +239,22 @@ func TestMinVersionAttributes_sent(t *testing.T) {
 }
 
 // Removing an attribute from the configuration clears it on a release that has
-// it, where the attribute works that way, and sends nothing to an older one.
+// it, where the attribute works that way, and sends nothing to an older one. A
+// routeros_version may be older than the router, so it does not stop that.
 func TestMinVersionAttributes_removed(t *testing.T) {
 	res := Provider().ResourcesMap["routeros_interface_vlan"]
 	const attr = "forced_mac_address"
-	for version, sent := range map[string]bool{"7.24.8": false, "7.25.3": true, "": true} {
-		setTestRouterOSVersion(t, version)
+	for _, tt := range []struct {
+		version   string
+		set, sent bool
+	}{
+		{"7.24.8", false, false},
+		{"7.24.8", true, true},
+		{"7.25.3", false, true},
+		{"", false, true},
+	} {
+		setTestRouterOSVersion(t, tt.version)
+		routerOSVersionSet = tt.set
 		state := &terraform.InstanceState{
 			ID:         "*1",
 			Attributes: map[string]string{"id": "*1", attr: "02:00:00:00:09:00"},
@@ -238,8 +273,8 @@ func TestMinVersionAttributes_removed(t *testing.T) {
 		item, _ := TerraformResourceDataToMikrotik(res.Schema, d)
 		_, set := item["forced-mac-address"]
 		_, unset := item["!forced-mac-address"]
-		if set || unset != sent {
-			t.Errorf("RouterOS %q: sent %v, want the unset sent: %v", version, item, sent)
+		if set || unset != tt.sent {
+			t.Errorf("RouterOS %q, set %v: sent %v, want the unset sent: %v", tt.version, tt.set, item, tt.sent)
 		}
 	}
 }

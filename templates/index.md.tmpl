@@ -20,6 +20,15 @@ Only the newest release of each RouterOS 7 release channel is supported and test
 
 The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
 
+## Attributes of newer releases
+
+Some attributes need a newer RouterOS than long-term; their description names the release (`RouterOS 7.26+.`). The plan refuses a new value for one of them when the provider works with an older release. That is the release the router reports, or `routeros_version` (`ROS_VERSION`) if it is set.
+
+- **New values** are also all values of a resource that is replaced (tainted, with `-replace`, or by a new `name` of a bridge, VLAN, MACVLAN, EoIP tunnel or DHCP server), and a value that was changed on the router, which the plan would change back.
+- **Values a resource already has** are not refused, also with `ignore_changes`. After a downgrade of the router the plan therefore says nothing about an attribute that is still configured, and the next update of the resource fails at the router. Remove such attributes from the configuration when you downgrade.
+- **`routeros_version` lower than the release of the router** refuses new values that the router would take. Set it to the release of the router, or remove it.
+- **To destroy** a resource with a new value that is refused, use `terraform destroy -refresh=false`: without it, Terraform plans the change first.
+
 ## Example Usage
 
 {{tffile "examples/provider/provider.tf"}}

@@ -121,7 +121,9 @@ func MinVersionAttributes() map[string]map[string]string {
 // left out of what is sent. The value read from the router stays in the state,
 // also after a downgrade, and the older release would refuse it. Removing an
 // attribute from the configuration can clear it on the router, so that change
-// is sent where the release has the attribute.
+// is sent where the release has the attribute. It is sent for any
+// routeros_version too: that can be older than the router, and a removal that
+// is dropped would come back in every plan.
 func skipNewerAttribute(d *schema.ResourceData, name, min string) bool {
 	if attributeConfigured(d, name) {
 		return false
@@ -130,7 +132,7 @@ func skipNewerAttribute(d *schema.ResourceData, name, min string) bool {
 		return true
 	}
 	atLeast, err := routerOSVersionAtLeast(min)
-	return err == nil && !atLeast // an unknown version: RouterOS decides
+	return err == nil && !atLeast && !routerOSVersionSet // an unknown version: RouterOS decides
 }
 
 // addMinVersionDiffs adds minVersionDiff to the resources that have attributes
@@ -159,16 +161,18 @@ func addMinVersionDiffs(resources map[string]*schema.Resource) {
 	}
 }
 
-// minVersionDiff rejects a configured attribute that RouterOS does not have yet.
-// Dropping it silently would leave the user believing that it works.
+// minVersionDiff rejects a new value for an attribute that RouterOS does not
+// have yet. Dropping it silently would leave the user believing that it works.
 //
-// A value the resource already has passes: it came from the router, so either
-// routeros_version is older than the router, or the router was downgraded, and
-// then RouterOS names the attribute when an update sends it. This is also what
-// lets such a resource be destroyed: terraform destroy makes a normal plan
+// New is what the plan changes: also every value of a resource that is replaced
+// (tainted, -replace, a new name where that is ForceNew), and one that was
+// changed on the router. A value the plan keeps passes: it came from the
+// router, so either routeros_version is older than the router, or the router
+// was downgraded, and then the next update fails at the router. This is also
+// what lets such a resource be destroyed: terraform destroy makes a normal plan
 // first, which the provider cannot tell from any other. With ignore_changes,
-// Terraform puts the value of the state into the configuration, so those
-// attributes never have a new value.
+// Terraform puts the value of the state into the configuration, so the plan
+// keeps it.
 func minVersionDiff(attrs map[string]string) schema.CustomizeDiffFunc {
 	return func(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 		config, state := d.GetRawConfig(), d.GetRawState()
@@ -180,8 +184,10 @@ func minVersionDiff(attrs map[string]string) schema.CustomizeDiffFunc {
 			if v := config.GetAttr(name); !v.IsKnown() || v.IsNull() {
 				continue
 			}
-			// HasChange does not see false or "" where the state has no value.
-			if !state.IsNull() && !state.GetAttr(name).IsNull() && !d.HasChange(name) {
+			// The keys of the diff, and not HasChange, which ignores
+			// DiffSuppressFunc (125s is 2m5s). Neither is asked about a state
+			// without a value: false or "" is new there.
+			if !state.IsNull() && !state.GetAttr(name).IsNull() && len(d.GetChangedKeysPrefix(name)) == 0 {
 				continue
 			}
 			if atLeast, err := routerOSVersionAtLeast(attrs[name]); err != nil || atLeast {

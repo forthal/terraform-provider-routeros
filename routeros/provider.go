@@ -103,8 +103,8 @@ func Provider() *schema.Provider {
 				),
 				Description: "RouterOS version for which resource schemes will be adapted. The version obtained from " +
 					"MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored. " +
-					"With a version lower than the router's, the provider refuses attributes that need a newer release, " +
-					"although the router has them.",
+					"With a version lower than the router's, the plan refuses new values for attributes that need a newer " +
+					"release, although the router has them (see Attributes of newer releases).",
 			},
 			"proxy_from_environment": {
 				Type:     schema.TypeBool,

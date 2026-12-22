@@ -3,13 +3,9 @@ package routeros
 import (
 	"errors"
 	"fmt"
-	"regexp"
 	"strings"
 	"time"
 )
-
-// The seconds of hh:mm:ss, with an optional fraction.
-var reClockSeconds = regexp.MustCompile(`^\d+(\.\d+)?$`)
 
 // https://github.com/xhit/go-str2duration
 var unitMap = map[string]int64{
@@ -44,12 +40,16 @@ func ParseDuration(s string, baseUnits time.Duration) (time.Duration, error) {
 	if s == "" {
 		return 0, fmt.Errorf(`time: invalid duration "%v"`, orig)
 	}
-	// hh:mm:ss format: the last part is seconds, whatever baseUnits is.
+	// hh:mm:ss format: the last part is seconds, whatever baseUnits is, unless
+	// it has a unit of its own. RouterOS 7.25.3 reads 01:02:05m as 1h7m.
 	if ss := strings.Split(s, ":"); len(ss) == 3 {
-		if !reClockSeconds.MatchString(ss[2]) {
-			return 0, fmt.Errorf(`time: invalid duration "%v"`, orig)
+		if strings.HasPrefix(ss[2], ".") {
+			ss[2] = "0" + ss[2]
 		}
-		s = ss[0] + "h" + ss[1] + "m" + ss[2] + "s"
+		s = ss[0] + "h" + ss[1] + "m" + ss[2]
+		if last := ss[2]; last != "" && (last[len(last)-1] == '.' || '0' <= last[len(last)-1] && last[len(last)-1] <= '9') {
+			s += "s"
+		}
 	}
 	for s != "" {
 		var (

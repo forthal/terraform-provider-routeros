@@ -26,12 +26,12 @@ resource "routeros_tool_sniffer" "test" {
 - `file_name` (String) Name of the file where sniffed packets will be saved.
 - `filter_cpu` (Set of String) CPU cores used as a filter; `!0` leaves out core 0.
 - `filter_direction` (String) Specifies which direction filtering will be applied.
-- `filter_dst_ip_address` (Set of String) Up to 16 IP destination addresses used as a filter.
+- `filter_dst_ip_address` (Set of String) Up to 16 IP destination addresses used as a filter. Write `/32` for a single address that replaces a network.
 - `filter_dst_ipv6_address` (Set of String) Up to 16 IPv6 destination addresses used as a filter.
-- `filter_dst_mac_address` (Set of String) Up to 16 MAC destination addresses and MAC address masks used as a filter.
+- `filter_dst_mac_address` (Set of String) Up to 16 MAC destination addresses and MAC address masks used as a filter. Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.
 - `filter_dst_port` (Set of String) Up to 16 destination ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_interface` (Set of String) Interface name on which sniffer will be running. all indicates that the sniffer will sniff packets on all interfaces.
-- `filter_ip_address` (Set of String) Up to 16 IP addresses used as a filter.
+- `filter_ip_address` (Set of String) Up to 16 IP addresses used as a filter. Write `/32` for a single address that replaces a network.
 - `filter_ip_protocol` (Set of String) Up to 16 IP/IPv6 protocols used as a filter. IP protocols (instead of protocol names, protocol numbers can be used):
   * ipsec-ah - IPsec AH protocol
   * ipsec-esp - IPsec ESP protocol
@@ -61,7 +61,7 @@ resource "routeros_tool_sniffer" "test" {
   * xns-idp - xerox xns idp
   * xtp - xpress transfer protocol
 - `filter_ipv6_address` (Set of String) Up to 16 IPv6 addresses used as a filter.
-- `filter_mac_address` (Set of String) Up to 16 MAC addresses and MAC address masks used as a filter.
+- `filter_mac_address` (Set of String) Up to 16 MAC addresses and MAC address masks used as a filter. Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.
 - `filter_mac_protocol` (Set of String) Up to 16 entries used as a filter. Mac protocols (instead of protocol names, protocol number can be used):
   * 802.2 - 802.2 Frames (0x0004)
   * arp - Address Resolution Protocol (0x0806)
@@ -83,9 +83,9 @@ resource "routeros_tool_sniffer" "test" {
 - `filter_operator_between_entries` (String) Changes the logic for filters with multiple entries.
 - `filter_port` (Set of String) Up to 16 ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_size` (Set of String) Filters packets of the specified sizes or size ranges in bytes.
-- `filter_src_ip_address` (Set of String) Up to 16 IP source addresses used as a filter.
+- `filter_src_ip_address` (Set of String) Up to 16 IP source addresses used as a filter. Write `/32` for a single address that replaces a network.
 - `filter_src_ipv6_address` (Set of String) Up to 16 IPv6 source addresses used as a filter.
-- `filter_src_mac_address` (Set of String) Up to 16 MAC source addresses and MAC address masks used as a filter.
+- `filter_src_mac_address` (Set of String) Up to 16 MAC source addresses and MAC address masks used as a filter. Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.
 - `filter_src_port` (Set of String) Up to 16 source ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_stream` (Boolean) Sniffed packets that are devised for the sniffer server are ignored.
 - `filter_vlan` (Set of Number) Up to 16 VLAN IDs used as a filter.
@@ -94,7 +94,7 @@ resource "routeros_tool_sniffer" "test" {
 - `memory_scroll` (Boolean) Whether to rewrite older sniffed data when the memory limit is reached.
 - `only_headers` (Boolean) Save in the memory only the packet's headers, not the whole packet.
 - `streaming_enabled` (Boolean) Defines whether to send sniffed packets to the streaming server.
-- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver.
+- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, the router keeps the one it has (37008 at first).
 
 ### Read-Only
 

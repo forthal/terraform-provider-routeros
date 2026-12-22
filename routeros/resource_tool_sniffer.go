@@ -82,24 +82,28 @@ func ResourceToolSniffer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"filter_dst_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter. " +
+				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_dst_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP destination addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP destination addresses used as a filter. " +
+				"Write `/32` for a single address that replaces a network.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_dst_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -132,14 +136,16 @@ func ResourceToolSniffer() *schema.Resource {
 			MaxItems: 16,
 		},
 		"filter_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP addresses used as a filter. " +
+				"Write `/32` for a single address that replaces a network.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -188,14 +194,16 @@ func ResourceToolSniffer() *schema.Resource {
 			MaxItems:         16,
 		},
 		"filter_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC addresses and MAC address masks used as a filter. " +
+				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_mac_protocol": {
 			Type:     schema.TypeSet,
@@ -249,24 +257,28 @@ func ResourceToolSniffer() *schema.Resource {
 			Description: "Filters packets of the specified sizes or size ranges in bytes.",
 		},
 		"filter_src_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter. " +
+				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_src_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP source addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP source addresses used as a filter. " +
+				"Write `/32` for a single address that replaces a network.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_src_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -335,8 +347,8 @@ func ResourceToolSniffer() *schema.Resource {
 		"streaming_server": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, the router keeps the one it has (37008 at first).",
+			DiffSuppressFunc: NotUserProvidedOr(addressPortEqual),
 		},
 	}
 

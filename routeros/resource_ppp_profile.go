@@ -189,9 +189,11 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Name of parent simple queue.",
 		},
 		"queue_type": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Queue types.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Queue types." +
+				onlyFirstNote,
+			DiffSuppressFunc: uploadDownloadEqual(sameText),
 		},
 		"rate_limit": {
 			Type:     schema.TypeString,

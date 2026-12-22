@@ -25,10 +25,11 @@ func ResourceIPAddress() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"address": {
-			Type:         schema.TypeString,
-			Required:     true,
-			Description:  "IP address.",
-			ValidateFunc: ValidationIpAddress,
+			Type:             schema.TypeString,
+			Required:         true,
+			Description:      "IP address. Without a prefix length, a new address gets /32, and an existing one keeps the one it has.",
+			ValidateFunc:     ValidationIpAddress,
+			DiffSuppressFunc: prefixEqual,
 		},
 		"actual_interface": {
 			Type:        schema.TypeString,

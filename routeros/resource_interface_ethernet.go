@@ -100,8 +100,9 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: `Sets max rx/tx bandwidth in kbps that will be handled by an interface. TX limit is supported on all Atheros switch-chip ports. 
-				RX limit is supported only on Atheros8327/QCA8337 switch-chip ports.`,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				RX limit is supported only on Atheros8327/QCA8337 switch-chip ports.` +
+				onlyFirstNote,
+			DiffSuppressFunc: NotUserProvidedOr(uploadDownloadEqual(sameText)),
 		},
 		"cable_settings": {
 			Type:             schema.TypeString,

@@ -1,0 +1,139 @@
+package routeros
+
+import (
+	"fmt"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+
+// Values that RouterOS reads back in another form: the plan after each apply
+// is empty (resource.Test checks it). The second step writes only the first
+// value of each pair, or an address without its port: RouterOS keeps the second
+// one, and the plan is empty then too.
+func TestAccNormalisedAttributes(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/queue/simple", "routeros_queue_simple"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccNormalisedAttributesConfig("10M/5M", "10s/5s", "1/2", "default/default",
+							"192.0.2.9:8080", "20s-1m", "30m"),
+					},
+					{
+						Config: testAccNormalisedAttributesConfig("20M", "20s", "3", "ethernet-default", "192.0.2.8", "200s-600s", "0s"),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/5000000"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "burst-time", "20s/5s"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "priority", "3/2"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "queue", "ethernet-default/default"),
+							testCheckRouterItemValues("routeros_ppp_profile.t049", "/ppp/profile", "queue-type", "ethernet-default/default"),
+							testCheckRouterItemValues("routeros_ip_hotspot_profile.t049", "/ip/hotspot/profile",
+								"http-proxy", "192.0.2.8:8080"),
+							testCheckRouterItemValues("routeros_ipv6_neighbor_discovery.t049", "/ipv6/nd", "ra-lifetime", "none"),
+						),
+					},
+					{
+						Config: testAccNormalisedAttributesConfig("20M/0", "20s/0s", "3/8", "default/default-small",
+							"192.0.2.8:0", "20s-1m", "none"),
+						Check: testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/0"),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccNormalisedAttributesConfig(rate, time, priority, queue, proxy, interval, lifetime string) string {
+	return fmt.Sprintf(`%s
+resource "routeros_interface_bridge" "t049" {
+  name = "t049n"
+}
+
+resource "routeros_ip_address" "t049" {
+  address   = "192.0.2.1"
+  interface = routeros_interface_bridge.t049.name
+}
+
+resource "routeros_queue_simple" "t049" {
+  name            = "t049n"
+  target          = ["192.0.2.1/32"]
+  disabled        = true
+  max_limit       = "%[2]s"
+  limit_at        = "%[2]s"
+  burst_limit     = "%[2]s"
+  burst_threshold = "%[2]s"
+  burst_time      = "%[3]s"
+  priority        = "%[4]s"
+  queue           = "%[5]s"
+}
+
+resource "routeros_ppp_profile" "t049" {
+  name       = "t049n"
+  queue_type = "%[5]s"
+}
+
+resource "routeros_ip_hotspot_profile" "t049" {
+  name           = "t049n"
+  html_directory = "t049n"
+  http_proxy     = "%[6]s"
+}
+
+resource "routeros_ipv6_neighbor_discovery" "t049" {
+  interface   = routeros_interface_bridge.t049.name
+  disabled    = true
+  ra_interval = "%[7]s"
+  ra_lifetime = "%[8]s"
+}
+
+resource "routeros_wifi_interworking" "t049" {
+  name       = "t049n"
+  realms_raw = ["00045465737401020d00"]
+}
+`, providerConfig, rate, time, priority, queue, proxy, interval, lifetime)
+}
+
+// Settings that RouterOS reads back in another form. The test puts the old
+// values back.
+func TestAccNormalisedSettings(t *testing.T) {
+	config := func(mask, server, address, mac string) string {
+		return fmt.Sprintf(`%s
+resource "routeros_ip_settings" "t049" {
+  icmp_rate_mask = "%s"
+}
+
+resource "routeros_tool_sniffer" "t049" {
+  enabled               = false
+  streaming_enabled     = true
+  filter_interface      = ["ether1"]
+  streaming_server      = "%s"
+  filter_src_ip_address  = ["%s"]
+  filter_src_mac_address = ["%s"]
+}
+`, providerConfig, mask, server, address, mac)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+					testRestoreItem(t, "/ip/settings", nil, "icmp-rate-mask")
+					testRestoreItem(t, "/tool/sniffer", nil, "streaming-server", "filter-src-ip-address",
+						"filter-src-mac-address", "filter-interface", "streaming-enabled")
+				},
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{Config: config("6169", "192.0.2.9:9000", "192.0.2.1", "02:00:00:00:01:0a")},
+					{Config: config("0x1819", "192.0.2.8", "192.0.2.1/32", "02:00:00:00:01:0A/ff:ff:ff:ff:ff:ff")},
+				},
+			})
+		})
+	}
+}

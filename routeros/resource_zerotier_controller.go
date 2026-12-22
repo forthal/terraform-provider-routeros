@@ -61,9 +61,10 @@ func ResourceZerotierController() *schema.Resource {
 			Description: "An option to assign every member a `/80` address within a `/40` network with using NDP emulation.",
 		},
 		"ip6_range": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The IPv6 range of the ZeroTier network.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The IPv6 range of the ZeroTier network.",
+			DiffSuppressFunc: addressRangeEqual,
 		},
 		"ip6_rfc4193": {
 			Type:        schema.TypeBool,

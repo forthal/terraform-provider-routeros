@@ -54,7 +54,7 @@ func ResourceIpHotspotProfile() *schema.Resource {
 				"be typed in as follows: `/(hotspot_dir)`. This must be done in this order as hotspot sees `flash` " +
 				"directory as root location. v6.32 and newer software builds: full path must be typed in html-directory " +
 				"field, including `/flash/(hotspot_dir)`.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: NotUserProvidedOr(flashPathEqual),
 		},
 		"html_directory_override": {
 			Type:     schema.TypeString,
@@ -63,6 +63,7 @@ func ResourceIpHotspotProfile() *schema.Resource {
 				"files are stored on external storage(attached usb, hdd, etc). If configured then hotspot will switch " +
 				"to this html path as soon at it becomes available and switch back to html-directory path if override " +
 				"path becomes non-available for some reason.",
+			DiffSuppressFunc: flashPathEqual,
 		},
 		"http_cookie_lifetime": {
 			Type:             schema.TypeString,
@@ -74,8 +75,8 @@ func ResourceIpHotspotProfile() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Address and port of the proxy server for HotSpot service, when default value is used all request " +
-				"are resolved by the local `/ip proxy`.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				"are resolved by the local `/ip proxy`. Without a port, the router keeps the one it has (0 at first).",
+			DiffSuppressFunc: NotUserProvidedOr(addressPortEqual),
 		},
 		"install_hotspot_queue": {
 			Type:        schema.TypeBool,

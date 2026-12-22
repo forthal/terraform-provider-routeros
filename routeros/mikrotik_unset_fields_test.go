@@ -246,7 +246,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 		}
 	}
 	for path := range unsettableMenus {
-		if resources[path] == nil {
+		if resources[path] == nil && unreportedValues[path] == nil {
 			t.Errorf("%s: in unsettableMenus, but it has nothing to clear", path)
 		}
 	}
@@ -587,10 +587,15 @@ func TestAccUnsettableFields(t *testing.T) {
 // A field that RouterOS takes and hides because of another field must not be
 // cleared: a routing rule has a realm with every action, and reports it with
 // lookup only. This writes each field a read can clear together with each word
-// of each field that has a fixed set of them.
+// of each field that has a fixed set of them. It takes five minutes and more, so
+// it needs ROS_TEST_ALL_PAIRS. A field it finds goes into unreportedValues and
+// TestAccHiddenFields, which always runs.
 func TestAccUnsettableFieldsDepending(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	if os.Getenv("ROS_TEST_ALL_PAIRS") == "" {
+		t.Skip("set ROS_TEST_ALL_PAIRS=1 to try all pairs of fields")
 	}
 	testRequireTestRouter(t)
 	testSetTransportEnv(t, "API")
@@ -612,12 +617,106 @@ func TestAccUnsettableFieldsDepending(t *testing.T) {
 	t.Logf("%d pairs in %s", pairs, time.Since(start).Round(time.Second))
 }
 
+// The fields that are hidden because of another one, as TestAccUnsettableFieldsDepending
+// found them: RouterOS keeps the value, does not report it with one word of the
+// other field, and has it again with another word.
+func TestAccHiddenFields(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	for _, tt := range []struct{ path, field, value, by, hides, shows string }{
+		{"/ip/dhcp-relay", "relay-info-remote-id", "x", "add-relay-info", "no", "yes"},
+		{"/ip/hotspot/user/profile", "mac-cookie-timeout", "5d", "add-mac-cookie", "no", "yes"},
+		{"/routing/rule", "realm", "7", "action", "drop", "lookup"},
+	} {
+		t.Run(strings.ReplaceAll(tt.path[1:], "/", "."), func(t *testing.T) {
+			if values, ok := unreportedValues[tt.path][tt.field]; !ok || values != nil {
+				t.Errorf("a read clears %s", tt.field)
+			}
+			u := addUnsettableItem(t, c, tt.path)
+			for _, step := range []struct {
+				item MikrotikItem
+				want string
+			}{
+				{MikrotikItem{tt.field: tt.value}, tt.value},
+				{MikrotikItem{tt.by: tt.hides}, ""},
+				{MikrotikItem{tt.by: tt.shows}, tt.value},
+			} {
+				if _, err := UpdateItem(&ItemId{Id, u.id}, tt.path, step.item, c); err != nil {
+					t.Fatalf("%v: %v", step.item, err)
+				}
+				if got := u.read()[tt.field]; got != step.want {
+					t.Errorf("after %v: %s is %q, want %q", step.item, tt.field, got, step.want)
+				}
+			}
+		})
+	}
+}
+
 // protocols are the words of a field that names a protocol which can matter to
 // other fields.
 var protocols = map[string][]string{
 	"protocol":     {"tcp", "udp", "icmp", "icmpv6", "gre", "ipsec-esp"},
 	"ip-protocol":  {"tcp", "udp", "icmp", "icmpv6", "gre"},
 	"mac-protocol": {"ip", "ipv6", "arp", "vlan", "length", "802.2", "pppoe"},
+}
+
+// lostFields are the fields that RouterOS loses with each write that lacks them
+// (7.25.3, also in the export). An update of the provider always has them.
+var lostFields = map[string][]string{"/interface/wireguard/peers": {"client-listen-port"}}
+
+// decidingNeeds are the words that RouterOS takes only with other values, or
+// with a number of their own: "field=word" and what to write with it. The ones
+// under "" are the same in every menu.
+var decidingNeeds = map[string]map[string]MikrotikItem{
+	"": {
+		"hop-limit=equal":  {"hop-limit": "equal:64"},
+		"ipsec-policy=in":  {"ipsec-policy": "in,none"},
+		"ipsec-policy=out": {"ipsec-policy": "out,none"},
+		"ttl=equal":        {"ttl": "equal:64"},
+	},
+	"/interface/bonding": {"link-monitoring=arp": {"arp-ip-targets": "192.0.2.1"}},
+	"/interface/bridge": {
+		"auto-mac=no":                    {"admin-mac": "02:00:00:00:01:09"},
+		"forward-reserved-addresses=yes": {"protocol-mode": "none"},
+		"protocol-mode=mstp":             {"vlan-filtering": "yes"},
+	},
+	"/interface/bridge/filter": {
+		"arp-gratuitous=no": {"mac-protocol": "arp"}, "arp-gratuitous=yes": {"mac-protocol": "arp"},
+		"ip-protocol=tcp": {"mac-protocol": "ip"}, "ip-protocol=udp": {"mac-protocol": "ip"},
+		"ip-protocol=icmp": {"mac-protocol": "ip"}, "ip-protocol=gre": {"mac-protocol": "ip"},
+		"ip-protocol=icmpv6": {"mac-protocol": "ipv6"},
+	},
+	"/ip/firewall/filter": {"action=tarpit": {"protocol": "tcp"}},
+	"/ip/firewall/mangle": {
+		"action=change-mss": {"new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn"},
+		"action=change-ttl": {"new-ttl": "set:5"},
+	},
+	"/ip/firewall/nat": {
+		"action=dst-nat":                  {"to-addresses": "192.0.2.3"},
+		"action=endpoint-independent-nat": {"to-addresses": "192.0.2.3", "protocol": "udp"},
+		"action=netmap":                   {"to-addresses": "192.0.2.3"},
+		"action=same":                     {"to-addresses": "192.0.2.3"},
+		"action=src-nat":                  {"to-addresses": "192.0.2.3"},
+		"randomise-ports=yes":             {"action": "endpoint-independent-nat", "to-addresses": "192.0.2.3", "protocol": "udp"},
+	},
+	"/ipv6/firewall/mangle": {
+		"action=change-mss":       {"new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn"},
+		"action=change-hop-limit": {"new-hop-limit": "set:5"},
+	},
+	"/ipv6/firewall/nat": {
+		"action=dst-nat": {"to-address": "2001:db8::3/128"},
+		"action=netmap":  {"to-address": "2001:db8::3/128"},
+		"action=src-nat": {"to-address": "2001:db8::3/128"},
+	},
+	"/tool/netwatch": {"type=dns": {"host": "example.com"}},
 }
 
 // decidingFields returns the settable fields of a menu that may decide what
@@ -688,10 +787,14 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 				return false
 			}
 			// It may be the undo that does not go with the item.
+			// One value may go back only after another: each on its own, twice.
 			if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(undo), c); err != nil {
-				for k, v := range undo {
-					if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{k: v}), c); err != nil {
-						stuck[k+"="+v] = true
+				for _, last := range []bool{false, true} {
+					for k, v := range undo {
+						_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{k: v}), c)
+						if err != nil && last {
+							stuck[k+"="+v] = true
+						}
 					}
 				}
 			}
@@ -718,21 +821,31 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 	for _, by := range slices.Sorted(maps.Keys(deciding)) {
 		hidden := map[string][]string{} // field: words of by
 		for _, word := range deciding[by] {
-			if !write(MikrotikItem{by: word}) {
+			need := MikrotikItem{by: word}
+			maps.Copy(need, decidingNeeds[""][by+"="+word])
+			maps.Copy(need, decidingNeeds[path][by+"="+word])
+			if !write(need) {
 				refused = append(refused, by+"="+word)
 			}
 			for _, field := range slices.Sorted(maps.Keys(fields)) {
 				if _, ok := fields[field][by]; ok {
 					continue // it needs a value of its own there
 				}
-				item := maps.Clone(fields[field])
-				item[by] = word
+				item := maps.Clone(need)
+				maps.Copy(item, fields[field])
 				if !write(item) {
 					continue
 				}
 				pairs++
 				top, _, _ := strings.Cut(field, ".")
-				if !reports(u.read(), top) {
+				shown := reports(u.read(), top)
+				// RouterOS sets one after the other, and the API client sends them in any
+				// order: once more with the word as the last one.
+				if shown && !slices.Contains(lostFields[path], field) {
+					_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{by: need[by]}), c)
+					shown = err != nil || reports(u.read(), top)
+				}
+				if !shown {
 					hidden[field] = append(hidden[field], word)
 				}
 			}
@@ -751,22 +864,27 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 	}
 
 	// One field after the other, for one that hides another by having a value.
+	// Each write has all of them, as an update of the provider (lostFields).
 	write(MikrotikItem{})
 	undo = MikrotikItem{}
 	set := MikrotikItem{}
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
-		item := maps.Clone(fields[field])
-		if slices.ContainsFunc(slices.Collect(maps.Keys(item)), func(k string) bool { v, ok := set[k]; return ok && v != item[k] }) {
+		item := maps.Clone(set)
+		if slices.ContainsFunc(slices.Collect(maps.Keys(fields[field])), func(k string) bool {
+			v, ok := set[k]
+			return ok && v != fields[field][k]
+		}) {
 			continue
 		}
+		maps.Copy(item, fields[field])
 		if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c); err != nil {
 			continue
 		}
-		maps.Copy(set, item)
+		set = item
 		got := u.read()
 		for _, k := range slices.Sorted(maps.Keys(set)) {
 			if top, _, _ := strings.Cut(k, "."); fields[k] != nil && !reports(got, top) {
-				t.Errorf("hidden after %v: %s %s", item, path, k)
+				t.Errorf("hidden next to %s: %s %s", field, path, k)
 				delete(set, k)
 			}
 		}
@@ -1261,6 +1379,17 @@ func TestClearUnsetFields(t *testing.T) {
 		{"a comment RouterOS never reports", ResourceIPv6NeighborDiscovery(),
 			map[string]interface{}{"interface": "e", "comment": "c", "dns": []interface{}{"2001:db8::1"}},
 			MikrotikItem{".id": "*1", "interface": "e"}, []string{"dns"}, []string{"comment"}},
+		{"an ID RouterOS hides while the relay does not add it", ResourceDhcpRelay(),
+			map[string]interface{}{"name": "r", "add_relay_info": false, "relay_info_remote_id": "x"},
+			MikrotikItem{".id": "*1", "name": "r", "add-relay-info": "false"},
+			nil, []string{"relay_info_remote_id"}},
+		{"a timeout RouterOS hides while the cookie is off", ResourceIpHotspotUserProfile(),
+			map[string]interface{}{"name": "p", "add_mac_cookie": false, "mac_cookie_timeout": "5d", "idle_timeout": "5m"},
+			MikrotikItem{".id": "*1", "name": "p", "add-mac-cookie": "false"},
+			[]string{"idle_timeout"}, []string{"mac_cookie_timeout"}},
+		{"a realm RouterOS reports with the action lookup only", ResourceRoutingRule(),
+			map[string]interface{}{"action": "drop", "realm": "7", "src_address": "192.0.2.0/24"},
+			MikrotikItem{".id": "*1", "action": "drop"}, []string{"src_address"}, []string{"realm"}},
 		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
 			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
 			nil, []string{"comment", "dst_port"}},

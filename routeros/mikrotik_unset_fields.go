@@ -104,10 +104,9 @@ var unsettableFields = map[string][]string{
 	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
 	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
-	"/ip/dhcp-relay":                            {"relay-info-remote-id"},
 	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
 	"/ip/dhcp-server/network":                   {"next-server"},
-	"/ip/hotspot/user/profile":                  {"idle-timeout", "keepalive-timeout", "mac-cookie-timeout"},
+	"/ip/hotspot/user/profile":                  {"idle-timeout", "keepalive-timeout"},
 	"/ip/hotspot/walled-garden":                 {"dst-host", "dst-port", "method", "path", "server", "src-address"},
 	"/ip/hotspot/walled-garden/ip": {
 		"dst-address", "dst-address-list", "dst-port", "protocol", "server", "src-address",
@@ -159,7 +158,7 @@ var unsettableFields = map[string][]string{
 	"/routing/ospf/interface-template": {
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
-	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
+	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "routing-mark", "src-address"},
 	"/system/script": {"policy"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
@@ -184,11 +183,16 @@ var unsettableSince = map[string]map[string]string{
 // values: none is reported. The state keeps them.
 var unreportedValues = map[string]map[string][]string{
 	// Of the action of the rule, reported with that action only.
-	"/interface/bridge/filter":  {"new-packet-mark": nil, "new-priority": nil},
-	"/interface/vxlan":          {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
+	"/interface/bridge/filter": {"new-packet-mark": nil, "new-priority": nil},
+	"/interface/vxlan":         {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
+	// Kept and not reported with add-relay-info=no. Its removal shows in add-relay-info.
+	"/ip/dhcp-relay": {"relay-info-remote-id": nil},
+	// The same with add-mac-cookie=no.
+	"/ip/hotspot/user/profile":  {"mac-cookie-timeout": nil},
 	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
 	"/ip/ipsec/policy/group":    {KeyComment: nil},
 	"/ipv6/nd":                  {KeyComment: nil},
+	"/routing/rule":             {"realm": nil}, // reported with the action lookup only
 	"/tool/graphing/interface":  {KeyComment: nil},
 	"/tool/graphing/queue":      {KeyComment: nil},
 	"/user/ssh-keys":            {KeyComment: nil}, // RouterOS cannot change a key

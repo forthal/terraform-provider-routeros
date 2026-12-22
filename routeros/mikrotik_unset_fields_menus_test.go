@@ -642,9 +642,6 @@ var unsettableMenus = map[string]unsettableMenu{
 	},
 	"/ip/dhcp-relay": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "dhcp-server": "192.0.2.1", "disabled": "yes"},
-		fields: `
-			relay-info-remote-id=none
-		`,
 	},
 	"/ip/dhcp-server": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
@@ -731,7 +728,6 @@ var unsettableMenus = map[string]unsettableMenu{
 			idle-timeout=none
 			insert-queue-before=bottom
 			keepalive-timeout=none
-			mac-cookie-timeout=0s
 			parent-queue=none
 			queue-type=default-small
 		`,
@@ -1118,7 +1114,6 @@ var unsettableMenus = map[string]unsettableMenu{
 			dst-address=bridge
 			interface=bridge
 			min-prefix=1
-			realm=1
 			routing-mark=main
 			src-address=bridge
 		`,

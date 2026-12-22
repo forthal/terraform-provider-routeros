@@ -248,15 +248,20 @@ of a mode config, next to `address`) is probed on an item of its own
 
 An argument RouterOS refuses to change after the add (graphing `interface`:
 "Can't change interface, please create new config"; a container's
-`layer-dir`; certificate parameters; SSH keys, which have no set) is marked
-`fixed`. On an item the probe added, it is then decided on new items added
-next to it with the same arguments and each sample value, removed at once
-(a container's directories too): `v1,v2` refused is one value, read back as
-the values one by one or an array in scripting a list. An argument that
-takes a value and reads back the one before (a container's `root-dir`) is
-decided the same way. `-types` reports a `fixed` argument whose attribute has
-no `ForceNew`: a change in the configuration fails to apply instead of
-replacing the item.
+`layer-dir`; SSH keys, which have no set) is marked `fixed`. On an item the
+probe added, it is then decided on new items added next to it with the same
+arguments and each sample value, removed at once (a container's directories
+too): `v1,v2` refused is one value, read back as the values one by one or
+an array in scripting a list. An argument that takes a value and reads back
+the one before (a container's `root-dir`) is decided the same way, and is
+`fixed` too where the new items read back different values: RouterOS takes
+it at the add only, and a change applies without effect. The certificate
+the probe changes is signed (`addItem`), and RouterOS refuses any change of
+a signed certificate ("read only certificate parameter"), so `fixed` of a
+certificate parameter says nothing about an unsigned one. `-types` reports
+a `fixed` argument whose attribute has no `ForceNew`: a change in the
+configuration fails to apply, or applies and shows again on every plan,
+instead of replacing the item.
 
 `-access` (on a CHR only, never with `-hardware`) also probes the menus the
 probe otherwise leaves alone so as not to lose the router: `/ip/service` on
@@ -319,8 +324,9 @@ The probe records more than the verdict, as fields of the same line
   default-small` for a queue); a space, comma, hash and percent sign are
   written `%20`, `%2C`, `%23`, `%25`;
 * `hidden`: taken, but not shown when read back (until another argument is
-  set); `ignored`: taken, and read back as before; `fixed`: refused after the
-  add, the verdict (if any) from new items.
+  set); `ignored`: taken, and read back as before; `fixed`: refused (or
+  ignored, but taken at the add) after the add, the verdict (if any) from
+  new items.
 
 The probe also adds new items to every menu of the provider that has items
 (not `/container`, which would fetch an image) as a user would: with

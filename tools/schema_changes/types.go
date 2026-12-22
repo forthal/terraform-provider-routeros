@@ -345,8 +345,8 @@ var problemKinds = map[string]string{
 	"required":     "RouterOS requires the argument to add an item; the attribute is optional (c)",
 	"not-required": "the attribute is required; RouterOS adds an item without it (b)",
 	"not-computed": "RouterOS picks a value of its own for a new item; the attribute is not Computed (b)",
-	"fixed": "RouterOS refuses a change after the add (list probe); the attribute has no ForceNew, so a " +
-		"change fails to apply instead of replacing the item (b)",
+	"fixed": "RouterOS refuses or ignores a change after the add (list probe); the attribute has no ForceNew, so a " +
+		"change fails to apply, or applies and shows again on every plan, instead of replacing the item (b)",
 	// Not a type problem but a gap: the line says why the probe cannot tell
 	// (todo:), or why it need not (ok:).
 	"not-probed": "only the list probe can tell a list from one value, and it has no verdict (?)",

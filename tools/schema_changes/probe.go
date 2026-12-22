@@ -798,7 +798,7 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		return p.oneSample(ctx, t, arg, samples[0], got, hidden, finish)
 	}
 	got, hidden2, why := write(samples[1])
-	if why != "" && b.Fixed && t.created {
+	if why != "" && (b.Fixed || b.Ignored) && t.created {
 		// The first sample was the value it was added with.
 		return p.atAdd(ctx, t, arg, samples, b, why)
 	}
@@ -902,6 +902,11 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 	b.Values = samples
 	if !slices.Equal(read, samples) {
 		b.Read = read
+	}
+	if b.Ignored && read[0] != read[1] {
+		// Taken and ignored after the add, but taken at the add: for the
+		// provider the same as refused, a change that needs a new item.
+		b.Fixed = true
 	}
 	if b.Obs == obsList {
 		return b

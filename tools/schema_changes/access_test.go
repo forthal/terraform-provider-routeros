@@ -107,7 +107,10 @@ func TestLoadSamplesUnset(t *testing.T) {
 
 // fixedRouter adds items to /m, refuses any change of "fixed" after the
 // add, and takes "a,b" at the add as given (list), as one value with a
-// slash in front of the whole (path), or not at all (refuse).
+// slash in front of the whole (path), or not at all (refuse). With ignore
+// it takes a change after the add and keeps the old value, as /container
+// root-dir does, and takes the value at the add as path does; with
+// ignore-all it keeps "x" at the add too.
 func fixedRouter(mode string, items map[string]map[string]string) routerFunc {
 	n := 0
 	return func(sentence ...string) ([]map[string]string, map[string]string, error) {
@@ -123,14 +126,19 @@ func fixedRouter(mode string, items map[string]map[string]string) routerFunc {
 			switch {
 			case strings.Contains(v, ",") && mode == "refuse":
 				return nil, nil, errors.New("input does not match any value of fixed")
-			case mode == "path":
+			case mode == "path" || mode == "ignore":
 				args["fixed"] = "/" + v
+			case mode == "ignore-all":
+				args["fixed"] = "x"
 			}
 			n++
 			id := "*" + string(rune('0'+n))
 			items[id] = args
 			return nil, map[string]string{"ret": id}, nil
 		case "/m/set":
+			if strings.HasPrefix(mode, "ignore") {
+				return nil, nil, nil
+			}
 			return nil, nil, errors.New("failure: Can't change fixed, please create new config")
 		case "/m/remove":
 			delete(items, args[".id"])
@@ -166,6 +174,28 @@ func TestAtAdd(t *testing.T) {
 		}
 		if len(items) != 1 || items["*1"] == nil {
 			t.Errorf("%s: items left %v", mode, items)
+		}
+	}
+	// Taken and ignored after the add, taken at the add: fixed as well.
+	// Ignored at the add too: not fixed.
+	for mode, want := range map[string]bool{"ignore": true, "ignore-all": false} {
+		items := map[string]map[string]string{}
+		p := &prober{r: fixedRouter(mode, items)}
+		p.r.run(context.Background(), "/m/add", "=name=t012-probe", "=fixed=a")
+		tg := &probeTarget{path: "/m", id: "*1", created: true, addArgs: map[string]string{"name": "t012-probe", "fixed": "a"},
+			values: maps.Clone(items["*1"])}
+		b := p.probeArg(context.Background(), tg, "fixed", []string{"a", "b"})
+		if b.Fixed != want || !b.Ignored || len(items) != 1 {
+			t.Errorf("%s: got %s, fixed %v, ignored %v, items %v (%s)", mode, b.Obs, b.Fixed, b.Ignored, items, b.Why)
+		}
+		attr := &schema.Schema{Type: schema.TypeString, Optional: true}
+		res := &schema.Resource{Schema: map[string]*schema.Schema{"fixed": attr}}
+		got := false
+		for _, pr := range behaviorProblems(res, "fixed", attr, b) {
+			got = got || pr.Kind == "fixed"
+		}
+		if got != want {
+			t.Errorf("%s: a fixed problem %v, want %v", mode, got, want)
 		}
 	}
 	// Not added by the probe: no new items, no verdict.

@@ -125,6 +125,7 @@ func Provider() *schema.Provider {
 
 			// IP objects
 			"routeros_ip_address":                      ResourceIPAddress(),
+			"routeros_ip_arp":                          ResourceIpArp(),
 			"routeros_ip_dhcp_client":                  ResourceDhcpClient(),
 			"routeros_ip_dhcp_client_option":           ResourceDhcpClientOption(),
 			"routeros_ip_dhcp_relay":                   ResourceDhcpRelay(),
@@ -146,6 +147,7 @@ func Provider() *schema.Provider {
 			"routeros_ip_firewall_mangle":              ResourceIPFirewallMangle(),
 			"routeros_ip_firewall_nat":                 ResourceIPFirewallNat(),
 			"routeros_ip_firewall_raw":                 ResourceIPFirewallRaw(),
+			"routeros_ip_firewall_service_port":        ResourceIpFirewallServicePort(),
 			"routeros_ip_hotspot":                      ResourceIpHotspot(),
 			"routeros_ip_hotspot_ip_binding":           ResourceIpHotspotIpBinding(),
 			"routeros_ip_hotspot_profile":              ResourceIpHotspotProfile(),
@@ -272,9 +274,11 @@ func Provider() *schema.Provider {
 			"routeros_ip_cloud_advanced":               ResourceIpCloudAdvanced(),
 			"routeros_system_certificate":              ResourceSystemCertificate(),
 			"routeros_system_certificate_scep_server":  ResourceCertificateScepServer(),
+			"routeros_system_certificate_settings":     ResourceSystemCertificateSettings(),
 			"routeros_certificate_scep_server":         ResourceCertificateScepServer(),
 			"routeros_system_clock":                    ResourceSystemClock(),
 			"routeros_system_identity":                 ResourceSystemIdentity(),
+			"routeros_system_keymat_provider":          ResourceSystemKeymatProvider(),
 			"routeros_system_led":                      ResourceSystemLed(),
 			"routeros_system_led_settings":             ResourceSystemLedSettings(),
 			"routeros_system_logging":                  ResourceSystemLogging(),
@@ -338,6 +342,7 @@ func Provider() *schema.Provider {
 			"routeros_routing_ospf_instance":           ResourceRoutingOspfInstance(),
 			"routeros_routing_ospf_area":               ResourceRoutingOspfArea(),
 			"routeros_routing_ospf_area_range":         ResourceRoutingOspfAreaRange(),
+			"routeros_routing_ospf_interface":          ResourceRoutingOspfInterface(),
 			"routeros_routing_ospf_interface_template": ResourceRoutingOspfInterfaceTemplate(),
 
 			// VPN
@@ -380,6 +385,8 @@ func Provider() *schema.Provider {
 			"routeros_tool_mac_server_winbox":  ResourceToolMacServerWinBox(),
 			"routeros_tool_mac_server_ping":    ResourceToolMacServerPing(),
 			"routeros_tool_netwatch":           ResourceToolNetwatch(),
+			"routeros_tool_romon":              ResourceToolRomon(),
+			"routeros_tool_romon_port":         ResourceToolRomonPort(),
 			"routeros_tool_sniffer":            ResourceToolSniffer(),
 			"routeros_ip_traffic_flow":         ResourceIpTrafficFlow(),
 			"routeros_ip_traffic_flow_target":  ResourceIpTrafficFlowTarget(),

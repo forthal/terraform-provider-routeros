@@ -521,11 +521,11 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. Every other attribute has a verdict of a probe or, below, of
-the manual.
+settles each.
 
-Menus new to the provider, which no probe has run on yet. A run on any test
-router, CHR or real, settles them (`-list-probe -f <menu>`):
+Menus new to the provider, which no probe has run on yet. Until then the
+check also knows nothing about required, normalised or fixed values there. A
+run on any test router, CHR or real, settles them (`-list-probe -f <menu>`):
 
 * `/interface/bridge/host bridge`
 * `/interface/bridge/host interface`
@@ -539,6 +539,18 @@ router, CHR or real, settles them (`-list-probe -f <menu>`):
 * `/interface/l2tp-ether connect_to`
 * `/interface/l2tp-ether local_address`
 * `/interface/l2tp-ether mac_address`
+* `/ip/arp address`
+* `/ip/arp interface`
+* `/ip/arp mac_address`
+* `/ip/firewall/service-port ports`
+* `/routing/ospf/interface address`
+* `/routing/ospf/interface interface`
+* `/routing/ospf/interface vlink_neighbor_id`
+* `/system/keymat-provider qkd_certificate`
+* `/tool/romon romon_id`
+* `/tool/romon secrets`
+* `/tool/romon/port interface`
+* `/tool/romon/port secrets`
 
 ### Verdicts from the manual
 

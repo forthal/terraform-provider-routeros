@@ -1,0 +1,283 @@
+package routeros
+
+import (
+	"context"
+	"fmt"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+)
+
+// staticTestClient answers every read with items and keeps the writes.
+type staticTestClient struct {
+	transport TransportType
+	items     []MikrotikItem
+	writes    []staticTestWrite
+}
+
+type staticTestWrite struct {
+	method crudMethod
+	path   string
+	item   MikrotikItem
+}
+
+func (c *staticTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
+func (c *staticTestClient) GetTransport() TransportType  { return c.transport }
+func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if method == crudRead {
+		*result.(*[]MikrotikItem) = append([]MikrotikItem{}, c.items...)
+		return nil
+	}
+	c.writes = append(c.writes, staticTestWrite{method, url.Path, item})
+	return nil
+}
+
+func staticTestSetVersion(t *testing.T) {
+	prev := RouterOSVersion
+	RouterOSVersion = "7.25.3"
+	t.Cleanup(func() { RouterOSVersion = prev })
+}
+
+// staticTestConfig is a configuration with the given values and the rest unset.
+func staticTestConfig(r *schema.Resource, values map[string]cty.Value) cty.Value {
+	config := map[string]cty.Value{}
+	for name, ty := range r.CoreConfigSchema().ImpliedType().AttributeTypes() {
+		config[name] = cty.NullVal(ty)
+		if v, ok := values[name]; ok {
+			config[name] = v
+		}
+	}
+	return cty.ObjectVal(config)
+}
+
+// staticTestDiff plans as the SDK does for Terraform: the configuration goes
+// along with the state and with the plan.
+func staticTestDiff(r *schema.Resource, state *terraform.InstanceState, values map[string]cty.Value) (*terraform.InstanceDiff, error) {
+	config := staticTestConfig(r, values)
+	state.RawConfig = config
+	return r.SimpleDiff(context.Background(), state, terraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), nil)
+}
+
+// A value unset on the router outside Terraform leaves the state, and the plan
+// sets it again. A read that finds nothing changed plans nothing.
+func TestReadAnew(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceRoutingOspfInterface()
+	prior := map[string]string{"id": "*1", "area": "a", "auth": "sha256", "auth_key": "key", "passive": "true",
+		"cost": "20", "dr": "192.0.2.1", "state": "dr"}
+	config := map[string]cty.Value{"area": cty.StringVal("a"), "auth": cty.StringVal("sha256"),
+		"auth_key": cty.StringVal("key"), "passive": cty.True}
+	full := MikrotikItem{".id": "*1", "area": "a", "auth": "sha256", "auth-key": "key", "passive": "", "cost": "20",
+		"dr": "192.0.2.1", "state": "dr"}
+
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		for _, tc := range []struct{ missing, attribute, want string }{
+			{"", "", ""},
+			{"auth", "auth", ""},
+			{"auth-key", "auth_key", ""},
+			{"passive", "passive", "false"},
+			{"dr", "dr", ""},
+			{"state", "state", ""},
+		} {
+			t.Run(fmt.Sprintf("%v/%s", transport, tc.missing), func(t *testing.T) {
+				item := MikrotikItem{}
+				for k, v := range full {
+					if k != tc.missing {
+						item[k] = v
+					}
+				}
+				d := r.Data(&terraform.InstanceState{ID: "*1", Attributes: prior})
+				c := &staticTestClient{transport: transport, items: []MikrotikItem{item}}
+				if diags := r.ReadContext(context.Background(), d, c); len(diags) != 0 {
+					t.Fatal(diags)
+				}
+				state := d.State()
+				for name, want := range prior {
+					if name == tc.attribute {
+						want = tc.want
+					}
+					if got := state.Attributes[name]; got != want {
+						t.Errorf("%s = %q in the state, want %q", name, got, want)
+					}
+				}
+				diff, err := staticTestDiff(r, state, config)
+				if err != nil {
+					t.Fatal(err)
+				}
+				_, configured := config[tc.attribute]
+				if planned := diff != nil && !diff.Empty(); planned != configured {
+					t.Errorf("planned a change: %v, want %v (%v)", planned, configured, diff)
+				}
+			})
+		}
+	}
+}
+
+func TestImportStatic(t *testing.T) {
+	static := MikrotikItem{".id": "*1", "address": "192.0.2.1", "dynamic": "false"}
+	unmarked := MikrotikItem{".id": "*2", "address": "192.0.2.1"}
+	dynamic := MikrotikItem{".id": "*3", "address": "192.0.2.1", "dynamic": "true"}
+	helper := MikrotikItem{".id": "*4", "name": "sip"}
+
+	for _, tc := range []struct {
+		resource  *schema.Resource
+		id        string
+		items     []MikrotikItem
+		want, err string
+	}{
+		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{static}, "*1", ""},
+		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{unmarked}, "*2", ""},
+		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{dynamic, static}, "*1", ""},
+		{ResourceIpArp(), "*1", []MikrotikItem{static}, "*1", ""},
+		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{dynamic}, "", "is dynamic"},
+		{ResourceIpArp(), "*3", []MikrotikItem{dynamic}, "", "is dynamic"},
+		{ResourceIpArp(), "address=192.0.2.1", []MikrotikItem{static, unmarked}, "", "2 /ip/arp items"},
+		{ResourceIpArp(), "address=192.0.2.1", nil, "", "no /ip/arp item"},
+		{ResourceIpArp(), "192.0.2.1", []MikrotikItem{static}, "", "field=value"},
+		{ResourceIpFirewallServicePort(), "sip", []MikrotikItem{helper}, "sip", ""},
+		{ResourceIpFirewallServicePort(), "*4", []MikrotikItem{helper}, "sip", ""},
+	} {
+		d := tc.resource.Data(&terraform.InstanceState{ID: tc.id})
+		res, err := tc.resource.Importer.StateContext(context.Background(), d,
+			&staticTestClient{transport: TransportREST, items: tc.items})
+		switch {
+		case tc.err != "":
+			if err == nil || !strings.Contains(err.Error(), tc.err) {
+				t.Errorf("%s: error %v, want %q", tc.id, err, tc.err)
+			}
+		case err != nil:
+			t.Errorf("%s: %v", tc.id, err)
+		case res[0].Id() != tc.want:
+			t.Errorf("%s: ID %q, want %q", tc.id, res[0].Id(), tc.want)
+		}
+	}
+}
+
+// The entry for all interfaces is taken over and left behind, and RouterOS
+// gets no argument it refuses there.
+func TestRomonPortAll(t *testing.T) {
+	staticTestSetVersion(t)
+	ctx := context.Background()
+	r := ResourceToolRomonPort()
+	all := MikrotikItem{".id": "*1", "interface": "all", "cost": "100", "forbid": "false", "disabled": "false"}
+
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		c := &staticTestClient{transport: transport, items: []MikrotikItem{all}}
+		config := map[string]cty.Value{"interface": cty.StringVal("all"), "forbid": cty.True, "disabled": cty.False}
+
+		diff, err := staticTestDiff(r, &terraform.InstanceState{}, config)
+		if err != nil {
+			t.Fatal(err)
+		}
+		diff.RawConfig = staticTestConfig(r, config)
+		state, diags := r.Apply(ctx, &terraform.InstanceState{}, diff, c)
+		if diags.HasError() || state.ID != "*1" {
+			t.Fatalf("create: %v, ID %v", diags, state)
+		}
+		if len(c.writes) != 1 || c.writes[0].method != crudUpdate {
+			t.Fatalf("create: want one update, got %v", c.writes)
+		}
+
+		d := r.Data(&terraform.InstanceState{ID: "*1", RawConfig: staticTestConfig(r, config),
+			Attributes: map[string]string{"interface": "all", "forbid": "true"}})
+		if diags := r.UpdateContext(ctx, d, c); diags.HasError() {
+			t.Fatal(diags)
+		}
+		if len(c.writes) != 2 {
+			t.Fatalf("update: want one more write, got %v", c.writes)
+		}
+		for _, w := range c.writes {
+			_, iface := w.item["interface"]
+			_, disabled := w.item["disabled"]
+			if iface || disabled || w.item["forbid"] != "yes" && w.item["forbid"] != "true" {
+				t.Errorf("sent %v, want forbid and neither interface nor disabled", w.item)
+			}
+		}
+
+		diags = r.DeleteContext(ctx, d, c)
+		if diags.HasError() || len(diags) != 1 || diags[0].Severity != diag.Warning {
+			t.Errorf("delete: want one warning, got %v", diags)
+		}
+		if len(c.writes) != 2 || d.Id() != "" {
+			t.Errorf("delete: writes %v, ID %q", c.writes[2:], d.Id())
+		}
+	}
+
+	if _, err := staticTestDiff(r, &terraform.InstanceState{},
+		map[string]cty.Value{"interface": cty.StringVal("all"), "disabled": cty.True}); err == nil {
+		t.Error("disabled entry for all interfaces: no error")
+	}
+
+	// From one interface to all and back is another entry; between two interfaces it is not.
+	for _, tc := range []struct {
+		from, to string
+		replace  bool
+	}{{"all", "ether2", true}, {"ether2", "all", true}, {"ether2", "ether3", false}} {
+		diff, err := staticTestDiff(r, &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
+			"interface": tc.from}}, map[string]cty.Value{"interface": cty.StringVal(tc.to)})
+		if err != nil || diff == nil {
+			t.Fatalf("%v: %v %v", tc, diff, err)
+		}
+		if diff.RequiresNew() != tc.replace {
+			t.Errorf("%s to %s: replaced %v, want %v", tc.from, tc.to, diff.RequiresNew(), tc.replace)
+		}
+	}
+}
+
+// Another type is a new provider, without the secret of the old one.
+func TestKeymatProviderType(t *testing.T) {
+	r := ResourceSystemKeymatProvider()
+	state := &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1", "name": "k", "type": "hkdf",
+		"hkdf_secret": strings.Repeat("00", 32), "hkdf_hash": "sha256"}}
+	config := map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("qkd"),
+		"qkd_address": cty.StringVal("192.0.2.1")}
+	diff, err := staticTestDiff(r, state, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !diff.RequiresNew() {
+		t.Error("the type changes in place")
+	}
+	// Terraform then plans the new one without the old state.
+	if diff, err = staticTestDiff(r, &terraform.InstanceState{}, config); err != nil {
+		t.Fatal(err)
+	}
+	diff.RawConfig = staticTestConfig(r, config)
+	c := &staticTestClient{transport: TransportREST}
+	_, _ = r.Apply(context.Background(), &terraform.InstanceState{}, diff, c)
+	for _, w := range c.writes {
+		for k := range w.item {
+			if strings.HasPrefix(k, "hkdf") {
+				t.Errorf("sent %s to a qkd provider", k)
+			}
+		}
+	}
+	if len(c.writes) == 0 {
+		t.Error("nothing was sent")
+	}
+}
+
+func TestBuiltinTrustStoreKeywordAlone(t *testing.T) {
+	r := ResourceSystemCertificateSettings()
+	for _, tc := range []struct {
+		values []string
+		valid  bool
+	}{
+		{[]string{"default"}, true}, {[]string{"untrusted"}, true}, {[]string{"dns", "fetch"}, true},
+		{[]string{"default", "dns"}, false}, {[]string{"all", "fetch"}, false}, {[]string{"default", "untrusted"}, false},
+	} {
+		var values []cty.Value
+		for _, v := range tc.values {
+			values = append(values, cty.StringVal(v))
+		}
+		_, err := staticTestDiff(r, &terraform.InstanceState{},
+			map[string]cty.Value{"builtin_trust_store": cty.SetVal(values)})
+		if (err == nil) != tc.valid {
+			t.Errorf("%v: error %v, want valid %v", tc.values, err, tc.valid)
+		}
+	}
+}

@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"regexp"
@@ -142,42 +141,68 @@ func validateExample(t *testing.T, name string, values map[string]cty.Value) err
 	return nil
 }
 
-// The conversions of the upgrade guide between a text and a list, run by Terraform.
+// The expressions of the upgrade guide for texts and lists, run by Terraform.
 func TestUpgradeGuideConversions(t *testing.T) {
-	var toList, toText string
-	for _, b := range upgradeGuideBlocks(t) {
-		switch {
-		case strings.HasPrefix(b, "locals {") && strings.Contains(b, "split("):
-			toList = b
-		case strings.HasPrefix(b, "locals {") && strings.Contains(b, "join("):
-			toText = strings.ReplaceAll(b, "routeros_ip_firewall_filter.web.dst_port", "var.ports")
-		}
-	}
-	if toList == "" || toText == "" || !strings.Contains(toText, "var.ports") {
-		t.Fatal("the guide does not have the conversions any more")
-	}
-	var steps []resource.TestStep
-	step := func(block, ty, value, output, want string) {
-		steps = append(steps, resource.TestStep{
-			Config: fmt.Sprintf("variable \"ports\" {\n  type = %s\n  default = %s\n}\n%s\noutput \"result\" {\n  value = jsonencode(%s)\n}\n",
-				ty, value, block, output),
-			Check: resource.TestCheckOutput("result", want),
-		})
-	}
-	for text, want := range map[string]string{
-		`null`: `null`, `""`: `[]`, `"80"`: `["80"]`, `"80,443"`: `["80","443"]`, `"80, 443"`: `["80","443"]`,
-		`"!80,443"`: `["!80","!443"]`, `" ! 80 , 443 "`: `["!80","!443"]`,
-	} {
-		step(toList, "string", text, "local.ports", want)
-	}
-	for list, want := range map[string]string{
-		`[]`: ``, `["80", "443"]`: `443,80`, `["!80", "!443"]`: `!443,80`, `["!80"]`: `!80`,
-	} {
-		js, _ := json.Marshal(want)
-		step(toText, "set(string)", list, "local.text", string(js))
-	}
 	if os.Getenv(resource.EnvTfAcc) != "" {
 		t.Skip("unit test, skipped when TF_ACC is set")
+	}
+	// The one example of the guide with only locals that has the text in it.
+	example := func(text string) string {
+		t.Helper()
+		var found []string
+		for _, b := range upgradeGuideBlocks(t) {
+			if strings.HasPrefix(b, "locals {") && strings.Contains(b, text) {
+				found = append(found, b)
+			}
+		}
+		if len(found) != 1 {
+			t.Fatalf("%d examples of the guide have %q, want 1", len(found), text)
+		}
+		return found[0]
+	}
+	var after string
+	for _, b := range upgradeGuideBlocks(t) {
+		if strings.HasPrefix(b, "# after\nlocals {") && strings.Contains(b, "any_port") {
+			after, _, _ = strings.Cut(b, "\n\n")
+		}
+	}
+	if after == "" {
+		t.Fatal("the guide has no comparison of a list any more")
+	}
+	toList, toHotspot := example("ports_negated"), example("var.hotspot")
+	toText := strings.ReplaceAll(example("web_text"), "routeros_ip_firewall_filter.web.dst_port", "var.ports")
+
+	var steps []resource.TestStep
+	for _, c := range []struct{ block, variable, value, output, want string }{
+		{toList, "ports = string", `null`, "local.ports", `null`},
+		{toList, "ports = string", `""`, "local.ports", `[]`},
+		{toList, "ports = string", `"80"`, "local.ports", `["80"]`},
+		{toList, "ports = string", `"80, 443"`, "local.ports", `["80","443"]`},
+		{toList, "ports = string", `"!80,443"`, "local.ports", `["!80","!443"]`},
+		{toList, "ports = string", `" ! 80 , 443 "`, "local.ports", `["!80","!443"]`},
+
+		{toHotspot, "hotspot = string", `null`, "local.hotspot", `null`},
+		{toHotspot, "hotspot = string", `""`, "local.hotspot", `[]`},
+		{toHotspot, "hotspot = string", `"!auth, from-client"`, "local.hotspot", `["!auth","from-client"]`},
+
+		{toText, "ports = set(string)", `null`, "local.web_text", `""`},
+		{toText, "ports = set(string)", `[]`, "local.web_text", `""`},
+		{toText, "ports = set(string)", `["80", "443"]`, "local.web_text", `"443,80"`},
+		{toText, "ports = set(string)", `["!80", "!443"]`, "local.web_text", `"!443,80"`},
+
+		{after, "ports = set(string)", `["80"]`, "[local.any_port, local.only_80]", `[false,true]`},
+		{after, "ports = set(string)", `["80", "443"]`, "[local.any_port, local.only_80]", `[false,false]`},
+		{after, "ports = set(string)", `[]`, "[local.any_port, local.only_80]", `[true,false]`},
+		{"", "ports = set(string)", `null`, `[try(length(var.ports), 0), try(contains(var.ports, "80"), false)]`, `[0,false]`},
+		{"", "ports = set(string)", `["80", "443"]`, `[try(length(var.ports), 0), try(contains(var.ports, "80"), false)]`, `[2,true]`},
+		{"", "headers = list(string)", `["dst:contains"]`, `var.headers == tolist(["dst:contains"])`, `true`},
+	} {
+		name, ty, _ := strings.Cut(c.variable, " = ")
+		steps = append(steps, resource.TestStep{
+			Config: fmt.Sprintf("variable %q {\n  type = %s\n  default = %s\n}\n%s\noutput \"result\" {\n  value = jsonencode(%s)\n}\n",
+				name, ty, c.value, c.block, c.output),
+			Check: resource.TestCheckOutput("result", c.want),
+		})
 	}
 	resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
 }

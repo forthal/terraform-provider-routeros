@@ -39,8 +39,11 @@ order the router has.
    passwords and keys, so keep it out of the repository.
 
    ```shell
-   terraform state pull > before-2.8.tfstate
+   terraform state pull > "before-2.8-$(terraform workspace show).tfstate"
    ```
+
+   The name has the workspace in it, so that the backup of one workspace does
+   not overwrite that of another.
 
 2. Run `terraform init -upgrade`, then `terraform validate`. It reports
    almost everything below, with the line to change. What it does not report:
@@ -53,17 +56,22 @@ order the router has.
    router. If it shows some, see
    [what to check](#what-to-check-in-the-first-plan) before you apply.
 
-### Going back to 2.7.0
+### Going back
 
-1. Restore the old configuration and pin the provider with
-   `version = "2.7.0"`.
+1. Restore the old configuration and pin the version you came from, for
+   example `version = "2.7.0"`.
 2. Run `terraform init -upgrade`.
 3. If you only planned with 2.8, the state is unchanged. After an apply, put
-   the backup back:
+   the backup back, in every workspace you applied:
 
    ```shell
-   terraform state push -force before-2.8.tfstate
+   terraform state push -force "before-2.8-$(terraform workspace show).tfstate"
    ```
+
+   `-force` is needed because the backup is older than the state. It also turns
+   off the check that the file belongs to this configuration and workspace, so
+   make sure that it does: with the wrong file, Terraform manages the items of
+   another workspace.
 
 4. Run `terraform plan`. The backup does not know what was created or removed
    after it was made: import or remove those items by hand.
@@ -193,10 +201,20 @@ for an empty text and `null` for `null`:
 
 ```terraform
 locals {
-  negated = var.ports == null ? false : startswith(trimspace(var.ports), "!")
+  ports_negated = var.ports == null ? false : startswith(trimspace(var.ports), "!")
   ports = var.ports == null ? null : [
     for v in split(",", trimprefix(trimspace(var.ports), "!")) :
-    "${local.negated ? "!" : ""}${trimspace(v)}" if trimspace(v) != ""
+    "${local.ports_negated ? "!" : ""}${trimspace(v)}" if trimspace(v) != ""
+  ]
+}
+```
+
+For `hotspot`, where each `!` stays with its value:
+
+```terraform
+locals {
+  hotspot = var.hotspot == null ? null : [
+    for v in split(",", var.hotspot) : trimspace(v) if trimspace(v) != ""
   ]
 }
 ```
@@ -211,7 +229,7 @@ was left out before.
 # before
 locals {
   any_port = var.ports == ""
-  web      = var.ports == "80"
+  only_80  = var.ports == "80"
 }
 
 resource "routeros_ip_firewall_filter" "ports" {
@@ -227,7 +245,7 @@ resource "routeros_ip_firewall_filter" "ports" {
 # after
 locals {
   any_port = length(var.ports) == 0
-  web      = contains(var.ports, "80")
+  only_80  = var.ports == toset(["80"])
 }
 
 resource "routeros_ip_firewall_filter" "ports" {
@@ -239,6 +257,12 @@ resource "routeros_ip_firewall_filter" "ports" {
 }
 ```
 
+- `contains(var.ports, "80")` asks for something else: whether 80 is one of the
+  ports.
+- For `headers`, compare with a list: `var.headers == tolist(["dst:contains"])`.
+- `length()` and `contains()` fail for `null`. If the variable can be `null`,
+  write `try(length(var.ports), 0)` and `try(contains(var.ports, "80"), false)`.
+
 The same goes for the attribute itself, such as
 `routeros_ip_firewall_filter.web.dst_port == "80"`. Search the configuration
 for `== "` and `!= "`.
@@ -249,8 +273,7 @@ for `== "` and `!= "`.
 RouterOS writes it, `"!established,related"`. `split()` alone makes
 `["!established", "related"]` of it, which is a mix and is refused. Use the
 conversion above, with the attribute of the data source instead of
-`var.ports`. For `hotspot`, `split()` alone is right, in a variable too: the
-conversion above would add a `!` to every value.
+`var.ports`, and for `hotspot` the one for `hotspot`.
 
 ### From a list to a text
 
@@ -260,9 +283,9 @@ script for example (not for `hotspot`, where it makes another rule):
 
 ```terraform
 locals {
-  ports   = routeros_ip_firewall_filter.web.dst_port
-  negated = anytrue([for v in local.ports : startswith(v, "!")])
-  text    = "${local.negated ? "!" : ""}${join(",", [for v in local.ports : trimprefix(v, "!")])}"
+  web_ports   = try([for v in routeros_ip_firewall_filter.web.dst_port : v], []) # [] for null
+  web_negated = anytrue([for v in local.web_ports : startswith(v, "!")])
+  web_text    = "${local.web_negated ? "!" : ""}${join(",", [for v in local.web_ports : trimprefix(v, "!")])}"
 }
 ```
 

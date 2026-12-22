@@ -35,7 +35,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
 2. Back up the state, which upstream cannot read once the fork has written it. Then move it to the fork and install the fork:
 
    ```sh
-   terraform state pull > before-switch.tfstate
+   terraform state pull > "before-switch-$(terraform workspace show).tfstate"
    terraform state replace-provider registry.terraform.io/terraform-routeros/routeros registry.terraform.io/forthal/routeros
    terraform init -upgrade
    ```

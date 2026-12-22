@@ -18,10 +18,11 @@ moves to the fork too.
 ## 1. Back up the state
 
 ```shell
-terraform state pull > before-switch.tfstate
+terraform state pull > "before-switch-$(terraform workspace show).tfstate"
 ```
 
-Do this in every configuration and workspace. The first apply with the fork
+Do this in every configuration and workspace; the name has the workspace in
+it, so that one backup does not overwrite another. The first apply with the fork
 upgrades the state, and the upstream provider cannot read it afterwards. The
 file holds passwords and keys, so keep it out of the repository.
 
@@ -190,8 +191,12 @@ it, restore the backup of step 1:
    `replace-provider` is not needed:
 
    ```shell
-   terraform state push -force before-switch.tfstate
+   terraform state push -force "before-switch-$(terraform workspace show).tfstate"
    ```
+
+   Do this in every workspace. `-force` is needed because the backup is older
+   than the state. It also turns off the check that the file belongs to this
+   configuration and workspace, so make sure that it does.
 
 3. Run `terraform init -upgrade`, then `terraform plan`. The backup does not
    know what was created or removed after it was made: import or remove those

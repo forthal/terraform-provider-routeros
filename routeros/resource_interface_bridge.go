@@ -232,10 +232,11 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Description: "MLAG heartbeat interval (`none` or 1s..10s).",
 		},
 		"mlag_init_delay": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "MLAG initialization delay (1m..1h). RouterOS 7.25+.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Computed:         true,
+			Description:      "MLAG initialization delay (1m..1h). RouterOS 7.25+.",
+			DiffSuppressFunc: TimeEqual,
 		},
 		"mlag_lacp_fallback": {
 			Type:        schema.TypeBool,

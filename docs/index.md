@@ -24,8 +24,8 @@ The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu ca
 
 Some attributes need a newer RouterOS than long-term; their description names the release (`RouterOS 7.26+.`). The plan refuses a new value for one of them when the provider works with an older release. That is the release the router reports, or `routeros_version` (`ROS_VERSION`) if it is set.
 
-- **New values** are also all values of a resource that is replaced (tainted, with `-replace`, or by a new `name` of a bridge, VLAN, MACVLAN, EoIP tunnel or DHCP server), and a value that was changed on the router, which the plan would change back.
-- **Values a resource already has** are not refused, also with `ignore_changes`. After a downgrade of the router the plan therefore says nothing about an attribute that is still configured, and the next update of the resource fails at the router. Remove such attributes from the configuration when you downgrade.
+- **New values** are also all values of a resource that is replaced (tainted, with `-replace`, or by any change that replaces the resource, such as a new `name` of a bridge or VLAN, or a new `remote_image`, `file` or `root_dir` of a container), and a value that was changed on the router, which the plan would change back.
+- **Values a resource already has** are not refused, also with `ignore_changes`. After a downgrade of the router the plan therefore says nothing about an attribute that is still configured, and the next update of the resource fails at the router. Remove such attributes from the configuration when you downgrade. If `routeros_version` (or `ROS_VERSION`) is set, remove it for that apply: with it, the provider sends the removal of an attribute that is cleared that way, such as `forced_mac_address` of a VLAN, and the older release refuses it.
 - **`routeros_version` lower than the release of the router** refuses new values that the router would take. Set it to the release of the router, or remove it.
 - **To destroy** a resource with a new value that is refused, use `terraform destroy -refresh=false`: without it, Terraform plans the change first.
 

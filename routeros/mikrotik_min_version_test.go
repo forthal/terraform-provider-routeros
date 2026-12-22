@@ -182,6 +182,8 @@ func TestMinVersionAttributes_otherSpelling(t *testing.T) {
 	}{
 		{"routeros_routing_igmp_proxy_interface", "query_interval", "2m5s", "125s", false},
 		{"routeros_routing_igmp_proxy_interface", "query_interval", "2m5s", "130s", true},
+		{"routeros_interface_bridge", "mlag_init_delay", "1m", "60s", false},
+		{"routeros_interface_bridge", "mlag_init_delay", "1m", "61s", true},
 		{"routeros_interface_vlan", "forced_mac_address", "02:00:00:00:0A:01", "02:00:00:00:0a:01", false},
 		{"routeros_interface_vlan", "forced_mac_address", "02:00:00:00:0A:01", "02:00:00:00:0a:02", true},
 	} {

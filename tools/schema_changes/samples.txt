@@ -207,3 +207,4 @@
 /interface/wireless secondary-frequency 5775 5795 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/ (SecondaryChannel[,SecondaryFrequency], on the 5 GHz radio: radio5GHz)
 /system/routerboard/settings boot-protocol bootp dhcp # https://manual.mikrotik.com/docs/cli-reference/system/routerboard/settings/ (dhcp, a name of other items too, is left out of the completion samples)
 /tool/romon/port interface ether2 ether3 # https://manual.mikrotik.com/docs/cli-reference/tool/romon/port/
+/certificate/settings builtin-trust-store dns fetch # https://manual.mikrotik.com/docs/cli-reference/certificate/settings/ (all, default and untrusted stand alone)

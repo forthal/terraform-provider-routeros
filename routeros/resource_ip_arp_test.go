@@ -32,10 +32,9 @@ func TestAccIpArpTest_basic(t *testing.T) {
 						),
 					},
 					{
-						// RouterOS writes the MAC address in upper case, which must not show as a change.
 						Config: testAccIpArpConfig(`address = "192.0.2.11"
 interface = "ether3"
-mac_address = "02:00:00:00:00:ab"
+mac_address = "02:00:00:00:00:AB"
 published = true
 comment = "t028"`),
 						Check: resource.ComposeTestCheckFunc(
@@ -53,6 +52,7 @@ comment = "t028"`),
 						ImportStateVerify: true,
 					},
 					{
+						// RouterOS writes the MAC address in upper case, which must not show as a change.
 						Config: testAccIpArpConfig(`address = "192.0.2.11"
 interface = "ether3"
 mac_address = "02:00:00:00:00:cd"

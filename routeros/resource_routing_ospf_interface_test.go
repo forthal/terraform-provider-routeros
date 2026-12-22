@@ -58,14 +58,15 @@ comment = "t028"`),
 					},
 					{
 						// Another way to write the time is no change, nor is what is left out.
-						Config:   testAccRoutingOspfInterfaceConfig(`dead_interval = "60s"`),
+						Config: testAccRoutingOspfInterfaceConfig(`dead_interval = "60s"
+comment = "t028"`),
 						PlanOnly: true,
 					},
 					{
 						// The authentication removed on the router shows up in the plan.
 						PreConfig: func() { testRoutingOspfInterfaceUnset(t, "auth") },
-						Config: testAccRoutingOspfInterfaceConfig(`interface = "ether3"
-auth = "sha256"`),
+						Config: testAccRoutingOspfInterfaceConfig(`auth = "sha256"
+comment = "t028"`),
 						PlanOnly:           true,
 						ExpectNonEmptyPlan: true,
 					},

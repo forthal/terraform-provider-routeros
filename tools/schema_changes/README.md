@@ -475,8 +475,12 @@ The last six come from what the probe saw. `set-order` is reported for every
 set whose order RouterOS keeps: the tool cannot know whether the order means
 something, so `known_types.txt` decides, with `(c)` where it does (DNS
 servers of a PPP profile) and `ok:` where it does not (interfaces). `time`
-runs the attribute's `DiffSuppressFunc` too: `60s` in the configuration must
-be no change of `1m`, and one of `2m`. `normalised` runs the attribute's
+runs the attribute's `DiffSuppressFunc` too: with `1m` on the router, `60s`
+and `60` in the configuration must be no change (RouterOS reads a number
+without a unit as seconds), and `60s` must be one of `2m` and of `30s`. The
+exceptions are the `ok:` lines of `known_types.txt`: the `timeout` of the
+address lists, which RouterOS counts down, so a longer time in the
+configuration is no change there. `normalised` runs the attribute's
 `DiffSuppressFunc` (and that of its elements) with the value read back and
 the value written; one that cannot run without a real plan counts as taking
 it. `required` is not reported for an attribute with a `Default`, which is

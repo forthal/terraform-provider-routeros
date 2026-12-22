@@ -443,6 +443,39 @@ their lines in `known_types.txt` end with `(docs: <url>)`), and
 `-markdown` also lists the attributes whose `Default` differs from the
 manual's (ADR-0003 rule 8; they do not fail the check).
 
+## Attributes without a verdict
+
+The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
+why (a test keeps this list and those lines in step). Left alone on purpose,
+as a change can cut off or power off something:
+
+* `/system/routerboard/settings boot_protocol`,
+  `/system/routerboard/settings cpu_frequency`,
+  `/system/routerboard/settings preboot_etherboot_server`: the probe leaves
+  RouterBOARD settings alone, which can leave the router unable to boot or
+  be reached, and a CHR has none.
+* `/interface/ethernet power_cycle_ping_address`: on a real router power out
+  of a port could cut a device on it (PoE), and a CHR has no PoE.
+* `/system/leds interface`, `/system/leds leds`: a CHR has no LED, and every
+  LED of the hAP ax3 belongs to an item already (one LED cannot be in two);
+  the probe does not take one from the router's own LED settings.
+
+No way yet to probe:
+
+* `/interface/lte nr_band`: the modem of the hAP ac3 takes it but does not
+  show it (no 5G), and the hAP ax3 has no LTE interface: it needs a 5G
+  modem.
+* `/interface/wireless tx_power_mode`: the radio of the hAP ac3 takes only
+  `all-rates-fixed`, one value.
+* `/interface/wireless secondary_frequency`: no sample value, an 80+80 MHz
+  channel.
+* `/interface/wireless master_interface`: the probe now adds a virtual AP of
+  its own on `wlan1` (`argTargets`); it needs a run on the hAP ac3.
+* `/interface/wireless/access-list interface`: `any`, the default, reads
+  back empty on some runs (7.24.8, 7.26rc2, the hAP ac3).
+* `/ip/hotspot/user/profile advertise_interval`: taken, but not shown, even
+  with `advertise=yes` and an `advertise-url`.
+
 ## Acceptance tests of lists
 
 `-list-tests` writes `routeros/list_order_gen_test.go` from the probe files

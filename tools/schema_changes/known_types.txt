@@ -140,7 +140,7 @@
 /interface/list exclude list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/list include list                                           # (c) a list in RouterOS (list probe): a list attribute breaks configurations
 /interface/lte apn_profiles list                                       # (c) a list in RouterOS (list probe): a list attribute breaks configurations
-/interface/lte nr_band not-probed                                      # todo: the probe could not add an item to the menu (from RouterOS device: no such command)
+/interface/lte nr_band not-probed                                      # todo: the LTE modem of the hAP ac3 takes it but does not show it (no 5G), and the hAP ax3 has no LTE interface (no such command): needs a router with a 5G modem
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
 /interface/lte/apn apn required                                        # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change

@@ -379,3 +379,50 @@ func TestRedactMAC(t *testing.T) {
 		}
 	}
 }
+
+// Every not-probed line of known_types.txt says why with todo:, and the
+// README lists it under "Attributes without a verdict", which lists nothing
+// else.
+func TestNotProbedDocumented(t *testing.T) {
+	known, err := loadKnownTypes("known_types.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{}
+	for k, v := range known {
+		f := strings.Fields(k)
+		if f[2] != "not-probed" {
+			continue
+		}
+		if !strings.HasPrefix(v.Reason, "todo: ") {
+			t.Errorf("%s %s: not-probed without todo: %q", f[0], f[1], v.Reason)
+		}
+		want[f[0]+" "+f[1]] = true
+	}
+	b, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(string(b), "\n## Attributes without a verdict\n")
+	if !ok {
+		t.Fatal("README.md: no section Attributes without a verdict")
+	}
+	section, _, _ = strings.Cut(section, "\n## ")
+	got := map[string]bool{}
+	for _, m := range regexp.MustCompile("`(/[a-z0-9/-]+) ([a-z0-9_]+)`").FindAllStringSubmatch(section, -1) {
+		got[m[1]+" "+m[2]] = true
+	}
+	for k := range want {
+		if !got[k] {
+			t.Errorf("README.md: %s is not-probed in known_types.txt but not listed", k)
+		}
+	}
+	for k := range got {
+		if !want[k] {
+			t.Errorf("README.md: %s is listed, but not not-probed in known_types.txt", k)
+		}
+	}
+	if len(want) == 0 {
+		t.Error("no not-probed line read")
+	}
+}

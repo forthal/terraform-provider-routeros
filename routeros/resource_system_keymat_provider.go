@@ -66,7 +66,7 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "Size of the generated keys in bits, a multiple of 8.",
-			ValidateFunc:     validation.All(validation.IntAtLeast(0), validation.IntDivisibleBy(8)),
+			ValidateFunc:     validation.All(validation.IntAtLeast(8), validation.IntDivisibleBy(8)),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the key material provider."),
@@ -113,13 +113,15 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 		},
 	}
 
+	read := readAnew(resSchema, DefaultRead(resSchema))
+
 	return &schema.Resource{
 		Description: "A provider of key material (`/system/keymat-provider`), which derives keys on the router or " +
 			"takes them from a QKD device.",
 
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

@@ -36,6 +36,8 @@
 /container/mounts * required=dst,list
 /container/mounts mode default=rw json=string
 /container/mounts src default=/ json=string
+/file * required=name
+/file type default=.txt%20file json=string
 /interface/6to4 * required= compared
 /interface/6to4 clamp-tcp-mss default=true json=bool
 /interface/6to4 dont-fragment default=no json=string

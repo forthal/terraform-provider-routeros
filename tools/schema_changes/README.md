@@ -279,9 +279,8 @@ probe otherwise leaves alone so as not to lose the router: `/ip/service` on
 certificate and an SSH key of its own (`t012-probe*`, removed afterwards),
 `/ip/ssh`, and the clock's `date` and `time` (after the build date of
 RouterOS, which it refuses to go before; put back to the date and time read
-before, a few seconds late). A file name is not probed: a renamed file has
-another id. RouterBOARD settings, reboot and the watchdog are left alone
-always. It never changes the `api` service it goes over or the user it logs
+before, a few seconds late). RouterBOARD settings, reboot and the watchdog
+are left alone always. It never changes the `api` service it goes over or the user it logs
 in as, and it writes each argument back right after probing it, before the
 next one: the service, the SSH settings, a user or a certificate are back
 before anything else could cut the session. One it could not write back is
@@ -341,7 +340,9 @@ The probe records more than the verdict, as fields of the same line
   taken with another id for the item (`renameArgs`).
 
 The probe also adds new items to every menu of the provider that has items
-(not `/container`, which would fetch an image) as a user would: with
+(not `/container`, which would fetch an image; not `/ip/service`, which
+has no add; not users, groups, certificates and SSH keys, which it adds as
+items of its own only, with `-access`: `freshSkip`) as a user would: with
 nothing but `disabled=yes`, then each argument the error names (`missing
 =name=`, `X required`), filled with a sample value. `/console/inspect`
 marks no argument as required (checked on 7.26rc2, `child` and `syntax`),

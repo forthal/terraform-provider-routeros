@@ -30,6 +30,8 @@
 /container/mounts * required=dst,list
 /container/mounts mode default=rw
 /container/mounts src default=/
+/file * required=name
+/file type default=.txt%20file
 /interface/6to4 * required= compared
 /interface/6to4 clamp-tcp-mss default=true
 /interface/6to4 dont-fragment default=no

@@ -1218,9 +1218,12 @@ func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) stri
 }
 
 // freshSkip lists menus whose new items the probe does not add: a container
-// would fetch its image from the network, and /ip/service (probed with
-// -access) has no add.
-var freshSkip = map[string]bool{"/container": true, "/ip/service": true}
+// would fetch its image from the network, /ip/service (probed with -access)
+// has no add, and users, groups, certificates and SSH keys are added only
+// as the probe's own items (ownItemPaths), with -access. Files are added as
+// a user would: a new file has nothing of the router's.
+var freshSkip = map[string]bool{"/container": true, "/ip/service": true, "/user": true, "/user/group": true,
+	"/certificate": true, "/user/ssh-keys": true}
 
 // fresh adds an item to a menu as a user would, with no argument but those
 // add refuses to go without (and disabled where the menu has it), to learn
@@ -1498,7 +1501,7 @@ func freshPaths(dump syntaxDump) map[string]bool {
 			continue
 		}
 		path := p.Default.(string)
-		if !strings.HasPrefix(path, "/") || path == "/path" || skipPath(path) || ownItemPaths[path] || freshSkip[path] ||
+		if !strings.HasPrefix(path, "/") || path == "/path" || skipPath(path) || freshSkip[path] ||
 			hardwareSkip(path, "") {
 			continue
 		}

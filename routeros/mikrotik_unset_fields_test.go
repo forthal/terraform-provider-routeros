@@ -1,8 +1,13 @@
 package routeros
 
 import (
+	"crypto/rand"
+	"encoding/json"
+	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -207,6 +212,16 @@ func TestUnsettableFieldsTables(t *testing.T) {
 			continue
 		}
 		fields := parseUnsettableFields(t, menu.fields)
+		clearable := slices.Collect(maps.Values(unsettableAttributes(r.Schema)))
+		settable := slices.Collect(maps.Values(attributeFields(r.Schema)))
+		for sample := range fields {
+			top, _, _ := strings.Cut(sample, ".")
+			// The firewall menus share their samples, and each has some of the matchers.
+			shared := strings.Contains(path, "/firewall/") && !slices.Contains(settable, top)
+			if !slices.Contains(clearable, top) && !shared {
+				t.Errorf("%s: unsettableMenus has a value of %s, and no read clears it: is it missing from unsettableFields?", path, sample)
+			}
+		}
 		for name, field := range unsettableAttributes(r.Schema) {
 			if name != KeyComment && !slices.Contains(unreadableFields[path], field) && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
@@ -236,6 +251,178 @@ func TestUnsettableFieldsTables(t *testing.T) {
 	}
 }
 
+// notCleared are the settable fields RouterOS offers to unset that no read
+// clears, and why. No fields: none of the menu.
+var notCleared = map[string]struct {
+	why    string
+	fields []string
+}{
+	"/container":          {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
+	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
+	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/ip/route":           {"a read never leaves this flag true", []string{"blackhole"}},
+	"/ipv6/route":         {"a read never leaves this flag true", []string{"blackhole"}},
+	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
+}
+
+// unsetDir has what "<menu>/unset value-name=" completes to on a release, for
+// the menus of the resources: "<menu> field,field". A name with a dash is of a
+// real router, which has menus a CHR lacks.
+const unsetDir = "../tools/schema_changes/unset"
+
+func readUnsetFile(t *testing.T, file string) map[string][]string {
+	t.Helper()
+	b, err := os.ReadFile(file)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := map[string][]string{}
+	for _, line := range strings.Split(strings.TrimSpace(string(b)), "\n") {
+		path, fields, ok := strings.Cut(line, " ")
+		if !ok {
+			t.Fatalf("%s: %q: want a menu and its fields", file, line)
+		}
+		res[path] = strings.Split(fields, ",")
+	}
+	return res
+}
+
+// missingUnsettable returns the fields RouterOS offers to unset, and that an
+// attribute has, that no read clears and notCleared does not name.
+func missingUnsettable(completions map[string][]string) []string {
+	var missing []string
+	for _, r := range Provider().ResourcesMap {
+		path := r.Schema[MetaResourcePath].Default.(string)
+		if slices.Contains(uncheckedMenus, path) || strings.HasPrefix(path, "/interface/ethernet/switch/") {
+			continue
+		}
+		cleared := unsettableAttributes(r.Schema)
+		for name, field := range attributeFields(r.Schema) {
+			_, never := unreportedValues[path][field]
+			if _, ok := cleared[name]; ok || never || slices.Contains(notCleared[path].fields, field) {
+				continue
+			}
+			if slices.ContainsFunc(completions[path], func(f string) bool {
+				top, _, _ := strings.Cut(f, ".")
+				return top == field
+			}) {
+				missing = append(missing, path+" "+field)
+			}
+		}
+	}
+	slices.Sort(missing)
+	return slices.Compact(missing)
+}
+
+// The table has every field RouterOS offers to unset, and no other.
+func TestUnsettableFieldsComplete(t *testing.T) {
+	staticTestSetVersion(t)
+	files, err := filepath.Glob(unsetDir + "/*.txt")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no files in %s: %v", unsetDir, err)
+	}
+	offered := map[string]bool{}
+	for _, file := range files {
+		RouterOSVersion, _, _ = strings.Cut(strings.TrimSuffix(filepath.Base(file), ".txt"), "-")
+		completions := readUnsetFile(t, file)
+		for _, m := range missingUnsettable(completions) {
+			t.Errorf("%s: %s can be unset, and is neither in unsettableFields nor in notCleared", filepath.Base(file), m)
+		}
+		for path, fields := range completions {
+			for _, f := range fields {
+				top, _, _ := strings.Cut(f, ".")
+				offered[path+" "+top] = true
+			}
+		}
+	}
+	for path, fields := range unsettableFields {
+		for _, f := range fields {
+			if !offered[path+" "+f] {
+				t.Errorf("%s: %s of unsettableFields: no release offers to unset it", path, f)
+			}
+		}
+	}
+	for path, n := range notCleared {
+		for _, f := range n.fields {
+			if !offered[path+" "+f] {
+				t.Errorf("%s: %s of notCleared: no release offers to unset it", path, f)
+			}
+		}
+	}
+}
+
+// What the router of the test offers to unset is what the file of its release
+// says, and the table has it.
+func TestAccUnsetCompletions(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	completions := map[string][]string{}
+	for _, r := range Provider().ResourcesMap {
+		path := r.Schema[MetaResourcePath].Default.(string)
+		if _, ok := completions[path]; ok || !strings.HasPrefix(path, "/") {
+			continue
+		}
+		reply, err := c.(*ApiClient).run([]string{"/console/inspect", "=request=completion",
+			"=path=" + strings.ReplaceAll(path[1:], "/", ",") + ",unset,value-name"})
+		if err != nil {
+			t.Fatalf("%s: %v", path, err)
+		}
+		completions[path] = nil
+		for _, sen := range reply.Re {
+			if f := sen.Map["completion"]; reFieldName.MatchString(f) {
+				completions[path] = append(completions[path], f)
+			}
+		}
+		slices.Sort(completions[path])
+	}
+	for _, m := range missingUnsettable(completions) {
+		t.Errorf("%s can be unset, and is neither in unsettableFields nor in notCleared", m)
+	}
+
+	file := filepath.Join(unsetDir, RouterOSVersion+".txt")
+	if os.Getenv("ROS_HARDWARE") != "" {
+		files, _ := filepath.Glob(filepath.Join(unsetDir, RouterOSVersion+"-*.txt"))
+		if len(files) != 1 {
+			t.Skipf("%d files of real routers with RouterOS %s", len(files), RouterOSVersion)
+		}
+		file = files[0]
+	} else if _, err := os.Stat(file); err != nil {
+		t.Errorf("no %s; the differences to the newest file follow", file)
+		files, _ := filepath.Glob(unsetDir + "/*.txt")
+		file = files[len(files)-1]
+	}
+	want := readUnsetFile(t, file)
+	for _, path := range slices.Sorted(maps.Keys(completions)) {
+		var diff []string
+		for _, f := range completions[path] {
+			if !slices.Contains(want[path], f) {
+				diff = append(diff, "+"+f)
+			}
+		}
+		for _, f := range want[path] {
+			if !slices.Contains(completions[path], f) {
+				diff = append(diff, "-"+f)
+			}
+		}
+		if len(diff) == len(want[path]) && len(completions[path]) == 0 && len(diff) > 0 {
+			diff = []string{"-*"}
+		}
+		if len(diff) > 0 {
+			t.Errorf("%s: %s %s", filepath.Base(file), path, strings.Join(diff, " "))
+		}
+	}
+}
+
+var reFieldName = regexp.MustCompile(`^[a-z0-9][a-z0-9.-]*$`)
+
 // Every field a read can clear is reported while it has a value, over both
 // transports and on every release, and its attribute is empty after somebody
 // unset it on the router.
@@ -252,21 +439,198 @@ func TestAccUnsettableFields(t *testing.T) {
 			if err != nil {
 				t.Fatal(err)
 			}
-			defer closeClient()
+			t.Cleanup(closeClient)
+			low := testUserWithoutSensitive(t, c)
 			for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
 				r, ok := resources[path]
-				if !ok {
+				if !ok || path == "/container" {
 					continue
 				}
 				t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
-					testUnsettableMenu(t, c, path, r.Schema)
+					testUnsettableMenu(t, c, low, path, r.Schema)
 				})
 			}
 		})
 	}
 }
 
-func testUnsettableMenu(t *testing.T, c Client, path string, s map[string]*schema.Schema) {
+// The same for a container, on its own for make check-container: the routers of
+// the other tests have no device-mode container.
+func TestAccUnsettableContainerFields(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	if os.Getenv("ROS_TEST_CONTAINER_FILE") == "" {
+		t.Skip("needs device-mode container and ROS_TEST_CONTAINER_FILE")
+	}
+	for _, transport := range testNames {
+		t.Run(transport, func(t *testing.T) {
+			testSetTransportEnv(t, transport)
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			t.Cleanup(closeClient)
+			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c), "/container", ResourceContainer().Schema)
+		})
+	}
+}
+
+// noValues are the values that mean "nothing" for some field.
+var noValues = []string{"0", "0s", "none", "no", "0.0.0.0", "::", "0.0.0.0/0", "::/0", "00:00:00:00:00:00"}
+
+// sweepValues returns the values to try for the field of a menu: every keyword
+// the syntax dumps have for it on any release, and noValues. RouterOS refuses
+// the ones of another type.
+func sweepValues(t *testing.T, dumps []syntaxKeywords, key string) []string {
+	t.Helper()
+	values := slices.Clone(noValues)
+	for _, d := range dumps {
+		for _, words := range d[key].Completion {
+			values = append(values, words...)
+		}
+		for _, node := range d[key].Syntax {
+			if len(node) != 4 {
+				t.Fatalf("%s: unknown form of a syntax dump: %v", key, node)
+			}
+			for _, w := range strings.Split(fmt.Sprint(node[3]), " | ") {
+				if reFieldName.MatchString(w) {
+					values = append(values, w)
+				}
+			}
+		}
+	}
+	slices.Sort(values)
+	return slices.Compact(values)
+}
+
+// syntaxKeywords is a file of tools/schema_changes/syntax.
+type syntaxKeywords map[string]struct {
+	Syntax     [][]any             `json:"syntax"`
+	Completion map[string][]string `json:"completion"`
+}
+
+func readSyntaxDumps(t *testing.T) []syntaxKeywords {
+	t.Helper()
+	files, err := filepath.Glob("../tools/schema_changes/syntax/*.json")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no syntax dumps: %v", err)
+	}
+	var dumps []syntaxKeywords
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			t.Fatal(err)
+		}
+		var d syntaxKeywords
+		if err := json.Unmarshal(b, &d); err != nil {
+			t.Fatalf("%s: %v", file, err)
+		}
+		dumps = append(dumps, d)
+	}
+	return dumps
+}
+
+// sweepFields returns the fields RouterOS has for an attribute, with their
+// types: itself, or the ones of a block or a map.
+func sweepFields(dumps []syntaxKeywords, path, field string, attr *schema.Schema) map[string]schema.ValueType {
+	if block, ok := attr.Elem.(*schema.Resource); ok {
+		res := map[string]schema.ValueType{}
+		for name, sub := range block.Schema {
+			if !sub.Computed || sub.Optional {
+				res[field+"."+SnakeToKebab(name)] = sub.Type
+			}
+		}
+		return res
+	}
+	res := map[string]schema.ValueType{field: attr.Type}
+	if attr.Type == schema.TypeMap {
+		for _, d := range dumps {
+			for key := range d {
+				if f, ok := strings.CutPrefix(key, path+" "); ok && strings.HasPrefix(f, field+".") {
+					res[f] = schema.TypeString
+				}
+			}
+		}
+	}
+	return res
+}
+
+// emptyValue tells whether the value is none in the state, where nothing can
+// be cleared, or no value of the type at all.
+func emptyValue(ty schema.ValueType, v string) bool {
+	switch ty {
+	case schema.TypeInt, schema.TypeFloat:
+		return strings.Trim(v, "123456789") == v // 0, and what is no number
+	case schema.TypeBool:
+		return v != "yes" && v != "true"
+	}
+	return v == ""
+}
+
+// Every attribute a read can clear has values to try, with the keywords of the
+// field and the ones that mean nothing.
+func TestSweepValues(t *testing.T) {
+	staticTestSetVersion(t)
+	dumps := readSyntaxDumps(t)
+	for path, want := range map[string][]string{
+		"/ip/route check-gateway":                          {"arp", "bfd", "none", "ping"},
+		"/routing/ospf/instance originate-default":         {"always", "if-installed", "never"},
+		"/routing/bgp/connection output.default-originate": {"always", "if-installed", "never"},
+		"/ip/dhcp-server/network next-server":              {"0.0.0.0"},
+		"/interface/bonding forced-mac-address":            {"00:00:00:00:00:00"},
+		"/ppp/secret remote-ipv6-prefix":                   {"::/0"},
+	} {
+		values := sweepValues(t, dumps, path)
+		for _, v := range want {
+			if !slices.Contains(values, v) {
+				t.Errorf("%s: %s is not in %v", path, v, values)
+			}
+		}
+	}
+	connection := ResourceRoutingBgpConnection().Schema["output"]
+	if f := sweepFields(dumps, "/routing/bgp/connection", "output", connection); f["output.default-originate"] != schema.TypeString {
+		t.Errorf("no output.default-originate in %v", f)
+	}
+	aaa := ResourceWifiConfiguration().Schema["aaa"]
+	if f := sweepFields(dumps, "/interface/wifi/configuration", "aaa", aaa); len(f) < 2 {
+		t.Errorf("only %v of a map", f)
+	}
+}
+
+// testUserWithoutSensitive returns a client of a new user that must not see
+// secrets. RouterOS shows them as *****; if it left them out, a read would take
+// them for unset.
+func testUserWithoutSensitive(t *testing.T, c Client) Client {
+	t.Helper()
+	password := rand.Text()
+	for _, add := range []unsettableNeed{
+		{"/user/group", MikrotikItem{"name": "t047low", "policy": "read,api,rest-api"}},
+		{"/user", MikrotikItem{"name": "t047low", "group": "t047low", "password": password}},
+	} {
+		res, err := CreateItem(t.Context(), add.item, add.path, c)
+		if err != nil {
+			t.Fatalf("adding %s t047low: %v", add.path, err)
+		}
+		t.Cleanup(func() {
+			if err := DeleteItem(&ItemId{Id, res.GetID(Id)}, add.path, c); err != nil {
+				t.Errorf("removing %s t047low: %v", add.path, err)
+			}
+		})
+	}
+	t.Setenv("ROS_USERNAME", "t047low")
+	t.Setenv("ROS_PASSWORD", password)
+	low, closeLow, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeLow)
+	return low
+}
+
+// low is a client of a user without the policy sensitive.
+func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*schema.Schema) {
 	menu, image := unsettableMenus[path], os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {
@@ -356,6 +720,52 @@ func testUnsettableMenu(t *testing.T, c Client, path string, s map[string]*schem
 	}
 
 	fields := parseUnsettableFields(t, menu.fields)
+	if c.GetTransport() == TransportAPI { // both transports report the same fields
+		dumps := readSyntaxDumps(t)
+		for _, top := range slices.Sorted(maps.Keys(attributes)) {
+			if top == KeyComment {
+				continue
+			}
+			for field, ty := range sweepFields(dumps, path, top, s[attributes[top]]) {
+				// A value alone, with what RouterOS wants to be set with the field.
+				item, unset := maps.Clone(fields[field]), MikrotikItem{"!" + field: ""}
+				if item == nil {
+					item = MikrotikItem{}
+				}
+				base := MikrotikItem{}
+				for k := range item {
+					unset["!"+k] = ""
+				}
+				for k := range unset {
+					if v, ok := menu.item[k[1:]]; ok {
+						base[k[1:]] = v
+					}
+				}
+				taken := 0
+				for _, v := range sweepValues(t, dumps, path+" "+field) {
+					item[field] = v
+					if emptyValue(ty, v) || write(item) != nil {
+						continue
+					}
+					taken++
+					if !reports(read(), top) && !slices.Contains(unreportedValues[path][top], v) {
+						t.Errorf("%s: RouterOS takes %s=%s and reports nothing, so a read clears it: add it to unreportedValues", path, field, v)
+					}
+				}
+				if taken == 0 {
+					continue
+				}
+				if err := write(unset); err != nil {
+					t.Errorf("%s: %v: %v", path, unset, err)
+				}
+				if len(base) > 0 {
+					if err := write(base); err != nil {
+						t.Errorf("%s: %v: %v", path, base, err)
+					}
+				}
+			}
+		}
+	}
 	if _, ok := attributes[KeyComment]; ok {
 		fields[KeyComment] = MikrotikItem{KeyComment: "t047"}
 	}
@@ -374,6 +784,11 @@ func testUnsettableMenu(t *testing.T, c Client, path string, s map[string]*schem
 		}
 		if item := refresh(); !reports(item, field) {
 			t.Errorf("%s: RouterOS took %v and does not report %s: %v", path, fields[field], field, item)
+		}
+		if res, err := ReadItems(&ItemId{Id, id}, path, low); err != nil || len(*res) != 1 {
+			t.Errorf("reading %s %s without the policy sensitive: %v (%v)", path, id, res, err)
+		} else if !reports((*res)[0], field) {
+			t.Errorf("%s: RouterOS does not report %s to a user without the policy sensitive", path, field)
 		}
 		if v, ok := d.GetOk(name); !ok || hasNoValue(v) {
 			t.Errorf("%s: %s is %v after setting %v", path, name, v, fields[field])

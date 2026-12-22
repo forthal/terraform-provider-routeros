@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 )
 
@@ -91,25 +92,86 @@ func sleep(ctx context.Context, d time.Duration) error {
 	}
 }
 
+// probeTimeout bounds one probe of waitREST. No answer for that long means
+// that nothing reaches the router: one that is up answers in milliseconds.
+const probeTimeout = 5 * time.Second
+
+// probe asks for /rest/system/resource once; nil is a 200.
+func (c *routerClient) probe(ctx context.Context, timeout time.Duration) error {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/system/resource", nil)
+	if err != nil {
+		return err
+	}
+	req.SetBasicAuth(c.user, c.password)
+	// A connection of its own for every probe: one left over from before a
+	// reboot would only time out.
+	res, err := (&http.Client{Timeout: timeout, Transport: &http.Transport{DisableKeepAlives: true}}).Do(req)
+	if err != nil {
+		return err
+	}
+	defer res.Body.Close()
+	if res.StatusCode == http.StatusOK {
+		return nil
+	}
+	body, _ := io.ReadAll(io.LimitReader(res.Body, 200))
+	return statusError{res.StatusCode, string(bytes.TrimSpace(body))}
+}
+
+// statusError is an answer other than 200.
+type statusError struct {
+	code int
+	body string
+}
+
+func (e statusError) Error() string {
+	return strings.TrimSpace(fmt.Sprintf("HTTP %d %s", e.code, e.body))
+}
+
+// probeKind names a probe's error in a word or two. Through the proxy and
+// QEMU's port forwarding, "closed" is a router that refuses the connection
+// (www is not up yet) and "timeout" one that does not get it (no address, no
+// link).
+func probeKind(err error) string {
+	var status statusError
+	var netErr net.Error
+	switch {
+	case errors.As(err, &status):
+		return "HTTP " + strconv.Itoa(status.code)
+	case errors.Is(err, syscall.ECONNREFUSED):
+		return "refused"
+	case errors.Is(err, syscall.ECONNRESET):
+		return "reset"
+	case errors.Is(err, io.EOF), errors.Is(err, io.ErrUnexpectedEOF):
+		return "closed"
+	case errors.As(err, &netErr) && netErr.Timeout():
+		return "timeout"
+	}
+	return "error"
+}
+
 // waitREST polls /rest/system/resource until it answers 200, giving up when
-// the timeout passes or alive reports that QEMU is gone.
+// the timeout passes or alive reports that QEMU is gone. It logs every change
+// of what the probes get; the error has their number and the last answer.
 func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, alive func() bool) error {
-	deadline := time.Now().Add(timeout)
-	probe := &http.Client{Timeout: 5 * time.Second}
-	for {
-		req, _ := http.NewRequestWithContext(ctx, http.MethodGet, c.base+"/rest/system/resource", nil)
-		req.SetBasicAuth(c.user, c.password)
-		if res, err := probe.Do(req); err == nil {
-			res.Body.Close()
-			if res.StatusCode == http.StatusOK {
-				return nil
-			}
+	start := time.Now()
+	last := ""
+	for n := 1; ; n++ {
+		err := c.probe(ctx, probeTimeout)
+		if err == nil {
+			return nil
+		}
+		if ctx.Err() != nil {
+			return ctx.Err()
+		}
+		if kind := probeKind(err); kind != last {
+			logf("  probe %d after %s: %s", n, time.Since(start).Round(time.Second), kind)
+			last = kind
 		}
 		if !alive() {
-			return errors.New("QEMU exited during boot")
+			return fmt.Errorf("QEMU exited during boot; %d probes, the last: %s: %w", n, last, err)
 		}
-		if time.Now().After(deadline) {
-			return fmt.Errorf("router not ready after %s", timeout)
+		if time.Since(start) > timeout {
+			return fmt.Errorf("router not ready after %s; %d probes, the last: %s: %w", timeout, n, last, err)
 		}
 		if err := sleep(ctx, 2*time.Second); err != nil {
 			return err

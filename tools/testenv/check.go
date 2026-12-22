@@ -14,6 +14,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/sethvargo/go-githubactions"
 )
 
 // cmdCheck runs the acceptance suite on fresh test routers. With CHANNEL or
@@ -28,7 +30,11 @@ import (
 // all channels), RUN (test regex), SMOKE=1 (smoke test also with RUN), TESTACC_TIMEOUT (default 120m), OUT (log
 // directory, default a new temporary one), ROS_STRICT_SCHEMA (default 1),
 // NAME (prefix of the router names, default check), and ARCH, ACCEL,
-// PACKAGES as for up.
+// PACKAGES, BOOT_TIMEOUT as for up.
+//
+// A router that does not start is started once more from a clean disk. The
+// summary, and in Actions a warning and the output router_retried, say so; a
+// router that does not start twice is a failure.
 func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	root, err := repoRoot()
 	if err != nil {
@@ -79,6 +85,11 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		return fmt.Errorf("no acceptance test matches RUN=%q", run)
 	}
 
+	firstBoot, err := firstBootTimeout(s, os.Getenv("BOOT_TIMEOUT"))
+	if err != nil {
+		return err
+	}
+
 	fmt.Fprintf(out, "Acceptance tests: %d on %d version(s), %d routers each, logs in %s\n",
 		len(tests), len(targets), shards, logDir)
 	results := make([]checkResult, len(targets))
@@ -91,13 +102,51 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := runShards(ctx, root, s.name, t, tests, shards, dir, testBin, timeout, smoke, out)
+			r := runShards(ctx, root, s.name, t, tests, shards, dir, testBin, timeout, smoke, firstBoot, out)
 			results[i] = r
 		}()
 		time.Sleep(5 * time.Second) // stagger the downloads and boots
 	}
 	wg.Wait()
+	reportRetries(githubactions.New(), targets, results)
 	return printCheckSummary(out, targets, results)
+}
+
+// kvmFirstBoot is how long the first start of a router may take to answer
+// under KVM: a healthy one needs about 26 s, and waiting 300 s did not help the ones that
+// failed in CI (ADR-0001, decision 5).
+const kvmFirstBoot = 90 * time.Second
+
+// firstBootTimeout is the BOOT_TIMEOUT of a router's first start, 0 for the
+// default: shorter under KVM only, and never with a BOOT_TIMEOUT given.
+func firstBootTimeout(s *settings, given string) (time.Duration, error) {
+	arch, err := normArch(s.arch)
+	if err != nil {
+		return 0, err
+	}
+	accel, err := pickAccel(s.accel, arch)
+	if err != nil || accel != "kvm" || given != "" {
+		return 0, err
+	}
+	return kvmFirstBoot, nil
+}
+
+// reportRetries tells Actions about routers that needed a second start: a
+// warning on the run, and an output for the step that uploads the logs.
+func reportRetries(a *githubactions.Action, targets []checkTarget, results []checkResult) {
+	if a.Getenv("GITHUB_ACTIONS") != "true" {
+		return
+	}
+	retried := false
+	for i, r := range results {
+		for _, why := range r.retried {
+			retried = true
+			a.Warningf("RouterOS %s: %s", targets[i].version, why)
+		}
+	}
+	if retried && a.Getenv("GITHUB_OUTPUT") != "" {
+		a.SetOutput("router_retried", "true")
+	}
 }
 
 // checkTarget is one RouterOS version and the channels it stands for.
@@ -178,6 +227,7 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 type checkResult struct {
 	pass, fail, skip int
 	failures         []string // top-level --- FAIL lines
+	retried          []string // routers that needed a second start, and why
 	smoke            string   // "", "OK" or "FAILED"
 	elapsed          time.Duration
 	err              error
@@ -189,7 +239,7 @@ func (r checkResult) failed() bool {
 
 // runShards runs the tests of one version on shards fresh routers.
 func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []string, shards int,
-	dir, testBin, timeout string, smoke bool, out io.Writer) checkResult {
+	dir, testBin, timeout string, smoke bool, firstBoot time.Duration, out io.Writer) checkResult {
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return checkResult{err: err}
@@ -208,6 +258,7 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 	prefix += "-" + strings.ReplaceAll(t.version, ".", "-")
 	var wg sync.WaitGroup
 	smokeResult := ""
+	retried := make([]string, shards) // by shard: each goroutine has its own
 	for i, group := range groups {
 		if len(group) == 0 {
 			continue
@@ -217,11 +268,12 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := runShard(ctx, root, self, t.version, name, group, testBin, timeout,
-				filepath.Join(dir, fmt.Sprintf("shard-%d", n)), smoke && n == 1, filepath.Join(dir, "smoke"))
+			r, why := runShard(ctx, root, self, t.version, name, group, testBin, timeout,
+				filepath.Join(dir, fmt.Sprintf("shard-%d", n)), smoke && n == 1, filepath.Join(dir, "smoke"), firstBoot, out)
 			if r != "" {
 				smokeResult = r
 			}
+			retried[i] = why
 			fmt.Fprintf(out, "%s shard %d: done\n", t.version, n)
 		}()
 		time.Sleep(2 * time.Second) // stagger the boots
@@ -229,6 +281,11 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 	wg.Wait()
 
 	r := checkResult{smoke: smokeResult, elapsed: time.Since(start)}
+	for _, why := range retried {
+		if why != "" {
+			r.retried = append(r.retried, why)
+		}
+	}
 	logs, _ := filepath.Glob(filepath.Join(dir, "shard-*.log"))
 	for _, l := range logs {
 		f, err := os.Open(l)
@@ -257,9 +314,11 @@ func runShards(ctx context.Context, root, prefix string, t checkTarget, tests []
 // runShard starts router name, runs the tests in it, optionally the smoke
 // test, and removes the router. Results go to base+".log"; failures that
 // stop the tests from running are written there as --- FAIL lines. It
-// returns the smoke test result ("" when it did not run).
+// returns the smoke test result ("" when it did not run) and why the router
+// needed a second start ("" when it did not).
 func runShard(ctx context.Context, root, self, version, name string, tests []string,
-	testBin, timeout, base string, smoke bool, smokeDir string) string {
+	testBin, timeout, base string, smoke bool, smokeDir string, firstBoot time.Duration,
+	out io.Writer) (smokeResult, retried string) {
 	logPath := base + ".log"
 	fail := func(format string, a ...any) {
 		_ = os.WriteFile(logPath, []byte("--- FAIL: "+fmt.Sprintf(format, a...)+"\n"), 0o644)
@@ -272,30 +331,26 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	}
 	defer down()
 
-	upLog, err := os.Create(base + ".up.log")
-	if err != nil {
-		fail("router %s: %v", name, err)
-		return ""
-	}
-	up := exec.CommandContext(ctx, self, "up")
-	up.Env = append(os.Environ(), routerEnvVars...)
-	up.Stdout, up.Stderr = upLog, upLog
-	err = up.Run()
-	upLog.Close()
-	if err != nil {
-		fail("router %s did not start, see %s", name, base+".up.log")
-		return ""
-	}
 	s, err := loadSettings()
 	if err != nil {
 		fail("router %s: %v", name, err)
-		return ""
+		return "", ""
 	}
 	s.name = name
+	in, err := getInstance(s)
+	if err != nil {
+		fail("router %s: %v", name, err)
+		return "", ""
+	}
+	retried, err = startRouter(ctx, self, in, routerEnvVars, base, firstBoot, down, out)
+	if err != nil {
+		fail("%v", err)
+		return "", retried
+	}
 	renv, err := routerEnv(s)
 	if err != nil {
 		fail("router %s: %v", name, err)
-		return ""
+		return "", retried
 	}
 
 	strict := "1"
@@ -305,7 +360,7 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	logFile, err := os.Create(logPath)
 	if err != nil {
 		fail("router %s: %v", name, err)
-		return ""
+		return "", retried
 	}
 	cmd := exec.CommandContext(ctx, testBin, "-test.v", "-test.count=1", "-test.timeout", timeout,
 		"-test.run", "^("+strings.Join(quoteTests(tests), "|")+")$")
@@ -325,18 +380,68 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	}
 
 	if !smoke {
-		return ""
+		return "", retried
 	}
 	f, err := os.Create(filepath.Join(filepath.Dir(base), "smoke.log"))
 	if err != nil {
-		return "FAILED"
+		return "FAILED", retried
 	}
 	defer f.Close()
 	if err := runSmoke(ctx, root, renv, smokeDir, f); err != nil {
 		fmt.Fprintf(f, "smoke: %v\n", err)
-		return "FAILED"
+		return "FAILED", retried
 	}
-	return "OK"
+	return "OK", retried
+}
+
+// startRouter runs "up" for a router and, when it fails, once more from a
+// clean disk. Each start logs to base.start-<n>.up.log. After a failed one
+// the end of that log goes to out, and the router's console.log and proxy.log
+// are kept next to it. retried is what went wrong when a second start was
+// needed, also if that one failed too.
+func startRouter(ctx context.Context, self string, in instance, env []string, base string,
+	firstBoot time.Duration, down func(), out io.Writer) (retried string, err error) {
+	const starts = 2
+	for n := 1; ; n++ {
+		logBase := fmt.Sprintf("%s.start-%d", base, n)
+		upLog, err := os.Create(logBase + ".up.log")
+		if err != nil {
+			return retried, fmt.Errorf("router %s: %w", in.name, err)
+		}
+		up := exec.CommandContext(ctx, self, "up")
+		up.Env = append(os.Environ(), env...)
+		if n == 1 && firstBoot > 0 {
+			up.Env = append(up.Env, fmt.Sprintf("BOOT_TIMEOUT=%d", int(firstBoot.Seconds())))
+		}
+		up.Stdout, up.Stderr = upLog, upLog
+		err = up.Run()
+		upLog.Close()
+		if err == nil {
+			return retried, nil
+		}
+		if ctx.Err() != nil {
+			return retried, fmt.Errorf("router %s: %w", in.name, ctx.Err())
+		}
+		for _, f := range []string{"console.log", "proxy.log"} {
+			if b, err := os.ReadFile(in.path(f)); err == nil {
+				_ = os.WriteFile(logBase+"."+f, b, 0o644)
+			}
+		}
+		b, _ := os.ReadFile(logBase + ".up.log")
+		why := strings.TrimPrefix(lastLines(string(b), 1), "testenv: error: ")
+		if why == "" {
+			why = err.Error()
+		}
+		// One write, so that the shards do not mix their lines.
+		fmt.Fprintf(out, "\n== router %s did not start (start %d of %d): %s\n%s\n== end of %s\n\n",
+			in.name, n, starts, why, lastLines(string(b), 120), logBase+".up.log")
+		if n == starts {
+			return retried, fmt.Errorf("router %s did not start (%d starts): %s, see %s",
+				in.name, starts, why, logBase+".up.log")
+		}
+		retried = fmt.Sprintf("router %s needed a second start: %s", in.name, why)
+		down()
+	}
 }
 
 func quoteTests(tests []string) []string {
@@ -392,10 +497,16 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 		if r.smoke != "" {
 			tests += "; smoke test: " + r.smoke
 		}
+		if len(r.retried) > 0 {
+			tests += fmt.Sprintf("; %d router(s) needed a second start", len(r.retried))
+		}
 		fmt.Fprintf(out, "%-22s %-10s %-16s %s\n", t.label(), t.version, mark, tests)
 	}
 	for i, t := range targets {
 		r := results[i]
+		if len(r.retried) > 0 {
+			fmt.Fprintf(out, "\n== second starts of %s (%s)\n%s\n", t.version, t.label(), strings.Join(r.retried, "\n"))
+		}
 		if !r.failed() {
 			continue
 		}

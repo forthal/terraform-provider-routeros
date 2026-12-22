@@ -131,13 +131,28 @@ jobs:
           OUT: ${{ runner.temp }}/check
           TESTACC_TIMEOUT: 20m
 
-      # Also after a job timeout, which cancels the step instead of failing it.
+      # The container test needs device-mode, which the routers above do not
+      # have. Also after a failure above, which says nothing about it.
+      - name: make check-container VERSION=${{ matrix.version }}
+        id: container
+        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
+        run: make check-container VERSION=${{ matrix.version }}
+        env:
+          OUT: ${{ runner.temp }}/check/container
+          TESTACC_TIMEOUT: 10m
+
+      # Also after a job timeout, which cancels the step instead of failing
+      # it, and when a router needed a second start: its logs say why.
       - name: Upload logs
-        if: always() && steps.check.outcome != 'success'
+        if: >-
+          always() && (steps.check.outcome != 'success' || steps.container.outcome != 'success'
+          || steps.check.outputs.router_retried == 'true' || steps.container.outputs.router_retried == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-x86-${{ matrix.version }}
-          path: ${{ runner.temp }}/check
+          path: |
+            ${{ runner.temp }}/check
+            !${{ runner.temp }}/check/**/routeros.test
           if-no-files-found: ignore
 
   # ZeroTier and Back to Home exist only on arm64 CHR. GitHub's arm64
@@ -181,11 +196,13 @@ jobs:
           TESTACC_TIMEOUT: 20m
 
       - name: Upload logs
-        if: always() && steps.check.outcome != 'success'
+        if: always() && (steps.check.outcome != 'success' || steps.check.outputs.router_retried == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: logs-arm64-${{ matrix.version }}
-          path: ${{ runner.temp }}/check
+          path: |
+            ${{ runner.temp }}/check
+            !${{ runner.temp }}/check/**/routeros.test
           if-no-files-found: ignore
 
   # One name to require in branch protection: it fails only when a long-term

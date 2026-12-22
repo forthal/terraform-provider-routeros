@@ -11,7 +11,7 @@
 
 * **interface_l2tp_ether:** say when RouterOS shows local_address ([309e105](https://github.com/forthal/terraform-provider-routeros/commit/309e10559bcc9b1c27fdb95dc95ac0199c4569df))
 * **interface:** compare and check the values of the new interface resources ([464deb0](https://github.com/forthal/terraform-provider-routeros/commit/464deb043988b353b67784baf5916fd5adbfc091))
-* **interface:** no permanent change for a keepalive of 10s and a remote address of :: ([9f3e34f](https://github.com/forthal/terraform-provider-routeros/commit/9f3e34f36abf920cbfa0cb0918920c7d35b2e226))
+* **interface:** no permanent change for a keepalive of 10s ([9f3e34f](https://github.com/forthal/terraform-provider-routeros/commit/9f3e34f36abf920cbfa0cb0918920c7d35b2e226))
 * **interface:** read the new resources again after a change ([8adbeed](https://github.com/forthal/terraform-provider-routeros/commit/8adbeed5d855be185812d87ec7e0a0bfcaa0e9a2))
 * **interface:** replace an L2TPv3 interface also from a DNS name to an address ([0be034b](https://github.com/forthal/terraform-provider-routeros/commit/0be034b6063e4c307f7cb8a927c399db42e82f9d))
 * **interface:** show values unset on the router, import only static entries ([9b73b08](https://github.com/forthal/terraform-provider-routeros/commit/9b73b087546a3a7003adacb47e27ae2fa683709c))

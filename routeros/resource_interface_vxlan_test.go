@@ -11,7 +11,10 @@ const testInterfaceVxlan = "routeros_interface_vxlan.test"
 
 func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 	// t.Parallel()
-	for _, name := range testNames {
+	for i, name := range testNames {
+		// Another VNI each time: RouterOS 7.24.8 failed once to create an interface
+		// with the VNI of one just removed.
+		vni := []string{"10", "12"}[i]
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
 				PreCheck: func() {
@@ -22,15 +25,15 @@ func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/interface/vxlan", "routeros_interface_vxlan"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccInterfaceVxlanConfig(),
+						Config: testAccInterfaceVxlanConfig(vni),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceVxlan),
 							resource.TestCheckResourceAttr(testInterfaceVxlan, "name", "vxlan1-test"),
-							resource.TestCheckResourceAttr(testInterfaceVxlan, "vni", "10"),
+							resource.TestCheckResourceAttr(testInterfaceVxlan, "vni", vni),
 						),
 					},
 					{
-						Config: testAccInterfaceVxlanBridgeConfig(`
+						Config: testAccInterfaceVxlanBridgeConfig(vni, `
   bridge      = routeros_interface_bridge.test.name
   bridge_pvid = 20
   ttl         = "64"`),
@@ -42,7 +45,7 @@ func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 					},
 					{
 						// Removing bridge takes the interface out of the bridge: RouterOS rejects an empty value.
-						Config: testAccInterfaceVxlanBridgeConfig(`
+						Config: testAccInterfaceVxlanBridgeConfig(vni, `
   ttl = "auto"`),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testInterfaceVxlan, "bridge", ""),
@@ -56,17 +59,17 @@ func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 	}
 }
 
-func testAccInterfaceVxlanConfig() string {
+func testAccInterfaceVxlanConfig(vni string) string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_interface_vxlan" "test" {
   name = "vxlan1-test"
-  vni  = 10
+  vni  = %v
 }
-`, providerConfig)
+`, providerConfig, vni)
 }
 
-func testAccInterfaceVxlanBridgeConfig(attrs string) string {
+func testAccInterfaceVxlanBridgeConfig(vni, attrs string) string {
 	return providerConfig + `
 resource "routeros_interface_bridge" "test" {
   name = "vxlan-test-bridge"
@@ -74,7 +77,7 @@ resource "routeros_interface_bridge" "test" {
 
 resource "routeros_interface_vxlan" "test" {
   name = "vxlan1-test"
-  vni  = 10` + attrs + `
+  vni  = ` + vni + attrs + `
 }
 `
 }

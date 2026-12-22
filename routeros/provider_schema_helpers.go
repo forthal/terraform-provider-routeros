@@ -283,7 +283,7 @@ var (
 		Type:        schema.TypeBool,
 		Optional:    true,
 		Computed:    true,
-		Description: "RouterOS `arp-accept` setting of the interface.",
+		Description: "RouterOS `arp-accept` setting of the interface. RouterOS 7.25+.",
 	}
 	PropArpTimeoutRw = &schema.Schema{
 		Type:     schema.TypeString,

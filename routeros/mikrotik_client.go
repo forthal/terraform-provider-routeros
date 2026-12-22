@@ -117,8 +117,13 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		panic("[NewClient] wrong transport type: " + routerUrl.Scheme)
 	}
 
-	RouterOSVersion = d.Get("routeros_version").(string)
-	if RouterOSVersion != "" {
+	RouterOSVersion, routerOSVersionSet = "", false
+	if v := d.Get("routeros_version").(string); v != "" {
+		RouterOSVersion, routerOSVersionSet = numericRouterOSVersion(v), true
+		if _, err := parseRouterOSVersion(RouterOSVersion); err != nil { // also 0.0
+			return nil, diag.Errorf("routeros_version (or ROS_VERSION) is %q, which is not a RouterOS version: "+
+				"use one such as 7.26, 7.25.3 or 7.26rc2, or leave it out to use the version of the router", v)
+		}
 		ColorizedMessage(ctx, INFO, "RouterOS from env: "+RouterOSVersion)
 	}
 
@@ -259,14 +264,21 @@ func GetRouterOSVersion(m interface{}) (string, diag.Diagnostics) {
 		return "", diag.Errorf("RouterOS version not found")
 	}
 
-	// d.d | d.d.d
-	re := regexp.MustCompile(`^(\d+\.){1,2}\d+`)
-
-	if !re.MatchString(version) {
+	version = numericRouterOSVersion(version)
+	if version == "" {
 		return "", diag.Errorf("RouterOS version not found")
 	}
 
-	return re.FindString(version), nil
+	return version, nil
+}
+
+var reNumericVersion = regexp.MustCompile(`^(\d+\.){1,2}\d+|^\d+$`) // d.d | d.d.d | d
+
+// numericRouterOSVersion returns the numeric part of a RouterOS version (7.26
+// of 7.26rc2 and of "7.26 (stable)"), the form RouterOSVersion has. It returns
+// "" for a text that does not start with a version.
+func numericRouterOSVersion(version string) string {
+	return reNumericVersion.FindString(version)
 }
 
 // dialAPI connects and logs in over the API within timeout. It returns the

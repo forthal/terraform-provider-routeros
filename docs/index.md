@@ -20,6 +20,15 @@ Only the newest release of each RouterOS 7 release channel is supported and test
 
 The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
 
+## Attributes of newer releases
+
+Some attributes need a newer RouterOS than long-term; their description names the release (`RouterOS 7.26+.`). The plan refuses a new value for one of them when the provider works with an older release. That is the release the router reports, or `routeros_version` (`ROS_VERSION`) if it is set.
+
+- **New values** are also all values of a resource that is replaced (tainted, with `-replace`, or by any change that replaces the resource, such as a new `name` of a bridge or VLAN, or a new `remote_image`, `file` or `root_dir` of a container), and a value that was changed on the router, which the plan would change back.
+- **Values a resource already has** are not refused, also with `ignore_changes`. After a downgrade of the router the plan therefore says nothing about an attribute that is still configured, and the next update of the resource fails at the router. Remove such attributes from the configuration when you downgrade. If `routeros_version` (or `ROS_VERSION`) is set, remove it for that apply: with it, the provider sends the removal of an attribute that is cleared that way, such as `forced_mac_address` of a VLAN, and the older release refuses it.
+- **`routeros_version` lower than the release of the router** refuses new values that the router would take. Set it to the release of the router, or remove it.
+- **To destroy** a resource with a new value that is refused, use `terraform destroy -refresh=false`: without it, Terraform plans the change first.
+
 ## Example Usage
 
 ```terraform
@@ -79,5 +88,5 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
-- `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION).
+- `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored. With a version lower than the router's, the plan refuses new values for attributes that need a newer release, although the router has them (see Attributes of newer releases).
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).

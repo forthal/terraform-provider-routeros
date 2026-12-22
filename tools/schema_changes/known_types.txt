@@ -47,7 +47,6 @@
 /interface/bridge arp_timeout time                                     # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge max_message_age time                                 # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge mlag_heartbeat time                                  # (b) no TimeEqual: equal times written differently show a change
-/interface/bridge mlag_init_delay time                                 # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge/filter action not-required                           # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/bridge/filter arp_opcode rejects=0x0000,0xffff,drarp-reply  # (b) validation refuses values RouterOS takes
 /interface/bridge/filter ip_protocol rejects=0,4294967295,ddp,ipv6-encap # (b) validation refuses values RouterOS takes

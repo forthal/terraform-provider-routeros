@@ -42,7 +42,7 @@ func ResourceIpv6DhcpServer() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Computed:    true,
-			Description: "Domain suffix of the DNS entries added for bindings (1..64 characters).",
+			Description: "Domain suffix of the DNS entries added for bindings (1..64 characters). RouterOS 7.25+.",
 		},
 		"address_pool": {
 			Type:     schema.TypeString,

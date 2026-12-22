@@ -75,10 +75,11 @@ func (do *driftObjects) GetDriftMap(ros, resName string, reverse bool) (res map[
 	}
 	version, err := parseRouterOSVersion(ros)
 	if err != nil {
-		log.Fatal(err)
+		// NewClient lets only numeric versions through.
+		log.Printf("[ERROR] no attribute is renamed for RouterOS %q: %v", ros, err)
+		return
 	}
 
-	res = map[string]string{}
 	for i := range *do {
 		if version >= (*do)[i].Version {
 			for _, attr := range (*do)[i].Resources[resName] {

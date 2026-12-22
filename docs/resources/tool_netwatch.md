@@ -37,6 +37,8 @@ resource "routeros_tool_netwatch" "test" {
 - `early_failure_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `down`.
 - `early_success_detection` (Boolean) Netwatch will not wait to finish all the packets to be processed to change probe status if it is already known that host will be considered as `up`.
 - `http_codes` (Set of String) HTTP response codes that make the probe pass, as codes or ranges, e.g. `200-299`; any other code fails it. See [rfc9110](https://datatracker.ietf.org/doc/html/rfc9110#section-15).
+- `http_host` (String) RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
+- `http_path` (String) RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
 - `ignore_initial_down` (Boolean) Whether to skip `down_script` when the probe state changes from unknown to down, for example after the probe is enabled or after a reboot.
 - `ignore_initial_up` (Boolean) Whether to skip `up_script` when the probe state changes from unknown to up, for example after the probe is enabled or after a reboot.
 - `interval` (String) The time interval between probe tests.
@@ -46,16 +48,19 @@ resource "routeros_tool_netwatch" "test" {
 - `packet_size` (Number) The total size of the IP ICMP packet.
 - `port` (Number) TCP port (for both tcp-conn and http-get probes)
 - `record_type` (String) Record type that will be used for DNS probe.
+- `sni` (String) RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out does not change it on the router. RouterOS 7.26+.
 - `src_address` (String) Source IP address which the Netwatch will try to use in order to reach the host. If address is not present, then the host will be considered as `down`.
 - `start_delay` (String) Time to wait before starting probe (on add, enable, or system start).
 - `startup_delay` (String) Time to wait until starting Netwatch probe after system startup.
 - `test_script` (String) Script to execute at the end of every probe test.
 - `thr_avg` (String) Fail threshold for rtt-avg.
+- `thr_fail_count` (Number) RouterOS `thr-fail-count` setting of the probe, 1 or more. RouterOS 7.26+.
 - `thr_http_time` (String) Fail threshold for http-resp-time.
 - `thr_jitter` (String) Fail threshold for rtt-jitter.
 - `thr_loss_count` (Number) Fail threshold for loss-count.
 - `thr_loss_percent` (Number) Fail threshold for loss-percent.
 - `thr_max` (String) Fail threshold for rtt-max (a value above thr-max is a probe fail).
+- `thr_resolve_time` (String) Fail threshold for resolve-time. RouterOS 7.26+.
 - `thr_stdev` (String) Fail threshold for rtt-stdev.
 - `thr_tcp_conn_time` (String) Fail threshold for tcp-connect-time, the configuration uses microseconds, if the time unit is not specified (s/m/h), log and status pages display the same value in milliseconds.
 - `timeout` (String) Max time limit to wait for a response.

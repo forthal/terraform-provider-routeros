@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -158,4 +159,115 @@ resource "routeros_tool_netwatch" "https" {
   interval = "1m"%v
 }
 `, providerConfig, httpsAttrs)
+}
+
+// The settings RouterOS 7.26 added. TestAccMinVersionAttributes_olderRelease
+// covers earlier releases.
+func TestAccToolNetwatchTest_from726(t *testing.T) {
+	if !testCheckMinVersion(t, "7.26") {
+		t.Skip("needs RouterOS 7.26 or later")
+	}
+	const https, dns = "routeros_tool_netwatch.https", "routeros_tool_netwatch.dns"
+	onRouter := func(name, attr, want string) resource.TestCheckFunc {
+		return testCheckRouterItemAttr(name, "/tool/netwatch", attr, want)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccToolNetwatchFrom726Config(`
+  comment        = "one"
+  http_host      = "netwatch.example"
+  http_path      = "/status"
+  sni            = "sni.example"
+  thr_fail_count = 3`, `
+  thr_resolve_time = "200ms"`),
+						Check: resource.ComposeTestCheckFunc(
+							onRouter(https, "http-host", "netwatch.example"),
+							onRouter(https, "http-path", "/status"),
+							onRouter(https, "sni", "sni.example"),
+							onRouter(https, "thr-fail-count", "3"),
+							resource.TestCheckResourceAttr(dns, "thr_resolve_time", "200ms"),
+							testResourcePrimaryInstanceId(dns),
+						),
+					},
+					{
+						Config: testAccToolNetwatchFrom726Config(`
+  comment        = "one"
+  http_host      = "other.example"
+  http_path      = "/health"
+  sni            = "other-sni.example"
+  thr_fail_count = 5`, `
+  thr_resolve_time = "1s"`),
+						Check: resource.ComposeTestCheckFunc(
+							onRouter(https, "http-host", "other.example"),
+							onRouter(https, "http-path", "/health"),
+							onRouter(https, "sni", "other-sni.example"),
+							onRouter(https, "thr-fail-count", "5"),
+							resource.TestCheckResourceAttr(dns, "thr_resolve_time", "1s"),
+						),
+					},
+					{
+						// Left out: another change keeps the values on the router.
+						Config: testAccToolNetwatchFrom726Config(`
+  comment        = "two"`, `
+  comment    = "two"`),
+						Check: resource.ComposeTestCheckFunc(
+							onRouter(https, "comment", "two"),
+							onRouter(https, "http-host", "other.example"),
+							onRouter(https, "http-path", "/health"),
+							onRouter(https, "sni", "other-sni.example"),
+							onRouter(https, "thr-fail-count", "5"),
+							onRouter(dns, "comment", "two"),
+							onRouter(dns, "thr-resolve-time", "1s"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccToolNetwatchFrom726Config(httpsAttrs, dnsAttrs string) string {
+	return fmt.Sprintf(`%v
+resource "routeros_tool_netwatch" "https" {
+  name     = "watch-https-726"
+  type     = "https-get"
+  host     = "192.0.2.1"
+  disabled = true%v
+}
+
+resource "routeros_tool_netwatch" "dns" {
+  name       = "watch-dns-726"
+  type       = "dns"
+  host       = "example.com"
+  dns_server = "192.0.2.53"
+  disabled   = true%v
+}
+`, providerConfig, httpsAttrs, dnsAttrs)
+}
+
+// RouterOS 7.26 reports resolve-time, a measurement of the last probe, only
+// once a probe has it. The tests run with ROS_STRICT_SCHEMA, where a field the
+// provider does not know is an error: a read with it must not fail.
+func TestToolNetwatch_resolveTimeSkipped(t *testing.T) {
+	t.Setenv("ROS_STRICT_SCHEMA", "1")
+	setTestRouterOSVersion(t, "7.26")
+	res := ResourceToolNetwatch()
+	d := schema.TestResourceDataRaw(t, res.Schema, nil)
+	diags := MikrotikResourceDataToTerraform(MikrotikItem{".id": "*1", "name": "dns", "type": "dns",
+		"host": "example.com", "status": "up", "resolve-time": "12ms345us"}, res.Schema, d)
+	if len(diags) > 0 {
+		t.Error(diags)
+	}
+	if got := d.Get("host"); got != "example.com" {
+		t.Errorf("host = %q", got)
+	}
 }

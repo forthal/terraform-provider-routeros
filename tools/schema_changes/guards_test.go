@@ -180,8 +180,12 @@ func TestPoeTarget(t *testing.T) {
 			if sentence[1] != "?name=ether1" {
 				return nil, nil, nil
 			}
-			return []map[string]string{{".id": "*4", "name": "ether1", "poe-out": "auto-on",
-				"power-cycle-ping-enabled": ping, "power-cycle-ping-address": addr}}, nil, nil
+			row := map[string]string{".id": "*4", "name": "ether1", "poe-out": "auto-on",
+				"power-cycle-ping-enabled": ping, "power-cycle-ping-address": addr}
+			if addr == "absent" {
+				delete(row, "power-cycle-ping-address")
+			}
+			return []map[string]string{row}, nil, nil
 		case "/interface/ethernet/print":
 			return []map[string]string{{".id": "*1", "name": "ether1"}}, nil, nil
 		}
@@ -216,6 +220,16 @@ func TestPoeTarget(t *testing.T) {
 	if err := check(context.Background()); err == nil || !strings.Contains(err.Error(), byHand) ||
 		!strings.Contains(err.Error(), `power-cycle-ping-address "192.0.2.1", was ""`) {
 		t.Errorf("an address left behind: %v", err)
+	}
+	// A setting the port did not show before (RouterOS shows an unset
+	// address not at all) is noticed when it shows after.
+	addr = "absent"
+	if _, _, check, err = p.poeTarget(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	addr = "192.0.2.1"
+	if err := check(context.Background()); err == nil || !strings.Contains(err.Error(), `power-cycle-ping-address "192.0.2.1", was ""`) {
+		t.Errorf("an address that shows only after the probe: %v", err)
 	}
 	addr, ping = "", "true"
 	if _, _, _, err := p.poeTarget(context.Background()); err == nil {

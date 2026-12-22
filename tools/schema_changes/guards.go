@@ -262,7 +262,9 @@ func (p *prober) poeTarget(ctx context.Context) (*probeTarget, [][2]string, guar
 		}
 		var diff []string
 		after := poeSettings(rows[0])
-		for _, k := range slices.Sorted(maps.Keys(before)) {
+		keys := maps.Clone(before)
+		maps.Copy(keys, after) // a setting shown only after the probe counts too
+		for _, k := range slices.Sorted(maps.Keys(keys)) {
 			if after[k] != before[k] {
 				diff = append(diff, fmt.Sprintf("%s %q, was %q", k, after[k], before[k]))
 			}

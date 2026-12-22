@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"regexp"
 	"strings"
 	"testing"
 
@@ -56,9 +57,9 @@ secrets = ["t028-a", "t028-b"]`),
 						),
 					},
 					{
-						// Outgoing messages without a hash, incoming ones also with one.
-						Config: testAccToolRomonConfig(`secrets = ["", "t028-a"]`),
-						Check:  testCheckRouterItemAttr(testToolRomon, path, "secrets", ",t028-a"),
+						// An empty variable must not turn the authentication off.
+						Config:      testAccToolRomonConfig(`secrets = [""]`),
+						ExpectError: regexp.MustCompile(`write \[\] to remove\s+the\s+secrets`),
 					},
 					{
 						Config: testAccToolRomonConfig(`secrets = []
@@ -67,11 +68,6 @@ romon_id = "00:00:00:00:00:00"`),
 							testCheckRouterItemAttr(testToolRomon, path, "secrets", ""),
 							testCheckRouterItemAttr(testToolRomon, path, "id", "00:00:00:00:00:00"),
 						),
-					},
-					{
-						// The same as no secrets.
-						Config:   testAccToolRomonConfig(`secrets = [""]`),
-						PlanOnly: true,
 					},
 				},
 			})
@@ -91,7 +87,7 @@ resource "routeros_tool_romon" "test" {
 func TestRomonSecretsElement(t *testing.T) {
 	validate := romonSecrets("").Elem.(*schema.Schema).ValidateFunc
 	for value, valid := range map[string]bool{
-		"": true, "secret": true, "two words": true,
+		"": false, "secret": true, "two words": true,
 		"hidden,secret": false, " hidden": false, "hidden ": false,
 	} {
 		_, errs := validate(value, "secrets.0")

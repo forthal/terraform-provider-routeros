@@ -1,5 +1,5 @@
 # routeros_tool_romon (Resource)
-The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in `routeros_tool_romon_port`.
+The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in `routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it was: set `enabled = false` first to stop it.
 
 ## Example Usage
 ```terraform
@@ -21,7 +21,7 @@ resource "routeros_tool_romon" "romon" {
 
 - `enabled` (Boolean) Whether the RoMON service runs.
 - `romon_id` (String) MAC address to use as the RoMON ID of this router (`id` in RouterOS). With `00:00:00:00:00:00`, the default, RouterOS picks one from the ports.
-- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages, on ports without secrets of their own. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. An empty string (`""`) stands for messages without a hash: as the first of several values it keeps the outgoing messages unhashed while the other secrets are already accepted. `[]` removes the secrets; leaving the attribute out does not change them on the router.
+- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages, on ports without secrets of their own. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; leaving the attribute out does not change them on the router.
 
 ### Read-Only
 

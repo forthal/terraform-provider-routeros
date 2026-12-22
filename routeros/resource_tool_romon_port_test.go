@@ -1,7 +1,7 @@
 package routeros
 
 import (
-	"fmt"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -41,18 +41,6 @@ comment = "t028"`),
 						ImportStateVerify: true,
 					},
 					{
-						// The entry every router has.
-						ResourceName:  testToolRomonPort,
-						ImportState:   true,
-						ImportStateId: "interface=all",
-						ImportStateCheck: func(states []*terraform.InstanceState) error {
-							if len(states) != 1 || states[0].Attributes["interface"] != "all" {
-								return fmt.Errorf("imported %v, want the entry for all", states)
-							}
-							return nil
-						},
-					},
-					{
 						// The order of the secrets is a change; the cost is left out and stays.
 						Config: testAccToolRomonPortConfig(`forbid = true
 disabled = true
@@ -69,6 +57,58 @@ secrets = ["t028-a", "t028-b"]`),
 secrets = []`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testToolRomonPort, path, "forbid", "false"),
+							testCheckRouterItemAttr(testToolRomonPort, path, "secrets", ""),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+// The entry every router has: taken over, changed and left on the router.
+func TestAccToolRomonPortTest_all(t *testing.T) {
+	const path = "/tool/romon/port"
+	testRestoreItem(t, path, []string{"interface=all"}, "cost", "forbid", "secrets")
+	config := func(attributes string) string {
+		return strings.Replace(testAccToolRomonPortConfig(attributes), `"ether3"`, `"all"`, 1)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy: func(*terraform.State) error {
+					_, err := testReadItem(path, []string{"interface=all"})
+					return err
+				},
+				Steps: []resource.TestStep{
+					{
+						Config: config(`cost = 150
+secrets = ["t028-b", "t028-a"]`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testToolRomonPort),
+							testCheckRouterItemAttr(testToolRomonPort, path, "cost", "150"),
+							testCheckRouterItemList(testToolRomonPort, path, "secrets", []string{"t028-b", "t028-a"}, true),
+						),
+					},
+					{
+						ResourceName:      testToolRomonPort,
+						ImportState:       true,
+						ImportStateId:     "interface=all",
+						ImportStateVerify: true,
+					},
+					{
+						Config: config(`cost = 160
+forbid = true
+disabled = false
+secrets = []`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testToolRomonPort, path, "cost", "160"),
+							testCheckRouterItemAttr(testToolRomonPort, path, "forbid", "true"),
 							testCheckRouterItemAttr(testToolRomonPort, path, "secrets", ""),
 						),
 					},

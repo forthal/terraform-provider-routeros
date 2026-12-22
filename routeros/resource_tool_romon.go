@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -20,9 +19,8 @@ import (
 // romonSecretsDescription is what the lists of the RoMON service and of a
 // port share.
 const romonSecretsDescription = "The order matters: outgoing messages are hashed with the first secret, incoming " +
-	"messages are accepted with any of them. An empty string (`\"\"`) stands for messages without a hash: as the " +
-	"first of several values it keeps the outgoing messages unhashed while the other secrets are already accepted. " +
-	"`[]` removes the secrets; leaving the attribute out does not change them on the router."
+	"messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; " +
+	"leaving the attribute out does not change them on the router."
 
 // ResourceToolRomon https://help.mikrotik.com/docs/spaces/ROS/pages/8978569/RoMON
 func ResourceToolRomon() *schema.Resource {
@@ -47,10 +45,11 @@ func ResourceToolRomon() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in " +
-			"`routeros_tool_romon_port`.",
+			"`routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it " +
+			"was: set `enabled = false` first to stop it.",
 
 		CreateContext: DefaultSystemCreate(resSchema),
-		ReadContext:   DefaultSystemRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultSystemRead(resSchema)),
 		UpdateContext: DefaultSystemUpdate(resSchema),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
@@ -62,8 +61,10 @@ func ResourceToolRomon() *schema.Resource {
 	}
 }
 
-// romonSecrets is a list of RoMON secrets. Unlike ListElem it takes an empty
-// value, which has a meaning of its own next to another secret.
+// romonSecrets is a list of RoMON secrets. It refuses an empty one: RouterOS
+// takes secrets="" for no secrets, so an empty variable would turn the
+// authentication off. The errors do not show the value, unlike those of
+// ListElem.
 func romonSecrets(description string) *schema.Schema {
 	return &schema.Schema{
 		Type:      schema.TypeList,
@@ -72,8 +73,9 @@ func romonSecrets(description string) *schema.Schema {
 		Elem: &schema.Schema{
 			Type: schema.TypeString,
 			ValidateFunc: func(i interface{}, k string) ([]string, []error) {
-				// The value is a secret, so the errors do not show it.
 				switch v := i.(string); {
+				case v == "":
+					return nil, []error{fmt.Errorf("%s is empty: write [] to remove the secrets", k)}
 				case strings.Contains(v, ","):
 					return nil, []error{fmt.Errorf("%s holds a comma: write each secret as an element of its own, "+
 						`["a", "b"] and not ["a,b"]`, k)}
@@ -84,23 +86,6 @@ func romonSecrets(description string) *schema.Schema {
 			},
 		},
 		Description:      description,
-		DiffSuppressFunc: NotUserProvidedOr(romonSecretsEqual),
+		DiffSuppressFunc: AlwaysPresentNotUserProvided,
 	}
-}
-
-// romonSecretsEqual takes [""] for []: both mean messages without a hash, and
-// RouterOS reads [""] back as an empty list.
-func romonSecretsEqual(k, old, new string, d *schema.ResourceData) bool {
-	attr, _, _ := strings.Cut(k, ".")
-	if !configuredAndKnown(d, attr) {
-		return false
-	}
-	o, n := d.GetChange(attr)
-	secrets := func(v interface{}) []string {
-		if l := normalizedList(v, func(s string) string { return s }); !slices.Equal(l, []string{""}) {
-			return l
-		}
-		return []string{}
-	}
-	return slices.Equal(secrets(o), secrets(n))
 }

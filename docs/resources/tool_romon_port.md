@@ -14,7 +14,8 @@ resource "routeros_tool_romon_port" "backup" {
   cost      = 200
 }
 
-# The entry for all other interfaces exists on every router: import it.
+# The entry for all other interfaces exists on every router: the resource takes
+# it over, and leaves it there when it is destroyed.
 resource "routeros_tool_romon_port" "all" {
   interface = "all"
   cost      = 100
@@ -26,7 +27,7 @@ resource "routeros_tool_romon_port" "all" {
 
 ### Required
 
-- `interface` (String) Interface that takes part in the RoMON network, or an interface list. RouterOS has an entry for `all` from the start, which cannot be added again, removed, or disabled: import it to change its `cost`, `forbid` or `secrets`.
+- `interface` (String) Interface that takes part in the RoMON network, or an interface list. RouterOS has an entry for `all` from the start: the resource takes it over and changes its `cost`, `forbid` and `secrets`. RouterOS does not let anyone disable or remove it, so destroying the resource leaves it on the router as it is.
 
 ### Optional
 
@@ -34,7 +35,7 @@ resource "routeros_tool_romon_port" "all" {
 - `cost` (Number) Cost of the port, from `0` to `4294967295`. An entry for one interface has priority over the entry for `all`.
 - `disabled` (Boolean)
 - `forbid` (Boolean) Whether the interface is kept out of the RoMON network.
-- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages on this port, in place of those of `routeros_tool_romon`. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. An empty string (`""`) stands for messages without a hash: as the first of several values it keeps the outgoing messages unhashed while the other secrets are already accepted. `[]` removes the secrets; leaving the attribute out does not change them on the router.
+- `secrets` (List of String, Sensitive) Secrets that hash the RoMON messages on this port, in place of those of `routeros_tool_romon`. The order matters: outgoing messages are hashed with the first secret, incoming messages are accepted with any of them. `[]` removes the secrets, and RoMON then works without authentication; leaving the attribute out does not change them on the router.
 
 ### Read-Only
 

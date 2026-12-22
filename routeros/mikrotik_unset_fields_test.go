@@ -286,6 +286,8 @@ var clearedAnyway = map[string]string{
 // real router, which has menus a CHR lacks.
 const unsetDir = "../tools/schema_changes/unset"
 
+const syntaxDir = "../tools/schema_changes/syntax"
+
 func readUnsetFile(t *testing.T, file string) map[string][]string {
 	t.Helper()
 	b, err := os.ReadFile(file)
@@ -355,6 +357,63 @@ func unsetFileVersion(file string) string {
 	return numericRouterOSVersion(v)
 }
 
+// clearedNotOffered returns, for each menu, one line with the fields a read
+// clears and this release cannot unset: one of them may be missing from the
+// reply for another reason.
+func clearedNotOffered(completions map[string][]string) []string {
+	var lines []string
+	resources := unsettableByPath()
+	for _, path := range slices.Sorted(maps.Keys(resources)) {
+		var fields []string
+		for name, field := range unsettableAttributes(resources[path].Schema) {
+			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool {
+				top, _, _ := strings.Cut(f, ".")
+				return top == field
+			}) {
+				fields = append(fields, field)
+			}
+		}
+		if len(fields) > 0 {
+			slices.Sort(fields)
+			lines = append(lines, wrapFields(path, fields)...)
+		}
+	}
+	return lines
+}
+
+// checkCompletions returns what is wrong with the table for a router with
+// these completions, whether its release has a file or not.
+func checkCompletions(completions map[string][]string) []string {
+	if len(slices.Concat(slices.Collect(maps.Values(completions))...)) == 0 {
+		return []string{"RouterOS offers no field of any menu to unset: does it still answer /console/inspect like this?"}
+	}
+	var wrong []string
+	for _, l := range missingUnsettable(completions) {
+		wrong = append(wrong, "can be unset, and neither unsettableFields nor notCleared has it: "+l)
+	}
+	for _, l := range clearedNotOffered(completions) {
+		wrong = append(wrong, "a read clears it, and this release does not offer to unset it: "+l)
+	}
+	return wrong
+}
+
+func TestCheckCompletions(t *testing.T) {
+	staticTestSetVersion(t)
+	if got := checkCompletions(map[string][]string{"/ip/route": nil}); len(got) != 1 || !strings.Contains(got[0], "no field of any menu") {
+		t.Errorf("an empty answer: %q", got)
+	}
+	completions := readUnsetFile(t, unsetDir+"/7.25.3.txt")
+	if got := checkCompletions(completions); len(got) != 0 {
+		t.Errorf("7.25.3: %q", got)
+	}
+	completions["/ip/route"] = slices.DeleteFunc(completions["/ip/route"], func(f string) bool { return f == "distance" })
+	completions["/ip/route"] = append(completions["/ip/route"], "dst-address")
+	if got := strings.Join(checkCompletions(completions), "\n"); strings.Count(got, "\n") != 1 ||
+		!strings.Contains(got, "nor notCleared has it: /ip/route dst-address") || !strings.Contains(got, "offer to unset it: /ip/route distance") {
+		t.Errorf("distance gone and dst-address new: %q", got)
+	}
+}
+
 // The table has every field RouterOS offers to unset, and no other.
 func TestUnsettableFieldsComplete(t *testing.T) {
 	staticTestSetVersion(t)
@@ -362,26 +421,28 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no files in %s: %v", unsetDir, err)
 	}
+	// Each release with a syntax dump has a file.
+	dumps, err := filepath.Glob(syntaxDir + "/*.json")
+	if err != nil || len(dumps) == 0 {
+		t.Fatalf("no syntax dumps: %v", err)
+	}
+	for _, dump := range dumps {
+		version := strings.TrimSuffix(filepath.Base(dump), ".json")
+		if file := filepath.Join(unsetDir, version+".txt"); !strings.Contains(version, "-") && !slices.Contains(files, file) {
+			t.Errorf("no %s: TestAccUnsetCompletions prints what is in it", file)
+		}
+	}
 	offered := map[string]bool{}
 	for _, file := range files {
 		RouterOSVersion = unsetFileVersion(file)
 		completions := readUnsetFile(t, file)
-		for _, m := range missingUnsettable(completions) {
-			t.Errorf("%s: can be unset, and neither unsettableFields nor notCleared has it: %s", filepath.Base(file), m)
+		for _, l := range checkCompletions(completions) {
+			t.Errorf("%s: %s", filepath.Base(file), l)
 		}
-		here := map[string]bool{}
 		for path, fields := range completions {
 			for _, f := range fields {
 				top, _, _ := strings.Cut(f, ".")
-				offered[path+" "+top], here[path+" "+top] = true, true
-			}
-		}
-		// A field this release cannot unset may be missing from the reply for another reason.
-		for path, r := range unsettableByPath() {
-			for name, field := range unsettableAttributes(r.Schema) {
-				if f := path + " " + field; name != KeyComment && !here[f] && clearedAnyway[f] == "" {
-					t.Errorf("%s: a read clears %s, which this release does not offer to unset", filepath.Base(file), f)
-				}
+				offered[path+" "+top] = true
 			}
 		}
 	}
@@ -457,7 +518,7 @@ func TestAccUnsetCompletions(t *testing.T) {
 		}
 		file = files[0]
 	} else if _, err := os.Stat(file); err != nil {
-		// A new release is no error, unless the table lacks a field.
+		// A new release is no error by itself: checkCompletions says if the table fits it.
 		differs = t.Logf
 		t.Logf("no %s; the differences to the newest file follow", file)
 		files, _ := filepath.Glob(unsetDir + "/*.txt")
@@ -485,8 +546,8 @@ func TestAccUnsetCompletions(t *testing.T) {
 			}
 		}
 	}
-	for _, m := range missingUnsettable(completions) {
-		t.Errorf("can be unset, and neither unsettableFields nor notCleared has it: %s", m)
+	for _, l := range checkCompletions(completions) {
+		t.Error(l)
 	}
 }
 
@@ -587,7 +648,7 @@ type syntaxKeywords map[string]struct {
 
 func readSyntaxDumps(t *testing.T) []syntaxKeywords {
 	t.Helper()
-	files, err := filepath.Glob("../tools/schema_changes/syntax/*.json")
+	files, err := filepath.Glob(syntaxDir + "/*.json")
 	if err != nil || len(files) == 0 {
 		t.Fatalf("no syntax dumps: %v", err)
 	}
@@ -834,6 +895,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 					}
 				}
 				if taken == 0 {
+					t.Logf("%s: RouterOS refused every value tried for %s", path, field)
 					continue
 				}
 				if err := write(unset); err != nil {
@@ -915,7 +977,7 @@ func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*
 				t.Fatal(err)
 			}
 			if item := refresh(); reports(item, field) {
-				t.Logf("%s: RouterOS reports %s=%s by now: %q", path, field, v, item[field])
+				t.Errorf("%s: RouterOS reports %s=%s by now (%q): remove it from unreportedValues, or only for this release", path, field, v, item[field])
 			} else if _, ok := d.GetOk(attributes[field]); !ok {
 				t.Errorf("%s: %s=%s is gone from the state", path, field, v)
 			}

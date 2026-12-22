@@ -157,7 +157,30 @@ listens on the cable, not from one who answers in place of the router. The
 address must be IPv4. With `-hardware` the probe leaves PoE and power-cycle alone
 (but `power-cycle-ping-address` with `-poe-port`, see "Menus behind a guard"), and
 never changes the CPU port of a switch chip (`switch1-cpu`), through which
-ether1 reaches the router.
+ether1 reaches the router. The name must also match the router's
+`board-name` (`hardwareBoards` in `hardware.go`: `hapac3` is
+`RBD53GR-5HacD2HnD`, `hapax3` is `hAP ax^3`), checked before anything is
+written, so the files of one router never get the verdicts of another.
+Only a `!trap` of RouterOS counts as a refusal; any other error (EOF, a
+reset, a `!fatal`) counts as a lost connection, and the probe writes
+nothing.
+
+A real router's device mode
+([manual](https://manual.mikrotik.com/docs/system-information-and-utilities/device-mode/#change-device-mode))
+locks `/system/routerboard/settings` (all but `auto-upgrade`): `routerboard`
+is `no` in every mode until enabled. A change then fails with `failure: not
+allowed by device-mode`, while writing the value the router has is taken.
+This is RouterOS's own lock, not a provider bug, and the resource docs say
+so. `/system/device-mode/update routerboard=yes` lifts it only once
+confirmed on the router itself, within the activation timeout (5 minutes by
+default, `activation-timeout=`): a press of the reset or mode button, or a
+cold reboot (unplug the power; a plain reboot cancels the update, and some
+end-of-life devices take only the power cycle). The router reboots after.
+The probe never changes the device mode. On such a router the refusals of
+the RouterBOARD settings are `!trap`s like any other, so each argument
+gets an `unknown` line ("refused: ... not allowed by device-mode") and
+stays `not-probed` in `known_types.txt`, as on the hAP ax3, whose device
+mode is `advanced` with `routerboard=no`.
 
 The check takes the files of a real router as one more release
 (`7.25.3-hapac3`), and a verdict of its probe settles `not-probed` for every

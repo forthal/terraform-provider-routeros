@@ -1,5 +1,7 @@
 # routeros_system_routerboard_settings (Resource)
+RouterBOARD settings (`/system/routerboard/settings`).
 
+~> **Device mode:** RouterOS locks these settings, except `auto_upgrade`, unless the device mode allows them: `routerboard` is `no` in every mode (`home`, `basic`, `advanced`, `rose`) until it is enabled explicitly. Until then an apply that changes a setting fails with `failure: not allowed by device-mode` (writing the value the router already has goes through). This is RouterOS's own protection, not a provider error. To allow the changes, run `/system/device-mode/update routerboard=yes` and confirm it on the device itself within the activation timeout (5 minutes by default, the `activation-timeout` parameter of the update): press the reset or mode button, or do a cold reboot by unplugging the power. A regular reboot cancels the change, and some end-of-life devices take only a power cycle. The device reboots after the confirmation. See [Device mode](https://manual.mikrotik.com/docs/system-information-and-utilities/device-mode/#change-device-mode) in the RouterOS manual.
 
 ## Example Usage
 ```terraform

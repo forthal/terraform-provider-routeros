@@ -66,7 +66,7 @@ func ResourceFile() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: fileUpdate(resSchema),
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			metadata := GetMetadata(resSchema)
 
@@ -101,6 +101,69 @@ func ResourceFile() *schema.Resource {
 		},
 
 		Schema: resSchema,
+	}
+}
+
+// fileUpdate updates a file and, after a rename, finds it again by its new
+// name: RouterOS makes the id of a file from its name, so a renamed file gets
+// another id and the old one is no longer found. ForceNew would not do:
+// contents is optional, and a file created again without it is empty.
+//
+// The update is the set command on both transports. A REST PATCH of
+// /file/<id> renames the file, then reads it back by the old id and answers
+// 404.
+func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		c := m.(Client)
+
+		id, err := dynamicIdLookup(metadata.IdType, metadata.Path, c, d)
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+			return diag.FromErr(err)
+		}
+
+		if c.GetTransport() == TransportREST {
+			item[".id"] = id
+			err = c.SendRequest(crudPost, &URL{Path: metadata.Path + "/set"}, item, nil)
+		} else {
+			_, err = UpdateItem(&ItemId{Id, id}, metadata.Path, item, c)
+		}
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+			return diag.FromErr(err)
+		}
+
+		if d.HasChange(KeyName) {
+			id, err := fileIdByName(d.Get(KeyName).(string), c)
+			if err != nil {
+				ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+				return diag.FromErr(err)
+			}
+			d.SetId(id)
+		}
+
+		return ResourceRead(ctx, s, d, m)
+	}
+}
+
+// fileIdByName returns the id of the one file with the name.
+func fileIdByName(name string, c Client) (string, error) {
+	res, err := ReadItems(&ItemId{Name, name}, "/file", c)
+	if err != nil {
+		return "", err
+	}
+
+	switch len(*res) {
+	case 0:
+		return "", fmt.Errorf("the file was renamed to %q, but no file with that name was found", name)
+	case 1:
+		if id := (*res)[0].GetID(Id); id != "" {
+			return id, nil
+		}
+		return "", fmt.Errorf("the file %q has no id", name)
+	default:
+		return "", fmt.Errorf("the file was renamed to %q, but %d files with that name were found", name, len(*res))
 	}
 }
 

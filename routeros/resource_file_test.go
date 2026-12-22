@@ -1,9 +1,14 @@
 package routeros
 
 import (
+	"fmt"
+	"strings"
+	"sync"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testFile = "routeros_file.test"
@@ -21,11 +26,34 @@ func TestAccFileTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/file", "routeros_file"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccFileConfig(),
+						Config: testAccFileConfig("test"),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testFile),
 							resource.TestCheckResourceAttr(testFile, "name", "test"),
 						),
+					},
+					{
+						// RouterOS gives a renamed file another id: the
+						// update finds it again by its new name.
+						Config: testAccFileConfig("test-renamed"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testFile, "name", "test-renamed"),
+							resource.TestCheckResourceAttr(testFile, "contents", "This is a test"),
+							testCheckRouterItemAttr(testFile, "/file", "name", "test-renamed"),
+							testCheckRouterItemAttr(testFile, "/file", "contents", "This is a test"),
+							testCheckNoFile("test"),
+						),
+					},
+					{
+						Config: testAccFileConfig("test-renamed"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
 					},
 				},
 			})
@@ -33,12 +61,149 @@ func TestAccFileTest_basic(t *testing.T) {
 	}
 }
 
-func testAccFileConfig() string {
-	return providerConfig + `
+// testCheckNoFile checks that the router has no file with the name.
+func testCheckNoFile(name string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		res, err := ReadItems(&ItemId{Name, name}, "/file", testAccProvider.Meta().(Client))
+		if err != nil {
+			return err
+		}
+		if len(*res) > 0 {
+			return fmt.Errorf("the router still has the file %q", name)
+		}
+		return nil
+	}
+}
 
-	resource "routeros_file" "test" {
-		name     = "test"
-		contents = "This is a test"
-	}  
-`
+func testAccFileConfig(name string) string {
+	return fmt.Sprintf(`%v
+
+resource "routeros_file" "test" {
+  name     = %q
+  contents = "This is a test"
+}
+`, providerConfig, name)
+}
+
+// fileTestClient keeps files as RouterOS does: the id of a file is made from
+// its name, so a rename gives the file another id.
+type fileTestClient struct {
+	mu    sync.Mutex
+	files map[string]MikrotikItem
+}
+
+func fileTestId(name string) string { return "*" + name }
+
+func (c *fileTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
+func (c *fileTestClient) GetTransport() TransportType  { return TransportREST }
+func (c *fileTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	switch method {
+	case crudCreate:
+		f := copyItem(item)
+		f[".id"] = fileTestId(f["name"])
+		c.files[f[".id"]] = f
+		*result.(*MikrotikItem) = copyItem(f)
+	case crudRead:
+		var res []MikrotikItem
+		for _, f := range c.files {
+			match := true
+			for _, q := range url.Query {
+				k, v, _ := strings.Cut(strings.TrimPrefix(q, "?"), "=")
+				match = match && f[k] == v
+			}
+			if match {
+				res = append(res, copyItem(f))
+			}
+		}
+		*result.(*[]MikrotikItem) = res
+	case crudUpdate:
+		// A PATCH of /file/<id> renames the file, then reads it back by the
+		// id it names and answers 404, as RouterOS does.
+		if err := c.set(url.Path[strings.LastIndex(url.Path, "/")+1:], item); err != nil {
+			return err
+		}
+		return fmt.Errorf("PATCH returned response code: 404, message: 'Not Found'")
+	case crudPost:
+		if url.Path != "/file/set" {
+			return fmt.Errorf("unexpected POST %s", url.Path)
+		}
+		return c.set(item[".id"], item)
+	case crudRemove:
+		delete(c.files, item[".id"])
+	}
+	return nil
+}
+
+// set changes the file with the id, which gets another id when its name changes.
+func (c *fileTestClient) set(id string, item MikrotikItem) error {
+	f, ok := c.files[id]
+	if !ok {
+		return fmt.Errorf("no such item (%s)", id)
+	}
+	delete(c.files, id)
+	for k, v := range item {
+		if k != ".id" {
+			f[k] = v
+		}
+	}
+	f[".id"] = fileTestId(f["name"])
+	c.files[f[".id"]] = f
+	return nil
+}
+
+// A renamed file keeps its contents and stays in the state: RouterOS gives it
+// another id, which the update finds by the new name.
+func TestFileRenameKeepsFile(t *testing.T) {
+	c := &fileTestClient{files: map[string]MikrotikItem{}}
+	config := func(name string) string {
+		return fmt.Sprintf(`
+resource "routeros_file" "test" {
+  name     = %q
+  contents = "This is a test"
+}
+`, name)
+	}
+
+	testRuleUnitTest(t, Provider(), c,
+		resource.TestStep{Config: config("a.txt")},
+		resource.TestStep{
+			Config: config("b.txt"),
+			ConfigPlanChecks: resource.ConfigPlanChecks{
+				PreApply: []plancheck.PlanCheck{
+					plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionUpdate),
+				},
+			},
+			Check: resource.ComposeTestCheckFunc(
+				resource.TestCheckResourceAttr(testFile, "id", fileTestId("b.txt")),
+				resource.TestCheckResourceAttr(testFile, "contents", "This is a test"),
+				func(*terraform.State) error {
+					if len(c.files) != 1 || c.files[fileTestId("b.txt")] == nil {
+						return fmt.Errorf("files on the router: %v", c.files)
+					}
+					return nil
+				},
+			),
+		},
+		resource.TestStep{Config: config("b.txt"), PlanOnly: true},
+	)
+}
+
+func TestFileIdByName(t *testing.T) {
+	c := &fileTestClient{files: map[string]MikrotikItem{
+		"*1": {".id": "*1", "name": "one"},
+		"*2": {".id": "*2", "name": "two"},
+		"*3": {".id": "*3", "name": "two"},
+	}}
+
+	if id, err := fileIdByName("one", c); err != nil || id != "*1" {
+		t.Errorf("one: got %q, %v, want *1", id, err)
+	}
+	if _, err := fileIdByName("none", c); err == nil || !strings.Contains(err.Error(), "no file") {
+		t.Errorf("none: got %v, want an error that no file was found", err)
+	}
+	if _, err := fileIdByName("two", c); err == nil || !strings.Contains(err.Error(), "2 files") {
+		t.Errorf("two: got %v, want an error that 2 files were found", err)
+	}
 }

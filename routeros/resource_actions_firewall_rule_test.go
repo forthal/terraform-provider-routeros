@@ -84,7 +84,7 @@ func copyItem(i MikrotikItem) MikrotikItem {
 
 // testRuleUnitTest runs Terraform steps against the provider p with the fake
 // client; the configurations get the provider block.
-func testRuleUnitTest(t *testing.T, p *schema.Provider, c *ruleTestClient, steps ...resource.TestStep) {
+func testRuleUnitTest(t *testing.T, p *schema.Provider, c Client, steps ...resource.TestStep) {
 	// The test sets the global RouterOSVersion, which acceptance tests
 	// running at the same time read.
 	if os.Getenv("TF_ACC") != "" {

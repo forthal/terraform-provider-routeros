@@ -36,7 +36,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			// HTTP, HTTPS
 			"http_status_code", "http_resp_time",
 			// DNS
-			"ip", "ip6", "mail_servers", "name_servers",
+			"ip", "ip6", "mail_servers", "name_servers", "resolve_time",
 		),
 		MetaSetUnsetFields: PropSetUnsetFields("certificate"),
 
@@ -306,12 +306,6 @@ func ResourceToolNetwatch() *schema.Resource {
 			Optional:         true,
 			Description:      "Fail threshold for resolve-time. RouterOS 7.26+.",
 			DiffSuppressFunc: TimeEqual,
-		},
-		"resolve_time": {
-			Type:     schema.TypeString,
-			Computed: true,
-			Description: "Time the last probe took to resolve a name. RouterOS 7.26+ reports it only once a probe has " +
-				"measured it.",
 		},
 	}
 

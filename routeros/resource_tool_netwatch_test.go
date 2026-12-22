@@ -217,13 +217,16 @@ func TestAccToolNetwatchTest_from726(t *testing.T) {
 					{
 						// Left out: another change keeps the values on the router.
 						Config: testAccToolNetwatchFrom726Config(`
-  comment        = "two"`, ""),
+  comment        = "two"`, `
+  comment    = "two"`),
 						Check: resource.ComposeTestCheckFunc(
 							onRouter(https, "comment", "two"),
 							onRouter(https, "http-host", "other.example"),
 							onRouter(https, "http-path", "/health"),
 							onRouter(https, "sni", "other-sni.example"),
 							onRouter(https, "thr-fail-count", "5"),
+							onRouter(dns, "comment", "two"),
+							onRouter(dns, "thr-resolve-time", "1s"),
 						),
 					},
 				},
@@ -251,27 +254,20 @@ resource "routeros_tool_netwatch" "dns" {
 `, providerConfig, httpsAttrs, dnsAttrs)
 }
 
-// RouterOS reports resolve-time only once a probe has measured it. The tests
-// run with ROS_STRICT_SCHEMA, where a field without an attribute is an error:
-// with and without the field, a read must not fail, and a value RouterOS no
-// longer reports does not stay in the state. There is no acceptance test: a
-// test router without the internet does not report the field reliably (a dns
-// probe of a static record of its own did not get one within a minute).
-func TestToolNetwatch_resolveTimeRead(t *testing.T) {
+// RouterOS 7.26 reports resolve-time, a measurement of the last probe, only
+// once a probe has it. The tests run with ROS_STRICT_SCHEMA, where a field the
+// provider does not know is an error: a read with it must not fail.
+func TestToolNetwatch_resolveTimeSkipped(t *testing.T) {
 	t.Setenv("ROS_STRICT_SCHEMA", "1")
 	setTestRouterOSVersion(t, "7.26")
 	res := ResourceToolNetwatch()
 	d := schema.TestResourceDataRaw(t, res.Schema, nil)
-	for _, want := range []string{"", "12ms345us", ""} {
-		item := MikrotikItem{".id": "*1", "name": "dns", "type": "dns", "host": "example.com", "status": "up"}
-		if want != "" {
-			item["resolve-time"] = want
-		}
-		if diags := MikrotikResourceDataToTerraform(item, res.Schema, d); len(diags) > 0 {
-			t.Errorf("resolve-time %q: %v", want, diags)
-		}
-		if got := d.Get("resolve_time"); got != want {
-			t.Errorf("resolve_time = %q, want %q", got, want)
-		}
+	diags := MikrotikResourceDataToTerraform(MikrotikItem{".id": "*1", "name": "dns", "type": "dns",
+		"host": "example.com", "status": "up", "resolve-time": "12ms345us"}, res.Schema, d)
+	if len(diags) > 0 {
+		t.Error(diags)
+	}
+	if got := d.Get("host"); got != "example.com" {
+		t.Errorf("host = %q", got)
 	}
 }

@@ -77,7 +77,6 @@ resource "routeros_tool_netwatch" "test" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `resolve_time` (String) Time the last probe took to resolve a name. RouterOS 7.26+ reports it only once a probe has measured it.
 
 ## Import
 Import is supported using the following syntax:

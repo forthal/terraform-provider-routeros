@@ -1,3 +1,250 @@
+## [2.8.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.7.0...v2.8.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **provider:** with a `routeros_version` (or `ROS_VERSION`) lower than the
+release of the router, the plan refuses new values for attributes that need
+a newer release, such as `arp_accept` with `routeros_version = "7.24"`. New
+are also all values of a resource that is replaced (tainted, with `-replace`,
+or by a new `name` where that replaces it), and a value that was changed on
+the router. Values a resource already has are not refused. Set
+`routeros_version` to the release of the router, or remove it to use the
+version the router reports.
+* **provider:** with a `routeros_version` (or `ROS_VERSION`) lower than the
+release of the router, the plan refuses a new value for an attribute that
+needs a newer release, such as `arp_accept` with `routeros_version = "7.24"`.
+Set `routeros_version` to the release of the router, or remove it to use the
+version the router reports.
+* **guides:** firewall matchers are lists. This is the complete note, for
+2.7.0 and earlier; it replaces the other ones on the firewall in this release.
+Write each value as an element, and an empty string as `[]`. A `!` is on
+every value, except in `hotspot`, where each `!` stays where it is.
+
+```terraform
+# before
+connection_state = "!established,related"
+dst_port         = "80,443"
+time             = "8h-16h,mon,tue"
+headers          = "hop,dst:contains"
+hotspot          = "!auth,from-client"
+
+# after
+connection_state = ["!established", "!related"]
+dst_port         = ["80", "443"]
+time             = ["8h-16h", "mon", "tue"]
+headers          = ["hop", "dst:contains"]
+hotspot          = ["!auth", "from-client"]
+```
+
+A variable for one of them becomes a `set(string)`, or a `list(string)` for
+`headers`. The data sources still return text.
+
+See [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8) for
+every resource and attribute, how to convert a text, and the values that are
+refused now.
+* some attributes are required. A configuration that leaves
+one out, of an imported item for example, needs the value the item has;
+`terraform state show` prints it, except for a passphrase.
+
+```terraform
+# before
+resource "routeros_interface_vlan" "guests" {
+  name      = "guests"
+  interface = "bridge"
+}
+
+# after
+resource "routeros_interface_vlan" "guests" {
+  name      = "guests"
+  interface = "bridge"
+  vlan_id   = 20
+}
+```
+
+- `routeros_interface_eoip`, `_gre`, `_gre6`, `_ipip`: `remote_address`
+- `routeros_interface_ethernet_switch_vlan`, `routeros_interface_vlan`: `vlan_id`
+- `routeros_interface_l2tp_client`: `connect_to`, `user`
+- `routeros_interface_lte_apn`: `apn`
+- `routeros_interface_ovpn_server`: `user`
+- `routeros_interface_pppoe_server`: `service`, `user`
+- `routeros_interface_vxlan`: `vni`
+- `routeros_interface_vxlan_vteps`: `remote_ip`
+- `routeros_ip_dhcp_server_option_matcher`: `matching_type`, `server`, `value`
+- `routeros_ip_nat_pmp_interfaces`, `routeros_ip_upnp_interfaces`: `type`
+- `routeros_ip_traffic_flow_target`: `dst_address`
+- `routeros_routing_bgp_vpn`: `instance`, `label_allocation_policy`, `vrf`
+- `routeros_routing_ospf_area_range`: `prefix`
+- `routeros_wifi_security_multi_passphrase`: `passphrase`
+
+See [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
+* yes/no attributes are bools. Write `true` or `false`
+instead of `"yes"` or `"no"`, and remove an attribute set to `""`.
+`"true"` and `"false"` keep working. A comparison with a text, such as
+`update_time == "true"`, is false now: use the attribute itself.
+
+```terraform
+# before
+resource "routeros_ip_cloud" "cloud" {
+  update_time = "no"
+}
+
+# after
+resource "routeros_ip_cloud" "cloud" {
+  update_time = false
+}
+```
+
+The attributes: all of `routeros_ip_traffic_flow_ipfix`, `update_time` of
+`routeros_ip_cloud`, `loose_tcp_tracking` of
+`routeros_ip_firewall_connection_tracking`, `pcp_propagation` and
+`sa_learning` of
+`routeros_interface_ethernet_switch_crs_ingress_vlan_translation`, and
+`pcp_propagation` of
+`routeros_interface_ethernet_switch_crs_egress_vlan_translation`.
+
+See [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
+* **firewall:** firewall matchers are lists. This is the complete note for
+the firewall, the walled garden and the simple queue. It replaces the shorter
+one on the same attributes, which gives a wrong form for hotspot.
+
+The state is upgraded without a change on the router. In the configuration,
+write each value as an element of its own, and an empty string as [].
+
+1. Negated matchers. RouterOS has one "!" for the whole value. A list has it
+on every value, and terraform validate refuses a mix:
+
+  # before
+  connection_state = "!established,related"
+  dst_port         = "80,443"
+  time             = "8h-16h,mon,tue"
+  headers          = "hop,dst:contains"
+
+  # after
+  connection_state = ["!established", "!related"]
+  dst_port         = ["80", "443"]
+  time             = ["8h-16h", "mon", "tue"]
+  headers          = ["hop", "dst:contains"]
+
+2. hotspot is the exception. There a "!" belongs to its own value only, so
+keep it exactly where it is. Do not add it to the other values: that is
+another rule, and terraform validate accepts it.
+
+  # before
+  hotspot = "!auth,from-client"
+
+  # after
+  hotspot = ["!auth", "from-client"]
+
+3. These values were accepted by 2.6.0 and are refused now:
+
+- Ports that RouterOS writes in another form, such as "80-80", "0x50" and
+  "080". Write the plain number, "80".
+- Port "0" in dst_port of routeros_ip_hotspot_walled_garden, which RouterOS
+  ignores. A range from 0 is fine.
+- "broadcast" in dst_address_type and src_address_type of the IPv6 rules, and
+  "blackhole" in dst_address_type of routeros_ipv6_firewall_mangle. RouterOS
+  has neither for IPv6.
+
+4. headers of routeros_ipv6_firewall_filter without a match mode gives a
+warning. Write :exact or :contains on the last header. Without it, a rule
+keeps the mode it has on the router, and the plan does not show which.
+
+The attributes, also under the older resource names without ip_:
+
+- routeros_ip_firewall_filter, _mangle, _nat, _raw and
+  routeros_ipv6_firewall_filter, _mangle, _nat: dst_address_type, dst_port,
+  port, src_address_type, src_port, time
+- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_filter,
+  _mangle: connection_state
+- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_mangle:
+  connection_nat_state
+- routeros_ip_firewall_filter, _mangle, _nat, _raw: hotspot
+- routeros_ipv6_firewall_filter: headers
+- routeros_ip_hotspot_walled_garden: dst_port
+- routeros_queue_simple: time
+* **firewall:** write the attributes below as lists, "a,b" as ["a", "b"],
+"!a,b" as ["!a", "!b"] and "" as []. The state is upgraded without a change
+on the router.
+
+  # before
+  resource "routeros_ip_firewall_filter" "rule" {
+    chain            = "forward"
+    action           = "drop"
+    protocol         = "tcp"
+    connection_state = "!established,related"
+    dst_port         = "80,443"
+    time             = "8h-16h,mon,tue"
+  }
+
+  # after
+  resource "routeros_ip_firewall_filter" "rule" {
+    chain            = "forward"
+    action           = "drop"
+    protocol         = "tcp"
+    connection_state = ["!established", "!related"]
+    dst_port         = ["80", "443"]
+    time             = ["8h-16h", "mon", "tue"]
+  }
+
+- routeros_ip_firewall_filter, _mangle, _nat, _raw and
+  routeros_ipv6_firewall_filter, _mangle, _nat: dst_address_type, dst_port,
+  port, src_address_type, src_port, time
+- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_filter,
+  _mangle: connection_state
+- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_mangle:
+  connection_nat_state
+- routeros_ip_firewall_filter, _mangle, _nat, _raw: hotspot
+- routeros_ipv6_firewall_filter: headers
+- routeros_ip_hotspot_walled_garden: dst_port
+- routeros_queue_simple: time
+
+### Features
+
+* attributes RouterOS cannot do without are required ([cac8f86](https://github.com/forthal/terraform-provider-routeros/commit/cac8f86ecddeb00229d23b942254dc8e1790fa8c))
+* check every attribute that RouterOS 7.24 or 7.25 lacks ([14cc2ae](https://github.com/forthal/terraform-provider-routeros/commit/14cc2aeb180e785c63017e85a938a293b8a68f6a))
+* **firewall:** check ports and take every keyword of RouterOS ([668ce58](https://github.com/forthal/terraform-provider-routeros/commit/668ce5848dbefa5d3dc70b8f21120950ee6e4eb3))
+* **firewall:** lists of matchers, with "!" on every value ([1168845](https://github.com/forthal/terraform-provider-routeros/commit/11688455d44e9042e8db188ddd07effb5a39dced))
+* **firewall:** time and headers that RouterOS refuses fail at plan ([c95db6b](https://github.com/forthal/terraform-provider-routeros/commit/c95db6b7d19849a060b20ce2385cf8f97bc3b3e9))
+* **firewall:** warn about headers without a mode, and complete upgrade notes ([f9d9f90](https://github.com/forthal/terraform-provider-routeros/commit/f9d9f909984099c1f241251f50cb105120cb0eb7))
+* **ip_arp:** add routeros_ip_arp ([d919495](https://github.com/forthal/terraform-provider-routeros/commit/d919495186a844cd33548a31b5ffec7c5967e80e)), closes [#994](https://github.com/forthal/terraform-provider-routeros/issues/994)
+* **ip_firewall:** add routeros_ip_firewall_service_port ([7d0ab7b](https://github.com/forthal/terraform-provider-routeros/commit/7d0ab7b4bf283dad13a92f02401f1d5b07c98e8c))
+* one rule for attributes that need a newer RouterOS ([dcd2bef](https://github.com/forthal/terraform-provider-routeros/commit/dcd2bef8c8d6b8c2866d15b1fdc5314d1decb37b))
+* **routing_ospf:** add routeros_routing_ospf_interface ([035700b](https://github.com/forthal/terraform-provider-routeros/commit/035700b6a7e4d0082fdc9f7a3bf038de8bfdbf64))
+* **system_certificate:** add routeros_system_certificate_settings ([fa62a90](https://github.com/forthal/terraform-provider-routeros/commit/fa62a90b84f2c071649c417a10db231fdd7f6762))
+* **system_keymat_provider:** add routeros_system_keymat_provider ([b335fd3](https://github.com/forthal/terraform-provider-routeros/commit/b335fd3d219edc10061fc1c1e8632a01387d5ff4))
+* **tool_netwatch:** add the settings and the status field of RouterOS 7.26 ([96b1622](https://github.com/forthal/terraform-provider-routeros/commit/96b1622ee4ae4c7e9b596d7ffe89cf13d0e8df55))
+* **tool_romon:** add routeros_tool_romon and routeros_tool_romon_port ([52bb093](https://github.com/forthal/terraform-provider-routeros/commit/52bb09382317934b3b7826126b3b63ad13951969))
+* yes/no attributes are bools ([1c30004](https://github.com/forthal/terraform-provider-routeros/commit/1c300043b8acafd1ee822a6e47eb66a8d06b640d))
+
+### Bug Fixes
+
+* a mistyped remote_address of a tunnel is no DNS name ([1de8d5d](https://github.com/forthal/terraform-provider-routeros/commit/1de8d5d2c60818b50b633750fdbb2742e5d8c157))
+* **bridge:** mlag_init_delay takes the time in any spelling ([82d900a](https://github.com/forthal/terraform-provider-routeros/commit/82d900a4c532c4a73dce8c20af8ab6fa5b63a86c))
+* **eoip:** refuse arp_accept at plan before RouterOS 7.25 ([3f8541e](https://github.com/forthal/terraform-provider-routeros/commit/3f8541ea550aee7d14997f97ad217e5aa94ca4fd))
+* **firewall:** no advice for headers that is refused ([f3772d8](https://github.com/forthal/terraform-provider-routeros/commit/f3772d8d0e90414025a4d676e6043af5f2f27d0c))
+* **ip_firewall_service_port:** plan refused and removed ports again ([b35a2eb](https://github.com/forthal/terraform-provider-routeros/commit/b35a2eb72fe08bddade0f103987717a3c7543505))
+* **provider:** an old routeros_version does not block what the router has ([d471ba5](https://github.com/forthal/terraform-provider-routeros/commit/d471ba507f41894222a83f8854491ebf4a55f675))
+* **provider:** read a routeros_version such as 7.26rc2 ([431d4cf](https://github.com/forthal/terraform-provider-routeros/commit/431d4cfcff0c51e392bfc44fdb3dee43b53b31b0))
+* **provider:** refuse only values that change on an older routeros_version ([5035fc9](https://github.com/forthal/terraform-provider-routeros/commit/5035fc9fb979440e3c55085014d97804ea67a441))
+* remote_address of a GRE6 tunnel takes an interface, and vlan_id of a switch 4095 ([e2b31c6](https://github.com/forthal/terraform-provider-routeros/commit/e2b31c6a2716e5aa4ee6b3bbb2274fed2b7098b0))
+* remote_address of a tunnel takes what RouterOS keeps ([9d90f63](https://github.com/forthal/terraform-provider-routeros/commit/9d90f6355ee6161b94fe3ffe598a5973f886ad9c))
+* **routing_ospf:** keep a hidden auth_key, and read again after a change ([7a4a1dc](https://github.com/forthal/terraform-provider-routeros/commit/7a4a1dc5bcaacbc6c7ef460ada7d1107c50e10f4))
+* **routing_ospf:** keep a secret RouterOS hides ([688a4c5](https://github.com/forthal/terraform-provider-routeros/commit/688a4c5de34485ac3742fec2ab49cc90ebf5125e))
+* **routing_ospf:** show a use_bfd unset on the router ([2a7ba1c](https://github.com/forthal/terraform-provider-routeros/commit/2a7ba1cdc83112ec9c076b9d41bffb69cf99fdba))
+* **routing_ospf:** show values unset on the router in the plan ([abd5014](https://github.com/forthal/terraform-provider-routeros/commit/abd50142a3e832d69042b9cd36e89c0dd7834d34))
+* **system_certificate:** read current_defaults after a change of the trust store ([2931b58](https://github.com/forthal/terraform-provider-routeros/commit/2931b58ec5ed1737a7e2cb147b91f7fd14868ee1))
+* **system_keymat_provider:** refuse a key size of 0 ([b312aec](https://github.com/forthal/terraform-provider-routeros/commit/b312aec362e35d3a40561591ce8fe3eed74053f5))
+* **system:** refuse values RouterOS does not take ([26dd068](https://github.com/forthal/terraform-provider-routeros/commit/26dd06828d2d5a185075b3a8d275d12189aa40d1))
+* **tool_netwatch:** clear resolve_time when RouterOS no longer reports it ([5c25b5f](https://github.com/forthal/terraform-provider-routeros/commit/5c25b5f391dfd550c95879297666d3f205dcbe23))
+* **tool_netwatch:** skip resolve_time instead of storing it ([a1db41e](https://github.com/forthal/terraform-provider-routeros/commit/a1db41e223047f85c1858b0e59e42867cd92acc8))
+* **tool_romon_port:** take disabled from the configuration for the entry all ([b1ef111](https://github.com/forthal/terraform-provider-routeros/commit/b1ef1112e855a5294217e49f4d694d8a23a03978))
+* **tool_romon:** plan a refused change of a hidden secret again ([5627e86](https://github.com/forthal/terraform-provider-routeros/commit/5627e8641aa2fa76cf4727b0571190be193cebea))
+* **tool_romon:** refuse an empty secret and take over the entry for all ([f37184d](https://github.com/forthal/terraform-provider-routeros/commit/f37184d81dee08bf98b915e7df06f81a52c61de6))
+
+### Documentation
+
+* **guides:** a guide for upgrading to 2.8 ([d95c963](https://github.com/forthal/terraform-provider-routeros/commit/d95c96359f1f6ecc4dfb9d9829a15c2a8925e86d))
+
 ## [2.7.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.6.0...v2.7.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES

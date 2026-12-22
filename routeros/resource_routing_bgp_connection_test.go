@@ -207,6 +207,60 @@ func testAccBGPConnectionAddPathConfig() string {
 	return strings.Replace(c, "\toutput {\n", "\toutput {\n\t\tadd_path = [\"ipv6\"]\n", 1)
 }
 
+// A connection without address_families follows its template, also after an
+// update of another attribute.
+func TestAccBGPConnectionTemplateFamilies(t *testing.T) {
+	config := func(families, comment string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65550"
+	name      = "t046-families"
+	router_id = "0.0.0.1"
+}
+resource "routeros_routing_bgp_template" "test" {
+	as               = "65550"
+	name             = "t046-families"
+	address_families = %s
+}
+resource "routeros_routing_bgp_connection" "test" {
+	as        = "65550"
+	name      = "t046-families"
+	comment   = %q
+	instance  = routeros_routing_bgp_instance.test.name
+	templates = [routeros_routing_bgp_template.test.name]
+	disabled  = true
+	local {
+		role = "ebgp"
+	}
+	remote {
+		address = "192.0.2.10"
+	}
+}
+`, families, comment)
+	}
+	inherits := func(want ...string) resource.TestCheckFunc {
+		return testCheckRouterItemValues(testBGPConnectionAddress, "/routing/bgp/connection", "afi", want...)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				Steps: []resource.TestStep{
+					{Config: config(`["ip", "ipv6"]`, "one"), Check: inherits("ip", "ipv6")},
+					{Config: config(`["ip", "ipv6"]`, "two"), Check: inherits("ip", "ipv6")},
+					// Families written by the step before would stay.
+					{Config: config(`["ip"]`, "two"), Check: inherits("ip")},
+				},
+			})
+		})
+	}
+}
+
 // testBGPConnectionSet changes a parameter of a BGP connection on the router,
 // outside Terraform.
 func testBGPConnectionSet(t *testing.T, name, param, value string) {

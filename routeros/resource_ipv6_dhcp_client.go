@@ -180,6 +180,7 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 		"request": {
 			Type:     schema.TypeSet,
 			Required: true,
+			MinItems: 1,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"info", "address", "prefix"}, false),

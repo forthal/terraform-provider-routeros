@@ -41,6 +41,7 @@ func ResourceIpSSHServer() *schema.Resource {
 		"ciphers": {
 			Type:             schema.TypeList,
 			Optional:         true,
+			MinItems:         1,
 			Elem:             ListElem("3des-cbc", "aes-cbc", "aes-ctr", "aes-gcm", "auto"),
 			Description:      "SSH ciphers to allow, in the order the router offers them.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,

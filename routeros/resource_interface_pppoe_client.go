@@ -86,6 +86,7 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 		"interface": {
 			Type:     schema.TypeList,
 			Required: true,
+			MinItems: 1,
 			Elem:     ListElem(),
 			Description: "Interfaces the client runs on. With several, or one given more than once, the client " +
 				"uses MLPPP over several links.",

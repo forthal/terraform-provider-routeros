@@ -31,7 +31,7 @@ resource "routeros_wifi_security" "security1" {
 - `eap_accounting` (Boolean) An option to send accounting information to RADIUS server for EAP-authenticated peers.
 - `eap_anonymous_identity` (String) An option to specify anonymous identity for EAP outer authentication.
 - `eap_certificate_mode` (String) A policy for handling the TLS certificate of the RADIUS server.
-- `eap_methods` (List of String) EAP methods to consider for authentication, in order.
+- `eap_methods` (Set of String) A set of EAP methods to consider for authentication.
 - `eap_password` (String) Password to use when the chosen EAP method requires one.
 - `eap_tls_certificate` (String) Name or id of a certificate in the device's certificate store to use when the chosen EAP authentication method requires one.
 - `eap_username` (String) Username to use when the chosen EAP method requires one.

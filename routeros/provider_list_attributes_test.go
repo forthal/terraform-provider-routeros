@@ -3,9 +3,12 @@ package routeros
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
+	"os"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -13,7 +16,9 @@ import (
 	ctyjson "github.com/hashicorp/go-cty/cty/json"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	tfstate "github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -121,6 +126,66 @@ func isStringList(s *schema.Schema) bool {
 	}
 	_, ok := s.Elem.(*schema.Schema)
 	return ok
+}
+
+// releasedStrings reads testdata/strings_2.6.0.txt: per resource, its schema
+// version in release 2.6.0 and the attributes that were strings.
+func releasedStrings(t *testing.T) map[string]struct {
+	version int
+	attrs   []string
+} {
+	t.Helper()
+	data, err := os.ReadFile("testdata/strings_2.6.0.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := map[string]struct {
+		version int
+		attrs   []string
+	}{}
+	for _, line := range strings.Split(string(data), "\n") {
+		f := strings.Fields(line)
+		if len(f) == 0 || f[0] == "#" {
+			continue
+		}
+		version, err := strconv.Atoi(f[1])
+		if err != nil {
+			t.Fatalf("%q: %v", line, err)
+		}
+		res[f[0]] = struct {
+			version int
+			attrs   []string
+		}{version, f[2:]}
+	}
+	return res
+}
+
+// Every string of release 2.6.0 that is a list now has an upgrader for the
+// state of that release.
+func TestReleasedStringsHaveUpgraders(t *testing.T) {
+	resources := Provider().ResourcesMap
+	lists := 0
+	for name, released := range releasedStrings(t) {
+		r := resources[name]
+		if r == nil {
+			continue
+		}
+		for _, key := range released.attrs {
+			if !isStringList(attributeOf(r.Schema, key)) {
+				continue
+			}
+			lists++
+			if !slices.ContainsFunc(r.StateUpgraders, func(u schema.StateUpgrader) bool {
+				return u.Version == released.version && slices.Contains(stringAttributes(u.Type), key)
+			}) {
+				t.Errorf("%s: %s was a string in release 2.6.0 (schema version %d) and has no state upgrader: "+
+					"add it to upgradeStringsToLists", name, key, released.version)
+			}
+		}
+	}
+	if lists < 75 {
+		t.Errorf("only %d strings became lists: is testdata/strings_2.6.0.txt complete?", lists)
+	}
 }
 
 // Every string of an older state that is a list now is in the table, and every
@@ -338,6 +403,13 @@ func TestListElem(t *testing.T) {
 		{"keyword", "ip", "", ListElem("ip", "ipv6")},
 		{"no keyword", "ipx", "expected", ListElem("ip", "ipv6")},
 		{"comma with keywords", "ip,ipv6", "holds a comma", ListElem("ip", "ipv6")},
+		{"space in front", " 198.51.100.7", `write "198.51.100.7"`, ListElem()},
+		{"space at the end", "198.51.100.7 ", `write "198.51.100.7"`, ListElem()},
+		{"space with a function", " 192.0.2.1", `write "192.0.2.1"`, ListElemFunc(validation.IsIPv4Address)},
+		{"space inside", "a b", "", ListElem()},
+		{"text with a space at the end", "A=b ", "", TextListElem()},
+		{"text with a space in front", " A=b", `write "A=b"`, TextListElem()},
+		{"text with a comma", "A=b,c", "holds a comma", TextListElem()},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, errs := c.elem.ValidateFunc(c.value, "attr.0")
@@ -405,6 +477,76 @@ func TestPrefixListEqual(t *testing.T) {
 	}
 }
 
+// RouterOS refuses or ignores an empty value for these, so the plan refuses [].
+func TestEmptyListsRefused(t *testing.T) {
+	for name, attr := range map[string]string{
+		"routeros_container":              "interface",
+		"routeros_interface_pppoe_client": "interface",
+		"routeros_ip_dhcp_relay":          "dhcp_server",
+		"routeros_ip_ssh_server":          "ciphers",
+		"routeros_ipv6_dhcp_client":       "request",
+		"routeros_system_scheduler":       "policy",
+	} {
+		r := Provider().ResourcesMap[name]
+		diags := r.Validate(terraform.NewResourceConfigRaw(map[string]any{attr: []any{}}))
+		if !slices.ContainsFunc(diags, func(d diag.Diagnostic) bool {
+			return strings.Contains(d.Summary+d.Detail, attr) && strings.Contains(d.Summary+d.Detail, "1 item minimum")
+		}) {
+			t.Errorf("%s: %s = [] is not refused: %v", name, attr, diags)
+		}
+	}
+}
+
+// A list the configuration leaves out holds the router's own value in the
+// state. An update of another attribute does not write it: a BGP connection
+// would stop following the families of its template.
+func TestInheritedListNotWritten(t *testing.T) {
+	r := Provider().ResourcesMap["routeros_routing_bgp_connection"]
+	update := func(attrs map[string]cty.Value) MikrotikItem {
+		d := r.TestResourceData()
+		d.SetId("*1")
+		if err := errors.Join(d.Set("address_families", []string{"ip", "ipv6"}), d.Set("name", "peer"),
+			d.Set("input", []any{map[string]any{"add_path": []any{"ip"}}})); err != nil {
+			t.Fatal(err)
+		}
+		state := d.State()
+		attrs["name"] = cty.StringVal("peer")
+		attrs["input"] = cty.ListVal([]cty.Value{cty.ObjectVal(nullAttributes(
+			r.CoreConfigSchema().ImpliedType().AttributeType("input").ElementType()))})
+		state.RawConfig = rawConfigFor(r, attrs)
+		item, _ := TerraformResourceDataToMikrotik(r.Schema, r.Data(state))
+		return item
+	}
+	families := func(item MikrotikItem) (v string, ok bool) {
+		for _, k := range []string{"address-families", "afi"} {
+			if v, ok = item[k]; ok {
+				return v, ok
+			}
+		}
+		return "", false
+	}
+	left := update(map[string]cty.Value{})
+	if v, ok := families(left); ok {
+		t.Errorf("left out: the families %q are written", v)
+	}
+	if v, ok := left["input.add-path"]; ok {
+		t.Errorf("left out in a block: input.add-path %q is written", v)
+	}
+	if v, _ := families(update(map[string]cty.Value{"address_families": cty.SetVal([]cty.Value{
+		cty.StringVal("ip"), cty.StringVal("ipv6")})})); v == "" {
+		t.Error("configured: the families are not written")
+	}
+}
+
+// nullAttributes has a null for every attribute of the object type t.
+func nullAttributes(t cty.Type) map[string]cty.Value {
+	res := map[string]cty.Value{}
+	for k, at := range t.AttributeTypes() {
+		res[k] = cty.NullVal(at)
+	}
+	return res
+}
+
 // A list removed from the configuration shows a change, unless the attribute
 // keeps the value of the router (NotUserProvidedOr).
 func TestListEqualLeftOut(t *testing.T) {
@@ -429,8 +571,13 @@ func TestListEqualLeftOut(t *testing.T) {
 			}
 		}
 	}
-	if !listAttributePlans(t, Provider().ResourcesMap["routeros_container"], "tmpfs", []string{"/tmp"}, nil) {
-		t.Error("routeros_container: removing tmpfs shows no change")
+	// As in release 2.6.0, tmpfs left out keeps what the router has.
+	container := Provider().ResourcesMap["routeros_container"]
+	if listAttributePlans(t, container, "tmpfs", []string{"/tmp"}, nil) {
+		t.Error("routeros_container: removing tmpfs shows a change")
+	}
+	if !listAttributePlans(t, container, "tmpfs", []string{"/tmp"}, []string{}) {
+		t.Error("routeros_container: tmpfs = [] shows no change")
 	}
 }
 
@@ -471,7 +618,16 @@ func listAttributePlans(t *testing.T, r *schema.Resource, attr string, old, new 
 	if err != nil {
 		t.Fatal(err)
 	}
-	return diff != nil && len(diff.Attributes) != 0
+	if diff == nil {
+		return false
+	}
+	// Only the attribute itself: a default of another one is a change too.
+	for k := range diff.Attributes {
+		if strings.HasPrefix(k, attr+".") {
+			return true
+		}
+	}
+	return false
 }
 
 func TestContainerTmpfsMountEqual(t *testing.T) {

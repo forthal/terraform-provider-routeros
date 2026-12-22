@@ -160,9 +160,11 @@ func ResourceQueueSimple() *schema.Resource {
 			DiffSuppressFunc: NotUserProvidedOr(TimeMatcherEqual),
 		},
 		"total_bucket_size": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Description: "",
+			Type:     schema.TypeFloat,
+			Optional: true,
+			Description: "Size of the bucket of the total queue, as a part of `total-max-limit`: a number from 0 " +
+				"to 10, such as `0.1`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"total_burst_limit": {
 			Type:        schema.TypeInt,

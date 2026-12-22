@@ -54,7 +54,7 @@ func ResourceCapsManChannel() *schema.Resource {
 			Type:     schema.TypeList,
 			Optional: true,
 			Elem: &schema.Schema{
-				Type: schema.TypeInt,
+				Type: schema.TypeFloat,
 			},
 			Description: "Channel frequency value in MHz on which AP will operate. If left blank, CAPsMAN will " +
 				"automatically determine the best frequency that is least occupied.",

@@ -34,7 +34,7 @@ resource "routeros_queue_simple" "test" {
 - `priority` (String) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts. A single value is the first of the two, and the second is `8` then.
 - `queue` (String) Choose the type of the queue. A single value is the first of the two, and the second is `default-small` then.
 - `time` (Set of String) Allow to specify time when particular queue will be active. Router must have correct time settings. The hours, then the days they apply to: `["8h-16h", "mon", "tue"]`. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
-- `total_bucket_size` (Number)
+- `total_bucket_size` (Number) Size of the bucket of the total queue, as a part of `total-max-limit`: a number from 0 to 10, such as `0.1`.
 - `total_burst_limit` (Number)
 - `total_burst_threshold` (Number)
 - `total_burst_time` (String) Period of time over which the average data rate of the total queue is calculated.

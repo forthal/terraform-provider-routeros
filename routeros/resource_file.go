@@ -2,9 +2,17 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
+	"net"
+	"regexp"
+	"strings"
+	"syscall"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -30,7 +38,15 @@ func ResourceFile() *schema.Resource {
 			Computed:    true,
 			Description: "A time when the file was modified",
 		},
-		KeyName: PropName("Name of the file"),
+		KeyName: {
+			Type:     schema.TypeString,
+			Required: true,
+			Description: "Name of the file. RouterOS stores it without a leading `/` and with one `/` between " +
+				"directories (`//dir//a.txt` is `dir/a.txt`); a name written either way shows no change.",
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return old != "" && fileName(old) == fileName(new)
+			},
+		},
 		"package_architecture": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -66,7 +82,7 @@ func ResourceFile() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: fileUpdate(resSchema),
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			metadata := GetMetadata(resSchema)
 
@@ -102,6 +118,124 @@ func ResourceFile() *schema.Resource {
 
 		Schema: resSchema,
 	}
+}
+
+// fileUpdate updates a file and, after a rename, finds it again by its new
+// name: RouterOS makes the id of a file from its name, so a renamed file gets
+// another id and the old one is no longer found. ForceNew would not do: it
+// creates the file again from contents, and a file the configuration gives no
+// contents would come back empty. RouterOS shows no contents of a file of
+// 4096 bytes or more, so such a file stays in the plan without them.
+//
+// The update is the set command on both transports. A REST PATCH of
+// /file/<id> renames the file, then reads it back by the old id and answers
+// 404.
+//
+// When an update returns an error, the SDK saves the planned values in the
+// state unless d.Partial is on. A rename that RouterOS refuses would then
+// leave the refused name in the state, so the state keeps its values until
+// the update succeeds.
+func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		d.Partial(true)
+		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		c := m.(Client)
+
+		id, err := dynamicIdLookup(metadata.IdType, metadata.Path, c, d)
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+			return diag.FromErr(err)
+		}
+
+		if c.GetTransport() == TransportREST {
+			item[".id"] = id
+			err = c.SendRequest(crudPost, &URL{Path: metadata.Path + "/set"}, item, nil)
+		} else {
+			_, err = UpdateItem(&ItemId{Id, id}, metadata.Path, item, c)
+		}
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+			return diag.FromErr(err)
+		}
+
+		if d.HasChange(KeyName) {
+			name := fileName(d.Get(KeyName).(string))
+			id, err := fileIdByName(ctx, name, c)
+			if err != nil {
+				ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
+				return diag.Errorf("%v; the next refresh drops the file from the state, import it by its new name "+
+					"(terraform import <address> %q)", err, name)
+			}
+			d.SetId(id)
+		}
+
+		d.Partial(false)
+		return ResourceRead(ctx, s, d, m)
+	}
+}
+
+// reSlashes matches a run of slashes in a file name.
+var reSlashes = regexp.MustCompile(`/+`)
+
+// fileName returns a file name as RouterOS stores it: without a leading
+// slash and with one slash between directories.
+func fileName(name string) string {
+	return strings.TrimPrefix(reSlashes.ReplaceAllString(name, "/"), "/")
+}
+
+// fileIdByName returns the id of the one file with the name, written as
+// RouterOS stores it (fileName). The print sends the name in the request body
+// over REST, where a query in the URL would cut it at # or & and send + and %
+// as they are. A request that fails on the way to the router is tried again
+// until fileLookupTimeout: the file is already renamed, and without its new
+// id the state loses it. An error the router reports is not.
+func fileIdByName(ctx context.Context, name string, c Client) (string, error) {
+	name = fileName(name)
+	var res []MikrotikItem
+	err := retry.RetryContext(ctx, fileLookupTimeout, func() *retry.RetryError {
+		var err error
+		if res, err = PrintItems("/file", []string{KeyName + "=" + name}, nil, c); err != nil {
+			if transportError(err) {
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		}
+		return nil
+	})
+	if err != nil {
+		return "", fmt.Errorf("the file was renamed to %q, but finding it failed: %w", name, err)
+	}
+
+	var ids []string
+	for _, f := range res {
+		if f[KeyName] == name {
+			ids = append(ids, f.GetID(Id))
+		}
+	}
+
+	switch len(ids) {
+	case 0:
+		return "", fmt.Errorf("the file was renamed to %q, but no file with that name was found", name)
+	case 1:
+		if ids[0] != "" {
+			return ids[0], nil
+		}
+		return "", fmt.Errorf("the file %q has no id", name)
+	default:
+		return "", fmt.Errorf("the file was renamed to %q, but %d files with that name were found", name, len(ids))
+	}
+}
+
+// fileLookupTimeout is how long fileIdByName tries again.
+var fileLookupTimeout = 10 * time.Second
+
+// transportError is true for an error on the way to the router or back (a
+// connection refused, reset or timed out), and false for one the router
+// reports: a !trap of the API, an error status of REST.
+func transportError(err error) bool {
+	var netErr net.Error
+	return errors.As(err, &netErr) || errors.Is(err, io.EOF) || errors.Is(err, io.ErrUnexpectedEOF) ||
+		errors.Is(err, syscall.ECONNRESET) || errors.Is(err, syscall.EPIPE)
 }
 
 func fileCreate(ctx context.Context, name, contents string, m interface{}) (id string, diags diag.Diagnostics) {

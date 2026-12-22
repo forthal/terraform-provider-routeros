@@ -50,7 +50,7 @@
 /container/config tmpdir normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
-/file name fixed                                                       # (b) todo, fix PR after #28: a rename gives the file another id (RouterOS makes the id from the name; the old one is not found, 7.24-7.26): the provider updates by id and then loses the file, so mark it ForceNew, or have the update find the file again by its new name
+/file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
 /interface/6to4 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_ip_targets list                                 # (c) a list in RouterOS (list probe): a list attribute breaks configurations

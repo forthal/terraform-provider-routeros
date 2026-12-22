@@ -423,7 +423,7 @@ findings as tables by group (`-f` limits the paths). `known_types.txt` lists
 the accepted ones, one `path attribute kind # reason` per line; `rejects` and
 `enum` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
 or less is a new finding. The reason starts with the group of the kind
-(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet),
+(`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet, never `ok:`),
 or with `ok:` for a finding that was looked at and is not a problem (the
 syntax shows only part of what RouterOS takes); `-markdown` lists those
 apart. A line that no longer matches fails the check. The check cannot see

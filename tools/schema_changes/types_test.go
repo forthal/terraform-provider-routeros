@@ -187,7 +187,7 @@ func TestReportTypes(t *testing.T) {
 		"/a x y # (b) z\n", "/a x nokind # (b) z\n", "/a x time\n",
 		"/a x time # (c) wrong group\n", "/a x time # no group\n",
 		"/a x rejects # (b) no values\n", "/a x time=1 # (b) values of a kind without\n",
-		"/a x not-probed # (b) a group for a gap\n",
+		"/a x not-probed # (b) a group for a gap\n", "/a x not-probed # ok: a gap is never fine\n",
 	} {
 		if err := os.WriteFile(known, []byte(bad), 0o644); err != nil {
 			t.Fatal(err)

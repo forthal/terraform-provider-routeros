@@ -349,7 +349,7 @@ var problemKinds = map[string]string{
 		"attribute has no ForceNew, so a change fails to apply, applies and shows again on every plan, or loses " +
 		"the item, instead of replacing it (b)",
 	// Not a type problem but a gap: the line says why the probe cannot tell
-	// (todo:), or why it need not (ok:).
+	// yet (todo:, never ok:).
 	"not-probed": "only the list probe can tell a list from one value, and it has no verdict (?)",
 }
 
@@ -822,7 +822,11 @@ func loadKnownTypes(path string) (map[string]knownType, error) {
 		if group(kind) == "?" {
 			start = "todo: " // not-probed: why the probe cannot tell yet
 		}
-		if m == nil || (m[1] != "ok: " && m[1] != start) {
+		switch {
+		case group(kind) == "?" && (m == nil || m[1] != start):
+			// A gap is never fine: the probe has yet to tell.
+			return nil, fmt.Errorf("%s: the reason starts with %q for %s", where, start, kind)
+		case m == nil || (m[1] != "ok: " && m[1] != start):
 			return nil, fmt.Errorf("%s: the reason starts with %q for %s, or \"ok: \" for a finding that is not a problem",
 				where, start, kind)
 		}

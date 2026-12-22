@@ -327,17 +327,18 @@ func testWaitRouterItemAttr(name, resourcePath, attr string, timeout time.Durati
 
 // RouterOS reports resolve-time only once a probe has measured it. The tests
 // run with ROS_STRICT_SCHEMA, where a field without an attribute is an error:
-// with and without the field, a read must not fail.
+// with and without the field, a read must not fail, and a value RouterOS no
+// longer reports does not stay in the state.
 func TestToolNetwatch_resolveTimeRead(t *testing.T) {
 	t.Setenv("ROS_STRICT_SCHEMA", "1")
 	setTestRouterOSVersion(t, "7.26")
-	for _, want := range []string{"", "12ms345us"} {
-		res := ResourceToolNetwatch()
+	res := ResourceToolNetwatch()
+	d := schema.TestResourceDataRaw(t, res.Schema, nil)
+	for _, want := range []string{"", "12ms345us", ""} {
 		item := MikrotikItem{".id": "*1", "name": "dns", "type": "dns", "host": "example.com", "status": "up"}
 		if want != "" {
 			item["resolve-time"] = want
 		}
-		d := schema.TestResourceDataRaw(t, res.Schema, nil)
 		if diags := MikrotikResourceDataToTerraform(item, res.Schema, d); len(diags) > 0 {
 			t.Errorf("resolve-time %q: %v", want, diags)
 		}

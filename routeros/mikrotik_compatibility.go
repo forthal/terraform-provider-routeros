@@ -106,6 +106,14 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			item["always-allow-password-login"] = BoolToMikrotikJSON(v == "yes")
 		}
 
+	case "/tool/netwatch":
+		// 7.26 reports resolve-time only while a probe has measured it: without
+		// this the last value stays in the state.
+		if _, ok := item["resolve-time"]; !ok && item[".id"] != "" && d != nil && d.Get("resolve_time") != "" {
+			item = maps.Clone(item)
+			item["resolve-time"] = ""
+		}
+
 	case "/interface/ovpn-server/server":
 		if disabled, ok := item["disabled"]; ok {
 			item = maps.Clone(item)

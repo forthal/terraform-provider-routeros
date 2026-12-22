@@ -379,7 +379,8 @@ func SystemResourceDelete(ctx context.Context, s map[string]*schema.Schema, d *s
 // Logic of `ID` processing
 // - The first character of the string contains an asterisk (standard Mikrotik identifier `*3E`): import without additional search.
 // - String containing no "=" character (`wifi-01`): the "name" field is used for searching.
-// - String containing only one "=" character (`"comment=hAP-ac3"`): the "word left" and "word right" pair is used for searching.
+// - String containing a "=" character (`"comment=hAP-ac3"`): the field before the first "=" is searched for the value after it,
+// which may hold more of them (`"name=a=b"`).
 func ImportStateCustomContext(s map[string]*schema.Schema) schema.StateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) ([]*schema.ResourceData, error) {
 		id := d.Id()
@@ -389,10 +390,9 @@ func ImportStateCustomContext(s map[string]*schema.Schema) schema.StateContextFu
 			return []*schema.ResourceData{d}, nil
 		} else {
 			// By default, we filter by the "name" field
-			if s := strings.Split(id, "="); len(s) == 2 {
+			if field, value, ok := strings.Cut(id, "="); ok {
 				// field=value
-				fieldName = s[0]
-				id = s[1]
+				fieldName, id = field, value
 			}
 		}
 

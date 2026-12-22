@@ -331,10 +331,12 @@ var (
 			"and cannot be directly modified.",
 	}
 	PropFilterRw = &schema.Schema{
-		Type:             schema.TypeMap,
-		Optional:         true,
-		Elem:             schema.TypeString,
-		Description:      "Additional request filtering options.",
+		Type:     schema.TypeMap,
+		Optional: true,
+		Elem:     schema.TypeString,
+		Description: "Additional request filtering options: RouterOS property names, with `_` for `-`, and the values " +
+			"to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, " +
+			"not `%26`.",
 		ValidateDiagFunc: ValidationMapKeyNames,
 	}
 	PropHwOffloadedRo = &schema.Schema{

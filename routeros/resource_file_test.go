@@ -414,9 +414,8 @@ func TestFileTransportError(t *testing.T) {
 	}
 }
 
-// Over REST the name of the file is not sent in the URL, where # and & would
-// cut it and + and % go as they are. The router has a file named b, which a
-// URL query for b#2.txt would find.
+// Over REST the name of the file is sent in the body, not in the URL. The
+// router has a file named b, which a URL query cut at # would find for b#2.txt.
 func TestFileIdByNameREST(t *testing.T) {
 	files := []MikrotikItem{
 		{".id": "*1", "name": "b"},
@@ -438,7 +437,7 @@ func TestFileIdByNameREST(t *testing.T) {
 		var res []MikrotikItem
 		switch {
 		case r.Method == http.MethodGet && r.URL.Path == "/rest/file":
-			// RouterOS reads the URL query as a form: + is a space.
+			// Read as a form, where + is a space; RouterOS takes it for a plus.
 			res = filter(r.URL.Query().Get("name"))
 		case r.Method == http.MethodPost && r.URL.Path == "/rest/file/print":
 			body, _ := io.ReadAll(r.Body)

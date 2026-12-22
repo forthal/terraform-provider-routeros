@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"strings"
 )
 
 // resource path is '/interface/vlan' etc.
@@ -61,8 +62,43 @@ func ReadItems(id *ItemId, resourcePath string, c Client) (*[]MikrotikItem, erro
 
 	var res []MikrotikItem
 	err := c.SendRequest(crudRead, url, nil, &res)
+	if err == nil && id != nil {
+		err = checkFoundItems(res, resourcePath, id.Type.String(), id.Value)
+	}
+	if err != nil {
+		return &[]MikrotikItem{}, err
+	}
 
-	return &res, err
+	return &res, nil
+}
+
+// checkFoundItems returns an error if an item found by its id, name or comment
+// has another one. The caller may put the id of the item into the state, and
+// a later destroy would then remove an item Terraform does not manage.
+//
+// RouterOS compares these three as text, with the case. Other fields it parses, and an item
+// it found rightly can show another value than the one asked for (1m30s for
+// 90s, false for no), so they are not checked.
+func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) error {
+	switch field {
+	case Id.String(), Name.String(), "comment":
+	default:
+		return nil
+	}
+
+	for _, item := range items {
+		// RouterOS leaves out a comment that is not set. An item without an id or a name is the settings of
+		// a menu (/ip/dns), which RouterOS returns whatever the query.
+		got, ok := item[field]
+		if !ok && field != "comment" {
+			continue
+		}
+		if got != value {
+			return fmt.Errorf("looking for %v=%q in %v, the router returned an item with %v=%q",
+				field, value, resourcePath, field, got)
+		}
+	}
+	return nil
 }
 
 func ReadItemsFiltered(filter []string, resourcePath string, c Client) (*[]MikrotikItem, error) {
@@ -73,17 +109,28 @@ func ReadItemsFiltered(filter []string, resourcePath string, c Client) (*[]Mikro
 	// Filter format: name=value
 	// REST query: name=value; name=value
 	// API  query: ?=name=value; ?=name=value
+	query := filter
 	if c.GetTransport() == TransportAPI {
+		query = make([]string, len(filter))
 		for i, s := range filter {
-			filter[i] = "?=" + s
+			query[i] = "?=" + s
 		}
 	}
-	url := &URL{Path: resourcePath, Query: filter}
+	url := &URL{Path: resourcePath, Query: query}
 
 	var res []MikrotikItem
 	err := c.SendRequest(crudRead, url, nil, &res)
+	if err != nil {
+		return &[]MikrotikItem{}, err
+	}
+	for _, s := range filter {
+		field, value, _ := strings.Cut(s, "=")
+		if err := checkFoundItems(res, resourcePath, field, value); err != nil {
+			return &[]MikrotikItem{}, err
+		}
+	}
 
-	return &res, err
+	return &res, nil
 }
 
 // PrintItems runs print on a menu with arguments (count-only, .proplist, ...)

@@ -199,13 +199,30 @@ func (u *URL) GetApiCmd() []string {
 	return append(res, u.Query...)
 }
 
-// GetRestURL Returns the URL for the client
+// GetRestURL Returns the URL for the REST client. The query is percent-encoded
+// here and only here: callers pass keys and values as they are.
 func (u *URL) GetRestURL() string {
-	q := strings.Join(u.Query, "&")
-	if len(q) > 0 && q[0] != '?' {
-		q = "?" + q
+	if len(u.Query) == 0 {
+		return u.Path
 	}
-	return u.Path + q
+
+	q := make([]string, len(u.Query))
+	for i, word := range u.Query {
+		// ReadItems writes '?key=value', which is also a query word of the API.
+		key, value, hasValue := strings.Cut(strings.TrimPrefix(word, "?"), "=")
+		q[i] = escapeRestQuery(key)
+		if hasValue {
+			q[i] += "=" + escapeRestQuery(value)
+		}
+	}
+	return u.Path + "?" + strings.Join(q, "&")
+}
+
+// escapeRestQuery percent-encodes a key or a value of a REST query. RouterOS
+// decodes %XX in a value, but takes '+' for a plus and not for a space, and a
+// bare comma for "or": name=a,b finds a and b, name=a%2Cb the item "a,b".
+func escapeRestQuery(s string) string {
+	return strings.ReplaceAll(url.QueryEscape(s), "+", "%20")
 }
 
 // EscapeChars peterGo https://groups.google.com/g/golang-nuts/c/NiQiAahnl5E/m/U60Sm1of-_YJ

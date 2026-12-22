@@ -26,7 +26,7 @@ resource "routeros_ip_service" "router-disabled" {
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options.
+- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
 
 ### Read-Only
 

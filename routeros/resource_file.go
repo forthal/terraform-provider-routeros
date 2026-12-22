@@ -185,8 +185,7 @@ func fileName(name string) string {
 
 // fileIdByName returns the id of the one file with the name, written as
 // RouterOS stores it (fileName). The print sends the name in the request body
-// over REST, where a query in the URL would cut it at # or & and send + and %
-// as they are. A request that fails on the way to the router is tried again
+// over REST. A request that fails on the way to the router is tried again
 // until fileLookupTimeout: the file is already renamed, and without its new
 // id the state loses it. An error the router reports is not.
 func fileIdByName(ctx context.Context, name string, c Client) (string, error) {

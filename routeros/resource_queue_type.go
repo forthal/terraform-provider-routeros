@@ -29,6 +29,10 @@ import (
 
 // https://help.mikrotik.com/docs/spaces/ROS/pages/328088/Queues#Queues-QueueTypes
 // https://wiki.mikrotik.com/Manual:Queue#Queue_Types
+// bareTimeNote ends the description of the times of CoDel, FQ-CoDel and CAKE,
+// which are milliseconds in practice: RouterOS reads 100 as 1m40s.
+const bareTimeNote = " A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`."
+
 func ResourceQueueType() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/queue/type"),
@@ -199,8 +203,9 @@ func ResourceQueueType() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Interval should be set on the order of the worst-case RTT through the bottleneck giving " +
-				"endpoints sufficient time to react.",
-			DiffSuppressFunc: TimeEqualU(time.Millisecond),
+				"endpoints sufficient time to react." +
+				bareTimeNote,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"codel_limit": {
 			Type:             schema.TypeInt,
@@ -209,10 +214,11 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"codel_target": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Represents an acceptable minimum persistent queue delay.",
-			DiffSuppressFunc: TimeEqualU(time.Millisecond),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Represents an acceptable minimum persistent queue delay." +
+				bareTimeNote,
+			DiffSuppressFunc: TimeEqual,
 		},
 		// FQ-Codel
 		"fq_codel_ce_threshold": {
@@ -236,8 +242,9 @@ func ResourceQueueType() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Interval should be set on the order of the worst-case RTT through the bottleneck giving " +
-				"endpoints sufficient time to react.",
-			DiffSuppressFunc: TimeEqualU(time.Millisecond),
+				"endpoints sufficient time to react." +
+				bareTimeNote,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"fq_codel_limit": {
 			Type:             schema.TypeInt,
@@ -260,10 +267,11 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"fq_codel_target": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Represents an acceptable minimum persistent queue delay.",
-			DiffSuppressFunc: TimeEqualU(time.Millisecond),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Represents an acceptable minimum persistent queue delay." +
+				bareTimeNote,
+			DiffSuppressFunc: TimeEqual,
 		},
 		// CAKE
 		"cake_ack_filter": {
@@ -362,10 +370,11 @@ func ResourceQueueType() *schema.Resource {
 			Description: "",
 		},
 		"cake_rtt": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Manually specify an RTT. Default 100ms is suitable for most Internet traffic.",
-			DiffSuppressFunc: TimeEqualU(time.Millisecond),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Manually specify an RTT. Default 100ms is suitable for most Internet traffic." +
+				bareTimeNote,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"cake_rtt_scheme": {
 			Type:     schema.TypeString,

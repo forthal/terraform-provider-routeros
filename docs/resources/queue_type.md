@@ -45,7 +45,7 @@ resource "routeros_queue_type" "test" {
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
 - `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative.
 - `cake_overhead_scheme` (String)
-- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic.
+- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `cake_rtt_scheme` (String) * `datacentre` - For extremely high-performance 10GigE+ networks only. Equivalent to `RTT 100us`.
   * `lan` - For pure Ethernet (not Wi-Fi) networks, at home or in the office. Don't use this when shaping for an Internet access link. Equivalent to `RTT 1ms`.
   * `metro` - For traffic mostly within a single city. Equivalent to `RTT 10ms`. regional For traffic mostly within a European-sized country. Equivalent to `RTT 30ms`.
@@ -56,17 +56,17 @@ resource "routeros_queue_type" "test" {
 - `cake_wash` (Boolean) Apply the wash option to clear all extra DiffServ (but not ECN bits), after priority queuing has taken place.
 - `codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
 - `codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
-- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react.
+- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
-- `codel_target` (String) Represents an acceptable minimum persistent queue delay.
+- `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
 - `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
 - `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified.
-- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react.
+- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
 - `fq_codel_memlimit` (Number) A total number of bytes that can be queued in this FQ-CoDel instance. Will be enforced from the fq-codel-limit parameter.
 - `fq_codel_quantum` (Number) A number of bytes used as 'deficit' in the fair queuing algorithm. Default (1514 bytes) corresponds to the Ethernet MTU plus the hardware header length of 14 bytes.
-- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay.
+- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `mq_pfifo_limit` (Number) Multi-queue PFIFO limit.
 - `pcq_burst_rate` (Number) Maximal upload/download data rate which can be reached while the burst for substream is allowed.
 - `pcq_burst_threshold` (Number) This is value of burst on/off switch.

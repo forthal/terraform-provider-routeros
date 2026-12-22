@@ -133,6 +133,13 @@ func ResourceToolNetwatch() *schema.Resource {
 				"example after the probe is enabled or after a reboot.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
+		"thr_fail_count": {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      "RouterOS `thr-fail-count` setting of the probe, 1 or more. RouterOS 7.26+.",
+			ValidateFunc:     validation.IntAtLeast(1),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"up_script": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -240,6 +247,23 @@ func ResourceToolNetwatch() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 
+		// HTTP-GET/HTTPS-GET probe options
+		"http_host": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "RouterOS `http-host` setting of `http-get` and `https-get` probes. Leaving the attribute out " +
+				"does not change it on the router. RouterOS 7.26+.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"http_path": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. " +
+				"Leaving the attribute out does not change it on the router. RouterOS 7.26+.",
+			ValidateFunc:     validation.StringLenBetween(0, 2048),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+
 		// HTTPS-GET probe options
 		"certificate": {
 			Type:     schema.TypeString,
@@ -252,6 +276,14 @@ func ResourceToolNetwatch() *schema.Resource {
 			Type:             schema.TypeBool,
 			Optional:         true,
 			Description:      "Whether to validate the host's trust chain against the local certificate store (`https-get` probes).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+
+		"sni": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "RouterOS `sni` setting (TLS server name) of `https-get` probes. Leaving the attribute out " +
+				"does not change it on the router. RouterOS 7.26+.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 
@@ -268,6 +300,18 @@ func ResourceToolNetwatch() *schema.Resource {
 			Optional:         true,
 			Description:      "The DNS server that the probe should send its requests to, if not specified it will use the value from `/ip dns`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"thr_resolve_time": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Fail threshold for resolve-time. RouterOS 7.26+.",
+			DiffSuppressFunc: TimeEqual,
+		},
+		"resolve_time": {
+			Type:     schema.TypeString,
+			Computed: true,
+			Description: "Time the last probe took to resolve a name. RouterOS 7.26+ reports it only once a probe has " +
+				"measured it.",
 		},
 	}
 

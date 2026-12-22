@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"regexp"
 	"strings"
 	"testing"
@@ -112,6 +113,31 @@ func TestMinVersionAttributes_sent(t *testing.T) {
 	})
 }
 
+// Every configured attribute is named, and a CustomizeDiff the resource already
+// has still runs.
+func TestAddMinVersionDiffs(t *testing.T) {
+	setTestRouterOSVersion(t, "7.25.3")
+	res := ResourceToolNetwatch()
+	res.CustomizeDiff = func(context.Context, *schema.ResourceDiff, interface{}) error { return errors.New("its own check") }
+	addMinVersionDiffs(map[string]*schema.Resource{"routeros_tool_netwatch": res})
+
+	_, err := res.Diff(context.Background(), &terraform.InstanceState{
+		ID:         "*1",
+		Attributes: map[string]string{"id": "*1"},
+		RawConfig: rawConfigFor(res, map[string]cty.Value{
+			"sni": cty.StringVal("x"), "http_host": cty.StringVal("x"), "host": cty.StringVal("x"),
+		}),
+	}, terraform.NewResourceConfigRaw(nil), nil)
+	if err == nil {
+		t.Fatal("no error")
+	}
+	for _, want := range []string{"its own check", "http_host needs RouterOS 7.26", "sni needs RouterOS 7.26"} {
+		if !strings.Contains(err.Error(), want) {
+			t.Errorf("%q is not in the error: %v", want, err)
+		}
+	}
+}
+
 // The error on a router without the attributes. The attributes themselves are
 // tested with their resources.
 func TestAccMinVersionAttributes_olderRelease(t *testing.T) {
@@ -144,6 +170,12 @@ resource "routeros_ipv6_pool" "test" {
 	prefix        = "2001:db8::/56"
 	prefix_length = 64
 	address_lists = ["min-version"]
+}`,
+		"thr_fail_count": `
+resource "routeros_tool_netwatch" "test" {
+	name           = "min-version"
+	host           = "127.0.0.1"
+	thr_fail_count = 3
 }`,
 	} {
 		for _, name := range testNames {

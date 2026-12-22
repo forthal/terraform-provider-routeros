@@ -27,6 +27,13 @@ var minVersionAttributes = map[string]map[string]string{
 	"/interface/bridge":       {"dhcp_snooping_option82_policy": "7.26"},
 	"/interface/dot1x/client": {"check_certificate": "7.26"},
 	"/ipv6/pool":              {"address_lists": "7.26"},
+	"/tool/netwatch": {
+		"http_host":        "7.26",
+		"http_path":        "7.26",
+		"sni":              "7.26",
+		"thr_fail_count":   "7.26",
+		"thr_resolve_time": "7.26",
+	},
 }
 
 // addMinVersionDiffs adds minVersionDiff to the resources that have attributes

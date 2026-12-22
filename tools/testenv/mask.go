@@ -26,6 +26,8 @@ var (
 	// A key, its closing quote (escaped in JSON inside a string), and the
 	// separator.
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
+	// The same in a word, after a tab.
+	reTabKey = regexp.MustCompile(`(?i)\t\S*?` + secretName + `\\*["'` + "`" + `]?[:=]`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
 	// The message of validation.StringLenBetween.
@@ -255,9 +257,16 @@ func (k secretKey) maskValue(v string) (text string, n int, open string) {
 		if end := strings.IndexAny(v, ",}]"); end >= 0 {
 			n = end
 		}
-	case !spaced: // up to the next word; a tab is part of the value
+	case !spaced: // up to the next word; a tab is part of the value, unless another key follows it
 		if end := strings.IndexByte(v, ' '); end >= 0 {
 			n = end
+		}
+		word := v[:n]
+		if rest := strings.TrimLeft(v[n:], " "); strings.HasPrefix(rest, ":") || strings.HasPrefix(rest, "=") {
+			word += rest[:1]
+		}
+		if next := reTabKey.FindStringIndex(word); next != nil {
+			n = next[0]
 		}
 	}
 	return masked, n, ""

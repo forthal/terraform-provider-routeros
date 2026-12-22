@@ -61,6 +61,10 @@ func TestMask(t *testing.T) {
 		"name of a resource":      {`routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`, `routeros_ppp_secret.test: Attribute 'name' expected "user1", got "user2"`},
 
 		"tab":                       {"set password=SEC\tRET name=a", "set password=*** name=a"},
+		"tab, another key":          {"password=SEC\tsecret: RET2", "password=***\tsecret: ***"},
+		"tab, another key, spaced":  {"password=SEC\tRET\twpa2-psk = RET2", "password=***\twpa2-psk = ***"},
+		"tab, another key, quoted":  {"password=SEC\t\"secret\": \"RET2\"", "password=***\t\"secret\": \"***\""},
+		"tab, a word like a key":    {"set password=SEC\tsecret name=a", "set password=*** name=a"},
 		"heredoc, word in the text": {"password = <<E\nEASECRET\nE \nb = 2", "password = ***\n***\nE \nb = 2"},
 		"heredoc, word with a dash": {"password = <<-END-KEY\n  END\n  SECRET\n  END-KEY\nb = 2", "password = ***\n***\n***\n  END-KEY\nb = 2"},
 		"heredoc, no end":           {"password = <<E\nSECRET\n    x_test.go:2: next", "password = ***\n***\n    x_test.go:2: next"},

@@ -5,11 +5,13 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net"
 	"os"
 	"os/exec"
 	"strconv"
 	"sync"
+	"sync/atomic"
 	"syscall"
 	"time"
 )
@@ -41,15 +43,20 @@ type serialDialer struct {
 
 // proxyConn copies between client and backend. The dial lock is held until
 // the backend has sent its first bytes, the client goes away, or hold passes.
+// A connection the backend never answered on is logged (proxy.log): who ended
+// it, and after how long.
 func (d *serialDialer) proxyConn(client net.Conn, backendAddr string) {
 	defer client.Close()
 	d.mu.Lock()
 	backend, err := net.DialTimeout("tcp", backendAddr, 10*time.Second)
 	if err != nil {
 		d.mu.Unlock()
+		log.Printf("%s: %v", backendAddr, err)
 		return
 	}
 	defer backend.Close()
+	start := time.Now()
+	var answered atomic.Bool
 
 	first := make(chan struct{})
 	var once sync.Once
@@ -63,12 +70,13 @@ func (d *serialDialer) proxyConn(client net.Conn, backendAddr string) {
 		d.mu.Unlock()
 	}()
 
-	done := make(chan struct{}, 2)
-	go func() { // backend -> client
+	done := make(chan string, 2) // who ended the connection
+	go func() {                  // backend -> client
 		buf := make([]byte, 32*1024)
 		for {
 			n, err := backend.Read(buf)
 			if n > 0 {
+				answered.Store(true)
 				release()
 				if _, werr := client.Write(buf[:n]); werr != nil {
 					break
@@ -80,14 +88,18 @@ func (d *serialDialer) proxyConn(client net.Conn, backendAddr string) {
 		}
 		release()
 		closeWrite(client)
-		done <- struct{}{}
+		done <- "the router"
 	}()
 	go func() { // client -> backend
 		_, _ = io.Copy(backend, client)
 		closeWrite(backend)
-		done <- struct{}{}
+		done <- "the client"
 	}()
-	<-done
+	// Logged now: a router without network never ends its side.
+	if who := <-done; !answered.Load() {
+		log.Printf("%s: no answer when %s closed the connection after %s", backendAddr, who,
+			time.Since(start).Round(time.Millisecond))
+	}
 	<-done
 }
 

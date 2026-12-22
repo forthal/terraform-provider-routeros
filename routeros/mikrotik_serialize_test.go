@@ -176,9 +176,9 @@ func Test_loadSkipFields(t *testing.T) {
 // setTestRouterOSVersion sets the global RouterOS version, which serialization consults for attribute
 // drift, for the duration of the test.
 func setTestRouterOSVersion(t *testing.T, version string) {
-	original := RouterOSVersion
-	RouterOSVersion = version
-	t.Cleanup(func() { RouterOSVersion = original })
+	original, originalSet := RouterOSVersion, routerOSVersionSet
+	RouterOSVersion, routerOSVersionSet = version, false
+	t.Cleanup(func() { RouterOSVersion, routerOSVersionSet = original, originalSet })
 }
 
 // rawConfigFor builds a raw configuration object for res with every attribute null except those in attrs.

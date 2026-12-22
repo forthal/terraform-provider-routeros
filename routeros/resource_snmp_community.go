@@ -63,7 +63,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 			Type:             schema.TypeSet,
 			Optional:         true,
 			Elem:             ListElem(),
-			Description:      "RouterOS `denied-oids` setting of the community.",
+			Description:      "RouterOS `denied-oids` setting of the community. RouterOS 7.25+.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"encryption_password": {

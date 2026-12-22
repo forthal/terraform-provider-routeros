@@ -12,13 +12,16 @@ var (
 	ErrorMsgDelete = "An error was encountered while sending a DELETE request to the API: %v"
 
 	RouterOSVersion string
+	// routerOSVersionSet: RouterOSVersion is the routeros_version of the
+	// configuration or ROS_VERSION, not what the router reports.
+	routerOSVersionSet bool
 )
 
 // Generate the resources drift:
 //
 //go:generate go run ../tools/drift/main.go
 func Provider() *schema.Provider {
-	return &schema.Provider{
+	p := &schema.Provider{
 		Schema: map[string]*schema.Schema{
 			"hosturl": {
 				Type:     schema.TypeString,
@@ -99,7 +102,9 @@ func Provider() *schema.Provider {
 					nil,
 				),
 				Description: "RouterOS version for which resource schemes will be adapted. The version obtained from " +
-					"MikroTik will be used if not specified (env: ROS_VERSION).",
+					"MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored. " +
+					"With a version lower than the router's, the plan refuses new values for attributes that need a newer " +
+					"release, although the router has them (see Attributes of newer releases).",
 			},
 			"proxy_from_environment": {
 				Type:     schema.TypeBool,
@@ -448,6 +453,8 @@ func Provider() *schema.Provider {
 		},
 		ConfigureContextFunc: NewClient,
 	}
+	addMinVersionDiffs(p.ResourcesMap)
+	return p
 }
 
 func NewProvider() *schema.Provider {

@@ -79,8 +79,11 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
     alias: the same RouterOS field, `ConflictsWith` the new name, both
     `Optional` and `Computed` (moving to the new name then plans nothing).
     The alias is removed later as above.
-  - A type change of group (c) is a `feat` with a `SchemaVersion` bump and
-    a `StateUpgrader`, and the footer (ADR-0003 decision 7).
+  - A type change of group (c) is a `feat` with the footer (ADR-0003
+    decision 7), and a `SchemaVersion` bump and a `StateUpgrader` where the
+    type in the state changes. A set becoming a list needs none: the state
+    of either is a JSON array. Say so next to the attribute, with a test
+    that the old state decodes.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.

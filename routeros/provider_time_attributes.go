@@ -85,18 +85,10 @@ var buttonHoldTimeEqual = NotUserProvidedOr(func(_, old, new string, _ *schema.R
 	return sameHoldTime(old, new)
 })
 
-// sameHoldTime compares ranges of times: RouterOS reads 10s back as 10s..1m,
-// up to the longest time it takes.
+// sameHoldTime compares ranges of times (10s..1m). RouterOS keeps the longest
+// time it has when only the shortest is written: 10s is no change of 10s..30s.
 func sameHoldTime(old, new string) bool {
-	oldMin, oldMax := holdTimeRange(old)
-	newMin, newMax := holdTimeRange(new)
-	return sameTime(oldMin, newMin, time.Second) && sameTime(oldMax, newMax, time.Second)
-}
-
-func holdTimeRange(s string) (from, to string) {
-	from, to, found := strings.Cut(s, "..")
-	if !found {
-		to = "1m"
-	}
-	return from, to
+	oldMin, oldMax, _ := strings.Cut(old, "..")
+	newMin, newMax, found := strings.Cut(new, "..")
+	return sameTime(oldMin, newMin, time.Second) && (!found || sameTime(oldMax, newMax, time.Second))
 }

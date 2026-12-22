@@ -22,7 +22,22 @@ func TestAccTimeAttributes(t *testing.T) {
 				ProviderFactories: testAccProviderFactories,
 				CheckDestroy:      testCheckResourceDestroy("/interface/bridge", "routeros_interface_bridge"),
 				Steps: []resource.TestStep{
-					{Config: testAccTimeAttributesConfig("90", "20", "3600")},
+					{
+						Config: testAccTimeAttributesConfig("90", "20", "3600"),
+						// A number without a unit is seconds to RouterOS, as TimeEqual takes it.
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemValues("routeros_interface_bridge.t049", "/interface/bridge",
+								"arp-timeout", "1m30s"),
+							testCheckRouterItemValues("routeros_ip_dhcp_server.t049", "/ip/dhcp-server",
+								"lease-time", "1m30s"),
+							testCheckRouterItemValues("routeros_routing_bgp_template.t049", "/routing/bgp/template",
+								"hold-time", "1m30s"),
+							testCheckRouterItemValues("routeros_system_scheduler.t049", "/system/scheduler",
+								"interval", "1m30s"),
+							testCheckRouterItemValues("routeros_wifi_aaa.t049", "/interface/wifi/aaa",
+								"interim-update", "1m30s"),
+						),
+					},
 					{
 						Config: testAccTimeAttributesConfig("90s", "20s", "60m"),
 						ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -32,14 +47,19 @@ func TestAccTimeAttributes(t *testing.T) {
 					{
 						Config: testAccTimeAttributesConfig("120s", "24", "3600s"),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr("routeros_interface_bridge.t049", "arp_timeout", "2m"),
-							resource.TestCheckResourceAttr("routeros_interface_bridge.t049", "max_message_age", "24s"),
-							resource.TestCheckResourceAttr("routeros_interface_vrrp.t049", "interval", "2m"),
-							resource.TestCheckResourceAttr("routeros_ip_dhcp_server.t049", "bootp_lease_time", "2m"),
-							resource.TestCheckResourceAttr("routeros_ip_dhcp_server_lease.t049", "lease_time", "2m"),
-							resource.TestCheckResourceAttr("routeros_wifi_aaa.t049", "interim_update", "2m"),
-							resource.TestCheckResourceAttr("routeros_ip_firewall_mangle.t049", "address_list_timeout", "2m"),
-							resource.TestCheckResourceAttr("routeros_system_scheduler.t049", "interval", "2m"),
+							testCheckRouterItemValues("routeros_interface_bridge.t049", "/interface/bridge",
+								"arp-timeout", "2m"),
+							testCheckRouterItemValues("routeros_interface_bridge.t049", "/interface/bridge",
+								"max-message-age", "24s"),
+							testCheckRouterItemValues("routeros_interface_vrrp.t049", "/interface/vrrp", "interval", "24s"),
+							testCheckRouterItemValues("routeros_ip_dhcp_server_lease.t049", "/ip/dhcp-server/lease",
+								"lease-time", "2m"),
+							testCheckRouterItemValues("routeros_ip_firewall_mangle.t049", "/ip/firewall/mangle",
+								"address-list-timeout", "2m"),
+							testCheckRouterItemValues("routeros_system_scheduler.t049", "/system/scheduler",
+								"interval", "2m"),
+							testCheckRouterItemValues("routeros_wifi_aaa.t049", "/interface/wifi/aaa",
+								"interim-update", "2m"),
 						),
 					},
 				},
@@ -49,7 +69,8 @@ func TestAccTimeAttributes(t *testing.T) {
 }
 
 // testAccTimeAttributesConfig has the time t where RouterOS takes 1m30s and
-// 2m, the maximum message age of a bridge (6s..40s), and an hour for what has
+// 2m, age for the maximum message age of a bridge (6s..40s) and the interval of
+// VRRP version 3 (up to 40.96s), and an hour for what has
 // to outlast the test.
 func testAccTimeAttributesConfig(t, age, hour string) string {
 	return providerConfig + strings.NewReplacer("$T", fmt.Sprintf("%q", t), "$AGE", fmt.Sprintf("%q", age),
@@ -69,7 +90,7 @@ resource "routeros_interface_vrrp" "t049" {
 	name        = "t049-vrrp"
 	interface   = routeros_interface_bridge.t049.name
 	arp_timeout = $T
-	interval    = $T
+	interval    = $AGE
 }
 resource "routeros_interface_wireguard" "t049" {
 	name        = "t049-wg"

@@ -195,6 +195,7 @@
 /ip/dns/forwarders doh_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
 /ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
 /ip/firewall/address-list address not-required                         # ok: RouterOS fills a placeholder (0.0.0.0); the provider asks for a value that does something
+/ip/firewall/address-list timeout time                                 # ok: RouterOS counts the time down (TimeLeftEqual): what is left of 5m is no change of 5m, so a longer time shows none either
 /ip/firewall/filter action not-required                                # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
@@ -266,6 +267,7 @@
 /ipv6/dhcp-server use_radius not-bool                                  # (a) RouterOS also takes accounting|no|yes: widen to a string with a state upgrader
 /ipv6/dhcp-server/option code rejects=65535                            # (b) validation refuses values RouterOS takes
 /ipv6/firewall/address-list address not-required                       # ok: RouterOS fills a placeholder (::/0); the provider asks for a value that does something
+/ipv6/firewall/address-list timeout time                               # ok: RouterOS counts the time down (TimeLeftEqual): what is left of 5m is no change of 5m, so a longer time shows none either
 /ipv6/firewall/filter action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ipv6/firewall/filter connection_bytes not-number                      # ok: a compound value (from-to); the syntax shows its first part
 /ipv6/firewall/filter dst_limit not-number                             # ok: a compound value (count/time,burst,mode); the syntax shows its first part
@@ -410,6 +412,7 @@
 /tool/sniffer filter_vlan set-order                                    # ok: the order means nothing (values to match); a set fits
 /tool/sniffer streaming_server normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /user address set-order                                                # ok: the order means nothing (addresses or prefixes); a set fits
+/user-manager/limitation reset_counters_interval time                  # (b) RouterOS takes a time too, the validation only words: compare times when it takes them
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
 /user/group policy normalised                                          # (b) RouterOS reads the value back with every policy left out negated (read as read,!local,!telnet,...): compare the policies given
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits

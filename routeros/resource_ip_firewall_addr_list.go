@@ -70,6 +70,9 @@ func ResourceIPFirewallAddrList() *schema.Resource {
 the address will be stored into the address list permanently.  
 	> Please plan your work logic based on the fact that after the timeout    
 	> the resource has been destroyed outside of a Terraform. 
+
+	> RouterOS counts the time down, so a longer ` + "`timeout`" + ` in the configuration looks the same as the
+	> time already passed: raising it plans no change. To start a longer time, replace the resource.
 `,
 			DiffSuppressFunc: TimeLeftEqual,
 		},

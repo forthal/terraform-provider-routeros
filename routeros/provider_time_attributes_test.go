@@ -61,7 +61,6 @@ var timeAttributes = map[string]struct {
 	"/system/routerboard/settings":     {kept: []string{"preboot_etherboot"}},
 	"/system/routerboard/wps-button":   {kept: []string{"hold_time"}},
 	"/system/scheduler":                {kept: []string{"interval"}},
-	"/user-manager/limitation":         {removed: []string{"reset_counters_interval"}},
 	"/user-manager/profile":            {removed: []string{"validity"}},
 	"/zerotier/interface":              {kept: []string{"arp_timeout"}},
 }
@@ -145,9 +144,10 @@ func TestSameHoldTime(t *testing.T) {
 		{"10s..1m", "10", true},
 		{"10s..1m", "10s..60s", true},
 		{"0s..1m", "0s", true},
-		{"10s..30s", "10s", false},
+		{"10s..30s", "10s", true},
 		{"10s..1m", "20s", false},
 		{"10s..1m", "10s..30s", false},
+		{"10s..30s", "10s..1m", false},
 		{"", "10s", false},
 	} {
 		if got := sameHoldTime(c.old, c.new); got != c.want {
@@ -166,6 +166,8 @@ func TestSameTime(t *testing.T) {
 		{"1m/2m", "60s/60s", time.Second, false},
 		{"1m/2m", "60s", time.Second, false},
 		{"100ms", "100", time.Millisecond, true},
+		{"5s", "00:00:05", time.Millisecond, true},
+		{"5ms", "00:00:05", time.Millisecond, false},
 		{"100ms", "100", time.Second, false},
 		{"1d", "1d 00:00:00", time.Second, true},
 		{"10q", "10s", time.Second, false},

@@ -24,7 +24,10 @@ resource "routeros_ipv6_firewall_addr_list" "example_list" {
 - `timeout` (String) Time after address will be removed from address list. If timeout is not specified,
 the address will be stored into the address list permanently.  
 	> Please plan your work logic based on the fact that after the timeout    
-	> the resource has been destroyed outside of a Terraform.
+	> the resource has been destroyed outside of a Terraform. 
+
+	> RouterOS counts the time down, so a longer `timeout` in the configuration looks the same as the
+	> time already passed: raising it plans no change. To start a longer time, replace the resource.
 
 ### Read-Only
 

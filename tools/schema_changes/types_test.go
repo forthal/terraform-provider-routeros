@@ -114,8 +114,11 @@ func TestTypeProblems(t *testing.T) {
 			DiffSuppressFunc: routeros.TimeEqualU(1e6)}, synLeaseTime, ""},
 		{"time with TimeValueEqual", &schema.Schema{Type: schema.TypeString,
 			DiffSuppressFunc: routeros.TimeValueEqual}, synLeaseTime, ""},
+		// It hides every longer time: only right for a time RouterOS counts down.
 		{"time with TimeLeftEqual", &schema.Schema{Type: schema.TypeString,
-			DiffSuppressFunc: routeros.TimeLeftEqual}, synLeaseTime, ""},
+			DiffSuppressFunc: routeros.TimeLeftEqual}, synLeaseTime, "time"},
+		{"time that never shows a change", &schema.Schema{Type: schema.TypeString,
+			DiffSuppressFunc: func(_, _, _ string, _ *schema.ResourceData) bool { return true }}, synLeaseTime, "time"},
 		{"time that only keeps the router's value", &schema.Schema{Type: schema.TypeString,
 			DiffSuppressFunc: routeros.AlwaysPresentNotUserProvided}, synLeaseTime, "time"},
 		{"time as number", &schema.Schema{Type: schema.TypeInt}, synLeaseTime, "int-time"},

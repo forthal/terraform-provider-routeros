@@ -5,6 +5,27 @@ import (
 	"time"
 )
 
+// Only a number without a unit depends on the base unit: the last part of
+// hh:mm:ss is seconds. RouterOS 7.25.3 reads 00:00:05 of codel-interval as 5s.
+func TestParseDurationBaseUnits(t *testing.T) {
+	for _, units := range []time.Duration{time.Nanosecond, time.Millisecond, time.Second} {
+		for s, want := range map[string]time.Duration{
+			"5":             5 * units,
+			"0":             0,
+			"5ms":           5 * time.Millisecond,
+			"00:00:05":      5 * time.Second,
+			"00:00:01.5":    1500 * time.Millisecond,
+			"01:02:03":      time.Hour + 2*time.Minute + 3*time.Second,
+			"1d 00:00:05":   24*time.Hour + 5*time.Second,
+			"1w1d 00:01:00": 8*24*time.Hour + time.Minute,
+		} {
+			if got, err := ParseDuration(s, units); err != nil || got != want {
+				t.Errorf("%q with base unit %v: %v, %v, want %v", s, units, got, err, want)
+			}
+		}
+	}
+}
+
 func TestParseDuration(t *testing.T) {
 	type args struct {
 		s string

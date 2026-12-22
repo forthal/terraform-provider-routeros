@@ -491,15 +491,18 @@ func validates(s *schema.Schema, v any) (ok bool) {
 }
 
 // timeSuppress is true when the attribute's DiffSuppressFunc compares time
-// intervals: 60s in the configuration is no change of 1m, and is one of 2m.
-// It is run rather than compared with TimeEqual, as some attributes compare
-// times in a way of their own (TimeValueEqual, TimeLeftEqual).
+// intervals: 60s in the configuration is no change of 1m, and is one of 2m and
+// of 30s. It is run rather than compared with TimeEqual, as some attributes
+// compare times in a way of their own (TimeValueEqual). TimeLeftEqual hides
+// every longer time, so an attribute that uses it needs a line in
+// known_types.txt that says that RouterOS counts the time down.
 func timeSuppress(s *schema.Schema) bool {
 	if s.DiffSuppressFunc == nil {
 		return false
 	}
 	res := &schema.Resource{Schema: map[string]*schema.Schema{"attr": s}}
-	return diffSuppressed(res, "attr", s, "1m", "60s") && !diffSuppressed(res, "attr", s, "2m", "60s")
+	return diffSuppressed(res, "attr", s, "1m", "60s") && !diffSuppressed(res, "attr", s, "2m", "60s") &&
+		!diffSuppressed(res, "attr", s, "30s", "60s")
 }
 
 func (t rosType) describe() string {

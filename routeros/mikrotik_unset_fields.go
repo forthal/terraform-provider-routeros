@@ -20,7 +20,11 @@ import (
 // of a firewall rule with another action. A new line needs the menu in
 // TestAccUnsettableFields, which checks it on a router.
 //
-// Not listed: blackhole of a route and fib of a routing table, flags that a
+// A release that cannot unset one of them leaves it alone (unsettableSince), and
+// so does one that does not have it yet (minVersionAttributes).
+//
+// Not listed: the old CAPsMAN and the access list of the old wireless package;
+// blackhole of a route and fib of a routing table, flags that a
 // read never leaves true or that the resource reads itself; master-interface
 // of a WiFi interface, which RouterOS offers to unset and then refuses to; the
 // PoE and SFP settings of /interface/ethernet, which no test router has.
@@ -92,7 +96,7 @@ var unsettableFields = map[string][]string{
 	},
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
 	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
-	"/interface/wireguard/peers":                {"client-listen-port"},
+	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
 	"/ip/dhcp-relay":                            {"relay-info-remote-id"},
 	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
@@ -153,12 +157,20 @@ var unsettableFields = map[string][]string{
 	"/system/script": {"policy"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
-		"early-failure-detection", "early-success-detection", "http-codes", "ignore-initial-down",
-		"ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port",
-		"record-type", "src-address", "start-delay", "startup-delay", "test-script", "thr-avg",
-		"thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-stdev",
-		"thr-tcp-conn-time", "timeout", "ttl", "up-script",
+		"early-failure-detection", "early-success-detection", "http-codes", "http-host", "http-path",
+		"ignore-initial-down", "ignore-initial-up", "interval", "packet-count", "packet-interval",
+		"packet-size", "port", "record-type", "sni", "src-address", "start-delay", "startup-delay",
+		"test-script", "thr-avg", "thr-fail-count", "thr-http-time", "thr-jitter", "thr-loss-count",
+		"thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout",
+		"ttl", "up-script",
 	},
+}
+
+// unsettableSince has the first release that can unset a field, where older
+// ones have the field and cannot. What it means there that a reply lacks the
+// field is not known, so a read clears it only from this release on.
+var unsettableSince = map[string]map[string]string{
+	"/interface/wireguard/peers": {"client-address": "7.26", "client-allowed-address": "7.26", "client-dns": "7.26"},
 }
 
 // unreportedValues are the values RouterOS takes for a field it can unset, or
@@ -227,6 +239,17 @@ func unsettableAttributes(s map[string]*schema.Schema) map[string]string {
 		}
 		if values, ok := unreportedValues[path][field]; ok && values == nil {
 			delete(fields, name)
+		}
+		// A value of an attribute the release does not have stays in the state: a plan that puts it
+		// back would fail, also the one of a destroy (minVersionDiff).
+		min := minVersionAttributes[path][name]
+		if min == "" {
+			min = unsettableSince[path][field]
+		}
+		if min != "" {
+			if atLeast, err := routerOSVersionAtLeast(min); err != nil || !atLeast {
+				delete(fields, name)
+			}
 		}
 	}
 	return fields

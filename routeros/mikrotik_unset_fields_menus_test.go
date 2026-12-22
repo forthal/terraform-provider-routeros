@@ -613,6 +613,9 @@ var unsettableMenus = map[string]unsettableMenu{
 	"/interface/wireguard/peers": {
 		item: MikrotikItem{"interface": "wg1", "public-key": "yGXQ7Y0p9ny/nrfx4z8dQ7S0mUHkV79+oF5yCkuGSQ4=", "allowed-address": "192.0.2.0/24", "disabled": "yes"},
 		fields: `
+			client-address=192.0.2.2/32
+			client-allowed-address=192.0.2.0/24
+			client-dns=192.0.2.53
 			client-listen-port=1
 		`,
 	},
@@ -1152,6 +1155,8 @@ var unsettableMenus = map[string]unsettableMenu{
 			early-failure-detection=yes
 			early-success-detection=yes
 			http-codes=200
+			http-host=example.com
+			http-path=/a
 			ignore-initial-down=yes
 			ignore-initial-up=yes
 			interval=1m
@@ -1160,16 +1165,19 @@ var unsettableMenus = map[string]unsettableMenu{
 			packet-size=65535
 			port=1
 			record-type=A
+			sni=example.com
 			src-address=192.0.2.5
 			start-delay=1m
 			startup-delay=0s
 			test-script=none
 			thr-avg=1m
+			thr-fail-count=1
 			thr-http-time=1m
 			thr-jitter=1m
 			thr-loss-count=1
 			thr-loss-percent=1
 			thr-max=1m
+			thr-resolve-time=1m
 			thr-stdev=1m
 			thr-tcp-conn-time=0
 			timeout=1

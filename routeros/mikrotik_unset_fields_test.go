@@ -201,6 +201,7 @@ func unsettableByPath() map[string]*schema.Resource {
 // tries on a router, and each line of the tables an attribute.
 func TestUnsettableFieldsTables(t *testing.T) {
 	staticTestSetVersion(t)
+	RouterOSVersion = "7.26" // the newest has every field
 	resources := unsettableByPath()
 	for path, r := range resources {
 		if unsettableNotTested[path] != "" {
@@ -252,17 +253,32 @@ func TestUnsettableFieldsTables(t *testing.T) {
 }
 
 // notCleared are the settable fields RouterOS offers to unset that no read
-// clears, and why. No fields: none of the menu.
+// clears, and why. No fields: none of the menu (a comment still goes).
 var notCleared = map[string]struct {
 	why    string
 	fields []string
 }{
-	"/container":          {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
-	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
-	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
-	"/ip/route":           {"a read never leaves this flag true", []string{"blackhole"}},
-	"/ipv6/route":         {"a read never leaves this flag true", []string{"blackhole"}},
-	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
+	"/caps-man/access-list":           {"old menu, left for later", nil},
+	"/caps-man/channel":               {"old menu, left for later", nil},
+	"/caps-man/configuration":         {"old menu, left for later", nil},
+	"/caps-man/datapath":              {"old menu, left for later", nil},
+	"/caps-man/interface":             {"old menu, left for later", nil},
+	"/caps-man/rates":                 {"old menu, left for later", nil},
+	"/caps-man/security":              {"old menu, left for later", nil},
+	"/interface/wireless/access-list": {"old menu, left for later", nil},
+	"/container":                      {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
+	"/interface/ethernet":             {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
+	"/interface/wifi":                 {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/ip/route":                       {"a read never leaves this flag true", []string{"blackhole"}},
+	"/ipv6/route":                     {"a read never leaves this flag true", []string{"blackhole"}},
+	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
+}
+
+// clearedAnyway are the fields a read clears on a release that does not offer
+// to unset them, and why that is right.
+var clearedAnyway = map[string]string{
+	// Seen by TestAccUnsettableFields.
+	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value, and takes set !client-listen-port",
 }
 
 // unsetDir has what "<menu>/unset value-name=" completes to on a release, for
@@ -288,9 +304,10 @@ func readUnsetFile(t *testing.T, file string) map[string][]string {
 }
 
 // missingUnsettable returns the fields RouterOS offers to unset, and that an
-// attribute has, that no read clears and notCleared does not name.
+// attribute has, that no read clears and notCleared does not name: for each
+// menu, one line.
 func missingUnsettable(completions map[string][]string) []string {
-	var missing []string
+	missing := map[string][]string{}
 	for _, r := range Provider().ResourcesMap {
 		path := r.Schema[MetaResourcePath].Default.(string)
 		if slices.Contains(uncheckedMenus, path) || strings.HasPrefix(path, "/interface/ethernet/switch/") {
@@ -299,19 +316,43 @@ func missingUnsettable(completions map[string][]string) []string {
 		cleared := unsettableAttributes(r.Schema)
 		for name, field := range attributeFields(r.Schema) {
 			_, never := unreportedValues[path][field]
-			if _, ok := cleared[name]; ok || never || slices.Contains(notCleared[path].fields, field) {
+			n, menu := notCleared[path]
+			if _, ok := cleared[name]; ok || never || menu && n.fields == nil || slices.Contains(n.fields, field) {
 				continue
 			}
 			if slices.ContainsFunc(completions[path], func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
 				return top == field
 			}) {
-				missing = append(missing, path+" "+field)
+				missing[path] = append(missing[path], field)
 			}
 		}
 	}
-	slices.Sort(missing)
-	return slices.Compact(missing)
+	var lines []string
+	for _, path := range slices.Sorted(maps.Keys(missing)) {
+		slices.Sort(missing[path])
+		lines = append(lines, wrapFields(path, slices.Compact(missing[path]))...)
+	}
+	return lines
+}
+
+// wrapFields returns "<menu> field field" in as many lines as it takes for none
+// to be cut in the log of a CI job, which has 400 characters for a line.
+func wrapFields(path string, fields []string) []string {
+	lines := []string{path}
+	for _, f := range fields {
+		if l := lines[len(lines)-1]; len(l)+len(f) > 300 && l != path {
+			lines = append(lines, path)
+		}
+		lines[len(lines)-1] += " " + f
+	}
+	return lines
+}
+
+// unsetFileVersion returns the release a file of unsetDir is of.
+func unsetFileVersion(file string) string {
+	v, _, _ := strings.Cut(strings.TrimSuffix(filepath.Base(file), ".txt"), "-")
+	return numericRouterOSVersion(v)
 }
 
 // The table has every field RouterOS offers to unset, and no other.
@@ -323,15 +364,24 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 	}
 	offered := map[string]bool{}
 	for _, file := range files {
-		RouterOSVersion, _, _ = strings.Cut(strings.TrimSuffix(filepath.Base(file), ".txt"), "-")
+		RouterOSVersion = unsetFileVersion(file)
 		completions := readUnsetFile(t, file)
 		for _, m := range missingUnsettable(completions) {
-			t.Errorf("%s: %s can be unset, and is neither in unsettableFields nor in notCleared", filepath.Base(file), m)
+			t.Errorf("%s: can be unset, and neither unsettableFields nor notCleared has it: %s", filepath.Base(file), m)
 		}
+		here := map[string]bool{}
 		for path, fields := range completions {
 			for _, f := range fields {
 				top, _, _ := strings.Cut(f, ".")
-				offered[path+" "+top] = true
+				offered[path+" "+top], here[path+" "+top] = true, true
+			}
+		}
+		// A field this release cannot unset may be missing from the reply for another reason.
+		for path, r := range unsettableByPath() {
+			for name, field := range unsettableAttributes(r.Schema) {
+				if f := path + " " + field; name != KeyComment && !here[f] && clearedAnyway[f] == "" {
+					t.Errorf("%s: a read clears %s, which this release does not offer to unset", filepath.Base(file), f)
+				}
 			}
 		}
 	}
@@ -342,7 +392,17 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 			}
 		}
 	}
+	for f := range clearedAnyway {
+		if !offered[f] {
+			t.Errorf("%s of clearedAnyway: no release offers to unset it", f)
+		}
+	}
 	for path, n := range notCleared {
+		if n.fields == nil && !slices.ContainsFunc(slices.Collect(maps.Keys(offered)), func(f string) bool {
+			return strings.HasPrefix(f, path+" ")
+		}) {
+			t.Errorf("%s of notCleared: no release offers to unset a field of it", path)
+		}
 		for _, f := range n.fields {
 			if !offered[path+" "+f] {
 				t.Errorf("%s: %s of notCleared: no release offers to unset it", path, f)
@@ -383,19 +443,23 @@ func TestAccUnsetCompletions(t *testing.T) {
 		}
 		slices.Sort(completions[path])
 	}
-	for _, m := range missingUnsettable(completions) {
-		t.Errorf("%s can be unset, and is neither in unsettableFields nor in notCleared", m)
+	resources, err := ReadItems(nil, "/system/resource", c)
+	if err != nil || len(*resources) != 1 {
+		t.Fatalf("/system/resource: %v (%v)", resources, err)
 	}
+	version, _, _ := strings.Cut((*resources)[0]["version"], " ") // with the rc
 
-	file := filepath.Join(unsetDir, RouterOSVersion+".txt")
+	file, differs := filepath.Join(unsetDir, version+".txt"), t.Errorf
 	if os.Getenv("ROS_HARDWARE") != "" {
-		files, _ := filepath.Glob(filepath.Join(unsetDir, RouterOSVersion+"-*.txt"))
+		files, _ := filepath.Glob(filepath.Join(unsetDir, version+"-*.txt"))
 		if len(files) != 1 {
-			t.Skipf("%d files of real routers with RouterOS %s", len(files), RouterOSVersion)
+			t.Skipf("%d files of real routers with RouterOS %s", len(files), version)
 		}
 		file = files[0]
 	} else if _, err := os.Stat(file); err != nil {
-		t.Errorf("no %s; the differences to the newest file follow", file)
+		// A new release is no error, unless the table lacks a field.
+		differs = t.Logf
+		t.Logf("no %s; the differences to the newest file follow", file)
 		files, _ := filepath.Glob(unsetDir + "/*.txt")
 		file = files[len(files)-1]
 	}
@@ -416,8 +480,13 @@ func TestAccUnsetCompletions(t *testing.T) {
 			diff = []string{"-*"}
 		}
 		if len(diff) > 0 {
-			t.Errorf("%s: %s %s", filepath.Base(file), path, strings.Join(diff, " "))
+			for _, l := range wrapFields(path, diff) {
+				differs("%s: %s", filepath.Base(file), l)
+			}
 		}
+	}
+	for _, m := range missingUnsettable(completions) {
+		t.Errorf("can be unset, and neither unsettableFields nor notCleared has it: %s", m)
 	}
 }
 
@@ -939,6 +1008,35 @@ func TestClearUnsetFields(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A read leaves alone what the release cannot unset, and what it does not have:
+// the plan of a destroy fails when the configuration gives that a new value.
+func TestClearUnsetFieldsOlderRelease(t *testing.T) {
+	staticTestSetVersion(t)
+	peer := map[string]interface{}{"interface": "w", "client_dns": []interface{}{"192.0.2.53"},
+		"client_address": []interface{}{"192.0.2.2/32"}, "client_allowed_address": []interface{}{"0.0.0.0/0"}}
+	vlan := map[string]interface{}{"name": "v", "forced_mac_address": "02:00:00:00:01:01"}
+	for _, tt := range []struct {
+		version string
+		r       *schema.Resource
+		state   map[string]interface{}
+		names   []string
+		cleared bool
+	}{
+		{"7.25.3", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, false},
+		{"7.26", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, true},
+		{"7.24.8", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, false},
+		{"7.25.3", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, true},
+	} {
+		RouterOSVersion = tt.version
+		d := clearTest(t, tt.r, tt.state, MikrotikItem{".id": "*1"})
+		for _, name := range tt.names {
+			if _, ok := d.GetOk(name); ok == tt.cleared {
+				t.Errorf("%s: %s = %v, want it cleared: %v", tt.version, name, d.Get(name), tt.cleared)
+			}
+		}
 	}
 }
 

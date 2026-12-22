@@ -615,10 +615,10 @@ func DeprecatedInfo(ros string) string {
 
 // DeprecatedMoved is the deprecation message of an attribute whose RouterOS parameter was removed in favour of
 // another attribute. No supported RouterOS release takes the parameter, so the provider does not send it; the
-// attribute goes in the next major release.
+// attribute goes in a later release.
 func DeprecatedMoved(ros, parameter, replacement string) string {
 	return "RouterOS " + ros + " removed " + parameter + ", and the provider does not send it: use " + replacement +
-		" instead. The attribute will be removed in the next major release."
+		" instead. The attribute will be removed in a later release."
 }
 
 // Properties validation.

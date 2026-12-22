@@ -245,7 +245,7 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Description: "Last topology change timer, records time since the last change. The provider no longer " +
 				"reads it, so it is always empty.",
 			Deprecated: "The time since the last topology change grows every second, so the provider no longer " +
-				"reads it; the attribute is always empty and will be removed in the next major release.",
+				"reads it; the attribute is always empty and will be removed in a later release.",
 		},
 		"learn": {
 			Type:             schema.TypeString,

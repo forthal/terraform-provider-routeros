@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"context"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -106,6 +109,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
+		KeyInactive: PropInactiveRo,
 		// hold-time ( time[3s..1h] | infinity ; Default: 3m )
 		"hold_time": {
 			Type:     schema.TypeString,
@@ -496,8 +500,8 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			"may not be removable after adding them to the TF configuration. Please report this to GitHub and it " +
 			"may be possible to fix it. Use the resource at your own risk as it is!",
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		ReadContext:   bgpTemplateRead(resSchema),
+		UpdateContext: bgpTemplateUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -506,4 +510,25 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 
 		Schema: resSchema,
 	}, "address_families", "input.add_path", "output.add_path", "output.redistribute")
+}
+
+// bgpTemplateRead reads a template. RouterOS reports inactive only while the
+// template is disabled: left out, it is false and not the value of the state.
+func bgpTemplateRead(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if err := d.Set(KeyInactive, false); err != nil {
+			return diag.FromErr(err)
+		}
+		return ResourceRead(ctx, s, d, m)
+	}
+}
+
+// bgpTemplateUpdate reads the template again, as disabled changes inactive.
+func bgpTemplateUpdate(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if diags := ResourceUpdate(ctx, s, d, m); diags.HasError() {
+			return diags
+		}
+		return bgpTemplateRead(s)(ctx, d, m)
+	}
 }

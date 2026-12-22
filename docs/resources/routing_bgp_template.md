@@ -52,6 +52,7 @@ resource "routeros_routing_bgp_template" "test" {
 
 - `default` (Boolean) It's the default item.
 - `id` (String) The ID of this resource.
+- `inactive` (Boolean)
 
 <a id="nestedblock--input"></a>
 ### Nested Schema for `input`

@@ -240,7 +240,8 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 
 type checkResult struct {
 	pass, fail, skip int
-	failures         []string // top-level --- FAIL lines
+	failures         []string // top-level --- FAIL lines, with the reason below
+	reasonLines      int      // lines of reasons in failures
 	retried          []string // routers that needed a second start, and why
 	notices          []string // of up (noticef), with the router's name
 	smoke            string   // "", "OK" or "FAILED"
@@ -309,6 +310,7 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 
 // readLogs adds the results and notices in the logs of a version's shards.
 func readLogs(r *checkResult, dir string, mustRun bool) {
+	mask := maskLog()
 	logs, _ := filepath.Glob(filepath.Join(dir, "shard-*.log"))
 	for _, l := range logs {
 		upLog := strings.HasSuffix(l, ".up.log")
@@ -319,14 +321,17 @@ func readLogs(r *checkResult, dir string, mustRun bool) {
 		}
 		sc := bufio.NewScanner(f)
 		sc.Buffer(make([]byte, 1<<20), 16<<20)
-		for last := ""; sc.Scan(); last = sc.Text() {
-			line := sc.Text()
+		output := newTestOutput()
+		var failLines []string
+		for last := ""; sc.Scan(); {
+			line := mask(sc.Text())
 			if upLog {
 				if n, ok := strings.CutPrefix(line, noticePrefix); ok {
 					r.notices = append(r.notices, shard+": "+n)
 				}
 				continue
 			}
+			output.add(line)
 			switch {
 			case strings.HasPrefix(line, "--- PASS"):
 				r.pass++
@@ -338,10 +343,14 @@ func readLogs(r *checkResult, dir string, mustRun bool) {
 				r.skip++
 			case strings.HasPrefix(line, "--- FAIL"):
 				r.fail++
-				r.failures = append(r.failures, line)
+				failLines = append(failLines, line)
 			}
+			last = line
 		}
 		f.Close()
+		for _, l := range failLines {
+			r.failures = append(r.failures, r.withReason(l, output.reason(l), shard+".log"))
+		}
 	}
 }
 

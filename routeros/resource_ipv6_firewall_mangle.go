@@ -138,7 +138,7 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		"dst_address_type": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast", "blackhole"),
+			Elem:     NegatableListElem("unicast", "local", "multicast", "anycast", "unreachable"),
 			Description: "Matches destination address type." +
 				negationNote,
 		},
@@ -150,7 +150,7 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		"dst_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "List of destination port numbers or port number ranges." +
 				negationNote,
 		},
@@ -317,7 +317,7 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		"port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "Matches if any (source or destination) port matches the specified list of ports or port " +
 				"ranges. Applicable only if protocol is TCP or UDP." +
 				negationNote,
@@ -359,14 +359,14 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		"src_address_type": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast"),
+			Elem:     NegatableListElem("unicast", "local", "multicast", "anycast", "unreachable"),
 			Description: "Matches source address type." +
 				negationNote,
 		},
 		"src_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP." +
 				negationNote,
 		},

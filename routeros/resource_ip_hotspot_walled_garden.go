@@ -47,7 +47,7 @@ func ResourceIpHotspotWalledGarden() *schema.Resource {
 		"dst_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(1),
 			Description: "TCP port number, client sends request to." +
 				negationNote,
 		},

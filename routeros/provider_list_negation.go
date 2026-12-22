@@ -35,31 +35,71 @@ func NegatableListElem(keywords ...string) *schema.Schema {
 	return ListElem(all...)
 }
 
+// PortListElem is the element of a list of ports: a port or a range, with or
+// without a "!". RouterOS takes no service names. What it takes but writes in
+// another form (0x50 and 80-80 for 80) would show a change in every plan, so
+// that is refused too, as is a port below min: the walled garden drops port 0
+// without an error (but takes a range from 0).
+func PortListElem(min int) *schema.Schema {
+	return ListElemFunc(func(i interface{}, k string) ([]string, []error) {
+		from, to, isRange := strings.Cut(strings.TrimPrefix(i.(string), "!"), "-")
+		f, ok := parsePort(from)
+		if ok && !isRange && f < min {
+			return nil, []error{fmt.Errorf("%s: RouterOS ignores port %d here", k, f)}
+		}
+		if ok && isRange {
+			var t int
+			t, ok = parsePort(to)
+			ok = ok && f < t
+		}
+		if ok {
+			return nil, nil
+		}
+		return nil, []error{fmt.Errorf("%s: %q is neither a port, such as \"443\", nor a range, such as \"1000-2000\" "+
+			"(0 to 65535, the lower port first)", k, i)}
+	})
+}
+
+// parsePort reads a port as RouterOS writes it: decimal, no leading zero.
+func parsePort(s string) (int, bool) {
+	n, err := strconv.Atoi(s)
+	return n, err == nil && n >= 0 && n <= 65535 && strconv.Itoa(n) == s
+}
+
 // joinNegatable writes the values as RouterOS takes them, with one "!" for
 // all. Ranges come first: the time matcher takes the hours only in front of
 // the days, and for ports the order means nothing.
+//
+// A mix does not get here, NegatableLists refuses it. Should one do so all the
+// same, it is not turned into a rule nobody wrote: the values go out as they
+// are, those without a "!" first, which RouterOS refuses for every matcher.
 func joinNegatable(list []interface{}) string {
-	values := make([]string, 0, len(list))
-	negated := false
+	var with, without []string
 	for _, e := range list {
-		v, not := strings.CutPrefix(fmt.Sprint(e), "!")
-		negated = negated || not
-		values = append(values, v)
+		if v, negated := strings.CutPrefix(fmt.Sprint(e), "!"); negated {
+			with = append(with, v)
+		} else {
+			without = append(without, v)
+		}
 	}
-	slices.SortStableFunc(values, func(a, b string) int {
-		isRange := func(s string) int {
-			if strings.Contains(s, "-") {
-				return 0
-			}
+	rangesFirst := func(a, b string) int {
+		switch ra, rb := strings.Contains(a, "-"), strings.Contains(b, "-"); {
+		case ra && !rb:
+			return -1
+		case rb && !ra:
 			return 1
 		}
-		return isRange(a) - isRange(b)
-	})
-	res := strings.Join(values, ",")
-	if negated {
-		res = "!" + res
+		return 0
 	}
-	return res
+	slices.SortStableFunc(with, rangesFirst)
+	slices.SortStableFunc(without, rangesFirst)
+	switch {
+	case len(with) == 0:
+		return strings.Join(without, ",")
+	case len(without) == 0:
+		return "!" + strings.Join(with, ",")
+	}
+	return strings.Join(without, ",") + ",!" + strings.Join(with, ",!")
 }
 
 // splitNegatable is the reverse: "!a,b" is ["!a", "!b"].
@@ -79,7 +119,7 @@ func splitNegatable(s string) []string {
 func NegatableLists(r *schema.Resource) *schema.Resource {
 	for _, f := range sortedFields(r.Schema[MetaNegatedFields]) {
 		validateList(r, f, func(values []string, _ bool) (summary, detail string) {
-			var with, without, negated []string
+			var with, without, negated, plain []string
 			for _, v := range values {
 				switch {
 				case v == "":
@@ -89,13 +129,15 @@ func NegatableLists(r *schema.Resource) *schema.Resource {
 				default:
 					without = append(without, v)
 				}
-				negated = append(negated, "!"+strings.TrimPrefix(v, "!"))
+				p := strings.TrimPrefix(v, "!")
+				negated = append(negated, "!"+p)
+				plain = append(plain, p)
 			}
 			if len(with) == 0 || len(without) == 0 {
 				return "", ""
 			}
 			return "negates only some of its values", fmt.Sprintf("RouterOS negates all the values or none. "+
-				"To negate them, write \"!\" in front of every value: %s = %s. Without it: %s.", f, hclList(negated), hclList(without))
+				"To negate them, write \"!\" in front of every value: %s = %s. Without it: %s.", f, hclList(negated), hclList(plain))
 		})
 	}
 	return r
@@ -241,15 +283,15 @@ func negatedListsUpgrade(fields []string, upgrade schema.StateUpgradeFunc) schem
 }
 
 // TimeMatcherEqual is ListEqual for the time of a rule or a simple queue, the
-// hours and the days: 08:00:00-16:00:00 is 8h-16h.
+// hours and the days: 08:00:00-16:00:00 and 8:00-16:00 are 8h-16h.
 var TimeMatcherEqual = ListEqual(func(s string) string {
 	v, negated := strings.CutPrefix(s, "!")
 	from, to, isRange := strings.Cut(v, "-")
 	if !isRange {
 		return s
 	}
-	f, errFrom := ParseDuration(from, time.Second)
-	t, errTo := ParseDuration(to, time.Second)
+	f, errFrom := parseTimeOfDay(from)
+	t, errTo := parseTimeOfDay(to)
 	if errFrom != nil || errTo != nil {
 		return s
 	}
@@ -260,24 +302,43 @@ var TimeMatcherEqual = ListEqual(func(s string) string {
 	return v
 })
 
+// parseTimeOfDay is ParseDuration that also takes hh:mm.
+func parseTimeOfDay(s string) (time.Duration, error) {
+	if strings.Count(s, ":") == 1 {
+		s += ":00"
+	}
+	return ParseDuration(s, time.Second)
+}
+
 // HeadersEqual compares the extension headers of an IPv6 rule, of which
 // RouterOS sorts the names and keeps the mode at the end: ["dst",
-// "hop:exact"] is ["hop", "dst:exact"].
+// "hop:exact"] is ["hop", "dst:exact"]. Once a rule has had a mode, RouterOS
+// keeps it when the headers are written without one, even after an unset, so
+// a configuration without a mode takes the one of the router.
 func HeadersEqual(k, old, new string, d *schema.ResourceData) bool {
 	if !configuredAndKnown(d, "headers") {
 		return false
 	}
 	o, n := d.GetChange("headers")
-	return normalizeHeaders(o.([]interface{})) == normalizeHeaders(n.([]interface{}))
+	return headersEqual(o.([]interface{}), n.([]interface{}))
 }
 
-func normalizeHeaders(list []interface{}) string {
-	if len(list) == 0 {
-		return ""
-	}
+func headersEqual(router, config []interface{}) bool {
+	routerNames, routerMode := normalizeHeaders(router)
+	names, mode := normalizeHeaders(config)
+	return routerNames == names && (mode == "" || mode == routerMode)
+}
+
+// normalizeHeaders returns the sorted names, with a "!" when negated, and the
+// match mode.
+func normalizeHeaders(list []interface{}) (names, mode string) {
 	value, mode, _ := strings.Cut(joinNegatable(list), ":")
 	value, negated := strings.CutPrefix(value, "!")
-	names := strings.Split(value, ",")
-	slices.Sort(names)
-	return fmt.Sprintf("%v %v %v", negated, slices.Compact(names), mode)
+	sorted := strings.Split(value, ",")
+	slices.Sort(sorted)
+	names = strings.Join(slices.Compact(sorted), ",")
+	if negated {
+		names = "!" + names
+	}
+	return names, mode
 }

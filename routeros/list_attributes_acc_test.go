@@ -19,6 +19,7 @@ type listAttribute struct {
 	cleared   string   // what RouterOS reads back after []
 	required  bool     // cannot be left out or cleared
 	noClear   bool     // refuses []
+	gone      bool     // RouterOS does not report it at all after it is cleared
 	unset     bool     // leaving it out clears it, though it has a DiffSuppressFunc
 	min       string   // first RouterOS release that has it
 }
@@ -166,80 +167,80 @@ resource "routeros_ip_dhcp_server_option" "b" {
 	}},
 	{resource: "routeros_ip_firewall_filter", path: "/ip/firewall/filter",
 		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}},
-			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}},
-			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ip_firewall_filter", path: "/ip/firewall/filter",
 		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "port", arg: "port", values: []string{"443", "80"}},
+			{name: "port", arg: "port", values: []string{"443", "80"}, gone: true},
 		}},
 	{resource: "routeros_ip_firewall_mangle", path: "/ip/firewall/mangle",
 		base: "chain = \"prerouting\"\naction = \"passthrough\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}},
-			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}},
-			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ip_firewall_nat", path: "/ip/firewall/nat",
 		base: "chain = \"dstnat\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ip_firewall_raw", path: "/ip/firewall/raw",
 		base: "chain = \"prerouting\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "hotspot", arg: "hotspot", values: []string{"from-client", "!auth"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ipv6_firewall_filter", path: "/ipv6/firewall/filter",
 		base: "chain = \"forward\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ipv6_firewall_mangle", path: "/ipv6/firewall/mangle",
 		base: "chain = \"prerouting\"\naction = \"passthrough\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}},
-			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "connection_state", arg: "connection-state", values: []string{"related", "established"}, gone: true},
+			{name: "connection_nat_state", arg: "connection-nat-state", values: []string{"srcnat", "dstnat"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ipv6_firewall_nat", path: "/ipv6/firewall/nat",
 		base: "chain = \"dstnat\"\naction = \"accept\"\nprotocol = \"tcp\"\ncomment = \"t046\"\ndisabled = true", attrs: []listAttribute{
-			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}},
-			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}},
-			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}},
-			{name: "src_port", arg: "src-port", values: []string{"443", "80"}},
-			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true},
+			{name: "dst_address_type", arg: "dst-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "dst_port", arg: "dst-port", values: []string{"443", "1000-2000"}, gone: true},
+			{name: "src_address_type", arg: "src-address-type", values: []string{"local", "unicast"}, gone: true},
+			{name: "src_port", arg: "src-port", values: []string{"443", "80"}, gone: true},
+			{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, unset: true, gone: true},
 		}},
 	{resource: "routeros_ip_hotspot_walled_garden", path: "/ip/hotspot/walled-garden", base: "dst_host = \"t046.example\"\ndisabled = true", attrs: []listAttribute{
-		{name: "dst_port", arg: "dst-port", values: []string{"443", "80"}},
+		{name: "dst_port", arg: "dst-port", values: []string{"443", "80"}, gone: true},
 	}},
 	{resource: "routeros_queue_simple", path: "/queue/simple", base: "name = \"t046\"\ntarget = [\"192.0.2.0/24\"]\ndisabled = true", attrs: []listAttribute{
-		{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}},
+		{name: "time", arg: "time", values: []string{"8h-16h", "mon", "tue"}, gone: true},
 	}},
 }
 
@@ -305,6 +306,9 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, extra
 		for _, a := range attrs {
 			ordered := resourceSchema[a.name].Type == schema.TypeList
 			checks = append(checks, testCheckRouterItemList(address, path, a.arg, want(a), ordered))
+			if a.gone && len(want(a)) == 0 {
+				checks = append(checks, testCheckRouterNoFields(address, path, a.arg))
+			}
 		}
 		return resource.ComposeAggregateTestCheckFunc(checks...)
 	}

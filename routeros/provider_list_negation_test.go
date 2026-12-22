@@ -30,6 +30,7 @@ func TestNegatable(t *testing.T) {
 		{[]interface{}{"tue", "8h-16h", "mon"}, "8h-16h,tue,mon", []string{"8h-16h", "tue", "mon"}},
 		{[]interface{}{"!mon", "!8h-16h"}, "!8h-16h,mon", []string{"!8h-16h", "!mon"}},
 		{[]interface{}{"!hop", "!dst:contains"}, "!hop,dst:contains", nil},
+		{[]interface{}{"80", "1000-2000"}, "1000-2000,80", []string{"1000-2000", "80"}},
 	} {
 		if got := joinNegatable(c.values); got != c.wire {
 			t.Errorf("joinNegatable(%q) = %q, want %q", c.values, got, c.wire)
@@ -42,6 +43,83 @@ func TestNegatable(t *testing.T) {
 		}
 		if got := splitNegatable(c.wire); !slices.Equal(got, want) {
 			t.Errorf("splitNegatable(%q) = %q, want %q", c.wire, got, want)
+		}
+	}
+}
+
+// The check refuses a mix. One that got past it is sent in a form RouterOS
+// refuses (measured on 7.25.3 for each matcher), not as all negated.
+func TestNegatableMix(t *testing.T) {
+	for want, values := range map[string][]interface{}{
+		"related,!established":  {"!established", "related"},
+		"443,!80":               {"!80", "443"},
+		"mon,!8h-16h":           {"!8h-16h", "mon"},
+		"1000-2000,443,!22,!80": {"!22", "443", "!80", "1000-2000"},
+		"dst,!hop":              {"!hop", "dst"},
+	} {
+		if got := joinNegatable(values); got != want {
+			t.Errorf("joinNegatable(%q) = %q, want %q", values, got, want)
+		}
+	}
+}
+
+// A value that is not known at plan and makes a mix at apply fails there, and
+// nothing is sent to the router.
+func TestNegatableMixAtApply(t *testing.T) {
+	c := &ruleTestClient{items: map[string]MikrotikItem{}}
+	testRuleUnitTest(t, Provider(), c, resource.TestStep{
+		Config: `
+resource "terraform_data" "state" {
+  input = "related"
+}
+resource "routeros_ip_firewall_filter" "test" {
+  chain            = "forward"
+  action           = "drop"
+  connection_state = ["!established", terraform_data.state.output]
+}
+`,
+		ExpectError: regexp.MustCompile(`connection_state negates only some of its values`),
+	})
+	if len(c.items) != 0 {
+		t.Errorf("a rule was sent: %v", c.items)
+	}
+}
+
+func TestPortListElem(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"0": true, "443": true, "65535": true, "!443": true, "80-443": true, "!80-443": true, "0-65535": true,
+		"65536": false, "443-80": false, "80-80": false, "80-": false, "-80": false, "!": false, "!!80": false,
+		" 80": false, " !80": false, "! 80": false, "80 443": false, "080": false, "0x50": false, "+80": false,
+		"http": false, "any": false, "80-90-100": false,
+	} {
+		if _, errs := PortListElem(0).ValidateFunc(v, "dst_port"); (len(errs) == 0) != ok {
+			t.Errorf("%q: %v, want ok = %v", v, errs, ok)
+		}
+	}
+	for v, ok := range map[string]bool{"0": false, "!0": false, "1": true, "0-100": true} {
+		if _, errs := PortListElem(1).ValidateFunc(v, "dst_port"); (len(errs) == 0) != ok {
+			t.Errorf("without port 0, %q: %v, want ok = %v", v, errs, ok)
+		}
+	}
+}
+
+func TestTimeMatcherEqual(t *testing.T) {
+	r := Provider().ResourcesMap["routeros_ip_firewall_filter"]
+	router := []string{"8h-16h30m", "mon", "tue"}
+	for _, c := range []struct {
+		config []string
+		change bool
+	}{
+		{[]string{"tue", "mon", "8h-16h30m"}, false},
+		{[]string{"8:00-16:30", "mon", "tue"}, false},
+		{[]string{"08:00-16:30", "mon", "tue"}, false},
+		{[]string{"08:00:00-16:30:00", "mon", "tue"}, false},
+		{[]string{"8:00-16:31", "mon", "tue"}, true},
+		{[]string{"8h-16h30m", "mon"}, true},
+		{[]string{"!8h-16h30m", "!mon", "!tue"}, true},
+	} {
+		if got := listAttributePlans(t, r, "time", router, c.config); got != c.change {
+			t.Errorf("%q over %q: a change is planned: %v, want %v", c.config, router, got, c.change)
 		}
 	}
 }
@@ -98,8 +176,9 @@ func TestNegatableListsValidate(t *testing.T) {
 	}{
 		{filter, "connection_state", []string{"established", "related"}, ""},
 		{filter, "connection_state", []string{"!established", "!related"}, ""},
-		{filter, "connection_state", []string{"!established", "related"}, `connection_state = ["!established", "!related"]`},
-		{"routeros_ipv6_firewall_nat", "dst_port", []string{"!80", "443"}, "in front of every value"},
+		{filter, "connection_state", []string{"!established", "related"}, `connection_state = ["!established", "!related"]. Without it: ["established", "related"]`},
+		{"routeros_ipv6_firewall_nat", "dst_port", []string{"!80", "443"}, `dst_port = ["!80", "!443"]. Without it: ["80", "443"]`},
+		{filter, "dst_port", []string{" !80", "443"}, "neither a port"},
 		{"routeros_ip_hotspot_walled_garden", "dst_port", []string{"!80", "443"}, "in front of every value"},
 		{filter, "hotspot", []string{"!auth", "from-client"}, ""},
 		{filter, "dst_port", []string{"!80", unknown}, ""},
@@ -226,20 +305,24 @@ func TestNegatedStateUpgrade(t *testing.T) {
 	}
 }
 
-func TestNormalizeHeaders(t *testing.T) {
+func TestHeadersEqual(t *testing.T) {
 	for _, c := range []struct {
-		a, b []interface{}
-		same bool
+		router, config []interface{}
+		same           bool
 	}{
-		{[]interface{}{"dst", "hop:exact"}, []interface{}{"hop", "dst:exact"}, true},
-		{[]interface{}{"!dst", "!hop:exact"}, []interface{}{"!hop", "!dst:exact"}, true},
-		{[]interface{}{"hop", "hop:exact"}, []interface{}{"hop:exact"}, true},
-		{[]interface{}{"hop:exact"}, []interface{}{"hop:contains"}, false},
+		{[]interface{}{"hop", "dst:exact"}, []interface{}{"dst", "hop:exact"}, true},
+		{[]interface{}{"!hop", "!dst:exact"}, []interface{}{"!dst", "!hop:exact"}, true},
+		{[]interface{}{"hop:exact"}, []interface{}{"hop", "hop:exact"}, true},
+		{[]interface{}{"hop:contains"}, []interface{}{"hop:exact"}, false},
 		{[]interface{}{"hop:exact"}, []interface{}{"!hop:exact"}, false},
 		{[]interface{}{"hop"}, nil, false},
+		// Without a mode in the configuration the router keeps its own.
+		{[]interface{}{"hop", "dst:contains"}, []interface{}{"dst", "hop"}, true},
+		{[]interface{}{"hop"}, []interface{}{"hop:exact"}, false},
+		{[]interface{}{"hop:contains"}, []interface{}{"dst"}, false},
 	} {
-		if got := normalizeHeaders(c.a) == normalizeHeaders(c.b); got != c.same {
-			t.Errorf("%q and %q: same = %v, want %v", c.a, c.b, got, c.same)
+		if got := headersEqual(c.router, c.config); got != c.same {
+			t.Errorf("router %q, configuration %q: same = %v, want %v", c.router, c.config, got, c.same)
 		}
 	}
 }
@@ -293,6 +376,10 @@ resource %q "test" {
 }
 `, providerConfig, r.resource, r.chain, r.action, attrs)
 				}
+				types := []string{"blackhole", "local"}
+				if strings.HasPrefix(r.resource, "routeros_ipv6") {
+					types = []string{"anycast", "unreachable"}
+				}
 				checks := []resource.TestCheckFunc{
 					testCheckRouterItemNegated(address, r.path, "dst-port", "!443", "!1000-2000"),
 					testCheckRouterItemNegated(address, r.path, "src-address-type", "!local", "!unicast"),
@@ -326,10 +413,12 @@ resource %q "test" {
 					},
 					{
 						Config: config(`dst_port = ["443", "1000-2000"]
-	time = ["8h-16h", "mon"]`),
+	time = ["sat", "8:00-16:00", "fri", "thu", "wed", "tue", "mon", "sun"]
+	dst_address_type = ` + hclList(types)),
 						Check: resource.ComposeAggregateTestCheckFunc(
 							testCheckRouterItemNegated(address, r.path, "dst-port", "443", "1000-2000"),
-							testCheckRouterItemNegated(address, r.path, "time", "8h-16h", "mon"),
+							testCheckRouterItemNegated(address, r.path, "time", append([]string{"8h-16h"}, timeMatcherDays...)...),
+							testCheckRouterItemNegated(address, r.path, "dst-address-type", types...),
 							testCheckRouterNoFields(address, r.path, "src-address-type", "connection-state", "headers"),
 						),
 					},
@@ -339,6 +428,16 @@ resource %q "test" {
 					steps = append(steps, resource.TestStep{
 						Config: config(`headers = ["dst", "hop:exact"]`),
 						Check:  testCheckRouterItemNegated(address, r.path, "headers", "hop", "dst:exact"),
+					}, resource.TestStep{
+						// Without a mode the rule keeps the one it has.
+						Config: config(`headers = ["hop"]`),
+						Check:  testCheckRouterItemNegated(address, r.path, "headers", "hop:exact"),
+					})
+				}
+				if r.resource == "routeros_ip_firewall_filter" {
+					steps = append(steps, resource.TestStep{
+						Config: config(`connection_nat_state = ["!ein-snat", "!ein-dnat"]`),
+						Check:  testCheckRouterItemNegated(address, r.path, "connection-nat-state", "!ein-dnat", "!ein-snat"),
 					})
 				}
 				resource.Test(t, resource.TestCase{
@@ -349,6 +448,38 @@ resource %q "test" {
 					ProviderFactories: testAccProviderFactories,
 					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
 					Steps:             steps,
+				})
+			})
+		}
+	}
+}
+
+// Headers without a mode on a rule that never had one, and the negated time of
+// a simple queue: an empty plan after each apply.
+func TestAccNegatedListsMore(t *testing.T) {
+	for _, r := range []struct {
+		resource, path, base, attr, arg string
+		values                          []string
+	}{
+		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter", "chain = \"forward\"\naction = \"accept\"\ncomment = \"t046-headers\"",
+			"headers", "headers", []string{"hop", "dst"}},
+		{"routeros_queue_simple", "/queue/simple", "name = \"t046-time\"\ntarget = [\"192.0.2.0/24\"]",
+			"time", "time", []string{"!8h-16h", "!mon", "!tue"}},
+	} {
+		for _, name := range testNames {
+			t.Run(strings.TrimPrefix(r.resource, "routeros_")+"/"+name, func(t *testing.T) {
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, name)
+					},
+					ProviderFactories: testAccProviderFactories,
+					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					Steps: []resource.TestStep{{
+						Config: fmt.Sprintf("%s\nresource %q \"test\" {\n%s\ndisabled = true\n%s = %s\n}\n",
+							providerConfig, r.resource, r.base, r.attr, hclList(r.values)),
+						Check: testCheckRouterItemNegated(r.resource+".test", r.path, r.arg, r.values...),
+					}},
 				})
 			})
 		}

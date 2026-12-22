@@ -64,7 +64,7 @@ func ResourceIPFirewallFilter() *schema.Resource {
 		"connection_nat_state": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem("srcnat", "dstnat"),
+			Elem:     NegatableListElem("srcnat", "dstnat", "ein-snat", "ein-dnat"),
 			Description: "Can match connections that are srcnatted, dstnatted or both." +
 				negationNote,
 		},
@@ -117,7 +117,7 @@ func ResourceIPFirewallFilter() *schema.Resource {
 		"dst_address_type": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast"),
+			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast", "blackhole"),
 			Description: "Matches destination address type." +
 				negationNote,
 		},
@@ -129,7 +129,7 @@ func ResourceIPFirewallFilter() *schema.Resource {
 		"dst_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "List of destination port numbers or port number ranges." +
 				negationNote,
 		},
@@ -287,7 +287,7 @@ func ResourceIPFirewallFilter() *schema.Resource {
 		"port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "Matches if any (source or destination) port matches the specified list of ports or port " +
 				"ranges. Applicable only if protocol is TCP or UDP." +
 				negationNote,
@@ -344,14 +344,14 @@ func ResourceIPFirewallFilter() *schema.Resource {
 		"src_address_type": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast"),
+			Elem:     NegatableListElem("unicast", "local", "broadcast", "multicast", "blackhole"),
 			Description: "Matches source address type." +
 				negationNote,
 		},
 		"src_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Elem:     NegatableListElem(),
+			Elem:     PortListElem(0),
 			Description: "List of source ports and ranges of source ports. Applicable only if a protocol is TCP or UDP." +
 				negationNote,
 		},

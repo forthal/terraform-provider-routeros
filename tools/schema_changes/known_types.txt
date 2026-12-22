@@ -66,7 +66,14 @@
 /interface/bridge/filter stp_type rejects=0,255                        # (b) validation refuses values RouterOS takes
 /interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes 802.2, arp, capsman, dot1x, homeplug-av, ip, ipv6, ipx, lacp, length, lldp, loop-protect, macsec, mpls-multicast, mpls-unicast, mvrp,...
 /interface/bridge/filter vlan_id rejects=4095                          # (b) validation refuses values RouterOS takes
+/interface/bridge/host bridge not-probed                               # todo: a menu new to the provider: probe it on a test router
+/interface/bridge/host interface not-probed                            # todo: a menu new to the provider: probe it on a test router
+/interface/bridge/host mac_address not-probed                          # todo: a menu new to the provider: probe it on a test router
+/interface/bridge/msti bridge not-probed                               # todo: a menu new to the provider: probe it on a test router
+/interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax
+/interface/bridge/msti vlan_mapping not-probed                         # todo: a menu new to the provider: probe it on a test router
 /interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
+/interface/bridge/port/mst-override interface not-probed               # todo: a menu new to the provider: probe it on a test router
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
@@ -110,11 +117,17 @@
 /interface/gre6 remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ipip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/ipip remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
+/interface/ipipv6 keepalive not-probed                                 # todo: a menu new to the provider: probe it on a test router
+/interface/ipipv6 local_address not-probed                             # todo: a menu new to the provider: probe it on a test router
+/interface/ipipv6 remote_address not-probed                            # todo: a menu new to the provider: probe it on a test router
 /interface/l2tp-client connect_to required                             # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length rejects=0                  # (b) validation refuses values RouterOS takes
 /interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
 /interface/l2tp-client user required                                   # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
+/interface/l2tp-ether connect_to not-probed                            # todo: a menu new to the provider: probe it on a test router
+/interface/l2tp-ether local_address not-probed                         # todo: a menu new to the provider: probe it on a test router
+/interface/l2tp-ether mac_address not-probed                           # todo: a menu new to the provider: probe it on a test router
 /interface/l2tp-server/server max_mru rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server max_mtu rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader

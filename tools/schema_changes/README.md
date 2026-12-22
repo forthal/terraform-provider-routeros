@@ -521,8 +521,24 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. There are none now: every attribute has a verdict of a probe
-or, below, of the manual.
+settles each. Every other attribute has a verdict of a probe or, below, of
+the manual.
+
+Menus new to the provider, which no probe has run on yet. A run on any test
+router, CHR or real, settles them (`-list-probe -f <menu>`):
+
+* `/interface/bridge/host bridge`
+* `/interface/bridge/host interface`
+* `/interface/bridge/host mac_address`
+* `/interface/bridge/msti bridge`
+* `/interface/bridge/msti vlan_mapping`
+* `/interface/bridge/port/mst-override interface`
+* `/interface/ipipv6 keepalive`
+* `/interface/ipipv6 local_address`
+* `/interface/ipipv6 remote_address`
+* `/interface/l2tp-ether connect_to`
+* `/interface/l2tp-ether local_address`
+* `/interface/l2tp-ether mac_address`
 
 ### Verdicts from the manual
 

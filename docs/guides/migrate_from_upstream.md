@@ -8,11 +8,24 @@ subcategory: ""
 This provider is a fork of
 [terraform-routeros/terraform-provider-routeros](https://github.com/terraform-routeros/terraform-provider-routeros),
 published in the Terraform Registry as `forthal/routeros`. The resource and
-data source names are the same, so a configuration written for
-`terraform-routeros/routeros` keeps working. Terraform tracks which provider
-owns each resource in the state, so moving to the fork takes three steps.
+data source names are the same, but many attributes have another type: what
+RouterOS takes as a list is a list, for example `dst_port = ["80", "443"]`.
+Almost every configuration with firewall rules needs a change, see step 5.
 
-## 1. Change the provider source
+Terraform tracks which provider owns each resource in the state, so the state
+moves to the fork too.
+
+## 1. Back up the state
+
+```shell
+terraform state pull > before-switch.tfstate
+```
+
+Do this in every configuration and workspace. The first apply with the fork
+upgrades the state, and the upstream provider cannot read it afterwards. The
+file holds passwords and keys, so keep it out of the repository.
+
+## 2. Change the provider source
 
 In `required_providers`, change the source and pin a version of the fork:
 
@@ -28,7 +41,7 @@ terraform {
 }
 ```
 
-The `provider "routeros"` block and the resources stay as they are. If a
+The `provider "routeros"` block stays as it is. If a
 module of yours has its own `required_providers`, change it there too.
 
 ### Which version to pin
@@ -48,7 +61,7 @@ too, for testing a fix before it is released. Terraform installs a
 prerelease only when the version is pinned exactly, for example
 `version = "2.1.0-devel.1"`; `~> 2.0` and `>=` constraints never select one.
 
-## 2. Move the state to the fork
+## 3. Move the state to the fork
 
 ```shell
 terraform state replace-provider \
@@ -66,7 +79,7 @@ Run it once in every configuration and workspace whose state holds
 `terraform-routeros/routeros` resources. `terraform providers` shows which
 provider the state uses.
 
-## 3. Install the fork
+## 4. Install the fork
 
 ```shell
 terraform init -upgrade
@@ -75,18 +88,38 @@ terraform init -upgrade
 This installs `forthal/routeros` and rewrites `.terraform.lock.hcl` without
 the entry for `terraform-routeros/routeros`. Commit the lock file.
 
-If you ran `terraform init` before step 2, Terraform installs both providers
-and keeps both in the lock file: run step 2 and then `terraform init -upgrade`
+If you ran `terraform init` before step 3, Terraform installs both providers
+and keeps both in the lock file: run step 3 and then `terraform init -upgrade`
 again.
 
-## 4. Check the plan
+## 5. Change the configuration
+
+`terraform validate` reports almost every line to change. What to write is in
+these places; the upstream provider has none of these changes, so all of them
+apply:
+
+1. "Breaking changes in 2.0", further down on this page: attributes that were
+   renamed or removed.
+2. "BREAKING CHANGES" of 2.5.0, 2.6.0 and 2.7.0 in the
+   [changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md):
+   lists outside the firewall, and the values of data source filters and
+   import IDs.
+3. [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8):
+   the lists of the firewall, bools and required attributes. It also says what
+   `terraform validate` does not report.
+
+## 6. Check the plan
 
 ```shell
 terraform plan
 ```
 
-For a configuration that does not use anything listed below, the plan has no
-changes. The steps above were checked this way on RouterOS 7.25.3: a bridge,
+With the configuration changed, the plan shows no changes, with one exception:
+a list that the upstream provider wrote in an order of its own can be put in
+the order of your configuration. For `mounts` of `routeros_container` that
+**restarts the container** once; the guide for 2.8 has the details.
+
+The move of the state was checked on RouterOS 7.25.3: a bridge,
 an IP address, an IP pool, a firewall address list and the
 `routeros_interfaces` data source, applied with `terraform-routeros/routeros`
 1.99.1 and then planned with `forthal/routeros` 2.0.0-devel.1, gave
@@ -148,9 +181,18 @@ from the configuration.
 
 ## Going back
 
-To return to the upstream provider, run the same steps the other way:
-change `source` back to `terraform-routeros/routeros`, run
-`terraform state replace-provider registry.terraform.io/forthal/routeros
-registry.terraform.io/terraform-routeros/routeros` and `terraform init
--upgrade`. Attributes that exist only in the fork must be removed from the
-configuration first.
+The upstream provider cannot read a state the fork has written. To return to
+it, restore the backup of step 1:
+
+1. Restore the old configuration, with `source` and `version` of
+   `terraform-routeros/routeros`.
+2. Put the backup back. It names the upstream provider, so
+   `replace-provider` is not needed:
+
+   ```shell
+   terraform state push -force before-switch.tfstate
+   ```
+
+3. Run `terraform init -upgrade`, then `terraform plan`. The backup does not
+   know what was created or removed after it was made: import or remove those
+   items by hand.

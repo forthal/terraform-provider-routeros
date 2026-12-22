@@ -8,28 +8,67 @@ subcategory: ""
 Release 2.8 gives more attributes the type RouterOS has. Some configurations
 written for 2.7.0 and earlier need a change:
 
-1. [The matchers of the firewall are lists](#1-firewall-matchers-are-lists).
-2. [Yes/no attributes of five resources are bools](#2-yesno-attributes-are-bools).
-3. [Attributes RouterOS cannot do without are required](#3-required-attributes).
+- [The matchers of the firewall are lists](#firewall-lists).
+- [Attributes of five resources that were "yes" or "no" are bools](#bools).
+- [Attributes RouterOS cannot do without are required](#required-attributes).
 
-Coming from 2.6.0 or earlier, also read the notes of 2.7.0 in the
-[changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md):
-it made the lists outside the firewall real lists.
+## Older releases
+
+Each of these releases asks for changes of its own. Read "BREAKING CHANGES"
+in the
+[changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md)
+for every one you skip:
+
+| Coming from | Also read |
+|---|---|
+| 2.6.0 | 2.7.0: the lists outside the firewall are lists |
+| 2.5.0 | 2.6.0 too: the values of data source filters and import IDs |
+| 2.4.0 or earlier | 2.5.0 too: `secondary_frequency`, `advertise_interval` and `interface` of `routeros_system_led` |
+
+The first plan can then show an update that puts a list in the order of your
+configuration: `mounts` of `routeros_container`, `dns_server` and
+`wins_server` of `routeros_ppp_profile`, and, from 2.4.0 or earlier,
+`advertise_interval` of `routeros_ip_hotspot_user_profile`. For `mounts` that
+update **restarts the container** once. To avoid it, write the values in the
+order the router has.
 
 ## How to upgrade
 
-1. Back up the state. Release 2.8 upgrades it, and 2.7.0 cannot read it
-   afterwards.
-2. Run `terraform init -upgrade`, then `terraform validate`. It reports
-   almost everything below, with the line to change. What it cannot see is a
-   wrong `!` in [`hotspot`](#hotspot-keeps-each--where-it-is) and a
-   [comparison with a text](#where-the-value-is-read).
-3. Run `terraform plan`. With the configuration changed as below, it shows no
-   changes: the state is upgraded without touching the router. If it shows
-   some, see [what to check](#what-to-check-in-the-first-plan) before you
-   apply.
+1. Back up the state, in every configuration and workspace. The first apply
+   with 2.8 upgrades it, and 2.7.0 cannot read it afterwards. The file holds
+   passwords and keys, so keep it out of the repository.
 
-## 1. Firewall matchers are lists
+   ```shell
+   terraform state pull > before-2.8.tfstate
+   ```
+
+2. Run `terraform init -upgrade`, then `terraform validate`. It reports
+   almost everything below, with the line to change. What it does not report:
+   - the value of a variable: that error shows at plan
+   - a wrong `!` in [`hotspot`](#the-exception-hotspot)
+   - a comparison with a text, of a [list](#comparisons-with-a-list) or of a
+     [bool](#comparisons-with-a-bool)
+3. Run `terraform plan`. Coming from 2.7.0, with the configuration changed as
+   below, it shows no changes: the state is upgraded without touching the
+   router. If it shows some, see
+   [what to check](#what-to-check-in-the-first-plan) before you apply.
+
+### Going back to 2.7.0
+
+1. Restore the old configuration and pin the provider with
+   `version = "2.7.0"`.
+2. Run `terraform init -upgrade`.
+3. If you only planned with 2.8, the state is unchanged. After an apply, put
+   the backup back:
+
+   ```shell
+   terraform state push -force before-2.8.tfstate
+   ```
+
+4. Run `terraform plan`. The backup does not know what was created or removed
+   after it was made: import or remove those items by hand.
+
+## Firewall lists
 
 Write each value as an element of its own, and an empty string as `[]`.
 
@@ -68,7 +107,7 @@ resource "routeros_ip_firewall_filter" "web" {
 The same goes for the older names `routeros_firewall_filter`,
 `routeros_firewall_mangle` and `routeros_firewall_nat`.
 
-### Negated matchers have a `!` on every value
+### Negated matchers
 
 RouterOS has one `!` for the whole matcher. In a configuration it is on every
 value, and `terraform validate` refuses a mix.
@@ -83,7 +122,7 @@ connection_state = "!established,related"
 connection_state = ["!established", "!related"]
 ```
 
-### `hotspot` keeps each `!` where it is
+### The exception: hotspot
 
 In `hotspot` a `!` belongs to its own value only. Do not add it to the other
 values: that is another rule, and `terraform validate` accepts it.
@@ -98,7 +137,7 @@ hotspot = "!auth,from-client"
 hotspot = ["!auth", "from-client"]
 ```
 
-### `headers` needs its match mode
+### Match mode of headers
 
 RouterOS has one mode for all the headers, `exact` or `contains`. Write it on
 the last one. Without a mode there is a warning: a rule keeps the mode it has
@@ -149,16 +188,60 @@ variable "ports" {
 }
 ```
 
-To keep a text such as `"!80,443"` as the input, convert it:
+To keep a text such as `"!80,443"` as the input, convert it. This gives `[]`
+for an empty text and `null` for `null`:
 
 ```terraform
 locals {
-  negated = startswith(var.ports, "!")
-  ports = var.ports == "" ? [] : [
-    for v in split(",", trimprefix(var.ports, "!")) : local.negated ? "!${v}" : v
+  negated = var.ports == null ? false : startswith(trimspace(var.ports), "!")
+  ports = var.ports == null ? null : [
+    for v in split(",", trimprefix(trimspace(var.ports), "!")) :
+    "${local.negated ? "!" : ""}${trimspace(v)}" if trimspace(v) != ""
   ]
 }
 ```
+
+### Comparisons with a list
+
+A list is never equal to a text. Terraform does not report such a comparison:
+`== ""` is always false and `!= ""` always true, so a rule can be created that
+was left out before.
+
+```terraform
+# before
+locals {
+  any_port = var.ports == ""
+  web      = var.ports == "80"
+}
+
+resource "routeros_ip_firewall_filter" "ports" {
+  count    = var.ports != "" ? 1 : 0
+  chain    = "forward"
+  action   = "accept"
+  protocol = "tcp"
+  dst_port = var.ports
+}
+```
+
+```terraform
+# after
+locals {
+  any_port = length(var.ports) == 0
+  web      = contains(var.ports, "80")
+}
+
+resource "routeros_ip_firewall_filter" "ports" {
+  count    = length(var.ports) > 0 ? 1 : 0
+  chain    = "forward"
+  action   = "accept"
+  protocol = "tcp"
+  dst_port = var.ports
+}
+```
+
+The same goes for the attribute itself, such as
+`routeros_ip_firewall_filter.web.dst_port == "80"`. Search the configuration
+for `== "` and `!= "`.
 
 ### Data sources still return text
 
@@ -166,12 +249,14 @@ locals {
 RouterOS writes it, `"!established,related"`. `split()` alone makes
 `["!established", "related"]` of it, which is a mix and is refused. Use the
 conversion above, with the attribute of the data source instead of
-`var.ports`. For `hotspot`, `split()` alone is right.
+`var.ports`. For `hotspot`, `split()` alone is right, in a variable too: the
+conversion above would add a `!` to every value.
 
-### `join()` on a negated list
+### From a list to a text
 
-`join(",", ...)` on one of these attributes gives `"!80,!443"`, which is not
-how RouterOS writes it. To get `"!80,443"`, for a script for example:
+For `hotspot`, `join(",", ...)` gives the text RouterOS writes. For the others
+it gives `"!80,!443"` where RouterOS writes `"!80,443"`. To get that, for a
+script for example (not for `hotspot`, where it makes another rule):
 
 ```terraform
 locals {
@@ -195,7 +280,7 @@ locals {
 - `time` with days but no hours, hours but no day, or two ranges of hours,
   and `headers` with a mode before the last value. RouterOS refuses them too.
 
-## 2. Yes/no attributes are bools
+## Bools
 
 Write `true` or `false` without quotes.
 
@@ -238,7 +323,7 @@ takes `true` and `false`, and `"yes"` and `"no"` keep working. A rule without
 it matches both fragments and whole packets, and removing it unsets it on the
 router.
 
-### Where the value is read
+### Comparisons with a bool
 
 An output or an expression that reads one of these attributes gets a bool
 instead of a text. A comparison with a text is false now, and Terraform does
@@ -258,7 +343,7 @@ locals {
 }
 ```
 
-## 3. Required attributes
+## Required attributes
 
 RouterOS refuses to add these items without the attributes below, so an item
 that Terraform created had them in its configuration. The change is for items
@@ -300,8 +385,18 @@ resource "routeros_interface_vlan" "guests" {
 | `routeros_routing_ospf_area_range` | `prefix` |
 | `routeros_wifi_security_multi_passphrase` | `passphrase` |
 
-Write the value the item has. `terraform state show` prints it, except for a
-passphrase, which it hides. Some values look unusual but are right:
+The older names `routeros_gre`, `routeros_ipip` and `routeros_vlan` change the
+same way. `type` of the UPnP and NAT-PMP interfaces takes only `internal` and
+`external` now, the two values RouterOS has.
+
+Write the value the item has. `terraform state show` prints most of them. It
+hides a passphrase; the router shows it:
+
+```routeros
+/interface wifi security multi-passphrase export show-sensitive
+```
+
+Some values look unusual but are right:
 
 - An empty text stays an empty text: `user = ""`, `service = ""`, `apn = ""`
   or `prefix = ""`.
@@ -320,6 +415,8 @@ out.
 |---|---|
 | `No changes` | done |
 | a firewall matcher that changes | the new list is not the old value: compare each `!` with the value in the old configuration |
-| the warning `headers has no match mode` | add [the mode the rule has](#headers-needs-its-match-mode) |
+| the warning `headers has no match mode` | add [the mode the rule has](#match-mode-of-headers) |
 | a required attribute that changes | the value differs from the one on the router: write the router's value |
-| an item to destroy and create | stop: nothing in this release needs that |
+| a rule that is created or destroyed | a `count` or `for_each` that [compares a list with a text](#comparisons-with-a-list) |
+| an update of `mounts` or another list outside the firewall | the order, [coming from an older release](#older-releases) |
+| an item to replace | stop: nothing in this release needs that |

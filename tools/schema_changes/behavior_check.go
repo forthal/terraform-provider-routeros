@@ -61,6 +61,9 @@ func behaviorProblems(res *schema.Resource, tf string, attr *schema.Schema, b ar
 		}
 		out = append(out, typeProblem{"list-sorted", strings.Join(what, ", ")})
 	}
+	if b.Fixed && !attr.ForceNew && (attr.Optional || attr.Required) {
+		out = append(out, typeProblem{"fixed", ""})
+	}
 	var uncovered []string
 	for i, r := range b.Read {
 		w := b.Values[i]

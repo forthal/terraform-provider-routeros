@@ -20,10 +20,17 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 ## Commits and branches
 
 - Conventional commits: `type(scope): summary`, for example
-  `fix(ovpn_server): ...`. semantic-release picks the next version from them;
-  `!` after the type or a `BREAKING CHANGE:` footer makes a major release.
-  `chore(release)` is reserved for the release commit.
-- A breaking change says in its footer what users have to change.
+  `fix(ovpn_server): ...`. semantic-release picks the next version from them:
+  `fix` a patch, `feat` a minor release. Type changes do not wait for a 3.0
+  (ADR-0003, amended 2026-12-21): `!` after the type or a `BREAKING CHANGE:`
+  footer makes a minor release too (`.releaserc`), and puts the footer under
+  "BREAKING CHANGES" in the release notes. There is no 3.0 for removals
+  and renames either (ADR-0003 decisions 5 and 6, amended 2026-12-22): they
+  are minor releases with that footer too. `chore(release)` is reserved for
+  the release commit.
+- A change existing configurations need a change for (a String that becomes
+  a list, an attribute that becomes required) has that footer, and the
+  footer says what users have to change in their configuration.
 - Branches: `type/short-description` (`feat/`, `fix/`, `docs/`, `chore/`,
   `ci/`, `test/`).
 - Commit with the GitHub noreply address; pushes that expose a private email
@@ -62,7 +69,21 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   release takes (a misspelling, or a name RouterOS changed before the oldest
   supported release) never worked, so it is not translated: rename or remove
   it, and Terraform then rejects it at plan instead of the router at apply.
-  Removing or renaming a provider attribute is a breaking change.
+  Removing or renaming a provider attribute (ADR-0003 decisions 5 and 6,
+  amended 2026-12-22):
+  - Remove only an attribute that was `Deprecated` (the SDK's
+    `Deprecated:` field) in at least one earlier minor release: deprecate it
+    first, remove it in a later minor release, with a `BREAKING CHANGE:`
+    footer that says what to delete from configurations.
+  - Rename by adding the new name and keeping the old one as a `Deprecated`
+    alias: the same RouterOS field, `ConflictsWith` the new name, both
+    `Optional` and `Computed` (moving to the new name then plans nothing).
+    The alias is removed later as above.
+  - A type change of group (c) is a `feat` with the footer (ADR-0003
+    decision 7), and a `SchemaVersion` bump and a `StateUpgrader` where the
+    type in the state changes. A set becoming a list needs none: the state
+    of either is a JSON array. Say so next to the attribute, with a test
+    that the old state decodes.
 - A field RouterOS reports gets a schema entry with the type and access
   RouterOS has (settable fields `Optional`, status values `Computed`). Skip it
   with `PropSkipFields` only for counters and transient values.

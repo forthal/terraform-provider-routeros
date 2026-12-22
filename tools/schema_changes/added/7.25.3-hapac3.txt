@@ -11,7 +11,7 @@
 /caps-man/interface arp-timeout default=auto
 /caps-man/interface mac-address default=00:00:00:00:00:00
 /caps-man/interface master-interface default=none
-/caps-man/interface name default=cap3
+/caps-man/interface name default=cap1
 /caps-man/interface radio-mac default=00:00:00:00:00:00
 /caps-man/manager/interface * required=interface compared
 /caps-man/manager/interface forbid default=false
@@ -22,7 +22,10 @@
 /caps-man/provisioning radio-mac default=00:00:00:00:00:00
 /caps-man/rates * required=name compared
 /caps-man/security * required=name compared
-/certificate/scep-server * unknown # from RouterOS device: failure: Path must start with /scep/
+/certificate/scep-server * required=ca-cert,path
+/certificate/scep-server days-valid default=1
+/certificate/scep-server next-ca-cert default=none
+/certificate/scep-server request-lifetime default=1h
 /file * unknown # from RouterOS device: missing =name= (no sample value for name)
 /interface/6to4 * required= compared
 /interface/6to4 clamp-tcp-mss default=true
@@ -30,9 +33,25 @@
 /interface/6to4 dscp default=inherit
 /interface/6to4 local-address default=0.0.0.0
 /interface/6to4 mtu default=auto
-/interface/6to4 name picked=6to4-tunnel3
+/interface/6to4 name picked=6to4-tunnel1
 /interface/6to4 remote-address default=unspecified
-/interface/bonding * unknown # from RouterOS device: failure: need at least one slave interface
+/interface/bonding * required= filled=slaves compared
+/interface/bonding arp default=enabled
+/interface/bonding arp-interval default=100ms
+/interface/bonding arp-timeout default=auto
+/interface/bonding down-delay default=0ms
+/interface/bonding lacp-mode default=active
+/interface/bonding lacp-rate default=30secs
+/interface/bonding lacp-system-priority default=65535
+/interface/bonding link-monitoring default=mii
+/interface/bonding mii-interval default=100ms
+/interface/bonding min-links default=0
+/interface/bonding mode default=balance-rr
+/interface/bonding mtu default=1500
+/interface/bonding name picked=bond2
+/interface/bonding primary default=none
+/interface/bonding transmit-hash-policy default=layer-2
+/interface/bonding up-delay default=0ms
 /interface/bridge * required= compared
 /interface/bridge ageing-time default=5m
 /interface/bridge arp default=enabled
@@ -51,7 +70,7 @@
 /interface/bridge mlag-peer-port default=none
 /interface/bridge mlag-priority default=128
 /interface/bridge mtu default=auto
-/interface/bridge name picked=bridge3
+/interface/bridge name picked=bridge1
 /interface/bridge port-cost-mode default=long
 /interface/bridge priority default=0x8000
 /interface/bridge protocol-mode default=rstp
@@ -106,9 +125,9 @@
 /interface/eoip loop-protect default=default
 /interface/eoip loop-protect-disable-time default=5m
 /interface/eoip loop-protect-send-interval default=5s
-/interface/eoip mac-address picked=FE:02:37:A6:49:DF
+/interface/eoip mac-address picked=redacted-mac
 /interface/eoip mtu default=auto
-/interface/eoip name picked=eoip3
+/interface/eoip name picked=eoip1
 /interface/ethernet * unknown # from RouterOS device: no such command
 /interface/ethernet/switch * unknown # from RouterOS device: no such command
 /interface/ethernet/switch/host * required=ports,switch
@@ -134,14 +153,14 @@
 /interface/gre keepalive default=10s%2C10
 /interface/gre local-address default=0.0.0.0
 /interface/gre mtu default=auto
-/interface/gre name picked=gre-tunnel3
+/interface/gre name picked=gre-tunnel1
 /interface/gre6 * required=remote-address compared
 /interface/gre6 clamp-tcp-mss default=true
 /interface/gre6 dont-fragment default=no
 /interface/gre6 keepalive default=10s%2C10
 /interface/gre6 local-address default=::
 /interface/gre6 mtu default=auto
-/interface/gre6 name picked=gre6-tunnel3
+/interface/gre6 name picked=gre6-tunnel1
 /interface/ipip * required=remote-address compared
 /interface/ipip allow-fast-path default=true
 /interface/ipip clamp-tcp-mss default=true
@@ -150,7 +169,7 @@
 /interface/ipip keepalive default=10s%2C10
 /interface/ipip local-address default=0.0.0.0
 /interface/ipip mtu default=auto
-/interface/ipip name picked=ipip-tunnel3
+/interface/ipip name picked=ipip-tunnel1
 /interface/l2tp-client * required=connect-to,user compared
 /interface/l2tp-client add-default-route default=false
 /interface/l2tp-client allow default=pap%2Cchap%2Cmschap1%2Cmschap2
@@ -162,13 +181,13 @@
 /interface/l2tp-client max-mru default=1450
 /interface/l2tp-client max-mtu default=1450
 /interface/l2tp-client mrru default=disabled
-/interface/l2tp-client name picked=l2tp-out3
+/interface/l2tp-client name picked=l2tp-out1
 /interface/l2tp-client profile default=default-encryption
 /interface/l2tp-client random-source-port default=false
 /interface/l2tp-client use-ipsec default=false
 /interface/l2tp-client use-peer-dns default=no
 /interface/list * required=name compared
-/interface/list/member * unknown # from RouterOS device: failure: cannot add to builtin list
+/interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command
 /interface/lte/apn * required=apn compared
 /interface/lte/apn add-default-route default=true
@@ -189,16 +208,16 @@
 /interface/macvlan mac-address default=00:00:00:00:00:00
 /interface/macvlan mode default=bridge
 /interface/macvlan mtu default=1500
-/interface/macvlan name picked=macvlan3
+/interface/macvlan name picked=macvlan1
 /interface/ovpn-client * required=connect-to,user compared
 /interface/ovpn-client add-default-route default=false
 /interface/ovpn-client auth default=sha1
 /interface/ovpn-client certificate default=none
 /interface/ovpn-client cipher default=blowfish128
-/interface/ovpn-client mac-address picked=FE:5F:B0:49:BA:E4
+/interface/ovpn-client mac-address picked=redacted-mac
 /interface/ovpn-client max-mtu default=1500
 /interface/ovpn-client mode default=ip
-/interface/ovpn-client name picked=ovpn-out3
+/interface/ovpn-client name picked=ovpn-out1
 /interface/ovpn-client port default=1194
 /interface/ovpn-client profile default=default
 /interface/ovpn-client protocol default=tcp
@@ -207,7 +226,7 @@
 /interface/ovpn-client use-peer-dns default=yes
 /interface/ovpn-client verify-server-certificate default=false
 /interface/ovpn-server * required=user compared
-/interface/ovpn-server name picked=ovpn-in3
+/interface/ovpn-server name picked=ovpn-in1
 /interface/ovpn-server/server * required= filled=name
 /interface/ovpn-server/server auth default=sha1%2Cmd5%2Csha256%2Csha512
 /interface/ovpn-server/server certificate default=*0
@@ -216,7 +235,7 @@
 /interface/ovpn-server/server enable-tun-ipv6 default=false
 /interface/ovpn-server/server ipv6-prefix-len default=64
 /interface/ovpn-server/server keepalive-timeout default=60
-/interface/ovpn-server/server mac-address default=FE:7D:A8:FF:50:09
+/interface/ovpn-server/server mac-address default=redacted-mac
 /interface/ovpn-server/server max-mtu default=1500
 /interface/ovpn-server/server mode default=ip
 /interface/ovpn-server/server netmask default=24
@@ -237,11 +256,11 @@
 /interface/pppoe-client max-mru default=auto
 /interface/pppoe-client max-mtu default=auto
 /interface/pppoe-client mrru default=disabled
-/interface/pppoe-client name picked=pppoe-out5
+/interface/pppoe-client name picked=pppoe-out2
 /interface/pppoe-client profile default=default
 /interface/pppoe-client use-peer-dns default=false
 /interface/pppoe-server * required=service,user compared
-/interface/pppoe-server name picked=pppoe-in3
+/interface/pppoe-server name picked=pppoe-in1
 /interface/pppoe-server/server * required=interface compared
 /interface/pppoe-server/server accept-untagged default=true
 /interface/pppoe-server/server authentication default=pap%2Cchap%2Cmschap1%2Cmschap2
@@ -265,7 +284,7 @@
 /interface/sstp-client max-mru default=1500
 /interface/sstp-client max-mtu default=1500
 /interface/sstp-client mrru default=disabled
-/interface/sstp-client name picked=sstp-out3
+/interface/sstp-client name picked=sstp-out1
 /interface/sstp-client pfs default=no
 /interface/sstp-client port default=443
 /interface/sstp-client profile default=default
@@ -282,7 +301,7 @@
 /interface/vlan loop-protect-send-interval default=5s
 /interface/vlan mtu default=1500
 /interface/vlan mvrp default=false
-/interface/vlan name picked=vlan3
+/interface/vlan name picked=vlan1
 /interface/vlan use-service-tag default=false
 /interface/vrrp * required=interface compared
 /interface/vrrp arp default=enabled
@@ -290,7 +309,7 @@
 /interface/vrrp authentication default=none
 /interface/vrrp connection-tracking-mode default=passive-active
 /interface/vrrp interval default=1s
-/interface/vrrp name picked=vrrp3
+/interface/vrrp name picked=vrrp1
 /interface/vrrp preemption-mode default=true
 /interface/vrrp priority default=100
 /interface/vrrp sync-connection-tracking default=false
@@ -313,13 +332,13 @@
 /interface/vxlan mac-address default=00:00:00:00:00:00
 /interface/vxlan max-fdb-size default=4096
 /interface/vxlan mtu default=1500
-/interface/vxlan name default=vxlan3
+/interface/vxlan name default=vxlan1
 /interface/vxlan port default=4789
 /interface/vxlan rem-csum default=none
 /interface/vxlan ttl default=auto
 /interface/vxlan vtep-vrf default=main
 /interface/vxlan vteps-ip-version default=ipv4
-/interface/vxlan/vteps * unknown # from RouterOS device: input does not match any value of interface
+/interface/vxlan/vteps * required=interface,remote-ip
 /interface/wifi * unknown # from RouterOS device: input does not match any value of master-interface
 /interface/wifi/aaa * required=name compared
 /interface/wifi/access-list * required= compared
@@ -333,14 +352,47 @@
 /interface/wifi/security/multi-passphrase * required=group,passphrase compared
 /interface/wifi/steering * required=name compared
 /interface/wireguard * required= compared
-/interface/wireguard listen-port picked=59715
+/interface/wireguard listen-port picked=38714
 /interface/wireguard mtu default=1420
-/interface/wireguard name picked=wg4
+/interface/wireguard name picked=wg2
 /interface/wireguard private-key picked=redacted
 /interface/wireguard/peers * required=allowed-address,interface filled=private-key,public-key compared
 /interface/wireguard/peers endpoint-port default=0
-/interface/wireguard/peers name picked=peer6
-/interface/wireless * unknown # from RouterOS device: input does not match any value of master-interface
+/interface/wireguard/peers name picked=peer2
+/interface/wireless * required=master-interface compared
+/interface/wireless arp default=enabled
+/interface/wireless arp-timeout default=auto
+/interface/wireless bridge-mode default=enabled
+/interface/wireless default-ap-tx-limit default=0
+/interface/wireless default-authentication default=true
+/interface/wireless default-client-tx-limit default=0
+/interface/wireless default-forwarding default=true
+/interface/wireless disable-running-check default=false
+/interface/wireless hide-ssid default=false
+/interface/wireless interworking-profile default=disabled
+/interface/wireless keepalive-frames default=enabled
+/interface/wireless l2mtu default=1600
+/interface/wireless mac-address picked=redacted-mac
+/interface/wireless max-station-count default=2007
+/interface/wireless mode default=ap-bridge
+/interface/wireless mtu default=1500
+/interface/wireless multicast-buffering default=enabled
+/interface/wireless multicast-helper default=default
+/interface/wireless name picked=wlan5
+/interface/wireless security-profile default=default
+/interface/wireless ssid default=MikroTik
+/interface/wireless station-bridge-clone-mac default=00:00:00:00:00:00
+/interface/wireless station-roaming default=disabled
+/interface/wireless update-stats-interval default=disabled
+/interface/wireless vlan-id default=1
+/interface/wireless vlan-mode default=no-tag
+/interface/wireless wds-cost-range default=50-150
+/interface/wireless wds-default-bridge default=none
+/interface/wireless wds-default-cost default=100
+/interface/wireless wds-ignore-ssid default=false
+/interface/wireless wds-mode default=disabled
+/interface/wireless wmm-support default=disabled
+/interface/wireless wps-mode default=push-button
 /interface/wireless/access-list * required= compared
 /interface/wireless/access-list allow-signal-out-of-range default=10s
 /interface/wireless/access-list ap-tx-limit default=0
@@ -434,8 +486,8 @@
 /ip/dhcp-server/network address default=0.0.0.0/0
 /ip/dhcp-server/option * required=code,name compared
 /ip/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
-/ip/dns/adlist * unknown # from RouterOS device: failure: error adding adlist source
-/ip/dns/forwarders * unknown # from RouterOS device: failure: no DoH or DNS servers
+/ip/dns/adlist * required= filled=file compared
+/ip/dns/forwarders * required= filled=dns-servers,name compared
 /ip/dns/static * unknown # from RouterOS device: failure: only name or regexp allowed
 /ip/firewall/address-list * required=list compared
 /ip/firewall/address-list address default=0.0.0.0
@@ -527,7 +579,7 @@
 /ip/ipsec/proposal pfs-group default=modp1024
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
-/ip/pool name picked=pool1
+/ip/pool name picked=pool7
 /ip/route * required= compared
 /ip/tftp * required= compared
 /ip/tftp allow default=true
@@ -599,7 +651,7 @@
 /ipv6/nd/prefix preferred-lifetime default=1w
 /ipv6/nd/prefix prefix default=::/64
 /ipv6/nd/prefix valid-lifetime default=4w2d
-/ipv6/pool * unknown # from RouterOS device: failure: prefix length can not be smaller than prefix
+/ipv6/pool * required=name,prefix-length filled=prefix
 /ipv6/route * required= compared
 /ppp/profile * required=name compared
 /ppp/profile bridge-learning default=default
@@ -622,7 +674,7 @@
 /queue/simple burst-time default=0s/0s
 /queue/simple limit-at default=0/0
 /queue/simple max-limit default=0/0
-/queue/simple name picked=queue3
+/queue/simple name picked=queue1
 /queue/simple parent default=none
 /queue/simple priority default=8/8
 /queue/simple queue default=default-small/default-small
@@ -633,7 +685,7 @@
 /queue/tree burst-time default=0s
 /queue/tree limit-at default=0
 /queue/tree max-limit default=0
-/queue/tree name picked=queue3
+/queue/tree name picked=queue1
 /queue/tree priority default=8
 /queue/tree queue default=default-small
 /queue/type * required=kind,name compared
@@ -662,6 +714,7 @@
 /routing/id * required= compared
 /routing/id name picked=id-1
 /routing/igmp-proxy/interface * required=
+/routing/igmp-proxy/interface interface default=all
 /routing/igmp-proxy/interface threshold default=1
 /routing/igmp-proxy/interface upstream default=false
 /routing/ospf/area * required=instance compared
@@ -697,12 +750,18 @@
 /system/leds * unknown # from RouterOS device: failure: One led can't have multiple assigments!
 /system/logging * required= compared
 /system/logging action default=memory
-/system/logging/action * unknown # from RouterOS device: failure: disk action with such file name already exists
+/system/logging/action * required=name,target
+/system/logging/action remote default=0.0.0.0
+/system/logging/action remote-log-format default=default
+/system/logging/action remote-port default=514
+/system/logging/action remote-protocol default=udp
+/system/logging/action src-address default=0.0.0.0
+/system/logging/action vrf default=main
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /system/scheduler start-date default=2026-12-06
-/system/scheduler start-time default=12:57:11
+/system/scheduler start-time default=12:25:57
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -710,6 +769,7 @@
 /system/script policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /tool/graphing/interface * required=
 /tool/graphing/interface allow-address default=0.0.0.0/0
+/tool/graphing/interface interface default=all
 /tool/graphing/interface store-on-disk default=true
 /tool/graphing/queue * required=
 /tool/graphing/queue allow-address default=0.0.0.0/0
@@ -719,5 +779,6 @@
 /tool/graphing/resource * required= compared
 /tool/graphing/resource allow-address default=0.0.0.0/0
 /tool/graphing/resource store-on-disk default=true
-/tool/netwatch * unknown # from RouterOS device: failure: IPv4 or IPv6 host expected
+/tool/netwatch * required=host compared
+/tool/netwatch type default=simple
 /user/ssh-keys * unknown # from RouterOS device: failure: unable to load key file (wrong format or bad passphrase)!

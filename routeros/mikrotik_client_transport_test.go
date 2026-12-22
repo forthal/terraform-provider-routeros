@@ -62,10 +62,6 @@ func TestAccClientTransport_SendRequest(t *testing.T) {
 	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))[1]
 	user := os.Getenv("ROS_USERNAME")
 	pass := os.Getenv("ROS_PASSWORD")
-	api, err := newApiClient(ctx, testHostPort(host, "ROS_TEST_API_PORT", "8728"), user, pass, false)
-	if err != nil {
-		t.Fatal(err)
-	}
 	apis, err := newApiClient(ctx, testHostPort(host, "ROS_TEST_APIS_PORT", "8729"), user, pass, true)
 	if err != nil {
 		t.Fatal(err)
@@ -90,7 +86,7 @@ func TestAccClientTransport_SendRequest(t *testing.T) {
 	}{
 		{
 			name:    "Test API connection",
-			fields:  fields{TransportAPI, api},
+			fields:  fields{TransportAPI, nil}, // plain API, opened in the case
 			args:    args{crudRead, &URL{Path: "/system/resource"}, nil, &[]MikrotikItem{}},
 			wantErr: false,
 		},
@@ -109,7 +105,15 @@ func TestAccClientTransport_SendRequest(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			c := tt.fields.Client.(Client)
+			c, _ := tt.fields.Client.(Client)
+			if c == nil {
+				testPlainAPI(t)
+				api, err := newApiClient(ctx, testHostPort(host, "ROS_TEST_API_PORT", "8728"), user, pass, false)
+				if err != nil {
+					t.Fatal(err)
+				}
+				c = api
+			}
 			if err := c.SendRequest(tt.args.method, tt.args.url, tt.args.item, tt.args.result); (err != nil) != tt.wantErr {
 				t.Fatalf("SendRequest() error = %v, wantErr %v", err, tt.wantErr)
 			}
@@ -136,6 +140,10 @@ func TestAccClientTransport_IdleAPI(t *testing.T) {
 	testAccPreCheck(t)
 	host := reHost.FindStringSubmatch(os.Getenv("ROS_HOSTURL"))[1]
 	for _, tls := range []bool{false, true} {
+		if !tls && !testPlainAPIAllowed() {
+			t.Log("plain API skipped: it sends the password in clear (only on a CHR of testenv)")
+			continue
+		}
 		port, def := "ROS_TEST_API_PORT", "8728"
 		if tls {
 			port, def = "ROS_TEST_APIS_PORT", "8729"

@@ -43,11 +43,12 @@ func TestAccContainerTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccContainerConfig(name, i, file, "A=1"),
+						Config: testAccContainerConfig(name, i, file, "A=1", ":rw", ""),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testContainer),
 							resource.TestCheckResourceAttr(testContainer, "name", "test-"+name),
 							resource.TestCheckResourceAttr(testContainer, "file", file),
+							resource.TestCheckResourceAttr(testContainer, "root_dir", "/test-"+name+"-root"),
 							resource.TestCheckResourceAttr(testContainer, "status", "running"),
 							resource.TestCheckResourceAttr(testContainer, "running", "true"),
 							resource.TestCheckResourceAttr(testContainer, "env.#", "2"),
@@ -63,9 +64,46 @@ func TestAccContainerTest_basic(t *testing.T) {
 						),
 					},
 					{
-						Config: testAccContainerConfig(name, i, file, "A=2"),
+						// The mount without a mode, as after an upgrade from a
+						// state with :rw: no change of the mount, RouterOS
+						// keeps rw, and the plan after the apply is empty.
+						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckTypeSetElemAttr(testContainer, "env.*", "A=2"),
+							resource.TestCheckResourceAttr(testContainer, "status", "running"),
+							resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:rw"),
+						),
+					},
+					{
+						// rw to ro is a change, made in place.
+						Config: testAccContainerConfig(name, i, file, "A=2", ":ro", ""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:ro"),
+					},
+					{
+						// Without a mode again: no change, the router keeps
+						// ro.
+						Config: testAccContainerConfig(name, i, file, "A=2", "", ""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: resource.TestCheckTypeSetElemAttr(testContainer, "mount.*", "/test-"+name+":/data:ro"),
+					},
+					{
+						// RouterOS keeps the root directory a container was
+						// added with: a new one is a new container.
+						Config: testAccContainerConfig(name, i, file, "A=2", "", "-2"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionReplace),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testContainer, "root_dir", "/test-"+name+"-root-2"),
 							resource.TestCheckResourceAttr(testContainer, "status", "running"),
 						),
 					},
@@ -75,7 +113,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 	}
 }
 
-func testAccContainerConfig(name string, n int, file, env string) string {
+func testAccContainerConfig(name string, n int, file, env, mountMode, rootSuffix string) string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_interface_veth" "test" {
@@ -89,16 +127,16 @@ resource "routeros_container" "test" {
   interface      = routeros_interface_veth.test.name
   file           = %[5]q
   cmd            = "sleep 3600"
-  root_dir       = "/test-%[2]v-root"
+  root_dir       = "test-%[2]v-root%[7]v" # RouterOS reads it back as /test-...
   env            = [%[4]q, "B=b"]
-  mount          = ["/test-%[2]v:/data:rw"]
+  mount          = ["/test-%[2]v:/data%[6]v"]
   hosts          = "router:172.17.0.1"
   dns            = "172.17.%[3]v.1"
   cpu_list       = "cpu0"
   stop_time      = "5s"
   restart_policy = "on-failure"
 }
-`, providerConfig, name, 10+n, env, file)
+`, providerConfig, name, 10+n, env, file, mountMode, rootSuffix)
 }
 
 // Pulls busybox from Docker Hub with remote_image, so it needs internet on

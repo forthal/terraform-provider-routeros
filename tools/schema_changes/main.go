@@ -280,7 +280,11 @@ func runTypeCheck() int {
 	if err != nil {
 		log.Fatal(err)
 	}
-	findings, unused := allTypeFindings(dumps, lists, docs)
+	manual, err := loadManualVerdicts(manualVerdictsFile)
+	if err != nil {
+		log.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs, manual)
 	if *filter != "" {
 		findings = slices.DeleteFunc(findings, func(f typeFinding) bool { return !strings.HasPrefix(f.Path, *filter) })
 	}

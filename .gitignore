@@ -9,3 +9,17 @@ tools/boilerplate/examples/**
 tools/boilerplate/routeros/**
 tools/boilerplate/*.csv
 main.exe
+# Binaries of the tools, built with go build in their folder or at the root
+# (go run needs none).
+/tools/boilerplate/boilerplate
+/tools/ci/ci
+/tools/importer/importer
+/tools/schema_changes/schema_changes
+/tools/testenv/testenv
+/tools/drift/drift
+/boilerplate
+/ci
+/drift
+/importer
+/schema_changes
+/testenv

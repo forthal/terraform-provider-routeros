@@ -187,7 +187,7 @@ func TestReportTypes(t *testing.T) {
 		"/a x y # (b) z\n", "/a x nokind # (b) z\n", "/a x time\n",
 		"/a x time # (c) wrong group\n", "/a x time # no group\n",
 		"/a x rejects # (b) no values\n", "/a x time=1 # (b) values of a kind without\n",
-		"/a x not-probed # (b) a group for a gap\n",
+		"/a x not-probed # (b) a group for a gap\n", "/a x not-probed # ok: a gap is never fine\n",
 	} {
 		if err := os.WriteFile(known, []byte(bad), 0o644); err != nil {
 			t.Fatal(err)
@@ -260,7 +260,11 @@ func TestTypesAgainstDumps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, unused := allTypeFindings(dumps, lists, docs)
+	manual, err := loadManualVerdicts("tools/schema_changes/manual_verdicts.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs, manual)
 	var buf bytes.Buffer
 	buf.WriteString(strings.Join(unused, "\n"))
 	if n := reportTypes(&buf, findings, known, false) + len(unused); n > 0 {
@@ -354,13 +358,87 @@ func TestNeedsProbe(t *testing.T) {
 // /interface/wifi) do not go into a dump; keywords that only look like one do.
 func TestRedactMACs(t *testing.T) {
 	a := redactMACs(argSyntax{
-		Syntax:     []syntaxNode{{Text: "2ghz | 5ghz | D4:01:C3:4E:62:05 | all"}},
-		Completion: map[string][]string{"none": {"2ghz", "d4:01:c3:4e:62:06", "XX:XX:XX:XX:XX:XX"}},
+		Syntax:     []syntaxNode{{Text: "2ghz | 5ghz | AC:DE:48:00:00:05 | all"}},
+		Completion: map[string][]string{"none": {"2ghz", "ac:de:48:00:00:06", "XX:XX:XX:XX:XX:XX"}},
 	})
 	if a.Syntax[0].Text != "2ghz | 5ghz | redacted-mac | all" {
 		t.Errorf("syntax %q", a.Syntax[0].Text)
 	}
 	if got := strings.Join(a.Completion["none"], ","); got != "2ghz,redacted-mac,XX:XX:XX:XX:XX:XX" {
 		t.Errorf("completion %q", got)
+	}
+}
+
+// The lists and added files keep the probe's samples and the addresses the
+// same on every router, not the router's own.
+func TestRedactMAC(t *testing.T) {
+	for in, want := range map[string]string{
+		`/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "52:54:00:12:34:57" read back`: `/interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back`,
+		"/interface/vrrp mac-address picked=02:5A:7C:00:12:34":                                                       "/interface/vrrp mac-address picked=redacted-mac",
+		"/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF":                       "/interface/bridge/filter dst-mac-address default=00:00:00:00:00:00/FF:FF:FF:FF:FF:FF",
+		"/interface/bridge protocol-mode values=01:80:C2:00:00:00":                                                   "/interface/bridge protocol-mode values=01:80:C2:00:00:00",
+	} {
+		if got := redactMAC(in); got != want {
+			t.Errorf("%s:\n got %s\nwant %s", in, got, want)
+		}
+	}
+}
+
+// Every not-probed line of known_types.txt says why with todo:, and the
+// README lists it under "Attributes without a verdict", which lists nothing
+// else.
+func TestNotProbedDocumented(t *testing.T) {
+	known, err := loadKnownTypes("known_types.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	want := map[string]bool{}
+	for k, v := range known {
+		f := strings.Fields(k)
+		if f[2] != "not-probed" {
+			continue
+		}
+		if !strings.HasPrefix(v.Reason, "todo: ") {
+			t.Errorf("%s %s: not-probed without todo: %q", f[0], f[1], v.Reason)
+		}
+		want[f[0]+" "+f[1]] = true
+	}
+	// A verdict from the manual is listed in the same section, under
+	// Verdicts from the manual.
+	manual, err := loadManualVerdicts("manual_verdicts.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := range manual {
+		if want[k] {
+			t.Errorf("%s: not-probed in known_types.txt and a verdict in manual_verdicts.txt", k)
+		}
+		want[k] = true
+	}
+	b, err := os.ReadFile("README.md")
+	if err != nil {
+		t.Fatal(err)
+	}
+	_, section, ok := strings.Cut(string(b), "\n## Attributes without a verdict\n")
+	if !ok {
+		t.Fatal("README.md: no section Attributes without a verdict")
+	}
+	section, _, _ = strings.Cut(section, "\n## ")
+	got := map[string]bool{}
+	for _, m := range regexp.MustCompile("`(/[a-z0-9/-]+) ([a-z0-9_]+)`").FindAllStringSubmatch(section, -1) {
+		got[m[1]+" "+m[2]] = true
+	}
+	for k := range want {
+		if !got[k] {
+			t.Errorf("README.md: %s is not-probed in known_types.txt but not listed", k)
+		}
+	}
+	for k := range got {
+		if !want[k] {
+			t.Errorf("README.md: %s is listed, but neither not-probed in known_types.txt nor in manual_verdicts.txt", k)
+		}
+	}
+	if len(want) == 0 {
+		t.Error("no not-probed line read")
 	}
 }

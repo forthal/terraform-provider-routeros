@@ -316,7 +316,10 @@ type typeProblem struct {
 
 // problemKinds explains each kind of type problem, with the ADR-0003 group
 // of its fix: (a) widening, minor release with a state upgrader; (b) a fix
-// that keeps the type in the state, patch release; (c) breaking.
+// that keeps the type in the state, patch release; (c) a change existing
+// configurations cannot survive: a minor release, with a state upgrader
+// where the type in the state changes, and release notes that say what to
+// change in the configuration (it does not wait for a 3.0).
 var problemKinds = map[string]string{
 	"bool":       "RouterOS takes only yes and no; the attribute is not a bool (c)",
 	"not-bool":   "the attribute is a bool, RouterOS takes other values too (a)",
@@ -342,8 +345,11 @@ var problemKinds = map[string]string{
 	"required":     "RouterOS requires the argument to add an item; the attribute is optional (c)",
 	"not-required": "the attribute is required; RouterOS adds an item without it (b)",
 	"not-computed": "RouterOS picks a value of its own for a new item; the attribute is not Computed (b)",
+	"fixed": "RouterOS refuses or ignores a change after the add, or gives the item another id (list probe); the " +
+		"attribute has no ForceNew, so a change fails to apply, applies and shows again on every plan, or loses " +
+		"the item, instead of replacing it (b)",
 	// Not a type problem but a gap: the line says why the probe cannot tell
-	// (todo:), or why it need not (ok:).
+	// yet (todo:, never ok:).
 	"not-probed": "only the list probe can tell a list from one value, and it has no verdict (?)",
 }
 
@@ -541,7 +547,7 @@ func (f typeFinding) key() string { return f.Path + " " + f.Attr + " " + f.Kind 
 
 // checkTypes compares the type of every writable provider attribute with the
 // syntax dumps.
-func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeFinding {
+func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump, manual map[string]manualVerdict) []typeFinding {
 	findings := map[string]*typeFinding{}
 	versions := sortedVersions(dumps)
 	for _, res := range routeros.Provider().ResourcesMap {
@@ -566,10 +572,15 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 				pd, hasProbe := lists[v]
 				b, probed := pd.argOf(path, mt)
 				obs := b.verdict()
+				fromManual := false
+				if m, ok := manual[path+" "+tf]; ok && obs == obsUnknown {
+					obs, fromManual = m.Obs, true
+				}
 				problems = append(problems, probeProblems(attr, obs, problems)...)
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
-				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !hardwareVerdict(lists, path, mt) {
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !fromManual &&
+					!hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"
@@ -613,6 +624,114 @@ func hardwareVerdict(lists map[string]probeDump, path, arg string) bool {
 		}
 	}
 	return false
+}
+
+// chrVerdict tells whether, for a release of a real test router, the probe
+// of a CHR of the same version has a verdict for the argument, whose syntax
+// is the same on both: a menu the router could not add an item to (a
+// container without its setup) is then settled there too, as the probe of
+// the CHR is the one that covers it. Where the syntax differs, the
+// argument may be another one on the router, which the CHR's verdict does
+// not settle.
+func chrVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path, arg string) bool {
+	if !hardwareRelease(v) {
+		return false
+	}
+	mine, ok := dumps[v].get(path, arg)
+	if !ok {
+		return false
+	}
+	base, _, _ := strings.Cut(v, "-")
+	for _, chr := range []string{base, base + "-arm64"} {
+		theirs, ok := dumps[chr].get(path, arg)
+		if !ok || theirs.Cmd != mine.Cmd || !reflect.DeepEqual(theirs.Syntax, mine.Syntax) {
+			continue
+		}
+		if b, ok := lists[chr].argOf(path, arg); ok && b.verdict() != obsUnknown {
+			return true
+		}
+	}
+	return false
+}
+
+// manualVerdictsFile holds verdicts from the MikroTik manual for arguments
+// no test router can probe (manual_verdicts.txt): not a probe's verdict.
+const manualVerdictsFile = "tools/schema_changes/manual_verdicts.txt"
+
+// manualVerdict is one line of manual_verdicts.txt.
+type manualVerdict struct {
+	Obs    listObservation
+	Reason string // "manual: <url> ...", the page and section it rests on
+}
+
+// loadManualVerdicts reads lines of "path attribute list|single # manual:
+// https://manual.mikrotik.com/... why", keyed by "path attribute".
+func loadManualVerdicts(file string) (map[string]manualVerdict, error) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]manualVerdict{}
+	for n, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		body, reason, _ := strings.Cut(line, "#")
+		reason = strings.TrimSpace(reason)
+		f := strings.Fields(body)
+		bad := func(why string) error { return fmt.Errorf("%s:%d: %s", file, n+1, why) }
+		if len(f) != 3 || (f[2] != string(obsList) && f[2] != string(obsSingle)) {
+			return nil, bad(`want "path attribute list|single # manual: <url> ..."`)
+		}
+		if !strings.HasPrefix(reason, "manual: https://manual.mikrotik.com/") {
+			return nil, bad("the reason starts with manual: and the manual's page (https://manual.mikrotik.com/...)")
+		}
+		key := f[0] + " " + f[1]
+		if _, dup := out[key]; dup {
+			return nil, bad(key + " twice")
+		}
+		out[key] = manualVerdict{listObservation(f[2]), reason}
+	}
+	return out, nil
+}
+
+// unusedManual lists the lines of manual_verdicts.txt of no use: an
+// attribute no provider resource has, or one a probe has a verdict of (the
+// router wins).
+func unusedManual(lists map[string]probeDump, manual map[string]manualVerdict) []string {
+	var out []string
+	for _, key := range slices.Sorted(maps.Keys(manual)) {
+		path, tf, _ := strings.Cut(key, " ")
+		arg, ok := providerArg(path, tf)
+		if !ok {
+			out = append(out, key+": in manual_verdicts.txt but no provider attribute, remove the line")
+			continue
+		}
+		for _, v := range slices.Sorted(maps.Keys(lists)) {
+			if b, ok := lists[v].argOf(path, arg); ok && b.verdict() != obsUnknown {
+				out = append(out, key+": in manual_verdicts.txt but the probe of "+v+" has a verdict (the router wins), remove the line")
+				break
+			}
+		}
+	}
+	return out
+}
+
+// providerArg returns the RouterOS argument of a provider attribute.
+func providerArg(path, tf string) (string, bool) {
+	for _, res := range routeros.Provider().ResourcesMap {
+		p, ok := res.Schema[routeros.MetaResourcePath]
+		if !ok || p.Default.(string) != path {
+			continue
+		}
+		for name, mt := range providerArgs(res.Schema, nil) {
+			if name == tf {
+				return mt, true
+			}
+		}
+	}
+	return "", false
 }
 
 // attrSchema returns the schema of an attribute, or of block.attribute.
@@ -788,7 +907,11 @@ func loadKnownTypes(path string) (map[string]knownType, error) {
 		if group(kind) == "?" {
 			start = "todo: " // not-probed: why the probe cannot tell yet
 		}
-		if m == nil || (m[1] != "ok: " && m[1] != start) {
+		switch {
+		case group(kind) == "?" && (m == nil || m[1] != start):
+			// A gap is never fine: the probe has yet to tell.
+			return nil, fmt.Errorf("%s: the reason starts with %q for %s", where, start, kind)
+		case m == nil || (m[1] != "ok: " && m[1] != start):
 			return nil, fmt.Errorf("%s: the reason starts with %q for %s, or \"ok: \" for a finding that is not a problem",
 				where, start, kind)
 		}
@@ -822,7 +945,7 @@ func typesMarkdown(out io.Writer, findings []typeFinding, known map[string]known
 	titles := map[string]string{
 		"a":  "(a) Widening: minor release with a state upgrader",
 		"b":  "(b) Fix without a type change in the state: patch release",
-		"c":  "(c) Breaking: waits for a decision",
+		"c":  "(c) Configuration change: minor release, a state upgrader where the state type changes, release notes say what to change",
 		"?":  "Not probed: only the list probe can tell a list from one value",
 		"ok": "Checked, not a problem",
 	}

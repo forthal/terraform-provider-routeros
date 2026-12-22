@@ -35,8 +35,10 @@ module of yours has its own `required_providers`, change it there too.
 
 The fork starts at 2.0.0, so that it never collides with the 1.x versions
 of the upstream provider. Use `version = "~> 2.0"`: it takes every 2.x
-release, which adds features and fixes, and stops before 3.0.0, the next
-release with breaking changes. The published versions are on the
+release. Type changes do not wait for a 3.0: a 2.x minor release can ask
+for a change in your configuration (an attribute that becomes a list where
+RouterOS takes one, for example), and its release notes say what to change,
+under "BREAKING CHANGES". Read them before you upgrade. The published versions are on the
 [Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
 
 Prereleases built from the `devel` branch (`2.x.y-devel.N`) are published

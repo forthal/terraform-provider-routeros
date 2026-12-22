@@ -721,11 +721,18 @@ func ResourceInterfaceWireless() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"secondary_frequency": {
-			Type:     schema.TypeString,
+			// A list: RouterOS's syntax is SecondaryChannel[,SecondaryFrequency]
+			// (7.24-7.26) and the manual's multi { array-id, secondary-channel };
+			// a hAP ac3 parses 5775,5795 and auto,5795 and refuses 5775,abc on
+			// the element. No test router has an 80+80 MHz radio to store one.
+			Type:     schema.TypeList,
 			Optional: true,
-			Description: "Specifies secondary channel, required to enable 80+80MHz transmission. To disable 80+80MHz " +
-				"functionality, set secondary-frequency to `` or unset the value via CLI/GUI.",
-			ValidateFunc: validation.StringInSlice([]string{"integer"}, false),
+			Elem: &schema.Schema{
+				Type:         schema.TypeString,
+				ValidateFunc: validation.StringMatch(reWirelessSecondaryChannel, "must be `auto` or a frequency in MHz"),
+			},
+			Description: "Secondary channels, required for 80+80 MHz transmission: `auto` or a frequency in MHz each. " +
+				"An empty list disables 80+80 MHz. A list since SchemaVersion 1; a state of the single value is upgraded.",
 		},
 		"ssid": {
 			Type:             schema.TypeString,
@@ -1003,6 +1010,19 @@ func ResourceInterfaceWireless() *schema.Resource {
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				// secondary_frequency was a single value: "5775,5795" as RouterOS reads it.
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{"secondary_frequency": schema.TypeString}),
+				Upgrade: stateMigrationScalarToList("secondary_frequency"),
+				Version: 0,
+			},
+		},
 	}
 }
+
+// reWirelessSecondaryChannel is one secondary channel of a wireless
+// interface: auto or a frequency in MHz (0..4294967295 in RouterOS's syntax).
+var reWirelessSecondaryChannel = regexp.MustCompile(`^(auto|\d{1,10})$`)

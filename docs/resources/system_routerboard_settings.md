@@ -1,5 +1,26 @@
 # routeros_system_routerboard_settings (Resource)
+RouterBOARD settings (`/system/routerboard/settings`).
 
+~> **Device mode:** RouterOS locks these settings, except `auto_upgrade`, unless the device mode allows them: `routerboard` is `no` in every mode (`home`, `basic`, `advanced`, `rose`) until it is enabled explicitly. Until then an apply that changes a setting fails with `failure: not allowed by device-mode` (writing the value the router already has goes through). This is RouterOS's own protection, not a provider error, and the provider cannot lift it: it needs physical access to the device.
+
+To allow the changes, request the update in the RouterOS console, giving only `routerboard=yes` (an update that names `mode` replaces every per-feature setting the device mode has):
+
+```
+/system/device-mode/update routerboard=yes
+  update: turn off power or reboot by pressing reset or mode button in 5m to activate changes
+```
+
+Then confirm it on the device itself within the activation timeout (5 minutes by default, the `activation-timeout` parameter of the update): press the reset or mode button, or do a cold reboot by unplugging the power. A regular reboot (`/system/reboot`) cancels the update, and some end-of-life devices take only a power cycle. The device reboots after the confirmation. RouterOS allows three update requests without a confirmation (`attempt-count`); `/system/device-mode/update` with no arguments cancels a pending one. Check the result:
+
+```
+/system/device-mode/print config
+              mode: advanced
+  allowed-versions: 7.24.4..7.*,7.23.7..7.23.*,6.49.22..6.49.*
+         container: yes
+       routerboard: yes
+```
+
+`print config` lists only the settings that differ from the mode's defaults: this is a hAP ax3 on RouterOS 7.25.3, which has `container` enabled too, with `attempt-count: 0` in `/system/device-mode/print`. See [Device mode](https://manual.mikrotik.com/docs/system-information-and-utilities/device-mode/#change-device-mode) in the RouterOS manual.
 
 ## Example Usage
 ```terraform

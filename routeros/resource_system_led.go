@@ -31,10 +31,14 @@ func ResourceSystemLed() *schema.Resource {
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
 		"interface": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "An option to set the interface to which the LED is connected.",
-			ValidateFunc:     validation.StringIsNotWhiteSpace,
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem: &schema.Schema{
+				Type:         schema.TypeString,
+				ValidateFunc: validation.StringIsNotWhiteSpace,
+			},
+			Description: "Interfaces the LED shows, in order. A list since SchemaVersion 1: RouterOS takes several " +
+				"and keeps their order and duplicates; a state of the single value is upgraded.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"leds": {
@@ -75,6 +79,15 @@ func ResourceSystemLed() *schema.Resource {
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
-		Schema: resSchema,
+		Schema:        resSchema,
+		SchemaVersion: 1,
+		StateUpgraders: []schema.StateUpgrader{
+			{
+				// interface was a single value: "ether1,ether2" as RouterOS reads it.
+				Type:    stateTypeWithOldTypes(resSchema, map[string]schema.ValueType{"interface": schema.TypeString}),
+				Upgrade: stateMigrationScalarToList("interface"),
+				Version: 0,
+			},
+		},
 	}
 }

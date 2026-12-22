@@ -12,7 +12,8 @@ func TestHardwareAddress(t *testing.T) {
 	for _, tt := range []struct{ name, host, want string }{
 		{"hapac3", "192.168.88.1", "192.168.88.1:8729"},
 		{"hapac3", "10.0.0.2", "10.0.0.2:8729"},
-		{"hapac3", "fe80::1", "[fe80::1]:8729"},
+		{"hapac3", "fe80::1", "not an IPv4 address"},
+		{"hapac3", "fd00::1", "not an IPv4 address"},
 		{"hapac3", "8.8.8.8", "not an address of a private network"},
 		{"hapac3", "router.lan", "not an IP address"},
 		{"hapac3", "", "not an IP address"},
@@ -116,6 +117,43 @@ func TestHardwareVerdict(t *testing.T) {
 	for arg, want := range map[string]bool{"mode": true, "band": false, "x": false, "none": false} {
 		if got := hardwareVerdict(lists, "/w", arg); got != want {
 			t.Errorf("%s: %v", arg, got)
+		}
+	}
+}
+
+func TestCHRVerdict(t *testing.T) {
+	lists := map[string]probeDump{
+		"7.25.3":        {Args: map[string]argBehavior{"/c dns": {Obs: obsList}, "/c file": {Obs: obsUnknown}}},
+		"7.25.3-arm64":  {Args: map[string]argBehavior{"/c routes": {Obs: obsList}}},
+		"7.24.8":        {Args: map[string]argBehavior{"/c old": {Obs: obsSingle}}},
+		"7.25.3-hapax3": {Args: map[string]argBehavior{}},
+	}
+	str := argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "e", Text: "string value"}}}
+	ifaces := func(names string) argSyntax {
+		return argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "d", Text: names}}}
+	}
+	dumps := map[string]syntaxDump{
+		"7.25.3":        {"/c dns": str, "/c file": str, "/c iface": ifaces("lo | ether1")},
+		"7.25.3-arm64":  {"/c routes": str},
+		"7.24.8":        {"/c old": str},
+		"7.25.3-hapax3": {"/c dns": str, "/c file": str, "/c routes": str, "/c old": str, "/c iface": ifaces("lo | wifi1")},
+		"7.25.3-hapac3": {},
+	}
+	lists["7.25.3"].Args["/c iface"] = argBehavior{Obs: obsSingle}
+	for _, tt := range []struct {
+		v, arg string
+		want   bool
+	}{
+		{"7.25.3-hapax3", "dns", true},
+		{"7.25.3-hapax3", "routes", true},
+		{"7.25.3-hapax3", "file", false}, // the CHR has no verdict either
+		{"7.25.3-hapax3", "old", false},  // another version
+		{"7.25.3", "routes", false},      // a CHR release is settled by its own probe
+		{"7.25.3-hapac3", "missing", false},
+		{"7.25.3-hapax3", "iface", false}, // another syntax on the router: maybe another argument
+	} {
+		if got := chrVerdict(lists, dumps, tt.v, "/c", tt.arg); got != tt.want {
+			t.Errorf("chrVerdict(%s, %s) = %v", tt.v, tt.arg, got)
 		}
 	}
 }

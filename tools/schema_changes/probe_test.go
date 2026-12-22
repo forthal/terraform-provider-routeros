@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"slices"
@@ -314,7 +315,8 @@ func TestProbeRestoreFailure(t *testing.T) {
 	}
 	// The old value cannot be written back: an unset would leave the
 	// default, not "old", so it is reported.
-	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored to "old"`) {
+	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored`) ||
+		!strings.Contains(p.failedRestores[0], `by hand: /m set *1 a="old"`) {
 		t.Errorf("failed restores: %v", p.failedRestores)
 	}
 	// Without a value before the probe an unset puts it back.
@@ -453,5 +455,196 @@ func TestHardwareSkip(t *testing.T) {
 		if got := hardwareSkip(c.path, c.arg); got != c.want {
 			t.Errorf("%s %s: %v, want %v", c.path, c.arg, got, c.want)
 		}
+	}
+	defer func(s string) { *poePort = s }(*poePort)
+	*poePort = "ether1"
+	if hardwareSkip("/interface/ethernet", "power-cycle-ping-address") || !hardwareSkip("/interface/ethernet", "power-cycle-interval") {
+		t.Error("-poe-port: only power-cycle-ping-address is probed")
+	}
+}
+
+// sentenceArgs splits the words of a sentence into =arg=value and ?arg=value.
+func sentenceArgs(sentence []string) (args, query map[string]string) {
+	args, query = map[string]string{}, map[string]string{}
+	for _, w := range sentence[1:] {
+		m := args
+		if strings.HasPrefix(w, "?") {
+			m = query
+		}
+		if k, v, ok := strings.Cut(w[1:], "="); ok {
+			m[k] = v
+		}
+	}
+	return args, query
+}
+
+// A file renamed gets another id, as RouterOS makes it from the name: the
+// probe follows it by the new name, marks the name fixed (the provider,
+// which changes an item by its id, loses it) and puts the old name back.
+func TestProbeRename(t *testing.T) {
+	for _, mode := range []string{"new-id", "same-id", "lost"} {
+		testProbeRename(t, mode)
+	}
+}
+
+// testProbeRename: new-id as RouterOS does; same-id keeps the id; lost writes
+// the name in another form (with a slash in front), so print ?name= finds
+// nothing.
+func testProbeRename(t *testing.T, mode string) {
+	files := map[string]string{"*t012-probe.txt": "t012-probe.txt"} // id: name
+	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
+		args, query := sentenceArgs(sentence)
+		switch sentence[0] {
+		case "/file/print":
+			var out []map[string]string
+			for id, name := range files {
+				if (query[".id"] == "" || query[".id"] == id) && (query["name"] == "" || query["name"] == name) {
+					out = append(out, map[string]string{".id": id, "name": name})
+				}
+			}
+			return out, nil, nil
+		case "/file/set":
+			if _, ok := files[args[".id"]]; !ok {
+				return nil, nil, errors.New("no such item")
+			}
+			switch mode {
+			case "same-id":
+				files[args[".id"]] = args["name"]
+			case "lost":
+				delete(files, args[".id"])
+				files["*/"+args["name"]] = "/" + args["name"]
+			default:
+				delete(files, args[".id"])
+				files["*"+args["name"]] = args["name"]
+			}
+			return nil, nil, nil
+		case "/execute":
+			return nil, map[string]string{"ret": "str"}, nil
+		}
+		return nil, nil, errors.New("fake: " + sentence[0])
+	})
+	p := &prober{r: r}
+	tg := &probeTarget{path: "/file", id: "*t012-probe.txt", values: map[string]string{"name": "t012-probe.txt"},
+		created: true}
+	b := p.probeArg(context.Background(), tg, "name", []string{"t012-probe-a.txt", "t012-probe-b.txt"})
+	switch mode {
+	case "same-id":
+		if b.Fixed || b.Obs == obsUnknown {
+			t.Errorf("%s: got %+v, want a verdict, not fixed", mode, b)
+		}
+	case "lost":
+		// No refusal and no verdict, and the item it cannot follow is
+		// reported where it is removed.
+		if !b.Fixed || b.Obs != obsUnknown || strings.Contains(b.Why, "refused") || !strings.Contains(b.Why, "remove it by hand") {
+			t.Errorf("%s: got %+v", mode, b)
+		}
+		p.cleanup(context.Background(), tg)
+		if len(p.failedRestores) == 0 {
+			t.Errorf("%s: the file left behind is not reported", mode)
+		}
+		return
+	default:
+		if !b.Fixed || b.Obs == obsUnknown {
+			t.Errorf("%s: got %+v, want fixed with a verdict", mode, b)
+		}
+	}
+	if want := map[string]string{"*t012-probe.txt": "t012-probe.txt"}; !maps.Equal(files, want) || tg.id != "*t012-probe.txt" {
+		t.Errorf("%s: not put back: %v, target %s", mode, files, tg.id)
+	}
+	if len(p.failedRestores) != 0 {
+		t.Errorf("%s: failed restores: %v", mode, p.failedRestores)
+	}
+}
+
+// A container takes another file and reads it back, but keeps the image
+// (tag) it was added with: ignored, decided on new items, and fixed as the
+// new items read back different files.
+func TestProbeEffect(t *testing.T) {
+	defer func(w time.Duration) { effectWait = w }(effectWait)
+	effectWait = 0
+	// imported: the images import; failed: none does (no tag); same: the
+	// new items show one tag whatever the file.
+	for _, mode := range []string{"imported", "failed", "same"} {
+		testProbeEffect(t, mode)
+	}
+}
+
+func testProbeEffect(t *testing.T, mode string) {
+	tag := func(file string) string {
+		switch mode {
+		case "failed":
+			return ""
+		case "same":
+			return "t012a"
+		}
+		return strings.TrimSuffix(file, ".tar")
+	}
+	item := func(file string) map[string]string {
+		it := map[string]string{"file": file, "tag": tag(file), "stopped": "true"}
+		if mode == "failed" {
+			delete(it, "stopped")
+			it[".about"] = "download/extract error: layer digest mismatch" // as 7.26 says it
+		}
+		return it
+	}
+	items := map[string]map[string]string{"*1": item("t012a.tar")}
+	n := 1
+	r := routerFunc(func(sentence ...string) ([]map[string]string, map[string]string, error) {
+		args, query := sentenceArgs(sentence)
+		switch sentence[0] {
+		case "/container/print":
+			if it, ok := items[query[".id"]]; ok {
+				return []map[string]string{maps.Clone(it)}, nil, nil
+			}
+			return nil, nil, nil
+		case "/container/set":
+			items[args[".id"]]["file"] = args["file"] // the image stays
+			return nil, nil, nil
+		case "/container/add":
+			if strings.Contains(args["file"], ",") {
+				return nil, nil, errors.New("input does not match any value of file")
+			}
+			n++
+			id := fmt.Sprintf("*%d", n)
+			items[id] = item(args["file"])
+			return nil, map[string]string{"ret": id}, nil
+		case "/container/remove":
+			delete(items, args[".id"])
+			return nil, nil, nil
+		case "/file/print":
+			return nil, nil, nil
+		case "/execute":
+			return nil, map[string]string{"ret": "str"}, nil
+		}
+		return nil, nil, errors.New("fake: " + sentence[0])
+	})
+	p := &prober{r: r}
+	tg := &probeTarget{path: "/container", id: "*1", values: maps.Clone(items["*1"]), created: true,
+		addArgs: map[string]string{"file": "t012a.tar", "interface": "t012-probe-ct"}}
+	b := p.probeArg(context.Background(), tg, "file", []string{"t012b.tar", "t012a.tar"})
+	switch mode {
+	case "imported":
+		if !b.Ignored || !b.Fixed || b.Obs != obsSingle {
+			t.Errorf("%s: got %+v, want single, ignored and fixed", mode, b)
+		}
+	case "failed":
+		if b.Ignored || b.Fixed || b.Obs != obsUnknown || !strings.Contains(b.Why, "did not import") {
+			t.Errorf("%s: got %+v, want no verdict", mode, b)
+		}
+		return
+	case "same":
+		// Ignored after the add, but the new items prove nothing.
+		if !b.Ignored || b.Fixed {
+			t.Errorf("%s: got %+v, want ignored, not fixed", mode, b)
+		}
+	}
+	if len(items) != 1 || items["*1"]["file"] != "t012a.tar" {
+		t.Errorf("not put back: %v", items)
+	}
+	// The same file written again changes nothing: not ignored.
+	items["*1"]["file"] = "t012a.tar"
+	if b := p.probeArg(context.Background(), &probeTarget{path: "/container", id: "*1",
+		values: maps.Clone(items["*1"])}, "file", []string{"t012a.tar"}); b.Ignored {
+		t.Errorf("the file it has: %+v", b)
 	}
 }

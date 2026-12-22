@@ -12,6 +12,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -23,9 +24,11 @@ var testNames = []string{"API", "REST"}
 var reHost = regexp.MustCompile(`^(?:\S+://)?(\S+?)(?::\d+)*$`)
 var reVersion = regexp.MustCompile(`\d+`)
 
+// providerConfig leaves the connection to the environment: testenv exports
+// ROS_INSECURE=true for its CHRs, and ROS_CA_CERTIFICATE, which insecure
+// would conflict with, works too.
 var providerConfig = `
 provider "routeros" {
-	insecure = true
 }
 `
 
@@ -329,6 +332,24 @@ func testRequireDeviceMode(t *testing.T, feature string) {
 	t.Skipf("needs device-mode %s=yes (make testenv-up DEVICE_MODE=%s)", feature, feature)
 }
 
+// testPlainAPIAllowed tells whether a test may log in over the plain API
+// (8728), which sends the password in clear: only on a CHR of testenv, whose
+// ROS_TEST_API_PORT is on 127.0.0.1, never on a real router (ROS_HARDWARE),
+// where provision-hardware turns the plain API off.
+func testPlainAPIAllowed() bool {
+	return os.Getenv("ROS_HARDWARE") == "" && os.Getenv("ROS_TEST_API_PORT") != ""
+}
+
+// testPlainAPI skips a test that logs in over the plain API where
+// testPlainAPIAllowed says no.
+func testPlainAPI(t *testing.T) {
+	t.Helper()
+	if !testPlainAPIAllowed() {
+		t.Skip("logs in over the plain API, which sends the password in clear: only on a CHR of testenv " +
+			"(ROS_TEST_API_PORT set, no ROS_HARDWARE)")
+	}
+}
+
 // testRequireHardware skips a test of hardware no CHR has. ROS_HARDWARE lists
 // what the router of the test has: switch (a switch chip), switch-vlan (one
 // with a VLAN table and VLAN modes of its ports, which an IPQ-PPE has not),
@@ -369,20 +390,23 @@ func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
 }
 
 // testRouterClient connects to the router of the test as the provider does,
-// from the environment, for what runs outside a test step: the guard below and
-// the clean-ups of testRestoreItem.
-func testRouterClient(t *testing.T) (Client, error) {
-	d := schema.TestResourceDataRaw(t, Provider().Schema, map[string]interface{}{
-		"hosturl":  os.Getenv("ROS_HOSTURL"),
-		"username": os.Getenv("ROS_USERNAME"),
-		"password": os.Getenv("ROS_PASSWORD"),
-		"insecure": os.Getenv("ROS_INSECURE") == "true",
-	})
-	c, diags := NewClient(context.Background(), d)
-	if diags.HasError() {
-		return nil, fmt.Errorf("connecting to the router of the test: %v", diags)
+// from the provider's own environment variables (ROS_HOSTURL, ROS_INSECURE,
+// MIKROTIK_HOST, ...), for what runs outside a test step: the guard below and
+// the clean-ups of testRestoreItem. close ends the connection of the API.
+func testRouterClient() (c Client, close func(), err error) {
+	p := Provider()
+	if diags := p.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+		return nil, nil, fmt.Errorf("connecting to the router of the test: %v", diags)
 	}
-	return c.(Client), nil
+	c, ok := p.Meta().(Client)
+	if !ok {
+		return nil, nil, fmt.Errorf("connecting to the router of the test: a %T", p.Meta())
+	}
+	close = func() {}
+	if api, ok := c.(*ApiClient); ok {
+		close = func() { _ = api.Close() }
+	}
+	return c, close, nil
 }
 
 var testRouterChecked struct {
@@ -396,97 +420,117 @@ var testRouterChecked struct {
 // every MikroTik. A CHR is a test router; a real router only with ROS_HARDWARE
 // set and the certificate template routeros-testenv, which make testenv-up
 // adds and a real test router gets by hand (tools/schema_changes/README.md).
+// The answer is kept for the whole run, a failure too.
 func testRequireTestRouter(t *testing.T) {
 	testRouterChecked.once.Do(func() {
-		testRouterChecked.err = func() error {
-			c, err := testRouterClient(t)
-			if err != nil {
-				return err
-			}
-			res, err := ReadItems(nil, "/system/resource", c)
-			if err != nil || len(*res) == 0 {
-				return fmt.Errorf("board name of the router of the test: %v", err)
-			}
-			board := (*res)[0]["board-name"]
-			if testIsCHR(board) {
-				return nil
-			}
-			if os.Getenv("ROS_HARDWARE") == "" {
-				return fmt.Errorf("the router of the test is a %s, not a CHR: the acceptance tests change it; "+
-					"on a real test router set ROS_HARDWARE (tools/schema_changes/README.md)", board)
-			}
-			certs, err := ReadItemsFiltered([]string{"name=routeros-testenv"}, "/certificate", c)
-			if err != nil {
-				return err
-			}
-			if len(*certs) == 0 {
-				return fmt.Errorf("the router of the test is a %s without the certificate template routeros-testenv: "+
-					"the acceptance tests change it, so they run only on a router marked as a test router "+
-					"(tools/schema_changes/README.md)", board)
-			}
-			return nil
-		}()
+		testRouterChecked.err = testCheckTestRouter()
 	})
 	if testRouterChecked.err != nil {
 		t.Fatal(testRouterChecked.err)
 	}
 }
 
+func testCheckTestRouter() error {
+	c, close, err := testRouterClient()
+	if err != nil {
+		return err
+	}
+	defer close()
+	res, err := ReadItems(nil, "/system/resource", c)
+	if err != nil || len(*res) == 0 {
+		return fmt.Errorf("board name of the router of the test: %v", err)
+	}
+	board := (*res)[0]["board-name"]
+	if testIsCHR(board) {
+		return nil
+	}
+	if os.Getenv("ROS_HARDWARE") == "" {
+		return fmt.Errorf("the router of the test is a %s, not a CHR: the acceptance tests change it; "+
+			"on a real test router set ROS_HARDWARE (tools/schema_changes/README.md)", board)
+	}
+	certs, err := ReadItemsFiltered([]string{"name=routeros-testenv"}, "/certificate", c)
+	if err != nil {
+		return err
+	}
+	if len(*certs) == 0 {
+		return fmt.Errorf("the router of the test is a %s without the certificate template routeros-testenv: "+
+			"the acceptance tests change it, so they run only on a router marked as a test router "+
+			"(tools/schema_changes/README.md)", board)
+	}
+	return nil
+}
+
 // testRestoreItem puts back, when the test ends (also when it fails), the
 // values an item had before it. Deleting a resource of an item that always
 // exists (a port, the settings of a menu) only drops it from the state, so on
 // a real router the test would leave its values behind. find picks the item
-// (name=ether2); none for the settings of a menu. A value not shown before is
-// unset.
+// (name=ether2); none for the settings of a menu. Each key is put back on its
+// own, so one RouterOS refuses does not keep the others from coming back. A
+// key not shown before (flow control of a CHR port, the SFP fields of a
+// copper port) is left alone, as RouterOS may refuse to unset it, unless it
+// is given as !key: one known to take an unset.
 func testRestoreItem(t *testing.T, path string, find []string, keys ...string) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		return // resource.Test skips the test.
 	}
 	testRequireTestRouter(t)
-	c, err := testRouterClient(t)
-	if err != nil {
-		t.Fatal(err)
-	}
-	read := func() (MikrotikItem, error) {
-		var res *[]MikrotikItem
-		var err error
-		if find == nil {
-			res, err = ReadItems(nil, path, c)
-		} else {
-			res, err = ReadItemsFiltered(find, path, c)
-		}
-		if err != nil {
-			return nil, err
-		}
-		if len(*res) != 1 {
-			return nil, fmt.Errorf("%s %v: %d items, want 1", path, find, len(*res))
-		}
-		return (*res)[0], nil
-	}
-	before, err := read()
+	before, err := testReadItem(path, find)
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() {
-		item := MikrotikItem{}
-		if id, ok := before[".id"]; ok && find != nil {
-			item[".id"] = id
+		// A new connection: the one of the test may be gone by now.
+		c, close, err := testRouterClient()
+		if err != nil {
+			t.Errorf("putting back %s %v: %v", path, find, err)
+			return
 		}
-		for _, k := range keys {
-			if v, ok := before[k]; ok {
-				item[k] = v
-			} else {
-				item["!"+k] = ""
-			}
-		}
+		defer close()
 		url := path
 		if c.GetTransport() == TransportREST {
 			url += "/set"
 		}
-		if err := c.SendRequest(crudPost, &URL{Path: url}, item, nil); err != nil {
-			t.Errorf("putting back %s %v: %v", path, find, err)
+		for _, k := range keys {
+			k, unset := strings.CutPrefix(k, "!")
+			v, ok := before[k]
+			item := MikrotikItem{k: v}
+			switch {
+			case !ok && !unset:
+				continue
+			case !ok:
+				item = MikrotikItem{"!" + k: ""}
+			}
+			if id, ok := before[".id"]; ok && find != nil {
+				item[".id"] = id
+			}
+			if err := c.SendRequest(crudPost, &URL{Path: url}, item, nil); err != nil {
+				t.Errorf("putting back %s %v %s=%s: %v", path, find, k, v, err)
+			}
 		}
 	})
+}
+
+// testReadItem reads the one item find picks in path, or the settings of the
+// menu (find nil), over a connection of its own.
+func testReadItem(path string, find []string) (MikrotikItem, error) {
+	c, close, err := testRouterClient()
+	if err != nil {
+		return nil, err
+	}
+	defer close()
+	var res *[]MikrotikItem
+	if find == nil {
+		res, err = ReadItems(nil, path, c)
+	} else {
+		res, err = ReadItemsFiltered(find, path, c)
+	}
+	if err != nil {
+		return nil, err
+	}
+	if len(*res) != 1 {
+		return nil, fmt.Errorf("%s %v: %d items, want 1", path, find, len(*res))
+	}
+	return (*res)[0], nil
 }
 
 // A CHR of make testenv-up reports "CHR QEMU Standard PC (...)": testOnCHR and

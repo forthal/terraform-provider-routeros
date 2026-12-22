@@ -4,7 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_system_led" "sfp1" {
-  interface = "sfp1"
+  interface = ["sfp1"]
   leds      = ["sfp-led"]
   type      = "interface-activity"
 }
@@ -17,7 +17,7 @@ resource "routeros_system_led" "sfp1" {
 
 - `color` (String) Color of the LED, on devices with multi-color LEDs.
 - `disabled` (Boolean)
-- `interface` (String) An option to set the interface to which the LED is connected.
+- `interface` (List of String) Interfaces the LED shows, in order. A list since SchemaVersion 1: RouterOS takes several and keeps their order and duplicates; a state of the single value is upgraded.
 - `leds` (List of String) An option to set the LED name.
 - `modem_signal_threshold` (Number) An option to set the signal strength threshold for the modem LED.
 - `type` (String) An option to set the LED type.

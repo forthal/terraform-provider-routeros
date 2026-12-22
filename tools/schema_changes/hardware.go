@@ -28,6 +28,24 @@ var hardware = flag.String("hardware", "", "With -list-probe or -syntax-dump: pr
 
 var reHardwareName = regexp.MustCompile(`^[a-z0-9]+$`)
 
+// hardwareBoards: the board-name (/system/resource) of each real test router
+// of -hardware. The probe takes samples from the syntax dump of the name
+// (cpu-frequency, LED names) and writes the lists file of the name, so the
+// router it reaches must be that one: it stops before any write if not.
+var hardwareBoards = map[string]string{"hapac3": "RBD53GR-5HacD2HnD", "hapax3": "hAP ax^3"}
+
+// checkHardwareBoard fails unless the router is the one -hardware names.
+func checkHardwareBoard(name, board string) error {
+	want, ok := hardwareBoards[name]
+	if !ok {
+		return fmt.Errorf("-hardware %s: not in hardwareBoards (hardware.go), add its board-name there", name)
+	}
+	if board != want {
+		return fmt.Errorf("-hardware %s is a %s, but the router is a %s: probe it under its own name", name, want, board)
+	}
+	return nil
+}
+
 // hardwareAddress is the API address of the real router of -hardware: api-ssl
 // (8729), which make testenv-provision-hardware turns on, so the password
 // does not cross the network in clear text.
@@ -39,6 +57,11 @@ func hardwareAddress(name string) (string, error) {
 	ip := net.ParseIP(host)
 	if ip == nil {
 		return "", errors.New("-hardware: ROS_PROBE_HOST is not an IP address of the test router")
+	}
+	// IPv4 only: the probe checks the management address in /ip/address,
+	// and a link-local IPv6 address needs a zone to be reached.
+	if ip.To4() == nil {
+		return "", fmt.Errorf("-hardware: %s is not an IPv4 address", host)
 	}
 	if !ip.IsPrivate() && !ip.IsLinkLocalUnicast() {
 		return "", fmt.Errorf("-hardware: %s is not an address of a private network", host)

@@ -199,7 +199,7 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Optional: true,
 			Description: "Changes the Max Age value in BPDU packets, which is transmitted by the root bridge. " +
 				"This property only has effect when protocol-mode is set to stp or rstp. Value: 6s..40s",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"membership_interval": {
 			Type:     schema.TypeString,
@@ -226,10 +226,11 @@ func ResourceInterfaceBridge() *schema.Resource {
 			Description: "Read-only `managed` flag RouterOS reports for the bridge.",
 		},
 		"mlag_heartbeat": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "MLAG heartbeat interval (`none` or 1s..10s).",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Computed:         true,
+			Description:      "MLAG heartbeat interval (`none` or 1s..10s).",
+			DiffSuppressFunc: TimeEqual,
 		},
 		"mlag_init_delay": {
 			Type:             schema.TypeString,

@@ -58,17 +58,7 @@ func ResourceIpCloud() *schema.Resource {
 				"it will continue to internally check IP address update and connect to IP Cloud servers " +
 				"as needed. Useful if IP address used is not on the router itself and thus, cannot be " +
 				"checked as a value internal to the router.",
-			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-				if old == new {
-					return true
-				}
-
-				if old == "none" || new == "none" {
-					return false
-				}
-
-				return TimeEqual(k, old, new, d)
-			},
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"dns_name": {
 			Type:     schema.TypeString,

@@ -116,7 +116,7 @@ func ResourceInterfaceVrrp() *schema.Resource {
 			Description: "VRRP update interval in seconds. Defines how often master sends advertisement packets.",
 			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^(\d+(ms|s|m)?)+$`),
 				"expected hello interval 10ms..4m15s"),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"invalid": {
 			Type:     schema.TypeBool,

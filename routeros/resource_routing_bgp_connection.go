@@ -138,6 +138,7 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 				"value of both peers will be actually used (note that the special value 0 or 'infinity' " +
 				"is lower than any other value) infinity - never expire the connection and never send " +
 				"keepalive messages.",
+			DiffSuppressFunc: TimeEqual,
 		},
 		"inactive": {
 			Type:     schema.TypeBool,

@@ -51,10 +51,11 @@ func ResourceUserManagerProfile() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"assigned", "first-auth"}, false),
 		},
 		"validity": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Default:     "unlimited",
-			Description: "The total amount of time a user can use this profile.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Default:          "unlimited",
+			Description:      "The total amount of time a user can use this profile.",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 	}
 

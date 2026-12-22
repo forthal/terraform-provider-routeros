@@ -33,13 +33,11 @@ func ResourceDns() *schema.Resource {
 		MetaId:           PropId(Name),
 
 		"address_list_extra_time": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "",
-			ValidateFunc: ValidationTime,
-			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-				return AlwaysPresentNotUserProvided(k, old, new, d) || TimeEqual(k, old, new, d)
-			},
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "",
+			ValidateFunc:     ValidationTime,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"allow_remote_requests": {
 			Type:        schema.TypeBool,

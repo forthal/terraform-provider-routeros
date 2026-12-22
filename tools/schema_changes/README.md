@@ -459,7 +459,7 @@ change in the configuration (it does not wait for a 3.0, ADR-0003 amended
 | `int-other` | the attribute is a number, RouterOS takes other values | a |
 | `list` | RouterOS takes a list (syntax or probe), the attribute is one value | c |
 | `not-list` | the attribute is a list, the probe saw RouterOS take one value | c |
-| `time` | RouterOS takes a time interval; the attribute has no `TimeEqual` | b |
+| `time` | RouterOS takes a time interval; the attribute does not compare times (`TimeEqual`) | b |
 | `rejects` | the provider's validation refuses values RouterOS takes | b |
 | `not-number` | RouterOS takes only numbers; the provider takes any text | b |
 | `enum` | RouterOS takes only keywords; the provider takes any text | b |
@@ -471,24 +471,25 @@ change in the configuration (it does not wait for a 3.0, ADR-0003 amended
 | `not-computed` | RouterOS picks a value of its own for a new item; the attribute is not `Computed` | b |
 | `not-probed` | only the list probe can tell, and it has no verdict | - |
 
-The last six come from what the probe saw. `set-order` is reported for
-every set whose order RouterOS keeps: the tool cannot know whether the
-order means something, so `known_types.txt` decides, with `(c)` where it
-does (DNS servers of a PPP profile) and `ok:` where it does not
-(interfaces). `normalised` runs the attribute's `DiffSuppressFunc` (and that
-of its elements) with the value read back and the value written; one that
-cannot run without a real plan counts as taking it. `required` is not
-reported for an attribute with a `Default`, which is sent anyway, and is
-in group (c): a configuration that leaves the attribute out (an imported
-item, or one RouterOS fills, such as `instance` of a BGP connection with
-`AlwaysPresentNotUserProvided`) fails to plan once it is required;
-`not-required` is not reported for `name`, which the provider asks for so
-that a configuration names what it manages, even where RouterOS would pick
-one; `not-computed` is not reported when the `DiffSuppressFunc` hides a
-value nobody set (`AlwaysPresentNotUserProvided`). Defaults are not
-findings (ADR-0003, decision 8): `-markdown` lists the attributes whose
-`Default` differs from what a new item gets, and those that get a value
-from RouterOS without being `Computed` or having a `Default`.
+The last six come from what the probe saw. `set-order` is reported for every
+set whose order RouterOS keeps: the tool cannot know whether the order means
+something, so `known_types.txt` decides, with `(c)` where it does (DNS
+servers of a PPP profile) and `ok:` where it does not (interfaces). `time`
+runs the attribute's `DiffSuppressFunc` too: `60s` in the configuration must
+be no change of `1m`, and one of `2m`. `normalised` runs the attribute's
+`DiffSuppressFunc` (and that of its elements) with the value read back and
+the value written; one that cannot run without a real plan counts as taking
+it. `required` is not reported for an attribute with a `Default`, which is
+sent anyway, and is in group (c): a configuration that leaves the attribute
+out (an imported item, or one RouterOS fills, such as `instance` of a BGP
+connection with `AlwaysPresentNotUserProvided`) fails to plan once it is
+required; `not-required` is not reported for `name`, which the provider asks
+for so that a configuration names what it manages, even where RouterOS would
+pick one; `not-computed` is not reported when the `DiffSuppressFunc` hides a
+value nobody set (`AlwaysPresentNotUserProvided`). Defaults are not findings
+(ADR-0003, decision 8): `-markdown` lists the attributes whose `Default`
+differs from what a new item gets, and those that get a value from RouterOS
+without being `Computed` or having a `Default`.
 
 `rejects` tries the attribute's validation with the values RouterOS takes:
 both ends of each range and every keyword. `-types -markdown` prints all

@@ -129,7 +129,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "An option to enable preboot `etherboot`, which runs before the regular boot device.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"preboot_etherboot_server": {
 			Type:             schema.TypeString,

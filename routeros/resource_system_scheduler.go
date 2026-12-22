@@ -21,6 +21,7 @@ func ResourceSystemScheduler() *schema.Resource {
 			Computed: true,
 			Description: "Interval between two script executions, if time interval is set to zero, the script is only " +
 				"executed at its start time, otherwise it is executed repeatedly at the time interval is specified.",
+			DiffSuppressFunc: TimeEqual,
 		},
 		KeyName: PropNameForceNewRw,
 		"next_run": {

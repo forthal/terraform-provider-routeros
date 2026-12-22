@@ -239,7 +239,7 @@ func sameDefault(attr *schema.Schema, manual string) (same bool) {
 					same = strings.EqualFold(got, manual)
 				}
 			}()
-			return routeros.TimeEqual("", got, manual, nil)
+			return attr.DiffSuppressFunc("", got, manual, nil)
 		}
 	}
 	return strings.EqualFold(got, manual)

@@ -12,7 +12,6 @@ import (
 	"sort"
 	"strconv"
 	"strings"
-	"time"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-version"
@@ -492,15 +491,15 @@ func validates(s *schema.Schema, v any) (ok bool) {
 }
 
 // timeSuppress is true when the attribute's DiffSuppressFunc compares time
-// intervals (1m and 60s are the same): TimeEqual or TimeEqualU. They are
-// function values, so they are told apart by their code.
+// intervals: 60s in the configuration is no change of 1m, and is one of 2m.
+// It is run rather than compared with TimeEqual, as some attributes compare
+// times in a way of their own (TimeValueEqual, TimeLeftEqual).
 func timeSuppress(s *schema.Schema) bool {
 	if s.DiffSuppressFunc == nil {
 		return false
 	}
-	p := reflect.ValueOf(s.DiffSuppressFunc).Pointer()
-	return p == reflect.ValueOf(routeros.TimeEqual).Pointer() ||
-		p == reflect.ValueOf(routeros.TimeEqualU(time.Second)).Pointer()
+	res := &schema.Resource{Schema: map[string]*schema.Schema{"attr": s}}
+	return diffSuppressed(res, "attr", s, "1m", "60s") && !diffSuppressed(res, "attr", s, "2m", "60s")
 }
 
 func (t rosType) describe() string {

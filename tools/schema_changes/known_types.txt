@@ -2,8 +2,6 @@
 #
 # path attribute kind[=values]  # reason: (a)/(b)/(c) group of the fix, ok: not a problem,
 # todo: why the list probe has no verdict
-/caps-man/aaa interim_update time                                      # (b) no TimeEqual: equal times written differently show a change
-/caps-man/aaa mac_caching time                                         # (b) no TimeEqual: equal times written differently show a change
 /caps-man/access-list signal_range not-number                          # ok: a compound value (min..max); the syntax shows its first part
 /caps-man/access-list vlan_id rejects=4095                             # (b) validation refuses values RouterOS takes
 /caps-man/channel extension_channel rejects=XX,XXXX,XXXXXXXX           # (b) validation refuses values RouterOS takes
@@ -11,7 +9,6 @@
 /caps-man/configuration guard_interval rejects=any                     # (b) validation refuses values RouterOS takes
 /caps-man/datapath bridge_horizon int-other                            # (a) RouterOS takes none: widen to a string with a state upgrader
 /caps-man/datapath vlan_id rejects=4095                                # (b) validation refuses values RouterOS takes
-/caps-man/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /caps-man/provisioning hw_supported_modes set-order                    # ok: the order means nothing (modes supported); a set fits
 /caps-man/provisioning ip_address_ranges set-order                     # ok: the order means nothing (addresses or prefixes); a set fits
 /caps-man/provisioning master_configuration not-required               # ok: RouterOS fills a placeholder (*FFFFFFFF); the provider asks for a value that does something
@@ -40,13 +37,9 @@
 /file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
 /interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_ip_targets set-order                            # ok: the order means nothing (addresses to monitor); a set fits
-/interface/bonding arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/bonding mtu rejects=0,65536                                 # (b) validation refuses values RouterOS takes
 /interface/bonding slaves set-order                                    # ok: the order means nothing (ports of the bond); a set fits
 /interface/bonding transmit_hash_policy rejects=encap-2-and-3,encap-3-and-4 # (b) validation refuses values RouterOS takes
-/interface/bridge arp_timeout time                                     # (b) no TimeEqual: equal times written differently show a change
-/interface/bridge max_message_age time                                 # (b) no TimeEqual: equal times written differently show a change
-/interface/bridge mlag_heartbeat time                                  # (b) no TimeEqual: equal times written differently show a change
 /interface/bridge/filter action not-required                           # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/bridge/filter arp_opcode rejects=0x0000,0xffff,drarp-reply  # (b) validation refuses values RouterOS takes
 /interface/bridge/filter ip_protocol rejects=0,4294967295,ddp,ipv6-encap # (b) validation refuses values RouterOS takes
@@ -68,15 +61,10 @@
 /interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
-/interface/detect-internet request_interval time                       # (b) no TimeEqual: equal times written differently show a change
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
-/interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
 /interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet power_cycle_interval time                          # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet power_cycle_ping_timeout time                      # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
 /interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
@@ -105,7 +93,6 @@
 /interface/list exclude set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/list include set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
-/interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/macvlan interface not-required                              # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
 /interface/ovpn-client auth rejects=sha384                             # (b) validation refuses values RouterOS takes
 /interface/ovpn-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
@@ -129,20 +116,10 @@
 /interface/sstp-server/server port not-number                          # (b) any text taken: validate a number
 /interface/sstp-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
 /interface/veth address set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
-/interface/vlan arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/vrrp arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/vrrp interval time                                          # (b) no TimeEqual: equal times written differently show a change
 /interface/vrrp vrid rejects=0                                         # (b) validation refuses values RouterOS takes
-/interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
 /interface/vxlan dont_fragment rejects=auto                            # (b) validation refuses values RouterOS takes
-/interface/w60g arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g frequency rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
-/interface/w60g/station arp_timeout time                               # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/station/)
-/interface/wifi arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/wifi/aaa interim_update time                                # (b) no TimeEqual: equal times written differently show a change
-/interface/wifi/aaa mac_caching time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wifi/access-list allow_signal_out_of_range time             # (b) no TimeEqual: equal times written differently show a change
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
 /interface/wifi/access-list vlan_id int-other                          # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wifi/cap discovery_interfaces set-order                     # ok: the order means nothing (interfaces); a set fits
@@ -171,12 +148,9 @@
 /interface/wireguard/peers client_listen_port rejects=4294967295       # (b) validation refuses values RouterOS takes
 /interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number
 /interface/wireguard/peers persistent_keepalive rejects=0s             # (b) validation refuses values RouterOS takes
-/interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
-/interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless master_interface required                          # ok: needed only to add a virtual interface; the resource takes a physical one over by its name, and that has no master
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
-/interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
 /interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
 /interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
@@ -196,25 +170,19 @@
 /interface/wireless/connect-list iw_realms set-order                   # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list iw_roaming_ois set-order              # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list signal_range not-number               # ok: a compound value (min..max); the syntax shows its first part
-/interface/wireless/security-profiles radius_mac_caching time          # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless/security-profiles radius_mac_format rejects=xx%20xx%20xx%20xx%20xx%20xx,xx-xx-xx-xx-xx-xx,xx:xx:xx:xx:xx:xx,xxxx:xxxx:xxxx,xxxxxx-xxxxxx,xxxxxx:xxxxxx,xxxxxxxxxxxx # (b) validation refuses values RouterOS takes
 /ip/address address normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/arp address not-required                                           # ok: an entry without one is for 0.0.0.0, which no host has
-/ip/cloud ddns_update_interval time                                    # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-client dhcp_options set-order                                 # ok: the order means nothing (options sent); a set fits
 /ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
 /ip/dhcp-relay dhcp_server set-order                                   # ok: the order means nothing (the relay sends to every server); a set fits
 /ip/dhcp-server address_lists set-order                                # ok: the order means nothing (address lists); a set fits
-/ip/dhcp-server bootp_lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server client_mac_limit int-other                             # (a) RouterOS takes unlimited: widen to a string with a state upgrader
-/ip/dhcp-server delay_threshold time                                   # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server dynamic_lease_identifiers enum=client-id,client-mac,opt-82 # (b) any text taken: validate the keywords
 /ip/dhcp-server insert_queue_before enum=bottom,first                  # ok: also takes queue names; the completion lists only the keywords
-/ip/dhcp-server lease_time time                                        # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server/lease address not-required                             # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/dhcp-server/lease address_lists set-order                          # ok: the order means nothing (address lists); a set fits
 /ip/dhcp-server/lease insert_queue_before enum=bottom,first            # ok: also takes queue names; the completion lists only the keywords
-/ip/dhcp-server/lease lease_time time                                  # (b) no TimeEqual: equal times written differently show a change
 /ip/dhcp-server/lease mac_address not-required                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/dhcp-server/lease routes set-order                                 # ok: the order means nothing (routes to add); a set fits
 /ip/dhcp-server/matcher code int-words                                 # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
@@ -222,27 +190,11 @@
 /ip/dhcp-server/network netmask int-other                              # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /ip/dhcp-server/option code int-words                                  # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
 /ip/dhcp-server/option value not-required                              # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/ip/dns address_list_extra_time time                                   # (b) no TimeEqual: equal times written differently show a change
 /ip/dns mdns_repeat_ifaces set-order                                   # ok: the order means nothing (interfaces); a set fits
 /ip/dns/forwarders dns_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
 /ip/dns/forwarders doh_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
 /ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
 /ip/firewall/address-list address not-required                         # ok: RouterOS fills a placeholder (0.0.0.0); the provider asks for a value that does something
-/ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking generic_timeout time                  # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking icmp_timeout time                     # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_close_timeout time                # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_close_wait_timeout time           # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_established_timeout time          # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_fin_wait_timeout time             # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_last_ack_timeout time             # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_max_retrans_timeout time          # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_syn_received_timeout time         # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_syn_sent_timeout time             # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_time_wait_timeout time            # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking tcp_unacked_timeout time              # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking udp_stream_timeout time               # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking udp_timeout time                      # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/filter action not-required                                # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
@@ -254,7 +206,6 @@
 /ip/firewall/filter src_port set-order                                    # ok: the order means nothing (ports); a set fits
 /ip/firewall/mangle action not-required                                # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/mangle action rejects=drop                                # (b) validation refuses values RouterOS takes
-/ip/firewall/mangle address_list_timeout time                          # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/mangle dst_port set-order                                    # ok: the order means nothing (ports); a set fits
@@ -266,7 +217,6 @@
 /ip/firewall/mangle src_port set-order                                    # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat action rejects=socksify                               # (b) validation refuses values RouterOS takes
 /ip/firewall/nat action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ip/firewall/nat address_list_timeout time                             # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/nat dst_port set-order                                       # ok: the order means nothing (ports); a set fits
@@ -293,12 +243,9 @@
 /ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
 /ip/hotspot/user/profile address_list set-order                        # ok: the order means nothing (address lists); a set fits
-/ip/hotspot/user/profile advertise_timeout time                        # (b) no TimeEqual: equal times written differently show a change
-/ip/hotspot/user/profile idle_timeout time                             # (b) no TimeEqual: equal times written differently show a change
 /ip/ipsec/identity mode_config enum=none,request-only                  # ok: also takes mode-config names; the completion lists only the default ones
 /ip/ipsec/mode-config split_dns set-order                              # ok: the order means nothing (domain names); a set fits
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
-/ip/neighbor/discovery-settings discover_interval time                 # (b) no TimeEqual: equal times written differently show a change
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/service tls_version rejects=min-1.2,min-1.3,only-1.3               # (b) validation refuses values RouterOS takes
@@ -319,9 +266,7 @@
 /ipv6/dhcp-server use_radius not-bool                                  # (a) RouterOS also takes accounting|no|yes: widen to a string with a state upgrader
 /ipv6/dhcp-server/option code rejects=65535                            # (b) validation refuses values RouterOS takes
 /ipv6/firewall/address-list address not-required                       # ok: RouterOS fills a placeholder (::/0); the provider asks for a value that does something
-/ipv6/firewall/address-list timeout time                               # (b) no TimeEqual: equal times written differently show a change
 /ipv6/firewall/filter action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ipv6/firewall/filter address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
 /ipv6/firewall/filter connection_bytes not-number                      # ok: a compound value (from-to); the syntax shows its first part
 /ipv6/firewall/filter dst_limit not-number                             # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ipv6/firewall/filter dst_port set-order                                  # ok: the order means nothing (ports); a set fits
@@ -329,7 +274,6 @@
 /ipv6/firewall/filter port set-order                                      # ok: the order means nothing (ports); a set fits
 /ipv6/firewall/filter src_port set-order                                  # ok: the order means nothing (ports); a set fits
 /ipv6/firewall/mangle action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ipv6/firewall/mangle address_list_timeout time                        # (b) no TimeEqual: equal times written differently show a change
 /ipv6/firewall/mangle connection_bytes not-number                      # ok: a compound value (from-to); the syntax shows its first part
 /ipv6/firewall/mangle dst_limit not-number                             # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ipv6/firewall/mangle dst_port set-order                                  # ok: the order means nothing (ports); a set fits
@@ -337,7 +281,6 @@
 /ipv6/firewall/mangle port set-order                                      # ok: the order means nothing (ports); a set fits
 /ipv6/firewall/mangle src_port set-order                                  # ok: the order means nothing (ports); a set fits
 /ipv6/firewall/nat action not-required                                 # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ipv6/firewall/nat address_list_timeout time                           # (b) no TimeEqual: equal times written differently show a change
 /ipv6/firewall/nat connection_bytes not-number                         # ok: a compound value (from-to); the syntax shows its first part
 /ipv6/firewall/nat dst_limit not-number                                # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ipv6/firewall/nat dst_port set-order                                     # ok: the order means nothing (ports); a set fits
@@ -349,10 +292,6 @@
 /ipv6/nd hop_limit int-words                                           # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
 /ipv6/nd mtu rejects=4294967295                                        # (b) validation refuses values RouterOS takes
 /ipv6/nd mtu int-words                                                 # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
-/ipv6/nd ra_delay time                                                 # (b) no TimeEqual: equal times written differently show a change
-/ipv6/nd ra_lifetime time                                              # (b) no TimeEqual: equal times written differently show a change
-/ipv6/nd reachable_time time                                           # (b) no TimeEqual: equal times written differently show a change
-/ipv6/nd retransmit_interval time                                      # (b) no TimeEqual: equal times written differently show a change
 /ipv6/nd/prefix prefix not-required                                    # ok: RouterOS fills a placeholder (::/64); the provider asks for a value that does something
 /ipv6/pool address_lists set-order                                     # ok: the order means nothing (address lists); a set fits
 /ipv6/route check_gateway rejects=none                                 # (b) validation refuses values RouterOS takes
@@ -390,7 +329,6 @@
 /routing/bfd/configuration interfaces set-order                        # ok: the order means nothing (interfaces); a set fits
 /routing/bgp/connection as not-number                                  # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed would do
-/routing/bgp/connection hold_time time                                 # (b) no TimeEqual: equal times written differently show a change
 /routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
 /routing/bgp/connection local.port rejects=4294967295                  # (b) validation refuses values RouterOS takes
 /routing/bgp/connection output.redistribute rejects=isis,slaac         # (b) validation refuses values RouterOS takes
@@ -401,7 +339,6 @@
 /routing/bgp/instance as not-number                                    # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/template as not-required                                  # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /routing/bgp/template as not-number                                    # (b) any text taken: validate a number (check asdot first)
-/routing/bgp/template hold_time time                                   # (b) no TimeEqual: equal times written differently show a change
 /routing/bgp/template output.redistribute rejects=isis,slaac           # (b) validation refuses values RouterOS takes
 /routing/bgp/vpn export.redistribute rejects=isis,slaac                # (b) validation refuses values RouterOS takes
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
@@ -431,14 +368,9 @@
 /system/logging topics set-order                                       # ok: the order means nothing (logging topics); a set fits
 /system/logging/action target rejects=cmr                              # (b) validation refuses values RouterOS takes
 /system/ntp/server broadcast_addresses set-order                       # ok: the order means nothing (addresses); a set fits
-/system/routerboard/mode-button hold_time normalised                   # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
-/system/routerboard/reset-button hold_time normalised                  # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
-/system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
-/system/routerboard/wps-button hold_time normalised                    # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
-/system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /system/scheduler policy rejects=api,local,rest-api,ssh,telnet,web,winbox # (b) validation refuses values RouterOS takes
 /system/script policy rejects=romon                                    # (b) validation refuses values RouterOS takes
@@ -478,8 +410,6 @@
 /tool/sniffer filter_vlan set-order                                    # ok: the order means nothing (values to match); a set fits
 /tool/sniffer streaming_server normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /user address set-order                                                # ok: the order means nothing (addresses or prefixes); a set fits
-/user-manager/limitation reset_counters_interval time                  # (b) no TimeEqual: equal times written differently show a change
-/user-manager/profile validity time                                    # (b) no TimeEqual: equal times written differently show a change
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
 /user/group policy normalised                                          # (b) RouterOS reads the value back with every policy left out negated (read as read,!local,!telnet,...): compare the policies given
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits
@@ -490,4 +420,3 @@
 /zerotier/controller mtu rejects=0,4294967295                          # (b) validation refuses values RouterOS takes
 /zerotier/controller network not-required                              # (b) RouterOS adds the controller without it and makes up a network ID from its instance: optional and Computed would do
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits
-/zerotier/interface arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change

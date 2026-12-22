@@ -159,7 +159,7 @@ func ResourceCapsManAaa() *schema.Resource {
 			Description: "When RADIUS accounting is used, Access Point periodically sends accounting information " +
 				"updates to the RADIUS server. This property specifies the default update interval that can be " +
 				"overridden by the RADIUS server using the Acct-Interim-Interval attribute.",
-			//DiffSuppressFunc: TimeEquall, // "interim-update": "disabled"
+			DiffSuppressFunc: TimeEqual,
 		},
 		"mac_caching": {
 			Type:     schema.TypeString,
@@ -168,7 +168,7 @@ func ResourceCapsManAaa() *schema.Resource {
 			Description: "If this value is set to a time interval, the Access Point will cache RADIUS MAC authentication " +
 				"responses for a specified time, and will not contact the RADIUS server if matching cache entry already " +
 				"exists. The value disabled will disable the cache, Access Point will always contact the RADIUS server.",
-			//DiffSuppressFunc: TimeEquall, // "mac-caching": "disabled"
+			DiffSuppressFunc: TimeEqual,
 		},
 		"mac_format": {
 			Type:     schema.TypeString,

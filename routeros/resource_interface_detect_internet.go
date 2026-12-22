@@ -38,10 +38,11 @@ func ResourceInterfaceDetectInternet() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"request_interval": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "How often Detect Internet checks the interfaces (1m..1d).",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Computed:         true,
+			Description:      "How often Detect Internet checks the interfaces (1m..1d).",
+			DiffSuppressFunc: TimeEqual,
 		},
 		"wan_interface_list": {
 			Type:             schema.TypeString,

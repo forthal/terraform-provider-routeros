@@ -157,9 +157,10 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Computed: true,
 		},
 		"lease_time": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Time that the client may use the address. If set to 0s lease will never expire.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Time that the client may use the address. If set to 0s lease will never expire.",
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"mac_address": {
 			Type:             schema.TypeString,

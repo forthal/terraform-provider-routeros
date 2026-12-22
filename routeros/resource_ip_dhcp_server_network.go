@@ -66,11 +66,12 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		"gateway": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Default:      "0.0.0.0",
-			Description:  "The default gateway to be used by DHCP Client.",
-			ValidateFunc: validation.IsIPv4Address,
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElemFunc(validation.IsIPv4Address),
+			Description: "Default gateways for the DHCP clients, in order of preference. Leaving the attribute out " +
+				"does not change them on the router.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"netmask": {
 			Type:     schema.TypeInt,
@@ -112,7 +113,7 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 				"can be specified to be used by the DHCP client as primary and secondary WINS servers",
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -130,5 +131,5 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	}, "gateway")
 }

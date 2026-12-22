@@ -12,7 +12,7 @@ resource "routeros_routing_bgp_vpn" "test" {
   instance = routeros_routing_bgp_instance.main.name
   disabled = false
   export {
-    redistribute  = "connected"
+    redistribute  = ["connected"]
     route_targets = ["1:1"]
   }
   import {
@@ -55,7 +55,7 @@ Optional:
 
 - `filter_chain` (String) The name of the routing filter chain that is used to filter prefixes before exporting.
 - `filter_select` (String) The name of the select filter chain that is used to select prefixes to be exported exporting.
-- `redistribute` (String) Enable redistribution of specified route types from VRF to VPNv4.
+- `redistribute` (Set of String) Enable redistribution of specified route types from VRF to VPNv4.
 - `route_targets` (Set of String) List of route targets added when exporting VPNv4 routes. The accepted RT format is similar to the one for Route Distinguishers.
 
 

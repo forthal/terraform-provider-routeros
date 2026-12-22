@@ -37,10 +37,11 @@ func ResourcePPPProfile() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"address_list": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Address list name to which ppp assigned (on server) or received (on client) address will " +
-				"be added.",
+			Elem:     ListElem(),
+			Description: "Address lists to which the address ppp assigned (on server) or received (on client) is " +
+				"added.",
 		},
 		"bridge": {
 			Type:     schema.TypeString,
@@ -111,14 +112,14 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "pecifies value for `use-radius` option selected for dynamically generated DHCPv6 PD servers.",
 		},
 		"dns_server": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "IP address of the DNS server that is supplied to ppp clients.",
+			Type:     schema.TypeList,
+			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.IsIPv4Address,
 			},
-			MaxItems: 2,
+			MaxItems:    2,
+			Description: "IP addresses of the DNS servers supplied to ppp clients, in order of use.",
 		},
 		"idle_timeout": {
 			Type:     schema.TypeString,
@@ -284,18 +285,18 @@ func ResourcePPPProfile() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"yes", "no", "default"}, false),
 		},
 		"wins_server": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "IP address of the WINS server to supply to Windows clients.",
+			Type:     schema.TypeList,
+			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.IsIPv4Address,
 			},
-			MaxItems: 2,
+			MaxItems:    2,
+			Description: "IP addresses of the WINS servers supplied to Windows clients, in order of use.",
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -306,7 +307,7 @@ func ResourcePPPProfile() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address_list")
 }
 
 // use_encryption, use_ipv6 and use_mpls take "required"; RouterOS stores the

@@ -32,9 +32,9 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 					},
 					{
 						// vpnv6 and evpn address families.
-						Config: strings.Replace(testAccBGPConnectionConfig(), `address_families        = "ip"`,
-							`address_families        = "ip,vpnv6,evpn"`, 1),
-						Check: resource.TestCheckResourceAttr(testBGPConnectionAddress, "address_families", "ip,vpnv6,evpn"),
+						Config: strings.Replace(testAccBGPConnectionConfig(), `address_families        = ["ip"]`,
+							`address_families        = ["ip", "vpnv6", "evpn"]`, 1),
+						Check: testCheckSet(testBGPConnectionAddress, "address_families", "ip", "vpnv6", "evpn"),
 					},
 					{
 						Config: strings.Replace(strings.Replace(testAccBGPConnectionConfig(),
@@ -63,8 +63,8 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 						// output.add_path and input.add_path, without add_path_out.
 						Config: testAccBGPConnectionAddPathConfig(),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", "ipv6"),
-							resource.TestCheckResourceAttr(testBGPConnectionAddress, "input.0.add_path", "ip,ipv6"),
+							testCheckSet(testBGPConnectionAddress, "output.0.add_path", "ipv6"),
+							testCheckSet(testBGPConnectionAddress, "input.0.add_path", "ip", "ipv6"),
 						),
 					},
 					{
@@ -75,18 +75,18 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 					},
 					{
 						// Removing add_path from the output block turns it off.
-						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
-						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.add_path", ""),
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = [\"ipv6\"]\n", "", 1),
+						Check:  testCheckSet(testBGPConnectionAddress, "output.0.add_path"),
 					},
 					{
-						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1),
+						Config: strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = [\"ipv6\"]\n", "", 1),
 						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "add_path_out", "none"),
 					},
 					{
 						// Removing the output block unsets its fields on the router (upstream issue #1010: the
 						// provider panicked).
 						Config: testAccBGPConnectionWithoutOutput(
-							strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = \"ipv6\"\n", "", 1), ""),
+							strings.Replace(testAccBGPConnectionAddPathConfig(), "\t\tadd_path = [\"ipv6\"]\n", "", 1), ""),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.#", "0"),
 							testBGPConnectionHasNo("neighbor-test", "output."),
@@ -114,7 +114,7 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 					},
 					{
 						Config: testAccBGPConnectionConfig(),
-						Check:  resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.redistribute", "rip,bgp"),
+						Check:  testCheckSet(testBGPConnectionAddress, "output.0.redistribute", "rip", "bgp"),
 					},
 					{
 						// With ignore_changes, a block left out of the configuration stays on the router while
@@ -123,7 +123,7 @@ func TestAccBGPConnectionTest_basic(t *testing.T) {
 							"\tcomment = \"t021\"\n\tlifecycle {\n\t\tignore_changes = [output]\n\t}\n"),
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testBGPConnectionAddress, "comment", "t021"),
-							resource.TestCheckResourceAttr(testBGPConnectionAddress, "output.0.redistribute", "rip,bgp"),
+							testCheckSet(testBGPConnectionAddress, "output.0.redistribute", "rip", "bgp"),
 						),
 					},
 				},
@@ -142,7 +142,7 @@ resource "routeros_routing_bgp_instance" "test" {
 
 resource "routeros_routing_bgp_connection" "test" {
 	add_path_out            = "none"
-	address_families        = "ip"
+	address_families        = ["ip"]
 	as                      = "65550"
 	cisco_vpls_nlri_len_fmt = "auto-bits"
 	instance                = routeros_routing_bgp_instance.test.name
@@ -181,7 +181,7 @@ resource "routeros_routing_bgp_connection" "test" {
 		network                        = ""
 		no_client_to_client_reflection = true
 		no_early_cut                   = true
-		redistribute                   = "rip,bgp"
+		redistribute                   = ["rip", "bgp"]
 		remove_private_as              = true
 	}
 	remote {
@@ -203,8 +203,62 @@ resource "routeros_routing_bgp_connection" "test" {
 
 func testAccBGPConnectionAddPathConfig() string {
 	c := strings.Replace(testAccBGPConnectionConfig(), "\tadd_path_out            = \"none\"\n", "", 1)
-	c = strings.Replace(c, "\tinput {\n", "\tinput {\n\t\tadd_path = \"ip,ipv6\"\n", 1)
-	return strings.Replace(c, "\toutput {\n", "\toutput {\n\t\tadd_path = \"ipv6\"\n", 1)
+	c = strings.Replace(c, "\tinput {\n", "\tinput {\n\t\tadd_path = [\"ip\", \"ipv6\"]\n", 1)
+	return strings.Replace(c, "\toutput {\n", "\toutput {\n\t\tadd_path = [\"ipv6\"]\n", 1)
+}
+
+// A connection without address_families follows its template, also after an
+// update of another attribute.
+func TestAccBGPConnectionTemplateFamilies(t *testing.T) {
+	config := func(families, comment string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65550"
+	name      = "t046-families"
+	router_id = "0.0.0.1"
+}
+resource "routeros_routing_bgp_template" "test" {
+	as               = "65550"
+	name             = "t046-families"
+	address_families = %s
+}
+resource "routeros_routing_bgp_connection" "test" {
+	as        = "65550"
+	name      = "t046-families"
+	comment   = %q
+	instance  = routeros_routing_bgp_instance.test.name
+	templates = [routeros_routing_bgp_template.test.name]
+	disabled  = true
+	local {
+		role = "ebgp"
+	}
+	remote {
+		address = "192.0.2.10"
+	}
+}
+`, families, comment)
+	}
+	inherits := func(want ...string) resource.TestCheckFunc {
+		return testCheckRouterItemValues(testBGPConnectionAddress, "/routing/bgp/connection", "afi", want...)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				Steps: []resource.TestStep{
+					{Config: config(`["ip", "ipv6"]`, "one"), Check: inherits("ip", "ipv6")},
+					{Config: config(`["ip", "ipv6"]`, "two"), Check: inherits("ip", "ipv6")},
+					// Families written by the step before would stay.
+					{Config: config(`["ip"]`, "two"), Check: inherits("ip")},
+				},
+			})
+		})
+	}
 }
 
 // testBGPConnectionSet changes a parameter of a BGP connection on the router,

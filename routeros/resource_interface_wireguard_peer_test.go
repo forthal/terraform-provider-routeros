@@ -43,6 +43,69 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							"client_keepalive = \"85s\"\n\tclient_mtu       = 1380", 1),
 						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-mtu", "1380"),
 					},
+					{
+						// RouterOS adds /32 and /128 to a host; the plan after the apply is empty.
+						Config: testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = ["10.1.0.2", "2001:db8::2"]
+	client_allowed_address = ["10.1.0.0/24", "2001:db8::/64", "10.2.0.1"]
+	client_dns             = ["10.1.0.1", "2001:db8::1"]`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-address", "10.1.0.2/32,2001:db8::2/128"),
+							testCheckRouterItemValues(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-allowed-address", "10.1.0.0/24", "2001:db8::/64", "10.2.0.1/32"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-dns", "10.1.0.1,2001:db8::1"),
+						),
+					},
+					{
+						ResourceName:      testInterfaceWireguardPeerAddress,
+						ImportState:       true,
+						ImportStateVerify: true,
+						// Imported as RouterOS writes them, with /32 and /128.
+						ImportStateVerifyIgnore: []string{"client_address", "client_allowed_address"},
+					},
+					{
+						// client_allowed_address is a set: another order is no change.
+						Config: testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = ["10.1.0.2", "2001:db8::2"]
+	client_allowed_address = ["10.2.0.1", "2001:db8::/64", "10.1.0.0/24"]
+	client_dns             = ["10.1.0.1", "2001:db8::1"]`),
+						PlanOnly: true,
+					},
+					{
+						// The other two are lists, in order.
+						Config: testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = ["2001:db8::2", "10.1.0.2"]
+	client_allowed_address = ["10.2.0.1"]
+	client_dns             = ["2001:db8::1", "10.1.0.1"]`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-address", "2001:db8::2/128,10.1.0.2/32"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-allowed-address", "10.2.0.1/32"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-dns", "2001:db8::1,10.1.0.1"),
+						),
+					},
+					{
+						// Left out, they stay on the router (ADR-0003, rule 8).
+						Config: testAccInterfaceWireguardPeerConfig(),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-dns", "2001:db8::1,10.1.0.1"),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = []
+	client_allowed_address = []
+	client_dns             = []`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-address", ""),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-allowed-address", ""),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-dns", ""),
+							testCheckList(testInterfaceWireguardPeerAddress, "client_dns"),
+						),
+					},
 				},
 			})
 
@@ -50,7 +113,26 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 	}
 }
 
+// A state of a release, where the attributes were strings, needs no change with
+// the same values as lists, or with none.
+func TestAccInterfaceWireguardPeerTest_stateUpgrade(t *testing.T) {
+	testAccListUpgradeFromRelease(t, "/interface/wireguard/peers", "routeros_interface_wireguard_peer",
+		testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = "10.1.0.2/32,2001:db8::2/128"
+	client_allowed_address = "10.1.0.0/24,10.2.0.0/24"`),
+		testAccInterfaceWireguardPeerConfigWith(`
+	client_address         = ["10.1.0.2/32", "2001:db8::2/128"]
+	client_allowed_address = ["10.2.0.0/24", "10.1.0.0/24"]`),
+		testAccInterfaceWireguardPeerConfigWith(`client_allowed_address = ["10.3.0.0/24"]`),
+		testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+			"client-allowed-address", "10.3.0.0/24"))
+}
+
 func testAccInterfaceWireguardPeerConfig() string {
+	return testAccInterfaceWireguardPeerConfigWith("")
+}
+
+func testAccInterfaceWireguardPeerConfigWith(attrs string) string {
 	return providerConfig + `
 
 resource "routeros_interface_wireguard_peer" "wg_peer" {
@@ -58,7 +140,8 @@ resource "routeros_interface_wireguard_peer" "wg_peer" {
 	interface        = "wg1"
 	public_key       = "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I="
 	client_keepalive = "85s"
-  }
+` + attrs + `
+}
 
 `
 }

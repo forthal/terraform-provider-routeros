@@ -364,17 +364,20 @@ func ResourceSystemCertificate() *schema.Resource {
 			Description: "Shows current status of scep client.",
 		},
 		"subject_alt_name": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeSet,
 			Optional:         true,
 			ForceNew:         true,
-			Description:      "SANs (subject alternative names).",
+			Elem:             ListElem(),
+			Description:      "SANs (subject alternative names), for example `DNS:router.example` or `IP:192.0.2.1`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"trust_store": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "Components that trust the certificate (`all` or a comma-separated list).",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			MinItems:         1, // RouterOS keeps no empty value
+			Elem:             ListElem(),
+			Description:      "Components that trust the certificate, or `all`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"trusted": {
 			Type:             schema.TypeBool,
@@ -594,7 +597,7 @@ func ResourceSystemCertificate() *schema.Resource {
 		return nil
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreate,
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -605,5 +608,5 @@ func ResourceSystemCertificate() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "subject_alt_name", "trust_store")
 }

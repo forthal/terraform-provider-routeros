@@ -1,7 +1,7 @@
 
 resource "routeros_interface_lte" "test" {
   allow_roaming = false
-  apn_profiles  = "default"
+  apn_profiles  = ["default"]
   band          = []
   disabled      = false
   mtu           = "1500"

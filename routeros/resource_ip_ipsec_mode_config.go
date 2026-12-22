@@ -85,9 +85,11 @@ func ResourceIpIpsecModeConfig() *schema.Resource {
 				"available with responder=no. A roadWarrior client with NAT.",
 		},
 		"static_dns": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Manually specified DNS server's IP address to be sent to the client.",
+			Type:             schema.TypeList,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "DNS servers to be sent to the client, in order of use.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"system_dns": {
 			Type:             schema.TypeBool,
@@ -104,7 +106,7 @@ func ResourceIpIpsecModeConfig() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -115,5 +117,5 @@ func ResourceIpIpsecModeConfig() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "static_dns")
 }

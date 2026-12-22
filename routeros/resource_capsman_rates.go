@@ -76,29 +76,29 @@ func ResourceCapsManRates() *schema.Resource {
 		},
 		KeyName: PropNameForceNewRw,
 		"vht_basic_mcs": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
-			Computed: true,
+			Elem:     ListElem("none", "mcs0-7", "mcs0-8", "mcs0-9"),
 			Description: "Modulation and Coding Schemes that every connecting client must support. Refer to " +
 				"802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream\n  * none " +
 				"- will not use selected\n  * MCS 0-7 - client must support MCS-0 to MCS-7\n  * MCS " +
 				"0-8 - client must support MCS-0 to MCS-8\n  * MCS 0-9 - client must support MCS-0 to MCS-9",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "mcs0-8", "mcs0-9"}, false, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"vht_supported_mcs": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
-			Computed: true,
+			Elem:     ListElem("none", "mcs0-7", "mcs0-8", "mcs0-9"),
 			Description: "Modulation and Coding Schemes that this device advertises as supported. Refer to " +
 				"802.11ac for MCS specification. You can set MCS interval for each of Spatial Stream\n  * none " +
 				"- will not use selected\n  * MCS 0-7 - devices will advertise as supported " +
 				"MCS-0 to MCS-7\n  * MCS 0-8 - devices will advertise as supported MCS-0 to MCS-8\n  * MCS 0-9 - " +
 				"devices will advertise as supported MCS-0 to MCS-9",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "mcs0-8", "mcs0-9"}, false, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -118,5 +118,5 @@ func ResourceCapsManRates() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "vht_basic_mcs", "vht_supported_mcs")
 }

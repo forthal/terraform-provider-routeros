@@ -26,9 +26,11 @@ func ResourceUser() *schema.Resource {
 		MetaSkipFields:   PropSkipFields("last_logged_in"),
 
 		"address": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Host or network address from which the user is allowed to log in.",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "Host or network addresses from which the user is allowed to log in.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -67,7 +69,7 @@ func ResourceUser() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		Description: "The provider checks that the user at the saved ID still has the saved name. If it has another name, because the user was renamed outside Terraform or because " +
 			"RouterOS gave the ID of a deleted user to a new one, refresh fails and says how to fix the state. " +
 			"A destroy then removes the user from the state and leaves the user on the router alone.",
@@ -81,5 +83,5 @@ func ResourceUser() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address")
 }

@@ -101,9 +101,11 @@ func ResourceDhcpServer() *schema.Resource {
 			Description: "Use custom set of DHCP options defined in option sets menu.",
 		},
 		"dynamic_lease_identifiers": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Dynamic lease identifier",
+			MinItems:    1, // RouterOS refuses none
+			Elem:        ListElem(),
+			Description: "What identifies the client of a dynamic lease (`client-mac`, `client-id`).",
 			// RouterOS 7.25 reports "client-mac,client-id" when it is not set.
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -177,7 +179,7 @@ func ResourceDhcpServer() *schema.Resource {
 				"configuration without waiting for their lease to expire.",
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -196,5 +198,5 @@ func ResourceDhcpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dynamic_lease_identifiers")
 }

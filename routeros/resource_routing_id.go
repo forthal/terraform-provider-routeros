@@ -49,12 +49,10 @@ func ResourceRoutingId() *schema.Resource {
 				"of the configured IP addresses on the router.",
 		},
 		"select_dynamic_id": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
+			Elem:        ListElem("any", "lowest", "only-active", "only-loopback", "only-static", "only-vrf"),
 			Description: "States what IP addresses to use for ID election.",
-			ValidateFunc: validation.StringInSlice([]string{
-				"any", "lowest", "only-active", "only-loopback", "only-static", "only-vrf",
-			}, false),
 		},
 		"select_from_vrf": {
 			Type:        schema.TypeString,
@@ -63,7 +61,7 @@ func ResourceRoutingId() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -74,5 +72,5 @@ func ResourceRoutingId() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "select_dynamic_id")
 }

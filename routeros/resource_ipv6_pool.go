@@ -52,14 +52,15 @@ func ResourceIpv6Pool() *schema.Resource {
 			ValidateFunc: validation.IntBetween(1, 128),
 		},
 		"address_lists": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "RouterOS `address-lists` setting of the pool (RouterOS 7.26 and later).",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -70,5 +71,5 @@ func ResourceIpv6Pool() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address_lists")
 }

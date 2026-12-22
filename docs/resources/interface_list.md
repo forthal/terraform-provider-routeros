@@ -20,8 +20,8 @@ resource "routeros_interface_list" "list" {
 ### Optional
 
 - `comment` (String)
-- `exclude` (String)
-- `include` (String)
+- `exclude` (Set of String) Interface lists whose members are left out of this list.
+- `include` (Set of String) Interface lists whose members this list includes.
 
 ### Read-Only
 

@@ -28,7 +28,7 @@ resource "routeros_ip_ipsec_mode_config" "test" {
 - `split_dns` (Set of String) List of DNS names that will be resolved using a system-dns=yes or static-dns= setting.
 - `split_include` (Set of String) List of subnets in CIDR format, which to tunnel. Subnets will be sent to the peer using the CISCO UNITY extension, a remote peer will create specific dynamic policies.
 - `src_address_list` (String) Specifying an address list will generate dynamic source NAT rules. This parameter is only available with responder=no. A roadWarrior client with NAT.
-- `static_dns` (String) Manually specified DNS server's IP address to be sent to the client.
+- `static_dns` (List of String) DNS servers to be sent to the client, in order of use.
 - `system_dns` (Boolean) When this option is enabled DNS addresses will be taken from `/ip dns`.
 - `use_responder_dns` (String)
 

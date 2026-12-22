@@ -8,7 +8,7 @@ resource "routeros_capsman_security" "test_security" {
   comment               = "test_security"
   authentication_types  = ["wpa-psk", "wpa-eap", "wpa2-psk"]
   disable_pmkid         = true
-  eap_methods           = "eap-tls,passthrough"
+  eap_methods           = ["eap-tls", "passthrough"]
   eap_radius_accounting = true
   encryption            = ["tkip", "aes-ccm"]
   group_encryption      = "aes-ccm"
@@ -33,7 +33,7 @@ resource "routeros_capsman_security" "test_security" {
 - `authentication_types` (Set of String) Specify the type of Authentication from wpa-psk, wpa2-psk, wpa-eap or wpa2-eap.
 - `comment` (String)
 - `disable_pmkid` (Boolean) Whether to include PMKID into the EAPOL frame sent out by the Access Point. Disabling PMKID can cause compatibility issues with devices that use the PMKID to connect to an Access Point.
-- `eap_methods` (String) eap-tls - Use built-in EAP TLS authentication; passthrough - Access point will relay authentication process to the RADIUS server.
+- `eap_methods` (List of String) eap-tls - Use built-in EAP TLS authentication; passthrough - Access point will relay authentication process to the RADIUS server.
 - `eap_radius_accounting` (Boolean) Specifies if RADIUS traffic accounting should be used if RADIUS authentication gets done for this client
 - `encryption` (Set of String) Set type of unicast encryption algorithm used.
 - `group_encryption` (String) Access Point advertises one of these ciphers, multiple values can be selected. Access Point uses it to encrypt all broadcast and multicast frames. Client attempts connection only to Access Points that use one of the specified group ciphers.

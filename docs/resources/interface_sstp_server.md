@@ -10,7 +10,7 @@
 
 - `authentication` (Set of String) Authentication algorithm.
 - `certificate` (String) Name of the certificate in use.
-- `ciphers` (String) Allowed ciphers.
+- `ciphers` (Set of String) Allowed ciphers.
 - `default_profile` (String) Default profile to use.
 - `enabled` (Boolean) Enables/disables service.
 - `keepalive_timeout` (String) Sets keepalive timeout in seconds.

@@ -54,7 +54,7 @@ resource "routeros_system_certificate" "unsigned_crt" {
   name             = "Unsigned-Certificate"
   common_name      = "unsigned.crt"
   key_size         = "1024"
-  subject_alt_name = "DNS:router.lan,DNS:myrouter.lan,IP:192.168.88.1"
+  subject_alt_name = ["DNS:router.lan", "DNS:myrouter.lan", "IP:192.168.88.1"]
 }
 
 resource "routeros_system_certificate" "scep_client" {
@@ -123,8 +123,8 @@ EOT
 - `sign` (Block Set) (see [below for nested schema](#nestedblock--sign))
 - `sign_via_scep` (Block Set) (see [below for nested schema](#nestedblock--sign_via_scep))
 - `state` (String) State or Province Name (full name).
-- `subject_alt_name` (String) SANs (subject alternative names).
-- `trust_store` (String) Components that trust the certificate (`all` or a comma-separated list).
+- `subject_alt_name` (Set of String) SANs (subject alternative names), for example `DNS:router.example` or `IP:192.0.2.1`.
+- `trust_store` (Set of String) Components that trust the certificate, or `all`.
 - `trusted` (Boolean) If set to yes certificate is included 'in trusted certificate chain'.
 - `unit` (String) Organizational Unit Name (eg, section).
 

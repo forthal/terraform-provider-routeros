@@ -27,6 +27,9 @@ func TestAccInterfaceWirelessSecurityProfilesTest_basic(t *testing.T) {
 						Config: testAccInterfaceWirelessSecurityProfilesConfig(),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceWirelessSecurityProfiles),
+							testCheckList(testInterfaceWirelessSecurityProfiles, "eap_methods", "passthrough", "eap-tls"),
+							testCheckSet(testInterfaceWirelessSecurityProfiles, "group_ciphers", "aes-ccm", "tkip"),
+							testCheckSet(testInterfaceWirelessSecurityProfiles, "unicast_ciphers", "aes-ccm", "tkip"),
 							resource.TestCheckResourceAttr(testInterfaceWirelessSecurityProfiles, "name", "test-profile"),
 							resource.TestCheckResourceAttr(testInterfaceWirelessSecurityProfiles, "mode", "dynamic-keys"),
 							resource.TestCheckResourceAttr(testInterfaceWirelessSecurityProfiles, "wpa_pre_shared_key", "wpa_psk_key"),
@@ -49,6 +52,9 @@ resource "routeros_interface_wireless_security_profiles" "test" {
   authentication_types = ["wpa-psk", "wpa2-psk"]
   wpa_pre_shared_key   = "wpa_psk_key"
   wpa2_pre_shared_key  = "wpa2_psk_key"
+  eap_methods          = ["passthrough", "eap-tls"]
+  group_ciphers        = ["tkip", "aes-ccm"]
+  unicast_ciphers      = ["tkip", "aes-ccm"]
 }
 `, providerConfig)
 }

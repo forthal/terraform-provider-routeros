@@ -4,7 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_interface_pppoe_client" "test" {
-  interface    = "ether1"
+  interface    = ["ether1"]
   password     = "StrongPass"
   service_name = "pppoeservice"
   name         = "PPPoE-Out"
@@ -18,7 +18,7 @@ resource "routeros_interface_pppoe_client" "test" {
 
 ### Required
 
-- `interface` (String) Interface name on which client will run.
+- `interface` (List of String) Interfaces the client runs on. With several, or one given more than once, the client uses MLPPP over several links.
 - `name` (String) Name of the PPPoE interface.
 
 ### Optional

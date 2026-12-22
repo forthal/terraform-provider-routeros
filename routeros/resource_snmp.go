@@ -59,17 +59,18 @@ func ResourceSNMP() *schema.Resource {
 				"This name must be present in the community list.",
 		},
 		"trap_generators": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Computed: true,
+			Elem:     ListElem("interfaces", "start-trap", "temp-exception"),
 			Description: "What action will generate traps:\n  * interfaces - interface changes;\n  * start-trap - snmp " +
 				"server starting on the router.",
-			ValidateFunc: validation.StringInSlice([]string{"interfaces", "start-trap", "temp-exception"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"trap_interfaces": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "List of interfaces that traps are going to be sent out.",
+			Elem:        ListElem(),
+			Description: "Interfaces that traps are going to be sent out, or `all`.",
 		},
 		"trap_target": {
 			Type:        schema.TypeSet,
@@ -111,7 +112,7 @@ func ResourceSNMP() *schema.Resource {
 		KeyVrf: PropVrfRw,
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -122,5 +123,5 @@ func ResourceSNMP() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "trap_generators", "trap_interfaces")
 }

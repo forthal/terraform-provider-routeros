@@ -47,11 +47,11 @@ func ResourceCapsManSecurity() *schema.Resource {
 				"can cause compatibility issues with devices that use the PMKID to connect to an Access Point.",
 		},
 		"eap_methods": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
+			Elem:     ListElem("eap-tls", "passthrough"),
 			Description: "eap-tls - Use built-in EAP TLS authentication; passthrough - Access point will relay " +
 				"authentication process to the RADIUS server.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"eap-tls", "passthrough"}, false, false),
 		},
 		"eap_radius_accounting": {
 			Type:     schema.TypeBool,
@@ -109,7 +109,7 @@ func ResourceCapsManSecurity() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -129,5 +129,5 @@ func ResourceCapsManSecurity() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "eap_methods")
 }

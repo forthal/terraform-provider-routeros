@@ -69,9 +69,10 @@ func ResourceToolSniffer() *schema.Resource {
 			Description: "Name of the file where sniffed packets will be saved.",
 		},
 		"filter_cpu": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "CPU core used as a filter.",
+			Elem:        ListElem(),
+			Description: "CPU cores used as a filter; `!0` leaves out core 0.",
 		},
 		"filter_direction": {
 			Type:             schema.TypeString,
@@ -113,7 +114,7 @@ func ResourceToolSniffer() *schema.Resource {
 		"filter_dst_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Up to 16 comma-separated destination ports used as a filter. A list of predefined port names " +
+			Description: "Up to 16 destination ports used as a filter. A list of predefined port names " +
 				"is also available, like ssh and telnet.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
@@ -153,7 +154,7 @@ func ResourceToolSniffer() *schema.Resource {
 		"filter_ip_protocol": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Up to 16 comma-separated IP/IPv6 protocols used as a filter. IP protocols (instead of protocol " +
+			Description: "Up to 16 IP/IPv6 protocols used as a filter. IP protocols (instead of protocol " +
 				"names, protocol numbers can be used):" +
 				"\n  * ipsec-ah - IPsec AH protocol" +
 				"\n  * ipsec-esp - IPsec ESP protocol" +
@@ -201,7 +202,7 @@ func ResourceToolSniffer() *schema.Resource {
 		"filter_mac_protocol": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Up to 16 comma separated entries used as a filter. Mac protocols (instead of protocol names, " +
+			Description: "Up to 16 entries used as a filter. Mac protocols (instead of protocol names, " +
 				"protocol number can be used):" +
 				"\n  * 802.2 - 802.2 Frames (0x0004)" +
 				"\n  * arp - Address Resolution Protocol (0x0806)" +
@@ -235,7 +236,7 @@ func ResourceToolSniffer() *schema.Resource {
 		"filter_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Up to 16 comma-separated ports used as a filter. A list of predefined port names is also available, " +
+			Description: "Up to 16 ports used as a filter. A list of predefined port names is also available, " +
 				"like ssh and telnet.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
@@ -244,9 +245,10 @@ func ResourceToolSniffer() *schema.Resource {
 		},
 		// Type attribute string instead of number because MT returns an empty string value.
 		"filter_size": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Filters packets of specified size or size range in bytes.",
+			Elem:        ListElem(),
+			Description: "Filters packets of the specified sizes or size ranges in bytes.",
 		},
 		"filter_src_mac_address": {
 			Type:        schema.TypeSet,
@@ -281,7 +283,7 @@ func ResourceToolSniffer() *schema.Resource {
 		"filter_src_port": {
 			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Up to 16 comma-separated source ports used as a filter. A list of predefined port names is " +
+			Description: "Up to 16 source ports used as a filter. A list of predefined port names is " +
 				"also available, like ssh and telnet.",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
@@ -340,7 +342,7 @@ func ResourceToolSniffer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
 			if diags.HasError() {
@@ -384,7 +386,7 @@ func ResourceToolSniffer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "filter_cpu", "filter_size")
 }
 
 func setSnifferState(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {

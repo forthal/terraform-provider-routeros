@@ -87,14 +87,14 @@ func TestStateMigrationNumberToString(t *testing.T) {
 	}
 }
 
-// The resources have schema version 1 with an upgrader for version 0, and a
-// state of version 0, with the attribute as a number, comes out of the provider
+// The resources have an upgrader for version 0 (and later ones for other
+// attributes), and a state of version 0, with the attribute as a number, comes out of the provider
 // server as a string.
 func TestNumberOrWordStateUpgradeThroughProvider(t *testing.T) {
 	server := schema.NewGRPCProviderServer(Provider())
 	for _, a := range testNumberOrWordAttributes {
 		r := Provider().ResourcesMap[a.resource]
-		if r.SchemaVersion != 1 || len(r.StateUpgraders) != 1 {
+		if r.SchemaVersion < 1 || len(r.StateUpgraders) != r.SchemaVersion {
 			t.Fatalf("%s: schema version %d, %d upgraders", a.resource, r.SchemaVersion, len(r.StateUpgraders))
 		}
 		if ty := r.StateUpgraders[0].Type.AttributeType(a.attr); !ty.Equals(cty.Number) {
@@ -150,7 +150,8 @@ const testAccLastRelease = "2.2.0"
 // testAccStateUpgradeFromRelease creates a resource with testAccLastRelease,
 // then checks that the provider under test plans no change for the same
 // configuration, and that it can change attr to changedValue afterwards.
-func testAccStateUpgradeFromRelease(t *testing.T, path, address, config, attr, value, changedConfig, changedValue string) {
+func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, config, attr, value, changedConfig,
+	changedValue string) {
 	// The provider under test takes the Registry address of the release, so
 	// that it owns the resources the release created.
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
@@ -169,7 +170,7 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, config, attr, v
 						ExternalProviders: map[string]resource.ExternalProvider{
 							"routeros": {Source: "forthal/routeros", VersionConstraint: testAccLastRelease},
 						},
-						Config: config,
+						Config: releaseConfig,
 						Check:  resource.TestCheckResourceAttr(address, attr, value),
 					},
 					{

@@ -4,7 +4,7 @@ Resource for managing CRS (Cloud Router Switch) series device properties.
 ## Example Usage
 ```terraform
 resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
-  ports   = "ether1"
+  ports   = ["ether1"]
   vlan_id = 10
 }
 ```
@@ -23,7 +23,7 @@ resource "routeros_interface_ethernet_switch_crs_vlan" "test" {
 - `flood` (Boolean) Enables or disables forced VLAN flooding per VLAN. If the feature is enabled, the result of the destination MAC lookup in the UFDB or MFDB is ignored,and the packet is forced to flood in the VLAN.
 - `ingress_mirror` (Boolean) Enable the ingress mirror per VLAN to support the VLAN-based mirror function.
 - `learn` (Boolean) Enables or disables source MAC learning for VLAN.
-- `ports` (String) Member ports of the VLAN.
+- `ports` (Set of String) Member ports of the VLAN.
 - `qos_group` (String) Defined QoS group from QoS group menu.
 - `svl` (Boolean) FDB lookup mode for lookup in UFDB and MFDB.
     -  Shared VLAN Learning (svl) - learning/lookup is based on MAC addresses - not on VLAN IDs.

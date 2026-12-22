@@ -52,9 +52,11 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		KeyComment: PropCommentRw,
 		KeyDefault: PropDefaultRo,
 		"dns": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Specify a single IPv6 address or comma separated list of addresses that will be provided to hosts for DNS server configuration.",
+			Type:             schema.TypeList,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "IPv6 addresses of the DNS servers provided to the hosts, in order of use.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		KeyDisabled: PropDisabledRw,
 		"hop_limit": {
@@ -138,7 +140,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -148,5 +150,5 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "dns")
 }

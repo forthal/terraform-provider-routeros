@@ -35,7 +35,7 @@ resource "routeros_ipv6_neighbor_discovery" "test" {
 - `advertise_mac_address` (Boolean) When set, the link-layer address of the outgoing interface is included in the RA.
 - `comment` (String)
 - `disabled` (Boolean)
-- `dns` (String) Specify a single IPv6 address or comma separated list of addresses that will be provided to hosts for DNS server configuration.
+- `dns` (List of String) IPv6 addresses of the DNS servers provided to the hosts, in order of use.
 - `hop_limit` (Number) The default value that should be placed in the Hop Count field of the IP header for outgoing (unicast) IP packets.
 - `managed_address_configuration` (Boolean) Name of the IPv6 pool in which received IPv6 prefix will be added
 - `mtu` (Number) The flag indicates whether hosts should use stateful autoconfiguration (DHCPv6) to obtain addresses

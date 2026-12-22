@@ -16,17 +16,21 @@ func ResourceInterfaceList() *schema.Resource {
 		"comment": PropCommentRw,
 		"dynamic": PropDynamicRo,
 		"exclude": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Elem:        ListElem(),
+			Description: "Interface lists whose members are left out of this list.",
 		},
 		"include": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type:        schema.TypeSet,
+			Optional:    true,
+			Elem:        ListElem(),
+			Description: "Interface lists whose members this list includes.",
 		},
 		"name": PropNameForceNewRw,
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -46,5 +50,5 @@ func ResourceInterfaceList() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "exclude", "include")
 }

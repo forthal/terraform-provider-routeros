@@ -121,10 +121,11 @@ func ResourcePppoeServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pppoe_over_vlan_range": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "VLAN IDs on which the server also accepts 802.1Q tagged packets from clients and replies on " +
-				"the same VLAN, as ranges and single IDs, e.g. `100-115,120,128-130`.",
+			Elem:     ListElem(),
+			Description: "VLAN IDs on which the server also accepts 802.1Q tagged packets from clients and replies " +
+				"on the same VLAN, as single IDs and ranges, for example `[\"100-115\", \"120\"]`.",
 		},
 		"service_name": {
 			Type:     schema.TypeString,
@@ -134,7 +135,7 @@ func ResourcePppoeServer() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -145,5 +146,5 @@ func ResourcePppoeServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "pppoe_over_vlan_range")
 }

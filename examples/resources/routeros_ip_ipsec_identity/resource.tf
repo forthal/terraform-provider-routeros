@@ -11,8 +11,8 @@ resource "routeros_ip_ipsec_peer" "test" {
 
 resource "routeros_ip_ipsec_identity" "test" {
   auth_method     = "eap"
-  certificate     = ""
-  eap_methods     = "eap-mschapv2"
+  certificate     = []
+  eap_methods     = ["eap-mschapv2"]
   generate_policy = "port-strict"
   mode_config     = routeros_ip_ipsec_mode_config.test.name
   peer            = routeros_ip_ipsec_peer.test.name

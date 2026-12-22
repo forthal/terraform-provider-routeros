@@ -5,7 +5,7 @@
 ```terraform
 resource "routeros_interface_ethernet_switch_port_isolation" "test" {
   name                = "ether1"
-  forwarding_override = "ether1"
+  forwarding_override = ["ether1"]
 }
 ```
 
@@ -18,7 +18,7 @@ resource "routeros_interface_ethernet_switch_port_isolation" "test" {
 
 ### Optional
 
-- `forwarding_override` (String) Forces ingress traffic to be forwarded to a specific interface. Multiple interfaces can be specified by separating them with a comma.
+- `forwarding_override` (Set of String) Interfaces to which the ingress traffic of the port is forwarded, instead of any other.
 
 ### Read-Only
 

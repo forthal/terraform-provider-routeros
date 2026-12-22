@@ -133,7 +133,7 @@ func ResourceInterfaceDot1xServer() *schema.Resource {
 				Type:         schema.TypeString,
 				ValidateFunc: validation.StringInSlice([]string{"dot1x", "mac-auth"}, false),
 			},
-			Description: "Used authentication type on a server interface. Comma-separated list of `dot1x` and `mac-auth`. " +
+			Description: "Used authentication type on a server interface. A set of `dot1x` and `mac-auth`. " +
 				"Removing the attribute keeps the types on the router: set `[\"dot1x\"]` to go back to the default.",
 		},
 		KeyComment:  PropCommentRw,

@@ -78,26 +78,26 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 				"(reduces security, improves compatibility).This property only has effect on Access Points.",
 		},
 		"eap_methods": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
+			Elem:     ListElem("eap-tls", "eap-ttls-mschapv2", "passthrough", "peap"),
 			Description: "Allowed types of authentication methods, multiple values can be selected. This property only " +
 				"has effect on Access Points. `eap-tls` - Use built-in EAP TLS authentication. Both client and server certificates " +
 				"are supported. See description of tls-mode and tls-certificate properties. `eap-ttls-mschapv2` - Use EAP-TTLS " +
 				"with MS-CHAPv2 authentication. `passthrough` - Access Point will relay authentication process to the RADIUS " +
 				"server. `peap` - Use Protected EAP authentication.",
-			ValidateFunc:     validation.StringInSlice([]string{"eap-tls", "eap-ttls-mschapv2", "passthrough", "peap"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"group_ciphers": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem("tkip", "aes-ccm"),
 			Description: "Access Point advertises one of these ciphers, multiple values can be selected. Access Point " +
 				"uses it to encrypt all broadcast and multicast frames. Client attempts connection only to Access Points " +
 				"that use one of the specified group ciphers. `tkip` - Temporal Key Integrity Protocol - encryption protocol, " +
 				"compatible with legacy WEP equipment, but enhanced to correct some of the WEP flaws. `aes-ccm` - more secure " +
 				"WPA encryption protocol, based on the reliable AES (Advanced Encryption Standard). Networks free of " +
 				"WEP legacy should use only this cipher.",
-			ValidateFunc:     validation.StringInSlice([]string{"tkip", "aes-ccm"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"group_key_update": {
@@ -332,12 +332,12 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"unicast_ciphers": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem("tkip", "aes-ccm"),
 			Description: "Access Point advertises that it supports specified ciphers, multiple values can be selected. " +
 				"Client attempts connection only to Access Points that supports at least one of the specified ciphers. " +
 				"One of the ciphers will be used to encrypt unicast frames that are sent between Access Point and Station.",
-			ValidateFunc:     validation.StringInSlice([]string{"tkip", "aes-ccm"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"wpa_pre_shared_key": {
@@ -360,7 +360,7 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -371,5 +371,5 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "eap_methods", "group_ciphers", "unicast_ciphers")
 }

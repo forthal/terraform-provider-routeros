@@ -29,10 +29,11 @@ func ResourceZerotier() *schema.Resource {
 		MetaTransformSet: PropTransformSet("identity_public: identity.public"),
 
 		"backup_priorities": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Priorities of the interfaces for backup paths, as comma-separated `interface:priority` " +
-				"pairs, e.g. `ether1:1,ether2:2`.",
+			Elem:     ListElem(),
+			Description: "Priorities of the interfaces for backup paths, as `interface:priority` pairs, for " +
+				"example `[\"ether1:1\", \"ether2:2\"]`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment:  PropCommentRw,
@@ -81,7 +82,7 @@ func ResourceZerotier() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -92,5 +93,5 @@ func ResourceZerotier() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "backup_priorities")
 }

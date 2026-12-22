@@ -25,7 +25,7 @@ func TestAccIpDhcpRelayTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testIpDhcpRelayAddress),
 							resource.TestCheckResourceAttr(testIpDhcpRelayAddress, "name", "test relay"),
 							resource.TestCheckResourceAttr(testIpDhcpRelayAddress, "interface", "ether1"),
-							resource.TestCheckResourceAttr(testIpDhcpRelayAddress, "dhcp_server", "0.0.0.1"),
+							testCheckSet(testIpDhcpRelayAddress, "dhcp_server", "0.0.0.1"),
 						),
 					},
 				},
@@ -41,7 +41,7 @@ func testAccIpDhcpRelayConfig() string {
 resource "routeros_ip_dhcp_relay" "test" {
 	name        = "test relay"
 	interface   = "ether1"
-	dhcp_server = "0.0.0.1"
+	dhcp_server = ["0.0.0.1"]
   }
 
 `

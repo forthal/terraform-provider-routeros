@@ -69,7 +69,7 @@ resource "routeros_snmp" "test" {
 	engine_id_suffix = "8a3c"
 	location         = "Backyard"
 	trap_community   = "private"
-	trap_generators  = "start-trap"
+	trap_generators  = ["start-trap"]
 	trap_version     = 3
 	depends_on = [routeros_snmp_community.test]
 }`,
@@ -80,7 +80,7 @@ resource "routeros_snmp" "test" {
 	engine_id_suffix = ""
 	location         = ""
 	trap_community   = "public"
-	trap_generators  = "temp-exception"
+	trap_generators  = ["temp-exception"]
 	trap_version     = 1
 }`,
 	}

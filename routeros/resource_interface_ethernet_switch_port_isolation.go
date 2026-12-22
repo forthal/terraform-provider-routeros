@@ -34,9 +34,10 @@ func ResourceInterfaceEthernetSwitchPortIsolation() *schema.Resource {
 			Description: "Name of the switch.",
 		},
 		"forwarding_override": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Forces ingress traffic to be forwarded to a specific interface. Multiple interfaces can be specified by separating them with a comma.",
+			Elem:        ListElem(),
+			Description: "Interfaces to which the ingress traffic of the port is forwarded, instead of any other.",
 		},
 	}
 
@@ -73,7 +74,7 @@ func ResourceInterfaceEthernetSwitchPortIsolation() *schema.Resource {
 		return ResourceRead(ctx, resSchema, d, m)
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreateUpdate,
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: resCreateUpdate,
@@ -84,5 +85,5 @@ func ResourceInterfaceEthernetSwitchPortIsolation() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "forwarding_override")
 }

@@ -23,7 +23,7 @@ resource "routeros_ip_dhcp_client" "client" {
 - `comment` (String)
 - `default_route_distance` (Number) Distance of default route. Applicable if add-default-route is set to yes.
 - `default_route_tables` (Set of String) Default route tables.
-- `dhcp_options` (String) Options that are sent to the DHCP server.
+- `dhcp_options` (Set of String) Options that are sent to the DHCP server. RouterOS sends `hostname` and `clientid` by default; leaving the attribute out does not change them on the router.
 - `disabled` (Boolean)
 - `dscp` (Number) Sets the DSCP (Differentiated Services Code Point) value for outgoing DHCP client packets. This value is part of the IP header and is used to indicate the desired Quality of Service (QoS) level for network traffic.
 - `name` (String) Name of the DHCP client.

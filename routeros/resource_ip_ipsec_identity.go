@@ -41,8 +41,9 @@ func ResourceIpIpsecIdentity() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"certificate": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: "Name of a certificate listed in System/Certificates (signing packets; the certificate must " +
 				"have the private key). Applicable if digital signature authentication method (`auth-method=digital-signature`) " +
 				"or EAP (a`uth-method=eap`) is used.",
@@ -51,14 +52,14 @@ func ResourceIpIpsecIdentity() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		KeyDynamic:  PropDynamicRo,
 		"eap_methods": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
+			Elem:     ListElem("eap-mschapv2", "eap-peap", "eap-tls", "eap-ttls"),
 			Description: "All EAP methods requires whole certificate chain including intermediate and root CA certificates " +
 				"to be present in System/Certificates menu. Also, the username and password (if required by the authentication " +
 				"server) must be specified. Multiple EAP methods may be specified and will be used in a specified order. " +
 				"Currently supported EAP methods:\n  * eap-mschapv2;\n  * eap-peap - also known as PEAPv0/EAP-MSCHAPv2;\n  * eap-tls - " +
 				"requires additional client certificate specified under certificate parameter;\n  * eap-ttls.",
-			ValidateFunc:     validation.StringInSlice([]string{"eap-mschapv2", "eap-peap", "eap-tls", "eap-ttls"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"generate_policy": {
@@ -175,7 +176,7 @@ func ResourceIpIpsecIdentity() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -186,5 +187,5 @@ func ResourceIpIpsecIdentity() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "certificate", "eap_methods")
 }

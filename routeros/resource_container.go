@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"net/url"
+	"strconv"
 	"strings"
 	"time"
 
@@ -72,9 +73,10 @@ func ResourceContainer() *schema.Resource {
 			Description: "Disk space the container uses.",
 		},
 		"cpu_list": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeSet,
 			Optional:         true,
-			Description:      "CPU cores the container may use, for example `cpu0,cpu1`.",
+			Elem:             ListElem(),
+			Description:      "CPU cores the container may use, for example `cpu0`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cpu_usage": {
@@ -93,10 +95,12 @@ func ResourceContainer() *schema.Resource {
 			Description: "The CMD of the image.",
 		},
 		"default_dns": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "DNS server the container uses when `dns` is not set.",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "DNS servers the container uses when `dns` is not set, in order of use. RouterOS sets them itself and " +
+				"ignores a value written here, so a value shows a change in every plan: use `dns` instead.",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"default_entrypoint": {
 			Type:        schema.TypeString,
@@ -163,9 +167,11 @@ func ResourceContainer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"dns": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Set custom DNS servers",
+			Type:             schema.TypeList,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "Custom DNS servers of the container, in order of use.",
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"domain_name": {
 			Type:        schema.TypeString,
@@ -174,14 +180,16 @@ func ResourceContainer() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		"entrypoint": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "An ENTRYPOINT allows to specify executable to run when starting container. Example: /bin/sh",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     TextListElem(),
+			Description: "The executable to run when starting the container, and its arguments, for example " +
+				"`[\"/bin/sh\", \"-c\"]`.",
 		},
 		"env": {
 			Type:             schema.TypeSet,
 			Optional:         true,
-			Elem:             &schema.Schema{Type: schema.TypeString},
+			Elem:             TextListElem(),
 			Description:      "Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -191,9 +199,11 @@ func ResourceContainer() *schema.Resource {
 			Description: "Environment variables the running container has.",
 		},
 		"envlist": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "list of environmental variables (configured under /container envs ) to be used with container",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "Lists of environment variables (configured under `/container/envs`) the container uses, " +
+				"in order.",
 		},
 		"file": {
 			Type:     schema.TypeString,
@@ -256,9 +266,11 @@ func ResourceContainer() *schema.Resource {
 			Description: "Container host name",
 		},
 		"hosts": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Extra `/etc/hosts` entries of the container, as `name:address` (RouterOS 7.21 and later).",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "Extra `/etc/hosts` entries of the container, as `name:address`, in order (RouterOS 7.21 " +
+				"and later).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ignore_remote_image_change": {
@@ -278,13 +290,16 @@ func ResourceContainer() *schema.Resource {
 			Description: "Labels of the image (RouterOS 7.26 and later).",
 		},
 		"interface": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeList,
 			Required:    true,
-			Description: "veth interface to be used with the container",
+			MinItems:    1,
+			Elem:        ListElem(),
+			Description: "veth interfaces of the container, in order.",
 		},
 		"labels": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
+			Elem:        TextListElem(),
 			Description: "Labels of the container (RouterOS 7.26 and later).",
 		},
 		"layer_dir": {
@@ -330,10 +345,11 @@ func ResourceContainer() *schema.Resource {
 			DiffSuppressFunc: containerMountsEqual,
 		},
 		"mounts": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Elem:        &schema.Schema{Type: schema.TypeString},
-			Description: "Mount lists (the `name` of `routeros_container_mounts`) the container uses.",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "Mount lists (the `name` of `routeros_container_mounts`) the container uses, in " +
+				"order: a mount hides the earlier ones at or below its destination.",
 		},
 		"name": {
 			Type:        schema.TypeString,
@@ -409,9 +425,11 @@ func ResourceContainer() *schema.Resource {
 			Default:     true,
 		},
 		"shell": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Shell that runs `cmd` and `healthcheck_cmd`.",
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     TextListElem(),
+			Description: "Shell that runs `cmd` and `healthcheck_cmd`, and its arguments, for example `[\"/bin/sh\", " +
+				"\"-c\"]`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"shm_size": {
@@ -467,10 +485,13 @@ func ResourceContainer() *schema.Resource {
 			Description: "The tag of the container image",
 		},
 		"tmpfs": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "tmpfs mounts of the container, as `dst:size[:mode]`.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "tmpfs mounts of the container, as `dst[:size[:mode]]`, for example `/tmp:64M:01777` " +
+				"(RouterOS takes a mode without a leading 0 as decimal). Leaving the attribute out " +
+				"does not change them on the router: write `[]` to remove them.",
+			DiffSuppressFunc: NotUserProvidedOr(containerTmpfsEqual),
 		},
 		"user": {
 			Type:        schema.TypeString,
@@ -604,7 +625,7 @@ func ResourceContainer() *schema.Resource {
 		return ResourceDelete(ctx, resSchema, d, m)
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreate,
 		ReadContext:   resRead,
 		UpdateContext: resUpdate,
@@ -620,7 +641,7 @@ func ResourceContainer() *schema.Resource {
 			Create: schema.DefaultTimeout(10 * time.Minute),
 			Delete: schema.DefaultTimeout(1 * time.Minute),
 		},
-	}
+	}, "cpu_list", "default_dns", "dns", "entrypoint", "envlist", "hosts", "interface", "labels", "shell", "tmpfs")
 }
 
 func startContainer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -790,12 +811,12 @@ func containerMountsEqual(k, old, new string, d *schema.ResourceData) bool {
 	if !ok1 || !ok2 {
 		return false
 	}
-	return containerMountSetsEqual(os.List(), ns.List())
+	return containerSetsEqual(os.List(), ns.List(), containerMountEqual)
 }
 
-// containerMountSetsEqual tells whether each mount of one set has its match
-// in the other (containerMountEqual), one to one.
-func containerMountSetsEqual(old, new []interface{}) bool {
+// containerSetsEqual tells whether each mount of one set has its match in the
+// other (equal), one to one.
+func containerSetsEqual(old, new []interface{}, equal func(old, new string) bool) bool {
 	if len(old) != len(new) {
 		return false
 	}
@@ -803,7 +824,7 @@ func containerMountSetsEqual(old, new []interface{}) bool {
 next:
 	for _, n := range new {
 		for i, o := range old {
-			if !used[i] && containerMountEqual(o.(string), n.(string)) {
+			if !used[i] && equal(o.(string), n.(string)) {
 				used[i] = true
 				continue next
 			}
@@ -838,4 +859,43 @@ func containerMountMode(m string) (srcDst string, ok bool) {
 		return m, false
 	}
 	return m[:i], true
+}
+
+// containerTmpfsEqual suppresses a diff between two sets of the same tmpfs
+// mounts (see containerMountsEqual).
+func containerTmpfsEqual(k, old, new string, d *schema.ResourceData) bool {
+	if !configuredAndKnown(d, "tmpfs") {
+		return false
+	}
+	o, n := d.GetChange("tmpfs")
+	os, ok1 := o.(*schema.Set)
+	ns, ok2 := n.(*schema.Set)
+	return ok1 && ok2 && containerSetsEqual(os.List(), ns.List(), containerTmpfsMountEqual)
+}
+
+// containerTmpfsMountEqual tells whether two forms of a tmpfs mount,
+// dst[:size[:mode]], are the same to RouterOS: it reads the size back in
+// bytes (64M as 67108864) and the mode in octal with a leading 0 (1777, which
+// it takes as decimal, as 03361), and picks both when they are not given.
+func containerTmpfsMountEqual(old, new string) bool {
+	o, n := strings.SplitN(old, ":", 3), strings.SplitN(new, ":", 3)
+	if o[0] != n[0] {
+		return false
+	}
+	for i, parse := range []func(string) (int64, error){
+		func(s string) (int64, error) { v, err := ParseByteValues(strings.ToUpper(s)); return int64(v), err },
+		func(s string) (int64, error) { return strconv.ParseInt(s, 0, 32) },
+	} {
+		if len(o) <= i+1 || len(n) <= i+1 {
+			return true
+		}
+		if a, b := o[i+1], n[i+1]; a != b {
+			av, err1 := parse(a)
+			bv, err2 := parse(b)
+			if err1 != nil || err2 != nil || av != bv {
+				return false
+			}
+		}
+	}
+	return true
 }

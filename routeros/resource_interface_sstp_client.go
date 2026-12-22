@@ -144,11 +144,12 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"ciphers": {
-			Type:             schema.TypeString,
+			Type:             schema.TypeSet,
 			Optional:         true,
+			MinItems:         1, // RouterOS keeps no empty value
+			Elem:             ListElem("null", "aes256-sha", "aes256-gcm-sha384"),
 			Description:      `Allowed ciphers.`,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"null", "aes256-sha", "aes256-gcm-sha384"}, false, false),
 		},
 		"keepalive_timeout": {
 			Type:             schema.TypeString,
@@ -198,7 +199,7 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -209,5 +210,5 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "ciphers")
 }

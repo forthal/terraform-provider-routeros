@@ -34,7 +34,7 @@ func TestContainerMountEqual(t *testing.T) {
 		{set("/a:/x:rw"), set("/a:/x", "/b:/y"), false},
 		{set("/a:/x:rw", "/a:/y:rw"), set("/a:/x", "/a:/x:rw"), false}, // one to one
 	} {
-		if got := containerMountSetsEqual(c.old, c.new); got != c.equal {
+		if got := containerSetsEqual(c.old, c.new, containerMountEqual); got != c.equal {
 			t.Errorf("%v %v: %v", c.old, c.new, got)
 		}
 	}

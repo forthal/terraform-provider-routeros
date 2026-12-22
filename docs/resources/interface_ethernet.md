@@ -20,7 +20,7 @@ resource "routeros_interface_ethernet" "test" {
 
 ### Optional
 
-- `advertise` (String) Advertised speed and duplex modes for Ethernet interfaces over twisted pair, 
+- `advertise` (Set of String) Advertised speed and duplex modes for Ethernet interfaces over twisted pair, 
 				only applies when auto-negotiation is enabled. Advertising higher speeds than 
 				the actual interface supported speed will have no effect, multiple options are allowed.
 - `arp` (String) Address Resolution Protocol mode:

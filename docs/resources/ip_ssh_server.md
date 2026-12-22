@@ -17,7 +17,7 @@ resource "routeros_ip_ssh_server" "test" {
 
 - `allow_none_crypto` (Boolean, Deprecated) Whether to allow connection if cryptographic algorithms are set to none.
 - `always_allow_password_login` (Boolean, Deprecated) Whether to allow password login at the same time when public key authorization is configured for a user. Use `password_authentication` instead: `true` sets `yes`, `false` sets `yes-if-no-key`.
-- `ciphers` (String) Allow to configure SSH ciphers.
+- `ciphers` (List of String) SSH ciphers to allow, in the order the router offers them.
 - `forwarding_enabled` (String) Allows to control which SSH forwarding method to allow:
   * no - SSH forwarding is disabled;
   * local - Allow SSH clients to originate connections from the server(router), this setting controls also dynamic forwarding;
@@ -25,7 +25,7 @@ resource "routeros_ip_ssh_server" "test" {
   * both - Allow both local and remote forwarding methods.
 - `host_key_size` (Number) RSA key size when host key is being regenerated.
 - `host_key_type` (String) Select host key type.
-- `known_hosts_trusted_subnets` (String) RouterOS `known-hosts-trusted-subnets` setting.
+- `known_hosts_trusted_subnets` (Set of String) RouterOS `known-hosts-trusted-subnets` setting.
 - `known_hosts_validation` (Boolean) RouterOS `known-hosts-validation` setting.
 - `password_authentication` (String) Password login: `yes` (always), `yes-if-no-key` (only for users without a public key) or `no` (never).
 - `publickey_authentication_options` (String) Sets public key authentication options.

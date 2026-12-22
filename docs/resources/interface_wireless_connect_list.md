@@ -25,8 +25,8 @@ resource "routeros_interface_wireless_connect_list" "test" {
 - `disabled` (Boolean)
 - `interworking` (String)
 - `iw_asra` (String) Additional Steps Required for Access. Set to yes, if a user should take additional steps to access the internet, like the walled garden.
-- `iw_authentication_types` (String) This property is only effective when `asra` is set to `yes`. Value of `url` is optional and not needed if `dns-redirection` or `online-enrollment` is selected. To set the value of `url` to empty string use double quotes. For example: `authentication-types=online-enrollment:""`
-- `iw_connection_capabilities` (String) This option allows to provide information about the allowed IP protocols and ports. This information can be provided in ANQP response. The first number represents the IP protocol number, the second number represents a port number.
+- `iw_authentication_types` (Set of String) This property is only effective when `asra` is set to `yes`. Value of `url` is optional and not needed if `dns-redirection` or `online-enrollment` is selected. To set the value of `url` to empty string use double quotes. For example: `authentication-types=online-enrollment:""`
+- `iw_connection_capabilities` (Set of String) This option allows to provide information about the allowed IP protocols and ports. This information can be provided in ANQP response. The first number represents the IP protocol number, the second number represents a port number.
   * closed - set if protocol and port combination is not allowed;
   * open - set if protocol and port combination is allowed;
   * unknown - set if protocol and port combination is either open or closed.
@@ -64,8 +64,8 @@ To disable multicast and broadcast frames set `multicast-helper=full`.
   * wildcard - is used on Wireless clients. Sending probe request with a wildcard as network type value will make all Interworking Access Points respond despite their actual network-type setting.
 
 A client sends a probe request frame with network-type set to value it is interested in. It will receive replies only from access points with the same value (except the case of wildcard).
-- `iw_realms` (String) Information about supported realms and the corresponding EAP method. `realms=example.com:eap-tls,foo.ba:not-specified`
-- `iw_roaming_ois` (String) Organization identifier (OI) usually are 24-bit is unique identifiers like organizationally unique identifier (OUI) or company identifier (CID). In some cases, OI is longer for example OUI-36.A subscription service provider (SSP) can be specified by its OI. roaming-ois property can contain zero or more SSPs OIs whose networks are accessible via this AP. Length of OI should be specified before OI itself. For example, to set E4-8D-8C and 6C-3B-6B: `roaming-ois=03E48D8C036C3B6B`
+- `iw_realms` (Set of String) Information about supported realms and the corresponding EAP method. For example `["example.com:eap-tls", "foo.ba:not-specified"]`
+- `iw_roaming_ois` (Set of String) Organization identifier (OI) usually are 24-bit is unique identifiers like organizationally unique identifier (OUI) or company identifier (CID). In some cases, OI is longer for example OUI-36.A subscription service provider (SSP) can be specified by its OI. roaming-ois property can contain zero or more SSPs OIs whose networks are accessible via this AP. Length of OI should be specified before OI itself. For example, to set E4-8D-8C and 6C-3B-6B: `roaming-ois=03E48D8C036C3B6B`
 - `iw_uesa` (String) Unauthenticated emergency service accessible (UESA).
   * no - indicates that no unauthenticated emergency services are reachable through this Access Point;
   * yes - indicates that higher layer unauthenticated emergency services are reachable through this Access Point.

@@ -52,7 +52,7 @@ resource "routeros_routing_bgp_vpn" "test" {
   instance = routeros_routing_bgp_instance.test.name
   disabled = false
   export {
-    redistribute  = "connected"
+    redistribute  = ["connected"]
     route_targets = ["1:1"]
   }
   import {

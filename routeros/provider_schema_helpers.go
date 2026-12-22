@@ -23,6 +23,7 @@ const (
 	MetaSkipFields     = "___skip___"
 	MetaSetUnsetFields = "___unset___"
 	MetaDropByValue    = "___drop_val___"
+	MetaRevokeFields   = "___revoke___"
 )
 
 const (
@@ -146,6 +147,20 @@ func PropSetUnsetFields(s ...string) *schema.Schema {
 		Optional:    true,
 		Default:     toQuotedCommaSeparatedString(s...),
 		Description: "<em>A set of fields that require setting/unsetting. This is an internal service field, setting a value is not required.</em>",
+		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+			return true
+		},
+	}
+}
+
+// PropRevokeFields lists the sets whose members RouterOS only turns off when they are sent negated ("!read"):
+// a member removed from the configuration is sent so, not just left out.
+func PropRevokeFields(s ...string) *schema.Schema {
+	return &schema.Schema{
+		Type:        schema.TypeString,
+		Optional:    true,
+		Default:     toQuotedCommaSeparatedString(s...),
+		Description: "<em>A set of fields whose removed members are sent negated. This is an internal service field, setting a value is not required.</em>",
 		DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 			return true
 		},

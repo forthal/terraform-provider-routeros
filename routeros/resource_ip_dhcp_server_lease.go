@@ -52,9 +52,10 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Description: "The IP address of the DHCP lease to be created.",
 		},
 		"address_lists": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "Address list to which address will be added if lease is bound.",
+			Elem:        ListElem(),
+			Description: "Address lists to which the address is added while the lease is bound.",
 		},
 		"active_server": {
 			Type:        schema.TypeString,
@@ -120,8 +121,9 @@ func ResourceDhcpServerLease() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		"dhcp_option": {
-			Type:        schema.TypeString,
+			Type:        schema.TypeSet,
 			Optional:    true,
+			Elem:        ListElem(),
 			Description: "Add additional DHCP options.",
 		},
 		"dhcp_option_set": {
@@ -167,15 +169,15 @@ func ResourceDhcpServerLease() *schema.Resource {
 			DiffSuppressFunc: MacAddressEqual,
 		},
 		"parent_queue": {
-			Type:        schema.TypeString,
-			Optional:    true,
+			Type:     schema.TypeString,
+			Optional: true,
 			Description: "Parent queue of the dynamic simple queue that `rate_limit` creates. Set `\"\"` to unset " +
 				"it; leaving the attribute out does not change it on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"queue_type": {
-			Type:        schema.TypeString,
-			Optional:    true,
+			Type:     schema.TypeString,
+			Optional: true,
 			Description: "Queue type of the dynamic simple queue that `rate_limit` creates. Set `\"\"` to unset " +
 				"it; leaving the attribute out does not change it on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -204,11 +206,12 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Description: "Replay-detection counter of the last DHCP reconfigure message sent to the client.",
 		},
 		"routes": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
-			Description: "Routes the server adds while the lease is bound: comma-separated " +
-				"`dst-address gateway [distance]` entries, for example `10.0.0.0/24 192.168.88.1 1`. Set `\"\"` " +
-				"to clear them; leaving the attribute out does not change them on the router.",
+			Elem:     ListElem(),
+			Description: "Routes the server adds while the lease is bound, as `dst-address gateway [distance]`, " +
+				"for example `10.0.0.0/24 192.168.88.1 1`. Set `[]` to clear them; leaving the attribute " +
+				"out does not change them on the router.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"server": {
@@ -233,7 +236,7 @@ func ResourceDhcpServerLease() *schema.Resource {
 				"assign address.",
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		Description: "Creates a DHCP lease on the mikrotik device.",
 
 		CreateContext: DefaultCreate(resSchema),
@@ -245,7 +248,7 @@ func ResourceDhcpServerLease() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address_lists", "dhcp_option", "routes")
 }
 
 var dhcpAgentIdRegexp = regexp.MustCompile(`^$|^(0[xX])?[0-9a-fA-F]+$`)

@@ -29,15 +29,15 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.accept_large_communities", "test-large-communities"),
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.as_override", "true"),
 							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.remove_private_as", "true"),
-							resource.TestCheckResourceAttr(testBGPTemplateAddress, "output.0.add_path", "ip"),
-							resource.TestCheckResourceAttr(testBGPTemplateAddress, "input.0.add_path", "ipv6"),
+							testCheckSet(testBGPTemplateAddress, "output.0.add_path", "ip"),
+							testCheckSet(testBGPTemplateAddress, "input.0.add_path", "ipv6"),
 						),
 					},
 					{
 						// vpnv6 and evpn address families.
 						Config: strings.Replace(testAccBGPTemplateConfig(), `as   = 65521`,
-							"as   = 65521\n  address_families = \"ipv6,vpnv6,evpn\"", 1),
-						Check: resource.TestCheckResourceAttr(testBGPTemplateAddress, "address_families", "ipv6,vpnv6,evpn"),
+							"as   = 65521\n  address_families = [\"ipv6\", \"vpnv6\", \"evpn\"]", 1),
+						Check: testCheckSet(testBGPTemplateAddress, "address_families", "ipv6", "vpnv6", "evpn"),
 					},
 					{
 						Config: strings.Replace(strings.Replace(testAccBGPTemplateConfig(),
@@ -70,7 +70,7 @@ resource "routeros_routing_bgp_template" "test" {
 	limit_process_routes_ipv6 = 5
 	accept_communities        = "test-communities"
 	accept_large_communities  = "test-large-communities"
-	add_path                  = "ipv6"
+	add_path                  = ["ipv6"]
   }
   output {
     affinity             = "alone"
@@ -78,7 +78,7 @@ resource "routeros_routing_bgp_template" "test" {
     default_originate    = "never"
     as_override          = true
     remove_private_as    = true
-    add_path             = "ip"
+    add_path             = ["ip"]
   }
   // save_to = "bgp.dump"
 }

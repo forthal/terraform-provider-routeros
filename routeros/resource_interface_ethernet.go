@@ -72,8 +72,9 @@ func ResourceInterfaceEthernet() *schema.Resource {
 		),
 
 		"advertise": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeSet,
 			Optional: true,
+			Elem:     ListElem(),
 			Description: `
 				Advertised speed and duplex modes for Ethernet interfaces over twisted pair, 
 				only applies when auto-negotiation is enabled. Advertising higher speeds than 
@@ -295,7 +296,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: updateOnlyDeviceCreate(resSchema),
 		ReadContext:   updateOnlyDeviceRead(resSchema),
 		UpdateContext: updateOnlyDeviceUpdate(resSchema),
@@ -306,7 +307,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "advertise")
 }
 
 func updateOnlyDeviceCreate(s map[string]*schema.Schema) schema.CreateContextFunc {

@@ -37,7 +37,7 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 							resource.TestCheckResourceAttr(testZerotier, "name", "zt-"+name),
 							resource.TestCheckResourceAttr(testZerotier, "port", "9994"),
 							resource.TestCheckResourceAttr(testZerotier, "disabled", "true"),
-							resource.TestCheckResourceAttr(testZerotier, "backup_priorities", "ether1:1"),
+							testCheckSet(testZerotier, "backup_priorities", "ether1:1"),
 							testResourcePrimaryInstanceId(testZerotierInterface),
 							resource.TestCheckResourceAttr(testZerotierInterface, "instance", "zt-"+name),
 							resource.TestCheckResourceAttr(testZerotierInterface, "network", "0000000000000001"),
@@ -67,7 +67,7 @@ func testAccZerotierConfig(name string, port int, allowManaged bool) string {
 resource "routeros_zerotier" "test" {
   name     = "zt-%[2]v"
   port              = %[3]v
-  backup_priorities = "ether1:1"
+  backup_priorities = ["ether1:1"]
   disabled          = true
 }
 

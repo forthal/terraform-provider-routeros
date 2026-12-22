@@ -70,6 +70,7 @@ func TestAccUserManagerUserTest_basic(t *testing.T) {
 // upgraded without a change.
 func TestAccUserManagerUserTest_stateUpgrade(t *testing.T) {
 	testAccStateUpgradeFromRelease(t, "/user-manager/user", testUserManagerUserAddress,
+		testAccUserManagerUserConfig(`shared_users = 5`),
 		testAccUserManagerUserConfig(`shared_users = 5`), "shared_users", "5",
 		testAccUserManagerUserConfig(`shared_users = "unlimited"`), "unlimited")
 }

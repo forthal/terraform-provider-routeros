@@ -60,10 +60,11 @@ func ResourceSNMPCommunity() *schema.Resource {
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
 		"denied_oids": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "RouterOS `denied-oids` setting of the community.",
+			Type:             schema.TypeSet,
+			Optional:         true,
+			Elem:             ListElem(),
+			Description:      "RouterOS `denied-oids` setting of the community.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"encryption_password": {
 			Type:        schema.TypeString,
@@ -105,7 +106,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -124,5 +125,5 @@ func ResourceSNMPCommunity() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	}, "denied_oids")
 }

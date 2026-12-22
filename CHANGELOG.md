@@ -1,3 +1,35 @@
+## [2.6.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.5.0...v2.6.0) (2026-12-22)
+
+### ⚠ BREAKING CHANGES
+
+* **datasource:** an import ID with two or more = is read as field=value,
+split at the first =. For an object with the name `a=b=c`, write
+`name=a=b=c`; `a=b=c` alone looks for the field `a`.
+* **rest:** over REST, the values of data source filters and of
+import IDs are sent as they are written. Replace percent codes written to
+get around the missing escaping with the characters themselves, for
+example `{ comment = "R%26D" }` with `{ comment = "R&D" }`; a `%26` left in
+place now looks for those three characters.
+* **rest:** over REST, a comma in the filter of a data source is part
+of the value, as it always was over the binary API. A filter such as
+`{ name = "ether1,ether2" }` found both interfaces and now finds the one
+with that name: use a data source for each value, or filter the result in
+the configuration. A filter for a list, such as
+`{ connection_state = "established,related" }`, now finds the rules with
+exactly that list.
+
+### Bug Fixes
+
+* **import:** take a value with = in an import by field ([fcb51c4](https://github.com/forthal/terraform-provider-routeros/commit/fcb51c467f5982a1c2d6ce8498f62da6d732b911))
+* **rest:** a lookup by comment rejects an object without one ([6c65d20](https://github.com/forthal/terraform-provider-routeros/commit/6c65d208e0161e609249db90d7d31574d883bc1a))
+* **rest:** a lookup in a settings menu is not another object ([9ee8e26](https://github.com/forthal/terraform-provider-routeros/commit/9ee8e26f2f912dc871b58f5563cc61e2fccc9aca))
+* **rest:** escape the values of a lookup in the URL ([fcaed28](https://github.com/forthal/terraform-provider-routeros/commit/fcaed288b59af32f6d6b195fc65c77a3488f9db9))
+* **rest:** say that the value of a filter is taken literally ([a36db40](https://github.com/forthal/terraform-provider-routeros/commit/a36db4042eae9b3b045176f2cd67fe5dc9b15ed4))
+
+### Documentation
+
+* **datasource:** say what the keys and values of a filter are ([425b6bd](https://github.com/forthal/terraform-provider-routeros/commit/425b6bdecfbce3fae0585ce65e223d9b0ec1327a))
+
 ## [2.5.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.4.0...v2.5.0) (2026-12-22)
 
 ### ⚠ BREAKING CHANGES

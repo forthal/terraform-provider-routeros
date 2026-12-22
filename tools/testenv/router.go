@@ -275,7 +275,6 @@ func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 			"-device", fmt.Sprintf("virtio-net-pci,netdev=n%d,romfile=", i))
 	}
 	args = append(args, serialArgs(dir)...)
-	args = append(args, qmpArgs(dir)...)
 	return append(args, "-display", "none", "-monitor", "none", "-daemonize", "-pidfile", filepath.Join(dir, "qemu.pid"))
 }
 
@@ -445,15 +444,6 @@ func cmdUp(ctx context.Context, s *settings) error {
 			in.stop()
 		}
 	}()
-	// Right after the start: the guest is still in its firmware.
-	links := len(qmpArgs(in.dir)) > 0
-	if links {
-		if err := setLinks(ctx, in.path("qmp.sock"), false); err != nil {
-			return fmt.Errorf("links of ether2-ether4 down: %w", err)
-		}
-	} else {
-		logf("Warning: %s is too long for a control socket; the first boot may miss ether1", in.dir)
-	}
 	if err := startProxy(in); err != nil {
 		return err
 	}
@@ -463,13 +453,9 @@ func cmdUp(ctx context.Context, s *settings) error {
 
 	rc := newRouterClient(base)
 	logf("Waiting for REST on %s ...", rc.base)
-	if err := rc.waitREST(ctx, s.bootTimeout, in.running); err != nil {
+	if err := rc.waitFirstBoot(ctx, s.bootTimeout, in.running, min(s.bootTimeout/2, slowBoot(accel)),
+		func() { fixDHCPClient(ctx, in.path("console.sock")) }); err != nil {
 		return err
-	}
-	if links {
-		if err := setLinks(ctx, in.path("qmp.sock"), true); err != nil {
-			return fmt.Errorf("links of ether2-ether4 up: %w", err)
-		}
 	}
 	if len(pkgFiles) > 0 {
 		logf("REST ready after %s. Installing packages: %s", time.Since(t0).Round(time.Second), strings.Join(pkgNames, ", "))

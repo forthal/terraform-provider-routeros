@@ -32,8 +32,8 @@ func serialArgs(dir string) []string {
 }
 
 // consoleCommands show why a router that is up has no network: which NIC
-// (MAC address) became ether1, the only one with forwarded ports, whether it
-// got an address, what runs, and the router's own log. A fresh test router
+// (MAC address) is ether1, the only one with forwarded ports, which one has
+// the DHCP client, whether it got an address, what runs, and the router's own log. A fresh test router
 // has no secrets to print.
 var consoleCommands = []string{
 	"/system/resource/print",
@@ -117,9 +117,49 @@ func (c *console) login(ctx context.Context) error {
 	return errors.New("cannot log in on the console")
 }
 
-// consoleReport runs consoleCommands on the serial console behind sock and
-// returns the session, also as far as it got when it fails.
-func consoleReport(ctx context.Context, sock string, quiet time.Duration) (string, error) {
+// On its first boot RouterOS adds a DHCP client, meant for ether1, the only
+// NIC with forwarded ports. 7.26rc2 puts it on ether2, ether3 or ether4 in
+// about 5 of 100 boots, whether these have link or not: it seems to take the
+// first interface it knows by then. That router has no address on ether1 and
+// never answers. dhcpToEther1 moves the client, and says from where.
+const dhcpToEther1 = `:foreach c in=[/ip/dhcp-client/find where interface!="ether1"] do={` +
+	`:put ("client was on " . [/ip/dhcp-client/get $c interface]); /ip/dhcp-client/set $c interface=ether1}`
+
+var reDHCPMoved = regexp.MustCompile(`client was on (ether\d+)`)
+
+// slowBoot is when a first boot is slow enough to look at its DHCP client:
+// later than a healthy router answers (up to 28 s, under TCG too).
+func slowBoot(accel string) time.Duration {
+	if accel == "kvm" {
+		return 40 * time.Second
+	}
+	return 90 * time.Second
+}
+
+// fixDHCPClient moves the DHCP client of a router that does not answer to
+// ether1, if it is on another interface. It only logs what it did: whether
+// the router then answers is what counts.
+func fixDHCPClient(ctx context.Context, sock string) {
+	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	defer cancel()
+	text, err := consoleRun(ctx, sock, consoleQuiet, dhcpToEther1)
+	if err != nil {
+		logf("  no answer yet; looking at the DHCP client on the console: %v", err)
+		return
+	}
+	if m := reDHCPMoved.FindStringSubmatch(text); m != nil {
+		logf("  no answer yet: RouterOS put its DHCP client on %s; moved it to ether1", m[1])
+		return
+	}
+	logf("  no answer yet; the DHCP client is on ether1")
+}
+
+// consoleQuiet is console.quiet for a real router.
+const consoleQuiet = 500 * time.Millisecond
+
+// consoleRun runs commands on the serial console behind sock and returns the
+// session, also as far as it got when it fails.
+func consoleRun(ctx context.Context, sock string, quiet time.Duration, commands ...string) (string, error) {
 	var d net.Dialer
 	conn, err := d.DialContext(ctx, "unix", sock)
 	if err != nil {
@@ -130,7 +170,7 @@ func consoleReport(ctx context.Context, sock string, quiet time.Duration) (strin
 	if err := c.login(ctx); err != nil {
 		return c.transcript.String(), err
 	}
-	for _, cmd := range consoleCommands {
+	for _, cmd := range commands {
 		if _, err := c.send(ctx, cmd+"\r"); err != nil {
 			return c.transcript.String(), fmt.Errorf("%s: %w", cmd, err)
 		}
@@ -166,7 +206,7 @@ func explainFailure(ctx context.Context, in instance, base int) {
 		reportCtx, cancel := context.WithTimeout(ctx, time.Minute)
 		defer cancel()
 		logf("--- console session ---")
-		text, err := consoleReport(reportCtx, in.path("console.sock"), 500*time.Millisecond)
+		text, err := consoleRun(reportCtx, in.path("console.sock"), consoleQuiet, consoleCommands...)
 		text = reBlank.ReplaceAllString(rePadding.ReplaceAllString(text, " "), "\n\n")
 		logf("%s", strings.TrimSpace(text))
 		if err != nil {

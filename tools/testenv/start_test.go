@@ -4,7 +4,6 @@ import (
 	"bufio"
 	"bytes"
 	"context"
-	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -147,10 +146,10 @@ func fakeConsole(t *testing.T, password string) string {
 	return sock
 }
 
-func TestConsoleReport(t *testing.T) {
+func TestConsoleRun(t *testing.T) {
 	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
 	defer cancel()
-	text, err := consoleReport(ctx, fakeConsole(t, ""), 50*time.Millisecond)
+	text, err := consoleRun(ctx, fakeConsole(t, ""), 50*time.Millisecond, consoleCommands...)
 	if err != nil {
 		t.Fatalf("%v\n%s", err, text)
 	}
@@ -165,11 +164,11 @@ func TestConsoleReport(t *testing.T) {
 
 	// A console that does not let us in, or says nothing, is an error, with
 	// what it printed.
-	if text, err := consoleReport(ctx, fakeConsole(t, "secret"), 20*time.Millisecond); err == nil ||
+	if text, err := consoleRun(ctx, fakeConsole(t, "secret"), 20*time.Millisecond); err == nil ||
 		!strings.Contains(text, "Login failed") {
 		t.Errorf("wrong password: %v\n%s", err, text)
 	}
-	if _, err := consoleReport(ctx, filepath.Join(t.TempDir(), "none"), time.Millisecond); err == nil {
+	if _, err := consoleRun(ctx, filepath.Join(t.TempDir(), "none"), time.Millisecond); err == nil {
 		t.Error("no console: no error")
 	}
 }
@@ -304,77 +303,38 @@ func TestRetriesAreReported(t *testing.T) {
 	}
 }
 
-// setLinks turns ether2-ether4, and never ether1 (n0), off and on.
-func TestSetLinks(t *testing.T) {
-	dir, err := os.MkdirTemp("", "qmp")
-	if err != nil {
-		t.Fatal(err)
+// The DHCP client is moved over the console, and the echo of the command is
+// not taken for its answer.
+func TestFixDHCPClient(t *testing.T) {
+	ctx, cancel := context.WithTimeout(context.Background(), 20*time.Second)
+	defer cancel()
+	text, err := consoleRun(ctx, fakeConsole(t, ""), 50*time.Millisecond, dhcpToEther1)
+	if err != nil || !strings.Contains(text, dhcpToEther1) || reDHCPMoved.MatchString(text) {
+		t.Errorf("only an echo: %v\n%s", err, text)
 	}
-	defer os.RemoveAll(dir)
-	sock := filepath.Join(dir, "qmp.sock")
-	l, err := net.Listen("unix", sock)
-	if err != nil {
-		t.Fatal(err)
+	if m := reDHCPMoved.FindStringSubmatch(text + "\nclient was on ether3\n"); m == nil || m[1] != "ether3" {
+		t.Errorf("moved: %v", m)
 	}
-	defer l.Close()
-	var got []string
-	unknown := "" // the backend this QEMU does not have
-	served := make(chan struct{})
-	go func() {
-		for {
-			c, err := l.Accept()
-			if err != nil {
-				return
-			}
-			fmt.Fprintln(c, `{"QMP": {"version": {}, "capabilities": []}}`)
-			for sc := bufio.NewScanner(c); sc.Scan(); {
-				var cmd struct {
-					Execute   string
-					Arguments struct {
-						Name string
-						Up   bool
-					}
-				}
-				if err := json.Unmarshal(sc.Bytes(), &cmd); err != nil {
-					t.Error(err)
-				}
-				got = append(got, fmt.Sprint(cmd.Execute, cmd.Arguments))
-				if cmd.Arguments.Name != "" && cmd.Arguments.Name == unknown {
-					fmt.Fprintln(c, `{"error": {"class": "DeviceNotFound", "desc": "no such device"}}`)
-					continue
-				}
-				fmt.Fprintln(c, `{"event": "NIC_RX_FILTER_CHANGED"}`)
-				fmt.Fprintln(c, `{"return": {}}`)
-			}
-			c.Close()
-			served <- struct{}{}
+}
+
+// A slow first boot is looked at once, and a router that answers after that
+// is up.
+func TestWaitFirstBootLooksOnce(t *testing.T) {
+	t.Parallel()
+	looked := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if looked == 0 {
+			http.Error(w, "", http.StatusServiceUnavailable)
 		}
-	}()
-	for _, up := range []bool{false, true} {
-		got = nil
-		if err := setLinks(context.Background(), sock, up); err != nil {
-			t.Fatal(err)
-		}
-		<-served
-		want := fmt.Sprintf("[qmp_capabilities{ false} set_link{n1 %[1]v} set_link{n2 %[1]v} set_link{n3 %[1]v}]", up)
-		if fmt.Sprint(got) != want {
-			t.Errorf("got %v, want %s", got, want)
-		}
+	}))
+	defer srv.Close()
+	c := &routerClient{base: srv.URL}
+	alive := func() bool { return true }
+	if err := c.waitFirstBoot(context.Background(), time.Minute, alive, 0, func() { looked++ }); err != nil || looked != 1 {
+		t.Errorf("%v, looked %d times", err, looked)
 	}
-	unknown = "n2"
-	if err := setLinks(context.Background(), sock, true); err == nil || !strings.Contains(err.Error(), "n2: no such device") {
-		t.Errorf("a QEMU without n2: %v", err)
-	}
-	<-served
-	// The backends named are the ones qemuArgs gives to ether2-ether4.
-	line := shellLine(qemuArgs("x86_64", "kvm", 21000, "/d", ""))
-	for _, id := range isolatedNICs {
-		if !strings.Contains(line, "-netdev user,id="+id+",restrict=on ") {
-			t.Errorf("no isolated backend %s in %s", id, line)
-		}
-	}
-	if !strings.Contains(line, "-qmp unix:/d/qmp.sock,server=on,wait=off") {
-		t.Errorf("no QMP socket in %s", line)
+	if err := c.waitFirstBoot(context.Background(), time.Minute, alive, 0, func() { looked++ }); err != nil || looked != 1 {
+		t.Errorf("a healthy router: %v, looked %d times", err, looked)
 	}
 }
 
@@ -395,5 +355,26 @@ func TestProxyLogsNoAnswer(t *testing.T) {
 	line, err := bufio.NewReader(pr).ReadString('\n')
 	if err != nil || !strings.Contains(line, silent.Addr().String()+": no answer when the client closed") {
 		t.Errorf("%q, %v", line, err)
+	}
+}
+
+// A lookup answered with an object instead of a list is asked again, and the
+// error of one that stays so has the answer.
+func TestHasAsksAgain(t *testing.T) {
+	t.Parallel()
+	for objects, wantErr := range map[int]bool{1: false, 3: true} {
+		n := 0
+		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+			if n++; n <= objects {
+				fmt.Fprint(w, `{"detail":"busy"}`)
+				return
+			}
+			fmt.Fprint(w, `[{"name":"ssl"}]`)
+		}))
+		has, err := (&routerClient{base: srv.URL, http: srv.Client()}).has(context.Background(), "/certificate", "ssl")
+		srv.Close()
+		if has == wantErr || (err != nil) != wantErr || err != nil && !strings.Contains(err.Error(), `{"detail":"busy"}`) {
+			t.Errorf("%d objects: %v, %v", objects, has, err)
+		}
 	}
 }

@@ -68,7 +68,9 @@ func (c *routerClient) call(ctx context.Context, method, url string, body any, r
 		return fmt.Errorf("%s %s %s -> %d: %s", method, url, js, res.StatusCode, bytes.TrimSpace(answer))
 	}
 	if result != nil {
-		return json.Unmarshal(answer, result)
+		if err := json.Unmarshal(answer, result); err != nil {
+			return fmt.Errorf("%s %s -> %d: %w in %.200s", method, url, res.StatusCode, err, bytes.TrimSpace(answer))
+		}
 	}
 	return nil
 }
@@ -153,6 +155,13 @@ func probeKind(err error) string {
 // the timeout passes or alive reports that QEMU is gone. It logs every change
 // of what the probes get; the error has their number and the last answer.
 func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, alive func() bool) error {
+	return c.waitFirstBoot(ctx, timeout, alive, timeout, nil)
+}
+
+// waitFirstBoot is waitREST that calls onSlow, once, when the router has not
+// answered after slow.
+func (c *routerClient) waitFirstBoot(ctx context.Context, timeout time.Duration, alive func() bool,
+	slow time.Duration, onSlow func()) error {
 	start := time.Now()
 	last := ""
 	for n := 1; ; n++ {
@@ -169,6 +178,10 @@ func (c *routerClient) waitREST(ctx context.Context, timeout time.Duration, aliv
 		}
 		if !alive() {
 			return fmt.Errorf("QEMU exited during boot; %d probes, the last: %s: %w", n, last, err)
+		}
+		if onSlow != nil && time.Since(start) > slow {
+			onSlow()
+			onSlow = nil
 		}
 		if time.Since(start) > timeout {
 			return fmt.Errorf("router not ready after %s; %d probes, the last: %s: %w", timeout, n, last, err)
@@ -240,13 +253,25 @@ func (c *routerClient) provisionItems(ctx context.Context) error {
 	return nil
 }
 
-// has tells whether the menu has an item of that name.
+// has tells whether the menu has an item of that name. An answer that is no
+// list is logged and asked for again: in CI an arm64 CHR under TCG (7.25.3)
+// gave an object with status 200 to the first lookup after its reboot.
 func (c *routerClient) has(ctx context.Context, path, name string) (bool, error) {
-	var items []map[string]string
-	if err := c.call(ctx, http.MethodGet, c.base+"/rest"+path+"?name="+name, nil, &items); err != nil {
-		return false, err
+	for attempt := 1; ; attempt++ {
+		var items []map[string]string
+		err := c.call(ctx, http.MethodGet, c.base+"/rest"+path+"?name="+name, nil, &items)
+		if err == nil {
+			return len(items) > 0, nil
+		}
+		var wrongType *json.UnmarshalTypeError
+		if attempt == 3 || !errors.As(err, &wrongType) {
+			return false, err
+		}
+		logf("  attempt %d of 3: %v", attempt, err)
+		if err := sleep(ctx, 2*time.Second); err != nil {
+			return false, err
+		}
 	}
-	return len(items) > 0, nil
 }
 
 // waitCertificate waits until the named certificate carries a private key and

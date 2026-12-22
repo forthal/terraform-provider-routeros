@@ -10,13 +10,7 @@ or by a new `name` where that replaces it), and a value that was changed on
 the router. Values a resource already has are not refused. Set
 `routeros_version` to the release of the router, or remove it to use the
 version the router reports.
-* **provider:** with a `routeros_version` (or `ROS_VERSION`) lower than the
-release of the router, the plan refuses a new value for an attribute that
-needs a newer release, such as `arp_accept` with `routeros_version = "7.24"`.
-Set `routeros_version` to the release of the router, or remove it to use the
-version the router reports.
-* **guides:** firewall matchers are lists. This is the complete note, for
-2.7.0 and earlier; it replaces the other ones on the firewall in this release.
+* **guides:** firewall matchers are lists.
 Write each value as an element, and an empty string as `[]`. A `!` is on
 every value, except in `hotspot`, where each `!` stays where it is.
 
@@ -44,7 +38,7 @@ every resource and attribute, how to convert a text, and the values that are
 refused now.
 * some attributes are required. A configuration that leaves
 one out, of an imported item for example, needs the value the item has;
-`terraform state show` prints it, except for a passphrase.
+the upgrade guide says where to find it.
 
 ```terraform
 # before
@@ -103,100 +97,6 @@ The attributes: all of `routeros_ip_traffic_flow_ipfix`, `update_time` of
 `routeros_interface_ethernet_switch_crs_egress_vlan_translation`.
 
 See [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
-* **firewall:** firewall matchers are lists. This is the complete note for
-the firewall, the walled garden and the simple queue. It replaces the shorter
-one on the same attributes, which gives a wrong form for hotspot.
-
-The state is upgraded without a change on the router. In the configuration,
-write each value as an element of its own, and an empty string as [].
-
-1. Negated matchers. RouterOS has one "!" for the whole value. A list has it
-on every value, and terraform validate refuses a mix:
-
-  # before
-  connection_state = "!established,related"
-  dst_port         = "80,443"
-  time             = "8h-16h,mon,tue"
-  headers          = "hop,dst:contains"
-
-  # after
-  connection_state = ["!established", "!related"]
-  dst_port         = ["80", "443"]
-  time             = ["8h-16h", "mon", "tue"]
-  headers          = ["hop", "dst:contains"]
-
-2. hotspot is the exception. There a "!" belongs to its own value only, so
-keep it exactly where it is. Do not add it to the other values: that is
-another rule, and terraform validate accepts it.
-
-  # before
-  hotspot = "!auth,from-client"
-
-  # after
-  hotspot = ["!auth", "from-client"]
-
-3. These values were accepted by 2.6.0 and are refused now:
-
-- Ports that RouterOS writes in another form, such as "80-80", "0x50" and
-  "080". Write the plain number, "80".
-- Port "0" in dst_port of routeros_ip_hotspot_walled_garden, which RouterOS
-  ignores. A range from 0 is fine.
-- "broadcast" in dst_address_type and src_address_type of the IPv6 rules, and
-  "blackhole" in dst_address_type of routeros_ipv6_firewall_mangle. RouterOS
-  has neither for IPv6.
-
-4. headers of routeros_ipv6_firewall_filter without a match mode gives a
-warning. Write :exact or :contains on the last header. Without it, a rule
-keeps the mode it has on the router, and the plan does not show which.
-
-The attributes, also under the older resource names without ip_:
-
-- routeros_ip_firewall_filter, _mangle, _nat, _raw and
-  routeros_ipv6_firewall_filter, _mangle, _nat: dst_address_type, dst_port,
-  port, src_address_type, src_port, time
-- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_filter,
-  _mangle: connection_state
-- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_mangle:
-  connection_nat_state
-- routeros_ip_firewall_filter, _mangle, _nat, _raw: hotspot
-- routeros_ipv6_firewall_filter: headers
-- routeros_ip_hotspot_walled_garden: dst_port
-- routeros_queue_simple: time
-* **firewall:** write the attributes below as lists, "a,b" as ["a", "b"],
-"!a,b" as ["!a", "!b"] and "" as []. The state is upgraded without a change
-on the router.
-
-  # before
-  resource "routeros_ip_firewall_filter" "rule" {
-    chain            = "forward"
-    action           = "drop"
-    protocol         = "tcp"
-    connection_state = "!established,related"
-    dst_port         = "80,443"
-    time             = "8h-16h,mon,tue"
-  }
-
-  # after
-  resource "routeros_ip_firewall_filter" "rule" {
-    chain            = "forward"
-    action           = "drop"
-    protocol         = "tcp"
-    connection_state = ["!established", "!related"]
-    dst_port         = ["80", "443"]
-    time             = ["8h-16h", "mon", "tue"]
-  }
-
-- routeros_ip_firewall_filter, _mangle, _nat, _raw and
-  routeros_ipv6_firewall_filter, _mangle, _nat: dst_address_type, dst_port,
-  port, src_address_type, src_port, time
-- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_filter,
-  _mangle: connection_state
-- routeros_ip_firewall_filter, _mangle and routeros_ipv6_firewall_mangle:
-  connection_nat_state
-- routeros_ip_firewall_filter, _mangle, _nat, _raw: hotspot
-- routeros_ipv6_firewall_filter: headers
-- routeros_ip_hotspot_walled_garden: dst_port
-- routeros_queue_simple: time
 
 ### Features
 
@@ -212,7 +112,7 @@ on the router.
 * **routing_ospf:** add routeros_routing_ospf_interface ([035700b](https://github.com/forthal/terraform-provider-routeros/commit/035700b6a7e4d0082fdc9f7a3bf038de8bfdbf64))
 * **system_certificate:** add routeros_system_certificate_settings ([fa62a90](https://github.com/forthal/terraform-provider-routeros/commit/fa62a90b84f2c071649c417a10db231fdd7f6762))
 * **system_keymat_provider:** add routeros_system_keymat_provider ([b335fd3](https://github.com/forthal/terraform-provider-routeros/commit/b335fd3d219edc10061fc1c1e8632a01387d5ff4))
-* **tool_netwatch:** add the settings and the status field of RouterOS 7.26 ([96b1622](https://github.com/forthal/terraform-provider-routeros/commit/96b1622ee4ae4c7e9b596d7ffe89cf13d0e8df55))
+* **tool_netwatch:** add the settings of RouterOS 7.26 ([96b1622](https://github.com/forthal/terraform-provider-routeros/commit/96b1622ee4ae4c7e9b596d7ffe89cf13d0e8df55))
 * **tool_romon:** add routeros_tool_romon and routeros_tool_romon_port ([52bb093](https://github.com/forthal/terraform-provider-routeros/commit/52bb09382317934b3b7826126b3b63ad13951969))
 * yes/no attributes are bools ([1c30004](https://github.com/forthal/terraform-provider-routeros/commit/1c300043b8acafd1ee822a6e47eb66a8d06b640d))
 
@@ -235,8 +135,6 @@ on the router.
 * **system_certificate:** read current_defaults after a change of the trust store ([2931b58](https://github.com/forthal/terraform-provider-routeros/commit/2931b58ec5ed1737a7e2cb147b91f7fd14868ee1))
 * **system_keymat_provider:** refuse a key size of 0 ([b312aec](https://github.com/forthal/terraform-provider-routeros/commit/b312aec362e35d3a40561591ce8fe3eed74053f5))
 * **system:** refuse values RouterOS does not take ([26dd068](https://github.com/forthal/terraform-provider-routeros/commit/26dd06828d2d5a185075b3a8d275d12189aa40d1))
-* **tool_netwatch:** clear resolve_time when RouterOS no longer reports it ([5c25b5f](https://github.com/forthal/terraform-provider-routeros/commit/5c25b5f391dfd550c95879297666d3f205dcbe23))
-* **tool_netwatch:** skip resolve_time instead of storing it ([a1db41e](https://github.com/forthal/terraform-provider-routeros/commit/a1db41e223047f85c1858b0e59e42867cd92acc8))
 * **tool_romon_port:** take disabled from the configuration for the entry all ([b1ef111](https://github.com/forthal/terraform-provider-routeros/commit/b1ef1112e855a5294217e49f4d694d8a23a03978))
 * **tool_romon:** plan a refused change of a hidden secret again ([5627e86](https://github.com/forthal/terraform-provider-routeros/commit/5627e8641aa2fa76cf4727b0571190be193cebea))
 * **tool_romon:** refuse an empty secret and take over the entry for all ([f37184d](https://github.com/forthal/terraform-provider-routeros/commit/f37184d81dee08bf98b915e7df06f81a52c61de6))

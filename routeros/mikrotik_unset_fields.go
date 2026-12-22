@@ -1,0 +1,290 @@
+package routeros
+
+import (
+	"slices"
+	"strings"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+// unsettableFields lists, for each menu, the settable fields that RouterOS can
+// unset, next to those in MetaSetUnsetFields and the comment: the values
+// "<menu>/unset value-name=" completes to. For a map or a block it is the name
+// before the dot ("output" for output.filter-chain).
+//
+// Such a field is left out of the reply while it has no value and is in it with
+// every value it can have, so one that is missing has no value on the router,
+// whatever the state says (clearUnsetFields). This does not hold for other
+// fields: RouterOS also leaves out some that have a value, such as reject-with
+// of a firewall rule with another action. A new line needs the menu in
+// TestAccUnsettableFields, which checks it on a router.
+//
+// Not listed: blackhole of a route and fib of a routing table, flags that a
+// read never leaves true or that the resource reads itself; master-interface
+// of a WiFi interface, which RouterOS offers to unset and then refuses to; the
+// PoE and SFP settings of /interface/ethernet, which no test router has.
+var unsettableFields = map[string][]string{
+	"/container": {
+		"cmd", "dns", "entrypoint", "healthcheck-cmd", "healthcheck-interval", "healthcheck-retries",
+		"healthcheck-start-interval", "healthcheck-start-period", "healthcheck-timeout", "shell",
+		"stop-signal", "user", "workdir",
+	},
+	"/interface/6to4":                     {"ipsec-secret", "keepalive"},
+	"/interface/bonding":                  {"forced-mac-address"},
+	"/interface/bridge/host":              {"vid"},
+	"/interface/bridge/port":              {"internal-path-cost", "path-cost"},
+	"/interface/bridge/port/mst-override": {"internal-path-cost"},
+	"/interface/dot1x/server":             {"guest-vlan-id", "reauth-period", "reject-vlan-id", "server-fail-vlan-id"},
+	"/interface/eoip":                     {"ipsec-secret", "keepalive"},
+	"/interface/gre":                      {"ipsec-secret", "keepalive"},
+	"/interface/gre6":                     {"ipsec-secret", "keepalive"},
+	"/interface/ipip":                     {"ipsec-secret", "keepalive"},
+	"/interface/ipipv6":                   {"ipsec-secret"},
+	"/interface/l2tp-ether":               {"mac-address"},
+	"/interface/pppoe-client":             {"host-uniq"},
+	"/interface/vxlan":                    {"group", "interface", "local-address"},
+	"/interface/wifi": {
+		"aaa", "arp", "channel", "configuration", "datapath", "disable-running-check", "interworking",
+		"l2mtu", "mtu", "security", "steering",
+	},
+	"/interface/wifi/aaa": {
+		"called-format", "calling-format", "interim-update", "mac-caching", "nas-identifier",
+		"password-format", "username-format",
+	},
+	"/interface/wifi/access-list": {
+		"action", "allow-signal-out-of-range", "client-isolation", "interface", "mac-address",
+		"mac-address-mask", "passphrase", "radius-accounting", "signal-range", "ssid-regexp", "time",
+		"vlan-id",
+	},
+	"/interface/wifi/channel": {
+		"band", "deprioritize-unii-3-4", "frequency", "reselect-interval", "reselect-time",
+		"secondary-frequency", "skip-dfs-channels", "width",
+	},
+	"/interface/wifi/configuration": {
+		"aaa", "antenna-gain", "beacon-interval", "chains", "channel", "country", "datapath", "dtim-period",
+		"hide-ssid", "interworking", "manager", "mode", "multicast-enhance", "qos-classifier", "security",
+		"ssid", "steering", "tx-chains", "tx-power",
+	},
+	"/interface/wifi/datapath": {
+		"bridge", "bridge-cost", "bridge-horizon", "client-isolation", "interface-list",
+		"traffic-processing", "vlan-id",
+	},
+	"/interface/wifi/interworking": {
+		"3gpp-info", "3gpp-info-raw", "authentication-types", "connection-capabilities", "domain-names",
+		"esr", "hessid", "hotspot20", "hotspot20-dgaf", "internet", "ipv4-availability", "ipv6-availability",
+		"network-type", "operational-classes", "operator-names", "realms", "realms-raw", "roaming-ois",
+		"uesa", "venue", "venue-names", "wan-at-capacity", "wan-downlink", "wan-downlink-load",
+		"wan-measurement-duration", "wan-status", "wan-symmetric", "wan-uplink", "wan-uplink-load",
+	},
+	"/interface/wifi/provisioning": {
+		"address-ranges", "common-name-regexp", "identity-regexp", "master-configuration", "radio-mac",
+		"slave-configurations", "supported-bands",
+	},
+	"/interface/wifi/security": {
+		"authentication-types", "connect-group", "connect-priority", "dh-groups", "disable-pmkid",
+		"eap-accounting", "eap-anonymous-identity", "eap-certificate-mode", "eap-methods", "eap-password",
+		"eap-tls-certificate", "eap-username", "encryption", "ft", "ft-mobility-domain", "ft-nas-identifier",
+		"ft-over-ds", "ft-preserve-vlanid", "ft-r0-key-lifetime", "ft-reassociation-deadline",
+		"group-encryption", "group-key-update", "management-encryption", "management-protection",
+		"multi-passphrase-group", "owe-transition-interface", "passphrase", "sae-anti-clogging-threshold",
+		"sae-max-failure-rate", "sae-pwe", "wps",
+	},
+	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
+	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
+	"/interface/wireguard/peers":                {"client-listen-port"},
+	"/ip/dhcp-client":                           {"dhcp-options"},
+	"/ip/dhcp-relay":                            {"relay-info-remote-id"},
+	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
+	"/ip/dhcp-server/network":                   {"next-server"},
+	"/ip/hotspot/user/profile":                  {"idle-timeout", "keepalive-timeout", "mac-cookie-timeout"},
+	"/ip/hotspot/walled-garden":                 {"dst-host", "dst-port", "method", "path", "server", "src-address"},
+	"/ip/hotspot/walled-garden/ip": {
+		"dst-address", "dst-address-list", "dst-port", "protocol", "server", "src-address",
+		"src-address-list",
+	},
+	"/ip/nat-pmp/interfaces": {"forced-ip"},
+	"/ip/route": {
+		"check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface",
+	},
+	"/ip/upnp/interfaces": {"forced-ip"},
+	"/ipv6/dhcp-client":   {"custom-iana-id", "custom-iapd-id", "pool-prefix-length"},
+	"/ipv6/nd":            {"dns", "pref64"},
+	"/ipv6/route": {
+		"check-gateway", "distance", "gateway", "pref-src", "scope", "target-scope", "vrf-interface",
+	},
+	"/ppp/profile": {
+		"bridge", "bridge-horizon", "bridge-path-cost", "bridge-port-priority", "dhcpv6-lease-time",
+		"dhcpv6-use-radius", "dns-server", "idle-timeout", "incoming-filter", "insert-queue-before",
+		"interface-list", "local-address", "outgoing-filter", "parent-queue", "queue-type", "rate-limit",
+		"remote-address", "remote-ipv6-prefix-reuse", "session-timeout", "wins-server",
+	},
+	"/ppp/secret":   {"local-address", "remote-address", "remote-ipv6-prefix"},
+	"/queue/simple": {"dst", "target"},
+	"/routing/bfd/configuration": {
+		"address-list", "addresses", "forbid-bfd", "interfaces", "min-rx", "min-tx", "multiplier", "vrf",
+	},
+	"/routing/bgp/connection": {
+		"afi", "as", "cisco-vpls-nlri-len-fmt", "input", "local", "multihop", "nexthop-choice", "output",
+		"remote", "routing-table", "save-to", "tcp-md5-key", "templates", "use-bfd", "vrf",
+	},
+	"/routing/bgp/evpn": {"export", "import", "name", "rd", "vni", "vrf"},
+	"/routing/bgp/instance": {
+		"always-compare-med", "as", "cluster-id", "ignore-as-path-len", "multipath", "router-id",
+		"routing-table", "vrf",
+	},
+	"/routing/bgp/template": {
+		"afi", "as", "cisco-vpls-nlri-len-fmt", "hold-time", "input", "keepalive-time", "multihop",
+		"nexthop-choice", "output", "routing-table", "save-to", "templates", "use-bfd", "vrf",
+	},
+	"/routing/bgp/vpn":         {"export", "import", "name"},
+	"/routing/id":              {"id", "select-dynamic-id", "select-from-vrf"},
+	"/routing/ospf/area":       {"default-cost", "nssa-translator"},
+	"/routing/ospf/area/range": {"cost"},
+	"/routing/ospf/instance": {
+		"domain-id", "domain-tag", "in-filter-chain", "mpls-te-address", "mpls-te-area", "originate-default",
+		"out-filter-chain", "out-filter-select", "redistribute", "routing-table",
+	},
+	"/routing/ospf/interface": {"auth-id", "instance-id", "use-bfd"},
+	"/routing/ospf/interface-template": {
+		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
+	},
+	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
+	"/system/script": {"policy"},
+	"/tool/netwatch": {
+		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
+		"early-failure-detection", "early-success-detection", "http-codes", "ignore-initial-down",
+		"ignore-initial-up", "interval", "packet-count", "packet-interval", "packet-size", "port",
+		"record-type", "src-address", "start-delay", "startup-delay", "test-script", "thr-avg",
+		"thr-http-time", "thr-jitter", "thr-loss-count", "thr-loss-percent", "thr-max", "thr-stdev",
+		"thr-tcp-conn-time", "timeout", "ttl", "up-script",
+	},
+}
+
+// unreportedValues are the values RouterOS takes for a field it can unset, or
+// for a comment, and then does not report, as if the field was not set. No
+// values: none is reported. The state keeps them.
+var unreportedValues = map[string]map[string][]string{
+	// Of the action of the rule, reported with that action only.
+	"/interface/bridge/filter":  {"new-packet-mark": nil, "new-priority": nil},
+	"/interface/vxlan":          {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
+	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
+	"/ip/ipsec/policy/group":    {KeyComment: nil},
+	"/ipv6/nd":                  {KeyComment: nil},
+	"/tool/graphing/interface":  {KeyComment: nil},
+	"/tool/graphing/queue":      {KeyComment: nil},
+	"/user/ssh-keys":            {KeyComment: nil}, // RouterOS cannot change a key
+	"/tool/graphing/resource":   {KeyComment: nil},
+}
+
+// uncheckedMenus need hardware no test router has. Nothing is cleared there.
+var uncheckedMenus = []string{
+	"/interface/ethernet/switch", "/interface/lte", "/interface/w60g", "/interface/wireless",
+	"/interface/wireless/connect-list",
+}
+
+// attributeFields returns the name RouterOS has for each settable attribute of
+// the schema.
+func attributeFields(s map[string]*schema.Schema) map[string]string {
+	transformSet := map[string]string{}
+	if ts, ok := s[MetaTransformSet]; ok {
+		transformSet = loadTransformSet(ts.Default.(string), false)
+	}
+	for k, v := range AttributeDrift(RouterOSVersion, s[MetaResourcePath].Default.(string)) {
+		transformSet[k] = v
+	}
+	fields := map[string]string{}
+	for name, attr := range s {
+		if reMetadataFields.MatchString(name) || (attr.Computed && !attr.Optional) {
+			continue
+		}
+		field := name
+		if new, ok := transformSet[name]; ok {
+			field = new
+		}
+		fields[name] = SnakeToKebab(field)
+	}
+	return fields
+}
+
+// unsettableAttributes returns the attributes of the schema that have no value
+// on the router when it does not report them, with their RouterOS names.
+func unsettableAttributes(s map[string]*schema.Schema) map[string]string {
+	path := s[MetaResourcePath].Default.(string)
+	if slices.Contains(uncheckedMenus, path) || strings.HasPrefix(path, "/interface/ethernet/switch/") {
+		return nil
+	}
+	setUnsetFields := map[string]struct{}{}
+	if suf, ok := s[MetaSetUnsetFields]; ok {
+		setUnsetFields = loadSkipFields(suf.Default.(string))
+	}
+	fields := attributeFields(s)
+	for name, field := range fields {
+		_, ok := setUnsetFields[name]
+		if !ok && name != KeyComment && !slices.Contains(unsettableFields[path], field) {
+			delete(fields, name)
+			continue
+		}
+		if values, ok := unreportedValues[path][field]; ok && values == nil {
+			delete(fields, name)
+		}
+	}
+	return fields
+}
+
+// clearUnsetFields empties the attributes that have a value in the state and
+// none on the router: somebody removed it there, and the plan has to show it.
+// reported are the attributes in the reply, which has to be a whole item.
+func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, reported map[string]struct{}) diag.Diagnostics {
+	path := s[MetaResourcePath].Default.(string)
+	var diags diag.Diagnostics
+	for name, field := range unsettableAttributes(s) {
+		if _, ok := reported[name]; ok {
+			continue
+		}
+		value, ok := d.GetOk(name)
+		if !ok || hasNoValue(value) {
+			// Empty already. An empty value of the configuration stays as it is.
+			continue
+		}
+		if v, ok := value.(string); ok && slices.Contains(unreportedValues[path][field], v) {
+			continue
+		}
+		if v, ok := value.(*schema.Set); ok && slices.Contains(unreportedValues[path][field], ListToString(v.List())) {
+			continue
+		}
+		var unset interface{}
+		switch s[name].Type {
+		case schema.TypeBool:
+			unset = false
+		case schema.TypeMap:
+			// nil would only drop what this read set, and the map of the state would be back.
+			unset = map[string]interface{}{}
+		case schema.TypeList, schema.TypeSet:
+			unset = []interface{}{}
+		}
+		if err := d.Set(name, unset); err != nil {
+			diags = append(diags, diag.FromErr(err)...)
+		}
+	}
+	return diags
+}
+
+// hasNoValue tells whether a list, map or block holds empty values only.
+// RouterOS does not report those, and the configuration may have them.
+func hasNoValue(v interface{}) bool {
+	switch v := v.(type) {
+	case []interface{}:
+		return !slices.ContainsFunc(v, func(e interface{}) bool { return !hasNoValue(e) })
+	case *schema.Set:
+		return hasNoValue(v.List())
+	case map[string]interface{}:
+		for _, e := range v {
+			if !hasNoValue(e) {
+				return false
+			}
+		}
+		return true
+	}
+	return isZeroValue(v)
+}

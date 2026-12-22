@@ -1,5 +1,6 @@
 # The string attributes of every resource in release 2.6.0: resource, schema
-# version, attributes. TestStringsToListsTable compares the schema with it.
+# version, attributes. TestReleasedStringsHaveUpgraders
+# compares the schema with it.
 routeros_bridge 1 admin_mac ageing_time arp arp_timeout comment dhcp_agent_circuit_id dhcp_agent_remote_id dhcp_snooping_option82_policy dhcpv6_agent_circuit_id dhcpv6_agent_remote_id ether_type forward_delay frame_types last_member_interval mac_address max_learned_entries max_message_age membership_interval mlag_heartbeat mlag_init_delay mlag_peer_port mtu multicast_router name port_cost_mode priority protocol_mode querier_interval query_interval query_response_interval region_name startup_query_interval
 routeros_bridge_mlag 0 bridge heartbeat peer_port
 routeros_bridge_port 0 bridge comment designated_bridge designated_bridge_id designated_cost designated_port_id edge frame_types horizon hw_offload_group interface last_topology_change learn multicast_router mvrp_applicant_state mvrp_registrar_state nextid path_cost point_to_point port_id priority role sending_rstp status

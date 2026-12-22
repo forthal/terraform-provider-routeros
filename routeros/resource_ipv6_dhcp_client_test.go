@@ -32,6 +32,14 @@ func TestAccIPv6DhcpClient_basic(t *testing.T) {
 						),
 					},
 					{
+						// RouterOS takes the two in either order and reads back one order.
+						Config: strings.Replace(testAccIPv6DhcpClientConfig(), `["prefix"]`, `["prefix", "address"]`, 1),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckSet(testIPv6DhcpClient, "request", "address", "prefix"),
+							testCheckRouterItemValues(testIPv6DhcpClient, "/ipv6/dhcp-client", "request", "address", "prefix"),
+						),
+					},
+					{
 						// RouterOS reports the DUID without the 0x prefix; the plan must stay empty.
 						Config: strings.Replace(testAccIPv6DhcpClientConfig(), `prefix_hint        = "::/60"`,
 							`prefix_hint        = "::/60"

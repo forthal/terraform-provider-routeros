@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"encoding/json"
+	"maps"
 	"math"
 	"strconv"
 	"strings"
@@ -126,8 +127,8 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ipv6/settings": {"stale_neighbor_detect_interval": {numbers + "|0|4294967295", noNumbers + "|60s"},
 		"stale_neighbor_timeout": {numbers + "|0|4294967295", noNumbers + "|60s"}},
 	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80|010", "256|abc|-1|1k|0.1k"}},
-	"/queue/tree": {"burst_limit": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"},
-		"limit_at": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noInt64s + "|10m|10Mi|10Mbps|10Mbit|1E"}},
+	"/queue/tree": {"burst_limit": {bits, noInt64s + "|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noInt64s + "|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"},
+		"limit_at": {bits, noInt64s + "|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noInt64s + "|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}},
 	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asPairTaken, asPairRefused},
 		"local.port": {"0|179|65535|4294967295", "-1"}, "remote.port": {"0|179|65535|4294967295", "-1"},
 		"output.redistribute": {"isis|slaac|bgp-mpls-vpn|static", "copy"}},
@@ -154,7 +155,7 @@ var validatedAttributes = map[string]map[string][2]string{
 
 const (
 	asTaken   = "65000|0|4294967295|08|018|1.10|65000.1|65535.65535|0x10| 7|+7|.5|010|-0"
-	asRefused = "abc|1k|AS65000|0xZZ|43/34|1.|1.2.3|-1|7 |4294967296|65536.1"
+	asRefused = "abc|1k|1.08|AS65000|0xZZ|43/34|1.|1.2.3|-1|7 |4294967296|65536.1"
 	// A BGP instance and the remote side of a connection take a confederation.
 	asPairTaken   = asTaken + "|43/34|65000.1/65000|65000/1.10|0x2b/0x22"
 	asPairRefused = "abc|1k|AS65000|0xZZ|43/|/34|43/34/5|43/x|43 /34|-1/34|5/4294967297"
@@ -302,6 +303,19 @@ var comparedNumbers = map[string]map[string]struct {
 		"stp_type":   {same: [][2]string{{"config", "0"}, {"tcn", "0x80"}}, other: [][2]string{{"config", "tcn"}}},
 		"vlan_encap": {same: [][2]string{{"ip", "2048"}, {"0x1234", "4660"}}, other: [][2]string{{"ip", "2054"}}},
 	},
+	"/interface/pppoe-client": {
+		"host_uniq": {same: [][2]string{{"0A1B", "0a1b"}, {"0A1B", "0x0a1b"}, {"10", "0x10"}}, other: [][2]string{{"10", "010"}, {"10", "0010"}, {"10", "0x0A"}}, kept: true}},
+	"/queue/tree": {"max_limit": {same: [][2]string{{"1500000", "1.5M"}, {"16", "0x10"}, {"10", "+10"}, {"8000", "010k"}, {"1", "1.9"}},
+		other: [][2]string{{"8", "010"}, {"1500000", "1M"}}, kept: true}},
+	"/queue/type": {
+		"cake_atm":        {same: [][2]string{{"atm", "atm"}, {"none", "none"}}, other: [][2]string{{"atm", "ptm"}, {"atm", "none"}}, kept: true},
+		"cake_rtt":        {same: [][2]string{{"100ms", "0.1"}}, other: [][2]string{{"100ms", "100"}}, kept: true},
+		"cake_rtt_scheme": {same: [][2]string{{"lan", "lan"}}, other: [][2]string{{"lan", "metro"}, {"lan", "none"}}, kept: true},
+		"codel_interval":  {same: [][2]string{{"100ms", "0.1s"}}, other: [][2]string{{"100ms", "100"}}, kept: true}},
+	"/routing/bgp/connection": {"as": {same: asSame, other: asOther}},
+	"/routing/bgp/instance": {"as": {same: append([][2]string{{"43/34", "0x2b/34"}, {"4259840001/65000", "65000.1/65000"}}, asSame...),
+		other: append([][2]string{{"43/34", "43"}, {"43", "43/34"}}, asOther...)}},
+	"/routing/bgp/template": {"as": {same: asSame, other: asOther}},
 	"/interface/wifi/access-list": {
 		"vlan_id": {same: [][2]string{{"10", "10"}, {"none", "none"}}, other: [][2]string{{"10", "20"}, {"none", "10"}, {"10", "none"}}, kept: true}},
 	"/interface/wifi/datapath": {
@@ -312,6 +326,65 @@ var comparedNumbers = map[string]map[string]struct {
 		"persistent_keepalive": {same: [][2]string{{"25s", "25"}}, other: [][2]string{{"25s", "0s"}, {"25s", "30"}}, kept: true}},
 	"/ppp/profile": {
 		"bridge_port_priority": {same: [][2]string{{"0x80", "128"}, {"0", "0"}, {"0xA", "010"}}, other: [][2]string{{"0x80", "0x90"}, {"0x8", "010"}}, kept: true}},
+}
+
+var (
+	asSame  = [][2]string{{"65546", "1.10"}, {"8", "010"}, {"43", "0x2b"}}
+	asOther = [][2]string{{"65546", "1.11"}, {"10", "010"}}
+)
+
+// The number of a remote AS in a block, as RouterOS has it: router, configuration.
+func TestComparedRemoteAs(t *testing.T) {
+	attr := nestedAttribute(ResourceRoutingBgpConnection().Schema, "remote.as")
+	if attr.DiffSuppressFunc == nil {
+		t.Fatal("remote.as compares nothing")
+	}
+	for _, v := range append([][2]string{{"43/34", "0x2b/34"}, {"65000/65546", "65000/1.10"}}, asSame...) {
+		if !attr.DiffSuppressFunc("remote.0.as", v[0], v[1], nil) {
+			t.Errorf("%q -> %q shows a change", v[0], v[1])
+		}
+	}
+	for _, v := range append([][2]string{{"43/34", "34/43"}}, asOther...) {
+		if attr.DiffSuppressFunc("remote.0.as", v[0], v[1], nil) {
+			t.Errorf("%q -> %q shows no change", v[0], v[1])
+		}
+	}
+}
+
+// The names RouterOS 7.25.3 reads each number back as. A wrong number in the
+// tables of the provider would hide a change of a rule; TestAccNumberNames
+// compares them with the router.
+func TestNumberNames(t *testing.T) {
+	for _, c := range []struct {
+		table numberNames
+		names string
+	}{
+		{arpOpcodes, "1 request|2 reply|3 request-reverse|4 reply-reverse|5 drarp-request|6 drarp-reply|7 drarp-error|" +
+			"8 inarp-request|9 inarp-reply|10 arp-nak"},
+		{ipProtocols, "1 icmp|2 igmp|3 ggp|4 ipencap|5 st|6 tcp|8 egp|12 pup|17 udp|20 hmp|22 xns-idp|27 rdp|29 iso-tp4|" +
+			"33 dccp|36 xtp|37 ddp|38 idpr-cmtp|41 ipv6-encap|43 ipv6-route|44 ipv6-frag|46 rsvp|47 gre|50 ipsec-esp|" +
+			"51 ipsec-ah|58 icmpv6|59 ipv6-nonxt|60 ipv6-opts|73 rspf|81 vmtp|89 ospf|94 ipip|97 etherip|98 encap|" +
+			"103 pim|112 vrrp|115 l2tp|132 sctp|136 udp-lite"},
+		{macProtocols, "1 length|4 802.2|2048 ip|2054 arp|32821 rarp|33024 vlan|33079 ipx|34525 ipv6|34825 lacp|" +
+			"34887 mpls-unicast|34888 mpls-multicast|34915 pppoe-discovery|34916 pppoe|34958 dot1x|34984 service-vlan|" +
+			"35003 capsman|35007 romon|35020 lldp|35041 homeplug-av|35045 macsec|35061 mvrp|36864 packing-simple|" +
+			"36865 packing-compr|36867 loop-protect"},
+		{stpFlags, "1 topology-change|128 topology-change-ack"},
+		{stpTypes, "0 config|128 tcn"},
+	} {
+		want := map[string]uint64{}
+		for _, v := range strings.Split(c.names, "|") {
+			number, name, _ := strings.Cut(v, " ")
+			n, err := strconv.ParseUint(number, 10, 64)
+			if err != nil {
+				t.Fatal(err)
+			}
+			want[name] = n
+		}
+		if !maps.Equal(c.table.names, want) {
+			t.Errorf("%v, want %v", c.table.names, want)
+		}
+	}
 }
 
 func TestComparedNumbers(t *testing.T) {

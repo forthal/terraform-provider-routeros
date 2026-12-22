@@ -145,3 +145,80 @@ func TestAccNumberNames(t *testing.T) {
 		})
 	}
 }
+
+// RouterOS stores each form of a rate as the provider reads it, and refuses
+// what the provider does not read.
+func TestAccRates(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	testAccPreCheck(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	const path = "/queue/tree"
+	res, err := CreateItem(t.Context(), MikrotikItem{"name": "t049rate", "parent": "global", "disabled": "yes"}, path, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	id := &ItemId{Type: Id, Value: res.GetID(Id)}
+	t.Cleanup(func() {
+		if err := DeleteItem(id, path, c); err != nil {
+			t.Errorf("deleting the item %s of %s: %v", id.Value, path, err)
+		}
+	})
+	for _, v := range []string{"0", "-0", "10", " 10", "+10", "010", "0x10", "+0x10", "0x1E", "0x", "1.5", "1.9", "0.5", "010.5", "08.5", " 1.5", "+1.5", "0x1.8", "1.", ".", ".5", "00", "0k", "10k",
+		"10K", "1.5M", "2G", "1T", "1P", ".5k", "0.5k", "1.2345k", "1.0000000005G", "010k", "010.5k", "0x10k", "0x1.8k",
+		"9223372036854775807", "08k", "09.5k", "+10k", " 1.5M", "1.k", "0XA", "10m", "10Mi", "1E", "1.5E", "k", "abc", "1k5"} {
+		_, errs := ValidationRate(v, "max_limit")
+		_, err := UpdateItem(id, path, MikrotikItem{"max-limit": v}, c)
+		if (err == nil) != (len(errs) == 0) {
+			t.Errorf("%q: RouterOS: %v, the provider: %v", v, err, errs)
+		}
+		if err != nil || len(errs) > 0 {
+			continue
+		}
+		items, err := ReadItems(id, path, c)
+		if err != nil || len(*items) != 1 {
+			t.Fatalf("%s: %v", path, err)
+		}
+		if n, _ := ParseBitValues(v); (*items)[0]["max-limit"] != strconv.FormatUint(n, 10) {
+			t.Errorf("%q: RouterOS stores %s, the provider reads %d", v, (*items)[0]["max-limit"], n)
+		}
+	}
+}
+
+// The Host-Uniq tag is bytes and no number: the plan after each apply is empty.
+func TestAccPPPoEClientHostUniq(t *testing.T) {
+	const name = "routeros_interface_pppoe_client.t049"
+	config := func(tag string) string {
+		return fmt.Sprintf(`%s
+resource "routeros_interface_bridge" "t049" {
+  name = "t049uniq"
+}
+
+resource "routeros_interface_pppoe_client" "t049" {
+  name      = "t049uniq-out"
+  interface = [routeros_interface_bridge.t049.name]
+  user      = "t049"
+  password  = "t049"
+  host_uniq = "%s"
+  disabled  = true
+}
+`, providerConfig, tag)
+	}
+	var steps []resource.TestStep
+	for _, v := range [][2]string{{"0x0a1b", "0A1B"}, {"0010", "0010"}, {"10", "10"}, {"0x10", "10"}} {
+		steps = append(steps, resource.TestStep{Config: config(v[0]),
+			Check: testCheckRouterItemAttr(name, "/interface/pppoe-client", "host-uniq", v[1])})
+	}
+	resource.Test(t, resource.TestCase{
+		PreCheck:          func() { testAccPreCheck(t) },
+		ProviderFactories: testAccProviderFactories,
+		CheckDestroy:      testCheckResourceDestroy("/interface/pppoe-client", "routeros_interface_pppoe_client"),
+		Steps:             steps,
+	})
+}

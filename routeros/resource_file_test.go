@@ -1,10 +1,16 @@
 package routeros
 
 import (
+	"context"
+	"encoding/json"
 	"fmt"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"strings"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -90,6 +96,8 @@ resource "routeros_file" "test" {
 type fileTestClient struct {
 	mu    sync.Mutex
 	files map[string]MikrotikItem
+	// printErrs fails as many prints of /file before one goes through.
+	printErrs int
 }
 
 func fileTestId(name string) string { return "*" + name }
@@ -126,10 +134,33 @@ func (c *fileTestClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 		}
 		return fmt.Errorf("PATCH returned response code: 404, message: 'Not Found'")
 	case crudPost:
-		if url.Path != "/file/set" {
-			return fmt.Errorf("unexpected POST %s", url.Path)
+		switch url.Path {
+		case "/file/set":
+			return c.set(item[".id"], item)
+		case "/file/print":
+			if c.printErrs > 0 {
+				c.printErrs--
+				return fmt.Errorf("connection reset by peer")
+			}
+			var query []string
+			if err := json.Unmarshal([]byte(item[restQueryKey]), &query); err != nil {
+				return err
+			}
+			var res []MikrotikItem
+			for _, f := range c.files {
+				match := true
+				for _, q := range query {
+					k, v, _ := strings.Cut(q, "=")
+					match = match && f[k] == v
+				}
+				if match {
+					res = append(res, copyItem(f))
+				}
+			}
+			*result.(*[]MikrotikItem) = res
+			return nil
 		}
-		return c.set(item[".id"], item)
+		return fmt.Errorf("unexpected POST %s", url.Path)
 	case crudRemove:
 		delete(c.files, item[".id"])
 	}
@@ -191,6 +222,9 @@ resource "routeros_file" "test" {
 }
 
 func TestFileIdByName(t *testing.T) {
+	defer func(w time.Duration) { fileLookupWait = w }(fileLookupWait)
+	fileLookupWait = 0
+
 	c := &fileTestClient{files: map[string]MikrotikItem{
 		"*1": {".id": "*1", "name": "one"},
 		"*2": {".id": "*2", "name": "two"},
@@ -205,5 +239,71 @@ func TestFileIdByName(t *testing.T) {
 	}
 	if _, err := fileIdByName("two", c); err == nil || !strings.Contains(err.Error(), "2 files") {
 		t.Errorf("two: got %v, want an error that 2 files were found", err)
+	}
+
+	// A failed request is tried again, up to fileLookupTries times.
+	c.printErrs = fileLookupTries - 1
+	if id, err := fileIdByName("one", c); err != nil || id != "*1" {
+		t.Errorf("one after %d failed prints: got %q, %v, want *1", fileLookupTries-1, id, err)
+	}
+	c.printErrs = fileLookupTries
+	if _, err := fileIdByName("one", c); err == nil || !strings.Contains(err.Error(), "connection reset") {
+		t.Errorf("one after %d failed prints: got %v, want the request error", fileLookupTries, err)
+	}
+}
+
+// Over REST the name of the file is not sent in the URL, where # and & would
+// cut it and + and % go as they are. The router has a file named b, which a
+// URL query for b#2.txt would find.
+func TestFileIdByNameREST(t *testing.T) {
+	files := []MikrotikItem{
+		{".id": "*1", "name": "b"},
+		{".id": "*2", "name": "R"},
+		{".id": "*3", "name": "b#2.txt"},
+		{".id": "*4", "name": "R&D.txt"},
+		{".id": "*5", "name": "a+b%41.txt"},
+	}
+	filter := func(name string) []MikrotikItem {
+		var res []MikrotikItem
+		for _, f := range files {
+			if f["name"] == name {
+				res = append(res, f)
+			}
+		}
+		return res
+	}
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		var res []MikrotikItem
+		switch {
+		case r.Method == http.MethodGet && r.URL.Path == "/rest/file":
+			// RouterOS reads the URL query as a form: + is a space.
+			res = filter(r.URL.Query().Get("name"))
+		case r.Method == http.MethodPost && r.URL.Path == "/rest/file/print":
+			body, _ := io.ReadAll(r.Body)
+			var req struct {
+				Query []string `json:".query"`
+			}
+			if json.Unmarshal(body, &req) != nil || len(req.Query) != 1 || !strings.HasPrefix(req.Query[0], "name=") {
+				w.WriteHeader(http.StatusBadRequest)
+				_, _ = w.Write([]byte(`{"error":400,"message":"Bad Request"}`))
+				return
+			}
+			res = filter(strings.TrimPrefix(req.Query[0], "name="))
+		default:
+			w.WriteHeader(http.StatusNotFound)
+			_, _ = w.Write([]byte(`{"error":404,"message":"Not Found"}`))
+			return
+		}
+		_ = json.NewEncoder(w).Encode(res)
+	}))
+	defer srv.Close()
+
+	defer func(w time.Duration) { fileLookupWait = w }(fileLookupWait)
+	fileLookupWait = 0
+	c := &RestClient{ctx: context.Background(), HostURL: srv.URL, Transport: TransportREST, Client: srv.Client()}
+	for _, f := range files[2:] {
+		if id, err := fileIdByName(f["name"], c); err != nil || id != f[".id"] {
+			t.Errorf("%s: got %q, %v, want %s", f["name"], id, err, f[".id"])
+		}
 	}
 }

@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -147,25 +148,51 @@ func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	}
 }
 
-// fileIdByName returns the id of the one file with the name.
+// fileIdByName returns the id of the one file with the name. The print
+// sends the name in the request body over REST, where a query in the URL
+// would cut it at # or & and send + and % as they are. A request that fails
+// is tried again: the file is already renamed, and without its new id the
+// state loses it.
 func fileIdByName(name string, c Client) (string, error) {
-	res, err := ReadItems(&ItemId{Name, name}, "/file", c)
+	var res []MikrotikItem
+	var err error
+	for try := 0; try < fileLookupTries; try++ {
+		if try > 0 {
+			time.Sleep(fileLookupWait)
+		}
+		if res, err = PrintItems("/file", []string{KeyName + "=" + name}, nil, c); err == nil {
+			break
+		}
+	}
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("the file was renamed to %q, but finding it failed: %w", name, err)
 	}
 
-	switch len(*res) {
+	var ids []string
+	for _, f := range res {
+		if f[KeyName] == name {
+			ids = append(ids, f.GetID(Id))
+		}
+	}
+
+	switch len(ids) {
 	case 0:
 		return "", fmt.Errorf("the file was renamed to %q, but no file with that name was found", name)
 	case 1:
-		if id := (*res)[0].GetID(Id); id != "" {
-			return id, nil
+		if ids[0] != "" {
+			return ids[0], nil
 		}
 		return "", fmt.Errorf("the file %q has no id", name)
 	default:
-		return "", fmt.Errorf("the file was renamed to %q, but %d files with that name were found", name, len(*res))
+		return "", fmt.Errorf("the file was renamed to %q, but %d files with that name were found", name, len(ids))
 	}
 }
+
+// How often and how far apart fileIdByName sends its request.
+var (
+	fileLookupTries = 3
+	fileLookupWait  = time.Second
+)
 
 func fileCreate(ctx context.Context, name, contents string, m interface{}) (id string, diags diag.Diagnostics) {
 	res, err := CreateItem(ctx, MikrotikItem{"name": name, "contents": contents}, "/file", m.(Client))

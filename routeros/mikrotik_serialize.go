@@ -162,7 +162,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 	meta := &MikrotikItemMetadata{}
 	rawConfig := d.GetRawConfig()
 	var transformSet map[string]string
-	var skipFields, setUnsetFields map[string]struct{}
+	var skipFields, setUnsetFields, revokeFields map[string]struct{}
 
 	// {"channel.config: channel", "datapath.config: datapath", "schema-field-name": "mikrotik-field-name"}
 	if ts, ok := s[MetaTransformSet]; ok {
@@ -186,6 +186,9 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 	if suf, ok := s[MetaSetUnsetFields]; ok {
 		setUnsetFields = loadSkipFields(suf.Default.(string))
 	}
+	if rf, ok := s[MetaRevokeFields]; ok {
+		revokeFields = loadSkipFields(rf.Default.(string))
+	}
 
 	// Schema map iteration.
 	for terraformSnakeName, terraformMetadata := range s {
@@ -196,7 +199,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 				meta.IdType = IdType(terraformMetadata.Default.(int))
 			case MetaResourcePath:
 				meta.Path = terraformMetadata.Default.(string)
-			case MetaTransformSet, MetaSkipFields, MetaSetUnsetFields, MetaDropByValue:
+			case MetaTransformSet, MetaSkipFields, MetaSetUnsetFields, MetaDropByValue, MetaRevokeFields:
 				continue
 			default:
 				meta.Meta[terraformSnakeName] = terraformMetadata.Default.(string)
@@ -327,9 +330,12 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 					}
 					fieldName = SnakeToKebab(mikrotikKebabName + "." + fieldName)
 
-					// Serialization of sets.
-					if fieldSchema.Type == schema.TypeSet {
+					// Serialization of sets and lists.
+					switch fieldSchema.Type {
+					case schema.TypeSet:
 						value = ListToString(value.(*schema.Set).List())
+					case schema.TypeList:
+						value = ListToString(value)
 					}
 
 					switch value := value.(type) {
@@ -344,7 +350,12 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			}
 			// Used to represent an unordered collection of items.
 		case schema.TypeSet:
-			if _, ok := setUnsetFields[terraformSnakeName]; ok {
+			if _, ok := setUnsetFields[terraformSnakeName]; ok && value.(*schema.Set).Len() == 0 {
+				// Unset, as for a list.
+				item["!"+mikrotikKebabName] = ""
+				continue
+			}
+			if _, ok := revokeFields[terraformSnakeName]; ok {
 				// policy = ["api", "read", "winbox"] -> ["api", "read"]
 				// old = ... read, !telnet, !rommon, api, !local, winbox
 				// new = api, read
@@ -621,10 +632,14 @@ func MikrotikResourceDataToTerraform(item MikrotikItem, s map[string]*schema.Sch
 						}
 					case schema.TypeBool:
 						v = BoolFromMikrotikJSON(mikrotikValue)
-					case schema.TypeSet:
+					case schema.TypeSet, schema.TypeList:
 						var nl []interface{} // Nested list.
+						var values []string  // An empty value has no elements, as for a flat list.
+						if mikrotikValue != "" {
+							values = strings.Split(mikrotikValue, ",")
+						}
 
-						for _, v := range strings.Split(mikrotikValue, ",") {
+						for _, v := range values {
 							switch s[terraformSnakeName].Elem.(*schema.Resource).Schema[subFieldSnakeName].Elem.(*schema.Schema).Type {
 							case schema.TypeFloat:
 								f, err := strconv.ParseFloat(v, 64)

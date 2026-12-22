@@ -30,9 +30,9 @@ resource "routeros_interface_wireguard_peer" "wg_peer" {
 
 ### Optional
 
-- `client_address` (String) When imported using a qr code for a client (for example, a phone), then this address for the wg interface is set on that device.
-- `client_allowed_address` (String) RouterOS `client-allowed-address` setting of the peer.
-- `client_dns` (String) Specify when using WireGuard Server as a VPN gateway for peer traffic.
+- `client_address` (List of String) Addresses of the WireGuard interface of the client that is set up from the generated configuration (for example a phone that scans the QR code), in order.
+- `client_allowed_address` (Set of String) IP (v4 or v6) prefixes that the client, when it is set up from the generated configuration (for example a QR code), sends through the tunnel (`AllowedIPs` of the client).
+- `client_dns` (List of String) DNS servers of the client that is set up from the generated configuration, in order of use. Specify when using WireGuard Server as a VPN gateway for peer traffic.
 - `client_endpoint` (String) The IP address and port number of the WireGuard Server.
 - `client_keepalive` (String) Same as persistent-keepalive but from peer side.
 - `client_listen_port` (Number) The local port upon which this WireGuard tunnel will listen for incoming traffic from peers, and the port from which it will source outgoing packets.

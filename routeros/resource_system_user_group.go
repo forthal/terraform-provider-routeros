@@ -18,9 +18,9 @@ import (
 // https://help.mikrotik.com/docs/display/ROS/User#User-UserGroups
 func ResourceUserGroup() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath:   PropResourcePath("/user/group"),
-		MetaId:             PropId(Id),
-		MetaSetUnsetFields: PropSetUnsetFields("policy"),
+		MetaResourcePath: PropResourcePath("/user/group"),
+		MetaId:           PropId(Id),
+		MetaRevokeFields: PropRevokeFields("policy"),
 
 		KeyComment: PropCommentRw,
 		KeyName:    PropName("The name of the user group"),

@@ -3,8 +3,6 @@ package routeros
 import (
 	"context"
 	"fmt"
-	"net/netip"
-	"slices"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -42,15 +40,15 @@ func ResourceIpService() *schema.Resource {
 		MetaId:           PropId(Name),
 
 		"address": {
-			Type:     schema.TypeString,
+			// The order means nothing. RouterOS adds the prefix length to a host.
+			Type:     schema.TypeSet,
 			Optional: true,
-			Default:  "",
-			Description: "Comma-separated list of IP/IPv6 prefixes from which the service is accessible. Empty " +
-				"means any address. RouterOS 7.24 and newer call this property `available-from`; the provider " +
-				"maps `address` to it. **Warning:** when `address` is not set, the provider sends an empty value " +
-				"and removes any restriction set on the router, so the service accepts connections from any " +
-				"address. Set `address` explicitly, also after an import.",
-			DiffSuppressFunc: PrefixListEqual,
+			Elem:     ListElem(),
+			Description: "IP/IPv6 prefixes from which the service is accessible. `[]` removes the restriction, so " +
+				"that the service accepts connections from any address; leaving the attribute out does not change " +
+				"it on the router. RouterOS 7.24 and newer call this property `available-from`; the provider maps " +
+				"`address` to it.",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"certificate": {
 			Type:     schema.TypeString,
@@ -124,7 +122,7 @@ func ResourceIpService() *schema.Resource {
 		return resourceIpServiceRead(resSchema, d, m.(Client))
 	}
 
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: resCreateUpdate,
 		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			return resourceIpServiceRead(resSchema, d, m.(Client))
@@ -137,7 +135,7 @@ func ResourceIpService() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address")
 }
 
 // Since RouterOS 7.20, /ip/service also lists a dynamic row for every open
@@ -211,32 +209,4 @@ func importIpServiceState(ctx context.Context, d *schema.ResourceData, m interfa
 	d.SetId(item["name"])
 
 	return []*schema.ResourceData{d}, nil
-}
-
-// PrefixListEqual is a DiffSuppressFunc for comma-separated lists of IPv4 and
-// IPv6 prefixes. The lists are compared as sets: a host may be written with or
-// without its full prefix length (192.0.2.1 equals 192.0.2.1/32, 2001:db8::1
-// equals 2001:db8::1/128). Host bits are kept: 192.0.2.1/24 differs from
-// 192.0.2.0/24, so a mistyped prefix shows as a change (and RouterOS rejects
-// it). Elements that are not addresses are compared as written.
-func PrefixListEqual(k, oldValue, newValue string, d *schema.ResourceData) bool {
-	normalize := func(s string) []string {
-		var res []string
-		for _, e := range strings.Split(s, ",") {
-			e = strings.TrimSpace(e)
-			if e == "" {
-				continue
-			}
-			if p, err := netip.ParsePrefix(e); err == nil {
-				e = p.String()
-			} else if a, err := netip.ParseAddr(e); err == nil {
-				e = netip.PrefixFrom(a, a.BitLen()).String()
-			}
-			res = append(res, e)
-		}
-		slices.Sort(res)
-		return slices.Compact(res)
-	}
-
-	return slices.Equal(normalize(oldValue), normalize(newValue))
 }

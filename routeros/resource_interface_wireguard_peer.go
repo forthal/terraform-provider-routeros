@@ -22,23 +22,28 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			},
 		},
 		"client_address": {
-			Type:     schema.TypeString,
+			Type:     schema.TypeList,
 			Optional: true,
-			Description: "When imported using a qr code for a client (for example, a phone), then this address for the " +
-				"wg interface is set on that device.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Elem:     ListElem(),
+			Description: "Addresses of the WireGuard interface of the client that is set up from the generated " +
+				"configuration (for example a phone that scans the QR code), in order.",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"client_allowed_address": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "RouterOS `client-allowed-address` setting of the peer.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "IP (v4 or v6) prefixes that the client, when it is set up from the generated " +
+				"configuration (for example a QR code), sends through the tunnel (`AllowedIPs` of the client).",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"client_dns": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Specify when using WireGuard Server as a VPN gateway for peer traffic.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeList,
+			Optional: true,
+			Elem:     ListElem(),
+			Description: "DNS servers of the client that is set up from the generated configuration, in order of " +
+				"use. Specify when using WireGuard Server as a VPN gateway for peer traffic.",
+			DiffSuppressFunc: NotUserProvidedOr(PrefixListEqual),
 		},
 		"client_endpoint": {
 			Type:             schema.TypeString,
@@ -149,7 +154,7 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Description: "The total amount of bytes transmitted to the peer.",
 		},
 	}
-	return &schema.Resource{
+	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -159,5 +164,5 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "client_address", "client_allowed_address", "client_dns")
 }

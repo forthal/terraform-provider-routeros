@@ -5,11 +5,29 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
 
-// summaryOf runs readLogs and printCheckSummary on the logs of shards.
+// readShards reads the logs of shards that ran the tests started in them, and
+// failed unless the log ends with PASS.
+func readShards(dir string, logs []string) (r checkResult) {
+	for i, l := range logs {
+		run := shardRun{name: fmt.Sprintf("check-%d", i+1)}
+		for _, m := range regexp.MustCompile(`(?m)^=== RUN   ([^/\n]+)$`).FindAllStringSubmatch(l, -1) {
+			run.tests = append(run.tests, m[1])
+		}
+		if !strings.HasSuffix(l, "PASS\n") {
+			run.exit = "test binary exited with status 1"
+		}
+		readShard(&r, dir, fmt.Sprintf("shard-%d", i+1), run, false)
+	}
+	readNotices(&r, dir)
+	return r
+}
+
+// summaryOf returns what check prints for the logs of shards.
 func summaryOf(t *testing.T, logs ...string) string {
 	dir := t.TempDir()
 	for i, l := range logs {
@@ -17,8 +35,7 @@ func summaryOf(t *testing.T, logs ...string) string {
 			t.Fatal(err)
 		}
 	}
-	var r checkResult
-	readLogs(&r, dir, false)
+	r := readShards(dir, logs)
 	var out bytes.Buffer
 	_ = printCheckSummary(&out, []checkTarget{{version: "7.25.3"}}, []checkResult{r})
 	return out.String()
@@ -107,7 +124,7 @@ func TestSummaryCutsReasons(t *testing.T) {
 		t.Errorf("%d notes for shard 2, want 20", n)
 	}
 
-	got = summaryOf(t, "=== RUN   TestAccWide\n    "+strings.Repeat("é", 5000)+"\n--- FAIL: TestAccWide (1.00s)\n")
+	got = summaryOf(t, "=== RUN   TestAccWide\n    "+strings.Repeat("é", 5000)+"\n--- FAIL: TestAccWide (1.00s)\nFAIL\n")
 	if n := strings.Count(got, "é"); n != maxReasonWidth-4 || !strings.Contains(got, "(line cut)") {
 		t.Errorf("%d characters of a long line", n)
 	}
@@ -115,18 +132,20 @@ func TestSummaryCutsReasons(t *testing.T) {
 
 // A timeout has no FAIL line for the test; the one check adds gets the panic.
 func TestSummaryHasCrash(t *testing.T) {
-	added := "--- FAIL: check-1: test binary exited with status 2 (timeout or crash)\n"
+	added := func(test string) string {
+		return "--- FAIL: check-1: test binary exited with status 1 (timeout or crash); 1 of 1 tests have no result: " + test + "\n"
+	}
 	got := summaryOf(t, `=== RUN   TestAccHangs
     hang_test.go:1: waiting
 panic: test timed out after 20m0s
 	running tests:
 		TestAccHangs (19m0s)
-`+added)
-	if !strings.Contains(got, added+"  | panic: test timed out after 20m0s\n") || strings.Contains(got, "waiting") {
+`)
+	if !strings.Contains(got, added("TestAccHangs")+"  | panic: test timed out after 20m0s\n") || strings.Contains(got, "waiting") {
 		t.Errorf("timeout:\n%s", got)
 	}
-	got = summaryOf(t, "=== RUN   TestAccExits\n    exit_test.go:1: the last words\n"+added)
-	if !strings.Contains(got, added+"  |     exit_test.go:1: the last words\n") {
+	got = summaryOf(t, "=== RUN   TestAccExits\n    exit_test.go:1: the last words\n")
+	if !strings.Contains(got, added("TestAccExits")+"  |     exit_test.go:1: the last words\n") {
 		t.Errorf("exit without a panic:\n%s", got)
 	}
 }
@@ -136,13 +155,12 @@ panic: test timed out after 20m0s
 func TestSummaryCountsUnmaskedLines(t *testing.T) {
 	for _, pw := range []string{"-", "F", "--- FAIL", "TestAccBad"} {
 		t.Setenv("ROS_PASSWORD", pw)
-		var r checkResult
 		dir := t.TempDir()
 		log := "=== RUN   TestAccBad\n    the reason\n--- FAIL: TestAccBad (1.00s)\nFAIL\n"
 		if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
 			t.Fatal(err)
 		}
-		readLogs(&r, dir, false)
+		r := readShards(dir, []string{log})
 		if r.fail != 1 || !r.failed() || len(r.failures) != 1 || !strings.Contains(r.failures[0], "the reason") {
 			t.Errorf("password %q: %d failures: %q", pw, r.fail, r.failures)
 		}
@@ -168,6 +186,27 @@ FAIL
 	}
 }
 
+// With parallel tests that is output of any test that still runs.
+func TestSummaryResultAfterParallelOutput(t *testing.T) {
+	got := summaryOf(t, `=== RUN   TestAccA
+=== PAUSE TestAccA
+=== RUN   TestAccB
+=== PAUSE TestAccB
+=== CONT  TestAccA
+    a_test.go:1: the reason
+=== CONT  TestAccB
+from B--- FAIL: TestAccA (1.00s)
+=== NAME  TestAccB
+it said --- FAIL: TestAccA (1.00s)
+it said --- FAIL: TestAccOther (1.00s)
+--- PASS: TestAccB (1.00s)
+FAIL
+`)
+	if !strings.Contains(got, "1 passed, 1 failed") || !strings.HasSuffix(got, "\n--- FAIL: TestAccA (1.00s)\n  |     a_test.go:1: the reason\n") {
+		t.Error(got)
+	}
+}
+
 // A log that cannot be read to its end may hide a failure.
 func TestSummaryOfUnreadableLog(t *testing.T) {
 	got := summaryOf(t, "=== RUN   TestAccBig\n"+strings.Repeat("x", 17<<20)+"\n--- FAIL: TestAccBig (1.00s)\nFAIL\n")
@@ -176,8 +215,8 @@ func TestSummaryOfUnreadableLog(t *testing.T) {
 	}
 }
 
-// The logs of the console and the proxy are no test output, and those of an
-// earlier run in the same directory are removed, but nothing else.
+// The logs of an earlier run in the same directory are removed, but nothing
+// else.
 func TestShardLogs(t *testing.T) {
 	dir := t.TempDir()
 	logs := []string{"shard-1.log", "shard-12.log", "shard-1.start-2.up.log", "shard-1.start-1.console.log", "shard-1.start-1.proxy.log"}
@@ -186,11 +225,6 @@ func TestShardLogs(t *testing.T) {
 		if err := os.WriteFile(filepath.Join(dir, f), []byte("--- FAIL: TestOld (1.00s)\n"), 0o644); err != nil {
 			t.Fatal(err)
 		}
-	}
-	var r checkResult
-	readLogs(&r, dir, false)
-	if r.fail != 2 {
-		t.Errorf("%d failures, want those of the two shards", r.fail)
 	}
 	if err := removeShardLogs(dir); err != nil {
 		t.Fatal(err)

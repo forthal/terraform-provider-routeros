@@ -488,8 +488,8 @@ func TestSkippedTestFailsTheCheck(t *testing.T) {
   echo "=== RUN   TestAccX"
   echo "    resource_container_test.go:29: needs the image file on the router"
   echo "--- SKIP: TestAccX (0.00s)"
-  echo PASS
 fi
+echo PASS
 `, mustRun)
 		if (err != nil) != mustRun {
 			t.Errorf("MUST_RUN %v: error %v\n%s", mustRun, err, out)
@@ -513,17 +513,27 @@ func TestFailedBinaryFailsTheCheck(t *testing.T) {
 	for name, tc := range map[string]struct{ body, want string }{
 		"a FAIL line":        {`printf '=== RUN   TestAccX\n    why\n--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  |     why\n"},
 		"after output":       {`printf '=== RUN   TestAccX\nwhy--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  | why\n"},
-		"no FAIL line":       {`printf '=== RUN   TestAccX\nwhy\nFAIL\n'; exit 1`, "exited with status 1, but no test has a FAIL line\n  | why\n"},
-		"hidden FAIL line":   {`printf '=== RUN   TestAccX\nwhy --- FAIL: TestAccX (1.00s) and more\nFAIL\n'; exit 1`, "but no test has a FAIL line\n"},
-		"no newline, no end": {`printf '=== RUN   TestAccX\nwhy'; exit 2`, "exited with status 2 (timeout or crash)\n  | why\n"},
+		"no FAIL line":       {`printf '=== RUN   TestAccX\nwhy\nFAIL\n'; exit 1`, "exited with status 1, but no test has a FAIL line; 1 of 1 tests have no result: TestAccX\n  | why\n"},
+		"hidden FAIL line":   {`printf '=== RUN   TestAccX\nwhy --- FAIL: TestAccX (1.00s) and more\nFAIL\n'; exit 1`, "but no test has a FAIL line; "},
+		"no newline, no end": {`printf '=== RUN   TestAccX\nwhy'; exit 2`, "exited with status 2 (timeout or crash); 1 of 1 tests have no result: TestAccX\n  | why\n"},
+		// The log is lost or cut, as on a full disk.
+		"log gone":        {`rm ../logs/shard-1.log; exit 1`, "test binary exited with status 1 (timeout or crash); open "},
+		"log empty":       {`exit 1`, "test binary exited with status 1 (timeout or crash); 1 of 1 tests have no result: TestAccX\n"},
+		"log cut, exit 0": {`echo '=== RUN   TestAccX'`, "test binary ended without PASS; 1 of 1 tests have no result: TestAccX\n"},
+		// Exit 0 is not enough.
+		"no PASS":          {`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\n'`, "--- FAIL: c-7-26rc2-1: test binary ended without PASS\n"},
+		"test did not run": {`echo PASS`, "--- FAIL: c-7-26rc2-1: 1 of 1 tests have no result: TestAccX\n"},
+		"no paniconexit0":  {`case "$*" in *-test.paniconexit0*) echo has it; exit 1;; esac; printf -- '--- PASS: TestAccX (1.00s)\nPASS\n'`, "  | has it\n"},
 	} {
 		out, err := check(tc.body, false)
-		if err == nil || !strings.Contains(out, "0 passed, 1 failed") || !strings.Contains(out, tc.want) {
+		if err == nil || !strings.Contains(out, " passed, 1 failed") || !strings.Contains(out, tc.want) {
 			t.Errorf("%s: error %v\n%s", name, err, out)
 		}
 	}
-	if out, err := check(`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\nPASS\n'`, false); err != nil {
-		t.Errorf("a test that passes: %v\n%s", err, out)
+	for _, last := range []string{"PASS", "no newlinePASS"} {
+		if out, err := check(`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\n`+last+`\n'`, false); err != nil {
+			t.Errorf("a test that passes: %v\n%s", err, out)
+		}
 	}
 }
 

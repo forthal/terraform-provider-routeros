@@ -27,7 +27,8 @@ var (
 // testOutput sorts the lines of a go test -v log by test: parallel tests are
 // mixed in it.
 type testOutput struct {
-	current string // test or subtest that prints
+	current string          // test or subtest that prints
+	started map[string]bool // tests without a result yet
 	lines   map[string][]outputLine
 	quiet   map[string]bool // subtests that passed or were skipped
 	crash   []string        // from a panic to the end
@@ -36,17 +37,15 @@ type testOutput struct {
 type outputLine struct{ test, text string }
 
 func newTestOutput() *testOutput {
-	return &testOutput{lines: map[string][]outputLine{}, quiet: map[string]bool{}}
+	return &testOutput{started: map[string]bool{}, lines: map[string][]outputLine{}, quiet: map[string]bool{}}
 }
 
-// add takes the next line of the log, and returns it without output of the
-// test before its result.
+// add takes the next line of the log, and returns it without output that a
+// test, any of the parallel ones, left before the result without a newline.
 func (o *testOutput) add(line string) string {
-	if m := reLateResult.FindStringSubmatch(line); m != nil && !strings.HasPrefix(line, "---") {
-		if top, _, _ := strings.Cut(o.current, "/"); m[2] == top {
-			o.addLine(strings.TrimSuffix(line, m[1]))
-			line = m[1]
-		}
+	if m := reLateResult.FindStringSubmatch(line); m != nil && !strings.HasPrefix(line, "---") && o.started[m[2]] {
+		o.addLine(strings.TrimSuffix(line, m[1]))
+		line = m[1]
 	}
 	o.addLine(line)
 	return line
@@ -57,12 +56,15 @@ func (o *testOutput) addLine(line string) {
 		o.current = m[2]
 		if m[1] == "RUN" && strings.Contains(m[2], "/") {
 			o.keep(line)
+		} else if m[1] == "RUN" {
+			o.started[m[2]] = true
 		}
 		return
 	}
 	if m := reTestResult.FindStringSubmatch(line); m != nil {
 		if m[1] == "" {
 			o.current = m[3]
+			delete(o.started, m[3])
 			if m[2] != "FAIL" {
 				delete(o.lines, m[3])
 			}

@@ -616,7 +616,6 @@ var unsettableMenus = map[string]unsettableMenu{
 			client-address=192.0.2.2/32
 			client-allowed-address=192.0.2.0/24
 			client-dns=192.0.2.53
-			client-listen-port=1
 		`,
 	},
 	"/interface/wireless/access-list": {
@@ -1114,6 +1113,7 @@ var unsettableMenus = map[string]unsettableMenu{
 			dst-address=bridge
 			interface=bridge
 			min-prefix=1
+			realm=1
 			routing-mark=main
 			src-address=bridge
 		`,

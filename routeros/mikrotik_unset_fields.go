@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"fmt"
 	"slices"
 	"strings"
 
@@ -102,7 +103,7 @@ var unsettableFields = map[string][]string{
 	},
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
 	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
-	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
+	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
 	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
 	"/ip/dhcp-server/network":                   {"next-server"},
@@ -158,7 +159,7 @@ var unsettableFields = map[string][]string{
 	"/routing/ospf/interface-template": {
 		"auth", "auth-id", "auth-key", "interfaces", "networks", "prefix-list", "use-bfd",
 	},
-	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "routing-mark", "src-address"},
+	"/routing/rule":  {"chain", "dst-address", "interface", "min-prefix", "realm", "routing-mark", "src-address"},
 	"/system/script": {"policy"},
 	"/tool/netwatch": {
 		"accept-icmp-time-exceeded", "check-certificate", "dns-server", "down-script",
@@ -184,7 +185,9 @@ var unsettableSince = map[string]map[string]string{
 var unreportedValues = map[string]map[string][]string{
 	// Of the action of the rule, reported with that action only.
 	"/interface/bridge/filter": {"new-packet-mark": nil, "new-priority": nil},
-	"/interface/vxlan":         {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
+	// Lost with every write of the peer that lacks it, on 7.25.3 and 7.26rc2.
+	"/interface/wireguard/peers": {"client-listen-port": nil},
+	"/interface/vxlan":           {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
 	// Kept and not reported with add-relay-info=no. Its removal shows in add-relay-info.
 	"/ip/dhcp-relay": {"relay-info-remote-id": nil},
 	// The same with add-mac-cookie=no.
@@ -192,11 +195,20 @@ var unreportedValues = map[string]map[string][]string{
 	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
 	"/ip/ipsec/policy/group":    {KeyComment: nil},
 	"/ipv6/nd":                  {KeyComment: nil},
-	"/routing/rule":             {"realm": nil}, // reported with the action lookup only
 	"/tool/graphing/interface":  {KeyComment: nil},
 	"/tool/graphing/queue":      {KeyComment: nil},
 	"/user/ssh-keys":            {KeyComment: nil}, // RouterOS cannot change a key
 	"/tool/graphing/resource":   {KeyComment: nil},
+}
+
+// reportedWith are the fields RouterOS reports with some values of another
+// attribute only. With the others it keeps the value and hides it, so the state
+// keeps it, too. "" is no value of the attribute.
+var reportedWith = map[string]map[string]struct {
+	attribute string
+	values    []string
+}{
+	"/routing/rule": {"realm": {"action", []string{"", "lookup", "lookup-only-in-table"}}},
 }
 
 // uncheckedMenus need hardware no test router has. Nothing is cleared there.
@@ -273,6 +285,10 @@ func clearUnsetFields(s map[string]*schema.Schema, d *schema.ResourceData, repor
 	var diags diag.Diagnostics
 	for name, field := range unsettableAttributes(s) {
 		if _, ok := reported[name]; ok {
+			continue
+		}
+		with, ok := reportedWith[path][field]
+		if ok && !slices.Contains(with.values, fmt.Sprint(d.Get(with.attribute))) {
 			continue
 		}
 		value, ok := d.GetOk(name)

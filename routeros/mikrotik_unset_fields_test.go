@@ -274,13 +274,6 @@ var notCleared = map[string]struct {
 	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
 }
 
-// clearedAnyway are the fields a read clears on a release that does not offer
-// to unset them, and why that is right.
-var clearedAnyway = map[string]string{
-	// Seen by TestAccUnsettableFields.
-	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value, and takes set !client-listen-port",
-}
-
 // unsetDir has what "<menu>/unset value-name=" completes to on a release, for
 // the menus of the resources: "<menu> field,field". A name with a dash is of a
 // real router, which has menus a CHR lacks.
@@ -366,7 +359,7 @@ func clearedNotOffered(completions map[string][]string) []string {
 	for _, path := range slices.Sorted(maps.Keys(resources)) {
 		var fields []string
 		for name, field := range unsettableAttributes(resources[path].Schema) {
-			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool {
+			if name != KeyComment && !slices.ContainsFunc(completions[path], func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
 				return top == field
 			}) {
@@ -451,11 +444,6 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 			if !offered[path+" "+f] {
 				t.Errorf("%s: %s of unsettableFields: no release offers to unset it", path, f)
 			}
-		}
-	}
-	for f := range clearedAnyway {
-		if !offered[f] {
-			t.Errorf("%s of clearedAnyway: no release offers to unset it", f)
 		}
 	}
 	for path, n := range notCleared {
@@ -587,9 +575,9 @@ func TestAccUnsettableFields(t *testing.T) {
 // A field that RouterOS takes and hides because of another field must not be
 // cleared: a routing rule has a realm with every action, and reports it with
 // lookup only. This writes each field a read can clear together with each word
-// of each field that has a fixed set of them. It takes five minutes and more, so
-// it needs ROS_TEST_ALL_PAIRS. A field it finds goes into unreportedValues and
-// TestAccHiddenFields, which always runs.
+// of each field that has a fixed set of them. It takes ten minutes and more, so it
+// needs ROS_TEST_ALL_PAIRS. A field it finds goes into reportedWith or
+// unreportedValues, and into TestAccHiddenFields, which always runs.
 func TestAccUnsettableFieldsDepending(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
@@ -611,8 +599,14 @@ func TestAccUnsettableFieldsDepending(t *testing.T) {
 			continue
 		}
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
-			pairs += testDependingFields(t, c, path, r.Schema)
+			pairs += testDependingFields(t, c, path, unsettableMenus[path], r.Schema)
 		})
+		// The version of an instance decides, too, and that is another item.
+		if menu, ok := withOSPFv3(unsettableMenus[path]); ok {
+			t.Run(strings.ReplaceAll(path[1:], "/", ".")+".v3", func(t *testing.T) {
+				pairs += testDependingFields(t, c, path, menu, r.Schema)
+			})
+		}
 	}
 	t.Logf("%d pairs in %s", pairs, time.Since(start).Round(time.Second))
 }
@@ -637,10 +631,12 @@ func TestAccHiddenFields(t *testing.T) {
 		{"/routing/rule", "realm", "7", "action", "drop", "lookup"},
 	} {
 		t.Run(strings.ReplaceAll(tt.path[1:], "/", "."), func(t *testing.T) {
-			if values, ok := unreportedValues[tt.path][tt.field]; !ok || values != nil {
+			values, ok := unreportedValues[tt.path][tt.field]
+			with, some := reportedWith[tt.path][tt.field]
+			if (!ok || values != nil) && (!some || slices.Contains(with.values, tt.hides) || !slices.Contains(with.values, tt.shows)) {
 				t.Errorf("a read clears %s", tt.field)
 			}
-			u := addUnsettableItem(t, c, tt.path)
+			u := addUnsettableItem(t, c, tt.path, unsettableMenus[tt.path])
 			for _, step := range []struct {
 				item MikrotikItem
 				want string
@@ -660,6 +656,19 @@ func TestAccHiddenFields(t *testing.T) {
 	}
 }
 
+// withOSPFv3 returns the menu with an OSPF instance of version 3, if it needs one.
+func withOSPFv3(menu unsettableMenu) (unsettableMenu, bool) {
+	needs, ok := slices.Clone(menu.needs), false
+	for i, need := range needs {
+		if need.path == "/routing/ospf/instance" {
+			needs[i].item, ok = maps.Clone(need.item), true
+			needs[i].item["version"] = "3"
+		}
+	}
+	menu.needs = needs
+	return menu, ok
+}
+
 // protocols are the words of a field that names a protocol which can matter to
 // other fields.
 var protocols = map[string][]string{
@@ -667,10 +676,6 @@ var protocols = map[string][]string{
 	"ip-protocol":  {"tcp", "udp", "icmp", "icmpv6", "gre"},
 	"mac-protocol": {"ip", "ipv6", "arp", "vlan", "length", "802.2", "pppoe"},
 }
-
-// lostFields are the fields that RouterOS loses with each write that lacks them
-// (7.25.3, also in the export). An update of the provider always has them.
-var lostFields = map[string][]string{"/interface/wireguard/peers": {"client-listen-port"}}
 
 // decidingNeeds are the words that RouterOS takes only with other values, or
 // with a number of their own: "field=word" and what to write with it. The ones
@@ -721,40 +726,51 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 
 // decidingFields returns the settable fields of a menu that may decide what
 // RouterOS reports of the others, with their values: the ones with a fixed set
-// of words, yes and no included, and the protocols.
+// of words, yes and no included, each word of a list of them, the flags, which
+// have no value, and the protocols. Those of a block, such as local.role, too.
 func decidingFields(dumps []syntaxKeywords, path string, s map[string]*schema.Schema) map[string][]string {
 	res := map[string][]string{}
-	for name, field := range attributeFields(s) {
-		switch s[name].Type {
-		case schema.TypeString, schema.TypeBool, schema.TypeInt:
-		default:
-			continue
-		}
-		if words, ok := protocols[field]; ok {
-			res[field] = words
-			continue
-		}
-		var words []string
-		for _, d := range dumps {
-			e, ok := d[path+" "+field]
-			// A name of its own is of a number, an address or the items of the router.
-			if !ok || len(e.Syntax) != 1 || fmt.Sprint(e.Syntax[0][2], e.Syntax[0][3]) != "" {
+	for name, top := range attributeFields(s) {
+		for field, ty := range sweepFields(dumps, path, top, s[name]) {
+			if words, ok := protocols[field]; ok {
+				res[field] = words
 				continue
 			}
-			for _, w := range e.Completion {
-				words = append(words, w...)
+			var words []string
+			for _, d := range dumps {
+				e, ok := d[path+" "+field]
+				if !ok || len(e.Syntax) != 1 {
+					continue
+				}
+				// A name of its own is of a number, an address or the items of the
+				// router, or of a list of words: "dot1x|mac-auth[,AuthTypes*]".
+				all, isList := strings.CutSuffix(fmt.Sprint(e.Syntax[0][3]), "[,"+fmt.Sprint(e.Syntax[0][2])+"*]")
+				if fmt.Sprint(e.Syntax[0][2], e.Syntax[0][3]) != "" && !isList {
+					continue
+				}
+				n := len(words)
+				for _, w := range e.Completion {
+					for _, word := range w {
+						if !isList || slices.Contains(strings.Split(all, "|"), word) {
+							words = append(words, word)
+						}
+					}
+				}
+				if len(words) == n && ty == schema.TypeBool && !isList {
+					words = append(words, "")
+				}
 			}
-		}
-		slices.Sort(words)
-		if words = slices.Compact(words); len(words) > 1 {
-			res[field] = words
+			slices.Sort(words)
+			if words = slices.Compact(words); len(words) > 1 || len(words) == 1 && words[0] == "" {
+				res[field] = words
+			}
 		}
 	}
 	return res
 }
 
-func testDependingFields(t *testing.T, c Client, path string, s map[string]*schema.Schema) (pairs int) {
-	u := addUnsettableItem(t, c, path)
+func testDependingFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema) (pairs int) {
+	u := addUnsettableItem(t, c, path, menu)
 	fields := map[string]MikrotikItem{}
 	for name, top := range unsettableAttributes(s) {
 		if name == KeyComment {
@@ -774,8 +790,8 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 			first[k] = v
 		}
 	}
-	// undo is what takes back the last write, and stuck what RouterOS did not take of it.
-	undo, stuck := MikrotikItem{}, map[string]bool{}
+	// undo is what takes back the last write.
+	undo := MikrotikItem{}
 	write := func(item MikrotikItem) bool {
 		all := maps.Clone(undo)
 		for k := range item {
@@ -787,16 +803,8 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 				return false
 			}
 			// It may be the undo that does not go with the item.
-			// One value may go back only after another: each on its own, twice.
 			if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(undo), c); err != nil {
-				for _, last := range []bool{false, true} {
-					for k, v := range undo {
-						_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{k: v}), c)
-						if err != nil && last {
-							stuck[k+"="+v] = true
-						}
-					}
-				}
+				u.renew(t, c, path)
 			}
 			undo = MikrotikItem{}
 			if _, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c); err != nil {
@@ -841,11 +849,12 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 				shown := reports(u.read(), top)
 				// RouterOS sets one after the other, and the API client sends them in any
 				// order: once more with the word as the last one.
-				if shown && !slices.Contains(lostFields[path], field) {
+				if shown {
 					_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{by: need[by]}), c)
 					shown = err != nil || reports(u.read(), top)
 				}
-				if !shown {
+				with, known := reportedWith[path][field]
+				if !shown && (!known || SnakeToKebab(with.attribute) != by || slices.Contains(with.values, word)) {
 					hidden[field] = append(hidden[field], word)
 				}
 			}
@@ -864,7 +873,7 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 	}
 
 	// One field after the other, for one that hides another by having a value.
-	// Each write has all of them, as an update of the provider (lostFields).
+	// Each write has all of them, as an update of the provider.
 	write(MikrotikItem{})
 	undo = MikrotikItem{}
 	set := MikrotikItem{}
@@ -889,8 +898,7 @@ func testDependingFields(t *testing.T, c Client, path string, s map[string]*sche
 			}
 		}
 	}
-	t.Logf("%s: %d pairs in %s, %d fields; refused alone: %v; not taken back: %v", path, pairs, time.Since(start).Round(time.Millisecond), len(fields),
-		refused, slices.Sorted(maps.Keys(stuck)))
+	t.Logf("%s: %d pairs in %s, %d fields; refused alone: %v", path, pairs, time.Since(start).Round(time.Millisecond), len(fields), refused)
 	return pairs
 }
 
@@ -1083,10 +1091,23 @@ type unsettableItem struct {
 	read func() MikrotikItem
 }
 
+// renew puts a new item in the place of this one.
+func (u *unsettableItem) renew(t *testing.T, c Client, path string) {
+	t.Helper()
+	if err := DeleteItem(&ItemId{Id, u.id}, path, c); err != nil {
+		t.Fatalf("removing %s %s: %v", path, u.id, err)
+	}
+	res, err := CreateItem(t.Context(), u.own(u.menu.item), path, c)
+	if err != nil {
+		t.Fatalf("adding %s %v: %v", path, u.menu.item, err)
+	}
+	u.id = res.GetID(Id)
+}
+
 // addUnsettableItem adds an item to the menu and what it needs, until the end
 // of the test. It skips a menu the router does not have.
-func addUnsettableItem(t *testing.T, c Client, path string) unsettableItem {
-	menu, image := unsettableMenus[path], os.Getenv("ROS_TEST_CONTAINER_FILE")
+func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu) *unsettableItem {
+	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {
 		if strings.Contains(err.Error(), "no such command") {
@@ -1109,18 +1130,18 @@ func addUnsettableItem(t *testing.T, c Client, path string) unsettableItem {
 		}
 		return res
 	}
-	add := func(path string, item MikrotikItem) string {
+	u := &unsettableItem{menu: menu, own: own}
+	add := func(path string, item MikrotikItem, id *string) {
 		res, err := CreateItem(t.Context(), own(item), path, c)
 		if err != nil {
 			t.Fatalf("adding %s %v: %v", path, item, err)
 		}
-		id := res.GetID(Id)
+		*id = res.GetID(Id)
 		t.Cleanup(func() {
-			if err := DeleteItem(&ItemId{Id, id}, path, c); err != nil {
-				t.Errorf("removing %s %s: %v", path, id, err)
+			if err := DeleteItem(&ItemId{Id, *id}, path, c); err != nil {
+				t.Errorf("removing %s %s: %v", path, *id, err)
 			}
 		})
-		return id
 	}
 	item := maps.Clone(menu.item)
 	if path == "/container" {
@@ -1130,24 +1151,24 @@ func addUnsettableItem(t *testing.T, c Client, path string) unsettableItem {
 		item["file"] = image
 	}
 	for _, need := range menu.needs {
-		add(need.path, need.item)
+		add(need.path, need.item, new(string))
 	}
-	id := add(path, item)
-	read := func() MikrotikItem {
-		res, err := ReadItems(&ItemId{Id, id}, path, c)
+	add(path, item, &u.id)
+	u.read = func() MikrotikItem {
+		res, err := ReadItems(&ItemId{Id, u.id}, path, c)
 		if err != nil || len(*res) != 1 {
-			t.Fatalf("reading %s %s: %v (%v)", path, id, res, err)
+			t.Fatalf("reading %s %s: %v (%v)", path, u.id, res, err)
 		}
 		return (*res)[0]
 	}
 	if path == "/container" { // it can be changed only when the image is unpacked
-		for start := time.Now(); !BoolFromMikrotikJSON(read()["stopped"]); time.Sleep(time.Second) {
+		for start := time.Now(); !BoolFromMikrotikJSON(u.read()["stopped"]); time.Sleep(time.Second) {
 			if time.Since(start) > 2*time.Minute {
-				t.Fatalf("the container is not ready: %v", read())
+				t.Fatalf("the container is not ready: %v", u.read())
 			}
 		}
 	}
-	return unsettableItem{menu, id, own, read}
+	return u
 }
 
 // reports tells whether the item has the field, or one of its sub-fields.
@@ -1161,7 +1182,7 @@ func reports(item MikrotikItem, field string) bool {
 }
 
 func testUnsettableMenu(t *testing.T, c, low Client, path string, s map[string]*schema.Schema) {
-	u := addUnsettableItem(t, c, path)
+	u := addUnsettableItem(t, c, path, unsettableMenus[path])
 	menu, id, own, read := u.menu, u.id, u.own, u.read
 	d := (&schema.Resource{Schema: s}).TestResourceData()
 	d.SetId(id)
@@ -1390,6 +1411,17 @@ func TestClearUnsetFields(t *testing.T) {
 		{"a realm RouterOS reports with the action lookup only", ResourceRoutingRule(),
 			map[string]interface{}{"action": "drop", "realm": "7", "src_address": "192.0.2.0/24"},
 			MikrotikItem{".id": "*1", "action": "drop"}, []string{"src_address"}, []string{"realm"}},
+		{"a realm removed from a rule with the action lookup", ResourceRoutingRule(),
+			map[string]interface{}{"action": "lookup", "realm": "7"},
+			MikrotikItem{".id": "*1", "action": "lookup"}, []string{"realm"}, nil},
+		{"a realm removed from a rule without an action", ResourceRoutingRule(),
+			map[string]interface{}{"realm": "7"}, MikrotikItem{".id": "*1"}, []string{"realm"}, nil},
+		{"a realm of a rule that got another action on the router", ResourceRoutingRule(),
+			map[string]interface{}{"action": "lookup", "realm": "7"},
+			MikrotikItem{".id": "*1", "action": "unreachable"}, nil, []string{"realm"}},
+		{"a port that a peer loses with every write", ResourceInterfaceWireguardPeer(),
+			map[string]interface{}{"interface": "w", "client_listen_port": 5555, "comment": "c"},
+			MikrotikItem{".id": "*1", "interface": "w"}, []string{"comment"}, []string{"client_listen_port"}},
 		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
 			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
 			nil, []string{"comment", "dst_port"}},

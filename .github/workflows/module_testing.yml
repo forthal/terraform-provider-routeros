@@ -140,8 +140,8 @@ jobs:
         run: make check VERSION=${{ matrix.version }} TOOL_TESTS=0
         env:
           OUT: ${{ runner.temp }}/check
-          TESTACC_TIMEOUT: 30m
-          # TestAccUnsettableFieldsDepending, five to ten minutes.
+          TESTACC_TIMEOUT: 45m
+          # TestAccUnsettableFieldsDepending, ten minutes and more.
           ROS_TEST_ALL_PAIRS: '1'
 
       # The container test needs device-mode, which the routers above do not

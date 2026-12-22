@@ -244,6 +244,10 @@ func TestUpdateReadsAnew(t *testing.T) {
 			map[string]string{"area": "a", "cost": "20", "dr": "192.0.2.1"},
 			map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30)},
 			MikrotikItem{".id": "*1", "area": "a", "cost": "30"}, "dr"},
+		{"use_bfd", ResourceRoutingOspfInterface(),
+			map[string]string{"area": "a", "cost": "20", "use_bfd": "true"},
+			map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30), "use_bfd": cty.True},
+			MikrotikItem{".id": "*1", "area": "a", "cost": "30"}, "use_bfd"},
 		{"arp", ResourceIpArp(),
 			map[string]string{"address": "192.0.2.1", "interface": "ether2", "status": "permanent"},
 			map[string]cty.Value{"address": cty.StringVal("192.0.2.1"), "interface": cty.StringVal("ether3")},
@@ -288,6 +292,11 @@ func TestUpdateReadsAnew(t *testing.T) {
 			map[string]cty.Value{"interface": cty.StringVal("ether2"), "identifier": cty.NumberIntVal(1),
 				"internal_path_cost": cty.NumberIntVal(10), "priority": cty.StringVal("0x90")},
 			MikrotikItem{".id": "*1", "interface": "ether2", "identifier": "1", "priority": "0x90"}, "internal_path_cost"},
+		{"bridge host vid", ResourceInterfaceBridgeHost(),
+			map[string]string{"bridge": "b", "interface": "ether2", "mac_address": "02:00:00:00:00:01", "vid": "10"},
+			map[string]cty.Value{"bridge": cty.StringVal("b"), "interface": cty.StringVal("ether3"),
+				"mac_address": cty.StringVal("02:00:00:00:00:01"), "vid": cty.NumberIntVal(10)},
+			MikrotikItem{".id": "*1", "bridge": "b", "interface": "ether3", "mac-address": "02:00:00:00:00:01"}, "vid"},
 		{"bridge host", ResourceInterfaceBridgeHost(),
 			map[string]string{"bridge": "b", "interface": "ether2", "mac_address": "02:00:00:00:00:01", "on_interface": "ether2"},
 			map[string]cty.Value{"bridge": cty.StringVal("b"), "interface": cty.StringVal("ether3"),
@@ -304,7 +313,7 @@ func TestUpdateReadsAnew(t *testing.T) {
 				if len(c.writes) != 1 {
 					t.Errorf("want one write, got %v", c.writes)
 				}
-				if got := after.Attributes[tc.attribute]; got != "" && got != "0" {
+				if got := after.Attributes[tc.attribute]; got != "" && got != "0" && got != "false" {
 					t.Errorf("%s = %q in the state after the update", tc.attribute, got)
 				}
 

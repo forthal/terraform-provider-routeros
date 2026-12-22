@@ -99,7 +99,8 @@ func ResourceInterfaceBridgeHost() *schema.Resource {
 		},
 	}
 
-	read := readAnew(resSchema, DefaultRead(resSchema))
+	// RouterOS leaves out a VLAN ID that is not set.
+	read := readAnew(resSchema, DefaultRead(resSchema), "vid")
 
 	return &schema.Resource{
 		Description: "A static entry of the MAC address table of a bridge (`/interface/bridge/host`).",

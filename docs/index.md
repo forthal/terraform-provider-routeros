@@ -67,10 +67,6 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 
 
 	export ROS_HOSTURL=router.local or export MIKROTIK_HOST=router.local
-- `username` (String) Username for the MikroTik WEB/Winbox.
-
-
-	export ROS_USERNAME=admin or export MIKROTIK_USER=admin
 
 ### Optional
 
@@ -81,3 +77,7 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
 - `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION).
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).
+- `username` (String) Username for the MikroTik WEB/Winbox.
+
+
+	export ROS_USERNAME=admin or export MIKROTIK_USER=admin

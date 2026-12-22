@@ -547,7 +547,7 @@ func (f typeFinding) key() string { return f.Path + " " + f.Attr + " " + f.Kind 
 
 // checkTypes compares the type of every writable provider attribute with the
 // syntax dumps.
-func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeFinding {
+func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump, manual map[string]manualVerdict) []typeFinding {
 	findings := map[string]*typeFinding{}
 	versions := sortedVersions(dumps)
 	for _, res := range routeros.Provider().ResourcesMap {
@@ -572,14 +572,14 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump) []typeF
 				pd, hasProbe := lists[v]
 				b, probed := pd.argOf(path, mt)
 				obs := b.verdict()
-				twin := false
-				if obs == obsUnknown {
-					obs, twin = twinVerdict(lists, dumps, path, mt)
+				fromManual := false
+				if m, ok := manual[path+" "+tf]; ok && obs == obsUnknown {
+					obs, fromManual = m.Obs, true
 				}
 				problems = append(problems, probeProblems(attr, obs, problems)...)
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
-				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !twin &&
+				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !fromManual &&
 					!hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
 					detail := "not probed"
 					if probed {
@@ -654,58 +654,84 @@ func chrVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path
 	return false
 }
 
-// twinArgs: an argument no test router shows takes the verdict of its twin,
-// whose syntax has the same shape. nr-band (5G NR bands): the LTE modem of
-// the hAP ac3 takes it but shows nothing, having no 5G, and no test router
-// has a 5G modem; band (LTE bands) is the same number list and has a verdict
-// of the hAP ac3. A verdict of the syntax, not of a probe: README.md lists
-// these.
-var twinArgs = map[string]string{"/interface/lte nr-band": "band"}
+// manualVerdictsFile holds verdicts from the MikroTik manual for arguments
+// no test router can probe (manual_verdicts.txt): not a probe's verdict.
+const manualVerdictsFile = "tools/schema_changes/manual_verdicts.txt"
 
-// twinVerdict is the verdict of the twin of an argument (twinArgs), if a
-// syntax dump has both in the same shape (but for the name of the value)
-// and a probe has a verdict of the twin.
-func twinVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, path, arg string) (listObservation, bool) {
-	twin, ok := twinArgs[path+" "+arg]
-	if !ok {
-		return obsUnknown, false
-	}
-	same := false
-	for _, d := range dumps {
-		a, okA := d.get(path, arg)
-		b, okB := d.get(path, twin)
-		if okA && okB && sameShape(a, b) {
-			same = true
-			break
-		}
-	}
-	if !same {
-		return obsUnknown, false
-	}
-	for _, v := range slices.Sorted(maps.Keys(lists)) {
-		if b, ok := lists[v].argOf(path, twin); ok && b.verdict() != obsUnknown {
-			return b.verdict(), true
-		}
-	}
-	return obsUnknown, false
+// manualVerdict is one line of manual_verdicts.txt.
+type manualVerdict struct {
+	Obs    listObservation
+	Reason string // "manual: <url> ...", the page and section it rests on
 }
 
-// sameShape tells whether two arguments have the same syntax but for the
-// name of the value (NrBand, Band).
-func sameShape(a, b argSyntax) bool {
-	if a.Cmd != b.Cmd || len(a.Syntax) != len(b.Syntax) {
-		return false
+// loadManualVerdicts reads lines of "path attribute list|single # manual:
+// https://manual.mikrotik.com/... why", keyed by "path attribute".
+func loadManualVerdicts(file string) (map[string]manualVerdict, error) {
+	b, err := os.ReadFile(file)
+	if err != nil {
+		return nil, err
 	}
-	for i := range a.Syntax {
-		x, y := a.Syntax[i], b.Syntax[i]
-		if i == 0 {
-			x.Symbol, y.Symbol = "", ""
+	out := map[string]manualVerdict{}
+	for n, line := range strings.Split(string(b), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
 		}
-		if x != y {
-			return false
+		body, reason, _ := strings.Cut(line, "#")
+		reason = strings.TrimSpace(reason)
+		f := strings.Fields(body)
+		bad := func(why string) error { return fmt.Errorf("%s:%d: %s", file, n+1, why) }
+		if len(f) != 3 || (f[2] != string(obsList) && f[2] != string(obsSingle)) {
+			return nil, bad(`want "path attribute list|single # manual: <url> ..."`)
+		}
+		if !strings.HasPrefix(reason, "manual: https://manual.mikrotik.com/") {
+			return nil, bad("the reason starts with manual: and the manual's page (https://manual.mikrotik.com/...)")
+		}
+		key := f[0] + " " + f[1]
+		if _, dup := out[key]; dup {
+			return nil, bad(key + " twice")
+		}
+		out[key] = manualVerdict{listObservation(f[2]), reason}
+	}
+	return out, nil
+}
+
+// unusedManual lists the lines of manual_verdicts.txt of no use: an
+// attribute no provider resource has, or one a probe has a verdict of (the
+// router wins).
+func unusedManual(lists map[string]probeDump, manual map[string]manualVerdict) []string {
+	var out []string
+	for _, key := range slices.Sorted(maps.Keys(manual)) {
+		path, tf, _ := strings.Cut(key, " ")
+		arg, ok := providerArg(path, tf)
+		if !ok {
+			out = append(out, key+": in manual_verdicts.txt but no provider attribute, remove the line")
+			continue
+		}
+		for _, v := range slices.Sorted(maps.Keys(lists)) {
+			if b, ok := lists[v].argOf(path, arg); ok && b.verdict() != obsUnknown {
+				out = append(out, key+": in manual_verdicts.txt but the probe of "+v+" has a verdict (the router wins), remove the line")
+				break
+			}
 		}
 	}
-	return true
+	return out
+}
+
+// providerArg returns the RouterOS argument of a provider attribute.
+func providerArg(path, tf string) (string, bool) {
+	for _, res := range routeros.Provider().ResourcesMap {
+		p, ok := res.Schema[routeros.MetaResourcePath]
+		if !ok || p.Default.(string) != path {
+			continue
+		}
+		for name, mt := range providerArgs(res.Schema, nil) {
+			if name == tf {
+				return mt, true
+			}
+		}
+	}
+	return "", false
 }
 
 // attrSchema returns the schema of an attribute, or of block.attribute.

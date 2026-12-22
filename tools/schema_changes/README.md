@@ -281,7 +281,7 @@ certificate and an SSH key of its own (`t012-probe*`, removed afterwards),
 `/ip/ssh`, and the clock's `date` and `time` (after the build date of
 RouterOS, which it refuses to go before; put back to the date and time read
 before, a few seconds late). Reboot and the watchdog are left alone always,
-and RouterBOARD settings but for three behind a dead-man's switch (below). It never changes the `api` service it goes over or the user it logs
+and RouterBOARD settings but for three, checked at the end (below). It never changes the `api` service it goes over or the user it logs
 in as, and it writes each argument back right after probing it, before the
 next one: the service, the SSH settings, a user or a certificate are back
 before anything else could cut the session. One it could not write back is
@@ -368,30 +368,25 @@ the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
 the probe set up less (a container, ZeroTier), where the syntax of the
 argument is the same on both: where it differs, it may be another argument
-on the router. An argument of `twinArgs` (`types.go`) that no test router
-shows takes the verdict of its twin, whose syntax has the same shape in a
-dump: `/interface/lte nr-band` (5G NR bands) that of `band` (LTE bands),
-the same list of numbers, as the LTE modem of the hAP ac3 takes `nr-band`
-but has no 5G and shows nothing, and no test router has a 5G modem. That is
-a verdict of the syntax, not of a probe.
+on the router. Where no probe can have a verdict, `manual_verdicts.txt`
+gives one from the MikroTik manual, never taken for a probe's (see
+"Verdicts from the manual").
 
 ### Menus behind a guard
 
 `pathGuards` (`guards.go`) prepare a menu before the probe changes it and put
 back what they changed after; a guard that fails leaves the menu unprobed.
 
-* `/system/routerboard/settings`: a real router reads these at boot, so a
-  power cut during the probe would keep a value written. The probe writes
-  only `boot-protocol`, `cpu-frequency` (among the board's own) and
-  `preboot-etherboot-server` (`onlyArgs`), never `boot-device` or
+* `/system/routerboard/settings`: a real router reads these at boot, and
+  they outlive `/system reset-configuration`. The probe writes only
+  `boot-protocol`, `cpu-frequency` (values of the board's own completion)
+  and `preboot-etherboot-server` (`onlyArgs`), never `boot-device` or
   `protected-routerboot`, which could keep the router from reaching
-  RouterOS. First it adds a dead-man's switch, two scheduler items
-  `t012-deadman-*` whose script writes the values read before back and
-  removes both: one at startup, one 10 minutes later by the router's clock.
-  Once the values read back as before, the probe removes both; if not, they
-  stay and do it. If the timer fired during the probe, its verdicts are not
-  kept. The probe never reboots the router. A dead-man's switch of an
-  earlier run left in the scheduler stops the probe of the menu.
+  RouterOS. It logs the values read before with the console command that
+  writes them back, writes each value back right after probing it, as for
+  every argument, and at the end reads all three again: if one differs, it
+  fails with that command. No scheduler or script goes on the router, and
+  the probe never reboots it.
 * `/system/leds`: the probe's own LED item needs LEDs no enabled item has
   ("One led can't have multiple assigments!"), two for a list, and every
   LED of the hAP ax3 has a default item. The probe takes LEDs no item has
@@ -412,9 +407,9 @@ menu's target, changed and put back the same way:
 
 RouterOS has a safe mode over the API as well: `/safe-mode/take`, then
 `release`, `unroll` or `print` (CHR 7.25.3). Changes made in it are undone
-when the session ends without `release`, as Ctrl+X in the console. It is no
-dead-man's switch for the probe: it holds about 100 changes, then turns
-itself off and keeps the rest, and it does not help after a power cut.
+when the session ends without `release`, as Ctrl+X in the console. The
+probe does not use it: it holds about 100 changes, then turns itself off
+and keeps the rest, and it does not help after a power cut.
 
 The kinds of problems, with the group of their fix in ADR-0003 (decision 7):
 (a) widening, minor release with a state upgrader; (b) a fix that keeps the
@@ -499,10 +494,12 @@ settles each:
 
 * `/system/routerboard/settings boot_protocol`,
   `/system/routerboard/settings cpu_frequency`,
-  `/system/routerboard/settings preboot_etherboot_server`: behind the
-  dead-man's switch on the hAP ac3 (a CHR shows no values).
-* `/system/leds interface`, `/system/leds leds`: on LEDs the probe frees on
-  the hAP ac3 (a CHR has no LED).
+  `/system/routerboard/settings preboot_etherboot_server`: written and put
+  back on a real router, checked at the end (a CHR shows no values). The
+  hAP ax3 refuses each write, "not allowed by device-mode": its device mode
+  has `routerboard=no`, which only `/system device-mode update
+  routerboard=yes` confirmed on the router itself (its button or a power
+  cycle) changes.
 * `/interface/wireless master_interface`: on a virtual AP of the probe's own
   on `wlan1` (`argTargets`), on the hAP ac3.
 * `/interface/wireless secondary_frequency`: on `wlan2` of the hAP ac3. Its
@@ -515,6 +512,21 @@ settles each:
   hAP ac3, where `any`, the default, reads back empty.
 * `/interface/ethernet power_cycle_ping_address`: with `-poe-port ether1` on
   the hAP ax3, the only test router with PoE out.
+
+### Verdicts from the manual
+
+`manual_verdicts.txt` gives a verdict, `list` or `single`, for an attribute
+no test router can probe, with the manual's page and section it rests on
+(`manual: https://manual.mikrotik.com/...`). It is not a probe's verdict:
+`-types` takes it only where no probe has one, and reports the line once a
+probe has one (the router wins). The same test keeps this list and that
+file in step:
+
+* `/interface/lte nr_band`: `list`. The `interface/lte` page gives
+  `nr-band multi { array-id, nr-band: enum }`, as `band multi { array-id,
+  band: enum }`, which the hAP ac3 probes as a list, and both have the same
+  syntax in every dump. No test router has a 5G modem; the LTE modem of the
+  hAP ac3 takes `nr-band` but never shows it.
 
 ## Acceptance tests of lists
 

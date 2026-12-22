@@ -4,98 +4,53 @@ import (
 	"context"
 	"fmt"
 	"maps"
+	"os"
 	"slices"
 	"strings"
 	"testing"
 )
 
-// fakeRB is a router with RouterBOARD settings, a scheduler and a clock.
-type fakeRB struct {
-	settings map[string]string
-	sched    []map[string]string
-	next     int
-}
+// fakeRB is a router with RouterBOARD settings: any other command fails,
+// so a scheduler item or a script would fail the guard.
+type fakeRB struct{ settings map[string]string }
 
 func (f *fakeRB) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
-	args, _ := sentenceArgs(sentence)
-	switch sentence[0] {
-	case "/system/routerboard/settings/print":
+	if sentence[0] == "/system/routerboard/settings/print" {
 		return []map[string]string{maps.Clone(f.settings)}, nil, nil
-	case "/system/clock/print":
-		return []map[string]string{{"date": "2026-12-22", "time": "23:55:00"}}, nil, nil
-	case "/system/scheduler/print":
-		var out []map[string]string
-		for _, it := range f.sched {
-			out = append(out, maps.Clone(it))
-		}
-		return out, nil, nil
-	case "/system/scheduler/add":
-		f.next++
-		it := maps.Clone(args)
-		it[".id"] = fmt.Sprintf("*%d", f.next)
-		f.sched = append(f.sched, it)
-		return nil, map[string]string{"ret": it[".id"]}, nil
-	case "/system/scheduler/remove":
-		f.sched = slices.DeleteFunc(f.sched, func(it map[string]string) bool { return it[".id"] == args["numbers"] })
-		return nil, nil, nil
 	}
 	return nil, nil, fmt.Errorf("fake: %v", sentence)
 }
 
-func TestDeadManSwitch(t *testing.T) {
-	for _, mode := range []string{"back", "not-back", "fired", "left", "bad-value"} {
+func TestBootSettings(t *testing.T) {
+	restore := `system routerboard settings set boot-protocol="bootp" cpu-frequency="auto" preboot-etherboot-server="any"`
+	for _, mode := range []string{"back", "not-back", "none"} {
 		t.Run(mode, func(t *testing.T) {
 			f := &fakeRB{settings: map[string]string{"boot-protocol": "bootp", "cpu-frequency": "auto",
 				"preboot-etherboot-server": "any", "boot-device": "nand-if-fail-then-ethernet"}}
-			switch mode {
-			case "left":
-				f.sched = []map[string]string{{".id": "*9", "name": deadManName + "-boot"}}
-			case "bad-value":
-				f.settings["preboot-etherboot-server"] = `a"b`
+			if mode == "none" {
+				f.settings = map[string]string{} // a CHR
 			}
 			p := &prober{r: f}
-			undo, err := p.deadManSwitch(context.Background(), nil)
-			if mode == "left" || mode == "bad-value" {
+			undo, err := p.bootSettings(context.Background(), nil)
+			if mode == "none" {
 				if err == nil || undo != nil {
-					t.Fatalf("set up: %v", err)
+					t.Fatalf("probed a router without the settings: %v", err)
 				}
 				return
 			}
 			if err != nil {
 				t.Fatal(err)
 			}
-			if len(f.sched) != 2 {
-				t.Fatalf("scheduler: %v", f.sched)
+			if mode == "not-back" {
+				f.settings["cpu-frequency"] = "1056MHz"
 			}
-			want := `/system routerboard settings set boot-protocol="bootp" cpu-frequency="auto" ` +
-				`preboot-etherboot-server="any"; /system scheduler remove [find name~"^t012-deadman-"]`
-			boot, timer := f.sched[0], f.sched[1]
-			if boot["start-time"] != "startup" || boot["on-event"] != want || timer["on-event"] != want {
-				t.Errorf("script: %v", f.sched)
-			}
-			if timer["start-date"] != "2026-12-23" || timer["start-time"] != "00:05:00" {
-				t.Errorf("timer at %s %s, want 10 minutes after the router's clock", timer["start-date"], timer["start-time"])
-			}
-			switch mode {
-			case "not-back":
-				f.settings["cpu-frequency"] = "448MHz"
-			case "fired":
-				f.sched = nil // the timer ran its script
-			}
-			spoilt, err := undo(context.Background())
-			switch mode {
-			case "back":
-				if spoilt || err != nil || len(f.sched) != 0 {
-					t.Errorf("undo: spoilt %v, %v, scheduler %v", spoilt, err, f.sched)
-				}
-			case "not-back":
-				if err == nil || !strings.Contains(err.Error(), "stays") || len(f.sched) != 2 {
-					t.Errorf("undo: %v, scheduler %v", err, f.sched)
-				}
-			case "fired":
-				if !spoilt || err != nil {
-					t.Errorf("undo: spoilt %v, %v", spoilt, err)
-				}
+			err = undo(context.Background())
+			switch {
+			case mode == "back" && err != nil:
+				t.Errorf("undo: %v", err)
+			case mode == "not-back" && (err == nil || !strings.Contains(err.Error(), restore) ||
+				!strings.Contains(err.Error(), `cpu-frequency is "1056MHz", was "auto"`)):
+				t.Errorf("undo: %v, want the values and %s", err, restore)
 			}
 		})
 	}
@@ -165,8 +120,8 @@ func TestFreeLEDs(t *testing.T) {
 			if s := p.sampleValues("/system/leds", "leds", argSyntax{}); !slices.Equal(s, []string{"led4", "led5"}) {
 				t.Errorf("samples %v", s)
 			}
-			if spoilt, err := undo(context.Background()); spoilt || err != nil {
-				t.Fatal(spoilt, err)
+			if err := undo(context.Background()); err != nil {
+				t.Fatal(err)
 			}
 			for _, it := range f.items {
 				if it["disabled"] != "false" {
@@ -220,14 +175,28 @@ func TestPoeTarget(t *testing.T) {
 	}
 }
 
-func TestSameShape(t *testing.T) {
-	n := func(sym, text string) []syntaxNode {
-		return []syntaxNode{{0, "d", sym, ""}, {1, "d", "", text}, {1, "d", "", "0..4294967295    (integer number)"}}
+func TestLoadManualVerdicts(t *testing.T) {
+	dir := t.TempDir()
+	write := func(s string) string {
+		f := dir + "/m.txt"
+		if err := os.WriteFile(f, []byte(s), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		return f
 	}
-	if !sameShape(argSyntax{Cmd: "set", Syntax: n("NrBand", "")}, argSyntax{Cmd: "set", Syntax: n("Band", "")}) {
-		t.Error("nr-band and band of a CHR differ")
+	got, err := loadManualVerdicts(write("# c\n/a x list # manual: https://manual.mikrotik.com/docs/a/#b (a): x multi\n"))
+	if err != nil || got["/a x"].Obs != obsList || !strings.HasPrefix(got["/a x"].Reason, "manual: ") {
+		t.Fatalf("%v %v", got, err)
 	}
-	if sameShape(argSyntax{Cmd: "set", Syntax: n("NrBand", "")}, argSyntax{Cmd: "set", Syntax: n("Band", "1 | 2 | 3")}) {
-		t.Error("another text taken for the same shape")
+	for _, bad := range []string{
+		"/a x list # https://manual.mikrotik.com/docs/a/\n",         // no manual: marker
+		"/a x list # manual: https://example.com/a\n",               // not the manual
+		"/a x both # manual: https://manual.mikrotik.com/docs/a/\n", // not list or single
+		"/a x list\n", // no source
+		"/a x list # manual: https://manual.mikrotik.com/docs/a/\n/a x single # manual: https://manual.mikrotik.com/docs/a/\n",
+	} {
+		if _, err := loadManualVerdicts(write(bad)); err == nil {
+			t.Errorf("taken: %q", bad)
+		}
 	}
 }

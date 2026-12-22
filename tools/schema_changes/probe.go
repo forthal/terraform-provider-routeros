@@ -40,8 +40,8 @@ const listsDir = "tools/schema_changes/lists"
 
 // Paths the probe leaves alone: what keeps the test router reachable and
 // running, and users. With -access it probes those of accessPaths on a CHR.
-// The RouterBOARD settings it probes behind a dead-man's switch, and only
-// those of onlyArgs (guards.go).
+// Of the RouterBOARD settings it probes only those of onlyArgs, and checks
+// them at the end (bootSettings, guards.go).
 var probeSkipPaths = map[string]bool{
 	"/ip/service": true, "/user": true, "/user/group": true, "/user/settings": true, "/ip/ssh": true,
 	"/certificate": true, "/system/reboot": true, "/system/watchdog": true,
@@ -1659,15 +1659,8 @@ func listProbeCmd(filter string) error {
 		}
 		p.probeMenu(ctx, path, dump, cands[path], seen, &unprobed)
 		if undo != nil {
-			spoilt, err := undo(context.WithoutCancel(ctx))
-			if err != nil {
+			if err := undo(context.WithoutCancel(ctx)); err != nil {
 				p.failedRestores = append(p.failedRestores, err.Error())
-			}
-			if spoilt {
-				for _, cand := range cands[path] {
-					seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown,
-						Why: "the dead-man's switch wrote the settings back while the probe was on them"}
-				}
 			}
 		}
 	}

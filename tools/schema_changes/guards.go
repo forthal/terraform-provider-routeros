@@ -5,170 +5,96 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"log"
 	"maps"
 	"regexp"
 	"slices"
 	"strings"
-	"time"
 )
 
 // What the list probe sets up around a menu it cannot change as it does the
-// others: settings a real router reads only at boot (RouterBOARD), which a
-// power cut during the probe would keep, and LEDs, which the probe borrows
-// from the router's own items.
+// others: settings a real router reads only at boot (RouterBOARD), which it
+// checks are back at the end, and LEDs, which it borrows from the router's
+// own items.
 
-// guardUndo puts back what a guard changed. spoilt says that the probe's
-// verdicts of the menu cannot be kept (the dead-man's switch wrote the
-// settings back while the probe was on them).
-type guardUndo func(ctx context.Context) (spoilt bool, err error)
+// guardUndo puts back or checks what a guard changed.
+type guardUndo func(ctx context.Context) error
 
 // pathGuard prepares a menu before the probe changes it; one that fails
 // leaves the menu unprobed. A nil undo: nothing to put back.
 type pathGuard func(p *prober, ctx context.Context, dump syntaxDump) (guardUndo, error)
 
 var pathGuards = map[string]pathGuard{
-	"/system/routerboard/settings": (*prober).deadManSwitch,
+	"/system/routerboard/settings": (*prober).bootSettings,
 	"/system/leds":                 (*prober).freeLEDs,
 }
 
 // onlyArgs: of these menus the probe writes these arguments, never another.
 // A RouterBOARD setting is read at boot, and boot-device or
 // protected-routerboot left changed could keep the router from reaching
-// RouterOS, where the dead-man's switch runs; these three pick only the
-// netboot protocol and server and a CPU clock among the board's own.
+// RouterOS; these three pick only the netboot protocol and server and a CPU
+// clock among the board's own (the completion of its syntax dump).
 var onlyArgs = map[string]map[string]bool{
 	"/system/routerboard/settings": {"boot-protocol": true, "cpu-frequency": true, "preboot-etherboot-server": true},
 }
 
-const deadManName = "t012-deadman"
-
-// deadManWait is how long after the probe starts on the RouterBOARD settings
-// the timer of the dead-man's switch writes them back, should the probe not
-// have put them back and removed the switch by then (it takes seconds).
-var deadManWait = 10 * time.Minute
-
-// reDeadManValue: a value the switch's script writes back as it is, in
-// quotes, with nothing to escape.
-var reDeadManValue = regexp.MustCompile(`^[A-Za-z0-9.:_-]*$`)
-
-// deadManSwitch adds two scheduler items that write the RouterBOARD
-// settings read now back and remove themselves: one at startup (a power cut
-// during the probe), one deadManWait from now (the probe stopped before it
-// put them back). undo removes both once the settings read back as before;
-// otherwise they stay and do it. The probe never reboots the router.
-func (p *prober) deadManSwitch(ctx context.Context, _ syntaxDump) (guardUndo, error) {
+// bootSettings reads the RouterBOARD settings the probe writes before it
+// probes them, and logs them with the command that writes them back. Each
+// value the probe writes it puts back right after, as for every argument;
+// undo reads all of them again at the end and fails, with that command, if
+// one differs. No scheduler or script goes on the router, and it never
+// reboots: a setting read at boot stays as it is until the next one.
+func (p *prober) bootSettings(ctx context.Context, _ syntaxDump) (guardUndo, error) {
 	const path = "/system/routerboard/settings"
-	left, err := p.deadManItems(ctx)
+	read := func(ctx context.Context) (map[string]string, error) {
+		rows, _, err := p.r.run(ctx, path+"/print")
+		if err != nil || len(rows) != 1 {
+			return nil, fmt.Errorf("%s not read (%v)", path, err)
+		}
+		return rows[0], nil
+	}
+	now, err := read(ctx)
 	if err != nil {
 		return nil, err
 	}
-	if len(left) > 0 {
-		return nil, fmt.Errorf("the scheduler has %s of an earlier probe, which holds the settings to put "+
-			"back: see to it by hand", strings.Join(slices.Sorted(maps.Keys(left)), ", "))
-	}
-	rows, _, err := p.r.run(ctx, path+"/print")
-	if err != nil || len(rows) != 1 {
-		return nil, fmt.Errorf("%s not read (%v)", path, err)
-	}
 	before := map[string]string{}
-	var set []string
-	for _, arg := range slices.Sorted(maps.Keys(onlyArgs[path])) {
-		v, ok := rows[0][arg]
-		if !ok {
-			continue // not on this board
+	for arg := range onlyArgs[path] {
+		if v, ok := now[arg]; ok {
+			before[arg] = v
 		}
-		if !reDeadManValue.MatchString(v) {
-			return nil, fmt.Errorf("%s=%q: not a value the dead-man's switch can write back", arg, v)
-		}
-		before[arg] = v
-		set = append(set, fmt.Sprintf("%s=%q", arg, v))
 	}
 	if len(before) == 0 {
 		return nil, fmt.Errorf("%s shows none of %s", path, strings.Join(slices.Sorted(maps.Keys(onlyArgs[path])), ", "))
 	}
-	clock, _, err := p.r.run(ctx, "/system/clock/print")
-	if err != nil || len(clock) != 1 {
-		return nil, fmt.Errorf("the router's clock not read (%v)", err)
-	}
-	now, err := time.Parse("2006-01-02 15:04:05", clock[0]["date"]+" "+clock[0]["time"])
-	if err != nil {
-		return nil, fmt.Errorf("the router's clock: %w", err)
-	}
-	at := now.Add(deadManWait)
-	script := "/system routerboard settings set " + strings.Join(set, " ") +
-		"; /system scheduler remove [find name~\"^" + deadManName + "-\"]"
-	if _, _, err := p.r.run(ctx, "/system/scheduler/add", "=name="+deadManName+"-boot", "=start-time=startup",
-		"=on-event="+script); err != nil {
-		return nil, fmt.Errorf("dead-man's switch at startup: %w", err)
-	}
-	if _, _, err := p.r.run(ctx, "/system/scheduler/add", "=name="+deadManName+"-timer",
-		"=start-date="+at.Format("2006-01-02"), "=start-time="+at.Format("15:04:05"), "=interval=1m",
-		"=on-event="+script); err != nil {
-		p.removeDeadMan(context.WithoutCancel(ctx))
-		return nil, fmt.Errorf("dead-man's switch on a timer: %w", err)
-	}
-	if got, err := p.deadManItems(ctx); err != nil || len(got) != 2 {
-		p.removeDeadMan(context.WithoutCancel(ctx))
-		return nil, fmt.Errorf("dead-man's switch not read back (%v)", err)
-	}
-	return func(ctx context.Context) (bool, error) {
-		items, err := p.deadManItems(ctx)
+	restore := restoreCommand(path, before)
+	log.Printf("RouterBOARD settings before the probe; to write them back by hand: %s", restore)
+	return func(ctx context.Context) error {
+		after, err := read(ctx)
 		if err != nil {
-			return true, fmt.Errorf("dead-man's switch not read (%v): it writes the RouterBOARD settings back "+
-				"by %s and at the next boot, and removes itself", err, at.Format("15:04"))
+			return fmt.Errorf("%v: check them and write them back by hand: %s", err, restore)
 		}
-		// Both gone: the timer fired while the probe was on the settings.
-		spoilt := len(items) < 2
-		rows, _, err := p.r.run(ctx, path+"/print")
-		if err != nil || len(rows) != 1 {
-			return spoilt, fmt.Errorf("%s not read back (%v): the dead-man's switch %s-* stays", path, err, deadManName)
-		}
+		var differ []string
 		for _, arg := range slices.Sorted(maps.Keys(before)) {
-			if got := rows[0][arg]; got != before[arg] {
-				return spoilt, fmt.Errorf("%s %s is %q, not %q again: the dead-man's switch %s-* stays, writes "+
-					"it back by %s and at the next boot, and removes itself", path, arg, got, before[arg],
-					deadManName, at.Format("15:04"))
+			if after[arg] != before[arg] {
+				differ = append(differ, fmt.Sprintf("%s is %q, was %q", arg, after[arg], before[arg]))
 			}
 		}
-		if err := p.removeDeadMan(ctx); err != nil {
-			return spoilt, fmt.Errorf("RouterBOARD settings back, but %v: remove %s-* from the scheduler by hand",
-				err, deadManName)
+		if len(differ) > 0 {
+			return fmt.Errorf("RouterBOARD settings not as before the probe (%s): write them back by hand "+
+				"before the router reboots: %s", strings.Join(differ, ", "), restore)
 		}
-		return spoilt, nil
+		log.Printf("RouterBOARD settings as before the probe")
+		return nil
 	}, nil
 }
 
-// deadManItems maps the scheduler items of the dead-man's switch, by name,
-// to their ids.
-func (p *prober) deadManItems(ctx context.Context) (map[string]string, error) {
-	rows, _, err := p.r.run(ctx, "/system/scheduler/print")
-	if err != nil {
-		return nil, fmt.Errorf("the scheduler not read (%v)", err)
+// restoreCommand is the console command that writes the values back.
+func restoreCommand(path string, values map[string]string) string {
+	var set []string
+	for _, arg := range slices.Sorted(maps.Keys(values)) {
+		set = append(set, fmt.Sprintf("%s=%q", arg, values[arg]))
 	}
-	out := map[string]string{}
-	for _, it := range rows {
-		if strings.HasPrefix(it["name"], deadManName+"-") {
-			out[it["name"]] = it[".id"]
-		}
-	}
-	return out, nil
-}
-
-// removeDeadMan removes the dead-man's switch and checks that it is gone.
-func (p *prober) removeDeadMan(ctx context.Context) error {
-	items, err := p.deadManItems(ctx)
-	if err != nil {
-		return err
-	}
-	for _, id := range items {
-		if _, _, err := p.r.run(ctx, "/system/scheduler/remove", "=numbers="+id); err != nil {
-			return fmt.Errorf("dead-man's switch not removed (%v)", err)
-		}
-	}
-	if left, err := p.deadManItems(ctx); err != nil || len(left) > 0 {
-		return fmt.Errorf("dead-man's switch still there (%v)", err)
-	}
-	return nil
+	return strings.ReplaceAll(path, "/", " ")[1:] + " set " + strings.Join(set, " ")
 }
 
 var reLED = regexp.MustCompile(`^led\d+$`)
@@ -246,9 +172,9 @@ func (p *prober) freeLEDs(ctx context.Context, dump syntaxDump) (guardUndo, erro
 	samples := p.samples
 	line := sampleLine{path: "/system/leds", arg: "leds", values: picked, source: "freed by the probe"}
 	p.samples = append([]sampleLine{line}, samples...)
-	return func(ctx context.Context) (bool, error) {
+	return func(ctx context.Context) error {
 		p.samples = samples
-		return false, enable(ctx)
+		return enable(ctx)
 	}, nil
 }
 

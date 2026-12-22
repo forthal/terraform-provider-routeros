@@ -25,10 +25,10 @@ func TestSkipPathAccess(t *testing.T) {
 				t.Errorf("access %v: skipPath(%s) = %v", access, path, got)
 			}
 		}
-		// RouterBOARD settings only behind the dead-man's switch, and only
+		// RouterBOARD settings only with their check at the end, and only
 		// the three of onlyArgs.
 		if pathGuards["/system/routerboard/settings"] == nil || len(onlyArgs["/system/routerboard/settings"]) != 3 {
-			t.Error("RouterBOARD settings probed without the dead-man's switch or with other arguments")
+			t.Error("RouterBOARD settings probed without their check or with other arguments")
 		}
 		if got := skipArg("/system/clock", "date"); got != !access {
 			t.Errorf("access %v: skipArg(/system/clock, date) = %v", access, got)

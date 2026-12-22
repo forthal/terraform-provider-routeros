@@ -1,0 +1,6 @@
+# Verdicts from the MikroTik manual for arguments no test router can probe.
+# Not a probe's verdict: -types takes it only where no probe has one, and
+# README.md lists each ("Verdicts from the manual").
+#
+# path attribute verdict # manual: <url> (<section>): <what it says>; <why no probe>
+/interface/lte nr_band list # manual: https://manual.mikrotik.com/docs/cli-reference/interface/lte/#interface-lte (interface/lte, the argument table): "nr-band multi { array-id, nr-band: enum }, NR band", as "band multi { array-id, band: enum }, LTE band", which the hAP ac3 probes as a list; its syntax has the same shape as band's in every dump; no test router has a 5G modem, and the LTE modem of the hAP ac3 takes nr-band but never shows it

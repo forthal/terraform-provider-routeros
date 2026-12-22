@@ -260,7 +260,11 @@ func TestTypesAgainstDumps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	findings, unused := allTypeFindings(dumps, lists, docs)
+	manual, err := loadManualVerdicts("tools/schema_changes/manual_verdicts.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	findings, unused := allTypeFindings(dumps, lists, docs, manual)
 	var buf bytes.Buffer
 	buf.WriteString(strings.Join(unused, "\n"))
 	if n := reportTypes(&buf, findings, known, false) + len(unused); n > 0 {
@@ -399,6 +403,18 @@ func TestNotProbedDocumented(t *testing.T) {
 		}
 		want[f[0]+" "+f[1]] = true
 	}
+	// A verdict from the manual is listed in the same section, under
+	// Verdicts from the manual.
+	manual, err := loadManualVerdicts("manual_verdicts.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for k := range manual {
+		if want[k] {
+			t.Errorf("%s: not-probed in known_types.txt and a verdict in manual_verdicts.txt", k)
+		}
+		want[k] = true
+	}
 	b, err := os.ReadFile("README.md")
 	if err != nil {
 		t.Fatal(err)
@@ -419,7 +435,7 @@ func TestNotProbedDocumented(t *testing.T) {
 	}
 	for k := range got {
 		if !want[k] {
-			t.Errorf("README.md: %s is listed, but not not-probed in known_types.txt", k)
+			t.Errorf("README.md: %s is listed, but neither not-probed in known_types.txt nor in manual_verdicts.txt", k)
 		}
 	}
 	if len(want) == 0 {

@@ -55,7 +55,7 @@ func ResourceInterfaceL2tpClient() *schema.Resource {
 		KeyAllowFastPath: PropAllowFastPathRw,
 		"connect_to": {
 			Type:     schema.TypeString,
-			Optional: true,
+			Required: true,
 			Description: "Remote address of L2TP server (if the address is in VRF table, VRF should be specified)" +
 				" `/interface l2tp-client`\n`add connect-to=192.168.88.1@vrf1 name=l2tp-out1 user=l2tp-client`.",
 		},
@@ -161,7 +161,7 @@ func ResourceInterfaceL2tpClient() *schema.Resource {
 		},
 		"user": {
 			Type:        schema.TypeString,
-			Optional:    true,
+			Required:    true,
 			Description: "User name used for authentication.",
 		},
 		"use_ipsec": {

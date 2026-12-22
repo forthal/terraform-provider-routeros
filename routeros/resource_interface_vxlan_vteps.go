@@ -27,7 +27,7 @@ func ResourceInterfaceVxlanVteps() *schema.Resource {
 		KeyInterface:   PropInterfaceRw,
 		"remote_ip": {
 			Type:         schema.TypeString,
-			Optional:     true,
+			Required:     true,
 			Description:  "The IPv4 or IPv6 destination address of remote VTEP.",
 			ValidateFunc: validation.IsIPAddress,
 		},

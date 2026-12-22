@@ -79,8 +79,8 @@ use_bfd = false
 passive = false`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testRoutingOspfInterface, path, "type", "ptmp-broadcast"),
-							testCheckRouterItemAttr(testRoutingOspfInterface, path, "auth", ""),
-							testCheckRouterItemAttr(testRoutingOspfInterface, path, "auth-key", ""),
+							testCheckRouterItemNoValue(testRoutingOspfInterface, path, "auth", false),
+							testCheckRouterItemNoValue(testRoutingOspfInterface, path, "auth-key", false),
 							testCheckRouterItemAttr(testRoutingOspfInterface, path, "cost", "30"),
 							resource.TestCheckResourceAttr(testRoutingOspfInterface, "use_bfd", "false"),
 							testRoutingOspfInterfaceNotPassive,

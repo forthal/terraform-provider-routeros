@@ -54,6 +54,7 @@ versions should work, but nobody checks them.
 | `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. It also compares the type of every writable attribute with what RouterOS takes, from the syntax dumps of CHR in `tools/schema_changes/syntax` and the list probe in `tools/schema_changes/lists` (yes/no, numbers and their range, time intervals, keywords, lists), and fails on a mismatch, or an attribute only the probe can decide that it has no verdict for, that `tools/schema_changes/known_types.txt` does not list. See `tools/schema_changes/README.md`. |
 | `make check` | starts its own | All of the above, on fresh routers of every channel |
 | `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
+| `make check-container` | starts its own | The container test (`TestAccContainerTest_basic`), on one router with `DEVICE_MODE=container` |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
 run only those on the test routers, and the unit test run skips them.
@@ -98,14 +99,17 @@ downloads it on the host from Docker Hub over the registry API, pinned by
 the digest of its index (`busybox:1.38.0@sha256:850f8d5d...` in
 `tools/testenv/container.go`) and checked against it and the digests of
 its manifest, config and layers, for the platform of the router (`amd64`,
-`arm64`). It caches it as a `docker save` tar in
+`arm64`). It caches it as a tar of an OCI layout
+(RouterOS 7.26 refuses the older `docker save` one) in
 `~/.cache/routeros-chr/containers/`, which needs no internet on the host
 either once it is there, and has the router fetch it from the host after
-the power cycle as `testenv-busybox-<digest>.tar`, then checks its size on
+the power cycle as `testenv-busybox-<digest>-oci.tar`, then checks its size on
 the router. The test environment exports `ROS_TEST_CONTAINER_FILE` with
 that name and the test creates the container with `file` from it. Without
 the variable the test skips; with it but no such file on the router it
-fails before it adds anything. A failed download is a warning of `up`.
+fails before it adds anything. A failed download is a notice of `up`;
+`make check-container` fails then, because its test has to run
+(`MUST_RUN=1`: a skipped test is a failure).
 
 `TestAccContainerTest_remoteImage` pulls `library/busybox` with
 `remote_image` instead (the pull, `latest` left out, another image forcing
@@ -116,7 +120,7 @@ a new container), so it needs internet on the router and runs only with
 make testenv-up DEVICE_MODE=container
 make testacc RUN=TestAccContainer
 ROS_TEST_INTERNET=1 make testacc RUN=TestAccContainer
-make check DEVICE_MODE=container
+make check-container VERSION=7.25.3   # CI runs this one
 ```
 
 ## make check
@@ -140,6 +144,12 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
    Shard 1 also runs the smoke test after its tests. A shard whose router
    does not start, or whose test binary times out or crashes, counts as a
    failure. The routers are removed even when the run is interrupted.
+   A router that does not start is started once more from a clean disk; one
+   that fails twice is a failure. Under KVM the first start gets 90 s to
+   answer (a healthy one needs about 26 s), the second and any start under
+   emulation 300 s; `BOOT_TIMEOUT` sets both. A second start is counted in
+   the summary line, and is a warning on the CI run. See "A router that does
+   not start" below.
 4. The summary prints one line per version:
 
    ```
@@ -156,6 +166,38 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 A full run of all channels takes about 10 minutes on an M1 Max with emulated
 CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 5 minutes.
+
+### A router that does not start
+
+`make check` prints the end of the log of the failed start and keeps, in its
+log directory, `shard-<n>.start-<m>.up.log` and the router's
+`console.log` and `proxy.log` of that start. The log says:
+
+- every change of what the REST probes got while waiting, and in the error
+  their number and the last answer: `refused`, `reset` or `closed` (nothing
+  listens on the router yet), `timeout` (nothing answers at the router's
+  address), `HTTP <status>`;
+- whether QEMU's own port answers without the proxy;
+- a session on the serial console (`console.sock` next to `console.log`):
+  interfaces with their MAC addresses, DHCP client, addresses, ARP,
+  services, packages, a ping of the host and the router's log. Only `ether1`
+  (`52:54:00:12:34:56`) has forwarded ports, so the DHCP client has to be on
+  it.
+
+`proxy.log` has the connections the router never answered on.
+
+Two causes are known, and handled without a second start:
+
+- On its first boot RouterOS adds a DHCP client, and 7.26rc2 puts it on
+  `ether2`, `ether3` or `ether4` in about 5 of 100 boots (7.24.8 did it once
+  in CI). A router that has
+  not answered after 40 s under KVM (90 s under emulation) has it moved to
+  `ether1` over the serial console.
+- The first lookup after a boot sometimes gets the answer of the request
+  before it. It is asked again.
+
+Both are notices below the summary of `make check`, and on the CI run, so it
+shows when they become frequent.
 
 ## CI
 
@@ -182,8 +224,11 @@ stable must pass, and jobs for testing and development may fail. A second job pe
 runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
 arm64 router. The
 `Acceptance result` job fails only when a long-term or stable job of either kind failed, so
-it is the check to require before merging. The logs of a failed job are
-uploaded as an artifact. Any job can be repeated locally with the same
+it is the check to require before merging. The logs of a failed job, and of
+one with a router that needed a second start, are
+uploaded as an artifact. The job log has the output of each failed test below
+its `--- FAIL` line, cut to 40 lines a test and 400 a version, with
+private keys, passwords and tokens masked. The x86 jobs also run `make check-container`. Any job can be repeated locally with the same
 command. The summary of each run has a table of every job: channel, version,
 architecture and result.
 

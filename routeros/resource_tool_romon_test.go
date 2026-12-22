@@ -65,7 +65,7 @@ secrets = ["t028-a", "t028-b"]`),
 						Config: testAccToolRomonConfig(`secrets = []
 romon_id = "00:00:00:00:00:00"`),
 						Check: resource.ComposeTestCheckFunc(
-							testCheckRouterItemAttr(testToolRomon, path, "secrets", ""),
+							testCheckRouterItemNoValue(testToolRomon, path, "secrets", true),
 							testCheckRouterItemAttr(testToolRomon, path, "id", "00:00:00:00:00:00"),
 						),
 					},

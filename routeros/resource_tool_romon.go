@@ -44,7 +44,7 @@ func ResourceToolRomon() *schema.Resource {
 			romonSecretsDescription),
 	}
 
-	read := readAnew(resSchema, DefaultSystemRead(resSchema))
+	read := readAnew(resSchema, DefaultSystemRead(resSchema), "secrets")
 
 	return &schema.Resource{
 		Description: "The RoMON (Router Management Overlay Network) service of the router. The ports it uses are in " +

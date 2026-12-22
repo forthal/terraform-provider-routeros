@@ -216,7 +216,7 @@ what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
 ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
-ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5.tar \
+ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5-oci.tar \
 ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m
 ```
@@ -241,7 +241,7 @@ The router needs no internet for the container test either:
 architecture (`arm64`, or `arm/v7` on a 32-bit ARM router), pinned and
 checked by digest as for a CHR (TESTING.md), caches it in
 `~/.cache/routeros-chr/containers/` and has the router fetch it as
-`testenv-busybox-<digest>.tar` from the host's address on the router's
+`testenv-busybox-<digest>-oci.tar` from the host's address on the router's
 network (192.168.88.2 next to 192.168.88.1), unless the router has a file
 of that name and size already. The router fetches it over plain HTTP from
 a port the host opens for that time only, and cannot check a digest:

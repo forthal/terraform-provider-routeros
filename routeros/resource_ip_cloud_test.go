@@ -10,6 +10,7 @@ import (
 const testIpCloudAddress = "routeros_ip_cloud.test"
 
 func TestAccIpCloudTest_basic(t *testing.T) {
+	testRestoreItem(t, "/ip/cloud", nil, "ddns-enabled", "ddns-update-interval", "update-time")
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -31,6 +32,15 @@ func TestAccIpCloudTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpCloudAddress),
 							resource.TestCheckResourceAttr(testIpCloudAddress, "ddns_update_interval", "15m"),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "false"),
+						),
+					},
+					{
+						Config: testAccIpCloudConfig(0),
+						// Left out while another attribute changes: the router keeps it.
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(testIpCloudAddress, "ddns_update_interval", "none"),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "false"),
 						),
 					},
 					{
@@ -38,6 +48,7 @@ func TestAccIpCloudTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpCloudAddress),
 							resource.TestCheckResourceAttr(testIpCloudAddress, "ddns_update_interval", "10m"),
+							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "true"),
 						),
 					},
 					{
@@ -45,7 +56,13 @@ func TestAccIpCloudTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testIpCloudAddress),
 							resource.TestCheckResourceAttr(testIpCloudAddress, "ddns_update_interval", "none"),
+							// Left out: the router keeps it.
+							resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "true"),
 						),
+					},
+					{
+						Config: testAccIpCloudConfig(1),
+						Check:  resource.TestCheckResourceAttr(testIpCloudAddress, "update_time", "false"),
 					},
 				},
 			})
@@ -64,11 +81,13 @@ resource "routeros_ip_cloud" "test" {
 resource "routeros_ip_cloud" "test" {
   ddns_enabled         = true
   ddns_update_interval = "15m"
+  update_time          = false
 }`,
 		`
 resource "routeros_ip_cloud" "test" {
   ddns_enabled         = true
   ddns_update_interval = "600"
+  update_time          = true
 }`,
 		`
 resource "routeros_ip_cloud" "test" {

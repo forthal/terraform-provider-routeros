@@ -107,6 +107,21 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			item["add-path-out"] = "none"
 		}
 
+	// RouterOS reads these back as if they were not set. The attributes are required, so an
+	// imported item has to show the value the configuration writes.
+	case "/ip/dhcp-server/matcher":
+		if _, ok := item["server"]; !ok && item[".id"] != "" {
+			item = maps.Clone(item)
+			item["server"] = "all"
+		}
+
+	case "/interface/gre6":
+		// "::" reads as "", and "::@vrf1" as "@vrf1".
+		if v, ok := item["remote-address"]; ok && (v == "" || strings.HasPrefix(v, "@")) {
+			item = maps.Clone(item)
+			item["remote-address"] = "::" + v
+		}
+
 	case "/ip/ssh":
 		if v, ok := item["password-authentication"]; ok {
 			item = maps.Clone(item)

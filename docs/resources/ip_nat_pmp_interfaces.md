@@ -16,14 +16,14 @@ resource "routeros_ip_nat_pmp_interfaces" "test" {
 ### Required
 
 - `interface` (String) Interface name on which PMP will be running on
+- `type` (String) NAT-PMP interface type:
+  * external - the interface a global IP address is assigned to
+  * internal - router's local interface the clients are connected to
 
 ### Optional
 
 - `disabled` (Boolean)
 - `forced_ip` (String) Allow specifying what public IP to use if the external interface has more than one IP available.
-- `type` (String) NAT-PMP interface type:
-  * external - the interface a global IP address is assigned to
-  * internal - router's local interface the clients are connected to
 
 ### Read-Only
 

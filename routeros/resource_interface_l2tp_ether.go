@@ -148,7 +148,7 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 	}
 
 	// RouterOS reports unmanaged-mode only while it is on.
-	read := readAnew(resSchema, DefaultRead(resSchema), "unmanaged_mode")
+	read := readAnew(resSchema, DefaultRead(resSchema), "unmanaged_mode", KeyIpsecSecret)
 
 	return &schema.Resource{
 		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",

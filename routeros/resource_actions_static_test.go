@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -17,6 +18,8 @@ type staticTestClient struct {
 	transport TransportType
 	items     []MikrotikItem
 	writes    []staticTestWrite
+	fail      error // of every write
+	gone      bool  // the items, once something was written
 }
 
 type staticTestWrite struct {
@@ -29,6 +32,9 @@ func (c *staticTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{}
 func (c *staticTestClient) GetTransport() TransportType  { return c.transport }
 func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if method == crudRead {
+		if c.gone && len(c.writes) > 0 {
+			return nil
+		}
 		switch res := result.(type) {
 		case *[]MikrotikItem:
 			*res = append([]MikrotikItem{}, c.items...)
@@ -38,7 +44,7 @@ func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item Mikroti
 		return nil
 	}
 	c.writes = append(c.writes, staticTestWrite{method, url.Path, item})
-	return nil
+	return c.fail
 }
 
 func staticTestSetVersion(t *testing.T) {
@@ -57,6 +63,19 @@ func staticTestConfig(r *schema.Resource, values map[string]cty.Value) cty.Value
 		}
 	}
 	return cty.ObjectVal(config)
+}
+
+// staticTestApply plans and applies a configuration.
+func staticTestApply(t *testing.T, r *schema.Resource, attributes map[string]string, values map[string]cty.Value,
+	c *staticTestClient) (*terraform.InstanceState, diag.Diagnostics) {
+	t.Helper()
+	state := &terraform.InstanceState{ID: "*1", Attributes: attributes}
+	diff, err := staticTestDiff(r, state, values)
+	if err != nil || diff == nil {
+		t.Fatalf("diff %v, error %v", diff, err)
+	}
+	diff.RawConfig = staticTestConfig(r, values)
+	return r.Apply(context.Background(), state, diff, c)
 }
 
 // staticTestDiff plans as the SDK does for Terraform: the configuration goes
@@ -197,6 +216,8 @@ func TestImportStatic(t *testing.T) {
 // An update reads again: what RouterOS no longer reports is not kept.
 func TestUpdateReadsAnew(t *testing.T) {
 	staticTestSetVersion(t)
+	key := strings.Repeat("0a", 32)
+	secrets := cty.ListVal([]cty.Value{cty.StringVal("a")})
 	for _, tc := range []struct {
 		name      string
 		resource  *schema.Resource
@@ -210,21 +231,65 @@ func TestUpdateReadsAnew(t *testing.T) {
 				"current_defaults.#": "1", "current_defaults.0": "fetch"},
 			map[string]cty.Value{"builtin_trust_store": cty.SetVal([]cty.Value{cty.StringVal("dns")})},
 			MikrotikItem{"builtin-trust-store": "dns", "crl-use": "false"}, "current_defaults.#"},
+		{"trust store changed on the router", ResourceSystemCertificateSettings(),
+			map[string]string{"builtin_trust_store.#": "1", "builtin_trust_store.0": "default", "crl_store": "ram",
+				"current_defaults.#": "1", "current_defaults.0": "fetch"},
+			map[string]cty.Value{"crl_store": cty.StringVal("system")},
+			MikrotikItem{"builtin-trust-store": "dns", "crl-store": "system"}, "current_defaults.#"},
 		{"dr", ResourceRoutingOspfInterface(),
 			map[string]string{"area": "a", "cost": "20", "dr": "192.0.2.1"},
 			map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30)},
 			MikrotikItem{".id": "*1", "area": "a", "cost": "30"}, "dr"},
+		{"arp", ResourceIpArp(),
+			map[string]string{"address": "192.0.2.1", "interface": "ether2", "status": "permanent"},
+			map[string]cty.Value{"address": cty.StringVal("192.0.2.1"), "interface": cty.StringVal("ether3")},
+			MikrotikItem{".id": "*1", "address": "192.0.2.1", "interface": "ether3"}, "status"},
+		{"keymat", ResourceSystemKeymatProvider(),
+			map[string]string{"name": "k", "type": "hkdf", "hkdf_secret": key, "key_size": "128"},
+			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"),
+				"hkdf_secret": cty.StringVal(key), "key_size": cty.NumberIntVal(256)},
+			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "key-size": "256"}, "hkdf_secret"},
+		{"romon", ResourceToolRomon(),
+			map[string]string{"enabled": "false", "secrets.#": "1", "secrets.0": "a"},
+			map[string]cty.Value{"enabled": cty.True, "secrets": secrets}, MikrotikItem{"enabled": "true"}, "secrets.#"},
+		{"romon port", ResourceToolRomonPort(),
+			map[string]string{"interface": "ether2", "cost": "100", "secrets.#": "1", "secrets.0": "a"},
+			map[string]cty.Value{"interface": cty.StringVal("ether2"), "cost": cty.NumberIntVal(200), "secrets": secrets},
+			MikrotikItem{".id": "*1", "interface": "ether2", "cost": "200"}, "secrets.#"},
+		{"romon all", ResourceToolRomonPort(),
+			map[string]string{"interface": "all", "cost": "100", "secrets.#": "1", "secrets.0": "a"},
+			map[string]cty.Value{"interface": cty.StringVal("all"), "cost": cty.NumberIntVal(200), "secrets": secrets},
+			MikrotikItem{".id": "*1", "interface": "all", "cost": "200"}, "secrets.#"},
+		{"ipipv6", ResourceInterfaceIpipv6(),
+			map[string]string{"name": "t", "remote_address": "2001:db8::1", "ipsec_secret": "key"},
+			map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::2"),
+				"ipsec_secret": cty.StringVal("key")},
+			MikrotikItem{".id": "*1", "name": "t", "remote-address": "2001:db8::2"}, "ipsec_secret"},
+		{"l2tp-ether", ResourceInterfaceL2tpEther(),
+			map[string]string{"name": "t", "circuit_id": "c", "ipsec_secret": "key"},
+			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("d"),
+				"ipsec_secret": cty.StringVal("key")},
+			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "d"}, "ipsec_secret"},
+		{"msti", ResourceInterfaceBridgeMsti(),
+			map[string]string{"bridge": "b", "identifier": "1", "vlan_mapping.#": "1", "vlan_mapping.0": "10", "comment": "c"},
+			map[string]cty.Value{"bridge": cty.StringVal("b"), "identifier": cty.NumberIntVal(1),
+				"vlan_mapping": cty.SetVal([]cty.Value{cty.StringVal("20")}), "comment": cty.StringVal("c")},
+			MikrotikItem{".id": "*1", "bridge": "b", "identifier": "1", "vlan-mapping": "20"}, "comment"},
+		{"mst override", ResourceInterfaceBridgePortMstOverride(),
+			map[string]string{"interface": "ether2", "identifier": "1", "internal_path_cost": "10", "priority": "0x80"},
+			map[string]cty.Value{"interface": cty.StringVal("ether2"), "identifier": cty.NumberIntVal(1),
+				"internal_path_cost": cty.NumberIntVal(10), "priority": cty.StringVal("0x90")},
+			MikrotikItem{".id": "*1", "interface": "ether2", "identifier": "1", "priority": "0x90"}, "internal_path_cost"},
+		{"bridge host", ResourceInterfaceBridgeHost(),
+			map[string]string{"bridge": "b", "interface": "ether2", "mac_address": "02:00:00:00:00:01", "on_interface": "ether2"},
+			map[string]cty.Value{"bridge": cty.StringVal("b"), "interface": cty.StringVal("ether3"),
+				"mac_address": cty.StringVal("02:00:00:00:00:01")},
+			MikrotikItem{".id": "*1", "bridge": "b", "interface": "ether3", "mac-address": "02:00:00:00:00:01"}, "on_interface"},
 	} {
 		for _, transport := range []TransportType{TransportAPI, TransportREST} {
 			t.Run(fmt.Sprintf("%s/%v", tc.name, transport), func(t *testing.T) {
-				state := &terraform.InstanceState{ID: "*1", Attributes: tc.state}
-				diff, err := staticTestDiff(tc.resource, state, tc.config)
-				if err != nil || diff == nil {
-					t.Fatalf("diff %v, error %v", diff, err)
-				}
-				diff.RawConfig = staticTestConfig(tc.resource, tc.config)
 				c := &staticTestClient{transport: transport, items: []MikrotikItem{tc.reply}}
-				after, diags := tc.resource.Apply(context.Background(), state, diff, c)
+				after, diags := staticTestApply(t, tc.resource, tc.state, tc.config, c)
 				if diags.HasError() {
 					t.Fatal(diags)
 				}
@@ -233,6 +298,16 @@ func TestUpdateReadsAnew(t *testing.T) {
 				}
 				if got := after.Attributes[tc.attribute]; got != "" && got != "0" {
 					t.Errorf("%s = %q in the state after the update", tc.attribute, got)
+				}
+
+				// Removed by someone else right after the write. The settings of a menu are always there.
+				if _, item := tc.reply[".id"]; !item {
+					return
+				}
+				c = &staticTestClient{transport: transport, items: []MikrotikItem{tc.reply}, gone: true}
+				after, diags = staticTestApply(t, tc.resource, tc.state, tc.config, c)
+				if diags.HasError() || after != nil && after.ID != "" {
+					t.Errorf("gone after the write: state %v, %v", after, diags)
 				}
 			})
 		}
@@ -295,6 +370,15 @@ func TestHiddenSecrets(t *testing.T) {
 			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("c"), "ipsec_secret": cty.StringVal("key")},
 			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "c", "ipsec-secret": hiddenSecret},
 			"ipsec_secret", map[string]string{"ipsec_secret": "key"}},
+		{"port", ResourceToolRomonPort(),
+			map[string]cty.Value{"interface": cty.StringVal("ether2"),
+				"secrets": cty.ListVal([]cty.Value{cty.StringVal("a"), cty.StringVal("b")})},
+			MikrotikItem{".id": "*1", "interface": "ether2", "secrets": hiddenSecret}, "secrets",
+			map[string]string{"secrets.#": "2", "secrets.0": "a", "secrets.1": "b"}},
+		{"all ports", ResourceToolRomonPort(),
+			map[string]cty.Value{"interface": cty.StringVal("all"), "secrets": cty.ListVal([]cty.Value{cty.StringVal("a")})},
+			MikrotikItem{".id": "*1", "interface": "all", "secrets": hiddenSecret}, "secrets",
+			map[string]string{"secrets.#": "1", "secrets.0": "a"}},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			ctx := context.Background()
@@ -305,13 +389,7 @@ func TestHiddenSecrets(t *testing.T) {
 					prior[k] = v.AsString()
 				}
 			}
-			state := &terraform.InstanceState{ID: "*1", Attributes: prior}
-			diff, err := staticTestDiff(r, state, tc.config)
-			if err != nil || diff == nil {
-				t.Fatalf("diff %v, error %v", diff, err)
-			}
-			diff.RawConfig = staticTestConfig(r, tc.config)
-			state, diags := r.Apply(ctx, state, diff, c)
+			state, diags := staticTestApply(t, r, prior, tc.config, c)
 			if diags.HasError() {
 				t.Fatal(diags)
 			}
@@ -334,6 +412,31 @@ func TestHiddenSecrets(t *testing.T) {
 				t.Errorf("planned %v, error %v", diff, err)
 			}
 
+			// RouterOS refuses another secret: the state keeps the old one, and the plan the change.
+			other := cty.StringVal(strings.Repeat("0b", 32))
+			if tc.config[tc.secret].Type().IsListType() {
+				other = cty.ListVal([]cty.Value{other})
+			}
+			changed := map[string]cty.Value{tc.secret: other}
+			for k, v := range tc.config {
+				if k != tc.secret {
+					changed[k] = v
+				}
+			}
+			failing := &staticTestClient{transport: TransportREST, items: c.items, fail: errors.New("refused")}
+			state, diags = staticTestApply(t, r, state.Attributes, changed, failing)
+			if !diags.HasError() || len(failing.writes) != 1 {
+				t.Fatalf("failed update: %v, writes %d", diags, len(failing.writes))
+			}
+			check("failed update")
+			d = r.Data(state)
+			if diags := r.ReadContext(ctx, d, c); len(diags) != 0 {
+				t.Fatal(diags)
+			}
+			if diff, err := staticTestDiff(r, d.State(), changed); err != nil || diff == nil || diff.Empty() {
+				t.Errorf("no change planned after a failed update, error %v", err)
+			}
+
 			// An import has no secret to keep, and must not take the asterisks for one.
 			d = r.Data(&terraform.InstanceState{ID: "*1"})
 			if diags := r.ReadContext(ctx, d, c); len(diags) != 0 {
@@ -345,6 +448,81 @@ func TestHiddenSecrets(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A secret that is no longer in the configuration is not sent with another
+// change: a hidden one may be newer on the router.
+func TestSecretLeftOutNotSent(t *testing.T) {
+	staticTestSetVersion(t)
+	key := strings.Repeat("0a", 32)
+	for _, tc := range []struct {
+		name          string
+		resource      *schema.Resource
+		state         map[string]string
+		config        map[string]cty.Value
+		reply         MikrotikItem
+		secret, value string // in the state
+	}{
+		{"keymat", ResourceSystemKeymatProvider(),
+			map[string]string{"name": "k", "type": "hkdf", "hkdf_secret": key, "key_size": "128"},
+			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"), "key_size": cty.NumberIntVal(256)},
+			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "key-size": "256"}, "hkdf_secret", key},
+		{"romon port", ResourceToolRomonPort(),
+			map[string]string{"interface": "ether2", "cost": "100", "secrets.#": "1", "secrets.0": "a"},
+			map[string]cty.Value{"interface": cty.StringVal("ether2"), "cost": cty.NumberIntVal(200)},
+			MikrotikItem{".id": "*1", "interface": "ether2", "cost": "200"}, "secrets.0", "a"},
+		{"ipipv6", ResourceInterfaceIpipv6(),
+			map[string]string{"name": "t", "remote_address": "2001:db8::1", "ipsec_secret": "key"},
+			map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::2")},
+			MikrotikItem{".id": "*1", "name": "t", "remote-address": "2001:db8::2"}, "ipsec_secret", "key"},
+		{"l2tp-ether", ResourceInterfaceL2tpEther(),
+			map[string]string{"name": "t", "circuit_id": "c", "ipsec_secret": "key"},
+			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("d")},
+			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "d"}, "ipsec_secret", "key"},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			attribute, _, _ := strings.Cut(tc.secret, ".")
+			tc.reply[SnakeToKebab(attribute)] = hiddenSecret
+			for _, fail := range []error{nil, errors.New("refused")} {
+				c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{tc.reply}, fail: fail}
+				after, diags := staticTestApply(t, tc.resource, tc.state, tc.config, c)
+				if diags.HasError() != (fail != nil) || len(c.writes) != 1 {
+					t.Fatalf("%v, writes %d", diags, len(c.writes))
+				}
+				if _, sent := c.writes[0].item[SnakeToKebab(attribute)]; sent {
+					t.Errorf("sent %s", attribute)
+				}
+				if got := after.Attributes[tc.secret]; got != tc.value {
+					t.Errorf("fail %v: %s = %q in the state, want %q", fail, tc.secret, got, tc.value)
+				}
+			}
+		})
+	}
+}
+
+// Without a secret in the configuration and in the state, an update does not
+// make it "" in the state, and a hidden one plans no change.
+func TestNoSecretStaysNone(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceRoutingOspfInterface()
+	config := map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30)}
+	for _, hidden := range []bool{false, true} {
+		reply := MikrotikItem{".id": "*1", "area": "a", "cost": "30"}
+		if hidden {
+			reply["auth-key"] = hiddenSecret
+		}
+		c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{reply}}
+		state, diags := staticTestApply(t, r, map[string]string{"area": "a", "cost": "20"}, config, c)
+		if diags.HasError() {
+			t.Fatal(diags)
+		}
+		if v, ok := state.Attributes["auth_key"]; v != "" || ok && !hidden {
+			t.Errorf("hidden %v: auth_key = %q in the state", hidden, v)
+		}
+		if diff, err := staticTestDiff(r, state, config); err != nil || diff != nil && !diff.Empty() {
+			t.Errorf("hidden %v: planned %v, error %v", hidden, diff, err)
+		}
 	}
 }
 

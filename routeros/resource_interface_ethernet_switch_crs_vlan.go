@@ -53,7 +53,7 @@ func ResourceInterfaceEthernetSwitchCrsVlan() *schema.Resource {
 				"based on MAC addresses - not on VLAN IDs.\n    -  Independent VLAN Learning (ivl) - learning/lookup is based " +
 				"on both MAC addresses and VLAN IDs.",
 		},
-		KeyVlanId: PropVlanIdRw("VLAN ID of the VLAN member entry.", true),
+		KeyVlanId: propSwitchVlanIdRw("VLAN ID of the VLAN member entry."),
 	}
 
 	return upgradeStringsToLists(&schema.Resource{

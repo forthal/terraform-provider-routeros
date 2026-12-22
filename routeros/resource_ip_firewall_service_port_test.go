@@ -62,7 +62,7 @@ sip_timeout = "1800s"`),
 					},
 					{
 						Config: testAccIpFirewallServicePortConfig("sip", `ports = []`),
-						Check:  testCheckRouterItemAttr(testIpFirewallServicePort, path, "ports", ""),
+						Check:  testCheckRouterItemNoValue(testIpFirewallServicePort, path, "ports", false),
 					},
 					{
 						Config:      testAccIpFirewallServicePortConfig("t028", ""),

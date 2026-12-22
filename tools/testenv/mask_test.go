@@ -1,0 +1,54 @@
+package main
+
+import (
+	"strings"
+	"testing"
+)
+
+// Every form a credential was seen in or may come in. The secret is SECRET,
+// in parts for a value over several lines; want is the whole output.
+func TestMask(t *testing.T) {
+	pem := "-----BEGIN RSA PRIVATE KEY-----\nU0VDUkVU\nU0VDUkVUMg==\n-----END RSA PRIVATE KEY-----"
+	for name, tc := range map[string]struct{ in, want string }{
+		"JSON":                {`{"private-key":"SECRET","name":"wg1","password":"SEC\"RET"}`, `{"private-key":"***","name":"wg1","password":"***"}`},
+		"JSON, spaces":        {`  "private_key": "SECRET",`, `  "private_key": "***",`},
+		"JSON in a string":    {`"{\"password\":\"SEC\\\"RET\",\"name\":\"a\"}"`, `"{\"password\":\"***\",\"name\":\"a\"}"`},
+		"JSON, a number":      {`{"password":12345678,"name":"a"}`, `{"password":***,"name":"a"}`},
+		"JSON, empty":         {`{"password":"","name":"a","secret":null}`, `{"password":"","name":"a","secret":null}`},
+		"HCL":                 {`    ipsec_secret    = "SECRET" # why`, `    ipsec_secret    = "***" # why`},
+		"HCL, a plan":         {`  ~ password = "SECRET" -> "SECRET2" # forces`, `  ~ password = "***" -> "***" # forces`},
+		"HCL, sensitive":      {`  ~ password = (sensitive value)`, `  ~ password = (sensitive value)`},
+		"HCL, heredoc":        {"a = 1\nprivate_key = <<EOT\nSECRET\nSECRET\nEOT\nb = 2", "a = 1\nprivate_key = ***\n***\n***\nEOT\nb = 2"},
+		"state":               {`  passphrase = my SECRET words`, `  passphrase = ***`},
+		"API word":            {`=name=a =password=SEC RET =comment=b`, `=name=a =password=*** =comment=b`},
+		"API word, quoted":    {`["/ppp/secret/add" "=password=SEC RET" "=name=a"]`, `["/ppp/secret/add" "=password=***" "=name=a"]`},
+		"API word, last":      {`=preshared-key=SECRET=`, `=preshared-key=***`},
+		"command":             {`set wpa2-pre-shared-key=SECRET name=a`, `set wpa2-pre-shared-key=*** name=a`},
+		"Go map":              {`map[name:a private-key:SECRET]`, `map[name:a private-key:***`},
+		"import diff":         {"- \t\"preshared_key\": \"SECRET\",\n+ \t\"preshared_key\": \"SECRET2\",", "- \t\"preshared_key\": \"***\",\n+ \t\"preshared_key\": \"***\","},
+		"import diff, joined": {"  \t\"private_key\": strings.Join({\n- \t\t\"SECRET\",\n+ \t\t\"SECRET2\",\n  \t}, \"\"),\n  \t\"name\": \"a\",", "  \t\"private_key\": ***\n***\n***\n  \t}, \"\"),\n  \t\"name\": \"a\","},
+		"check":               {`Check 2/5 error: x: Attribute 'keys.0.private_key' expected "SECRET", got "SECRET2"`, `Check 2/5 error: x: Attribute 'keys.0.private_key' expected "***", got "***"`},
+		"PEM":                 {"a\n" + pem + "\nb", "a\n***\n***\n***\n***\nb"},
+		"PEM, one line":       {`"key":"` + strings.ReplaceAll(pem, "\n", `\n`) + `","name":"a"`, `"key":"***","name":"a"`},
+		"PEM, in a diff":      {"- \t\t\"-----BEGIN PRIVATE KEY-----\\n\",\n- \t\t\"U0VDUkVU\\n\",\n+ \tname: a", "- \t\t\"***\n***\n+ \tname: a"},
+		"PEM, no end":         {"-----BEGIN PRIVATE KEY-----\nU0VDUkVU\n    x_test.go:3: next", "***\n***\n    x_test.go:3: next"},
+		"public PEM":          {"-----BEGIN CERTIFICATE-----\nQUJD", "-----BEGIN CERTIFICATE-----\nQUJD"},
+		"Basic":               {`Authorization: Basic SECRET`, `Authorization: ***`},
+		"Digest":              {`Authorization: Digest username="a", response="SECRET"`, `Authorization: ***`},
+		"own scheme":          {`"Authorization":"token SECRET","a":"b"`, `"Authorization":"***","a":"b"`},
+		"header map":          {`map[Authorization:[Bearer SECRET] Accept:[*/*]]`, `map[Authorization:[***] Accept:[*/*]]`},
+		"scheme alone":        {`sent Bearer SECRET-2 to it`, `sent Bearer *** to it`},
+		"URL":                 {`dial http://user:SEC@RET@127.0.0.1:3128/x`, `dial http://user:***@127.0.0.1:3128/x`},
+		"variables":           {`of ENVSECRETLONGER and ENVSECRET, AWSSECRET, pw, line one`, `of *** and ***, ***, ***, ***`},
+
+		"no secret": {`Error: from RouterOS device: password: must be at least 8 long`, `Error: from RouterOS device: password: must be at least 8 long`},
+		"no value":  {`password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`, `password-authentication=yes public_key = "abc" with routeros_ppp_secret.test, always_allow_password_login: true`},
+		"test":      {`    resource_ppp_secret_test.go:29: Step 1/2 error: x`, `    resource_ppp_secret_test.go:29: Step 1/2 error: x`},
+	} {
+		m := newMasker([]string{"X_TOKEN=ENVSECRET", "Y_TOKEN=ENVSECRETLONGER", "AWS_SECRET_ACCESS_KEY=AWSSECRET",
+			"ROS_PASSWORD=pw", "SHORT_TOKEN=1", "CA_PRIVATE_KEY=line one\nline two", "HOME=/home"})
+		if got := m.text(tc.in); got != tc.want {
+			t.Errorf("%s:\n got %s\nwant %s", name, got, tc.want)
+		}
+	}
+}

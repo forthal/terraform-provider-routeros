@@ -274,9 +274,8 @@ func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 			"-netdev", fmt.Sprintf("user,id=n%d,restrict=on", i),
 			"-device", fmt.Sprintf("virtio-net-pci,netdev=n%d,romfile=", i))
 	}
-	return append(args, "-display", "none",
-		"-serial", "file:"+filepath.Join(dir, "console.log"),
-		"-monitor", "none", "-daemonize", "-pidfile", filepath.Join(dir, "qemu.pid"))
+	args = append(args, serialArgs(dir)...)
+	return append(args, "-display", "none", "-monitor", "none", "-daemonize", "-pidfile", filepath.Join(dir, "qemu.pid"))
 }
 
 var reShellSafe = regexp.MustCompile(`^[A-Za-z0-9_./:=,@%+-]+$`)
@@ -371,7 +370,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 	var containerImage string
 	if slices.Contains(s.deviceMode, "container") && pkgFiles["container"] != "" {
 		if containerImage, err = ensureContainerImage(ctx, s.cacheDir, arch); err != nil {
-			logf("Warning: %v", err)
+			noticef("%v", err)
 		}
 	}
 
@@ -438,6 +437,9 @@ func cmdUp(ctx context.Context, s *settings) error {
 		// A failure from here on stops QEMU again; the state directory
 		// (console log, QEMU command) stays until the next up or down.
 		if !ready {
+			if ctx.Err() == nil {
+				explainFailure(ctx, in, base)
+			}
 			logf("Stopping QEMU after the failure; console log: %s", in.path("console.log"))
 			in.stop()
 		}
@@ -451,10 +453,8 @@ func cmdUp(ctx context.Context, s *settings) error {
 
 	rc := newRouterClient(base)
 	logf("Waiting for REST on %s ...", rc.base)
-	if err := rc.waitREST(ctx, s.bootTimeout, in.running); err != nil {
-		if tail := consoleTail(in.path("console.log"), 30); tail != "" {
-			logf("--- console.log (tail) ---\n%s", tail)
-		}
+	if err := rc.waitFirstBoot(ctx, s.bootTimeout, in.running, min(s.bootTimeout/2, slowBoot(accel)),
+		func() { fixDHCPClient(ctx, in.path("console.sock"), consoleQuiet) }); err != nil {
 		return err
 	}
 	if len(pkgFiles) > 0 {
@@ -494,7 +494,7 @@ func cmdUp(ctx context.Context, s *settings) error {
 		// After the power cycles of device-mode, which could lose a file
 		// the router has not written to its disk yet.
 		if err := rc.putContainerImage(ctx, containerImage, "127.0.0.1:0", qemuHostAddr); err != nil {
-			logf("Warning: no container image on the router: %v", err)
+			noticef("no container image on the router: %v", err)
 		} else if err := in.write("container_file", containerFile()); err != nil {
 			return err
 		}
@@ -509,16 +509,10 @@ func cmdUp(ctx context.Context, s *settings) error {
 	return nil
 }
 
-func consoleTail(path string, lines int) string {
-	b, err := os.ReadFile(path)
-	if err != nil {
-		return ""
-	}
-	l := strings.Split(strings.TrimRight(string(b), "\n"), "\n")
-	if len(l) > lines {
-		l = l[len(l)-lines:]
-	}
-	return strings.Join(l, "\n")
+// lastLines returns the last n lines of s.
+func lastLines(s string, n int) string {
+	l := strings.Split(strings.TrimRight(s, "\n"), "\n")
+	return strings.Join(l[max(0, len(l)-n):], "\n")
 }
 
 var reNumericVersion = regexp.MustCompile(`^\d+\.\d+(\.\d+)?`)

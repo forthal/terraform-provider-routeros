@@ -74,7 +74,6 @@
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
 /interface/eoip arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/eoip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/eoip remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ethernet arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
 /interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
 /interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
@@ -88,11 +87,8 @@
 /interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch rspan_egress_vlan_id rejects=4095           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
 /interface/ethernet/switch rspan_ingress_vlan_id rejects=4095          # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch/egress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
 /interface/ethernet/switch/host mac_address not-required               # ok: RouterOS fills a placeholder (00:00:00:00:00:00); the provider asks for a value that does something
-/interface/ethernet/switch/ingress-vlan-translation pcp_propagation bool # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
-/interface/ethernet/switch/ingress-vlan-translation sa_learning bool   # (c) yes/no kept as a string: a bool breaks configurations that set "yes" (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
 /interface/ethernet/switch/port-isolation forwarding_override set-order # ok: the order means nothing (ports); a set fits
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
@@ -101,41 +97,30 @@
 /interface/ethernet/switch/rule ports not-required                     # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
-/interface/ethernet/switch/vlan ports required                         # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
+/interface/ethernet/switch/vlan ports required                         # ok: routeros_interface_ethernet_switch_vlan (switch chips, measured on a hAP ac3) requires it; not measured on the CRS1xx/2xx of routeros_interface_ethernet_switch_crs_vlan, so it stays optional there
 /interface/ethernet/switch/vlan ports set-order                        # ok: the order means nothing (ports); a set fits
-/interface/ethernet/switch/vlan vlan_id required                       # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/ethernet/switch/vlan vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/gre keepalive normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/gre remote_address required                                 # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/gre6 keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/gre6 remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ipip keepalive normalised                                   # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/ipip remote_address required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/l2tp-client connect_to required                             # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
 /interface/l2tp-client l2tpv3_cookie_length rejects=0                  # (b) validation refuses values RouterOS takes
 /interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
-/interface/l2tp-client user required                                   # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/l2tp-server/server max_mru rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server max_mtu rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/list exclude set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/list include set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
-/interface/lte/apn apn required                                        # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/macvlan arp_timeout time                                    # (b) no TimeEqual: equal times written differently show a change
 /interface/macvlan interface not-required                              # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
 /interface/ovpn-client auth rejects=sha384                             # (b) validation refuses values RouterOS takes
 /interface/ovpn-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
 /interface/ovpn-client use_peer_dns not-bool                           # (a) RouterOS also takes exclusively|no|yes: widen to a string with a state upgrader
-/interface/ovpn-server user required                                   # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/ovpn-server/server auth rejects=sha384                      # (b) validation refuses values RouterOS takes
 /interface/ovpn-server/server netmask int-other                        # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /interface/ovpn-server/server push_routes set-order                    # ok: the order means nothing (routes to push); a set fits
 /interface/ovpn-server/server push_routes_ipv6 set-order               # ok: the order means nothing (routes to push); a set fits
 /interface/ovpn-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
-/interface/pppoe-server service required                               # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/pppoe-server user required                                  # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/pppoe-server/server pado_delay not-number                   # (b) any text taken: validate a number
 /interface/pppoe-server/server pppoe_over_vlan_range set-order         # ok: the order means nothing (VLAN IDs); a set fits
 /interface/sstp-client default_route_distance not-number               # (b) any text taken: validate a number
@@ -151,14 +136,11 @@
 /interface/sstp-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
 /interface/veth address set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
 /interface/vlan arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
-/interface/vlan vlan_id required                                       # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/vrrp arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change
 /interface/vrrp interval time                                          # (b) no TimeEqual: equal times written differently show a change
 /interface/vrrp vrid rejects=0                                         # (b) validation refuses values RouterOS takes
 /interface/vxlan arp_timeout time                                      # (b) no TimeEqual: equal times written differently show a change
 /interface/vxlan dont_fragment rejects=auto                            # (b) validation refuses values RouterOS takes
-/interface/vxlan vni required                                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/interface/vxlan/vteps remote_ip required                              # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/w60g arp_timeout time                                       # (b) no TimeEqual: equal times written differently show a change (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g frequency rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
@@ -188,7 +170,6 @@
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
 /interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
 /interface/wifi/security ft_mobility_domain not-number                 # (b) any text taken: validate a number
-/interface/wifi/security/multi-passphrase passphrase required          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wireguard listen_port not-required                          # (b) RouterOS picks a free port: optional and Computed would do
 /interface/wireguard listen_port rejects=0,4294967295                  # (b) validation refuses values RouterOS takes
@@ -199,7 +180,7 @@
 /interface/wireguard/peers persistent_keepalive time                   # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
 /interface/wireless arp_timeout time                                   # (b) no TimeEqual: equal times written differently show a change
-/interface/wireless master_interface required                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out (a virtual AP, hAP ac3)
+/interface/wireless master_interface required                          # ok: needed only to add a virtual interface; the resource takes a physical one over by its name, and that has no master
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
 /interface/wireless update_stats_interval time                         # (b) no TimeEqual: equal times written differently show a change
 /interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
@@ -226,7 +207,6 @@
 /ip/address address normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/arp address not-required                                           # ok: an entry without one is for 0.0.0.0, which no host has
 /ip/cloud ddns_update_interval time                                    # (b) no TimeEqual: equal times written differently show a change
-/ip/cloud update_time bool                                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/dhcp-client dhcp_options set-order                                 # ok: the order means nothing (options sent); a set fits
 /ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
 /ip/dhcp-relay dhcp_server set-order                                   # ok: the order means nothing (the relay sends to every server); a set fits
@@ -244,9 +224,6 @@
 /ip/dhcp-server/lease mac_address not-required                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/dhcp-server/lease routes set-order                                 # ok: the order means nothing (routes to add); a set fits
 /ip/dhcp-server/matcher code int-words                                 # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
-/ip/dhcp-server/matcher matching_type required                         # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/ip/dhcp-server/matcher server required                                # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/ip/dhcp-server/matcher value required                                 # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ip/dhcp-server/network address not-required                           # ok: RouterOS fills a placeholder (0.0.0.0/0); the provider asks for a value that does something
 /ip/dhcp-server/network netmask int-other                              # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /ip/dhcp-server/option code int-words                                  # (a) RouterOS also takes vendor-specific: widen to a string with a state upgrader
@@ -260,7 +237,6 @@
 /ip/firewall/address-list timeout time                                 # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking generic_timeout time                  # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking icmp_timeout time                     # (b) no TimeEqual: equal times written differently show a change
-/ip/firewall/connection/tracking loose_tcp_tracking bool               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
 /ip/firewall/connection/tracking tcp_close_timeout time                # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking tcp_close_wait_timeout time           # (b) no TimeEqual: equal times written differently show a change
 /ip/firewall/connection/tracking tcp_established_timeout time          # (b) no TimeEqual: equal times written differently show a change
@@ -277,7 +253,7 @@
 /ip/firewall/filter connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/filter dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/filter dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/filter fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/filter fragment bool                                      # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/filter ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/filter port set-order                                        # ok: the order means nothing (ports); a set fits
 /ip/firewall/filter psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -288,7 +264,7 @@
 /ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/mangle dst_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/mangle fragment bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/mangle fragment bool                                      # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/mangle ipsec_policy rejects=in,out                        # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/mangle new_dscp int-other                                 # (a) RouterOS takes from-priority|from-priority-to-high-3-bits: widen to a string with a state upgrader
 /ip/firewall/mangle port set-order                                        # ok: the order means nothing (ports); a set fits
@@ -300,7 +276,7 @@
 /ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/nat dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/nat fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/nat fragment bool                                         # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/nat port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -310,7 +286,7 @@
 /ip/firewall/raw action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/raw dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/raw dst_port set-order                                       # ok: the order means nothing (ports); a set fits
-/ip/firewall/raw fragment bool                                         # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
+/ip/firewall/raw fragment bool                                         # ok: measured on 7.25.3: left out, the rule has no fragment, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /ip/firewall/raw ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/raw port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/raw psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
@@ -328,7 +304,6 @@
 /ip/ipsec/identity mode_config enum=none,request-only                  # ok: also takes mode-config names; the completion lists only the default ones
 /ip/ipsec/mode-config split_dns set-order                              # ok: the order means nothing (domain names); a set fits
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
-/ip/nat-pmp/interfaces type required                                   # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ip/neighbor/discovery-settings discover_interval time                 # (b) no TimeEqual: equal times written differently show a change
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
@@ -341,45 +316,7 @@
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp reading_window_size enum=none,pipelining                      # (b) any text taken: validate the keywords
-/ip/traffic-flow/ipfix bytes bool                                      # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix dst_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix first_forwarded bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix gateway bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix icmp_code bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix icmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix igmp_type bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix in_interface bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ip_header_length bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ip_total_length bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ipv6_flow_label bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix is_multicast bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix last_forwarded bool                             # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_dst_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_dst_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_events bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_src_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix nat_src_port bool                               # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix out_interface bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix packets bool                                    # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix protocol bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_address bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_address_mask bool                           # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_mac_address bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix src_port bool                                   # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix sys_init_time bool                              # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_ack_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_flags bool                                  # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_seq_num bool                                # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tcp_window_size bool                            # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix tos bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix ttl bool                                        # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/ipfix udp_length bool                                 # (c) yes/no kept as a string: a bool breaks configurations that set "yes"
-/ip/traffic-flow/target dst_address required                           # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ip/traffic-flow/target version rejects=ipfix                          # (b) validation refuses values RouterOS takes
-/ip/upnp/interfaces type required                                      # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /ipv6/dhcp-client custom_iana_id not-number                            # (b) any text taken: validate a number
 /ipv6/dhcp-client custom_iapd_id not-number                            # (b) any text taken: validate a number
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
@@ -460,7 +397,7 @@
 /routing/bgp/connection as not-number                                  # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed would do
 /routing/bgp/connection hold_time time                                 # (b) no TimeEqual: equal times written differently show a change
-/routing/bgp/connection instance required                              # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
+/routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
 /routing/bgp/connection local.port rejects=4294967295                  # (b) validation refuses values RouterOS takes
 /routing/bgp/connection output.redistribute rejects=isis,slaac         # (b) validation refuses values RouterOS takes
 /routing/bgp/connection remote.as not-number                           # (b) any text taken: validate a number (check asdot first)
@@ -475,13 +412,9 @@
 /routing/bgp/vpn export.redistribute rejects=isis,slaac                # (b) validation refuses values RouterOS takes
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
-/routing/bgp/vpn instance required                                     # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/routing/bgp/vpn label_allocation_policy required                      # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
-/routing/bgp/vpn vrf required                                          # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /routing/filter/rule rule not-required                                 # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /routing/igmp-proxy/interface alternative_subnets set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/igmp-proxy/interface interface not-required                   # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/routing/ospf/area/range prefix required                               # (c) RouterOS refuses to add an item without it: making it required breaks configurations that leave it out
 /routing/ospf/instance redistribute rejects=bgp-mpls-vpn,isis,slaac    # (b) validation refuses values RouterOS takes
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF

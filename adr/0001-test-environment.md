@@ -109,7 +109,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    without network for its state. In a loop of 1123 first boots of 7.26rc2 in
    CI, 55 routers had the DHCP client RouterOS adds then on `ether2`,
    `ether3` or `ether4` instead of `ether1`, with the links of these down
-   too. When a router is slow to answer, `up` moves the client to `ether1`
+   too; an acceptance run had one such router of 7.24.8. When a router is slow to answer, `up` moves the client to `ether1`
    over the console.
 6. **Several instances at once**: each instance has a name (default: current
    worktree directory name) and a block of host ports

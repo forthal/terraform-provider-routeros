@@ -187,7 +187,8 @@ log directory, `shard-<n>.start-<m>.up.log` and the router's
 Two causes are known, and handled without a second start:
 
 - On its first boot RouterOS adds a DHCP client, and 7.26rc2 puts it on
-  `ether2`, `ether3` or `ether4` in about 5 of 100 boots. A router that has
+  `ether2`, `ether3` or `ether4` in about 5 of 100 boots (7.24.8 did it once
+  in CI). A router that has
   not answered after 40 s under KVM (90 s under emulation) has it moved to
   `ether1` over the serial console; the log says `moved it to ether1`.
 - The first lookup after a boot sometimes gets the answer of the request

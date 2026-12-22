@@ -120,7 +120,7 @@ func (c *console) login(ctx context.Context) error {
 // On its first boot RouterOS adds a DHCP client, meant for ether1, the only
 // NIC with forwarded ports. 7.26rc2 puts it on ether2, ether3 or ether4 in
 // about 5 of 100 boots, whether these have link or not: it seems to take the
-// first interface it knows by then. That router has no address on ether1 and
+// first interface it knows by then. CI saw it once on 7.24.8 too. That router has no address on ether1 and
 // never answers. dhcpToEther1 moves the client, and says from where.
 const dhcpToEther1 = `:foreach c in=[/ip/dhcp-client/find where interface!="ether1"] do={` +
 	`:put ("client was on " . [/ip/dhcp-client/get $c interface]); /ip/dhcp-client/set $c interface=ether1}`

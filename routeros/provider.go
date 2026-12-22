@@ -99,7 +99,7 @@ func Provider() *schema.Provider {
 					nil,
 				),
 				Description: "RouterOS version for which resource schemes will be adapted. The version obtained from " +
-					"MikroTik will be used if not specified (env: ROS_VERSION).",
+					"MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored.",
 			},
 			"proxy_from_environment": {
 				Type:     schema.TypeBool,

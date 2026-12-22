@@ -79,5 +79,5 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
-- `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION).
+- `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored.
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).

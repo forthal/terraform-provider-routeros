@@ -81,12 +81,6 @@ func ResourceIpHotspotUser() *schema.Resource {
 		},
 		KeyName: PropName("HotSpot login page username, when MAC-address authentication is used name is configured as " +
 			"client's MAC-address."),
-		"otp_secret": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Secret of the one-time passwords of the user.",
-			Sensitive:   true,
-		},
 		"password": {
 			Type:        schema.TypeString,
 			Optional:    true,

@@ -2,8 +2,6 @@ package routeros
 
 import (
 	"context"
-	"fmt"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -95,40 +93,14 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 			"application layer gateway. Destroying the resource leaves the helper on the router as it is.",
 
 		CreateContext: createUpdate,
-		ReadContext:   DefaultRead(resSchema),
+		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
 		UpdateContext: createUpdate,
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
-			StateContext: importByName(resSchema),
+			StateContext: importStatic(resSchema),
 		},
 
 		Schema: resSchema,
-	}
-}
-
-// importByName is ImportStateCustomContext for a resource whose ID is the
-// name: it takes the name ("sip"), the RouterOS ID ("*5") or a field=value
-// pair.
-func importByName(s map[string]*schema.Schema) schema.StateContextFunc {
-	return func(ctx context.Context, d *schema.ResourceData, m interface{}) ([]*schema.ResourceData, error) {
-		field, value := KeyName, d.Id()
-		if strings.HasPrefix(value, "*") {
-			field = Id.String()
-		} else if f, v, ok := strings.Cut(value, "="); ok {
-			field, value = SnakeToKebab(f), v
-		}
-
-		path := s[MetaResourcePath].Default.(string)
-		res, err := ReadItemsFiltered([]string{field + "=" + value}, path, m.(Client))
-		if err != nil {
-			return nil, err
-		}
-		if len(*res) != 1 {
-			return nil, fmt.Errorf("%d items of %v found for %v=%v, want one", len(*res), path, field, value)
-		}
-		d.SetId((*res)[0].GetID(Name))
-
-		return []*schema.ResourceData{d}, nil
 	}
 }

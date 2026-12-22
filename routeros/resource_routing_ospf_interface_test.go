@@ -62,6 +62,14 @@ comment = "t028"`),
 						PlanOnly: true,
 					},
 					{
+						// The authentication removed on the router shows up in the plan.
+						PreConfig: func() { testRoutingOspfInterfaceUnset(t, "auth") },
+						Config: testAccRoutingOspfInterfaceConfig(`interface = "ether3"
+auth = "sha256"`),
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					{
 						Config: testAccRoutingOspfInterfaceConfig(`type = "ptmp-broadcast"
 auth = ""
 auth_key = ""
@@ -80,6 +88,20 @@ passive = false`),
 				},
 			})
 		})
+	}
+}
+
+// testRoutingOspfInterfaceUnset unsets a value of the interface outside Terraform.
+func testRoutingOspfInterfaceUnset(t *testing.T, name string) {
+	t.Helper()
+	const path = "/routing/ospf/interface"
+	c := testAccProvider.Meta().(Client)
+	items, err := ReadItemsFiltered([]string{"comment=t028"}, path, c)
+	if err != nil || len(*items) != 1 {
+		t.Fatalf("OSPF interface: %v %v", items, err)
+	}
+	if _, err := UpdateItem(&ItemId{Id, (*items)[0].GetID(Id)}, path, MikrotikItem{"!" + name: ""}, c); err != nil {
+		t.Fatal(err)
 	}
 }
 

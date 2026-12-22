@@ -1,0 +1,163 @@
+package routeros
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+)
+
+/*
+  {
+    ".id": "*13",
+    "allow-fast-path": "false",
+    "circuit-id": "",
+    "connect-to": "192.0.2.3",
+    "cookie-length": "0",
+    "digest-hash": "md5",
+    "disabled": "true",
+    "ipsec-secret": "",
+    "l2tp-proto-version": "l2tpv3-udp",
+    "mac-address": "FE:16:86:0F:1F:F1",
+    "mtu": "auto",
+    "name": "l2tp-ether1",
+    "running": "false",
+    "unmanaged": "false",
+    "use-ipsec": "false",
+    "use-l2-specific-sublayer": "false"
+  }
+*/
+
+// ResourceInterfaceL2tpEther https://help.mikrotik.com/docs/spaces/ROS/pages/2031631/L2TP
+func ResourceInterfaceL2tpEther() *schema.Resource {
+	boolRw := func(description string) *schema.Schema {
+		return &schema.Schema{
+			Type:             schema.TypeBool,
+			Optional:         true,
+			Description:      description,
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		}
+	}
+	keywordRw := func(description string, keywords ...string) *schema.Schema {
+		return &schema.Schema{
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      description,
+			ValidateFunc:     validation.StringInSlice(keywords, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		}
+	}
+	// The static values of a tunnel without the control protocol.
+	unmanaged := func(description string) string {
+		return description + " Only with `unmanaged_mode`."
+	}
+	idRw := func(description string) *schema.Schema {
+		return &schema.Schema{
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      unmanaged(description),
+			ValidateFunc:     Validation64k,
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		}
+	}
+	cookieRw := func(description string) *schema.Schema {
+		return &schema.Schema{
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: unmanaged(description + " 8 or 16 hexadecimal digits, or an empty string for no " +
+				"cookie."),
+			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{8}|[[:xdigit:]]{16})?$`),
+				"expected 8 or 16 hexadecimal digits, or an empty string"),
+			DiffSuppressFunc: NotUserProvidedOr(func(_, old, new string, _ *schema.ResourceData) bool {
+				return strings.EqualFold(old, new)
+			}),
+		}
+	}
+
+	resSchema := map[string]*schema.Schema{
+		MetaResourcePath: PropResourcePath("/interface/l2tp-ether"),
+		MetaId:           PropId(Id),
+
+		KeyActualMtu: PropActualMtuRo,
+		KeyAllowFastPath: boolRw("Whether to allow FastPath processing. RouterOS refuses it together with " +
+			"`use_ipsec`."),
+		"circuit_id": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with " +
+				"`local_address`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyComment: PropCommentRw,
+		"connect_to": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Address or host name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. " +
+				"`0.0.0.0` waits for incoming connections.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"cookie_length": keywordRw("Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only.",
+			"0", "4-bytes", "8-bytes"),
+		"digest_hash": keywordRw("Hash of the control messages: `md5`, `sha1` or `none`. Outgoing connections only.",
+			"none", "md5", "sha1"),
+		KeyDisabled: {
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Whether the interface is disabled. RouterOS adds a new interface disabled when it is left " +
+				"out.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyDynamic: PropDynamicRo,
+		KeyIpsecSecret: {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Sensitive:        true,
+			Description:      "Pre-shared key of `use_ipsec`. Outgoing connections only.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"l2tp_proto_version": keywordRw("Encapsulation: `l2tpv3-ip` or `l2tpv3-udp`.", "l2tpv3-ip", "l2tpv3-udp"),
+		KeyLocalAddress: {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "IPv4 or IPv6 address of the router to send the tunnel packets from.",
+			ValidateFunc:     validation.IsIPAddress,
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		"local_session_id":  idRw("Session ID on this router."),
+		"local_tunnel_id":   idRw("Tunnel ID on this router."),
+		KeyMacAddress:       PropMacAddressRw("MAC address of the interface. RouterOS picks one when it is left out.", false),
+		KeyMtu:              PropMtuRw(),
+		KeyName:             PropName("Name of the interface."),
+		"peer_cookie":       cookieRw("Cookie of the received packets."),
+		"remote_session_id": idRw("Session ID on the remote end."),
+		"remote_tunnel_id":  idRw("Tunnel ID on the remote end."),
+		KeyRunning:          PropRunningRo,
+		"send_cookie":       cookieRw("Cookie of the sent packets."),
+		"unmanaged": {
+			Type:        schema.TypeBool,
+			Computed:    true,
+			Description: "Whether the tunnel runs without the control protocol.",
+		},
+		"unmanaged_mode": boolRw("Whether the tunnel has static IDs and cookies on both ends, without the control " +
+			"protocol."),
+		"use_ipsec": boolRw("Whether to protect the tunnel with IPsec. RouterOS refuses it together with " +
+			"`allow_fast_path`. Outgoing connections only."),
+		"use_l2_specific_sublayer": boolRw("Whether the packets carry the default L2-specific sublayer of L2TPv3."),
+	}
+
+	return &schema.Resource{
+		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",
+
+		CreateContext: DefaultCreate(resSchema),
+		ReadContext:   DefaultRead(resSchema),
+		UpdateContext: DefaultUpdate(resSchema),
+		DeleteContext: DefaultDelete(resSchema),
+
+		Importer: &schema.ResourceImporter{
+			StateContext: ImportStateCustomContext(resSchema),
+		},
+
+		Schema: resSchema,
+	}
+}

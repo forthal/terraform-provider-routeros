@@ -76,12 +76,14 @@ func ResourceIpArp() *schema.Resource {
 		},
 	}
 
+	read := readAnew(resSchema, DefaultRead(resSchema))
+
 	return &schema.Resource{
 		Description: "A static entry of the ARP table (`/ip/arp`).",
 
-		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   readAnew(resSchema, DefaultRead(resSchema)),
-		UpdateContext: DefaultUpdate(resSchema),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
+		ReadContext:   read,
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

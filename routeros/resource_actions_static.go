@@ -9,25 +9,34 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// crudFunc is what the four context functions of a resource have in common.
+type crudFunc = func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics
+
 // readAnew wraps a read so that an attribute RouterOS leaves out of its reply
 // is not kept from the state. RouterOS does not report a value that is not set
 // (auth of an OSPF interface, dr while there is none), and the read changes
 // only what it finds in the reply: a value unset on the router outside
 // Terraform would stay in the state, and the plan would show no change.
 //
-// It covers the read-only attributes and those in MetaSetUnsetFields. Other
-// attributes RouterOS always reports, so one missing there is hidden (a secret
-// from a user without the policy "sensitive"), not unset. Values that are empty
-// already stay as they are, so false and "" of the configuration do not turn
-// into a change.
-func readAnew(s map[string]*schema.Schema, read schema.ReadContextFunc) schema.ReadContextFunc {
-	unsettable := map[string]struct{}{}
+// It covers the read-only attributes, the comment, the attributes in
+// MetaSetUnsetFields and those given in more. A secret is kept: RouterOS may
+// leave it out because the user has no policy "sensitive", and taking that for
+// an unset one would plan a change without end. Values that are empty already
+// stay as they are, so false and "" of the configuration do not turn into a
+// change.
+func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFunc {
+	unsettable := map[string]struct{}{KeyComment: {}}
 	if f, ok := s[MetaSetUnsetFields]; ok {
-		unsettable = loadSkipFields(f.Default.(string))
+		for name := range loadSkipFields(f.Default.(string)) {
+			unsettable[name] = struct{}{}
+		}
+	}
+	for _, name := range more {
+		unsettable[name] = struct{}{}
 	}
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		for name, attr := range s {
-			if reMetadataFields.MatchString(name) {
+			if reMetadataFields.MatchString(name) || attr.Sensitive {
 				continue
 			}
 			if _, ok := unsettable[name]; !ok && (!attr.Computed || attr.Optional) {
@@ -45,6 +54,18 @@ func readAnew(s map[string]*schema.Schema, read schema.ReadContextFunc) schema.R
 			}
 		}
 		return read(ctx, d, m)
+	}
+}
+
+// thenRead ends a create or an update with a read (readAnew): the answer to
+// them does not show either what RouterOS no longer reports.
+func thenRead(change, read crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		diags := change(ctx, d, m)
+		if diags.HasError() || d.Id() == "" {
+			return diags
+		}
+		return append(diags, read(ctx, d, m)...)
 	}
 }
 

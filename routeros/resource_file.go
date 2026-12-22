@@ -3,6 +3,8 @@ package routeros
 import (
 	"context"
 	"fmt"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -31,7 +33,15 @@ func ResourceFile() *schema.Resource {
 			Computed:    true,
 			Description: "A time when the file was modified",
 		},
-		KeyName: PropName("Name of the file"),
+		KeyName: {
+			Type:     schema.TypeString,
+			Required: true,
+			Description: "Name of the file. RouterOS stores it without a leading `/` and with one `/` between " +
+				"directories (`//dir//a.txt` is `dir/a.txt`); a name written either way shows no change.",
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return old != "" && fileName(old) == fileName(new)
+			},
+		},
 		"package_architecture": {
 			Type:        schema.TypeString,
 			Computed:    true,
@@ -107,8 +117,10 @@ func ResourceFile() *schema.Resource {
 
 // fileUpdate updates a file and, after a rename, finds it again by its new
 // name: RouterOS makes the id of a file from its name, so a renamed file gets
-// another id and the old one is no longer found. ForceNew would not do:
-// contents is optional, and a file created again without it is empty.
+// another id and the old one is no longer found. ForceNew would not do: it
+// creates the file again from contents, and a file the configuration gives no
+// contents would come back empty. RouterOS shows no contents of a file of
+// 4096 bytes or more, so such a file stays in the plan without them.
 //
 // The update is the set command on both transports. A REST PATCH of
 // /file/<id> renames the file, then reads it back by the old id and answers
@@ -148,12 +160,23 @@ func fileUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	}
 }
 
-// fileIdByName returns the id of the one file with the name. The print
+// reSlashes matches a run of slashes in a file name.
+var reSlashes = regexp.MustCompile(`/+`)
+
+// fileName returns a file name as RouterOS stores it: without a leading
+// slash and with one slash between directories.
+func fileName(name string) string {
+	return strings.TrimPrefix(reSlashes.ReplaceAllString(name, "/"), "/")
+}
+
+// fileIdByName returns the id of the one file with the name, written as
+// RouterOS stores it (fileName). The print
 // sends the name in the request body over REST, where a query in the URL
 // would cut it at # or & and send + and % as they are. A request that fails
 // is tried again: the file is already renamed, and without its new id the
 // state loses it.
 func fileIdByName(name string, c Client) (string, error) {
+	name = fileName(name)
 	var res []MikrotikItem
 	var err error
 	for try := 0; try < fileLookupTries; try++ {

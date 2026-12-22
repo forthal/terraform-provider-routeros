@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"regexp"
 	"strings"
 	"sync"
 	"testing"
@@ -61,6 +62,42 @@ func TestAccFileTest_basic(t *testing.T) {
 							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 						},
 					},
+					{
+						// RouterOS stores //test-slash as test-slash.
+						Config: testAccFileConfig("//test-slash"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testFile, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testFile, "/file", "name", "test-slash"),
+							testCheckRouterItemAttr(testFile, "/file", "contents", "This is a test"),
+							testCheckNoFile("test-renamed"),
+						),
+					},
+					{
+						Config: testAccFileConfig("//test-slash"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+					},
+					{
+						// RouterOS refuses a name another file has, and
+						// both files stay.
+						Config:      testAccFileConfig("test-other"),
+						ExpectError: regexp.MustCompile("file already exists"),
+					},
+					{
+						Config: testAccFileConfig("test-slash"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testFile, "/file", "name", "test-slash"),
+							testCheckRouterItemAttr("routeros_file.other", "/file", "contents", "Another file"),
+						),
+					},
 				},
 			})
 		})
@@ -88,6 +125,11 @@ resource "routeros_file" "test" {
   name     = %q
   contents = "This is a test"
 }
+
+resource "routeros_file" "other" {
+  name     = "test-other"
+  contents = "Another file"
+}
 `, providerConfig, name)
 }
 
@@ -110,6 +152,7 @@ func (c *fileTestClient) SendRequest(method crudMethod, url *URL, item MikrotikI
 	switch method {
 	case crudCreate:
 		f := copyItem(item)
+		f["name"] = fileTestName(f["name"])
 		f[".id"] = fileTestId(f["name"])
 		c.files[f[".id"]] = f
 		*result.(*MikrotikItem) = copyItem(f)
@@ -173,15 +216,31 @@ func (c *fileTestClient) set(id string, item MikrotikItem) error {
 	if !ok {
 		return fmt.Errorf("no such item (%s)", id)
 	}
+	if n, ok := item["name"]; ok {
+		n = fileTestName(n)
+		if other, ok := c.files[fileTestId(n)]; ok && other[".id"] != id {
+			return fmt.Errorf("failure: file already exists")
+		}
+	}
 	delete(c.files, id)
 	for k, v := range item {
 		if k != ".id" {
 			f[k] = v
 		}
 	}
+	f["name"] = fileTestName(f["name"])
 	f[".id"] = fileTestId(f["name"])
 	c.files[f[".id"]] = f
 	return nil
+}
+
+// fileTestName is a name as RouterOS stores it (7.24-7.26): no leading slash,
+// one slash between directories.
+func fileTestName(n string) string {
+	for strings.Contains(n, "//") {
+		n = strings.ReplaceAll(n, "//", "/")
+	}
+	return strings.TrimPrefix(n, "/")
 }
 
 // A renamed file keeps its contents and stays in the state: RouterOS gives it
@@ -218,7 +277,32 @@ resource "routeros_file" "test" {
 			),
 		},
 		resource.TestStep{Config: config("b.txt"), PlanOnly: true},
+		// RouterOS stores //c.txt as c.txt: the update finds it so, and the
+		// name written with slashes shows no change.
+		resource.TestStep{
+			Config: config("//c.txt"),
+			Check:  resource.TestCheckResourceAttr(testFile, "id", fileTestId("c.txt")),
+		},
+		resource.TestStep{Config: config("//c.txt"), PlanOnly: true},
+		resource.TestStep{Config: config("c.txt"), PlanOnly: true},
 	)
+}
+
+func TestFileName(t *testing.T) {
+	for in, want := range map[string]string{
+		"a.txt":         "a.txt",
+		"/a.txt":        "a.txt",
+		"//a.txt":       "a.txt",
+		"d1//a.txt":     "d1/a.txt",
+		"/d1///d2/a":    "d1/d2/a",
+		" a.txt":        " a.txt",
+		"D1/a.txt":      "D1/a.txt",
+		"b#2&R+%41.txt": "b#2&R+%41.txt",
+	} {
+		if got := fileName(in); got != want {
+			t.Errorf("fileName(%q) = %q, want %q", in, got, want)
+		}
+	}
 }
 
 func TestFileIdByName(t *testing.T) {

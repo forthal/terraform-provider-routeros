@@ -14,7 +14,7 @@ resource "routeros_file" "test" {
 
 ### Required
 
-- `name` (String) Name of the file
+- `name` (String) Name of the file. RouterOS stores it without a leading `/` and with one `/` between directories (`//dir//a.txt` is `dir/a.txt`); a name written either way shows no change.
 
 ### Optional
 

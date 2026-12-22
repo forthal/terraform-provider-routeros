@@ -258,8 +258,17 @@ func TestStartRouter(t *testing.T) {
 		}
 	}
 
-	// An interrupted run does not start the router again.
+	// The end of the log is printed without credentials.
+	t.Setenv("ROS_PASSWORD", "booting")
 	self, in := fakeUp(t, 9)
+	var out bytes.Buffer
+	if _, err := startRouter(context.Background(), self, in, nil, filepath.Join(t.TempDir(), "s"), 0, func() {}, &out); err == nil ||
+		strings.Contains(out.String(), "booting") || strings.Count(out.String(), "***\ntestenv: error: ") != 2 {
+		t.Errorf("not masked: %v\n%s", err, out.String())
+	}
+
+	// An interrupted run does not start the router again.
+	self, in = fakeUp(t, 9)
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 	if _, err := startRouter(ctx, self, in, nil, filepath.Join(t.TempDir(), "s"), 0, func() { t.Error("down") },
@@ -354,6 +363,10 @@ func TestFixDHCPClient(t *testing.T) {
 			if !strings.HasPrefix(log.String(), tc.log) {
 				t.Errorf("log %q, want %q", log, tc.log)
 			}
+			// What the console said is there when something is wrong.
+			if shown := strings.Contains(log.String(), dhcpInterfaces); shown != (tc.after != "ether1") {
+				t.Errorf("console text %v in %q", shown, log)
+			}
 			if now := <-on; now != tc.after {
 				t.Errorf("the client is on %q, want %q", now, tc.after)
 			}
@@ -401,10 +414,10 @@ func TestHelperSleep(t *testing.T) {
 	time.Sleep(time.Minute)
 }
 
-// Without the image on the router the container test skips. That fails a
-// check whose test has to run, and the output has the reason; everything but
-// up, down and the test binary is the real check.
-func TestSkippedTestFailsTheCheck(t *testing.T) {
+// fakeShard returns a function that runs a check of one test on one router,
+// where up and the test binary are shell scripts, and returns its output and
+// error; everything else is the real check.
+func fakeShard(t *testing.T, upBody string) func(testBody string, mustRun bool) (string, error) {
 	dir := t.TempDir()
 	exe, err := os.Executable()
 	if err != nil {
@@ -424,7 +437,7 @@ func TestSkippedTestFailsTheCheck(t *testing.T) {
 	if err := qemu.Start(); err != nil {
 		t.Fatal(err)
 	}
-	defer func() { _ = qemu.Process.Kill(); _ = qemu.Wait() }()
+	t.Cleanup(func() { _ = qemu.Process.Kill(); _ = qemu.Wait() })
 
 	t.Setenv("ROUTEROS_CHR_CACHE", dir)
 	t.Setenv("BOOT_TIMEOUT", "")
@@ -435,45 +448,82 @@ func TestSkippedTestFailsTheCheck(t *testing.T) {
 		}
 		return p
 	}
-	// up could not get the image: a notice, and no container_file.
 	self := script("testenv", fmt.Sprintf(`[ "$1" = up ] || exit 0
 d=%q/instances/$NAME
 mkdir -p "$d" && cd "$d" || exit 1
 echo 21000 > port_base; echo 7.26rc2 > version; echo container > device_mode
 echo %d > qemu.pid; echo %d > proxy.pid
-echo "Notice: container image library/busybox: 429 Too Many Requests" >&2
-`, dir, qemu.Process.Pid, os.Getpid()))
-	// What the test does then, as go test -v prints it.
-	testBin := script("routeros.test", `if [ -z "$ROS_TEST_CONTAINER_FILE" ]; then
-  echo "=== RUN   TestAccContainerTest_basic"
-  echo "    resource_container_test.go:29: needs the image file on the router"
-  echo "--- SKIP: TestAccContainerTest_basic (0.00s)"
-  echo PASS
-fi
-`)
-	target := checkTarget{version: "7.26rc2"}
-	for _, mustRun := range []bool{false, true} {
+%s
+`, dir, qemu.Process.Pid, os.Getpid(), upBody))
+	return func(testBody string, mustRun bool) (string, error) {
 		root := t.TempDir()
 		if err := os.Mkdir(filepath.Join(root, "routeros"), 0o755); err != nil {
 			t.Fatal(err)
 		}
+		// Left by an earlier run with more shards: not a result of this one.
+		old := filepath.Join(root, "logs", "shard-7.log")
+		if err := os.MkdirAll(filepath.Dir(old), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(old, []byte("--- FAIL: TestAccOld (1.00s)\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		target := checkTarget{version: "7.26rc2"}
 		var out bytes.Buffer
-		r := runShards(context.Background(), root, self, "c", target, []string{"TestAccContainerTest_basic"}, 1,
-			filepath.Join(root, "logs"), testBin, "1m", false, mustRun, 0, &out)
+		r := runShards(context.Background(), root, self, "c", target, []string{"TestAccX"}, 1,
+			filepath.Join(root, "logs"), script("routeros.test", testBody), "1m", false, mustRun, 0, &out)
 		err := printCheckSummary(&out, []checkTarget{target}, []checkResult{r})
+		return out.String(), err
+	}
+}
+
+// Without the image on the router the container test skips. That fails a
+// check whose test has to run, and the output has the reason.
+func TestSkippedTestFailsTheCheck(t *testing.T) {
+	// up could not get the image: a notice, and no container_file.
+	check := fakeShard(t, `echo "Notice: container image library/busybox: 429 Too Many Requests" >&2`)
+	for _, mustRun := range []bool{false, true} {
+		// What the test does then, as go test -v prints it.
+		out, err := check(`if [ -z "$ROS_TEST_CONTAINER_FILE" ]; then
+  echo "=== RUN   TestAccX"
+  echo "    resource_container_test.go:29: needs the image file on the router"
+  echo "--- SKIP: TestAccX (0.00s)"
+  echo PASS
+fi
+`, mustRun)
 		if (err != nil) != mustRun {
-			t.Errorf("MUST_RUN %v: error %v\n%s", mustRun, err, out.String())
+			t.Errorf("MUST_RUN %v: error %v\n%s", mustRun, err, out)
 		}
 		want := []string{"shard-1: container image library/busybox: 429 Too Many Requests"}
 		if mustRun {
-			want = append(want, "--- FAIL: TestAccContainerTest_basic (0.00s) was skipped, but has to run: "+
+			want = append(want, "--- FAIL: TestAccX (0.00s) was skipped, but has to run: "+
 				"resource_container_test.go:29: needs the image file on the router")
 		}
 		for _, w := range want {
-			if !strings.Contains(out.String(), w) {
-				t.Errorf("MUST_RUN %v: no %q in:\n%s", mustRun, w, out.String())
+			if !strings.Contains(out, w) {
+				t.Errorf("MUST_RUN %v: no %q in:\n%s", mustRun, w, out)
 			}
 		}
+	}
+}
+
+// A test binary that fails fails the check, whatever it printed.
+func TestFailedBinaryFailsTheCheck(t *testing.T) {
+	check := fakeShard(t, "")
+	for name, tc := range map[string]struct{ body, want string }{
+		"a FAIL line":        {`printf '=== RUN   TestAccX\n    why\n--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  |     why\n"},
+		"after output":       {`printf '=== RUN   TestAccX\nwhy--- FAIL: TestAccX (1.00s)\nFAIL\n'; exit 1`, "--- FAIL: TestAccX (1.00s)\n  | why\n"},
+		"no FAIL line":       {`printf '=== RUN   TestAccX\nwhy\nFAIL\n'; exit 1`, "exited with status 1, but no test has a FAIL line\n  | why\n"},
+		"hidden FAIL line":   {`printf '=== RUN   TestAccX\nwhy --- FAIL: TestAccX (1.00s) and more\nFAIL\n'; exit 1`, "but no test has a FAIL line\n"},
+		"no newline, no end": {`printf '=== RUN   TestAccX\nwhy'; exit 2`, "exited with status 2 (timeout or crash)\n  | why\n"},
+	} {
+		out, err := check(tc.body, false)
+		if err == nil || !strings.Contains(out, "0 passed, 1 failed") || !strings.Contains(out, tc.want) {
+			t.Errorf("%s: error %v\n%s", name, err, out)
+		}
+	}
+	if out, err := check(`printf '=== RUN   TestAccX\n--- PASS: TestAccX (1.00s)\nPASS\n'`, false); err != nil {
+		t.Errorf("a test that passes: %v\n%s", err, out)
 	}
 }
 

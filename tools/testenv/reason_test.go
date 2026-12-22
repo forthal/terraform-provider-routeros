@@ -131,27 +131,78 @@ panic: test timed out after 20m0s
 	}
 }
 
-func TestSummaryMasksSecrets(t *testing.T) {
-	t.Setenv("ROS_PASSWORD", "pw1")
-	t.Setenv("GITHUB_TOKEN", "ghs_0123456789")
-	t.Setenv("SOME_TOKEN", "1") // too short to be one
-	got := summaryOf(t, `=== RUN   TestAccLeak
-    login with "pw1" at 1 of 1
-    token ghs_0123456789.
-    Authorization: Basic YWRtaW46cHcx
-    map[Authorization:[Bearer abc.def-ghi]]
-    dial http://user:hunter2@127.0.0.1:3128/x
-    basic settings, comment = "secret"
---- FAIL: TestAccLeak (1.00s)
-`)
-	for _, s := range []string{"pw1", "ghs_", "YWRt", "abc.def", "hunter2"} {
-		if strings.Contains(got, s) {
-			t.Errorf("%q in:\n%s", s, got)
+// The lines are read before they are masked: a short password of the router
+// may be in a FAIL line, and in every other.
+func TestSummaryCountsUnmaskedLines(t *testing.T) {
+	for _, pw := range []string{"-", "F", "--- FAIL", "TestAccBad"} {
+		t.Setenv("ROS_PASSWORD", pw)
+		var r checkResult
+		dir := t.TempDir()
+		log := "=== RUN   TestAccBad\n    the reason\n--- FAIL: TestAccBad (1.00s)\nFAIL\n"
+		if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
+			t.Fatal(err)
+		}
+		readLogs(&r, dir, false)
+		if r.fail != 1 || !r.failed() || len(r.failures) != 1 || !strings.Contains(r.failures[0], "the reason") {
+			t.Errorf("password %q: %d failures: %q", pw, r.fail, r.failures)
+		}
+		if strings.Contains(strings.Join(r.failures, ""), pw) {
+			t.Errorf("password %q in %q", pw, r.failures)
 		}
 	}
-	for _, s := range []string{`login with "***" at 1 of 1`, "http://user:***@127.0.0.1:3128/x", `basic settings, comment = "secret"`} {
-		if !strings.Contains(got, s) {
-			t.Errorf("no %q in:\n%s", s, got)
+}
+
+// Output without a newline at its end is on the line of the result.
+func TestSummaryResultAfterOutput(t *testing.T) {
+	got := summaryOf(t, `=== RUN   TestAccBad
+no newline--- FAIL: TestAccBad (1.00s)
+=== RUN   TestAccGood
+none here--- PASS: TestAccGood (1.00s)
+=== RUN   TestAccQuotes
+    it said "--- FAIL: TestOther (1.00s)
+--- PASS: TestAccQuotes (1.00s)
+FAIL
+`)
+	if !strings.Contains(got, "2 passed, 1 failed") || !strings.Contains(got, "--- FAIL: TestAccBad (1.00s)\n  | no newline\n") {
+		t.Error(got)
+	}
+}
+
+// A log that cannot be read to its end may hide a failure.
+func TestSummaryOfUnreadableLog(t *testing.T) {
+	got := summaryOf(t, "=== RUN   TestAccBig\n"+strings.Repeat("x", 17<<20)+"\n--- FAIL: TestAccBig (1.00s)\nFAIL\n")
+	if !strings.Contains(got, "1 failed") || !strings.Contains(got, "shard-1.log: bufio.Scanner: token too long") {
+		t.Errorf("%.500s", got)
+	}
+}
+
+// The logs of the console and the proxy are no test output, and those of an
+// earlier run in the same directory are removed, but nothing else.
+func TestShardLogs(t *testing.T) {
+	dir := t.TempDir()
+	logs := []string{"shard-1.log", "shard-12.log", "shard-1.start-2.up.log", "shard-1.start-1.console.log", "shard-1.start-1.proxy.log"}
+	others := []string{"smoke.log", "shard-notes.log", "shard-1.txt", "my-shard-1.log"}
+	for _, f := range append(append([]string{}, logs...), others...) {
+		if err := os.WriteFile(filepath.Join(dir, f), []byte("--- FAIL: TestOld (1.00s)\n"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var r checkResult
+	readLogs(&r, dir, false)
+	if r.fail != 2 {
+		t.Errorf("%d failures, want those of the two shards", r.fail)
+	}
+	if err := removeShardLogs(dir); err != nil {
+		t.Fatal(err)
+	}
+	for _, f := range logs {
+		if _, err := os.Stat(filepath.Join(dir, f)); err == nil {
+			t.Errorf("%s is still there", f)
+		}
+	}
+	for _, f := range others {
+		if _, err := os.Stat(filepath.Join(dir, f)); err != nil {
+			t.Error(err)
 		}
 	}
 }

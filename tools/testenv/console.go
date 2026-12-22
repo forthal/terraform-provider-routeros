@@ -175,6 +175,7 @@ func fixDHCPClient(ctx context.Context, sock string, quiet time.Duration) {
 		logf("%s", lastLines(text, 10))
 	case is[1] != "ether1":
 		noticef("no answer yet: the DHCP client is on %s and did not move to ether1", is[1])
+		logf("%s", lastLines(text, 10))
 	case was != nil:
 		noticef("no answer yet: RouterOS put its DHCP client on %s; moved it to ether1", was[1])
 	default:

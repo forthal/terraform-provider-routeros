@@ -2,7 +2,6 @@ package main
 
 import (
 	"fmt"
-	"os"
 	"regexp"
 	"strings"
 )
@@ -20,6 +19,8 @@ var (
 	reTestFrame = regexp.MustCompile(`^=== (RUN|PAUSE|CONT|NAME)\s*(\S*)`)
 	// The result of a test, or indented, of a subtest.
 	reTestResult = regexp.MustCompile(`^(\s*)--- (PASS|FAIL|SKIP): (\S+) \(`)
+	// The same after output without a newline at its end.
+	reLateResult = regexp.MustCompile(`^.*\S.*(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
 	reCrash      = regexp.MustCompile(`^(panic|fatal error): `)
 )
 
@@ -38,8 +39,20 @@ func newTestOutput() *testOutput {
 	return &testOutput{lines: map[string][]outputLine{}, quiet: map[string]bool{}}
 }
 
-// add takes the next line of the log.
-func (o *testOutput) add(line string) {
+// add takes the next line of the log, and returns it without output of the
+// test before its result.
+func (o *testOutput) add(line string) string {
+	if m := reLateResult.FindStringSubmatch(line); m != nil && !strings.HasPrefix(line, "---") {
+		if top, _, _ := strings.Cut(o.current, "/"); m[2] == top {
+			o.addLine(strings.TrimSuffix(line, m[1]))
+			line = m[1]
+		}
+	}
+	o.addLine(line)
+	return line
+}
+
+func (o *testOutput) addLine(line string) {
 	if m := reTestFrame.FindStringSubmatch(line); m != nil {
 		o.current = m[2]
 		if m[1] == "RUN" && strings.Contains(m[2], "/") {
@@ -93,10 +106,11 @@ func (o *testOutput) reason(failLine string) []string {
 	return text
 }
 
-// withReason returns a FAIL line with its reason below it, cut to
+// withReason returns a FAIL line with its reason below it, masked and cut to
 // maxReasonLines and to what is left of maxReasonTotal. log is named where
 // something was cut.
-func (r *checkResult) withReason(failLine string, reason []string, log string) string {
+func (r *checkResult) withReason(mask *masker, failLine string, reason []string, log string) string {
+	failLine, reason = mask.text(failLine), mask.lines(reason)
 	if len(reason) == 0 {
 		return failLine
 	}
@@ -121,38 +135,3 @@ func (r *checkResult) withReason(failLine string, reason []string, log string) s
 	}
 	return b.String()
 }
-
-var (
-	reSecretEnv = regexp.MustCompile(`(?i)(PASSWORD|PASSPHRASE|TOKEN|SECRET|API_?KEY|PRIVATE_?KEY)$`)
-	reAuth      = regexp.MustCompile(`((?i:\bauthorization"?\s*[:=]\s*\[?"?(?:(?:basic|bearer)\s+)?)|\b(?:Basic|Bearer)\s+)[A-Za-z0-9+/=_.~-]{6,}`)
-	reUserinfo  = regexp.MustCompile(`(://[^/\s:@"]*:)[^/\s@"]+@`)
-)
-
-// maskSecrets returns a function that replaces credentials in log output with
-// ***: the values of variables in env named like one (a password of the
-// router, a token), Authorization headers, and passwords in URLs. Values that
-// the test configurations set are in the repository and stay.
-func maskSecrets(env []string) func(string) string {
-	var pairs []string
-	for _, kv := range env {
-		k, v, _ := strings.Cut(kv, "=")
-		// A shorter one would match everywhere; that of a router is still
-		// one.
-		if reSecretEnv.MatchString(k) && (len(v) >= 6 || v != "" && isRouterPassword(k)) {
-			pairs = append(pairs, v, "***")
-		}
-	}
-	values := strings.NewReplacer(pairs...)
-	return func(s string) string {
-		s = values.Replace(s)
-		s = reAuth.ReplaceAllString(s, "${1}***")
-		return reUserinfo.ReplaceAllString(s, "${1}***@")
-	}
-}
-
-func isRouterPassword(name string) bool {
-	return name == "ROS_PASSWORD" || name == "MIKROTIK_PASSWORD"
-}
-
-// maskLog is maskSecrets for the environment check runs its tests with.
-func maskLog() func(string) string { return maskSecrets(os.Environ()) }

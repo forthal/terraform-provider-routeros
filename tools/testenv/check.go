@@ -261,6 +261,9 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return checkResult{err: err}
 	}
+	if err := removeShardLogs(dir); err != nil {
+		return checkResult{err: err}
+	}
 	groups := make([][]string, shards)
 	for i, name := range tests {
 		groups[i%shards] = append(groups[i%shards], name)
@@ -308,15 +311,44 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 	return r
 }
 
+// reShardLog matches the files check writes for a shard: the output of its
+// tests, and for each start of the router the logs of up, the console and
+// the proxy.
+var reShardLog = regexp.MustCompile(`^(shard-\d+)(?:\.start-\d+\.(up|console|proxy))?\.log$`)
+
+// removeShardLogs removes the logs of an earlier run in dir: readLogs would
+// count them again.
+func removeShardLogs(dir string) error {
+	files, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, f := range files {
+		if reShardLog.MatchString(f.Name()) {
+			if err := os.Remove(filepath.Join(dir, f.Name())); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
+}
+
 // readLogs adds the results and notices in the logs of a version's shards.
+// It reads the lines as they are, and masks what it keeps: a masked line may
+// not be a result any more.
 func readLogs(r *checkResult, dir string, mustRun bool) {
-	mask := maskLog()
-	logs, _ := filepath.Glob(filepath.Join(dir, "shard-*.log"))
-	for _, l := range logs {
-		upLog := strings.HasSuffix(l, ".up.log")
-		shard, _, _ := strings.Cut(filepath.Base(l), ".")
-		f, err := os.Open(l)
+	mask := checkMasker()
+	files, _ := os.ReadDir(dir)
+	for _, file := range files {
+		m := reShardLog.FindStringSubmatch(file.Name())
+		if m == nil || m[2] != "" && m[2] != "up" {
+			continue
+		}
+		shard, upLog := m[1], m[2] == "up"
+		f, err := os.Open(filepath.Join(dir, file.Name()))
 		if err != nil {
+			r.fail++
+			r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %v", err))
 			continue
 		}
 		sc := bufio.NewScanner(f)
@@ -324,21 +356,21 @@ func readLogs(r *checkResult, dir string, mustRun bool) {
 		output := newTestOutput()
 		var failLines []string
 		for last := ""; sc.Scan(); {
-			line := mask(sc.Text())
+			line := sc.Text()
 			if upLog {
 				if n, ok := strings.CutPrefix(line, noticePrefix); ok {
-					r.notices = append(r.notices, shard+": "+n)
+					r.notices = append(r.notices, shard+": "+mask.text(n))
 				}
 				continue
 			}
-			output.add(line)
+			line = output.add(line)
 			switch {
 			case strings.HasPrefix(line, "--- PASS"):
 				r.pass++
 			case strings.HasPrefix(line, "--- SKIP") && mustRun:
 				r.fail++ // go test prints the reason on the line before
-				r.failures = append(r.failures, fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
-					strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last)))
+				r.failures = append(r.failures, mask.text(fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
+					strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last))))
 			case strings.HasPrefix(line, "--- SKIP"):
 				r.skip++
 			case strings.HasPrefix(line, "--- FAIL"):
@@ -349,7 +381,11 @@ func readLogs(r *checkResult, dir string, mustRun bool) {
 		}
 		f.Close()
 		for _, l := range failLines {
-			r.failures = append(r.failures, r.withReason(l, output.reason(l), shard+".log"))
+			r.failures = append(r.failures, r.withReason(mask, l, output.reason(l), shard+".log"))
+		}
+		if err := sc.Err(); err != nil { // the rest was not read
+			r.fail++
+			r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %s: %v", file.Name(), err))
 		}
 	}
 }
@@ -413,10 +449,14 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 	err = cmd.Run()
 	logFile.Close()
 	// A timeout or crash ends the run without a final FAIL line, and the
-	// tests that did not run report nothing: count it as a failure.
+	// tests that did not run report nothing: count it as a failure. So is one
+	// that says it failed and has no FAIL line that readLogs counts.
 	var exit *exec.ExitError
 	if errors.As(err, &exit) && !hasLine(logPath, "FAIL") {
 		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: test binary exited with status %d (timeout or crash)",
+			name, exit.ExitCode()))
+	} else if exit != nil && countFails(logPath) == 0 {
+		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: test binary exited with status %d, but no test has a FAIL line",
 			name, exit.ExitCode()))
 	} else if err != nil && exit == nil {
 		appendLine(logPath, fmt.Sprintf("--- FAIL: %s: %v", name, err))
@@ -471,13 +511,14 @@ func startRouter(ctx context.Context, self string, in instance, env []string, ba
 			}
 		}
 		b, _ := os.ReadFile(logBase + ".up.log")
-		why := strings.TrimPrefix(lastLines(string(b), 1), "testenv: error: ")
+		upText := checkMasker().text(string(b))
+		why := strings.TrimPrefix(lastLines(upText, 1), "testenv: error: ")
 		if why == "" {
 			why = err.Error()
 		}
 		// One write, so that the shards do not mix their lines.
 		fmt.Fprintf(out, "\n== router %s did not start (start %d of %d): %s\n%s\n== end of %s\n\n",
-			in.name, n, starts, why, lastLines(string(b), 120), logBase+".up.log")
+			in.name, n, starts, why, lastLines(upText, 120), logBase+".up.log")
 		if n == starts {
 			return retried, fmt.Errorf("router %s did not start (%d starts): %s, see %s",
 				in.name, starts, why, logBase+".up.log")
@@ -508,7 +549,28 @@ func hasLine(path, want string) bool {
 	return false
 }
 
+// countFails returns how many failures readLogs finds in a log.
+func countFails(path string) int {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return 0
+	}
+	n := 0
+	output := newTestOutput()
+	for _, line := range strings.Split(string(b), "\n") {
+		if strings.HasPrefix(output.add(line), "--- FAIL") {
+			n++
+		}
+	}
+	return n
+}
+
+// appendLine adds a line to a file, on its own also when the last one there
+// has no newline.
 func appendLine(path, line string) {
+	if b, err := os.ReadFile(path); err == nil && len(b) > 0 && b[len(b)-1] != '\n' {
+		line = "\n" + line
+	}
 	f, err := os.OpenFile(path, os.O_APPEND|os.O_WRONLY|os.O_CREATE, 0o644)
 	if err != nil {
 		return

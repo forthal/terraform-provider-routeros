@@ -206,7 +206,8 @@ func ResourceContainer() *schema.Resource {
 			ForceNew: true,
 			Description: "container *tar.gz tarball if the container is imported from a file. A change replaces the container: " +
 				"RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the " +
-				"new one from the new file (a `root_dir` that stays the same is taken again). Keep data on a `mount`.",
+				"new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, " +
+				"and use `lifecycle { prevent_destroy = true }` to block the replacement.",
 			ExactlyOneOf: []string{"file", "remote_image"},
 		},
 		"healthcheck_cmd": {
@@ -397,7 +398,8 @@ func ResourceContainer() *schema.Resource {
 			ForceNew: true,
 			Description: "Used to save container store outside main memory. RouterOS reads it back as an absolute path " +
 				"(`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the " +
-				"old one and, with it, its root directory and whatever the container wrote there. Keep data on a `mount`.",
+				"old one and, with it, its root directory and whatever the container wrote there. Keep persistent data on a " +
+				"`mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.",
 			DiffSuppressFunc: containerRootDirEqual,
 		},
 		"running": {

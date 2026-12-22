@@ -39,7 +39,7 @@ resource "routeros_container" "busybox" {
 - `entrypoint` (String) An ENTRYPOINT allows to specify executable to run when starting container. Example: /bin/sh
 - `env` (Set of String) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
 - `envlist` (String) list of environmental variables (configured under /container envs ) to be used with container
-- `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep data on a `mount`.
+- `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
 - `healthcheck_cmd` (String) Command that checks the health of the container.
 - `healthcheck_interval` (String) Interval between health checks.
 - `healthcheck_retries` (Number) Failed health checks after which the container is unhealthy.
@@ -62,7 +62,7 @@ resource "routeros_container" "busybox" {
 - `restart_interval` (String) Specify an interval at which Container will be restarted on Container failure.
 - `restart_max_count` (Number) Restarts after which RouterOS stops restarting the container; 0 means no limit.
 - `restart_policy` (String) When RouterOS restarts the container.
-- `root_dir` (String) Used to save container store outside main memory. RouterOS reads it back as an absolute path (`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the old one and, with it, its root directory and whatever the container wrote there. Keep data on a `mount`.
+- `root_dir` (String) Used to save container store outside main memory. RouterOS reads it back as an absolute path (`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the old one and, with it, its root directory and whatever the container wrote there. Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
 - `running` (Boolean) Container state.
 - `shell` (String) Shell that runs `cmd` and `healthcheck_cmd`.
 - `shm_size` (String) Size of `/dev/shm` in bytes, or `unlimited`.

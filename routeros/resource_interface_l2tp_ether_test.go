@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -149,6 +150,95 @@ send_cookie = "0011aacc"`),
 						Check: resource.ComposeTestCheckFunc(
 							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "local-session-id", "13"),
 							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "local-tunnel-id", "12"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+// An interface that waits for connections, for which RouterOS wants a circuit ID.
+func TestAccInterfaceL2tpEtherTest_incoming(t *testing.T) {
+	const path = "/interface/l2tp-ether"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				Steps: []resource.TestStep{
+					{
+						Config:      testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"`),
+						ExpectError: regexp.MustCompile("circuit ID cannot be an empty value"),
+					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"
+circuit_id = "t028-circuit"
+disabled = false`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testInterfaceL2tpEther),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "0.0.0.0"),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "disabled", "false"),
+						),
+					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"
+circuit_id = "t028-circuit"
+disabled = false
+mtu = "1400"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "0.0.0.0"),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "mtu", "1400"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+// RouterOS refuses set mtu=1400 alone while there is no circuit ID: the update
+// has to send connect-to along, also when the configuration leaves it out.
+func TestAccInterfaceL2tpEtherTest_noCircuit(t *testing.T) {
+	const path = "/interface/l2tp-ether"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "192.0.2.1"
+disabled = true`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testInterfaceL2tpEther),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "192.0.2.1"),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "circuit-id", ""),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "disabled", "true"),
+						),
+					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "192.0.2.1"
+disabled = true
+mtu = "1400"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "192.0.2.1"),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "mtu", "1400"),
+						),
+					},
+					{
+						Config: testAccInterfaceL2tpEtherConfig(`mtu = "1420"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "connect-to", "192.0.2.1"),
+							testCheckRouterItemAttr(testInterfaceL2tpEther, path, "mtu", "1420"),
 						),
 					},
 				},

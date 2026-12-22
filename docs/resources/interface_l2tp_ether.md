@@ -35,7 +35,7 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 ### Optional
 
 - `allow_fast_path` (Boolean) Whether to allow FastPath processing. RouterOS refuses it together with `use_ipsec`.
-- `circuit_id` (String) Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with `local_address`, and without `connect_to`.
+- `circuit_id` (String) Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with `local_address`, and for incoming connections (`connect_to` left out or `0.0.0.0`).
 - `comment` (String)
 - `connect_to` (String) Address or DNS name of the remote end, with a VRF (`192.0.2.1@vrf1`) where needed. `0.0.0.0` waits for incoming connections. A change from an address to a DNS name or back, or from a name to `0.0.0.0`, replaces the interface: RouterOS keeps the old address or name otherwise. Where the new value is known only during the apply, such a change fails with an inconsistent plan; the next apply makes it. Removing it from the configuration does not change it on the router.
 - `cookie_length` (String) Length of the cookie: `0`, `4-bytes` or `8-bytes`. Outgoing connections only.

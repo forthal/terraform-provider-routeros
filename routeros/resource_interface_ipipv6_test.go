@@ -129,6 +129,33 @@ disabled = true`),
 	}
 }
 
+// A new tunnel to a peer that does not answer the probes, as Linux.
+func TestAccInterfaceIpipv6Test_noKeepalive(t *testing.T) {
+	const path = "/interface/ipipv6"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::1"
+keepalive = ""`),
+						Check: resource.ComposeTestCheckFunc(
+							testResourcePrimaryInstanceId(testInterfaceIpipv6),
+							testCheckRouterItemAttr(testInterfaceIpipv6, path, "keepalive", ""),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
 func testAccInterfaceIpipv6Config(attributes string) string {
 	return providerConfig + `
 resource "routeros_ip_vrf" "test" {

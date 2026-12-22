@@ -89,7 +89,7 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Identifier of the remote end (virtual circuit ID). RouterOS asks for one together with " +
-				"`local_address`, and without `connect_to`.",
+				"`local_address`, and for incoming connections (`connect_to` left out or `0.0.0.0`).",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,

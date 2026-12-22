@@ -105,13 +105,17 @@ func TestReadItemsREST(t *testing.T) {
 			t.Errorf("findIpService of %q: got %v, %v, want %s", name, service, err, id)
 		}
 
-		if name[0] == '*' || strings.Contains(name, "=") {
-			continue // The import reads these as an id and as field=value.
+		importIds := []string{"name=" + name}
+		if name[0] != '*' && !strings.Contains(name, "=") {
+			// Without the field, the import reads the others as an id and as field=value.
+			importIds = append(importIds, name)
 		}
-		d := ResourceInterfaceList().Data(nil)
-		d.SetId(name)
-		if _, err := ImportStateCustomContext(s)(context.Background(), d, c); err != nil || d.Id() != id {
-			t.Errorf("import of %q: got %s, %v, want %s", name, d.Id(), err, id)
+		for _, importId := range importIds {
+			d := ResourceInterfaceList().Data(nil)
+			d.SetId(importId)
+			if _, err := ImportStateCustomContext(s)(context.Background(), d, c); err != nil || d.Id() != id {
+				t.Errorf("import of %q: got %s, %v, want %s", importId, d.Id(), err, id)
+			}
 		}
 	}
 }
@@ -230,7 +234,7 @@ func TestAccReadItems_specialCharacters(t *testing.T) {
 
 // Each list has a neighbour with the name that an unescaped query asked for.
 func TestAccInterfaceListTest_specialCharacters(t *testing.T) {
-	names := []string{"imp", "impA", "imp#2", "imp&R", "imp+2", "imp%41", "imp,impA"}
+	names := []string{"imp", "impA", "imp#2", "imp&R", "imp+2", "imp%41", "imp,impA", "imp=2"}
 
 	config := providerConfig
 	var checks []resource.TestCheckFunc
@@ -243,8 +247,12 @@ resource "routeros_interface_list" "l%d" {
 }
 `, i, name)
 		checks = append(checks, resource.TestCheckResourceAttr(address, "name", name))
+		importId := name
+		if strings.Contains(name, "=") {
+			importId = "name=" + name
+		}
 		imports = append(imports, resource.TestStep{
-			ResourceName: address, ImportState: true, ImportStateId: name,
+			ResourceName: address, ImportState: true, ImportStateId: importId,
 			ImportStateCheck: func(states []*terraform.InstanceState) error {
 				if len(states) != 1 || states[0].Attributes["name"] != name {
 					return fmt.Errorf("import of %q: got %v", name, states)

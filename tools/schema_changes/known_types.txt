@@ -610,11 +610,11 @@
 /system/routerboard/reset-button hold_time normalised                  # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
 /system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
-/system/routerboard/settings boot_protocol not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
-/system/routerboard/settings cpu_frequency not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
+/system/routerboard/settings boot_protocol not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each change (device-mode routerboard=no), a CHR shows no values
+/system/routerboard/settings cpu_frequency not-probed                  # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each change (device-mode routerboard=no), a CHR shows no values
 /system/routerboard/settings preboot_etherboot time                    # (b) no TimeEqual: equal times written differently show a change
 /system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
-/system/routerboard/settings preboot_etherboot_server not-probed       # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each write (device-mode routerboard=no), a CHR shows no values
+/system/routerboard/settings preboot_etherboot_server not-probed       # todo: written and put back on a real router, checked at the end (bootSettings, guards.go); the hAP ax3 refuses each change (device-mode routerboard=no), a CHR shows no values
 /system/routerboard/wps-button hold_time normalised                    # (b) RouterOS reads 10s back as the range 10s..1m: compare it as RouterOS writes it
 /system/scheduler interval time                                        # (b) no TimeEqual: equal times written differently show a change
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something

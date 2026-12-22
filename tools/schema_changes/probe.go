@@ -130,8 +130,9 @@ func (a *apiRouter) run(_ context.Context, sentence ...string) ([]map[string]str
 	}
 	r, err := callOrClose(a.timeout, func() (*api.Reply, error) { return a.c.RunArgs(sentence) },
 		func() { a.c.Close() })
-	if errors.Is(err, errNoAnswer) {
+	if errors.Is(err, errNoAnswer) || lostConnection(err) {
 		a.lost = fmt.Errorf("%s: %w", sentence[0], err)
+		a.c.Close()
 		return nil, nil, a.lost
 	}
 	if err != nil {
@@ -146,6 +147,18 @@ func (a *apiRouter) run(_ context.Context, sentence ...string) ([]map[string]str
 		done = r.Done.Map
 	}
 	return rows, done, nil
+}
+
+// lostConnection tells a lost connection from a refusal: only a !trap of
+// RouterOS refuses a command. Anything else (EOF, a reset, a !fatal that
+// ends the session) leaves what the command did unknown, so no verdict may
+// rest on it and the probe writes nothing.
+func lostConnection(err error) bool {
+	if err == nil {
+		return false
+	}
+	var dev *api.DeviceError
+	return !errors.As(err, &dev) || dev.Sentence == nil || dev.Sentence.Word != "!trap"
 }
 
 // errNoAnswer is the error of a call that did not end within its timeout.
@@ -183,6 +196,9 @@ type prober struct {
 	failedRestores []string
 	json           bool         // print takes .json (RouterOS 7.26+)
 	samples        []sampleLine // samples.txt
+	// leaveAlone: "path argument" a guard keeps the probe from writing, and
+	// why (a RouterBOARD setting the first read did not show).
+	leaveAlone map[string]string
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -794,8 +810,8 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 		err := p.set(ctx, t, arg, old)
 		// An item the probe added is removed after it anyway.
 		if err != nil && !t.created {
-			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored to %q: %v",
-				t.path, t.id, arg, old, err))
+			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored (%v); by hand: %s",
+				t.path, t.id, arg, err, restoreCommand(t.path, t.id, map[string]string{arg: old})))
 		}
 		return
 	}
@@ -807,7 +823,8 @@ func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
 	if err == nil || t.created || p.clear(ctx, t, arg) == nil {
 		return
 	}
-	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset: %v", t.path, t.id, arg, err))
+	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset (%v); by hand: %s",
+		t.path, t.id, arg, err, unsetCommand(t.path, t.id, arg)))
 }
 
 // clear empties an argument of a menu without unset (an LTE APN): an empty
@@ -1585,6 +1602,9 @@ func listProbeCmd(filter string) error {
 		version += "-arm64"
 	}
 	if *hardware != "" {
+		if err := checkHardwareBoard(*hardware, rows[0]["board-name"]); err != nil {
+			return err
+		}
 		host, _, err := net.SplitHostPort(address)
 		if err != nil {
 			return err
@@ -1646,28 +1666,36 @@ func listProbeCmd(filter string) error {
 		if len(cands[path]) == 0 || ctx.Err() != nil {
 			continue
 		}
-		var undo guardUndo
-		if g, ok := pathGuards[path]; ok {
-			var err error
-			if undo, err = g(p, ctx, dump); err != nil {
-				unprobed = append(unprobed, fmt.Sprintf("%s: not probed (%v)", path, err))
-				for _, cand := range cands[path] {
-					seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("not probed (%v)", err)}
-				}
-				continue
-			}
-		}
-		p.probeMenu(ctx, path, dump, cands[path], seen, &unprobed)
-		if undo != nil {
-			if err := undo(context.WithoutCancel(ctx)); err != nil {
-				p.failedRestores = append(p.failedRestores, err.Error())
-			}
-		}
+		p.guardedMenu(ctx, path, dump, cands[path], seen, &unprobed)
 	}
 	if router.lost != nil {
 		return fmt.Errorf("%v, nothing written; %s", router.lost, restoreReport(p.failedRestores))
 	}
 	return p.finish(ctx, file, addedFile, version, seen, menus, unprobed)
+}
+
+// guardedMenu probes a menu behind its guard (pathGuards), if it has one,
+// whose undo runs even if the probe panics.
+func (p *prober) guardedMenu(ctx context.Context, path string, dump syntaxDump, cands []probeCandidate,
+	seen map[string]argBehavior, unprobed *[]string) {
+	if g, ok := pathGuards[path]; ok {
+		undo, err := g(p, ctx, dump)
+		if err != nil {
+			*unprobed = append(*unprobed, fmt.Sprintf("%s: not probed (%v)", path, err))
+			for _, cand := range cands {
+				seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("not probed (%v)", err)}
+			}
+			return
+		}
+		if undo != nil {
+			defer func() {
+				if err := undo(context.WithoutCancel(ctx)); err != nil {
+					p.failedRestores = append(p.failedRestores, err.Error())
+				}
+			}()
+		}
+	}
+	p.probeMenu(ctx, path, dump, cands, seen, unprobed)
 }
 
 // probeMenu probes the candidates of one menu on its target, or on an item
@@ -1685,6 +1713,11 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 	for _, cand := range cands {
 		if ctx.Err() != nil {
 			break
+		}
+		if why, ok := p.leaveAlone[path+" "+cand.arg]; ok {
+			*unprobed = append(*unprobed, fmt.Sprintf("%s %s: not probed (%s)", path, cand.arg, why))
+			seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: "not probed (" + why + ")"}
+			continue
 		}
 		a, _ := dump.get(path, cand.arg)
 		samples := p.sampleValues(path, cand.arg, a)

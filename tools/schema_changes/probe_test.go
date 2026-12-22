@@ -315,7 +315,8 @@ func TestProbeRestoreFailure(t *testing.T) {
 	}
 	// The old value cannot be written back: an unset would leave the
 	// default, not "old", so it is reported.
-	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored to "old"`) {
+	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored`) ||
+		!strings.Contains(p.failedRestores[0], `by hand: /m set *1 a="old"`) {
 		t.Errorf("failed restores: %v", p.failedRestores)
 	}
 	// Without a value before the probe an unset puts it back.

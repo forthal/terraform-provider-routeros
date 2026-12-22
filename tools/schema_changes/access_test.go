@@ -27,8 +27,11 @@ func TestSkipPathAccess(t *testing.T) {
 		}
 		// RouterBOARD settings only with their check at the end, and only
 		// the three of onlyArgs.
-		if pathGuards["/system/routerboard/settings"] == nil || len(onlyArgs["/system/routerboard/settings"]) != 3 {
-			t.Error("RouterBOARD settings probed without their check or with other arguments")
+		want := []string{"boot-protocol", "cpu-frequency", "preboot-etherboot-server"}
+		if pathGuards["/system/routerboard/settings"] == nil ||
+			!slices.Equal(slices.Sorted(maps.Keys(onlyArgs["/system/routerboard/settings"])), want) {
+			t.Errorf("RouterBOARD settings probed without their check or with other arguments: %v",
+				onlyArgs["/system/routerboard/settings"])
 		}
 		if got := skipArg("/system/clock", "date"); got != !access {
 			t.Errorf("access %v: skipArg(/system/clock, date) = %v", access, got)
@@ -246,5 +249,28 @@ func TestFixedLineAndProblem(t *testing.T) {
 	}
 	if k := kinds(&schema.Schema{Type: schema.TypeString, Optional: true, ForceNew: true}); slices.Contains(k, "fixed") {
 		t.Errorf("ForceNew: %v", k)
+	}
+}
+
+// The probe's candidates of the RouterBOARD settings are those three only,
+// on a real router's dump, which has boot-device, protected-routerboot and
+// the rest too.
+func TestRouterboardCandidates(t *testing.T) {
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, v := range []string{"7.25.3-hapax3", "7.25.3-hapac3"} {
+		var got []string
+		for _, c := range probeCandidates(dumps[v], v)["/system/routerboard/settings"] {
+			got = append(got, c.arg)
+		}
+		slices.Sort(got)
+		if want := []string{"boot-protocol", "cpu-frequency", "preboot-etherboot-server"}; !slices.Equal(got, want) {
+			t.Errorf("%s: candidates %v, want %v", v, got, want)
+		}
+		if _, ok := dumps[v].get("/system/routerboard/settings", "boot-device"); !ok {
+			t.Errorf("%s: the dump has no boot-device, the test proves nothing", v)
+		}
 	}
 }

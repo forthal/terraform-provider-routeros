@@ -2,12 +2,17 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"io"
 	"maps"
 	"os"
 	"slices"
 	"strings"
 	"testing"
+
+	api "github.com/go-routeros/routeros/v3"
+	"github.com/go-routeros/routeros/v3/proto"
 )
 
 // fakeRB is a router with RouterBOARD settings: any other command fails,
@@ -22,13 +27,16 @@ func (f *fakeRB) run(_ context.Context, sentence ...string) ([]map[string]string
 }
 
 func TestBootSettings(t *testing.T) {
-	restore := `system routerboard settings set boot-protocol="bootp" cpu-frequency="auto" preboot-etherboot-server="any"`
-	for _, mode := range []string{"back", "not-back", "none"} {
+	restore := `/system routerboard settings set boot-protocol="bootp" cpu-frequency="auto" preboot-etherboot-server="any"`
+	for _, mode := range []string{"back", "not-back", "none", "hidden"} {
 		t.Run(mode, func(t *testing.T) {
 			f := &fakeRB{settings: map[string]string{"boot-protocol": "bootp", "cpu-frequency": "auto",
 				"preboot-etherboot-server": "any", "boot-device": "nand-if-fail-then-ethernet"}}
-			if mode == "none" {
+			switch mode {
+			case "none":
 				f.settings = map[string]string{} // a CHR
+			case "hidden":
+				delete(f.settings, "cpu-frequency") // not shown: its old value is unknown
 			}
 			p := &prober{r: f}
 			undo, err := p.bootSettings(context.Background(), nil)
@@ -44,9 +52,15 @@ func TestBootSettings(t *testing.T) {
 			if mode == "not-back" {
 				f.settings["cpu-frequency"] = "1056MHz"
 			}
+			if left := p.leaveAlone["/system/routerboard/settings cpu-frequency"]; (left != "") != (mode == "hidden") {
+				t.Errorf("cpu-frequency left alone: %q", left)
+			}
 			err = undo(context.Background())
+			if len(p.leaveAlone) != 0 {
+				t.Errorf("left alone after the menu: %v", p.leaveAlone)
+			}
 			switch {
-			case mode == "back" && err != nil:
+			case (mode == "back" || mode == "hidden") && err != nil:
 				t.Errorf("undo: %v", err)
 			case mode == "not-back" && (err == nil || !strings.Contains(err.Error(), restore) ||
 				!strings.Contains(err.Error(), `cpu-frequency is "1056MHz", was "auto"`)):
@@ -57,7 +71,10 @@ func TestBootSettings(t *testing.T) {
 }
 
 // fakeLEDs is /system/leds of a hAP ax3: every LED has a default item.
-type fakeLEDs struct{ items []map[string]string }
+type fakeLEDs struct {
+	items []map[string]string
+	lose  string // an item gone after the probe
+}
 
 func (f *fakeLEDs) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
 	args, _ := sentenceArgs(sentence)
@@ -69,6 +86,9 @@ func (f *fakeLEDs) run(_ context.Context, sentence ...string) ([]map[string]stri
 		}
 		return out, nil, nil
 	case "/system/leds/disable", "/system/leds/enable":
+		if sentence[0] == "/system/leds/enable" && f.lose != "" {
+			f.items = slices.DeleteFunc(f.items, func(it map[string]string) bool { return it[".id"] == f.lose })
+		}
 		for _, id := range strings.Split(args["numbers"], ",") {
 			for _, it := range f.items {
 				if it[".id"] == id {
@@ -132,6 +152,16 @@ func TestFreeLEDs(t *testing.T) {
 				t.Errorf("samples not put back: %v", p.samples)
 			}
 		})
+	}
+	// An item gone after the probe is not "enabled again".
+	f := &fakeLEDs{items: items(""), lose: "*6"}
+	p0 := &prober{r: f}
+	undo, err := p0.freeLEDs(context.Background(), dump)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if err := undo(context.Background()); err == nil || !strings.Contains(err.Error(), "/system leds enable numbers=*5,*6") {
+		t.Errorf("a missing item passed: %v", err)
 	}
 	// No LEDs (CHR): nothing to free.
 	p := &prober{r: &fakeLEDs{}}
@@ -197,6 +227,94 @@ func TestLoadManualVerdicts(t *testing.T) {
 	} {
 		if _, err := loadManualVerdicts(write(bad)); err == nil {
 			t.Errorf("taken: %q", bad)
+		}
+	}
+}
+
+// A guard's leaveAlone keeps probeMenu from writing the argument at all.
+func TestProbeMenuLeaveAlone(t *testing.T) {
+	f := &fakeRouter{values: map[string]string{"a": "old", "b": "old"}, behavior: map[string]string{}}
+	p := &prober{r: f, leaveAlone: map[string]string{"/m a": "not shown"}}
+	p.samples = []sampleLine{{path: "/m", arg: "a", values: []string{"s1", "s2"}}, {path: "/m", arg: "b", values: []string{"s1", "s2"}}}
+	seen := map[string]argBehavior{}
+	var unprobed []string
+	p.probeMenu(context.Background(), "/m", syntaxDump{}, []probeCandidate{{arg: "a"}, {arg: "b"}}, seen, &unprobed)
+	if b := seen["/m a"]; b.Obs != obsUnknown || !strings.Contains(b.Why, "not shown") {
+		t.Errorf("a: %+v", b)
+	}
+	if seen["/m b"].Obs == obsUnknown {
+		t.Errorf("b not probed: %+v", seen["/m b"])
+	}
+}
+
+func TestLostConnection(t *testing.T) {
+	trap := &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{"message": "failure"}}}
+	fatal := &api.DeviceError{Sentence: &proto.Sentence{Word: "!fatal"}}
+	for _, c := range []struct {
+		err  error
+		lost bool
+	}{
+		{nil, false},
+		{trap, false},
+		{fmt.Errorf("set: %w", trap), false},
+		{fatal, true},
+		{io.EOF, true},
+		{errors.New("write tcp: broken pipe"), true},
+	} {
+		if got := lostConnection(c.err); got != c.lost {
+			t.Errorf("%v: lost %v, want %v", c.err, got, c.lost)
+		}
+	}
+}
+
+func TestCheckHardwareBoard(t *testing.T) {
+	if err := checkHardwareBoard("hapax3", "hAP ax^3"); err != nil {
+		t.Error(err)
+	}
+	if err := checkHardwareBoard("hapax3", "RBD53GR-5HacD2HnD"); err == nil {
+		t.Error("the hAP ac3 taken for the hAP ax3")
+	}
+	if err := checkHardwareBoard("crs310", "CRS310-8G+2S+"); err == nil {
+		t.Error("a name without a board taken")
+	}
+}
+
+func TestRestoreCommand(t *testing.T) {
+	if got := restoreCommand("/interface/ethernet", "*3", map[string]string{"mtu": "1500"}); got != `/interface ethernet set *3 mtu="1500"` {
+		t.Error(got)
+	}
+	if got := unsetCommand("/interface/bridge", "*6", "admin-mac"); got != "/interface bridge unset *6 value-name=admin-mac" {
+		t.Error(got)
+	}
+}
+
+// A probe's verdict wins over a line of manual_verdicts.txt that says
+// otherwise, and the line is reported as of no use.
+func TestManualVerdictLosesToProbe(t *testing.T) {
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	manual := map[string]manualVerdict{"/interface/lte nr_band": {Obs: obsList, Reason: "manual: https://manual.mikrotik.com/x"}}
+	lists := map[string]probeDump{"7.25.3-hapac3": {Args: map[string]argBehavior{
+		"/interface/lte nr-band": {Obs: obsSingle, Values: []string{"1", "2"}}}}}
+	var kinds []string
+	for _, f := range checkTypes(dumps, lists, manual) {
+		if f.Path == "/interface/lte" && f.Attr == "nr_band" {
+			kinds = append(kinds, f.Kind)
+		}
+	}
+	if !slices.Contains(kinds, "not-list") {
+		t.Errorf("nr_band findings %v: the probe's single should make the set attribute not-list", kinds)
+	}
+	unused := unusedManual(lists, manual)
+	if len(unused) != 1 || !strings.Contains(unused[0], "the router wins") {
+		t.Errorf("unused %v", unused)
+	}
+	// Without the probe's verdict, the manual's list settles it: no finding.
+	for _, f := range checkTypes(dumps, map[string]probeDump{}, manual) {
+		if f.Path == "/interface/lte" && f.Attr == "nr_band" {
+			t.Errorf("finding without a probe: %+v", f)
 		}
 	}
 }

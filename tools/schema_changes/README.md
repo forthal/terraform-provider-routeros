@@ -496,10 +496,10 @@ settles each:
   `/system/routerboard/settings cpu_frequency`,
   `/system/routerboard/settings preboot_etherboot_server`: written and put
   back on a real router, checked at the end (a CHR shows no values). The
-  hAP ax3 refuses each write, "not allowed by device-mode": its device mode
-  has `routerboard=no`, which only `/system device-mode update
-  routerboard=yes` confirmed on the router itself (its button or a power
-  cycle) changes.
+  hAP ax3 refuses each change, "not allowed by device-mode" (writing the
+  value it has is taken): its device mode has `routerboard=no`, which only
+  `/system device-mode update routerboard=yes` confirmed on the router
+  itself (its button or a power cycle) changes.
 * `/interface/wireless master_interface`: on a virtual AP of the probe's own
   on `wlan1` (`argTargets`), on the hAP ac3.
 * `/interface/wireless secondary_frequency`: on `wlan2` of the hAP ac3. Its
@@ -525,7 +525,9 @@ file in step:
 * `/interface/lte nr_band`: `list`. The `interface/lte` page gives
   `nr-band multi { array-id, nr-band: enum }`, as `band multi { array-id,
   band: enum }`, which the hAP ac3 probes as a list, and both have the same
-  syntax in every dump. No test router has a 5G modem; the LTE modem of the
+  syntax shape (the value's name aside) in the CHR and hAP ax3 dumps; the hAP
+  ac3's lists its modem's bands for `band` only. No test router has a 5G
+  modem; the LTE modem of the
   hAP ac3 takes `nr-band` but never shows it.
 
 ## Acceptance tests of lists

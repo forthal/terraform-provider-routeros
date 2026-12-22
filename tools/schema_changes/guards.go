@@ -58,17 +58,28 @@ func (p *prober) bootSettings(ctx context.Context, _ syntaxDump) (guardUndo, err
 		return nil, err
 	}
 	before := map[string]string{}
+	if p.leaveAlone == nil {
+		p.leaveAlone = map[string]string{}
+	}
+	var hidden []string
 	for arg := range onlyArgs[path] {
 		if v, ok := now[arg]; ok {
 			before[arg] = v
+		} else {
+			// Its old value is unknown: it could not be put back or checked.
+			hidden = append(hidden, path+" "+arg)
+			p.leaveAlone[path+" "+arg] = "not shown when read before the probe, so its value could not be put back"
 		}
 	}
 	if len(before) == 0 {
 		return nil, fmt.Errorf("%s shows none of %s", path, strings.Join(slices.Sorted(maps.Keys(onlyArgs[path])), ", "))
 	}
-	restore := restoreCommand(path, before)
+	restore := restoreCommand(path, "", before)
 	log.Printf("RouterBOARD settings before the probe; to write them back by hand: %s", restore)
 	return func(ctx context.Context) error {
+		for _, k := range hidden {
+			delete(p.leaveAlone, k)
+		}
 		after, err := read(ctx)
 		if err != nil {
 			return fmt.Errorf("%v: check them and write them back by hand: %s", err, restore)
@@ -88,13 +99,26 @@ func (p *prober) bootSettings(ctx context.Context, _ syntaxDump) (guardUndo, err
 	}, nil
 }
 
-// restoreCommand is the console command that writes the values back.
-func restoreCommand(path string, values map[string]string) string {
-	var set []string
-	for _, arg := range slices.Sorted(maps.Keys(values)) {
-		set = append(set, fmt.Sprintf("%s=%q", arg, values[arg]))
+// restoreCommand is the console command that writes the values back, on
+// the item with this id ("" for a menu without items).
+func restoreCommand(path, id string, values map[string]string) string {
+	cmd := strings.ReplaceAll(path, "/", " ")[1:] + " set"
+	if id != "" {
+		cmd += " " + id
 	}
-	return strings.ReplaceAll(path, "/", " ")[1:] + " set " + strings.Join(set, " ")
+	for _, arg := range slices.Sorted(maps.Keys(values)) {
+		cmd += fmt.Sprintf(" %s=%q", arg, values[arg])
+	}
+	return "/" + cmd
+}
+
+// unsetCommand is the console command that unsets an argument.
+func unsetCommand(path, id, arg string) string {
+	cmd := "/" + strings.ReplaceAll(path, "/", " ")[1:] + " unset"
+	if id != "" {
+		cmd += " " + id
+	}
+	return cmd + " value-name=" + arg
 }
 
 var reLED = regexp.MustCompile(`^led\d+$`)
@@ -145,25 +169,31 @@ func (p *prober) freeLEDs(ctx context.Context, dump syntaxDump) (guardUndo, erro
 			}
 		}
 	}
+	enableCmd := "/system leds enable numbers=" + strings.Join(disabled, ",")
 	enable := func(ctx context.Context) error {
 		if len(disabled) == 0 {
 			return nil
 		}
 		if _, _, err := p.r.run(ctx, "/system/leds/enable", "=numbers="+strings.Join(disabled, ",")); err != nil {
-			return fmt.Errorf("LED items %s not enabled again (%v): enable them by hand", strings.Join(disabled, ","), err)
+			return fmt.Errorf("LED items %s not enabled again (%v): %s", strings.Join(disabled, ","), err, enableCmd)
 		}
 		rows, _, err := p.r.run(ctx, "/system/leds/print")
 		if err != nil {
-			return fmt.Errorf("LED items %s not read back (%v)", strings.Join(disabled, ","), err)
+			return fmt.Errorf("LED items %s not read back (%v): %s", strings.Join(disabled, ","), err, enableCmd)
 		}
+		enabled := map[string]bool{}
 		for _, it := range rows {
-			if slices.Contains(disabled, it[".id"]) && it["disabled"] == "true" {
-				return fmt.Errorf("LED item %s still disabled: enable it by hand", it[".id"])
+			enabled[it[".id"]] = it["disabled"] == "false"
+		}
+		for _, id := range disabled {
+			if !enabled[id] {
+				return fmt.Errorf("LED item %s not back enabled: %s", id, enableCmd)
 			}
 		}
 		return nil
 	}
 	if len(disabled) > 0 {
+		log.Printf("LED items %s disabled for the probe; to enable them by hand: %s", strings.Join(disabled, ","), enableCmd)
 		if _, _, err := p.r.run(ctx, "/system/leds/disable", "=numbers="+strings.Join(disabled, ",")); err != nil {
 			return nil, errors.Join(fmt.Errorf("LED items %s not disabled (%v)", strings.Join(disabled, ","), err),
 				enable(context.WithoutCancel(ctx)))

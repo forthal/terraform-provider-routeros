@@ -37,6 +37,13 @@ func TestAccContainerEnvsTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testContainerEnvs, "disabled", "false"),
 						),
 					},
+					{
+						// RouterOS 7.20+ calls the name "list".
+						ResourceName:      testContainerEnvs,
+						ImportState:       true,
+						ImportStateId:     "name=test-envs",
+						ImportStateVerify: true,
+					},
 				},
 			})
 		})

@@ -95,7 +95,7 @@ func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) er
 		}
 		if got != value {
 			return fmt.Errorf("looking for %v=%q in %v, the router returned an item with %v=%q",
-				field, value, resourcePath, field, got)
+				field, maskValue(resourcePath, field, value), resourcePath, field, maskValue(resourcePath, field, got))
 		}
 	}
 	return nil

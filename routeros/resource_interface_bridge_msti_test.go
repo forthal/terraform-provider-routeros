@@ -55,6 +55,13 @@ comment = "t028"`),
 						),
 					},
 					{
+						// No priority: the one on the router stays.
+						Config: testAccInterfaceBridgeMstiConfig(`identifier = 2
+vlan_mapping = ["10-12", "20-29"]
+comment = "t028"`),
+						PlanOnly: true,
+					},
+					{
 						// The state keeps the VLAN IDs as configured, here the way RouterOS writes them.
 						ResourceName:      testInterfaceBridgeMsti,
 						ImportState:       true,

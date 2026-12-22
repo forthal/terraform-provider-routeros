@@ -20,12 +20,20 @@ const masked = "***"
 var (
 	reSecretEnv = regexp.MustCompile(`(?i)PASSWORD|PASSPHRASE|PASSWD|TOKEN|SECRET|CREDENTIAL|(API|ACCESS|PRIVATE)_?KEY`)
 
-	secretName = `[\w.-]*(?:password|passwd|passphrase|secret|token|psk|trap[-_]community|` +
+	secretName = `[\w.-]*(?:password|passwd|passphrase|secrets?|token|psk|trap[-_]community|` +
 		`(?:private|shared|preshared|psk|transmit|auth|authentication|md5|reconfigure|protection|user|access|api|encryption)[-_]?key|` +
-		`static[-_]key[-_]\d)`
+		`static[-_]key[-_]\d)(?:\.\d+)?` // .0: an element of a list, in the state
 	// A key, its closing quote (escaped in JSON inside a string), and the
 	// separator.
 	reSecretKey = regexp.MustCompile(`(?i)(` + secretName + `)(\\*["'` + "`" + `])?(\s*[:=]\s*)`)
+	// The same in a word, after a tab.
+	reTabKey = regexp.MustCompile(`(?i)\t\S*?` + secretName + `\\*["'` + "`" + `]?[:=]`)
+	// A value that ends with a key, maybe with the separator too, and a separator after it.
+	reKeyEnd = regexp.MustCompile(`(?i)` + secretName + `\\*["'` + "`" + `]?([:=])?$`)
+	reSep    = regexp.MustCompile(`^\s*[:=]\s*`)
+	// A word of an API sentence, which starts with a separator of its own.
+	reNextAPIWord = regexp.MustCompile(`^\s+=[\w.-]+=`)
+	reSpace       = regexp.MustCompile(`^\s*`)
 	// The message of a failed resource.TestCheckResourceAttr.
 	reSecretAttr = regexp.MustCompile(`(?i)Attribute '` + secretName + `' `)
 	// The message of validation.StringLenBetween.
@@ -33,10 +41,14 @@ var (
 	reQuoted    = regexp.MustCompile(`"(?:\\.|[^"\\])*"`)
 	reQuote     = regexp.MustCompile(`^\\*["'` + "`" + `]`)
 	reHarmless  = regexp.MustCompile(`^(?:(?:true|false|yes|no|null|nil|<nil>)(?:[\s,;)}\]]|$)|\((?:sensitive|known after))`)
-	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?(\w+)`)
+	reHeredoc   = regexp.MustCompile(`^<<[-~]?"?([\pL\pN_-]+)`)
 	reAPIWord   = regexp.MustCompile(` =[\w.-]+=`)
-	reAPIQuote  = regexp.MustCompile(`\\*["']=$`)
-	reArrow     = regexp.MustCompile(`^\s*->\s*`)
+	// What may follow the word that ends a heredoc: in a plan, the new value.
+	reHeredocEnd = regexp.MustCompile(`^\s*(?:->\s*(?:null|\((?:known after apply|sensitive value)\))\s*)?(?:# forces replacement\s*)?$`)
+	reAPIQuote   = regexp.MustCompile(`\\*["']=$`)
+	reArrow      = regexp.MustCompile(`^\s*->\s*`)
+	// A line of go test, which is in no value.
+	reTestLine = regexp.MustCompile(`^\s*(?:--- (?:PASS|FAIL|SKIP): |=== (?:RUN|PAUSE|CONT|NAME) |[\w./-]+\.go:\d+: )`)
 
 	rePEMBegin = regexp.MustCompile(`-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----`)
 	rePEMEnd   = regexp.MustCompile(`-----END [A-Z0-9 ]*PRIVATE KEY-----`)
@@ -86,17 +98,27 @@ func (m *masker) text(s string) string {
 func (m *masker) lines(in []string) []string {
 	out := make([]string, len(in))
 	inPEM := false
-	open, openIndent, openLine := "", 0, 0 // a value that goes on, see maskKeys
+	open, openIndent := "", 0 // a value that goes on, see maskKeys
+	// Of a block: its first line is still to come, and it has its lines no
+	// further in than the line it starts on, so only a bracket ends it.
+	openFirst, openFlat := false, false
 	for i, l := range in {
 		l = strings.ReplaceAll(l, "\u00a0", " ") // a diff of go-cmp has them
 		text := strings.TrimLeft(l, " \t+~-")
 		indent := len(l) - len(text)
 		if open != "" {
-			// A block has its lines further in than the line it starts on;
-			// the first is masked anyway.
-			if open == "{" && (text == "" || indent > openIndent || text[0] == '"' ||
-				i == openLine+1 && !strings.ContainsAny(text[:1], ")]}")) ||
-				open != "{" && !strings.HasPrefix(text, open) {
+			after, isWord := strings.CutPrefix(text, open)
+			goesOn := !isWord || !reHeredocEnd.MatchString(after)
+			if open == "{" {
+				if openFirst && text != "" {
+					// The first line shows if the block is indented.
+					openFirst = false
+					openFlat = indent <= openIndent
+				}
+				closes := text != "" && strings.ContainsAny(text[:1], ")]}")
+				goesOn = text == "" || indent > openIndent || text[0] == '"' || openFlat && !closes
+			}
+			if goesOn && !reTestLine.MatchString(l) {
 				out[i] = masked
 				continue
 			}
@@ -113,7 +135,7 @@ func (m *masker) lines(in []string) []string {
 		}
 		l, inPEM = maskPEM(l)
 		l, open = maskKeys(l)
-		openIndent, openLine = indent, i
+		openIndent, openFirst, openFlat = indent, true, false
 		if reSecretAttr.MatchString(l) {
 			l = reQuoted.ReplaceAllString(l, `"`+masked+`"`)
 		}
@@ -150,7 +172,7 @@ func maskPEM(l string) (_ string, open bool) {
 // heredoc.
 func maskKeys(l string) (_ string, open string) {
 	var b strings.Builder
-	sentence := false
+	sentence, hidden := false, false
 	for {
 		m := reSecretKey.FindStringSubmatchIndex(l)
 		if sentence { // up to the next key
@@ -170,16 +192,30 @@ func maskKeys(l string) (_ string, open string) {
 		k := secretKey{before: l[:m[2]], quoted: m[4] >= 0, sep: l[m[6]:m[7]]}
 		b.WriteString(l[:m[1]])
 		l = l[m[1]:]
-		if k.sentence(l) {
+		if !hidden && k.sentence(l) { // no prose after a secret
 			sentence = true
 			continue
 		}
 		for {
 			text, n, open := k.maskValue(l)
+			hidden = hidden || strings.Contains(text, masked)
 			b.WriteString(text)
+			value := l[:n]
 			l = l[n:]
 			if open != "" {
 				return b.String(), open
+			}
+			// The value took the next key: "a -> secret = b", "a;secret= b".
+			if key := reKeyEnd.FindStringSubmatch(value); key != nil && !reNextAPIWord.MatchString(l) {
+				sep := reSep.FindString(l)
+				if sep == "" && key[len(key)-1] != "" {
+					sep = reSpace.FindString(l)
+				}
+				if sep != "" {
+					b.WriteString(sep)
+					l = l[len(sep):]
+					continue
+				}
 			}
 			arrow := reArrow.FindString(l) // the new value in a plan
 			if arrow == "" {
@@ -244,9 +280,16 @@ func (k secretKey) maskValue(v string) (text string, n int, open string) {
 		if end := strings.IndexAny(v, ",}]"); end >= 0 {
 			n = end
 		}
-	case !spaced:
-		if end := strings.IndexAny(v, " \t"); end >= 0 {
+	case !spaced: // up to the next word; a tab is part of the value, unless another key follows it
+		if end := strings.IndexByte(v, ' '); end >= 0 {
 			n = end
+		}
+		word := v[:n]
+		if rest := strings.TrimLeft(v[n:], " "); strings.HasPrefix(rest, ":") || strings.HasPrefix(rest, "=") {
+			word += rest[:1]
+		}
+		if next := reTabKey.FindStringIndex(word); next != nil {
+			n = next[0]
 		}
 	}
 	return masked, n, ""

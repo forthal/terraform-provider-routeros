@@ -222,6 +222,67 @@ func TestImportStatic(t *testing.T) {
 	}
 }
 
+// The settings of a menu are no items: the documented import "." asks for none.
+func TestImportSettings(t *testing.T) {
+	staticTestSetVersion(t)
+	for path, r := range map[string]*schema.Resource{
+		"ip.tftp.settings":               ResourceIpTFTPSettings(),
+		"ip.neighbor.discovery-settings": ResourceIpNeighborDiscoverySettings(),
+		"interface.wireless.cap":         ResourceInterfaceWirelessCap(),
+	} {
+		c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{}}}
+		d := r.Data(nil)
+		d.SetId(".")
+		res, err := r.Importer.StateContext(context.Background(), d, c)
+		if err != nil || len(res) != 1 {
+			t.Errorf("%s: %v, %v", path, res, err)
+			continue
+		}
+		if diags := r.ReadContext(context.Background(), res[0], c); diags.HasError() || res[0].Id() != path {
+			t.Errorf("%s: read after the import: %v, ID %q", path, diags, res[0].Id())
+		}
+	}
+}
+
+// queryTestClient keeps the queries of the reads.
+type queryTestClient struct {
+	staticTestClient
+	queries []string
+}
+
+func (c *queryTestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	c.queries = append(c.queries, url.Query...)
+	return c.staticTestClient.SendRequest(method, url, item, result)
+}
+
+// An import by an attribute asks for the field the RouterOS version has.
+func TestImportByRenamedField(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, tt := range []struct {
+		version, id, want string
+		resource          *schema.Resource
+	}{
+		{"7.25.3", "name=a", "list=a", ResourceContainerEnvs()},
+		{"7.25.3", "a", "list=a", ResourceContainerEnvs()},
+		{"7.19.4", "name=a", "name=a", ResourceContainerEnvs()},
+		{"7.25.3", "name=a", "list=a", ResourceContainerMounts()},
+		{"7.25.3", "key=a", "key=a", ResourceContainerEnvs()},
+		{"7.25.3", "vtep_vrf=a", "vtep-vrf=a", ResourceInterfaceVxlan()},
+		{"7.25.3", "vrf=a", "vtep-vrf=a", ResourceInterfaceVxlan()},
+		{"7.25.3", "name=a", "name=a", ResourceInterfaceVxlan()},
+	} {
+		RouterOSVersion = tt.version
+		c := &queryTestClient{staticTestClient: staticTestClient{transport: TransportREST,
+			items: []MikrotikItem{{".id": "*1", "name": "a", "list": "a"}}}}
+		d := tt.resource.Data(nil)
+		d.SetId(tt.id)
+		_, err := tt.resource.Importer.StateContext(context.Background(), d, c)
+		if err != nil || d.Id() != "*1" || strings.Join(c.queries, "&") != tt.want {
+			t.Errorf("RouterOS %s, import of %s: asked for %v, got %s, %v, want %s", tt.version, tt.id, c.queries, d.Id(), err, tt.want)
+		}
+	}
+}
+
 // An update reads again: what RouterOS no longer reports is not kept.
 func TestUpdateReadsAnew(t *testing.T) {
 	staticTestSetVersion(t)
@@ -585,6 +646,47 @@ func TestServicePortPorts(t *testing.T) {
 	}
 }
 
+// Creating the resource changes the helper that is there, by its RouterOS ID.
+// It fails for one RouterOS does not have, or when RouterOS refuses the change.
+func TestServicePortCreate(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceIpFirewallServicePort()
+	create := func(c *staticTestClient, values map[string]cty.Value) (*terraform.InstanceState, diag.Diagnostics) {
+		t.Helper()
+		state := &terraform.InstanceState{}
+		diff, err := staticTestDiff(r, state, values)
+		if err != nil || diff == nil {
+			t.Fatalf("diff %v, error %v", diff, err)
+		}
+		diff.RawConfig = staticTestConfig(r, values)
+		return r.Apply(context.Background(), state, diff, c)
+	}
+	name := cty.StringVal("sip")
+	for _, transport := range []TransportType{TransportAPI, TransportREST} {
+		sip := []MikrotikItem{{".id": "*5", "name": "sip", "ports": "5060", "disabled": "false"}}
+
+		c := &staticTestClient{transport: transport, items: sip}
+		state, diags := create(c, map[string]cty.Value{"name": name, "ports": cty.SetVal([]cty.Value{cty.NumberIntVal(5060)})})
+		if diags.HasError() || state.ID != "sip" || len(c.writes) != 1 {
+			t.Fatalf("%v, state %v, writes %v", diags, state, c.writes)
+		}
+		if w := c.writes[0]; w.method != crudUpdate || w.item["ports"] != "5060" || w.item[KeyName] != "" ||
+			!strings.Contains(w.path+w.item[".id"], "*5") {
+			t.Errorf("sent %v, want an update of *5 without the name", w)
+		}
+
+		c = &staticTestClient{transport: transport, items: sip, fail: errors.New("refused")}
+		if state, diags = create(c, map[string]cty.Value{"name": name, "sip_timeout": cty.StringVal("30m")}); !diags.HasError() || state != nil && state.ID != "" {
+			t.Errorf("a refused create: %v, state %v", diags, state)
+		}
+
+		c = &staticTestClient{transport: transport}
+		if state, diags = create(c, map[string]cty.Value{"name": name}); !diags.HasError() || len(c.writes) != 0 || state != nil && state.ID != "" {
+			t.Errorf("a helper RouterOS does not have: %v, state %v, writes %v", diags, state, c.writes)
+		}
+	}
+}
+
 // The write works and the read after it does not: the state has what was
 // written, not a secret and a comment cleared for the read.
 func TestFailedReadAfterWrite(t *testing.T) {
@@ -635,9 +737,17 @@ func TestDynamicItemIsAnother(t *testing.T) {
 			}
 		}
 
+		// One that somebody removed on the router: nothing to delete, and a warning.
+		gone := &staticTestClient{transport: TransportREST}
+		d := r.Data(&terraform.InstanceState{ID: "*1"})
+		diags := r.DeleteContext(ctx, d, gone)
+		if diags.HasError() || len(diags) != 1 || len(gone.writes) != 0 || d.Id() != "" {
+			t.Errorf("%s: delete of an item that is gone: %v, sent %v, ID %q, want a warning", name, diags, gone.writes, d.Id())
+		}
+
 		// An item that cannot be read is still there: it stays in the state.
 		c := &staticTestClient{transport: TransportREST, failRead: errors.New("no route"), writes: make([]staticTestWrite, 1)}
-		d := r.Data(&terraform.InstanceState{ID: "*1"})
+		d = r.Data(&terraform.InstanceState{ID: "*1"})
 		if diags := r.DeleteContext(ctx, d, c); !diags.HasError() || d.Id() != "*1" {
 			t.Errorf("%s: delete with a failed read: %v, ID %q", name, diags, d.Id())
 		}
@@ -815,18 +925,25 @@ func TestTunnelAddressValidation(t *testing.T) {
 func TestL2tpEtherConnectToReplaces(t *testing.T) {
 	staticTestSetVersion(t)
 	r := ResourceInterfaceL2tpEther()
+	const unknown = "(known after apply)"
 	for _, tc := range []struct {
 		from, to string
 		replace  bool
 	}{
+		{"", "192.0.2.1", false}, {"0.0.0.0@vrf1", "peer.example.net", false},
+		{"192.0.2.1", unknown, false}, {"peer.example.net", unknown, false},
 		{"192.0.2.1", "peer.example.net", true}, {"2001:db8::1", "peer.example.net@vrf1", true},
 		{"peer.example.net", "0.0.0.0", true}, {"peer.example.net", "::", true},
 		{"0.0.0.0", "peer.example.net", false}, {"peer.example.net", "other.example.net", false},
 		{"peer.example.net", "192.0.2.1", true}, {"", "peer.example.net", false}, {"192.0.2.1", "2001:db8::1", false}, {"192.0.2.1", "0.0.0.0", false},
 	} {
+		to := cty.StringVal(tc.to)
+		if tc.to == unknown {
+			to = cty.UnknownVal(cty.String)
+		}
 		diff, err := staticTestDiff(r, &terraform.InstanceState{ID: "*1", Attributes: map[string]string{"id": "*1",
 			"name": "t", "connect_to": tc.from}},
-			map[string]cty.Value{"name": cty.StringVal("t"), "connect_to": cty.StringVal(tc.to)})
+			map[string]cty.Value{"name": cty.StringVal("t"), "connect_to": to})
 		if err != nil || diff == nil {
 			t.Fatalf("%v: %v, %v", tc, diff, err)
 		}

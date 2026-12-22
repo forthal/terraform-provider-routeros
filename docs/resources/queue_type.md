@@ -60,7 +60,7 @@ resource "routeros_queue_type" "test" {
 - `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
 - `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
-- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
+- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them. RouterOS turns it on for a new queue type.
 - `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified.
 - `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.

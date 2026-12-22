@@ -38,7 +38,9 @@ of the upstream provider. Use `version = "~> 2.0"`: it takes every 2.x
 release. Type changes do not wait for a 3.0: a 2.x minor release can ask
 for a change in your configuration (an attribute that becomes a list where
 RouterOS takes one, for example), and its release notes say what to change,
-under "BREAKING CHANGES". Read them before you upgrade. The published versions are on the
+under "BREAKING CHANGES". Read them before you upgrade; for 2.8 there is a
+guide, [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8).
+The published versions are on the
 [Registry page](https://registry.terraform.io/providers/forthal/routeros/latest).
 
 Prereleases built from the `devel` branch (`2.x.y-devel.N`) are published

@@ -846,11 +846,7 @@ func testAccListUpgradeFromRelease(t *testing.T, path, resourceType, config, new
 						},
 						Config: config,
 					},
-					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            newConfig,
-						PlanOnly:          true,
-					},
+					testAccStepNoChange(newConfig),
 					{
 						ProviderFactories: testAccProviderFactories,
 						Config:            changedConfig,

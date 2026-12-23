@@ -151,8 +151,8 @@ func TestIPAddressNetwork(t *testing.T) {
 		{"192.0.2.1/24", "192.0.2.0", "192.0.2.1/32", "", "192.0.2.1"},
 		{"192.0.2.1/24", "192.0.2.0", "198.51.100.1/24", "", "198.51.100.0"},
 		{"192.0.2.1/32", "192.0.2.1", "192.0.2.1/24", "", "192.0.2.0"},
-		// The other end of a point-to-point link stays.
-		{"192.0.2.1/32", "203.0.113.1", "192.0.2.2/32", "", "203.0.113.1"},
+		// RouterOS keeps the other end of a point-to-point link, which is not sent.
+		{"192.0.2.1/32", "203.0.113.1", "192.0.2.2/32", "", ""},
 		{"192.0.2.1/32", "192.0.2.1", "192.0.2.2/32", "203.0.113.1", "203.0.113.1"},
 	} {
 		config := map[string]string{"interface": "ether4", "address": c.newAddress, "comment": "x"}

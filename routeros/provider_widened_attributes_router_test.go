@@ -307,6 +307,24 @@ func TestBoolWordsSentAndRead(t *testing.T) {
 					t.Errorf("%q: planned %q again", v[0], got)
 				}
 			}
+			// Left out, the value of the router is not sent back with an update of something else.
+			other := KeyComment
+			if Provider().ResourcesMap[c.resource].Schema[other] == nil {
+				other = "default_profile"
+			}
+			left := [][2]string{{"yes", "true"}, {"no", "false"}, {c.word, c.word}}
+			if Provider().ResourcesMap[c.resource].Schema[c.attr].Default != nil {
+				left = left[:1] // the plan changes another one to the default
+			}
+			for _, v := range left {
+				router.item[field] = v[0]
+				r.read()
+				_, apply := r.plan(c.attr, with(required, other, "t035 "+v[0]))
+				apply()
+				if got, ok := router.sent[field]; ok || router.sent[SnakeToKebab(other)] != "t035 "+v[0] || r.get(c.attr) != v[1] {
+					t.Errorf("%q on the router, left out: sent %q (%v), %q in the state", v[0], got, router.sent, r.get(c.attr))
+				}
+			}
 		})
 	}
 }

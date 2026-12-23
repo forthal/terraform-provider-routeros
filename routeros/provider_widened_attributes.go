@@ -6,6 +6,7 @@ import (
 	"math"
 	"net"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,7 +27,7 @@ import (
 // false: the provider sends yes and no, and has true and false in the state, so
 // that an expression that uses the attribute as a condition keeps working.
 func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource {
-	replace := func(d *schema.ResourceData, words map[string]string) diag.Diagnostics {
+	replace := func(d *schema.ResourceData, keys []string, words map[string]string) diag.Diagnostics {
 		for _, k := range keys {
 			if w, ok := words[d.Get(k).(string)]; ok {
 				if err := d.Set(k, w); err != nil {
@@ -38,10 +39,11 @@ func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource 
 	}
 	aroundCalls(r,
 		func(d *schema.ResourceData) diag.Diagnostics {
-			return replace(d, map[string]string{"true": "yes", "false": "no"})
+			sent := slices.DeleteFunc(slices.Clone(keys), func(k string) bool { return staysLeftOut(d, k) })
+			return replace(d, sent, map[string]string{"true": "yes", "false": "no"})
 		},
 		func(d *schema.ResourceData) diag.Diagnostics {
-			return replace(d, map[string]string{"yes": "true", "no": "false"})
+			return replace(d, keys, map[string]string{"yes": "true", "no": "false"})
 		})
 	return upgradeToStrings(r, schema.TypeBool, keys...)
 }

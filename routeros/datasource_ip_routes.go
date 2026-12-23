@@ -127,6 +127,12 @@ func datasourceIPRoutesRead(ctx context.Context, d *schema.ResourceData, m inter
 	if err != nil {
 		return diag.FromErr(err)
 	}
+	for _, route := range *res {
+		// A flag: RouterOS reports it without a value.
+		if _, ok := route["blackhole"]; ok {
+			route["blackhole"] = "true"
+		}
+	}
 
 	return MikrotikResourceDataToTerraformDatasource(res, "routes", s, d)
 }

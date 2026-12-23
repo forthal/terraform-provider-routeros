@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
@@ -106,6 +107,58 @@ func TestZerotierControllerNetwork(t *testing.T) {
 	for k, want := range map[string]string{"instance": "zt1", "network": "1111"} {
 		if v := after[k]; v.IsNull() || v.AsString() != want {
 			t.Errorf("%s = %#v in the state after a refused update, want %q", k, v, want)
+		}
+	}
+}
+
+// The network of an address follows the address, as that of a new one does.
+// RouterOS keeps the network of a /32, whether it is sent or not.
+func TestIPAddressNetwork(t *testing.T) {
+	for _, c := range []struct{ address, network, newAddress, newNetwork, sent string }{
+		{"192.0.2.1/32", "192.0.2.1", "192.0.2.2", "", "192.0.2.2"},
+		{"192.0.2.1/24", "192.0.2.0", "192.0.2.1/32", "", "192.0.2.1"},
+		{"192.0.2.1/24", "192.0.2.0", "198.51.100.1/24", "", "198.51.100.0"},
+		{"192.0.2.1/32", "192.0.2.1", "192.0.2.1/24", "", "192.0.2.0"},
+		// The other end of a point-to-point link stays.
+		{"192.0.2.1/32", "203.0.113.1", "192.0.2.2/32", "", "203.0.113.1"},
+		{"192.0.2.1/32", "192.0.2.1", "192.0.2.2/32", "203.0.113.1", "203.0.113.1"},
+	} {
+		config := map[string]string{"interface": "ether4", "address": c.newAddress, "comment": "x"}
+		if c.newNetwork != "" {
+			config["network"] = c.newNetwork
+		}
+		prior := map[string]string{"id": "*1", "interface": "ether4", "address": c.address, "network": c.network}
+		// Another resource that uses the network must not get the old one.
+		ty := ResourceIPAddress().CoreConfigSchema().ImpliedType()
+		planned, err := msgpack.Unmarshal(testPlan(t, "routeros_ip_address", prior, config, &queueTypeTestClient{}).PlannedState.MsgPack, ty)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if known := planned.GetAttr("network").IsKnown(); known != (c.newNetwork != "") {
+			t.Errorf("%s to %s: planned network known: %v", c.address, c.newAddress, known)
+		}
+		sent, after := testApplySent(t, "routeros_ip_address", prior, config,
+			&queueTypeTestClient{item: MikrotikItem{".id": "*1", "interface": "ether4", "address": c.newAddress, "network": "read"}})
+		if sent["network"] != c.sent {
+			t.Errorf("%s with network %s to %s: sent network %q, want %q", c.address, c.network, c.newAddress, sent["network"], c.sent)
+		}
+		if got := after["network"].AsString(); got != "read" {
+			t.Errorf("%s to %s: network = %q in the state", c.address, c.newAddress, got)
+		}
+	}
+}
+
+// The same address in another form changes nothing.
+func TestIPAddressNoChange(t *testing.T) {
+	prior := map[string]string{"id": "*1", "interface": "ether4", "address": "192.0.2.1/32", "network": "192.0.2.1"}
+	plan := testPlan(t, "routeros_ip_address", prior, map[string]string{"interface": "ether4", "address": "192.0.2.1"}, &queueTypeTestClient{})
+	planned, err := msgpack.Unmarshal(plan.PlannedState.MsgPack, ResourceIPAddress().CoreConfigSchema().ImpliedType())
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, k := range []string{"address", "network"} {
+		if got := planned.GetAttr(k); !got.RawEquals(cty.StringVal(prior[k])) {
+			t.Errorf("planned %s: %#v", k, got)
 		}
 	}
 }

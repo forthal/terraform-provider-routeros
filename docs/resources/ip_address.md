@@ -22,7 +22,7 @@ resource "routeros_ip_address" "address" {
 
 - `comment` (String)
 - `disabled` (Boolean)
-- `network` (String) IP address for the network. For point-to-point links it should be the address of the remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask (point to point links)
+- `network` (String) IP address for the network. For point-to-point links it should be the address of the remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask (point to point links). Left out, it follows the address.
 
 ### Read-Only
 

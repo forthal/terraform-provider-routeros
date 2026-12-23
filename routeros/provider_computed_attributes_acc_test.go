@@ -100,3 +100,55 @@ resource "routeros_tool_graphing_interface" "t049" {
 		})
 	}
 }
+
+// The network of an address that leaves it out follows the address, and one
+// step gives what a new address would have. The comment of the bridge uses it.
+func TestAccIPAddressNetworkFollows(t *testing.T) {
+	const address = "routeros_ip_address.t049"
+	step := func(attrs, wantAddress, wantNetwork string) resource.TestStep {
+		return resource.TestStep{
+			Config: fmt.Sprintf(`%s
+resource "routeros_interface_bridge" "t049" {
+  name = "t049n"
+}
+
+resource "routeros_ip_address" "t049" {
+  interface = routeros_interface_bridge.t049.name
+  disabled  = true
+  %s
+}
+
+resource "routeros_interface_bridge" "other" {
+  name    = "t049o"
+  comment = routeros_ip_address.t049.network
+}
+`, providerConfig, attrs),
+			Check: resource.ComposeTestCheckFunc(
+				testCheckRouterItemAttr(address, "/ip/address", "address", wantAddress),
+				testCheckRouterItemAttr(address, "/ip/address", "network", wantNetwork),
+			),
+		}
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ip/address", "routeros_ip_address"),
+				Steps: []resource.TestStep{
+					step(`address = "192.0.2.1"`, "192.0.2.1/32", "192.0.2.1"),
+					step(`address = "192.0.2.2"`, "192.0.2.2/32", "192.0.2.2"),
+					step(`address = "192.0.2.2/24"`, "192.0.2.2/24", "192.0.2.0"),
+					step(`address = "198.51.100.1/24"`, "198.51.100.1/24", "198.51.100.0"),
+					step(`address = "198.51.100.1"`, "198.51.100.1/32", "198.51.100.1"),
+					step("address = \"198.51.100.1\"\n  network = \"203.0.113.1\"", "198.51.100.1/32", "203.0.113.1"),
+					// Left out, the other end of a point-to-point link stays.
+					step(`address = "198.51.100.2"`, "198.51.100.2/32", "203.0.113.1"),
+				},
+			})
+		})
+	}
+}

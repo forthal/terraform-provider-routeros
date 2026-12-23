@@ -1,6 +1,10 @@
 package routeros
 
 import (
+	"context"
+	"net/netip"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -47,7 +51,7 @@ func ResourceIPAddress() *schema.Resource {
 			Computed: true,
 			Description: "IP address for the network. For point-to-point links it should be the address of the " +
 				"remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask " +
-				"(point to point links)",
+				"(point to point links). Left out, it follows the address.",
 			ValidateFunc: validation.IsIPAddress,
 		},
 		"slave": {
@@ -64,12 +68,37 @@ func ResourceIPAddress() *schema.Resource {
 	return &schema.Resource{
 		CreateContext: sendFull(map[string]shortForm{"address": addressForm}, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: sendFull(map[string]shortForm{"address": addressForm}, DefaultUpdate(resSchema)),
+		UpdateContext: sendFull(map[string]shortForm{"address": addressForm}, ipAddressUpdate(resSchema)),
+		CustomizeDiff: unknownWith("network", "address"),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},
 
 		Schema: resSchema,
+	}
+}
+
+// ipAddressUpdate sends the network that belongs to a new address when the
+// configuration leaves it out: RouterOS keeps the old network of a /32, also
+// when it is not sent (measured on 7.25.3). The network somebody has set for a
+// point-to-point link stays.
+func ipAddressUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		networkOf := func(address interface{}) string {
+			p, err := netip.ParsePrefix(normalizePrefix(address.(string)))
+			if err != nil {
+				return ""
+			}
+			return p.Masked().Addr().String()
+		}
+		config := d.GetRawConfig()
+		old, new := d.GetChange("address")
+		if !config.IsNull() && isLeftOut(config.GetAttr("network")) && d.Get("network").(string) == networkOf(old) {
+			if err := d.Set("network", networkOf(new)); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+		return ResourceUpdate(ctx, s, d, m)
 	}
 }

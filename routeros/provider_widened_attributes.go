@@ -52,8 +52,8 @@ func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource 
 // the one words gives (the address 0.0.0.0 of a hotspot user): the state has
 // that value then. Without it a configuration that sets it would show a change
 // in every plan. A value changed to the hidden one outside Terraform is no
-// longer in the state either: an update would send it back, although no plan
-// shows that.
+// longer in the state either: otherwise the state would keep it, and no plan
+// would show that the router lacks the value of the configuration.
 func readHiddenAs(r *schema.Resource, words map[string]string) *schema.Resource {
 	read := r.ReadContext
 	r.ReadContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {

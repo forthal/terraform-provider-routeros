@@ -1251,7 +1251,11 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 		t.Skipf("no interface %s on this router", master)
 	}
 	if name, ok := menu.item["switch"]; ok {
-		if switches, err := ReadItems(&ItemId{Name, name}, "/interface/ethernet/switch", c); err != nil || len(*switches) == 0 {
+		switches, err := ReadItems(nil, "/interface/ethernet/switch", c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !slices.ContainsFunc(*switches, func(item MikrotikItem) bool { return item["name"] == name }) {
 			t.Skipf("no switch %s on this router", name)
 		}
 	}

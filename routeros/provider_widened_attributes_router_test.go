@@ -325,6 +325,25 @@ func TestBoolWordsSentAndRead(t *testing.T) {
 					t.Errorf("%q on the router, left out: sent %q (%v), %q in the state", v[0], got, router.sent, r.get(c.attr))
 				}
 			}
+			// In the configuration, it goes with an update of something else in the form RouterOS takes.
+			for _, v := range [][2]string{{"true", "yes"}, {"false", "no"}} {
+				config := with(required, c.attr, v[0])
+				_, apply := r.plan(c.attr, with(config, other, "a"))
+				apply()
+				_, apply = r.plan(c.attr, with(config, other, "b"))
+				apply()
+				if router.sent[field] != v[1] || router.sent[SnakeToKebab(other)] != "b" || r.get(c.attr) != v[0] {
+					t.Errorf("%q kept: sent %v, %q in the state", v[0], router.sent, r.get(c.attr))
+				}
+			}
+			// So does the default that takes the place of a removed value.
+			if def, ok := Provider().ResourcesMap[c.resource].Schema[c.attr].Default.(string); ok {
+				got, apply := r.plan(c.attr, required)
+				apply()
+				if got != def || router.sent[field] != "yes" || r.get(c.attr) != def {
+					t.Errorf("false removed: planned %q, sent %v, %q in the state", got, router.sent, r.get(c.attr))
+				}
+			}
 		})
 	}
 }

@@ -22,6 +22,8 @@ and in CI over two jobs a version (decision 10); MikroTik's own container
 image was tried and is not used (option D).
 **Amended:** 2026-12-23 — a third workflow checks that the generated docs are
 up to date (decision 10).
+**Amended:** 2026-12-23 — static analysis: golangci-lint and govulncheck in
+CI, and an optional pre-commit hook (decision 14).
 
 ## Context
 
@@ -273,18 +275,47 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make check-container VERSION=…` | *(added 2026-12-22)* The container test on a router with device-mode `container=yes`; CI runs it on x86 |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
+    | `make lint`, `make lint-all` | *(added 2026-12-23)* golangci-lint: issues that are new since `origin/main`, or every issue (decision 14) |
+    | `make vulncheck` | *(added 2026-12-23)* Known vulnerabilities in the dependencies and in Go (decision 14) |
     | `go run ./tools/ci watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
     | `go run ./tools/ci summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
 
     Settings (environment or `make` variables): `CHANNEL`, `VERSION`, `ARCH`,
     `NAME`, `PACKAGES`, `DEVICE_MODE`, `ACCEL`, `BOOT_TIMEOUT`, `SHARDS`,
     `RUN`, `TESTACC_TIMEOUT`, `OUT`, `ROS_STRICT_SCHEMA`, `TOOL_TESTS`
-    *(added 2026-12-21)*. TESTING.md
+    *(added 2026-12-21)*, `LINT_BASE` *(added 2026-12-23)*. TESTING.md
     describes each. `testenv proxy` is internal (decision 7).
 13. *(Added 2026-12-20.)* **Strict schema by default.** `make check`, and so
     CI, sets `ROS_STRICT_SCHEMA=1`: a test fails when the router reports a
     field the resource has no schema entry for, so new RouterOS fields show up
     as soon as a channel ships them (ADR-0003).
+14. *(Added 2026-12-23.)* **Static analysis with standard tools.** CI had only
+    `go vet` and `actionlint`.
+    - **golangci-lint** with its default linters (`errcheck`, `govet`,
+      `ineffassign`, `staticcheck`, `unused`) and `gofmt`, in `lint.yml`. It
+      reported 251 issues on `main` (212 `errcheck`, 29 `staticcheck`, 5
+      `unused`, 3 `gofmt`, 2 `ineffassign`), about two thirds of them in
+      `tools/`. Fixing them all at once would touch code that other pull
+      requests change, so only issues on lines a pull request
+      changes fail it, and the older ones are cleaned up separately. The price
+      is that an issue a change causes elsewhere, such as a function that
+      loses its last caller, is not reported.
+    - **govulncheck** in `govulncheck.yml`, on pull requests that change
+      `go.mod` or `go.sum` and every Monday on `main`. It runs with the Go of
+      `go.mod`, as the release does. On 2026-12-23 it finds nothing in the
+      dependencies, but 20 vulnerabilities in the standard library of Go
+      1.27.0 that the code reaches, all fixed in 1.27.5, so it fails until
+      `go.mod` asks for a newer Go.
+    - Both are `make` targets that build a pinned version with `go run`, like
+      `actionlint`: the Go checksum database verifies it, one version in the
+      `Makefile` serves CI, a local run and the hook, and golangci-lint is
+      always built with a Go new enough for `go.mod`. The golangci-lint action
+      would be faster (no build), but needs a second place for the version.
+    - **pre-commit** for contributors who want it, with `gofmt` and `make lint`
+      only. lefthook would do the same; the maintainer already has
+      pre-commit. The hooks are local
+      ones, not golangci-lint's own, which rewrite code (`--fix`) and need the
+      version again. Nothing installs it by itself, and CI does not rely on it.
 
 ## Options considered
 

@@ -143,6 +143,12 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
 - `make check` (or at least `make testacc` for the resources you changed,
   `make smoke` and `make examples`) on a test router from `make testenv-up`.
 - `go test ./routeros` must pass without a router.
+- `make lint` must pass: CI fails on golangci-lint issues on lines the pull
+  request adds or changes, and on changed Go files that are not formatted.
+  Fix the issue; a `//nolint:<linter>` needs a reason next to it. Leave older
+  issues to their own pull request. `pre-commit install` is optional
+  (TESTING.md, "Static analysis").
+- `make vulncheck` after a change of `go.mod`.
 - State in the pull request what you ran and on which RouterOS versions.
 - Review the whole pull request for bugs before asking for the merge, and
   again after a larger change to it. Fix what the review finds, or say in the

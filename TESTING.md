@@ -48,16 +48,60 @@ versions should work, but nobody checks them.
 |---|---|---|
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
+| `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`. See "Static analysis". |
+| `make vulncheck` | no | Known vulnerabilities in the dependencies and in Go's standard library that the code reaches. See "Static analysis". |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
 | `make smoke` | yes | Terraform as users run it: builds the provider, points Terraform at it (`dev_overrides`) and applies `tools/testenv/smoke/main.tf`, a small router setup, over REST and over the API. Apply must succeed, the next plan must be empty, destroy must succeed, and any Terraform warning or error fails it. |
 | `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. It also compares the type of every writable attribute with what RouterOS takes, from the syntax dumps of CHR in `tools/schema_changes/syntax` and the list probe in `tools/schema_changes/lists` (yes/no, numbers and their range, time intervals, keywords, lists), and fails on a mismatch, or an attribute only the probe can decide that it has no verdict for, that `tools/schema_changes/known_types.txt` does not list. See `tools/schema_changes/README.md`. |
-| `make check` | starts its own | All of the above, on fresh routers of every channel |
+| `make check` | starts its own | All of the above except `make lint` and `make vulncheck`, on fresh routers of every channel |
 | `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
 | `make check-container` | starts its own | The container tests (`TestAccContainerTest_basic` and `TestAccUnsettableContainerFields`), on one router with `DEVICE_MODE=container` |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
 run only those on the test routers, and the unit test run skips them.
+
+### Static analysis
+
+`make lint` runs [golangci-lint](https://golangci-lint.run) with `errcheck`,
+`govet`, `ineffassign`, `staticcheck`, `unused` and `gofmt` (`.golangci.yml`).
+The version is in the `Makefile`, and `go run` builds it, which takes a minute
+or two the first time. `GOMAXPROCS=4 make lint` uses fewer CPUs.
+
+- The code has older issues, so `make lint` reports only those
+  on lines changed since the merge base with `origin/main` (`git fetch`
+  first), uncommitted changes included. `LINT_BASE=origin/devel` compares with
+  another branch, and `make lint-all` lists every issue.
+- An issue that a change causes on a line it does not touch is not reported:
+  a function whose last caller is deleted, or a use of something that an
+  update in `go.mod` deprecates. `make lint-all` shows them.
+- A Go file that changes has to be formatted as a whole, because `gofmt`
+  may realign the lines next to the changed ones.
+
+`make vulncheck` runs
+[govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) and fails
+on a known vulnerability that the code reaches. Go's standard library counts
+too, in the version of Go that runs it: CI and the releases use exactly the
+one in `go.mod`, so a newer Go on your machine can pass where CI fails. Repeat
+CI with that version, for example `GOTOOLCHAIN=go1.27.0 make vulncheck`.
+
+#### Before a commit
+
+[pre-commit](https://pre-commit.com) can run the quick checks on every commit.
+It is optional; CI checks the same. With pre-commit installed, turn it on in
+your clone:
+
+```sh
+pre-commit install --allow-missing-config
+```
+
+It then formats the changed Go files with `gofmt` (add them again and repeat
+the commit) and runs `make lint` on what the commit changes, which takes about
+10 seconds; a commit without Go files skips both. Tests and generated docs
+stay in CI. The hook is shared by all worktrees of the clone;
+`--allow-missing-config` lets it pass on branches without
+`.pre-commit-config.yaml`. `git commit --no-verify` skips it once, and
+`pre-commit uninstall` turns it off.
 
 ### Fields missing from the schema
 
@@ -278,6 +322,13 @@ These workflows test the code and docs of pull requests to `main` and
   changes, adds or deletes a file, when a pull request changes the provider,
   `docs/`, `templates/`, `examples/` or what generates them. It finds generated files that are out of date;
   whether a description is true is for the review.
+- `.github/workflows/lint.yml` ("Lint") runs `make lint` against the base
+  branch when a pull request changes Go code, `go.mod`, `go.sum`,
+  `.golangci.yml` or the `Makefile`.
+- `.github/workflows/govulncheck.yml` ("Vulnerabilities") runs
+  `make vulncheck` when a pull request changes `go.mod` or `go.sum`, and on
+  `main` every Monday, because new vulnerabilities are published while the
+  code stays the same.
 - `.github/workflows/module_testing.yml` ("Acceptance tests") runs
   `make check` on RouterOS CHR when a pull request changes the provider,
   the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a

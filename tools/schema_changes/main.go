@@ -98,30 +98,19 @@ func main() {
 		if err != nil {
 			log.Fatal(err)
 		}
-		var versions []string
+		set, err := loadSchemas(strings.Split(*checkVersion, ","), syntaxDir)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if len(set.versions) == 0 {
+			log.Fatal("no RouterOS schema to check against")
+		}
 		var results []checkResult
-		for _, v := range strings.Split(*checkVersion, ",") {
-			version, err := resolve(v)
-			if err != nil {
-				log.Fatal(err)
-			}
-			if slices.Contains(versions, version) {
-				continue
-			}
-			ros, err := load(version)
-			if err != nil {
-				// tikoci publishes a schema some hours after a release.
-				log.Printf("skipped: %v", err)
-				continue
-			}
+		for i, ros := range set.schemas {
 			for _, d := range devices {
 				mergeInto(ros, d)
 			}
-			versions = append(versions, version)
-			results = append(results, check(ros, version))
-		}
-		if len(versions) == 0 {
-			log.Fatal("no RouterOS schema to check against")
+			results = append(results, check(ros, set.versions[i]))
 		}
 		known, err := loadKnown(*knownFile)
 		if err != nil {
@@ -130,12 +119,16 @@ func main() {
 		if len(deviceNames) > 0 {
 			fmt.Printf("Device schemas: %s\n", strings.Join(deviceNames, ", "))
 		}
-		n := report(os.Stdout, versions, results, known, *uncovered, *verbose)
-		warnMissingDumps(versions)
+		n := report(os.Stdout, set.versions, results, known, len(set.skipped) == 0, *uncovered, *verbose)
+		warnMissingDumps(set.releases)
 		t := runTypeCheck()
 		if n > 0 {
 			log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
-				strings.Join(versions, ", "), *knownFile)
+				strings.Join(set.versions, ", "), *knownFile)
+			if len(set.skipped) > 0 {
+				log.Printf("not compared with RouterOS %s (skipped above): what only that release has counts as a problem",
+					strings.Join(set.skipped, ", "))
+			}
 		}
 		if t > 0 {
 			log.Printf("%d type problem(s): fix the provider, or %s", t, *knownTypes)
@@ -236,9 +229,10 @@ func main() {
 }
 
 // warnMissingDumps warns of channel releases without a syntax dump: their
-// types are not checked until one is made (make schema-dump).
-func warnMissingDumps(versions []string) {
-	for _, v := range versions {
+// types are not checked until one is made (make schema-dump). A release counts
+// also when it has no schema yet.
+func warnMissingDumps(releases []string) {
+	for _, v := range releases {
 		if _, err := os.Stat(path.Join(syntaxDir, v+".json")); err != nil {
 			log.Printf("warning: no syntax dump of RouterOS %s, its types are not checked: "+
 				"make testenv-up VERSION=%s PACKAGES=all, then make schema-dump", v, v)

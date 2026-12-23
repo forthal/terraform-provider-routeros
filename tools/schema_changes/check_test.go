@@ -51,7 +51,7 @@ func TestReport(t *testing.T) {
 		t.Fatal(err)
 	}
 	var buf bytes.Buffer
-	if n := report(&buf, []string{"7.24.8", "7.25.3"}, results, k, false, false); n != 1 {
+	if n := report(&buf, []string{"7.24.8", "7.25.3"}, results, k, true, false, false); n != 1 {
 		t.Errorf("got %d problems, want 1 (/a gone):\n%s", n, buf.String())
 	}
 	if !strings.Contains(buf.String(), "/a gone: not in RouterOS 7.24.8, 7.25.3") {
@@ -63,7 +63,7 @@ func TestReportWildcardAndStale(t *testing.T) {
 	results := []checkResult{{unknown: map[string][]string{"/switch": {"a", "b"}}}}
 	known := map[string]string{"/switch *": "hardware", "/fixed x": "was a bug"}
 	var buf bytes.Buffer
-	if n := report(&buf, []string{"7.25.3"}, results, known, false, false); n != 1 {
+	if n := report(&buf, []string{"7.25.3"}, results, known, true, false, false); n != 1 {
 		t.Errorf("got %d problems, want 1 (the stale /fixed x):\n%s", n, buf.String())
 	}
 	if !strings.Contains(buf.String(), "/fixed x: in known.txt but no longer a mismatch") {

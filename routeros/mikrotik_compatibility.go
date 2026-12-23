@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -97,6 +98,16 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 			delete(item, "enabled")
 			item["disabled"] = BoolToMikrotikJSON(!BoolFromMikrotikJSON(enabled))
 		}
+
+	case "/user-manager/user/group":
+		// The plan refuses the old and the new fields together, so these are old ones that were removed from the
+		// configuration (routeros_version older than the router).
+		_, allowed := item["allowed-auth-methods"]
+		_, offered := item["offered-eap-methods"]
+		if allowed || offered {
+			delete(item, "inner-auths")
+			delete(item, "outer-auths")
+		}
 	}
 }
 
@@ -158,8 +169,69 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			delete(item, "disabled")
 			item["enabled"] = BoolToMikrotikJSON(!BoolFromMikrotikJSON(disabled))
 		}
+
+	case "/user-manager/user/group":
+		// 7.26 takes inner-auths and outer-auths, but reports what it made of them. An import reads the new ones
+		// alone, so that a configuration that Terraform generates does not have both, which the plan refuses.
+		_, old := item["inner-auths"]
+		if allowed, ok := item["allowed-auth-methods"]; ok && !old && !importing(d) {
+			item = maps.Clone(item)
+			item["inner-auths"], item["outer-auths"] = userGroupOldAuths(allowed, item["offered-eap-methods"])
+		}
 	}
 	return item
+}
+
+// userGroupOldAuths returns the inner-auths and outer-auths that RouterOS 7.26 makes allowed-auth-methods and
+// offered-eap-methods from (measured on 7.26rc4):
+//
+//	inner ttls-pap, peap-mschap2, ...   allowed eap-ttls-pap, eap-peap-mschap2, ...
+//	outer pap, chap, mschap1, mschap2   allowed, the same word
+//	outer eap-ttls, eap-peap            offered ttls, peap
+//	outer eap-tls, eap-mschap2          allowed, the same word, and offered tls, mschap2
+//
+// A method that no old value gives, such as eap-tls that is allowed and not offered, is in outer with a note.
+// A configuration cannot have such a value, so the plan shows it as a change.
+func userGroupOldAuths(allowed, offered string) (inner, outer string) {
+	words := func(s string) []string {
+		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
+	}
+	var in, out []string
+	offers := words(offered)
+	for _, method := range words(allowed) {
+		switch method {
+		case "eap-ttls-pap", "eap-ttls-chap", "eap-ttls-mschap1", "eap-ttls-mschap2", "eap-peap-mschap2":
+			in = append(in, strings.TrimPrefix(method, "eap-"))
+		case "pap", "chap", "mschap1", "mschap2":
+			out = append(out, method)
+		case "eap-tls", "eap-mschap2":
+			i := slices.Index(offers, strings.TrimPrefix(method, "eap-"))
+			if i < 0 {
+				out = append(out, method+" (only in allowed_auth_methods)")
+				continue
+			}
+			out, offers = append(out, method), slices.Delete(offers, i, i+1)
+		default:
+			out = append(out, method+" (only in allowed_auth_methods)")
+		}
+	}
+	for _, method := range offers {
+		if method != "ttls" && method != "peap" {
+			method += " (only in offered_eap_methods)"
+		} else {
+			method = "eap-" + method
+		}
+		out = append(out, method)
+	}
+	return strings.Join(in, ","), strings.Join(out, ",")
+}
+
+// userGroupOldAuthsLeftOut suppresses the diff of inner_auths and outer_auths that are not in the configuration, on
+// RouterOS 7.26 and later: there they are another view of the new attributes, which keep the value of the router
+// when they are left out. Older releases clear them, as before.
+func userGroupOldAuthsLeftOut(k, old, new string, d *schema.ResourceData) bool {
+	newer, err := routerOSVersionAtLeast("7.26")
+	return err == nil && newer && AlwaysPresentNotUserProvided(k, old, new, d)
 }
 
 // attributeConfigured reports whether the user set the (top-level) attribute.
@@ -170,6 +242,16 @@ func attributeConfigured(d *schema.ResourceData, name string) bool {
 	config := d.GetRawConfig()
 	return config.IsKnown() && !config.IsNull() && config.Type().HasAttribute(name) &&
 		!config.GetAttr(name).IsNull()
+}
+
+// importing reports whether this is the first read after an import of a resource with a required name: the state has
+// the ID only.
+func importing(d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	state := d.GetRawState()
+	return state.IsKnown() && !state.IsNull() && state.Type().HasAttribute(KeyName) && state.GetAttr(KeyName).IsNull()
 }
 
 // outputAddPathNotUserProvided suppresses the diff of output.add_path while

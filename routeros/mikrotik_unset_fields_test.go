@@ -687,10 +687,16 @@ var protocols = map[string][]string{
 // under "" are the same in every menu.
 var decidingNeeds = map[string]map[string]MikrotikItem{
 	"": {
-		"hop-limit=equal":  {"hop-limit": "equal:64"},
-		"ipsec-policy=in":  {"ipsec-policy": "in,none"},
-		"ipsec-policy=out": {"ipsec-policy": "out,none"},
-		"ttl=equal":        {"ttl": "equal:64"},
+		"hop-limit=equal":        {"hop-limit": "equal:64"},
+		"hop-limit=greater-than": {"hop-limit": "greater-than:64"},
+		"hop-limit=less-than":    {"hop-limit": "less-than:64"},
+		"hop-limit=not-equal":    {"hop-limit": "not-equal:64"},
+		"ipsec-policy=in":        {"ipsec-policy": "in,none"},
+		"ipsec-policy=out":       {"ipsec-policy": "out,none"},
+		"ttl=equal":              {"ttl": "equal:64"},
+		"ttl=greater-than":       {"ttl": "greater-than:64"},
+		"ttl=less-than":          {"ttl": "less-than:64"},
+		"ttl=not-equal":          {"ttl": "not-equal:64"},
 	},
 	"/interface/bonding": {"link-monitoring=arp": {"arp-ip-targets": "192.0.2.1"}},
 	"/interface/bridge": {
@@ -704,10 +710,34 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 		"ip-protocol=icmp": {"mac-protocol": "ip"}, "ip-protocol=gre": {"mac-protocol": "ip"},
 		"ip-protocol=icmpv6": {"mac-protocol": "ipv6"},
 	},
+	"/interface/l2tp-client": {
+		"l2tp-proto-version=l2tpv3-ip":  {"l2tpv3-circuit-id": "t047"},
+		"l2tp-proto-version=l2tpv3-udp": {"l2tpv3-circuit-id": "t047"},
+	},
+	"/interface/l2tp-ether": {
+		"unmanaged-mode=yes": {"local-address": "192.0.2.2", "local-tunnel-id": "1", "remote-tunnel-id": "2",
+			"local-session-id": "3", "remote-session-id": "4"},
+		"use-ipsec=yes": {"allow-fast-path": "no"},
+	},
+	"/interface/lte/apn": {"add-default-route=no": {"use-peer-dns": "no"}},
+	"/interface/vrrp": {
+		"authentication=ah":     {"version": "2", "password": "p"},
+		"authentication=simple": {"version": "2", "password": "p"},
+	},
+	"/ip/dns/static": {
+		"type=AAAA":  {"address": "2001:db8::1"},
+		"type=CNAME": {"cname": "t047.example"},
+		"type=MX":    {"mx-exchange": "t047.example", "mx-preference": "10"},
+		"type=NS":    {"ns": "t047.example"},
+		"type=SRV":   {"srv-target": "t047.example", "srv-port": "5060", "srv-priority": "1", "srv-weight": "2"},
+	},
 	"/ip/firewall/filter": {"action=tarpit": {"protocol": "tcp"}},
 	"/ip/firewall/mangle": {
 		"action=change-mss": {"new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn"},
 		"action=change-ttl": {"new-ttl": "set:5"},
+		"new-ttl=decrement": {"action": "change-ttl", "new-ttl": "decrement:5"},
+		"new-ttl=increment": {"action": "change-ttl", "new-ttl": "increment:5"},
+		"new-ttl=set":       {"action": "change-ttl", "new-ttl": "set:5"},
 	},
 	"/ip/firewall/nat": {
 		"action=dst-nat":                  {"to-addresses": "192.0.2.3"},
@@ -717,14 +747,34 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 		"action=src-nat":                  {"to-addresses": "192.0.2.3"},
 		"randomise-ports=yes":             {"action": "endpoint-independent-nat", "to-addresses": "192.0.2.3", "protocol": "udp"},
 	},
+	// "ssl" is a certificate of the test router.
+	"/ip/ipsec/identity": {
+		"auth-method=digital-signature": {"certificate": "ssl"},
+		"auth-method=eap":               {"eap-methods": "eap-mschapv2", "username": "t047", "password": "t047"},
+		"match-by=certificate":          {"auth-method": "digital-signature", "certificate": "ssl", "remote-certificate": "ssl"},
+	},
+	"/ip/ipsec/proposal": {
+		"enc-algorithms=aes-128-gcm":      {"auth-algorithms": ""},
+		"enc-algorithms=aes-192-gcm":      {"auth-algorithms": ""},
+		"enc-algorithms=aes-256-gcm":      {"auth-algorithms": ""},
+		"enc-algorithms=chacha20poly1305": {"auth-algorithms": ""},
+	},
 	"/ipv6/firewall/mangle": {
 		"action=change-mss":       {"new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn"},
 		"action=change-hop-limit": {"new-hop-limit": "set:5"},
+		"new-hop-limit=decrement": {"action": "change-hop-limit", "new-hop-limit": "decrement:5"},
+		"new-hop-limit=increment": {"action": "change-hop-limit", "new-hop-limit": "increment:5"},
+		"new-hop-limit=set":       {"action": "change-hop-limit", "new-hop-limit": "set:5"},
 	},
 	"/ipv6/firewall/nat": {
 		"action=dst-nat": {"to-address": "2001:db8::3/128"},
 		"action=netmap":  {"to-address": "2001:db8::3/128"},
 		"action=src-nat": {"to-address": "2001:db8::3/128"},
+	},
+	"/routing/ospf/interface": {"disabled=no": {"type": "broadcast", "interface": "ether4"}},
+	"/snmp/community": {
+		"security=authorized": {"authentication-password": "t047t047"},
+		"security=private":    {"authentication-password": "t047t047", "encryption-password": "t047t047"},
 	},
 	"/tool/netwatch": {"type=dns": {"host": "example.com"}},
 }
@@ -732,13 +782,6 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 // neverAccepted are the fields that RouterOS refuses together with each word of
 // each other field, so the search says nothing about them.
 var neverAccepted = map[string][]string{}
-
-// lostFields are not hidden but gone from the router, also from its export,
-// after a write of the item that lacks them. The update of the resource sends
-// them (compatWriteFields), so the search has them in each write, too.
-var lostFields = map[string][]string{
-	"/interface/wireguard/peers": {"client-listen-port"}, // from 7.25 on
-}
 
 // decidingFields returns the settable fields of a menu that may decide what
 // RouterOS reports of the others, with their values: the ones with a fixed set
@@ -897,7 +940,12 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 			maps.Copy(need, decidingNeeds[""][by+"="+word])
 			maps.Copy(need, decidingNeeds[path][by+"="+word])
 			if !write(need) {
-				refused = append(refused, by+"="+word)
+				// RouterOS may keep a part of a write it refuses, such as use-ipsec of an unmanaged
+				// l2tp-ether, and refuse all that follow.
+				u.renew(t, c, path)
+				if undo = (MikrotikItem{}); !write(need) {
+					refused = append(refused, by+"="+word)
+				}
 			}
 			for _, field := range slices.Sorted(maps.Keys(fields)) {
 				if _, ok := fields[field][by]; ok {
@@ -916,7 +964,8 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 				// order: once more with the word as the last one.
 				if shown {
 					last := MikrotikItem{by: need[by]}
-					if slices.Contains(lostFields[path], field) {
+					// Not hidden, but gone from the router without it.
+					if slices.Contains(sentWithEveryUpdate[path], field) {
 						maps.Copy(last, fields[field])
 					}
 					_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(last), c)
@@ -1212,11 +1261,23 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	}
 	u := &unsettableItem{menu: menu, own: own}
 	add := func(path string, item MikrotikItem, id *string) {
-		res, err := CreateItem(t.Context(), own(item), path, c)
+		ctx := t.Context()
+		if path == "/ip/ipsec/key/rsa" {
+			ctx = ctxSetCrudMethod(ctx, crudGenerateKey)
+		}
+		res, err := CreateItem(ctx, own(item), path, c)
 		if err != nil {
 			t.Fatalf("adding %s %v: %v", path, item, err)
 		}
 		*id = res.GetID(Id)
+		for start := time.Now(); *id == ""; time.Sleep(time.Second) { // a key, which takes a while
+			items, err := ReadItems(&ItemId{Name, own(item)["name"]}, path, c)
+			if err == nil && len(*items) == 1 {
+				*id = (*items)[0].GetID(Id)
+			} else if time.Since(start) > time.Minute {
+				t.Fatalf("no %s %v: %v", path, item, err)
+			}
+		}
 		t.Cleanup(func() {
 			if err := DeleteItem(&ItemId{Id, *id}, path, c); err != nil {
 				t.Errorf("removing %s %s: %v", path, *id, err)

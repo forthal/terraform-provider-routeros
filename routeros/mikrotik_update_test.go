@@ -1,8 +1,10 @@
 package routeros
 
 import (
+	"fmt"
 	"maps"
 	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -12,11 +14,11 @@ import (
 )
 
 // An update does not send the attributes that are not in the configuration
-// (isEmpty), so RouterOS has to keep a field that a write lacks. This sets each
-// of them, writes another field alone, and reads the first one again. A field
-// it finds has to go with every update, as client-listen-port does
-// (compatWriteFields). It needs ROS_TEST_ALL_PAIRS, as
-// TestAccUnsettableFieldsDepending does.
+// (isEmpty), so RouterOS has to keep a field that a write lacks, and to take
+// the write. This sets each field, writes others alone, and reads the first one
+// again. When RouterOS refuses a write, it looks for a field of the item that
+// makes it take the same write. What it finds goes into sentWithEveryUpdate. It
+// needs ROS_TEST_ALL_PAIRS, as TestAccUnsettableFieldsDepending does.
 func TestAccUpdateKeepsOtherFields(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
@@ -31,8 +33,11 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(closeClient)
-	resources, dumps, kept, untried := unsettableByPath(), readSyntaxDumps(t), 0, 0
-	count := func(k, u int) { kept, untried = kept+k, untried+u }
+	resources, dumps, total := unsettableByPath(), readSyntaxDumps(t), keptCount{}
+	count := func(c keptCount) {
+		total.kept, total.refused, total.same = total.kept+c.kept, total.refused+c.refused, total.same+c.same
+		total.hidden, total.left = total.hidden+c.hidden, total.left+c.left
+	}
 	for _, r := range Provider().ResourcesMap {
 		if path := GetMetadata(r.Schema).Path; resources[path] == nil {
 			resources[path] = r
@@ -55,15 +60,13 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 			count(testKeptSettings(t, c, path, resources[path].Schema, dumps))
 		})
 	}
-	if kept == 0 {
+	if total.kept == 0 {
 		t.Error("RouterOS took no field")
 	}
-	t.Logf("%d fields; RouterOS took no other value than the one they have for %d more", kept, untried)
-}
-
-// lostWithoutThem are the fields RouterOS loses, which every update sends.
-var lostWithoutThem = map[string][]string{
-	"/interface/wireguard/peers": {"client-listen-port"},
+	t.Logf("%d fields; nothing is known about %d more: for %d RouterOS refused every value, also together with "+
+		"the other fields of the item, for %d it took only the one they have, and of the settings %d were not tried, as "+
+		"it does not report the value to restore, and %d lists, blocks and switches", total.kept,
+		total.refused+total.same+total.hidden+total.left, total.refused, total.same, total.hidden, total.left)
 }
 
 // otherMenus are menus with nothing a read clears, which unsettableMenus lacks.
@@ -100,69 +103,387 @@ var keptSettings = []string{
 }
 
 // otherSamples are values of fields without a fixed set of words.
-var otherSamples = []string{"1400", "1", "10", "1600", "10s", "10m", "t035", "02:00:00:00:35:01", "192.0.2.1", "192.0.2.0/24"}
+var otherSamples = []string{"1400", "1", "10", "1600", "4096", "10s", "10m", "t035", "02:00:00:00:35:01", "192.0.2.1", "192.0.2.0/24"}
+
+// keptSamples are values as in unsettableMenu.fields, each with the fields
+// RouterOS wants with it, for the fields that take none of the others.
+var keptSamples = map[string]string{
+	"/interface/bonding": "min-links=1 mode=802.3ad",
+	"/interface/l2tp-ether": `
+		peer-cookie=0123456789abcdef
+		send-cookie=0123456789abcdef
+	`,
+	"/interface/wireguard":    "private-key=YAnz5TF+lXXJte14tji3zlMNftft3yk4kO1xAhMkZ2c=",
+	"/ip/dhcp-server/lease":   "dhcp-option=t047",
+	"/ip/dhcp-server/network": "dhcp-option=t047",
+	"/ip/dns/static": `
+		mx-preference=10 type=MX mx-exchange=mx.example
+		srv-port=5060 type=SRV srv-target=srv.example
+		srv-priority=1 type=SRV srv-target=srv.example
+		srv-weight=2 type=SRV srv-target=srv.example
+	`,
+	"/ip/firewall/mangle":   "new-ttl=set:5 action=change-ttl",
+	"/ip/hotspot/user":      "email=t047@example.com",
+	"/ipv6/dhcp-server":     "dhcp-option=t047",
+	"/ipv6/firewall/mangle": "new-hop-limit=set:5 action=change-hop-limit",
+	"/ipv6/nd":              "ra-interval=1m-5m",
+	"/queue/simple": `
+		total-burst-limit=4M total-max-limit=2M total-burst-time=10s
+		total-limit-at=1M total-max-limit=2M
+	`,
+	"/routing/bgp/vpn": `
+		export.route-targets=65000:5
+		import.route-targets=65000:5
+	`,
+	"/system/logging/action": "script=t047 target=script",
+	"/user-manager/user": `
+		attributes=Framed-IP-Address:192.0.2.9
+		otp-secret=JBSWY3DPEHPK3PXP
+	`,
+}
+
+// keptNeeds are the items that the samples name.
+var keptNeeds = map[string][]unsettableNeed{
+	"/ip/dhcp-server/lease":   {{"/ip/dhcp-server/option", MikrotikItem{"name": "t047", "code": "250", "value": "'t047'"}}},
+	"/ip/dhcp-server/network": {{"/ip/dhcp-server/option", MikrotikItem{"name": "t047", "code": "250", "value": "'t047'"}}},
+	"/ipv6/dhcp-server":       {{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t047", "code": "250", "value": "'t047'"}}},
+	"/system/logging/action":  {{"/system/script", MikrotikItem{"name": "t047", "source": ":nothing"}}},
+}
+
+// keptValues returns the values to try for a field.
+func keptValues(t *testing.T, dumps []syntaxKeywords, key string, ty schema.ValueType) (values []string) {
+	t.Helper()
+	if ty == schema.TypeBool {
+		return []string{"yes", "no"}
+	}
+	for _, v := range append(sweepValues(t, dumps, key), otherSamples...) {
+		if !emptyValue(ty, v) {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+// keptCount counts the fields RouterOS kept, those for which it refused every
+// value, those for which it took no other value than the one they have, and the
+// settings that were not tried: not reported, or left out.
+type keptCount struct{ kept, refused, same, hidden, left int }
+
+// keptItem is an item, or the settings of a menu, to try the fields on.
+type keptItem struct {
+	path  string
+	s     map[string]*schema.Schema
+	read  func() MikrotikItem
+	write func(MikrotikItem) error
+	seen  map[string]bool // the errors that were looked into
+}
+
+// reWrongValue matches the errors about a value itself. No single field helps
+// there, so the write is only tried with all of them, to save time.
+var reWrongValue = regexp.MustCompile(`input does not match any value|invalid value|ambiguous value|unknown parameter|` +
+	`no such item|out of range|value of `)
+
+// others returns the fields the item has that an update could send with item.
+func (k *keptItem) others(item MikrotikItem) MikrotikItem {
+	res := MikrotikItem{}
+	for field, v := range k.read() {
+		top, sub, _ := strings.Cut(field, ".")
+		attr := k.s[KebabToSnake(top)]
+		if _, ok := item[field]; ok || attr == nil || attr.Computed && !attr.Optional || v == "" || strings.Contains(v, "*****") {
+			continue
+		}
+		if block, ok := attr.Elem.(*schema.Resource); ok {
+			if a := block.Schema[KebabToSnake(sub)]; a == nil || a.Computed && !a.Optional {
+				continue
+			}
+		}
+		res[field] = yesNo(v)
+	}
+	return res
+}
+
+func yesNo(v string) string {
+	if w, ok := map[string]string{"true": "yes", "false": "no"}[v]; ok {
+		return w
+	}
+	return v
+}
+
+// update writes the fields of item as an update of the provider does, and tells
+// whether RouterOS took them. Some writes RouterOS judges by what is in them,
+// not by what the item has: the test fails when it takes the write only
+// together with another field of the item. what describes the item.
+func (k *keptItem) update(t *testing.T, what string, item MikrotikItem) bool {
+	t.Helper()
+	with := func(more MikrotikItem) error {
+		all := maps.Clone(more)
+		maps.Copy(all, item)
+		return k.write(all)
+	}
+	others, always := k.others(item), MikrotikItem{}
+	for _, field := range sentWithEveryUpdate[k.path] {
+		if v, ok := others[field]; ok {
+			always[field] = v
+		}
+	}
+	err := with(always)
+	if err == nil {
+		return true
+	}
+	message := err.Error()
+	for _, v := range item {
+		message = strings.ReplaceAll(message, v, "")
+	}
+	message += fmt.Sprint(what, slices.Sorted(maps.Keys(item)))
+	if k.seen[message] {
+		return false
+	}
+	k.seen[message] = true
+	// RouterOS takes mx-preference of an A record together with the address, and drops it.
+	stored := func() bool {
+		now := k.read()
+		for field, v := range item {
+			if v != "" && !reports(now, field) {
+				return false
+			}
+		}
+		return true
+	}
+	all := with(others) == nil && stored()
+	if !all && reWrongValue.MatchString(message) {
+		return false
+	}
+	for _, field := range slices.Sorted(maps.Keys(others)) {
+		if with(MikrotikItem{field: others[field]}) == nil && stored() {
+			t.Errorf("%s: %s: RouterOS refuses %v (%v), and takes it with %s=%s: add the field to sentWithEveryUpdate",
+				k.path, what, item, err, field, others[field])
+			return true
+		}
+	}
+	if all {
+		t.Errorf("%s: %s: RouterOS refuses %v (%v), and takes it with all of %v", k.path, what, item, err, others)
+		return true
+	}
+	return false
+}
+
+// Writes of one field of a pair or group, as an update sends them when the
+// others are not in the configuration: what it requires, and what changes.
+// RouterOS has to take each and to keep the rest of the item.
+func TestAccUpdateWithoutCompanions(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	resources := map[string]*schema.Resource{}
+	for _, r := range Provider().ResourcesMap {
+		resources[GetMetadata(r.Schema).Path] = r
+	}
+	peer := unsettableNeed{"/ip/ipsec/peer", MikrotikItem{"name": "t047", "address": "192.0.2.1/32", "disabled": "yes"}}
+	for _, tt := range []struct {
+		path     string
+		needs    []unsettableNeed
+		item     MikrotikItem
+		required []string
+		writes   []MikrotikItem
+	}{
+		{"/system/keymat-provider", nil,
+			// "ssl" is a certificate of the test router.
+			MikrotikItem{"name": "t047", "type": "qkd", "qkd-address": "192.0.2.2", "qkd-certificate": "ssl", "key-size": "128",
+				"qkd-kme-id": "k", "qkd-peer-sae-id": "p"},
+			[]string{"name", "type"},
+			[]MikrotikItem{{"key-size": "256"}, {"qkd-address": "192.0.2.3"}, {"qkd-kme-id": "k2"}, {"qkd-peer-sae-id": "p2"},
+				{"disabled": "yes"}}},
+		{"/system/keymat-provider", nil,
+			MikrotikItem{"name": "t047", "type": "hkdf", "hkdf-secret": strings.Repeat("0a", 32), "key-size": "128"},
+			[]string{"name", "type"},
+			[]MikrotikItem{{"key-size": "256"}, {"hkdf-hash": "sha512"}, {"hkdf-secret": strings.Repeat("0B", 32)}, {"disabled": "yes"}}},
+		{"/ip/ipsec/identity", []unsettableNeed{peer},
+			MikrotikItem{"peer": "t047", "auth-method": "digital-signature", "certificate": "ssl", "disabled": "yes"},
+			[]string{"peer"},
+			[]MikrotikItem{{"certificate": "ssl", "comment": "t035"}, {"comment": "t035"}}},
+		{"/ip/ipsec/identity", []unsettableNeed{{"/ip/ipsec/peer", MikrotikItem{"name": "t047", "address": "192.0.2.1/32",
+			"exchange-mode": "ike2", "passive": "yes", "disabled": "yes"}}},
+			MikrotikItem{"peer": "t047", "auth-method": "eap-radius", "certificate": "ssl", "disabled": "yes"},
+			[]string{"peer"},
+			[]MikrotikItem{{"comment": "t035"}}},
+		{"/ip/ipsec/identity", []unsettableNeed{peer, {"/ip/ipsec/key/rsa", MikrotikItem{"name": "t047", "key-size": "2048"}}},
+			MikrotikItem{"peer": "t047", "auth-method": "rsa-key", "key": "t047", "remote-key": "t047", "disabled": "yes"},
+			[]string{"peer"},
+			[]MikrotikItem{{"key": "t047", "comment": "t035"}, {"remote-key": "t047", "comment": "t035"}, {"comment": "t035"}}},
+		{"/ip/ipsec/identity", []unsettableNeed{peer},
+			MikrotikItem{"peer": "t047", "auth-method": "pre-shared-key-xauth", "secret": "t047", "username": "u", "password": "p",
+				"disabled": "yes"},
+			[]string{"peer"},
+			[]MikrotikItem{{"secret": "t048"}, {"username": "v"}, {"password": "q"}, {"comment": "t035"}}},
+		{"/ip/ipsec/identity", []unsettableNeed{peer},
+			MikrotikItem{"peer": "t047", "auth-method": "rsa-signature-hybrid", "remote-certificate": "ssl", "username": "u",
+				"password": "p", "disabled": "yes"},
+			[]string{"peer"},
+			[]MikrotikItem{{"username": "v"}, {"password": "q"}, {"comment": "t035"}}},
+		{"/ip/ipsec/peer", []unsettableNeed{{"/ip/ipsec/profile", MikrotikItem{"name": "t047", "dh-group": "modp2048"}}},
+			MikrotikItem{"name": "t047", "address": "192.0.2.1/32", "exchange-mode": "aggressive", "profile": "t047", "disabled": "yes"},
+			[]string{"name"},
+			[]MikrotikItem{{"port": "501"}, {"address": "192.0.2.2/32"}, {"comment": "t035"}}},
+		{"/ipv6/address", nil,
+			MikrotikItem{"address": "fe80::35/64", "interface": "ether4", "auto-link-local": "no", "advertise": "no", "disabled": "yes"},
+			[]string{"interface"},
+			[]MikrotikItem{{"address": "fe80::36/64"}, {"comment": "t035"}}},
+		{"/ip/ipsec/policy", []unsettableNeed{peer},
+			MikrotikItem{"peer": "t047", "tunnel": "yes", "src-address": "192.0.2.0/24", "dst-address": "198.51.100.0/24",
+				"protocol": "tcp", "dst-port": "80", "disabled": "yes"},
+			[]string{"peer", "tunnel", "src-address", "dst-address"},
+			[]MikrotikItem{{"dst-port": "81"}, {"src-port": "81"}, {"comment": "t035"}}},
+		{"/interface/lte/apn", []unsettableNeed{{"/interface/bridge", MikrotikItem{"name": "t047"}}},
+			MikrotikItem{"name": "t047", "apn": "t", "passthrough-interface": "t047", "passthrough-mac": "auto"},
+			[]string{"name", "apn"},
+			[]MikrotikItem{{"passthrough-mac": "02:00:00:00:35:01"}, {"comment": "t035"}}},
+		{"/queue/simple", nil,
+			MikrotikItem{"name": "t047", "target": "192.0.2.1/32", "limit-at": "1M/1M", "max-limit": "2M/2M", "disabled": "yes"},
+			[]string{"name", "target"},
+			[]MikrotikItem{{"limit-at": "1500k/1500k"}, {"max-limit": "3M/3M"}}},
+		{"/queue/simple", nil,
+			MikrotikItem{"name": "t047", "target": "192.0.2.1/32", "limit-at": "1M/1M", "max-limit": "2M/2M", "burst-limit": "4M/4M",
+				"burst-threshold": "1M/1M", "burst-time": "10s/10s", "disabled": "yes"},
+			[]string{"name", "target"},
+			[]MikrotikItem{{"burst-limit": "5M/5M", "burst-threshold": "1500k/1500k"}, {"burst-limit": "5M/5M"},
+				{"burst-threshold": "1500k/1500k"}, {"burst-time": "12s/12s"}, {"limit-at": "1500k/1500k"}, {"max-limit": "3M/3M"}}},
+		{"/queue/simple", nil,
+			MikrotikItem{"name": "t047", "target": "192.0.2.1/32", "total-limit-at": "1M", "total-max-limit": "2M",
+				"total-burst-limit": "4M", "total-burst-threshold": "1M", "total-burst-time": "10s", "disabled": "yes"},
+			[]string{"name", "target"},
+			[]MikrotikItem{{"total-limit-at": "1500k"}, {"total-max-limit": "3M"}, {"total-burst-limit": "5M"},
+				{"total-burst-threshold": "1500k"}, {"total-burst-time": "12s"}}},
+		{"/queue/tree", nil,
+			MikrotikItem{"name": "t047", "parent": "global", "limit-at": "1M", "max-limit": "2M", "burst-limit": "4M",
+				"burst-threshold": "1M", "burst-time": "10s", "disabled": "yes"},
+			[]string{"name", "parent"},
+			[]MikrotikItem{{"burst-limit": "5M", "burst-threshold": "1500k"}, {"burst-limit": "5M"}, {"burst-threshold": "1500k"},
+				{"burst-time": "12s"}, {"limit-at": "1500k"}, {"max-limit": "3M"}}},
+		{"/user-manager/limitation", nil,
+			MikrotikItem{"name": "t047", "rate-limit-rx": "1M", "rate-limit-burst-rx": "2M", "rate-limit-burst-threshold-rx": "1M",
+				"rate-limit-burst-time-rx": "10s"},
+			[]string{"name"},
+			[]MikrotikItem{{"rate-limit-rx": "1M", "rate-limit-burst-rx": "3M", "rate-limit-burst-threshold-rx": "1M"},
+				{"rate-limit-rx": "1500k"}, {"rate-limit-burst-rx": "3M"}, {"rate-limit-burst-time-rx": "12s"}}},
+		{"/interface/l2tp-ether", nil,
+			MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "circuit-id": "t047", "unmanaged-mode": "yes",
+				"local-address": "192.0.2.2", "local-tunnel-id": "1", "remote-tunnel-id": "2", "local-session-id": "3",
+				"remote-session-id": "4", "disabled": "yes"},
+			[]string{"name"},
+			[]MikrotikItem{{"local-address": "192.0.2.3"}, {"local-tunnel-id": "9"}, {"mtu": "1400"}, {"comment": "t035"}}},
+		{"/interface/l2tp-ether", nil,
+			MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "disabled": "yes"},
+			[]string{"name"},
+			[]MikrotikItem{{"mtu": "1400"}, {"comment": "t035"}}},
+		{"/ip/dns/static", nil,
+			MikrotikItem{"regexp": "t047", "address": "192.0.2.1", "disabled": "yes"},
+			nil,
+			[]MikrotikItem{{"regexp": "t048"}, {"address": "192.0.2.2"}, {"comment": "t035"}}},
+	} {
+		t.Run(strings.ReplaceAll(tt.path[1:], "/", "."), func(t *testing.T) {
+			u := addUnsettableItem(t, c, tt.path, unsettableMenu{needs: tt.needs, item: tt.item})
+			k := &keptItem{path: tt.path, s: resources[tt.path].Schema, read: u.read, seen: map[string]bool{}}
+			k.write = func(item MikrotikItem) error {
+				_, err := UpdateItem(&ItemId{Id, u.id}, tt.path, maps.Clone(item), c) // it adds the .id
+				return err
+			}
+			for _, write := range tt.writes {
+				item := maps.Clone(write)
+				for _, field := range tt.required {
+					item[field] = tt.item[field]
+				}
+				before := k.others(MikrotikItem{})
+				if !k.update(t, fmt.Sprint(tt.item), u.own(item)) {
+					t.Errorf("RouterOS refuses %v for %v", item, tt.item)
+				}
+				after := k.others(MikrotikItem{})
+				for _, field := range slices.Sorted(maps.Keys(tt.item)) {
+					if _, ok := write[field]; !ok && after[field] != before[field] {
+						t.Errorf("%s was %q, and is %q after a write of %v", field, before[field], after[field], item)
+					}
+				}
+				if maps.Equal(before, after) && write["certificate"] == "" {
+					t.Errorf("a write of %v changed nothing", item)
+				}
+				u.renew(t, c, tt.path)
+			}
+		})
+	}
+}
 
 // testKeptSettings is testKeptFields for a menu with one item, which it leaves
 // as it was. It does not turn a service on.
-func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept, untried int) {
-	read := func() MikrotikItem {
+func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.Schema, dumps []syntaxKeywords) (count keptCount) {
+	k := &keptItem{path: path, s: s, seen: map[string]bool{}}
+	k.read = func() MikrotikItem {
 		item := MikrotikItem{}
 		if err := c.SendRequest(crudRead, &URL{Path: path}, nil, &item); err != nil {
 			t.Fatal(err)
 		}
 		return item
 	}
-	write := func(item MikrotikItem) error { return c.SendRequest(crudPost, &URL{Path: path}, item, nil) }
-	first := read()
+	k.write = func(item MikrotikItem) error { return c.SendRequest(crudPost, &URL{Path: path}, item, nil) }
+	first := k.read()
 	restore := func(fields ...string) {
 		item := MikrotikItem{}
 		for _, field := range fields {
-			item[field] = first[field]
-			if v, ok := map[string]string{"true": "yes", "false": "no"}[first[field]]; ok {
-				item[field] = v
-			}
+			item[field] = yesNo(first[field])
 		}
-		if err := write(item); err != nil {
+		if err := k.write(item); err != nil {
 			t.Fatalf("%s: restoring %v: %v", path, item, err)
 		}
 	}
 
-	taken, refused := map[string]string{}, []string{}
+	taken, refused, same, hidden, left := map[string]string{}, []string{}, []string{}, []string{}, []string{}
 	for _, name := range slices.Sorted(maps.Keys(s)) {
 		attr, field := s[name], SnakeToKebab(name)
-		if reMetadataFields.MatchString(name) || !attr.Optional || attr.Elem != nil || name == KeyEnabled ||
-			name == "allow_remote_requests" {
+		if reMetadataFields.MatchString(name) || !attr.Optional {
+			continue
+		}
+		if attr.Elem != nil || name == KeyEnabled || name == "allow_remote_requests" {
+			left = append(left, field)
 			continue
 		}
 		if _, ok := first[field]; !ok {
-			refused = append(refused, field) // no way to restore it
+			hidden = append(hidden, field) // no way to restore it
 			continue
 		}
-		for _, v := range append(sweepValues(t, dumps, path+" "+field), otherSamples...) {
-			if emptyValue(attr.Type, v) || write(MikrotikItem{field: v}) != nil {
+		accepted := false
+		for _, v := range keptValues(t, dumps, path+" "+field, attr.Type) {
+			if !k.update(t, "as it is", MikrotikItem{field: v}) {
 				continue
 			}
-			got := read()[field]
+			accepted = true
+			got := k.read()[field]
 			restore(field)
 			if got != first[field] {
 				taken[field] = v
 				break
 			}
 		}
-		if taken[field] == "" {
+		if taken[field] == "" && accepted {
+			same = append(same, field)
+		} else if taken[field] == "" {
 			refused = append(refused, field)
 		}
 	}
 	for _, field := range slices.Sorted(maps.Keys(taken)) {
 		others, lost := 0, []string{}
 		for _, other := range slices.Sorted(maps.Keys(taken)) {
-			if other == field || others == 3 || write(MikrotikItem{field: taken[field]}) != nil {
+			if other == field || others == 3 || k.write(MikrotikItem{field: taken[field]}) != nil {
 				continue
 			}
-			before := read()[field]
-			if write(MikrotikItem{other: taken[other]}) == nil {
+			before := k.read()[field]
+			if k.update(t, "with "+field, MikrotikItem{other: taken[other]}) {
 				others++
-				if after := read()[field]; after != before {
+				if after := k.read()[field]; after != before {
 					lost = append(lost, other)
 				}
 			}
@@ -175,42 +496,117 @@ func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.
 			t.Logf("%s: %s changes with %v", path, field, lost)
 		}
 		if others > 0 {
-			kept++
+			count.kept++
 		}
 	}
-	if len(refused) > 0 {
-		t.Logf("%s: no value taken for %d fields: %s", path, len(refused), strings.Join(refused, ", "))
-	}
-	last := read()
+	last := k.read()
 	for name, attr := range s {
 		if field := SnakeToKebab(name); attr.Optional && first[field] != last[field] {
 			t.Errorf("%s: %s was %q, and is %q", path, field, first[field], last[field])
 		}
 	}
-	return kept, len(refused)
+	if count.left = len(left); count.left > 0 {
+		t.Logf("%s: not tried, a list, a block or the switch of a service: %s", path, strings.Join(left, ", "))
+	}
+	if count.hidden = len(hidden); count.hidden > 0 {
+		t.Logf("%s: not tried, not reported: %s", path, strings.Join(hidden, ", "))
+	}
+	return logUntried(t, path, count, refused, same)
 }
 
-func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept, untried int) {
+func logUntried(t *testing.T, path string, count keptCount, refused, same []string) keptCount {
+	t.Helper()
+	if len(refused) > 0 {
+		t.Logf("%s: every value refused for %d fields: %s", path, len(refused), strings.Join(refused, ", "))
+	}
+	if len(same) > 0 {
+		t.Logf("%s: no other value taken for %d fields: %s", path, len(same), strings.Join(same, ", "))
+	}
+	count.refused, count.same = len(refused), len(same)
+	return count
+}
+
+func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema, dumps []syntaxKeywords) (count keptCount) {
+	menu.needs = append(slices.Clone(menu.needs), keptNeeds[path]...)
 	u := addUnsettableItem(t, c, path, menu)
-	write := func(item MikrotikItem) error {
-		_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c)
+	k := &keptItem{path: path, s: s, read: u.read, seen: map[string]bool{}}
+	k.write = func(item MikrotikItem) error {
+		_, err := UpdateItem(&ItemId{Id, u.id}, path, maps.Clone(item), c) // it adds the .id
 		return err
 	}
-	// The field that is written alone.
-	other := MikrotikItem{}
+	// What is written alone.
+	alone := []MikrotikItem{}
 	if _, ok := s[KeyComment]; ok {
-		other[KeyComment] = "t035"
-	} else if len(menu.item) > 0 {
-		k := slices.Sorted(maps.Keys(menu.item))[0]
-		if _, ok := menu.item[KeyName]; ok {
-			k = KeyName
+		alone = append(alone, MikrotikItem{KeyComment: "t035"})
+	}
+	for _, field := range slices.Sorted(maps.Keys(menu.item)) {
+		if len(alone) == 0 || field == KeyDisabled {
+			alone = append(alone, u.own(MikrotikItem{field: menu.item[field]}))
 		}
-		other[k] = menu.item[k]
-	} else {
+	}
+	if len(alone) == 0 {
 		t.Skip("no field to write alone")
 	}
+	rest := func(what string, fields MikrotikItem) {
+		t.Helper()
+		before := u.read()
+		for _, item := range alone {
+			if !k.update(t, what, item) {
+				t.Errorf("%s: %s: RouterOS refuses %v", path, what, item)
+			}
+		}
+		after := u.read()
+		for field := range fields {
+			if reports(before, field) && after[field] != before[field] && field != KeyDisabled { // written alone
+				t.Errorf("%s: %s: %s is lost with a write of %v", path, what, field, alone)
+			}
+		}
+		for _, field := range slices.Sorted(maps.Keys(fields)) {
+			k.update(t, what, MikrotikItem{field: fields[field]})
+		}
+	}
+
+	// The item without each of its fields: l2tp-ether needs connect-to only while it has no circuit-id.
+	for _, field := range slices.Sorted(maps.Keys(menu.item)) {
+		item := u.own(menu.item)
+		delete(item, field)
+		if err := DeleteItem(&ItemId{Id, u.id}, path, c); err != nil {
+			t.Fatalf("removing %s %s: %v", path, u.id, err)
+		}
+		res, err := CreateItem(t.Context(), item, path, c)
+		if err == nil {
+			u.id = res.GetID(Id)
+			rest("without "+field, item)
+			u.renew(t, c, path)
+			continue
+		}
+		if res, err = CreateItem(t.Context(), u.own(menu.item), path, c); err != nil {
+			t.Fatalf("adding %s %v: %v", path, menu.item, err)
+		}
+		u.id = res.GetID(Id)
+	}
+
+	// Every type, mode or action of the item.
+	deciding := decidingFields(dumps, path, s)
+	for _, by := range slices.Sorted(maps.Keys(deciding)) {
+		for _, word := range deciding[by] {
+			item := MikrotikItem{by: word}
+			maps.Copy(item, decidingNeeds[""][by+"="+word])
+			maps.Copy(item, decidingNeeds[path][by+"="+word])
+			item = u.own(item)
+			if err := k.write(item); err != nil {
+				t.Logf("%s: not tried with %v: %v", path, item, err)
+				u.renew(t, c, path) // RouterOS may keep a part of it, and refuse all that follow
+				continue
+			}
+			rest(fmt.Sprintf("with %v", item), item)
+			u.renew(t, c, path)
+		}
+	}
+
 	samples, first := parseUnsettableFields(t, menu.fields), u.read()
-	var refused []string
+	maps.Copy(samples, parseUnsettableFields(t, keptSamples[path]))
+	var refused, same []string
 	for _, name := range slices.Sorted(maps.Keys(s)) {
 		if reMetadataFields.MatchString(name) || !s[name].Optional || name == KeyComment || name == KeyPlaceBefore {
 			continue
@@ -223,43 +619,34 @@ func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s 
 		for _, field := range slices.Sorted(maps.Keys(fields)) {
 			tries := []MikrotikItem{}
 			if sample, ok := samples[field]; ok {
-				tries = append(tries, sample)
+				tries = append(tries, u.own(sample))
 			}
-			values := append(sweepValues(t, dumps, path+" "+field), otherSamples...)
-			for _, v := range values {
-				if !emptyValue(fields[field], v) {
-					tries = append(tries, MikrotikItem{field: v})
-				}
+			for _, v := range keptValues(t, dumps, path+" "+field, fields[field]) {
+				tries = append(tries, MikrotikItem{field: v})
 			}
-			taken := false
+			taken, accepted := false, false
 			for _, item := range tries {
-				if write(item) != nil {
+				if !k.update(t, "as it is", item) {
 					continue
 				}
+				accepted = true
 				before := u.read()
 				if !reports(before, field) || before[field] == first[field] {
 					continue
 				}
 				taken = true
-				if err := write(other); err != nil {
-					t.Fatalf("%s: %v: %v", path, other, err)
-				}
-				after := u.read()
-				if after[field] != before[field] && !slices.Contains(lostWithoutThem[path], field) {
-					t.Errorf("%s: %s is %q, and %q after a write of %v", path, field, before[field], after[field], other)
-				}
+				rest(fmt.Sprintf("with %v", item), item)
 				break
 			}
-			if !taken {
-				refused = append(refused, field)
-				continue
-			}
-			kept++
 			u.renew(t, c, path)
+			if taken {
+				count.kept++
+			} else if accepted {
+				same = append(same, field)
+			} else {
+				refused = append(refused, field)
+			}
 		}
 	}
-	if len(refused) > 0 {
-		t.Logf("%s: no value taken for %d fields: %s", path, len(refused), strings.Join(refused, ", "))
-	}
-	return kept, len(refused)
+	return logUntried(t, path, count, refused, same)
 }

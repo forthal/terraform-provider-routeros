@@ -243,6 +243,15 @@ func validateMac(i interface{}, k string) ([]string, []error) {
 	return nil, nil
 }
 
+// validateMacFilter takes a MAC address, one with a mask, and either behind "!",
+// as the filters of the sniffer do.
+func validateMacFilter(i interface{}, k string) ([]string, []error) {
+	if v, ok := i.(string); ok {
+		i = strings.TrimPrefix(v, "!")
+	}
+	return validateMacWithMask(i, k)
+}
+
 // validateMacWithMask takes a MAC address, and one with a mask.
 func validateMacWithMask(i interface{}, k string) ([]string, []error) {
 	v, ok := i.(string)

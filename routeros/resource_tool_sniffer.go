@@ -85,10 +85,10 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter. " +
-				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validateMacWithMask,
+				ValidateFunc: validateMacFilter,
 			},
 			MaxItems:         16,
 			DiffSuppressFunc: macMaskEqual,
@@ -197,10 +197,10 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC addresses and MAC address masks used as a filter. " +
-				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validateMacWithMask,
+				ValidateFunc: validateMacFilter,
 			},
 			MaxItems:         16,
 			DiffSuppressFunc: macMaskEqual,
@@ -260,10 +260,10 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter. " +
-				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validateMacWithMask,
+				ValidateFunc: validateMacFilter,
 			},
 			MaxItems:         16,
 			DiffSuppressFunc: macMaskEqual,

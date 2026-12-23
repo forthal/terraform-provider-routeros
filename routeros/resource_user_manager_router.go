@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -11,6 +12,7 @@ import (
     "coa-port": "3799",
     "disabled": "false",
     "name": "test",
+    "protocol": "udp",
     "shared-secret": "password"
 }
 */
@@ -37,6 +39,14 @@ func ResourceUserManagerRouter() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		KeyName:     PropName("Unique name of the RADIUS client."),
+		"protocol": {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "How the RADIUS client connects: `udp`, or `radsec` (RADIUS over TLS). To go back to the default, " +
+				"write `udp`.",
+			ValidateFunc:     validation.StringInSlice([]string{"radsec", "udp"}, false),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"shared_secret": {
 			Type:        schema.TypeString,
 			Optional:    true,

@@ -21,7 +21,9 @@ resource "routeros_user_manager_router" "test" {
 ### Optional
 
 - `coa_port` (Number) Port number of CoA (Change of Authorization) communication.
+- `comment` (String)
 - `disabled` (Boolean)
+- `protocol` (String) How the RADIUS client connects: `udp`, or `radsec` (RADIUS over TLS). To go back to the default, write `udp`.
 - `shared_secret` (String, Sensitive) The shared secret to secure communication.
 
 ### Read-Only

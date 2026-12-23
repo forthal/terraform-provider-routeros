@@ -14,6 +14,7 @@ resource "routeros_ip_tftp_settings" "tftp_settings" {
 ### Optional
 
 - `max_block_size` (Number) Maximum accepted block size value. During transfer negotiation phase, RouterOS device will not negotiate larger value than this.
+- `vrf` (String) The VRF table the TFTP server listens in. Left out, the value on the router stays; to go back to the default, write `main`. RouterOS 7.25+.
 
 ### Read-Only
 

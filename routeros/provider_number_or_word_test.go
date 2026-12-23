@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // The attributes that changed from a number to PropNumberOrWordRw, with the
@@ -149,7 +150,9 @@ const testAccLastRelease = "2.2.0"
 
 // testAccStateUpgradeFromRelease creates a resource with testAccLastRelease,
 // then checks that the provider under test plans no change for the same
-// configuration, and that it can change attr to changedValue afterwards.
+// configuration, and that it can change attr to changedValue afterwards. The
+// plan is not PlanOnly, which plans without a refresh: Terraform shows an update
+// without a change there when an attribute has become sensitive.
 func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, config, attr, value, changedConfig,
 	changedValue string) {
 	// The provider under test takes the Registry address of the release, so
@@ -176,7 +179,9 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, 
 					{
 						ProviderFactories: testAccProviderFactories,
 						Config:            config,
-						PlanOnly:          true,
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
 					},
 					{
 						ProviderFactories: testAccProviderFactories,

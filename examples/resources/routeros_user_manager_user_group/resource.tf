@@ -25,3 +25,10 @@ resource "routeros_user_manager_user_group" "test" {
     "pap",
   ]
 }
+
+# RouterOS 7.26 and later: allowed_auth_methods and offered_eap_methods instead of inner_auths and outer_auths.
+resource "routeros_user_manager_user_group" "eap" {
+  name                 = "eap"
+  allowed_auth_methods = ["eap-tls", "eap-peap-mschap2"]
+  offered_eap_methods  = ["tls", "peap"]
+}

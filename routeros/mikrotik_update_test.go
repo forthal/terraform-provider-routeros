@@ -81,7 +81,6 @@ var otherMenus = map[string]unsettableMenu{
 	"/tool/graphing/interface": {item: MikrotikItem{"interface": "all"}},
 	"/tool/graphing/queue":     {item: MikrotikItem{"simple-queue": "all"}},
 	"/tool/graphing/resource":  {item: MikrotikItem{"allow-address": "192.0.2.35/32"}},
-	"/user-manager/profile":    {item: MikrotikItem{"name": "t047", "validity": "unlimited"}},
 }
 
 // keptSettings are menus with one item, without those that can cut off the

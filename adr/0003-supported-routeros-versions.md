@@ -123,6 +123,13 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    This also applies to a block that was never in the configuration, for
    example after an import. Before, the apply panicked. The descriptions of
    the blocks of the BGP connection, template, VPN and EVPN say so.
+   *Amended 2026-12-23:* `inner_auths` and `outer_auths` of
+   `routeros_user_manager_user_group` are an exception, too. Left out, they are
+   cleared, and the plan shows it, unless `allowed_auth_methods` or
+   `offered_eap_methods` (RouterOS 7.26+) is configured. The reason: they say
+   how a user may authenticate, and a method that stays allowed after its
+   removal from the configuration, with an empty plan, is the worse failure.
+   Releases before 7.26 already did this.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

@@ -38,6 +38,7 @@ resource "routeros_user_manager_profile_limitation" "weekend_night" {
 
 ### Optional
 
+- `comment` (String)
 - `from_time` (String) Time of the day when the limitation should take place.
 - `till_time` (String) Time of the day when the limitation should end.
 - `weekdays` (Set of String) Days of the week when the limitation is active.

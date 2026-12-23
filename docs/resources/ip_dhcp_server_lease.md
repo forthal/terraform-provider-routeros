@@ -43,7 +43,9 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 
 - `active_address` (String) The IP address of the machine currently holding the DHCP lease.
 - `active_agent_circuit_id` (String) Read-only `active-agent-circuit-id` value RouterOS reports.
+- `active_agent_circuit_id_ascii` (String) `active_agent_circuit_id` as text.
 - `active_agent_remote_id` (String) Read-only `active-agent-remote-id` value RouterOS reports.
+- `active_agent_remote_id_ascii` (String) `active_agent_remote_id` as text.
 - `active_client_id` (String) Actual client-id of the client.
 - `active_hostname` (String) The hostname of the machine currently holding the DHCP lease.
 - `active_mac_address` (String) The MAC address of of the machine currently holding the DHCP lease.
@@ -59,6 +61,7 @@ resource "routeros_ip_dhcp_server_lease" "dhcp_lease" {
 - `radius` (String) Shows if this dynamic lease is authenticated by RADIUS or not.
 - `reconfigure_key` (String, Sensitive) Key the server gave the client for authenticating DHCP reconfigure messages (RFC 6704); needs `use_reconfigure` on the server.
 - `reconfigure_last_sent` (String) Replay-detection counter of the last DHCP reconfigure message sent to the client.
+- `reconfigure_status` (String) Read-only `reconfigure-status` value RouterOS reports.
 - `src_mac_address` (String) Source MAC address.
 - `status` (String) Lease status.
 

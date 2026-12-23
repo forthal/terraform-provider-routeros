@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"maps"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -97,6 +98,21 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 			delete(item, "enabled")
 			item["disabled"] = BoolToMikrotikJSON(!BoolFromMikrotikJSON(enabled))
 		}
+
+	case "/user-manager/user/group":
+		// With ignore_changes the planned value is the one of the state, which can have a note of a read.
+		// Without the field the router keeps what it has, unless inner-auths is in the write: then RouterOS makes
+		// the new fields again from both old forms, and a method without an old form goes (7.26rc4).
+		if strings.Contains(item["outer-auths"], userGroupOnlyIn) {
+			delete(item, "outer-auths")
+		}
+		// The plan refuses the old and the new fields together, as RouterOS drops the old ones without an error.
+		_, allowed := item["allowed-auth-methods"]
+		_, offered := item["offered-eap-methods"]
+		if allowed || offered {
+			delete(item, "inner-auths")
+			delete(item, "outer-auths")
+		}
 	}
 }
 
@@ -158,8 +174,73 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 			delete(item, "disabled")
 			item["enabled"] = BoolToMikrotikJSON(!BoolFromMikrotikJSON(disabled))
 		}
+
+	case "/user-manager/user/group":
+		// 7.26 takes inner-auths and outer-auths, but reports what it made of them. An import reads the new ones
+		// alone, so that a configuration that Terraform generates does not have both, which the plan refuses.
+		_, old := item["inner-auths"]
+		if allowed, ok := item["allowed-auth-methods"]; ok && !old && !importing(d) {
+			item = maps.Clone(item)
+			item["inner-auths"], item["outer-auths"] = userGroupOldAuths(allowed, item["offered-eap-methods"])
+		}
 	}
 	return item
+}
+
+// userGroupOnlyIn begins the note of userGroupOldAuths. It never goes to the router.
+const userGroupOnlyIn = " (only in "
+
+// userGroupOldAuths returns the inner-auths and outer-auths that RouterOS 7.26 makes allowed-auth-methods and
+// offered-eap-methods from (measured on 7.26rc4):
+//
+//	inner ttls-pap, peap-mschap2, ...   allowed eap-ttls-pap, eap-peap-mschap2, ...
+//	outer pap, chap, mschap1, mschap2   allowed, the same word
+//	outer eap-ttls, eap-peap            offered ttls, peap
+//	outer eap-tls, eap-mschap2          allowed, the same word, and offered tls, mschap2
+//
+// A method that no old value gives, such as eap-tls that is allowed and not offered, is in outer with a note.
+// A configuration cannot have such a value, so the plan shows it as a change.
+func userGroupOldAuths(allowed, offered string) (inner, outer string) {
+	words := func(s string) []string {
+		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
+	}
+	const onlyAllowed, onlyOffered = userGroupOnlyIn + "allowed_auth_methods)", userGroupOnlyIn + "offered_eap_methods)"
+	var in, out []string
+	offers := words(offered)
+	for _, method := range words(allowed) {
+		switch method {
+		case "eap-ttls-pap", "eap-ttls-chap", "eap-ttls-mschap1", "eap-ttls-mschap2", "eap-peap-mschap2":
+			in = append(in, strings.TrimPrefix(method, "eap-"))
+		case "pap", "chap", "mschap1", "mschap2":
+			out = append(out, method)
+		case "eap-tls", "eap-mschap2":
+			i := slices.Index(offers, strings.TrimPrefix(method, "eap-"))
+			if i < 0 {
+				out = append(out, method+onlyAllowed)
+				continue
+			}
+			out, offers = append(out, method), slices.Delete(offers, i, i+1)
+		default:
+			out = append(out, method+onlyAllowed)
+		}
+	}
+	for _, method := range offers {
+		if method != "ttls" && method != "peap" {
+			method += onlyOffered
+		} else {
+			method = "eap-" + method
+		}
+		out = append(out, method)
+	}
+	return strings.Join(in, ","), strings.Join(out, ",")
+}
+
+// userGroupOldAuthsLeftOut suppresses the diff of inner_auths and outer_auths that are not in the configuration when a
+// new attribute is: then they are only another view of it. Otherwise their removal clears them, as on releases
+// before 7.26, so that no method stays allowed without a word in the plan.
+func userGroupOldAuthsLeftOut(k, old, new string, d *schema.ResourceData) bool {
+	return (attributeConfigured(d, "allowed_auth_methods") || attributeConfigured(d, "offered_eap_methods")) &&
+		AlwaysPresentNotUserProvided(k, old, new, d)
 }
 
 // attributeConfigured reports whether the user set the (top-level) attribute.
@@ -170,6 +251,16 @@ func attributeConfigured(d *schema.ResourceData, name string) bool {
 	config := d.GetRawConfig()
 	return config.IsKnown() && !config.IsNull() && config.Type().HasAttribute(name) &&
 		!config.GetAttr(name).IsNull()
+}
+
+// importing reports whether this is the first read after an import of a resource with a required name: the state has
+// the ID only.
+func importing(d *schema.ResourceData) bool {
+	if d == nil {
+		return false
+	}
+	state := d.GetRawState()
+	return state.IsKnown() && !state.IsNull() && state.Type().HasAttribute(KeyName) && state.GetAttr(KeyName).IsNull()
 }
 
 // outputAddPathNotUserProvided suppresses the diff of output.add_path while

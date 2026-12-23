@@ -71,6 +71,14 @@ func ipAddressEqual(_, old, new string, _ *schema.ResourceData) bool {
 	return err1 == nil && err2 == nil && o.Unmap() == n.Unmap()
 }
 
+// ipTextEqual compares IP addresses where RouterOS keeps an IPv4 address that is
+// mapped to IPv6 (::ffff:192.0.2.1) apart from the IPv4 address.
+func ipTextEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, err1 := netip.ParseAddr(old)
+	n, err2 := netip.ParseAddr(new)
+	return err1 == nil && err2 == nil && o == n
+}
+
 // PropTunnelRemoteAddressRw is the remote address of a tunnel that RouterOS
 // does not add without one.
 var PropTunnelRemoteAddressRw = propTunnelRemoteAddressRw("The remote end of the tunnel: an IP address " +

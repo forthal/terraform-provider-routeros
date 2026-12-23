@@ -26,10 +26,11 @@ func ResourceIpTrafficFlowTarget() *schema.Resource {
 
 		KeyDisabled: PropDisabledRw,
 		"dst_address": {
-			Type:         schema.TypeString,
-			Required:     true,
-			Description:  "IP address of the host which receives Traffic-Flow statistic packets from the router.",
-			ValidateFunc: validation.IsIPAddress,
+			Type:             schema.TypeString,
+			Required:         true,
+			Description:      "IP address of the host which receives Traffic-Flow statistic packets from the router.",
+			ValidateFunc:     validation.IsIPAddress,
+			DiffSuppressFunc: ipTextEqual,
 		},
 		"port": {
 			Type:             schema.TypeInt,
@@ -43,7 +44,7 @@ func ResourceIpTrafficFlowTarget() *schema.Resource {
 			Optional:         true,
 			Description:      "IP address used as source when sending Traffic-Flow statistics.",
 			ValidateFunc:     validation.IsIPAddress,
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: NotUserProvidedOr(ipTextEqual),
 		},
 		"v9_template_refresh": {
 			Type:     schema.TypeInt,

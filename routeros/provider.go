@@ -466,6 +466,7 @@ func Provider() *schema.Provider {
 		ConfigureContextFunc: NewClient,
 	}
 	addMinVersionDiffs(p.ResourcesMap)
+	addMacForms(p.ResourcesMap)
 	return p
 }
 

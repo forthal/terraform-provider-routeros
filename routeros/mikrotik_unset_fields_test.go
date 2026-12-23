@@ -852,7 +852,8 @@ func dependingFields(t *testing.T, menu unsettableMenu, s map[string]*schema.Sch
 // is nothing to try with the comment.
 var withoutPairs = []string{
 	"/interface/list", "/ip/dhcp-client/option", "/ip/dhcp-server/option/sets", "/ip/firewall/layer7-protocol", "/ip/pool",
-	"/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/user/group",
+	"/ipv6/dhcp-client/option", "/ipv6/dhcp-server/option", "/ipv6/dhcp-server/option/sets", "/ipv6/pool", "/user-manager/limitation",
+	"/user/group",
 }
 
 // The search for hidden fields has something to try for each field that a read

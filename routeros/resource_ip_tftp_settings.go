@@ -5,7 +5,7 @@ import (
 )
 
 /*
-  {"max-block-size": "4096"}
+  {"max-block-size": "4096", "vrf": "main"}
 */
 
 // ResourceIPTFTPSettings https://wiki.mikrotik.com/Manual:IP/TFTP
@@ -20,6 +20,13 @@ func ResourceIpTFTPSettings() *schema.Resource {
 			Description: "Maximum accepted block size value. During transfer " +
 				"negotiation phase, RouterOS device will not negotiate larger value " +
 				"than this.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
+		KeyVrf: {
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The VRF table the TFTP server listens in. Left out, the value on the router stays; " +
+				"to go back to the default, write `main`. RouterOS 7.25+.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}

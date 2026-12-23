@@ -219,7 +219,7 @@ func PropMacAddressRw(description string, required bool) *schema.Schema {
 			if old != "" && d.GetRawConfig().GetAttr(k).IsNull() {
 				return true
 			}
-			return strings.EqualFold(old, new)
+			return old == new || macEqual(k, old, new, d)
 		},
 	}
 	if required {
@@ -966,7 +966,7 @@ var (
 	}
 
 	MacAddressEqual = func(k, old, new string, d *schema.ResourceData) bool {
-		return strings.EqualFold(old, new)
+		return old == new || macEqual(k, old, new, d)
 	}
 
 	BitsEqual = func(k, old, new string, d *schema.ResourceData) bool {

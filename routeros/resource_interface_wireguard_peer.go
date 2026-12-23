@@ -63,8 +63,9 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Optional: true,
 			Description: "The local port upon which this WireGuard tunnel will listen for incoming traffic from peers, " +
 				"and the port from which it will source outgoing packets. Left out, a port other than `0` stays " +
-				"on the router; to remove it, leave it out here and unset it on the router (RouterOS 7.25+). With `0`, " +
-				"the generated configuration has the port 51820.",
+				"on the router; to remove it, leave it out here and run `/interface/wireguard/peers/unset [find name=peer1] " +
+				"value-name=client-listen-port` on the router (RouterOS 7.25+; 7.24 keeps the port, only a new peer is " +
+				"without one). With `0`, the generated configuration has the port 51820.",
 			ValidateFunc:     Validation64k,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

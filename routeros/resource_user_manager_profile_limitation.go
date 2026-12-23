@@ -22,6 +22,7 @@ func ResourceUserManagerProfileLimitation() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/user-manager/profile-limitation"),
 		MetaId:           PropId(Id),
 
+		KeyComment: PropCommentRw,
 		"from_time": {
 			Type:             schema.TypeString,
 			Optional:         true,

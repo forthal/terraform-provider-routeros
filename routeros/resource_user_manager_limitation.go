@@ -35,6 +35,7 @@ func ResourceUserManagerLimitation() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/user-manager/limitation"),
 		MetaId:           PropId(Id),
 
+		KeyComment: PropCommentRw,
 		"download_limit": {
 			Type:         schema.TypeInt,
 			Optional:     true,

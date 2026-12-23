@@ -135,27 +135,37 @@ jobs:
           path: ~/.cache/routeros-chr/containers
           key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
 
-      # Terraform installs it from this directory instead of the Registry and
-      # github.com, which did not always answer. After four failures, at most
-      # 6 minutes, the tests try it themselves.
+      # Terraform installs them from this directory instead of the Registry and
+      # github.com, which did not always answer. With one release in it Terraform
+      # does not ask the Registry for another, so it gets all that the tests use
+      # (TestReleasesOfUpgradeTests) or none: after four failures, at most
+      # 7 minutes, the tests try it themselves.
       - name: Fetch the release that the upgrade tests start from
         run: |
-          version=$(sed -n 's/^const testAccLastRelease = "\(.*\)"$/\1/p' routeros/provider_number_or_word_test.go)
-          test -n "$version"
-          mkdir "$RUNNER_TEMP/release"
-          echo "terraform {
-            required_providers {
-              routeros = {
-                source  = \"forthal/routeros\"
-                version = \"$version\"
+          releases=$(sed -n 's/^const testAcc[A-Za-z]*Release = "\(.*\)"$/\1/p' routeros/*_test.go | sort -u)
+          test -n "$releases"
+          set -- 10 30 60 # the pauses after a failure
+          for release in $releases; do
+            mkdir "$RUNNER_TEMP/release-$release"
+            echo "terraform {
+              required_providers {
+                routeros = {
+                  source  = \"forthal/routeros\"
+                  version = \"$release\"
+                }
               }
-            }
-          }" > "$RUNNER_TEMP/release/main.tf"
-          for pause in 10 30 60 0; do
-            timeout 60 terraform -chdir="$RUNNER_TEMP/release" providers mirror "$HOME/.terraform.d/plugins" && exit 0
-            sleep "$pause"
+            }" > "$RUNNER_TEMP/release-$release/main.tf"
+            until timeout 60 terraform -chdir="$RUNNER_TEMP/release-$release" providers mirror "$RUNNER_TEMP/releases"; do
+              if [ $# -eq 0 ]; then
+                echo "::warning::release $release could not be fetched"
+                exit 0
+              fi
+              sleep "$1"
+              shift
+            done
           done
-          echo "::warning::release $version could not be fetched"
+          mkdir -p "$HOME/.terraform.d/plugins"
+          cp -R "$RUNNER_TEMP/releases/." "$HOME/.terraform.d/plugins"
 
       - name: make check VERSION=${{ matrix.version }}
         id: check

@@ -504,7 +504,12 @@ import {
 	}
 }
 
-// 2.12.0 saves the asterisks in the state. The new provider sets a secret of the
+// testAccHiddenSecretsRelease is the release the test below starts from. It saves
+// the asterisks in the state, as 2.13.0 does, but does not send them for a secret
+// that is left out, as releases up to 2.11.0 did.
+const testAccHiddenSecretsRelease = "2.12.0"
+
+// The old state has the asterisks. The new provider sets a secret of the
 // configuration once, and one that is no longer there stays on the router.
 func TestAccHiddenSecretsFromRelease(t *testing.T) {
 	// As in testAccStateUpgradeFromRelease.
@@ -564,7 +569,7 @@ resource "routeros_interface_wireguard" "made" {
 			}
 			t.Cleanup(closeClient)
 			testUserWithoutSensitive(t, c, testPolicyWithoutSensitive)
-			release := map[string]resource.ExternalProvider{"routeros": {Source: "forthal/routeros", VersionConstraint: "2.12.0"}}
+			release := map[string]resource.ExternalProvider{"routeros": {Source: "forthal/routeros", VersionConstraint: testAccHiddenSecretsRelease}}
 			before := config(`password = "t035-left"`, `ipsec_secret = "t035-ipsec"`)
 			after := config("", "")
 			onRouter := func(address, path, field, want string) resource.TestCheckFunc {

@@ -108,7 +108,10 @@ apply:
 3. [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8):
    the lists of the firewall, bools and required attributes. It also says what
    `terraform validate` does not report.
-4. Terraform hides more secrets than with the upstream provider
+4. "BREAKING CHANGES" of 2.10.0 and later in the same changelog: attributes that
+   became text, values that the plan refuses now, and changes that only the plan
+   shows (step 6).
+5. Terraform hides more secrets than with the upstream provider
    ([Secrets](https://registry.terraform.io/providers/forthal/routeros/latest/docs#secrets)).
    `terraform validate` does not report this: the plan stops with "Output refers
    to sensitive values" until a root `output` that uses one has
@@ -121,7 +124,12 @@ apply:
 terraform plan
 ```
 
-With the configuration changed, the plan shows no changes, with two exceptions:
+With the configuration changed, most resources show no change. Read each change
+that is left before you apply, as it can change what the router does. These are
+the ones to expect most; "BREAKING CHANGES" of 2.10.0 and later in the
+[changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md)
+describe more, such as a comment or a matcher that is only on the router. The
+last three here **change what the router does**:
 
 - A list that the upstream provider wrote in an order of its own can be put in
   the order of your configuration. For `mounts` of `routeros_container` that
@@ -129,10 +137,25 @@ With the configuration changed, the plan shows no changes, with two exceptions:
 - A resource with an attribute whose value comes from one that is hidden now
   shows an update once, with "this attribute value will be marked as sensitive"
   and "The value is unchanged". It changes nothing on the router.
+- `blackhole` of `routeros_ip_route` and `routeros_ipv6_route`: a route that is a
+  blackhole on the router shows `true -> false` if the configuration has
+  `blackhole = false`, and `true -> null` if it has no `blackhole`. With the
+  upstream provider `false` made the route a blackhole, too. The apply makes it
+  a normal route, and **its traffic goes to the gateway**. Set
+  `blackhole = true` to keep it a blackhole.
+- `arp_gratuitous` of `routeros_interface_bridge_filter`: with the upstream
+  provider `false` did not reach the router, so the rule matched gratuitous ARP
+  packets, too. The plan adds `"false"`, and the rule then matches only the
+  other ARP packets. Remove the attribute to keep the rule as it is. If the plan
+  shows `"false" -> "true"`, write `false` to keep it: the upstream provider
+  read every value of the router as `true`.
+- `vlan_id` of `routeros_interface_bridge_filter`: a rule that has it only on the
+  router shows `10 -> null`, and the apply removes the matcher, so the rule
+  matches every VLAN. Add `vlan_id` to the configuration to keep it.
 
 Leave out `-refresh=false` until the first apply: with it, the plan also shows
-an update without a change for every resource that has an attribute hidden now.
-That changes nothing on the router either.
+an update without a change for every resource that has an attribute hidden now,
+and it does not show the blackhole routes above.
 
 The move of the state was checked on RouterOS 7.25.3: a bridge,
 an IP address, an IP pool, a firewall address list and the

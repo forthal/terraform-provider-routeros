@@ -41,6 +41,39 @@ func TestAccIpHotspotUserProfileTest_basic(t *testing.T) {
 	}
 }
 
+// Without the cookie: the timeout, which the router has and the configuration
+// does not, would turn it on again.
+func TestAccIpHotspotUserProfileMacCookie(t *testing.T) {
+	config := func(attributes string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_ip_hotspot_user_profile" "test" {
+  name = "t035-cookie"
+  %s
+}
+`, attributes)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
+				Steps: []resource.TestStep{
+					{Config: config(`mac_cookie_timeout = "5d"`)},
+					{Config: config(`add_mac_cookie = true`)},
+					{
+						Config: config(`add_mac_cookie = false`),
+						Check:  testCheckRouterItemValues(testIpHotspotUserProfile, "/ip/hotspot/user/profile", "add-mac-cookie", "false"),
+					},
+				},
+			})
+		})
+	}
+}
+
 func testAccIpHotspotUserProfileConfig() string {
 	return fmt.Sprintf(`%v
 

@@ -100,8 +100,9 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		}
 
 	case "/user-manager/user/group":
-		// With ignore_changes the planned value is the one of the state, which can have a note of a read. The
-		// router keeps what it has.
+		// With ignore_changes the planned value is the one of the state, which can have a note of a read.
+		// Without the field the router keeps what it has, unless inner-auths is in the write: then RouterOS makes
+		// the new fields again from both old forms, and a method without an old form goes (7.26rc4).
 		if strings.Contains(item["outer-auths"], userGroupOnlyIn) {
 			delete(item, "outer-auths")
 		}

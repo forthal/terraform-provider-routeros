@@ -116,12 +116,14 @@ func TestAccUserManagerUserGroupTest_moveToAuthMethods(t *testing.T) {
   lifecycle {
     ignore_changes = [outer_auths]
   }`, "pap,eap-tls", "", update),
+			// Measured on 7.26rc4: a write of one old field makes both new ones again from the old forms, so eap-tls,
+			// which has none here, goes.
 			step(`inner_auths = ["ttls-chap"]
   outer_auths = ["pap"]
   comment     = "t035"
   lifecycle {
     ignore_changes = [outer_auths]
-  }`, "pap,eap-tls,eap-ttls-chap", "", update),
+  }`, "pap,eap-ttls-chap", "", update),
 			step(`allowed_auth_methods = ["pap"]
   offered_eap_methods  = ["tls"]`, "pap", "tls", update),
 			step(`outer_auths = ["pap"]`, "pap", "", update),
@@ -172,8 +174,9 @@ func TestAccUserManagerUserGroupTest_authMethods(t *testing.T) {
 }
 
 // userGroupRouter is a router with one group. From 7.26 on it converts the old
-// fields as measured on 7.26rc4: each replaces its part of the new ones, and
-// next to a new field it is dropped.
+// fields as measured on 7.26rc4: it makes the new ones again from both old
+// forms, also when only one is written, so a method without an old form goes.
+// Next to a new field the old ones are dropped.
 type userGroupRouter struct {
 	queueTypeTestClient
 	newer bool
@@ -197,38 +200,46 @@ func (r *userGroupRouter) SendRequest(method crudMethod, url *URL, item Mikrotik
 
 func (r *userGroupRouter) set(item MikrotikItem) {
 	const allowed, offered = "allowed-auth-methods", "offered-eap-methods"
+	words := func(s string) []string { return strings.FieldsFunc(s, func(r rune) bool { return r == ',' }) }
 	set := maps.Clone(item)
 	_, a := set[allowed]
 	_, o := set[offered]
-	for _, old := range []string{"inner-auths", "outer-auths"} {
-		value, ok := set[old]
-		if !ok || !r.newer {
-			continue
-		}
-		delete(set, old)
-		if a || o {
-			continue
-		}
-		words := func(s string) []string { return strings.FieldsFunc(s, func(r rune) bool { return r == ',' }) }
-		inner := func(s string) bool { return strings.HasPrefix(s, "eap-ttls-") || strings.HasPrefix(s, "eap-peap-") }
-		methods := slices.DeleteFunc(words(r.item[allowed]), func(s string) bool { return inner(s) == (old == "inner-auths") })
-		var offers []string
-		for _, word := range words(value) {
-			if old == "inner-auths" {
-				methods = append(methods, "eap-"+word)
-				continue
+	inner, i := set["inner-auths"]
+	outer, u := set["outer-auths"]
+	if r.newer {
+		delete(set, "inner-auths")
+		delete(set, "outer-auths")
+	}
+	if r.newer && !a && !o && (i || u) {
+		methods, offers := words(r.item[allowed]), words(r.item[offered])
+		if !i { // the old form of what the router has
+			for _, method := range methods {
+				if strings.HasPrefix(method, "eap-ttls-") || strings.HasPrefix(method, "eap-peap-") {
+					inner += "," + strings.TrimPrefix(method, "eap-")
+				}
 			}
+		}
+		if !u {
+			for word, to := range userGroupOuter {
+				if (to[0] == "" || slices.Contains(methods, to[0])) && (to[1] == "" || slices.Contains(offers, to[1])) {
+					outer += "," + word
+				}
+			}
+		}
+		methods, offers = nil, nil
+		for _, word := range words(inner) {
+			methods = append(methods, "eap-"+word)
+		}
+		for _, word := range words(outer) {
 			to := userGroupOuter[word]
 			methods, offers = append(methods, words(to[0])...), append(offers, words(to[1])...)
 		}
-		slices.SortFunc(methods, func(a, b string) int { return slices.Index(userGroupAllowed, a) - slices.Index(userGroupAllowed, b) })
-		r.item[allowed] = strings.Join(methods, ",")
-		if old == "outer-auths" {
-			slices.SortFunc(offers, func(a, b string) int {
-				return strings.Index("tls,ttls,peap,mschap2", a) - strings.Index("tls,ttls,peap,mschap2", b)
-			})
-			r.item[offered] = strings.Join(offers, ",")
+		order := func(all []string) func(a, b string) int {
+			return func(a, b string) int { return slices.Index(all, a) - slices.Index(all, b) }
 		}
+		slices.SortFunc(methods, order(userGroupAllowed))
+		slices.SortFunc(offers, order([]string{"tls", "ttls", "peap", "mschap2"}))
+		r.item[allowed], r.item[offered] = strings.Join(methods, ","), strings.Join(offers, ",")
 	}
 	maps.Copy(r.item, set)
 }
@@ -498,7 +509,8 @@ func TestUserManagerUserGroupMoveWithOlderVersion(t *testing.T) {
 }
 
 // With ignore_changes the plan has the value of the state, which can have a
-// note that RouterOS does not know. It is not sent.
+// note that RouterOS does not know. It is not sent. The method stays, until
+// RouterOS drops it at a write of inner-auths.
 func TestUserManagerUserGroupIgnoredAuths(t *testing.T) {
 	item := newUserGroupItem()
 	item["allowed-auth-methods"] = "pap,eap-tls"
@@ -510,7 +522,7 @@ func TestUserManagerUserGroupIgnoredAuths(t *testing.T) {
 	}{
 		{"comment", map[string][]string{"outer_auths": {"pap"}, "comment": {"c"}}, MikrotikItem{"name": "g", "comment": "c"}, "pap,eap-tls"},
 		{"inner_auths", map[string][]string{"outer_auths": {"pap"}, "inner_auths": {"ttls-chap"}},
-			MikrotikItem{"name": "g", "inner-auths": "ttls-chap"}, "pap,eap-tls,eap-ttls-chap"},
+			MikrotikItem{"name": "g", "inner-auths": "ttls-chap"}, "pap,eap-ttls-chap"},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			r := newUserGroupRun(t, "7.26", newUserGroupItem())

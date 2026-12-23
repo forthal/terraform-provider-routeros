@@ -31,7 +31,8 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Cleanup(closeClient)
-	resources, dumps, kept := unsettableByPath(), readSyntaxDumps(t), 0
+	resources, dumps, kept, untried := unsettableByPath(), readSyntaxDumps(t), 0, 0
+	count := func(k, u int) { kept, untried = kept+k, untried+u }
 	for _, r := range Provider().ResourcesMap {
 		if path := GetMetadata(r.Schema).Path; resources[path] == nil {
 			resources[path] = r
@@ -46,18 +47,18 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 			continue
 		}
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
-			kept += testKeptFields(t, c, path, menus[path], r.Schema, dumps)
+			count(testKeptFields(t, c, path, menus[path], r.Schema, dumps))
 		})
 	}
 	for _, path := range keptSettings {
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
-			kept += testKeptSettings(t, c, path, resources[path].Schema, dumps)
+			count(testKeptSettings(t, c, path, resources[path].Schema, dumps))
 		})
 	}
 	if kept == 0 {
 		t.Error("RouterOS took no field")
 	}
-	t.Logf("%d fields", kept)
+	t.Logf("%d fields; RouterOS took no other value than the one they have for %d more", kept, untried)
 }
 
 // lostWithoutThem are the fields RouterOS loses, which every update sends.
@@ -99,12 +100,11 @@ var keptSettings = []string{
 }
 
 // otherSamples are values of fields without a fixed set of words.
-var otherSamples = []string{"1", "10", "1400", "1600", "10s", "10m", "t035", "02:00:00:00:35:01", "192.0.2.1", "192.0.2.0/24"}
+var otherSamples = []string{"1400", "1", "10", "1600", "10s", "10m", "t035", "02:00:00:00:35:01", "192.0.2.1", "192.0.2.0/24"}
 
 // testKeptSettings is testKeptFields for a menu with one item, which it leaves
-// as it was. It tries the texts and bools that an update leaves out, but does
-// not turn a service on.
-func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept int) {
+// as it was. It does not turn a service on.
+func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept, untried int) {
 	read := func() MikrotikItem {
 		item := MikrotikItem{}
 		if err := c.SendRequest(crudRead, &URL{Path: path}, nil, &item); err != nil {
@@ -130,8 +130,8 @@ func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.
 	taken, refused := map[string]string{}, []string{}
 	for _, name := range slices.Sorted(maps.Keys(s)) {
 		attr, field := s[name], SnakeToKebab(name)
-		if reMetadataFields.MatchString(name) || !attr.Optional || attr.Default != nil || name == KeyEnabled ||
-			attr.Type != schema.TypeString && attr.Type != schema.TypeBool {
+		if reMetadataFields.MatchString(name) || !attr.Optional || attr.Elem != nil || name == KeyEnabled ||
+			name == "allow_remote_requests" {
 			continue
 		}
 		if _, ok := first[field]; !ok {
@@ -179,7 +179,7 @@ func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.
 		}
 	}
 	if len(refused) > 0 {
-		t.Logf("%s: no value taken for %s", path, strings.Join(refused, ", "))
+		t.Logf("%s: no value taken for %d fields: %s", path, len(refused), strings.Join(refused, ", "))
 	}
 	last := read()
 	for name, attr := range s {
@@ -187,10 +187,10 @@ func testKeptSettings(t *testing.T, c Client, path string, s map[string]*schema.
 			t.Errorf("%s: %s was %q, and is %q", path, field, first[field], last[field])
 		}
 	}
-	return kept
+	return kept, len(refused)
 }
 
-func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept int) {
+func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s map[string]*schema.Schema, dumps []syntaxKeywords) (kept, untried int) {
 	u := addUnsettableItem(t, c, path, menu)
 	write := func(item MikrotikItem) error {
 		_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(item), c)
@@ -259,7 +259,7 @@ func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s 
 		}
 	}
 	if len(refused) > 0 {
-		t.Logf("%s: no value taken for %s", path, strings.Join(refused, ", "))
+		t.Logf("%s: no value taken for %d fields: %s", path, len(refused), strings.Join(refused, ", "))
 	}
-	return kept
+	return kept, len(refused)
 }

@@ -1,0 +1,61 @@
+# docs/ is generated from the schema, templates/ and examples/ (`make docs`),
+# and so is routeros/mikrotik_resource_drift.go. This check fails when a pull
+# request changes the sources without the generated files, or the other way
+# round. It needs no router. Repeat it locally with `make docs` and
+# `git status`.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Docs
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - 'docs/**'
+      - 'templates/**'
+      - 'examples/**'
+      - 'routeros/**'
+      - 'tools/drift/**'
+      - 'main.go'
+      - 'go.mod'
+      - 'go.sum'
+      - 'Makefile'
+      - '.github/workflows/docs.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  docs:
+    name: Generated docs
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: make docs
+        run: make docs
+
+      # New files count too, so they are added (without content) first.
+      - name: No difference
+        run: |
+          git add --all --intent-to-add
+          git --no-pager diff --stat
+          if ! git --no-pager diff --exit-code; then
+            echo "::error::The generated files are not up to date: run 'make docs' and commit the result."
+            exit 1
+          fi

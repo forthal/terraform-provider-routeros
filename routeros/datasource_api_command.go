@@ -77,11 +77,14 @@ func DatasourceApiCommand() *schema.Resource {
 					"`interval` are refused.",
 			},
 			"result": {
-				Type:     schema.TypeList,
-				Computed: true,
+				Type:      schema.TypeList,
+				Computed:  true,
+				Sensitive: true,
 				Description: "The rows of the answer, each a map from the RouterOS property name to its value as " +
 					"a string. A `print` that answers with one value instead of rows (`count-only`) gives one row " +
-					"with the key `ret`.",
+					"with the key `ret`. Terraform hides the result, as it may hold secrets. Use " +
+					"`nonsensitive(data.routeros_api_command.example.result)` to show it in an output or to use it in " +
+					"`for_each`, for a menu without secrets.",
 				Elem: &schema.Schema{
 					Type: schema.TypeMap,
 					Elem: &schema.Schema{Type: schema.TypeString},

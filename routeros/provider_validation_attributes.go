@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/url"
 	"regexp"
 	"slices"
 	"strconv"
@@ -27,6 +28,37 @@ var ValidationTlsVersion = validation.StringInSlice([]string{"any", "only-1.2", 
 // wifiBands are the bands of the wifi drivers.
 var wifiBands = []string{"2ghz-ax", "2ghz-be", "2ghz-g", "2ghz-n", "5ghz-a", "5ghz-ac", "5ghz-ax", "5ghz-be",
 	"5ghz-n", "6ghz-ax", "6ghz-be", "60ghz-ad", "s1ghz-ah"}
+
+// ValidationSecretLen is validation.StringLenBetween for a secret, or a text
+// that can come from a sensitive variable: the message does not show the value,
+// as Terraform would print it.
+func ValidationSecretLen(min, max int) schema.SchemaValidateFunc {
+	return func(i interface{}, k string) ([]string, []error) {
+		v, ok := i.(string)
+		if !ok {
+			return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+		}
+		if len(v) < min || len(v) > max {
+			return nil, []error{fmt.Errorf("expected length of %s to be in the range (%d - %d), got %d", k, min, max, len(v))}
+		}
+		return nil, nil
+	}
+}
+
+// ValidationHttpUrl takes a URL with http://, not https://. Its message does not
+// show the value, which can come from a sensitive variable; the one of
+// validation.IsURLWithScheme does.
+func ValidationHttpUrl(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	// The error of url.Parse has the value, too.
+	if u, err := url.Parse(v); err != nil || u.Scheme != "http" || u.Host == "" {
+		return nil, []error{fmt.Errorf("expected %s to be a valid URL with a host that starts with http://", k)}
+	}
+	return nil, nil
+}
 
 // ValidationInt is validation.IntBetween with a largest value that may not fit
 // into an int: the provider is built for 32-bit systems too.

@@ -150,9 +150,7 @@ const testAccLastRelease = "2.2.0"
 
 // testAccStateUpgradeFromRelease creates a resource with testAccLastRelease,
 // then checks that the provider under test plans no change for the same
-// configuration, and that it can change attr to changedValue afterwards. The
-// plan is not PlanOnly, which plans without a refresh: Terraform shows an update
-// without a change there when an attribute has become sensitive.
+// configuration, and that it can change attr to changedValue afterwards.
 func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, config, attr, value, changedConfig,
 	changedValue string) {
 	// The provider under test takes the Registry address of the release, so
@@ -176,13 +174,7 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, 
 						Config: releaseConfig,
 						Check:  resource.TestCheckResourceAttr(address, attr, value),
 					},
-					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config,
-						ConfigPlanChecks: resource.ConfigPlanChecks{
-							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
-						},
-					},
+					testAccStepNoChange(config),
 					{
 						ProviderFactories: testAccProviderFactories,
 						Config:            changedConfig,
@@ -191,6 +183,27 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, 
 				},
 			})
 		})
+	}
+}
+
+// testAccStepNoChange is the step after the one of a release: the provider under
+// test plans no change for config. It is not PlanOnly, which plans only without
+// a refresh (-refresh=false): the state of the release does not have the marks
+// of the attributes that have become sensitive since, and Terraform shows an
+// update of their resources without a change there. A plan with a refresh, as
+// here, has the marks. The step then applies the empty plan, which saves them,
+// and resource.Test checks that the plans after it are empty, too, also the one
+// without a refresh.
+//
+// A wrong value from a state upgrader does not show here, as the refresh
+// corrects it: the unit tests of the upgraders check that.
+func testAccStepNoChange(config string) resource.TestStep {
+	return resource.TestStep{
+		ProviderFactories: testAccProviderFactories,
+		Config:            config,
+		ConfigPlanChecks: resource.ConfigPlanChecks{
+			PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+		},
 	}
 }
 

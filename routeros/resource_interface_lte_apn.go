@@ -84,6 +84,7 @@ func ResourceInterfaceLteApn() *schema.Resource {
 		"password": {
 			Type:             schema.TypeString,
 			Optional:         true,
+			Sensitive:        true,
 			Description:      "Password used if any of the authentication protocols are active.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

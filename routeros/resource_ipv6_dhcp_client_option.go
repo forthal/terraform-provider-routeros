@@ -22,9 +22,11 @@ func ResourceIPv6DhcpClientOption() *schema.Resource {
 			Description: "The dhcp-client option",
 		},
 		"raw_value": {
-			Type:        schema.TypeString,
-			Computed:    true,
-			Description: "raw_value is computed from value.",
+			Type:      schema.TypeString,
+			Computed:  true,
+			Sensitive: true,
+			Description: "The option value as sent, computed from `value`. Terraform always hides it: it repeats " +
+				"`value`, which may come from a sensitive variable.",
 		},
 	}
 	return &schema.Resource{

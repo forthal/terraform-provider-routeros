@@ -5,7 +5,8 @@ data "routeros_api_command" "blocklist_size" {
 }
 
 output "blocklist_size" {
-  value = tonumber(data.routeros_api_command.blocklist_size.result[0]["ret"])
+  # Terraform hides the result, as some menus hold secrets. This one does not.
+  value = nonsensitive(tonumber(data.routeros_api_command.blocklist_size.result[0]["ret"]))
 }
 
 # Names and addresses of the OSPF neighbors, a menu with no data source of its own.

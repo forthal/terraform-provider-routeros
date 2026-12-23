@@ -44,7 +44,7 @@ resource "routeros_wifi" "wifi1" {
 - `mac_address` (String) MAC address (BSSID) to use for the interface.
 - `master_interface` (String) The corresponding master interface of the virtual one.
 - `mtu` (Number) Layer3 maximum transmission unit
-- `security` (Map of String) Security inline settings.
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`).
 - `steering` (Map of String) Steering inline settings.
 
 ### Read-Only

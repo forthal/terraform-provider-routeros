@@ -10,7 +10,8 @@ data "routeros_api_command" "blocklist_size" {
 }
 
 output "blocklist_size" {
-  value = tonumber(data.routeros_api_command.blocklist_size.result[0]["ret"])
+  # Terraform hides the result, as some menus hold secrets. This one does not.
+  value = nonsensitive(tonumber(data.routeros_api_command.blocklist_size.result[0]["ret"]))
 }
 
 # Names and addresses of the OSPF neighbors, a menu with no data source of its own.
@@ -40,6 +41,6 @@ data "routeros_api_command" "bridges_and_vlans" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `result` (List of Map of String) The rows of the answer, each a map from the RouterOS property name to its value as a string. A `print` that answers with one value instead of rows (`count-only`) gives one row with the key `ret`.
+- `result` (List of Map of String, Sensitive) The rows of the answer, each a map from the RouterOS property name to its value as a string. A `print` that answers with one value instead of rows (`count-only`) gives one row with the key `ret`. Terraform hides the result, as it may hold secrets. Use `nonsensitive(data.routeros_api_command.example.result)` to show it in an output or to use it in `for_each`, for a menu without secrets.
 
 

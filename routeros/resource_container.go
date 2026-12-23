@@ -182,20 +182,22 @@ func ResourceContainer() *schema.Resource {
 		"entrypoint": {
 			Type:     schema.TypeList,
 			Optional: true,
-			Elem:     TextListElem(),
+			Elem:     SecretListElem(),
 			Description: "The executable to run when starting the container, and its arguments, for example " +
 				"`[\"/bin/sh\", \"-c\"]`.",
 		},
 		"env": {
 			Type:             schema.TypeSet,
 			Optional:         true,
-			Elem:             TextListElem(),
+			Sensitive:        true,
+			Elem:             SecretListElem(),
 			Description:      "Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"env_current": {
 			Type:        schema.TypeString,
 			Computed:    true,
+			Sensitive:   true,
 			Description: "Environment variables the running container has.",
 		},
 		"envlist": {

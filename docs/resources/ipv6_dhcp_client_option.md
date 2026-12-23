@@ -25,7 +25,7 @@ resource "routeros_ipv6_dhcp_client_option" "option" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `raw_value` (String) raw_value is computed from value.
+- `raw_value` (String, Sensitive) The option value as sent, computed from `value`. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
 Import is supported using the following syntax:

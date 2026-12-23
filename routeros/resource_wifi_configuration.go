@@ -140,10 +140,13 @@ func ResourceWifiConfiguration() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"dscp-high-3-bits", "priority"}, false),
 		},
 		"security": {
-			Type:             schema.TypeMap,
-			Optional:         true,
-			Elem:             &schema.Schema{Type: schema.TypeString},
-			Description:      "Security inline settings.",
+			Type:      schema.TypeMap,
+			Optional:  true,
+			Sensitive: true,
+			Elem:      &schema.Schema{Type: schema.TypeString},
+			Description: "Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the " +
+				"changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here " +
+				"(`config`).",
 			ValidateDiagFunc: ValidationMapKeyNames,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

@@ -29,15 +29,7 @@ func TestLogMasksSensitiveAttributes(t *testing.T) {
 		if !strings.HasPrefix(path, "/") {
 			continue // never sent to the router
 		}
-		names := AttributeDrift(RouterOSVersion, path)
-		if names == nil {
-			names = map[string]string{}
-		}
-		if ts, ok := r.Schema[MetaTransformSet]; ok {
-			for k, v := range loadTransformSet(ts.Default.(string), false) {
-				names[k] = v
-			}
-		}
+		routerOSName := routerOSField(r)
 		var walk func(prefix string, s map[string]*schema.Schema)
 		walk = func(prefix string, s map[string]*schema.Schema) {
 			for attribute, attr := range s {
@@ -47,12 +39,18 @@ func TestLogMasksSensitiveAttributes(t *testing.T) {
 				if !attr.Sensitive {
 					continue
 				}
-				count++
-				field := prefix + attribute
-				if n, ok := names[field]; ok {
-					field = n
+				if prefix == "import." && strings.HasSuffix(attribute, "_file_content") {
+					continue // sent as the contents of a file
 				}
-				if field = SnakeToKebab(field); !secretField(path, field) {
+				if copiedText["resource "+name+"."+prefix+attribute] != "" {
+					continue // the log shows the text it repeats, too
+				}
+				count++
+				field := routerOSName(prefix + attribute)
+				if attr.Type == schema.TypeMap {
+					field += ".passphrase" // the settings of a map are fields of their own
+				}
+				if !secretField(path, field) {
 					t.Errorf("%s: %s of %s is sensitive, and the log shows it", name, field, path)
 				}
 			}
@@ -61,6 +59,25 @@ func TestLogMasksSensitiveAttributes(t *testing.T) {
 	}
 	if count < 50 {
 		t.Errorf("only %d sensitive attributes found", count)
+	}
+}
+
+// routerOSField returns the function that turns an attribute of the resource into the field of RouterOS.
+func routerOSField(r *schema.Resource) func(attribute string) string {
+	names := map[string]string{}
+	for k, v := range AttributeDrift(RouterOSVersion, r.Schema[MetaResourcePath].Default.(string)) {
+		names[k] = v
+	}
+	if ts, ok := r.Schema[MetaTransformSet]; ok {
+		for k, v := range loadTransformSet(ts.Default.(string), false) {
+			names[k] = v
+		}
+	}
+	return func(attribute string) string {
+		if n, ok := names[attribute]; ok {
+			attribute = n
+		}
+		return SnakeToKebab(attribute)
 	}
 }
 
@@ -85,6 +102,10 @@ func TestSecretField(t *testing.T) {
 		{"/user-manager/user", "attributes", true},
 		{"/user-manager/user/group", "attributes", true},
 		{"/user-manager/user", "name", false},
+		{"/user-manager/advanced", "paypal-signature", true},
+		{"/interface/l2tp-ether", "send-cookie", true},
+		{"/interface/l2tp-ether/*1", "peer-cookie", true},
+		{"/interface/l2tp-ether", "cookie-length", false},
 		{"/ip/ipsec/identity", "key", false}, // the name of a key
 		{"/ip/ipsec/key/psk/print", "key", true},
 		{"/disk", "encryption-key", true},

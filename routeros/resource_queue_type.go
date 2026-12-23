@@ -531,7 +531,16 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		if diags := set("none"); diags.HasError() {
 			return diags
 		}
-		if diags := ResourceUpdate(ctx, schemaWithSkipFields(s, leftOut...), d, m); diags.HasError() {
+		sent := schemaWithSkipFields(s, leftOut...)
+		// The same for the scheme of the overhead. An empty value removes it, and it is removed even if
+		// the configuration has none of its values: it is not computed, so the next plan would remove it.
+		if i := slices.Index(leftOut, "cake_overhead_scheme"); i >= 0 && d.HasChange("kind") && d.Get("kind").(string) == "cake" {
+			sent = schemaWithSkipFields(s, slices.Delete(slices.Clone(leftOut), i, i+1)...)
+			scheme := *s["cake_overhead_scheme"]
+			scheme.Optional = false // an empty optional one is not sent
+			sent["cake_overhead_scheme"] = &scheme
+		}
+		if diags := ResourceUpdate(ctx, sent, d, m); diags.HasError() {
 			d.Partial(true) // the state must not have the values that were not written
 			return diags
 		}

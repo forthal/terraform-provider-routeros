@@ -136,6 +136,12 @@ func TestQueueTypeTerraform(t *testing.T) {
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
 		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
 	})
+	for attr, steps := range queueTypeHiddenSchemeSteps(t) {
+		t.Run("hidden scheme/"+attr, func(t *testing.T) {
+			testFakeQueueTypes(t)
+			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
+		})
+	}
 	for _, c := range []struct {
 		name  string
 		steps []string
@@ -146,6 +152,8 @@ func TestQueueTypeTerraform(t *testing.T) {
 		{"atm none left out with another change", []string{`cake_atm = "none"`, `cake_nat = true`}},
 		{"times", []string{`cake_rtt = "0.05"`, `cake_rtt = "50ms"`, `cake_rtt = "100"`, `cake_rtt = "1500ms"`, `cake_rtt = "1000us"`}},
 		{"kind", []string{`cake_rtt_scheme = "lan"`, `kind = "codel"`, `cake_rtt = "50ms"`, `kind = "codel"`, `cake_nat = true`}},
+		{"kind, overhead scheme", []string{`cake_overhead_scheme = "docsis"`, `kind = "codel"`, `cake_overhead = 5`, `cake_overhead_scheme = "docsis"`,
+			`kind = "codel"`, `cake_nat = true`}},
 		{"unknown rtt scheme", []string{unknown("cake_rtt_scheme", "lan"), unknown("cake_rtt_scheme", "metro"), unknown("cake_rtt_scheme", "none")}},
 		{"unknown overhead scheme", []string{unknown("cake_overhead_scheme", "docsis"), unknown("cake_overhead_scheme", "pppoa-vcmux")}},
 		{"first unknown scheme", []string{`cake_nat = true`, unknown("cake_overhead_scheme", "docsis")}},

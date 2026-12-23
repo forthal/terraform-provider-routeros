@@ -15,6 +15,7 @@ import (
 // argument out of its reply that has the value hides gives.
 type widenedRouter struct {
 	item, hides, sent MikrotikItem
+	stores            map[string]string // another form for a value: 0s as unspecified
 }
 
 func (r *widenedRouter) GetExtraParams() *ExtraParams { return &ExtraParams{} }
@@ -26,6 +27,9 @@ func (r *widenedRouter) SendRequest(method crudMethod, _ *URL, item MikrotikItem
 			if k[0] == '!' {
 				delete(r.item, k[1:])
 			} else {
+				if stored, ok := r.stores[v]; ok {
+					v = stored
+				}
 				r.item[k] = v
 			}
 		}
@@ -149,6 +153,8 @@ func TestHiddenValues(t *testing.T) {
 	}{
 		{"routeros_ipv6_neighbor_discovery", nd, "mtu", "unspecified", "unspecified", "1400", false},
 		{"routeros_ipv6_neighbor_discovery", nd, "hop_limit", "unspecified", "unspecified", "33", false},
+		{"routeros_ipv6_neighbor_discovery", nd, "reachable_time", "unspecified", "0s", "5s", false},
+		{"routeros_ipv6_neighbor_discovery", nd, "retransmit_interval", "unspecified", "0s", "5s", false},
 		{"routeros_ip_dhcp_server", server, "client_mac_limit", "unlimited", "unlimited", "5", false},
 		{"routeros_ip_dhcp_server_network", network, "netmask", "0", "0", "25", true},
 		{"routeros_ip_hotspot_user", user, "address", "0.0.0.0", "0.0.0.0", "192.0.2.5", false},
@@ -158,10 +164,14 @@ func TestHiddenValues(t *testing.T) {
 	} {
 		t.Run(c.resource+" "+c.attr, func(t *testing.T) {
 			field := SnakeToKebab(c.attr)
+			words := []string{c.word, c.hidden}
+			if c.hidden == "unspecified" && c.word == "0s" {
+				words = append(words, "") // the default of a variable of a module
+			}
 			start := func(value string) *widenedRun {
 				router := &widenedRouter{item: MikrotikItem{field: value}, hides: MikrotikItem{field: c.hidden}}
 				if c.hidden == "unspecified" {
-					router.hides = nil
+					router.hides, router.stores = nil, map[string]string{"0s": "unspecified", "": "unspecified"}
 				}
 				for k, v := range c.required {
 					router.item[SnakeToKebab(k)] = v
@@ -180,8 +190,10 @@ func TestHiddenValues(t *testing.T) {
 			// An import of the hidden value: no change for it.
 			r := start(c.hidden)
 			state(r, "import", c.word)
-			if got, _ := r.plan(c.attr, with(c.required, c.attr, c.word)); got != c.word {
-				t.Errorf("imported, configured: %q planned", got)
+			for _, v := range words {
+				if got, _ := r.plan(c.attr, with(c.required, c.attr, v)); got != c.word {
+					t.Errorf("imported, %q configured: %q planned", v, got)
+				}
 			}
 
 			// Changed on the router to the hidden value, left out of the
@@ -218,6 +230,22 @@ func TestHiddenValues(t *testing.T) {
 			state(r, "set", c.word)
 			if r.router.sent[field] != c.word {
 				t.Errorf("set to the hidden value: sent %v", r.router.sent)
+			}
+			r.read()
+			state(r, "set, read again", c.word)
+			for _, v := range words {
+				if got, _ := r.plan(c.attr, with(c.required, c.attr, v)); got != c.word {
+					t.Errorf("set, %q configured: %q planned", v, got)
+				}
+			}
+			if len(words) == 3 {
+				r = start(c.other)
+				_, apply = r.plan(c.attr, with(c.required, c.attr, ""))
+				apply()
+				r.read()
+				if got, _ := r.plan(c.attr, with(c.required, c.attr, "")); got != c.word || r.router.item[field] != c.hidden {
+					t.Errorf("an empty text over %q: %q on the router, %q planned again", c.other, r.router.item[field], got)
+				}
 			}
 		})
 	}

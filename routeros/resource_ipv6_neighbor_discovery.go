@@ -121,7 +121,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
 			Default:          "30m",
-			DiffSuppressFunc: timeOrNoneEqual,
+			DiffSuppressFunc: timeOrWordEqual("none"),
 		},
 		"reachable_time": {
 			Type:     schema.TypeString,
@@ -129,7 +129,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. " +
 				"Write `0s` for the value that RouterOS calls unspecified.",
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("unspecified")),
 		},
 		"retransmit_interval": {
 			Type:     schema.TypeString,
@@ -137,7 +137,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Description: "The time between retransmitted Neighbor Solicitation messages." +
 				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461). " +
 				"Write `0s` for the value that RouterOS calls unspecified.",
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("unspecified")),
 		},
 	}
 	return readHiddenAs(upgradeBoolsToStrings(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
@@ -150,5 +150,6 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "dns"), "hop_limit", "mtu"), "advertise_dns"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified"})
+	}, "dns"), "hop_limit", "mtu"), "advertise_dns"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified",
+		"reachable_time": "0s", "retransmit_interval": "0s"})
 }

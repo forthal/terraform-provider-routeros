@@ -183,16 +183,19 @@ func timeRangeEqual(_, old, new string, _ *schema.ResourceData) bool {
 	return old != "" && old == new || ok1 && ok2 && sameSeconds(oldMin, newMin) && sameSeconds(oldMax, newMax)
 }
 
-// timeOrNoneEqual is TimeValueEqual for a time that RouterOS reads back as
-// none when it is zero.
-func timeOrNoneEqual(_, old, new string, _ *schema.ResourceData) bool {
+// timeOrWordEqual is TimeValueEqual for a time that RouterOS reads back as
+// word (none, unspecified) when it is zero. An empty text in the configuration
+// is zero, too, as RouterOS takes it (7.25.3).
+func timeOrWordEqual(word string) schema.SchemaDiffSuppressFunc {
 	zero := func(s string) string {
-		if s == "none" {
+		if s == word || s == "" {
 			return "0s"
 		}
 		return s
 	}
-	return sameSeconds(zero(old), zero(new))
+	return func(_, old, new string, _ *schema.ResourceData) bool {
+		return old == new || old != "" && sameSeconds(zero(old), zero(new))
+	}
 }
 
 // macForm is for a MAC address with a mask: without one, a new address gets a

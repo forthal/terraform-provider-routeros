@@ -343,6 +343,7 @@ func TestAccWidenedSetBackOutside(t *testing.T) {
 resource "routeros_ipv6_neighbor_discovery" "t049" {
   interface = routeros_interface_bridge.t049.name
   disabled  = true
+  # times
 %s}
 
 resource "routeros_ip_dhcp_server" "t049" {
@@ -361,16 +362,21 @@ resource "routeros_queue_simple" "t049" {
   target   = ["192.0.2.1/32"]
   disabled = true
 %s}
-`, attrs("  mtu = 1400\n  hop_limit = 33\n"), attrs("  client_mac_limit = 5\n"),
+`, attrs("  mtu = 1400\n  hop_limit = 33\n  reachable_time = \"5s\"\n  retransmit_interval = \"6s\"\n"), attrs("  client_mac_limit = 5\n"),
 			attrs("  address = \"192.0.2.5\"\n  mac_address = \"02:00:00:00:01:0A\"\n  limit_uptime = \"1h\"\n"),
 			attrs("  total_burst_time = \"5s\"\n"))
+	}
+	times := func(config, reachable, retransmit string) string {
+		return strings.Replace(config, "# times", fmt.Sprintf("reachable_time = %q\n  retransmit_interval = %q", reachable, retransmit), 1)
 	}
 	items := []struct {
 		resource, path, find string
 		set, back            MikrotikItem // the values of the configuration, and set back
 	}{
 		{"routeros_ipv6_neighbor_discovery", "/ipv6/nd", "interface=t049w",
-			MikrotikItem{"mtu": "1400", "hop-limit": "33"}, MikrotikItem{"mtu": "unspecified", "hop-limit": "unspecified"}},
+			MikrotikItem{"mtu": "1400", "hop-limit": "33", "reachable-time": "5s", "retransmit-interval": "6s"},
+			MikrotikItem{"mtu": "unspecified", "hop-limit": "unspecified", "reachable-time": "unspecified",
+				"retransmit-interval": "unspecified"}},
 		{"routeros_ip_dhcp_server", "/ip/dhcp-server", "name=t049w",
 			MikrotikItem{"client-mac-limit": "5"}, MikrotikItem{"client-mac-limit": "unlimited"}},
 		{"routeros_ip_hotspot_user", "/ip/hotspot/user", "name=t049w",
@@ -424,6 +430,11 @@ resource "routeros_queue_simple" "t049" {
 				Steps: []resource.TestStep{
 					{Config: config(true, "a"), Check: check(true)},
 					{PreConfig: setBack(t), Config: config(false, "b"), Check: check(false)},
+					// RouterOS calls 0s unspecified.
+					{Config: times(config(false, "b"), "0s", "unspecified"), PlanOnly: true},
+					{Config: times(config(false, "b"), "", ""), PlanOnly: true},
+					{Config: times(config(false, "b"), "5s", "6s")},
+					{Config: times(config(false, "b"), "", ""), Check: check(false)},
 					{Config: config(true, "b"), Check: check(true)},
 					{PreConfig: setBack(t), Config: config(true, "b"), PlanOnly: true, ExpectNonEmptyPlan: true},
 					{Config: config(true, "b"), Check: check(true)},

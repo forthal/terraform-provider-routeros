@@ -66,6 +66,38 @@ func TestAccUserManagerUserTest_basic(t *testing.T) {
 	}
 }
 
+// The plan does not show the secret of the one-time codes, and it reaches the
+// router.
+func TestAccUserManagerUserTest_otpSecret(t *testing.T) {
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/user-manager/user", "routeros_user_manager_user"),
+				Steps: []resource.TestStep{
+					{
+						Config: testAccUserManagerUserConfig(`otp_secret = "JBSWY3DPEHPK3PXP"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testUserManagerUserAddress, "/user-manager/user", "otp-secret", "JBSWY3DPEHPK3PXP"),
+							resource.TestCheckResourceAttr(testUserManagerUserAddress, "otp_secret", "JBSWY3DPEHPK3PXP"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func TestUserManagerUserOtpSecretSensitive(t *testing.T) {
+	if !ResourceUserManagerUser().Schema["otp_secret"].Sensitive {
+		t.Error("the plan shows otp_secret")
+	}
+}
+
 // A state written by the last release, where shared_users was a number, is
 // upgraded without a change.
 func TestAccUserManagerUserTest_stateUpgrade(t *testing.T) {

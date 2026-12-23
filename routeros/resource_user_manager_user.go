@@ -48,6 +48,7 @@ func ResourceUserManagerUser() *schema.Resource {
 		"otp_secret": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "A token of a one-time code that will be attached to the password.",
 		},
 		"password": {

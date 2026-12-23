@@ -327,3 +327,108 @@ resource "routeros_ovpn_server" "t049" {
 		})
 	}
 }
+
+// Values that somebody sets back to the ones RouterOS hides, or calls
+// unspecified: an update of something else does not send the old ones again, and
+// with the old ones in the configuration the plan shows the change.
+func TestAccWidenedSetBackOutside(t *testing.T) {
+	config := func(values bool, comment string) string {
+		attrs := func(s string) string {
+			if !values {
+				s = ""
+			}
+			return fmt.Sprintf("%s  comment = %q\n", s, comment)
+		}
+		return providerConfig + testAccWidenedBase + fmt.Sprintf(`
+resource "routeros_ipv6_neighbor_discovery" "t049" {
+  interface = routeros_interface_bridge.t049.name
+  disabled  = true
+%s}
+
+resource "routeros_ip_dhcp_server" "t049" {
+  name      = "t049w"
+  interface = routeros_interface_bridge.t049.name
+  disabled  = true
+%s}
+
+resource "routeros_ip_hotspot_user" "t049" {
+  name     = "t049w"
+  disabled = true
+%s}
+
+resource "routeros_queue_simple" "t049" {
+  name     = "t049w"
+  target   = ["192.0.2.1/32"]
+  disabled = true
+%s}
+`, attrs("  mtu = 1400\n  hop_limit = 33\n"), attrs("  client_mac_limit = 5\n"),
+			attrs("  address = \"192.0.2.5\"\n  mac_address = \"02:00:00:00:01:0A\"\n  limit_uptime = \"1h\"\n"),
+			attrs("  total_burst_time = \"5s\"\n"))
+	}
+	items := []struct {
+		resource, path, find string
+		set, back            MikrotikItem // the values of the configuration, and set back
+	}{
+		{"routeros_ipv6_neighbor_discovery", "/ipv6/nd", "interface=t049w",
+			MikrotikItem{"mtu": "1400", "hop-limit": "33"}, MikrotikItem{"mtu": "unspecified", "hop-limit": "unspecified"}},
+		{"routeros_ip_dhcp_server", "/ip/dhcp-server", "name=t049w",
+			MikrotikItem{"client-mac-limit": "5"}, MikrotikItem{"client-mac-limit": "unlimited"}},
+		{"routeros_ip_hotspot_user", "/ip/hotspot/user", "name=t049w",
+			MikrotikItem{"address": "192.0.2.5", "mac-address": "02:00:00:00:01:0A", "limit-uptime": "1h"},
+			MikrotikItem{"address": "0.0.0.0", "mac-address": "00:00:00:00:00:00", "limit-uptime": "0s"}},
+		{"routeros_queue_simple", "/queue/simple", "name=t049w",
+			MikrotikItem{"total-burst-time": "5s"}, MikrotikItem{"total-burst-time": "0s"}},
+	}
+	setBack := func(t *testing.T) func() {
+		return func() {
+			c, closeClient, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer closeClient()
+			for _, i := range items {
+				item, err := testReadItem(i.path, []string{i.find})
+				if err == nil {
+					_, err = UpdateItem(&ItemId{Type: Id, Value: item.GetID(Id)}, i.path, i.back, c)
+				}
+				if err != nil {
+					t.Fatalf("%s: %v", i.path, err)
+				}
+			}
+		}
+	}
+	// RouterOS shows a value that was set back as unspecified, or not at all.
+	check := func(set bool) resource.TestCheckFunc {
+		var checks []resource.TestCheckFunc
+		for _, i := range items {
+			for k, v := range i.set {
+				if !set {
+					if v = ""; i.back[k] == "unspecified" {
+						v = i.back[k]
+					}
+				}
+				checks = append(checks, testCheckRouterItemAttr(i.resource+".t049", i.path, k, v))
+			}
+		}
+		return resource.ComposeAggregateTestCheckFunc(checks...)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
+				Steps: []resource.TestStep{
+					{Config: config(true, "a"), Check: check(true)},
+					{PreConfig: setBack(t), Config: config(false, "b"), Check: check(false)},
+					{Config: config(true, "b"), Check: check(true)},
+					{PreConfig: setBack(t), Config: config(true, "b"), PlanOnly: true, ExpectNonEmptyPlan: true},
+					{Config: config(true, "b"), Check: check(true)},
+				},
+			})
+		})
+	}
+}

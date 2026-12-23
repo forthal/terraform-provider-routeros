@@ -49,8 +49,29 @@ func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource 
 // readHiddenAs is for attributes whose value RouterOS does not show when it is
 // the one words gives (the address 0.0.0.0 of a hotspot user): the state has
 // that value then. Without it a configuration that sets it would show a change
-// in every plan.
+// in every plan. A value changed to the hidden one outside Terraform is no
+// longer in the state either: an update would send it back, although no plan
+// shows that.
 func readHiddenAs(r *schema.Resource, words map[string]string) *schema.Resource {
+	read := r.ReadContext
+	r.ReadContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+		old := make(map[string]string, len(words))
+		for k := range words {
+			old[k] = d.Get(k).(string)
+			if err := d.Set(k, ""); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+		diags := read(ctx, d, m)
+		if diags.HasError() {
+			for k, v := range old {
+				if err := d.Set(k, v); err != nil {
+					diags = append(diags, diag.FromErr(err)...)
+				}
+			}
+		}
+		return diags
+	}
 	aroundCalls(r, nil, func(d *schema.ResourceData) diag.Diagnostics {
 		for k, w := range words {
 			if d.Get(k).(string) == "" {

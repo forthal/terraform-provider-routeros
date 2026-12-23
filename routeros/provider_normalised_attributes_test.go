@@ -271,12 +271,14 @@ func testObject(t *testing.T, resource string, values map[string]string) *tfprot
 			if s == testUnknown {
 				attrs[k] = cty.UnknownVal(cty.String)
 			}
-			if ty.AttributeType(k).IsSetType() {
+			if at := ty.AttributeType(k); at.IsSetType() || at.IsListType() {
 				var elems []cty.Value
 				for _, e := range strings.Split(s, ",") {
 					elems = append(elems, cty.StringVal(e))
 				}
-				attrs[k] = cty.SetVal(elems)
+				if attrs[k] = cty.SetVal(elems); at.IsListType() {
+					attrs[k] = cty.ListVal(elems)
+				}
 			}
 		}
 		v = cty.ObjectVal(attrs)

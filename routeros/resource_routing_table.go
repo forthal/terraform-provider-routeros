@@ -43,35 +43,37 @@ func ResourceRoutingTable() *schema.Resource {
 		},
 	}
 
+	read := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		metadata := GetMetadata(resSchema)
+
+		res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
+		if err != nil {
+			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
+			return diag.FromErr(err)
+		}
+
+		// Resource not found.
+		if len(*res) == 0 {
+			d.SetId("")
+			return nil
+		}
+
+		r := (*res)[0]
+
+		d.SetId(r.GetID(metadata.IdType))
+
+		// These are crutches, but I don't know an easier way to implement this strange logic.
+		if _, ok := r["fib"]; ok {
+			r["fib"] = "yes"
+		} else {
+			r["fib"] = "no"
+		}
+
+		return MikrotikResourceDataToTerraform(r, resSchema, d)
+	}
+
 	return &schema.Resource{
-		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			metadata := GetMetadata(resSchema)
-
-			res, err := ReadItems(&ItemId{metadata.IdType, d.Id()}, metadata.Path, m.(Client))
-			if err != nil {
-				ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgGet, err))
-				return diag.FromErr(err)
-			}
-
-			// Resource not found.
-			if len(*res) == 0 {
-				d.SetId("")
-				return nil
-			}
-
-			r := (*res)[0]
-
-			d.SetId(r.GetID(metadata.IdType))
-
-			// These are crutches, but I don't know an easier way to implement this strange logic.
-			if _, ok := r["fib"]; ok {
-				r["fib"] = "yes"
-			} else {
-				r["fib"] = "no"
-			}
-
-			return MikrotikResourceDataToTerraform(r, resSchema, d)
-		},
+		ReadContext: read,
 
 		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			item, metadata := TerraformResourceDataToMikrotik(resSchema, d)
@@ -104,33 +106,7 @@ func ResourceRoutingTable() *schema.Resource {
 			// Response ID.
 			d.SetId(res.GetID(Id))
 
-			// We ask for information again in the case of API.
-			if m.(Client).GetTransport() == TransportAPI {
-				r, err := ReadItems(&ItemId{Id, res.GetID(Id)}, metadata.Path, m.(Client))
-				if err != nil {
-					ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPut, err))
-					return diag.FromErr(err)
-				}
-
-				if len(*r) == 0 {
-					return diag.Diagnostics{
-						diag.Diagnostic{
-							Severity: diag.Error,
-							Summary: fmt.Sprintf("Mikrotik resource path='%v' id='%v' not found",
-								metadata.Path, res.GetID(Id)),
-						},
-					}
-				}
-
-				res = (*r)[0]
-				if _, ok := res["fib"]; ok {
-					res["fib"] = "yes"
-				} else {
-					res["fib"] = "no"
-				}
-			}
-
-			return MikrotikResourceDataToTerraform(res, resSchema, d)
+			return read(ctx, d, m)
 		},
 
 		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -152,19 +128,12 @@ func ResourceRoutingTable() *schema.Resource {
 				return diag.FromErr(err)
 			}
 
-			res, err := UpdateItem(&ItemId{Id, id}, metadata.Path, item, m.(Client))
-			if err != nil {
+			if _, err := UpdateItem(&ItemId{Id, id}, metadata.Path, item, m.(Client)); err != nil {
 				ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
 				return diag.FromErr(err)
 			}
 
-			if _, ok := res["fib"]; ok {
-				res["fib"] = "yes"
-			} else {
-				res["fib"] = "no"
-			}
-
-			return MikrotikResourceDataToTerraform(res, resSchema, d)
+			return read(ctx, d, m)
 		},
 
 		DeleteContext: DefaultDelete(resSchema),

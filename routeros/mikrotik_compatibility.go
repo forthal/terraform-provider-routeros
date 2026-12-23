@@ -15,7 +15,8 @@ import (
 
 // sentWithEveryUpdate are the texts and numbers that an update sends from the
 // state when the configuration does not have them, which it does not do with
-// other fields (isEmpty). TestAccUpdateKeepsOtherFields looks for them.
+// other fields (isEmpty). TestAccUpdateKeepsOtherFields looks for them, and
+// TestAccUpdateWithoutCompanions for those whose default comes from another field.
 var sentWithEveryUpdate = map[string][]string{
 	// From 7.25 on, a write without the port drops it. One that the configuration does not have stays on the
 	// router (ADR-0003, rule 8). A read empties the one of the state when the port is gone from the router,

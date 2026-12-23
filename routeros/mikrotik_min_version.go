@@ -72,6 +72,9 @@ var minVersionAttributes = map[string]map[string]string{
 		"known_hosts_trusted_subnets": "7.25",
 		"known_hosts_validation":      "7.25",
 	},
+	"/ip/tftp/settings": {
+		"vrf": "7.25",
+	},
 	"/ip/traffic-flow/ipfix": {
 		"nat_dst_address6": "7.26",
 		"nat_src_address6": "7.26",

@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -71,10 +73,15 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description:  "ARP destination MAC address." + macWithMaskNote,
 			ValidateFunc: ValidationMacAddressWithMask,
 		},
+		// A matcher with three states is a string, as fragment of the firewall rules (provider_bool_attributes.go).
 		"arp_gratuitous": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Matches ARP gratuitous packets.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches gratuitous ARP packets (`true`) or all other ARP packets (`false`). Without it the rule " +
+				"matches both, and removing it from the configuration unsets it. `yes` and `no` also work. Needs " +
+				"`mac_protocol = \"arp\"`.",
+			ValidateFunc:     firewallRuleBoolValidate,
+			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"arp_hardware_type": {
 			Type:        schema.TypeInt,
@@ -363,7 +370,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: validation.IntBetween(0, 7),
 		},
 	}
-	return upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
+	r := upgradeToStrings(upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -374,5 +381,20 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 
 		Schema: resSchema,
 	}, "arp_packet_type", "vlan_encap"), "new_priority", "stp_forward_delay", "stp_hello_time", "stp_max_age",
-		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority")
+		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority"), schema.TypeBool, "arp_gratuitous")
+	last := &r.StateUpgraders[len(r.StateUpgraders)-1]
+	last.Upgrade = arpGratuitousStateUpgrade(last.Upgrade)
+	return r
+}
+
+// arpGratuitousStateUpgrade turns false into no value before next, as
+// firewallRuleStateUpgradeV0 does: up to 2.12.0 false never reached the router,
+// and a rule that has it there reads it back on the next refresh.
+func arpGratuitousStateUpgrade(next schema.StateUpgradeFunc) schema.StateUpgradeFunc {
+	return func(ctx context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
+		if rawState["arp_gratuitous"] == false {
+			rawState["arp_gratuitous"] = ""
+		}
+		return next(ctx, rawState, meta)
+	}
 }

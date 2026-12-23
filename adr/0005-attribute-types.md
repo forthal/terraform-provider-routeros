@@ -114,6 +114,9 @@ Where the types can come from:
    yes/no **setting**, which the router always has as yes or no, is a
    `TypeBool`; left out, it keeps the value it has on the router (ADR-0003,
    decision 8).
+
+   Amended 2026-12-23: `arp_gratuitous` of the bridge filter is such a matcher,
+   too.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

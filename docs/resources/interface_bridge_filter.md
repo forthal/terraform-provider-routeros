@@ -68,7 +68,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 ### Optional
 
 - `arp_dst_mac_address` (String) ARP destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
-- `arp_gratuitous` (Boolean) Matches ARP gratuitous packets.
+- `arp_gratuitous` (String) Matches gratuitous ARP packets (`true`) or all other ARP packets (`false`). Without it the rule matches both, and removing it from the configuration unsets it. `yes` and `no` also work. Needs `mac_protocol = "arp"`.
 - `arp_hardware_type` (Number) ARP hardware type. This is normally Ethernet (Type 1).
 - `arp_opcode` (String) Action to take if a packet is matched by the rule
 - `arp_packet_type` (String) ARP Packet Type

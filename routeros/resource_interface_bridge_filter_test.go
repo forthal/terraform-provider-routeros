@@ -1,9 +1,11 @@
 package routeros
 
 import (
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 const testBridgeFilterRule = "routeros_interface_bridge_filter.rule"
@@ -126,4 +128,83 @@ resource "routeros_interface_bridge_filter" "stp" {
 			})
 		})
 	}
+}
+
+// arp_gratuitous has three states, as fragment of the firewall rules: not set, the rule matches both.
+func TestAccBridgeFilterArpGratuitous(t *testing.T) {
+	const path, address = "/interface/bridge/filter", testBridgeFilterRule
+	config := func(comment, value string) string {
+		if value != "" {
+			value = "arp_gratuitous = " + value
+		}
+		return providerConfig + `
+resource "routeros_interface_bridge_filter" "rule" {
+  chain        = "forward"
+  action       = "accept"
+  disabled     = true
+  mac_protocol = "arp"
+  comment      = "` + comment + `"
+  ` + value + `
+}
+`
+	}
+	onRouter := func(want string) resource.TestCheckFunc {
+		return testCheckRouterItemAttr(address, path, "arp-gratuitous", want)
+	}
+	update := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+		plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+	}}
+	run := func(name string, steps ...resource.TestStep) {
+		for _, transport := range testNames {
+			t.Run(name+"/"+transport, func(t *testing.T) {
+				// As in testAccStateUpgradeFromRelease.
+				t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
+				for i := range steps {
+					if steps[i].ExternalProviders == nil {
+						steps[i].ProviderFactories = testAccProviderFactories
+					}
+				}
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, transport)
+					},
+					CheckDestroy: testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+					Steps:        steps,
+				})
+			})
+		}
+	}
+	run("values",
+		resource.TestStep{Config: config("a", "false"), Check: onRouter("false")},
+		resource.TestStep{Config: config("a", `"no"`), PlanOnly: true},
+		resource.TestStep{Config: config("b", "false"), Check: onRouter("false")},
+		resource.TestStep{Config: config("b", ""), ConfigPlanChecks: update, Check: onRouter("")},
+		resource.TestStep{Config: config("c", ""), Check: onRouter("")},
+		resource.TestStep{Config: config("c", "true"), ConfigPlanChecks: update, Check: onRouter("true")},
+		resource.TestStep{Config: config("c", `"yes"`), PlanOnly: true},
+		resource.TestStep{Config: config("c", `"no"`), ConfigPlanChecks: update, Check: onRouter("false")},
+		resource.TestStep{Config: config("c", ""), ConfigPlanChecks: update, Check: onRouter("")},
+	)
+	// Up to 2.12.0 false did not reach the router, and the plan shows that it will.
+	run("release",
+		resource.TestStep{
+			ExternalProviders: map[string]resource.ExternalProvider{
+				"routeros": {Source: "forthal/routeros", VersionConstraint: testAccLastRelease},
+			},
+			Config: config("a", "false"),
+		},
+		resource.TestStep{Config: config("a", "false"), ConfigPlanChecks: update, Check: onRouter("false")},
+	)
+	// And true was refused.
+	run("release true",
+		resource.TestStep{
+			ExternalProviders: map[string]resource.ExternalProvider{
+				"routeros": {Source: "forthal/routeros", VersionConstraint: testAccLastRelease},
+			},
+			Config:      config("a", "true"),
+			ExpectError: regexp.MustCompile("arp-gratuitous|gratuitous"),
+		},
+		resource.TestStep{Config: config("a", "true"), Check: onRouter("true")},
+	)
 }

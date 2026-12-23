@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -513,6 +514,7 @@ var numbersNowStrings = map[string][]string{
 
 // boolsNowStrings are the attributes that were a bool in a release.
 var boolsNowStrings = map[string][]string{
+	"/interface/bridge/filter":      {"arp_gratuitous"},
 	"/interface/l2tp-server/server": {"use_ipsec"},
 	"/interface/ovpn-client":        {"use_peer_dns"},
 	"/interface/sstp-client":        {"pfs"},
@@ -532,6 +534,10 @@ func TestNumbersToStringsUpgrade(t *testing.T) {
 func TestBoolsToStringsUpgrade(t *testing.T) {
 	testUpgradeToStrings(t, boolsNowStrings, cty.Bool, "true", "false")
 }
+
+// unsetWhenFalse are the bools whose false never reached the router: the
+// upgraded state has no value.
+var unsetWhenFalse = []string{"/interface/bridge/filter arp_gratuitous"}
 
 func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type, values ...string) {
 	t.Helper()
@@ -568,6 +574,9 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 			states := map[string]cty.Value{"null": cty.NullVal(cty.String)}
 			for _, v := range values {
 				states[v] = cty.StringVal(v)
+				if v == "false" && slices.Contains(unsetWhenFalse, path+" "+key) {
+					states[v] = cty.StringVal("")
+				}
 			}
 			for _, u := range r.StateUpgraders[:last+1] {
 				for in, want := range states {
@@ -602,7 +611,7 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 					t.Fatal(err)
 				}
 				up, err := r.StateUpgraders[last].Upgrade(context.Background(), raw, nil)
-				if err != nil || up[key] != v {
+				if err != nil || up[key] != states[v].AsString() {
 					t.Errorf("%s: the upgrader leaves %s = %#v (%v)", name, key, up[key], err)
 				}
 			}

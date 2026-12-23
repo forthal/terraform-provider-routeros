@@ -132,6 +132,18 @@ func TestRules(t *testing.T) {
 			good: []string{
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: BitsEqual}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return old == new+":latest" }}`,
+				// A word behind a name, and no comparison at all.
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o == n || new == defaultRate }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o == n && new == defaultRate }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o == defaultRate }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); if new == defaultRate { return false }; return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); word := defaultRate; return o == n || new == word }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return err == nil }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); word := defaultRate; return o == n || o == word }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); base, _ := ParseBitValues("30M"); return o == base }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o == n*scale }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o == -n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseBitValues(old); n, _ := ParseBitValues(new); return o[first] == n[first] }}`,
 			}},
 		{rule: ownCompare, helper: "use BytesEqual, which also keeps",
 			bad: []string{
@@ -438,6 +450,10 @@ func TestRun(t *testing.T) {
 	// The same with a list that is wrong: a line too many and one too few.
 	wrong := map[string]string{a: resource(fixed, "p"), b: resource(port, "q"), knownFile: "# list\nport-range resource_a.go p\n",
 		"tools/helpers/rules.go": "package main\n"}
+	// A listed place with two lines, and an exception that nothing needs.
+	twice := map[string]string{a: right[a], knownFile: right[knownFile] + "port-range resource_a.go p\n", "tools/helpers/rules.go": "package main\n"}
+	badAllow := map[string]string{a: right[a], b: resource("\t//helpers:allow port-range so\n"+fixed, "q"), knownFile: right[knownFile],
+		"tools/helpers/rules.go": "package main\n"}
 	noRules := map[string]string{a: resource(port, "p"), b: resource(fixed, "q")}
 
 	for name, c := range map[string]struct {
@@ -448,22 +464,34 @@ func TestRun(t *testing.T) {
 		want   []string // in the output
 		list   string   // after -update
 	}{
-		"nothing changed":     {base: right, args: []string{"-base", "main"}},
-		"without a base":      {base: right},
-		"a new place":         {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_b.go:4: q: ", "Validation64k", "1 problems"}},
-		"a new file":          {base: right, change: map[string]string{"routeros/resource_c.go": resource(port, "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_c.go:4"}},
-		"a new line":          {base: right, change: map[string]string{b: resource(port, "q"), knownFile: "port-range resource_a.go p\nport-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"is new", "1 problems"}},
-		"a line without use":  {base: right, change: map[string]string{knownFile: right[knownFile] + "port-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "1 problems"}},
-		"a corrected place":   {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "-update"}},
-		"corrected, updated":  {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main", "-update"}, list: "# list\n"},
-		"updated, no base":    {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-update"}, list: "# list\n"},
-		"new, not updated":    {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main", "-update"}, code: 1, want: []string{"resource_b.go"}, list: right[knownFile]},
-		"a renamed file":      {base: right, change: map[string]string{a: "", "routeros/resource_c.go": right[a], knownFile: "port-range resource_c.go p\n"}, args: []string{"-base", "main"}},
-		"a wrong exception":   {base: right, change: map[string]string{b: resource("\t//helpers:allow port-range so\n"+fixed, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"matches nothing"}},
-		"wrong on main":       {base: wrong, args: []string{"-base", "main"}, want: []string{"warning", "no longer matches", "resource_b.go:4", "-base main -update"}},
-		"wrong, without base": {base: wrong, code: 1, want: []string{"no longer matches", "resource_b.go:4", "2 problems"}},
-		"wrong, and one more": {base: wrong, change: map[string]string{b: resource(port, "q", "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"warning", "r: ", "1 problems"}},
-		"wrong, new rules":    {base: wrong, change: map[string]string{"tools/helpers/rules.go": "package main\n\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"2 problems"}},
+		"nothing changed":           {base: right, args: []string{"-base", "main"}},
+		"without a base":            {base: right},
+		"a new place":               {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_b.go:4: q: ", "Validation64k", "1 problems"}},
+		"a new file":                {base: right, change: map[string]string{"routeros/resource_c.go": resource(port, "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_c.go:4"}},
+		"a new line":                {base: right, change: map[string]string{b: resource(port, "q"), knownFile: "port-range resource_a.go p\nport-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"is new", "1 problems"}},
+		"a line without use":        {base: right, change: map[string]string{knownFile: right[knownFile] + "port-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "1 problems"}},
+		"a corrected place":         {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "-update"}},
+		"corrected, updated":        {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main", "-update"}, list: "# list\n"},
+		"updated, no base":          {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-update"}, list: "# list\n"},
+		"new, not updated":          {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main", "-update"}, code: 1, want: []string{"resource_b.go"}, list: right[knownFile]},
+		"a renamed file":            {base: right, change: map[string]string{a: "", "routeros/resource_c.go": right[a], knownFile: "port-range resource_c.go p\n"}, args: []string{"-base", "main"}},
+		"a wrong exception":         {base: right, change: map[string]string{b: resource("\t//helpers:allow port-range so\n"+fixed, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"matches nothing"}},
+		"a wrong exception on main": {base: badAllow, args: []string{"-base", "main"}, want: []string{"warning", "resource_b.go:4", "matches nothing"}},
+		"another wrong exception there": {base: badAllow, change: map[string]string{b: strings.Replace(badAllow[b], "port-range so", "port-range", 1)},
+			args: []string{"-base", "main"}, code: 1, want: []string{"<reason>", "1 problems"}},
+		"the same, a line lower": {base: badAllow, change: map[string]string{b: strings.Replace(badAllow[b], "\n\n", "\n\n\n", 1)},
+			args: []string{"-base", "main"}, want: []string{"warning", "resource_b.go:5", "matches nothing"}},
+		"a copy again, with a line left over": {base: wrong, change: map[string]string{a: right[a]}, args: []string{"-base", "main"}, code: 1,
+			want: []string{"resource_a.go:4", "left over", "1 problems"}},
+		"the same, updated": {base: wrong, change: map[string]string{a: right[a]}, args: []string{"-base", "main", "-update"}, code: 1,
+			want: []string{"resource_a.go:4", "left over", "1 problems"}},
+		"the same, without its line": {base: wrong, change: map[string]string{a: right[a], knownFile: "# list\n"}, args: []string{"-base", "main"},
+			code: 1, want: []string{"resource_a.go:4", "1 problems"}},
+		"one line too many removed": {base: twice, change: map[string]string{knownFile: right[knownFile]}, args: []string{"-base", "main"}},
+		"wrong on main":             {base: wrong, args: []string{"-base", "main"}, want: []string{"warning", "no longer matches", "resource_b.go:4", "-base origin/main -update"}},
+		"wrong, without base":       {base: wrong, code: 1, want: []string{"no longer matches", "resource_b.go:4", "2 problems"}},
+		"wrong, and one more":       {base: wrong, change: map[string]string{b: resource(port, "q", "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"warning", "r: ", "1 problems"}},
+		"wrong, new rules":          {base: wrong, change: map[string]string{"tools/helpers/rules.go": "package main\n\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"2 problems"}},
 		"wrong, a new file of rules": {base: wrong, change: map[string]string{"tools/helpers/more.go": "package main\n"},
 			args: []string{"-base", "main"}, code: 1, want: []string{"2 problems"}},
 		"wrong, only a test": {base: wrong, change: map[string]string{"tools/helpers/a_test.go": "package main\n"},

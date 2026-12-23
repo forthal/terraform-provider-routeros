@@ -102,15 +102,17 @@ func regexpRule(re *regexp.Regexp) *rule {
 var (
 	// Any text, or hexadecimal digits.
 	anyText = []string{"hello", "ff", "zz", "10x"}
-	// Ranges, a pair, a negated time and a list.
-	notTimes = []string{"10s-1m", "10s..1m", "10s/10s", "!10s", "10s,10s"}
+	// Ranges, pairs, a list, a negated and a negative time, a percentage and an
+	// ID of RouterOS.
+	notTimes = []string{"10s-1m", "10s..1m", "10s/10s", "10s:10s", "10s,10s", "!10s", "-10s", "10%", "*5"}
 	// A part of an address, one with a mask, a list, an IP address, words and
 	// an empty text: validateMac takes an address only.
 	notMacs = []string{"02:00:00:00:00", "02:00:00:00:00:zz", "02:00:00:00:00:01/FF:FF:FF:FF:FF:FF",
-		"02:00:00:00:00:01,02:00:00:00:00:02", "192.0.2.1", "auto", "none", "any", ""}
-	// A time, ranges, lists, a version, an address, a pair, and a negative or
-	// negated number and a percentage.
-	notNumbers = []string{"10s", "1-5", "5..10", "-5..5", "1,2", "1.5", "192.0.2.1", "1/2", "1:2", "-5", "!5", "10%"}
+		"02:00:00:00:00:01,02:00:00:00:00:02", "192.0.2.1", "auto", "none", "any", "*", ""}
+	// A time, ranges, lists, a version, an address, pairs, a negative and a
+	// negated number, a percentage and an ID of RouterOS.
+	notNumbers = []string{"10s", "1-5", "5..10", "-5..5", "1,2", "1 2", "1.5", "192.0.2.1", "1/2", "1:2", "-5", "!5",
+		"10%", "*5"}
 )
 
 // call checks a function call, wherever it is.
@@ -202,26 +204,63 @@ func (v visitor) comparison(f *ast.FuncLit) (leftOut bool, kind string) {
 
 // compares is the kind of the values that the operands and statements compare
 // with ==, or "" when they do anything else: call another function, look at
-// the resource, or know a word or a number.
+// the resource, or know a word or a number, also by a name.
 func compares(rest []ast.Node) (kind string) {
-	plain, equal := true, false
+	parsed := map[string]bool{} // the variables with a parsed value
+	fromParser := func(e ast.Expr) (found bool) {
+		ast.Inspect(e, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.Ident:
+				found = found || parsed[n.Name]
+			case *ast.CallExpr:
+				found = found || parsers[called(n)] != ""
+			}
+			return !found
+		})
+		return found
+	}
+	equal := false
 	for _, n := range rest {
-		if e, ok := n.(ast.Expr); ok && source(e) != "old == new" {
-			// What is left of a || is one comparison, next to checks of an error.
-			for _, o := range split(e, token.LAND) {
+		switch n := n.(type) {
+		case *ast.AssignStmt:
+			if slices.ContainsFunc(n.Rhs, fromParser) {
+				for _, name := range n.Lhs {
+					parsed[source(name)] = true
+				}
+			}
+		case *ast.IfStmt: // that returns false: for an error, or without a value
+			for _, o := range operands(n.Cond) {
 				b, ok := o.(*ast.BinaryExpr)
-				if !ok || b.Op != token.EQL || strings.Contains(source(b), `""`) {
+				if !ok || (b.Op != token.NEQ || source(b.Y) != "nil") && (b.Op != token.EQL || source(b.Y) != `""`) {
 					return ""
 				}
-				equal = equal || source(b.Y) != "nil"
+			}
+		case ast.Expr:
+			if source(n) == "old == new" {
+				continue
+			}
+			// What is left of a || is one comparison, next to checks of an error.
+			for _, o := range split(n, token.LAND) {
+				b, ok := o.(*ast.BinaryExpr)
+				if !ok || b.Op != token.EQL {
+					return ""
+				}
+				if source(b.Y) == "nil" {
+					continue
+				}
+				if !fromParser(b.X) || !fromParser(b.Y) {
+					return ""
+				}
+				equal = true
 			}
 		}
+	}
+	plain := true
+	for _, n := range rest {
 		ast.Inspect(n, func(n ast.Node) bool {
 			switch n := n.(type) {
 			case *ast.CallExpr:
-				name := selector(n.Fun)
-				name = name[strings.LastIndex(name, ".")+1:]
-				k := parsers[name]
+				k := parsers[called(n)]
 				switch {
 				case k != "" && (kind == "" || kind == k):
 					kind = k
@@ -229,7 +268,7 @@ func compares(rest []ast.Node) (kind string) {
 					if k == "time" && len(n.Args) == 2 && source(n.Args[1]) != "time.Second" {
 						plain = false
 					}
-				case !slices.Contains([]string{"String", "ToUpper", "ToLower"}, name):
+				case !slices.Contains([]string{"String", "ToUpper", "ToLower"}, called(n)):
 					plain = false
 				}
 			case *ast.BasicLit:
@@ -246,6 +285,12 @@ func compares(rest []ast.Node) (kind string) {
 		return ""
 	}
 	return kind
+}
+
+// called is the name of the function that c calls, without its package.
+func called(c *ast.CallExpr) string {
+	name := selector(c.Fun)
+	return name[strings.LastIndex(name, ".")+1:]
 }
 
 // operands are a, b and c of a || b || c.

@@ -59,7 +59,9 @@ func run(args []string, out io.Writer) int {
 		lines = append(lines, "warning, not from this change: "+w)
 	}
 	if len(warnings) > 0 {
-		lines = append(lines, fmt.Sprintf("To correct the list: go run ./%s -base %s -update", toolDir, *revision))
+		// Not the revision given: with HEAD, as in the pre-commit hook, the places
+		// that the branch itself added would go into the list.
+		lines = append(lines, fmt.Sprintf("To correct the list: go run ./%s -base origin/main -update", toolDir))
 	}
 	if len(failures) > 0 {
 		code = 1
@@ -79,6 +81,7 @@ func run(args []string, out io.Writer) int {
 // state is what the check finds in one version of the code.
 type state struct {
 	list     []known
+	findings []finding
 	fresh    []finding // not in the list
 	stale    []known   // in the list, without a finding
 	problems []problem
@@ -89,7 +92,7 @@ func newState(files map[string][]byte, content string) (s state, err error) {
 	if err != nil {
 		return state{}, err
 	}
-	s.list, s.problems = parseKnown(content), problems
+	s.list, s.findings, s.problems = parseKnown(content), findings, problems
 	s.fresh, s.stale = compare(findings, s.list)
 	return s, nil
 }
@@ -130,12 +133,21 @@ func helpers(revision string, update bool) (failures, warnings []string, err err
 
 	oldProblems, problems, _ := match(now.problems, keys(base.problems, problem.key), problem.key)
 	oldFresh, fresh, _ := match(now.fresh, keys(base.fresh, finding.known), finding.known)
-	oldStale, stale, _ := match(now.stale, base.stale, same)
+	oldStale, stale, unused := match(now.stale, base.stale, same)
+	// A new copy that takes a line left over at the merge base.
+	_, more, _ := match(now.findings, keys(base.findings, finding.known), finding.known)
+	_, more, _ = match(more, keys(now.fresh, finding.known), finding.known)
+	again, _, _ := match(more, unused, finding.known)
 	staleLine := func(k known) string {
 		return fmt.Sprintf("%s: %q no longer matches: remove the line (go run ./%s -update)", knownFile, k, toolDir)
 	}
 	failures = append(failures, keys(problems, problem.String)...)
 	failures = append(failures, keys(fresh, finding.String)...)
+	if revision != "" {
+		for _, f := range again {
+			failures = append(failures, fmt.Sprintf("%s; its line in %s is left over from an earlier copy", f, knownFile))
+		}
+	}
 	failures = append(failures, keys(stale, staleLine)...)
 	if revision != "" {
 		_, list, _ := match(now.list, now.stale, same) // a stale line is reported once

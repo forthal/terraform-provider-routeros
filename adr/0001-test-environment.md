@@ -186,6 +186,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     the channel lookup with `testenv` (`tools/internal/channel`).
     The unit tests of `tools/` and `actionlint` run in their own short
     workflow, `tool_testing.yml`, on pull requests that change `tools/`,
+    `routeros/`, `AGENTS.md` *(added 2026-12-23, for `tools/helpers`)*,
     `go.mod` or a workflow. The CHR matrix runs only for the tools the tests
     on a router use (`tools/testenv`, `tools/schema_changes`,
     `tools/internal`), not for every change under `tools/`, and its jobs

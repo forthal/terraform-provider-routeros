@@ -84,6 +84,16 @@ func isLeftOut(config cty.Value) bool {
 	return config.IsNull() || config.IsKnown() && config.Type() == cty.String && config.AsString() == ""
 }
 
+// staysLeftOut reports whether an update does not send an attribute because it
+// is not in the configuration and the plan does not change it (isEmpty). What
+// writes another form of a value into the attributes before an update has to
+// leave it alone: isEmpty takes a value that the plan does not have for one
+// that the resource itself has set, and sends it.
+func staysLeftOut(d *schema.ResourceData, name string) bool {
+	config := d.GetRawConfig()
+	return d.Id() != "" && !d.IsNewResource() && !config.IsNull() && config.GetAttr(name).IsNull() && !d.HasChange(name)
+}
+
 // createWithoutEmpty does not send the attributes that are empty, so that
 // RouterOS picks their value as if they were left out.
 func createWithoutEmpty(s map[string]*schema.Schema, names ...string) schema.CreateContextFunc {

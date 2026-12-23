@@ -56,7 +56,7 @@ func ResourceIPAddress() *schema.Resource {
 			Description: "IP address for the network. For point-to-point links it should be the address of the " +
 				"remote end. Starting from v5RC6 this parameter is configurable only for addresses with /32 netmask " +
 				"(point to point links). Left out, it follows the address, except for a /32 whose network is another " +
-				"address: that is taken for the remote end of a point-to-point link and stays.",
+				"address: that is taken for the remote end of a point-to-point link and stays as long as the address is a /32.",
 			ValidateFunc: validation.IsIPAddress,
 		},
 		"slave": {
@@ -114,17 +114,18 @@ func missingPrefixLength(config cty.Value, old string) error {
 }
 
 // ipAddressUpdate sends the network that belongs to a new address when the
-// configuration leaves it out: RouterOS keeps the old network of a /32, also
-// when it is not sent (measured on 7.25.3). The network somebody has set for a
-// point-to-point link stays.
+// configuration leaves it out: RouterOS 7.25 keeps the old network of a /32,
+// also when it is not sent. The network somebody has set for a point-to-point
+// link stays as long as the address is a /32: it goes with every update
+// (sentWithEveryUpdate).
 func ipAddressUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		networkOf := func(address interface{}) string {
+		networkOf := func(address interface{}) (network string, isHost bool) {
 			p, err := netip.ParsePrefix(normalizePrefix(address.(string)))
 			if err != nil {
-				return ""
+				return "", true
 			}
-			return p.Masked().Addr().String()
+			return p.Masked().Addr().String(), p.IsSingleIP()
 		}
 		config := d.GetRawConfig()
 		old, new := d.GetChange("address")
@@ -132,8 +133,10 @@ func ipAddressUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 			d.Partial(true) // nothing was sent
 			return diag.FromErr(err)
 		}
-		if !config.IsNull() && isLeftOut(config.GetAttr("network")) && d.Get("network").(string) == networkOf(old) {
-			if err := d.Set("network", networkOf(new)); err != nil {
+		oldNetwork, _ := networkOf(old)
+		network, isHost := networkOf(new)
+		if !config.IsNull() && isLeftOut(config.GetAttr("network")) && (d.Get("network").(string) == oldNetwork || !isHost) {
+			if err := d.Set("network", network); err != nil {
 				return diag.FromErr(err)
 			}
 		}

@@ -93,6 +93,19 @@ the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
 run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
 removal shows in the other field.
 
+An update does not send an attribute that is not in the configuration, so
+RouterOS has to keep a field that a write lacks, and to take the write.
+`TestAccUpdateKeepsOtherFields` looks for fields it loses, such as
+`client-listen-port` of a WireGuard peer, and for writes it refuses without
+another field of the item, such as `connect-to` of an L2TP Ethernet interface.
+It needs `ROS_TEST_ALL_PAIRS=1`, too, and takes about five minutes; CI runs it
+in the same places. Its log lists the fields for which RouterOS refused every
+value, or took only the one they have, and the types and modes it could not
+set, so nothing is known about them. A field it finds goes into
+`sentWithEveryUpdate`. What a value, type or mode needs goes into `keptSamples`
+or `decidingNeeds`, or into a case of `TestAccUpdateWithoutCompanions`, which
+runs every time.
+
 ### Tests of arm64-only features
 
 x86 CHR has no ZeroTier package and no Back to Home. Their tests end in

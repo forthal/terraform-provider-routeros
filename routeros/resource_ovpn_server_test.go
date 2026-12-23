@@ -5,6 +5,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -111,5 +112,23 @@ func testCheckOpenVPNServerCount(want int) resource.TestCheckFunc {
 			return fmt.Errorf("the router has %d OVPN servers, want %d: %v", len(*items), want, *items)
 		}
 		return nil
+	}
+}
+
+// The server is removed on the router between the plan and the update: the new
+// one has its name, which only the state has, and the defaults.
+func TestOpenVPNServerGoneAtUpdate(t *testing.T) {
+	staticTestSetVersion(t)
+	c := &staticTestClient{transport: TransportREST}
+	_, diags := staticTestApply(t, ResourceOpenVPNServer(),
+		map[string]string{"id": ovpnServerId, "name": "office", "default_profile": "a"},
+		map[string]cty.Value{"default_profile": cty.StringVal("b")}, c)
+	if diags.HasError() || len(c.writes) != 1 {
+		t.Fatalf("%v, writes: %v", diags, c.writes)
+	}
+	for k, v := range map[string]string{"name": "office", "default-profile": "b", "require-client-certificate": "no", "keepalive-timeout": "60"} {
+		if got := c.writes[0].item[k]; got != v {
+			t.Errorf("%s: sent %q, want %q", k, got, v)
+		}
 	}
 }

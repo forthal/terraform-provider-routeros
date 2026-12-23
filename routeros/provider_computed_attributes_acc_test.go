@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"os"
 	"regexp"
 	"testing"
 
@@ -187,8 +188,37 @@ resource "routeros_interface_bridge" "other" {
 					step("address = \"198.51.100.1\"\n  network = \"203.0.113.1\"", "198.51.100.1/32", "203.0.113.1"),
 					// Left out, the other end of a point-to-point link stays.
 					step(`address = "198.51.100.2"`, "198.51.100.2/32", "203.0.113.1"),
+					step("address = \"198.51.100.2\"\n  comment = \"t049\"", "198.51.100.2/32", "203.0.113.1"),
+					// A /24 has none.
+					step(`address = "198.51.100.2/24"`, "198.51.100.2/24", "198.51.100.0"),
 				},
 			})
+		})
+	}
+}
+
+// Only a /32 has a network of its own: RouterOS gives every other address the
+// one that belongs to it, whatever is sent. ipAddressUpdate relies on it.
+func TestAccIPAddressForeignNetwork(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testSetTransportEnv(t, "API")
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(closeClient)
+	for address, want := range map[string]string{
+		"192.0.2.2/32": "203.0.113.1", "192.0.2.2/31": "192.0.2.2", "192.0.2.2/30": "192.0.2.0", "192.0.2.2/24": "192.0.2.0",
+	} {
+		t.Run(address, func(t *testing.T) {
+			u := addUnsettableItem(t, c, "/ip/address", unsettableMenu{item: MikrotikItem{"address": address,
+				"network": "203.0.113.1", "interface": "ether4", "disabled": "yes"}})
+			if got := u.read()["network"]; got != want {
+				t.Errorf("sent 203.0.113.1, the network is %s, want %s", got, want)
+			}
 		})
 	}
 }

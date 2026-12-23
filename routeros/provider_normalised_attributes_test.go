@@ -225,6 +225,35 @@ func TestShortFormSent(t *testing.T) {
 	}
 }
 
+// A short form in the state of an attribute that is left out is not sent: it is
+// the value of the router.
+func TestShortFormLeftOut(t *testing.T) {
+	for _, c := range []struct{ resource, attr, value, other string }{
+		{"routeros_ip_hotspot_profile", "http_proxy", "192.0.2.1", "dns_name"},
+		{"routeros_system_routerboard_button_reset", "hold_time", "10s", "on_event"},
+		{"routeros_tool_sniffer", "streaming_server", "192.0.2.1", "file_name"},
+		{"routeros_interface_ethernet", "bandwidth", "10M", KeyComment},
+	} {
+		config := map[string]string{c.other: "new"}
+		switch c.resource {
+		case "routeros_ip_hotspot_profile":
+			config["name"] = "p"
+		case "routeros_interface_ethernet":
+			config["name"], config["factory_name"] = "ether4", "ether4"
+		}
+		prior := maps.Clone(config)
+		prior["id"], prior[c.other], prior[c.attr] = "*1", "old", c.value
+		router := MikrotikItem{".id": "*1", SnakeToKebab(c.attr): c.value}
+		for k, v := range config {
+			router[SnakeToKebab(k)] = v
+		}
+		sent, _ := testApplySent(t, c.resource, prior, config, &queueTypeTestClient{item: router})
+		if v, ok := sent[SnakeToKebab(c.attr)]; ok || sent[SnakeToKebab(c.other)] != "new" {
+			t.Errorf("%s: %s = %q was sent (%v)", c.resource, c.attr, v, sent)
+		}
+	}
+}
+
 // testPlan plans the configuration for an item with the state prior (nil: a new
 // one), as Terraform does. The values are text, and those of prior that the
 // configuration leaves out are proposed if they are computed.

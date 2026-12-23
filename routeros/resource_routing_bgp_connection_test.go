@@ -261,6 +261,60 @@ resource "routeros_routing_bgp_connection" "test" {
 	}
 }
 
+// A connection takes the hold time of its template, also after an update of
+// another attribute.
+func TestAccBGPConnectionTemplateHoldTime(t *testing.T) {
+	config := func(hold, comment string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65551"
+	name      = "t035-hold"
+	router_id = "0.0.0.1"
+}
+resource "routeros_routing_bgp_template" "test" {
+	as        = "65551"
+	name      = "t035-hold"
+	hold_time = %q
+}
+resource "routeros_routing_bgp_connection" "test" {
+	as        = "65551"
+	name      = "t035-hold"
+	comment   = %q
+	instance  = routeros_routing_bgp_instance.test.name
+	templates = [routeros_routing_bgp_template.test.name]
+	disabled  = true
+	local {
+		role = "ebgp"
+	}
+	remote {
+		address = "192.0.2.11"
+	}
+}
+`, hold, comment)
+	}
+	holds := func(want string) resource.TestCheckFunc {
+		return testCheckRouterItemValues(testBGPConnectionAddress, "/routing/bgp/connection", "hold-time", want)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				Steps: []resource.TestStep{
+					{Config: config("5m", "one"), Check: holds("5m")},
+					{Config: config("5m", "two"), Check: holds("5m")},
+					// A hold time written by the step before would stay.
+					{Config: config("4m", "two"), Check: holds("4m")},
+				},
+			})
+		})
+	}
+}
+
 // testBGPConnectionSet changes a parameter of a BGP connection on the router,
 // outside Terraform.
 func testBGPConnectionSet(t *testing.T, name, param, value string) {

@@ -6,6 +6,7 @@ import (
 	"math"
 	"net"
 	"net/netip"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -26,7 +27,7 @@ import (
 // false: the provider sends yes and no, and has true and false in the state, so
 // that an expression that uses the attribute as a condition keeps working.
 func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource {
-	replace := func(d *schema.ResourceData, words map[string]string) diag.Diagnostics {
+	replace := func(d *schema.ResourceData, keys []string, words map[string]string) diag.Diagnostics {
 		for _, k := range keys {
 			if w, ok := words[d.Get(k).(string)]; ok {
 				if err := d.Set(k, w); err != nil {
@@ -38,10 +39,11 @@ func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource 
 	}
 	aroundCalls(r,
 		func(d *schema.ResourceData) diag.Diagnostics {
-			return replace(d, map[string]string{"true": "yes", "false": "no"})
+			sent := slices.DeleteFunc(slices.Clone(keys), func(k string) bool { return staysLeftOut(d, k) })
+			return replace(d, sent, map[string]string{"true": "yes", "false": "no"})
 		},
 		func(d *schema.ResourceData) diag.Diagnostics {
-			return replace(d, map[string]string{"yes": "true", "no": "false"})
+			return replace(d, keys, map[string]string{"yes": "true", "no": "false"})
 		})
 	return upgradeToStrings(r, schema.TypeBool, keys...)
 }
@@ -50,8 +52,8 @@ func upgradeBoolsToStrings(r *schema.Resource, keys ...string) *schema.Resource 
 // the one words gives (the address 0.0.0.0 of a hotspot user): the state has
 // that value then. Without it a configuration that sets it would show a change
 // in every plan. A value changed to the hidden one outside Terraform is no
-// longer in the state either: an update would send it back, although no plan
-// shows that.
+// longer in the state either: otherwise the state would keep it, and no plan
+// would show that the router lacks the value of the configuration.
 func readHiddenAs(r *schema.Resource, words map[string]string) *schema.Resource {
 	read := r.ReadContext
 	r.ReadContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {

@@ -13,7 +13,38 @@ import (
 // mikrotik_resource_drift.yaml). They keep configurations written for older
 // releases working against the current API, on every version.
 
+// sentWithEveryUpdate are the texts and numbers that an update sends from the
+// state when the configuration does not have them, which it does not do with
+// other fields (isEmpty). TestAccUpdateKeepsOtherFields looks for them, and
+// TestAccUpdateWithoutCompanions for those whose default comes from another field.
+var sentWithEveryUpdate = map[string][]string{
+	// From 7.25 on, a write without the port drops it. One that the configuration does not have stays on the
+	// router (ADR-0003, rule 8). A read empties the one of the state when the port is gone from the router,
+	// so a removed port does not come back.
+	"/interface/wireguard/peers": {"client-listen-port"},
+	// While the interface has no circuit ID, RouterOS refuses every write without the address, of a comment
+	// as well: "circuit ID cannot be an empty value when using L2TPv3 protocol for incoming connections".
+	"/interface/l2tp-ether": {"connect-to"},
+	// The remote end of a point-to-point link. 7.26rc4 replaces it with the address when a write of a new
+	// address lacks it (TestAccIPAddressNetworkFollows); 7.25.3 keeps it.
+	"/ip/address": {"network"},
+	// Not measured, no test router can: each limits what the other may be, so RouterOS may refuse one alone.
+	"/interface/wireless":          {"band", "channel-width"},
+	"/system/routerboard/settings": {"reformat-hold-button", "reformat-hold-button-max"},
+}
+
 func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
+	if d != nil && d.Id() != "" {
+		for _, field := range sentWithEveryUpdate[path] {
+			if _, ok := item[field]; ok {
+				continue
+			}
+			if v := d.Get(KebabToSnake(field)); !isZeroValue(v) {
+				item[field] = fmt.Sprint(v)
+			}
+		}
+	}
+
 	switch path {
 	case "/routing/bgp/connection", "/routing/bgp/template":
 		// Removed in 7.19-7.20; router-id moved to /routing/bgp/instance.
@@ -39,16 +70,6 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		if p, ok := item["priority"]; ok && p != "" && !strings.HasPrefix(strings.ToLower(p), "0x") {
 			if v, err := strconv.ParseInt(p, 10, 64); err == nil {
 				item["priority"] = fmt.Sprintf("0x%X", v)
-			}
-		}
-
-	case "/interface/wireguard/peers":
-		// 7.25: a write without client-listen-port drops the port. One that the configuration does not have
-		// stays on the router (ADR-0003, rule 8), so an update sends the one of the state. A read empties
-		// that when the port is gone from the router, so a removed port does not come back.
-		if _, ok := item["client-listen-port"]; !ok && d.Id() != "" {
-			if port, _ := d.Get("client_listen_port").(int); port != 0 {
-				item["client-listen-port"] = strconv.Itoa(port)
 			}
 		}
 

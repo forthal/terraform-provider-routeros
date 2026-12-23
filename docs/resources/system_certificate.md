@@ -151,7 +151,7 @@ EOT
 - `private_key` (Boolean)
 - `req_fingerprint` (String)
 - `revoked` (String)
-- `scep_url` (String)
+- `scep_url` (String, Sensitive) URL of the SCEP server the certificate comes from. Terraform always hides it: it repeats `scep_url` of `sign_via_scep`, which may come from a sensitive variable.
 - `serial_number` (String)
 - `skid` (String) Subject Key Identifier.
 - `smart_card_key` (String)
@@ -162,9 +162,9 @@ EOT
 
 Optional:
 
-- `cert_file_content` (String) Certificate in PEM format.
+- `cert_file_content` (String, Sensitive) Certificate in PEM format. Terraform hides it, as the text may also hold the private key.
 - `cert_file_name` (String) Certificate file name that will be imported. RouterOS deletes the file once it is imported, so a `routeros_file` that created it is planned for creation again; `cert_file_content` avoids that.
-- `key_file_content` (String) Key in PEM format.
+- `key_file_content` (String, Sensitive) Key in PEM format.
 - `key_file_name` (String) Key file name that will be imported. RouterOS deletes the file once it is imported, so a `routeros_file` that created it is planned for creation again; `key_file_content` avoids that.
 - `passphrase` (String, Sensitive) File passphrase if there is such.
 

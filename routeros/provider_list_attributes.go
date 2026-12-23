@@ -54,6 +54,27 @@ func TextListElem() *schema.Schema {
 	return listElem(nil, func(s string) string { return strings.TrimLeft(s, " \t\r\n") })
 }
 
+// SecretListElem is TextListElem for values that hold a secret, or that can come
+// from a sensitive variable: Terraform shows the message of a validation as it
+// is, so it has no value.
+func SecretListElem() *schema.Schema {
+	return withoutValue(TextListElem())
+}
+
+// withoutValue replaces the message of a list element, which has the value.
+func withoutValue(elem *schema.Schema) *schema.Schema {
+	validate := elem.ValidateFunc
+	elem.ValidateFunc = func(i interface{}, k string) ([]string, []error) {
+		warnings, errs := validate(i, k)
+		if v, ok := i.(string); ok && v != "" && len(errs) != 0 {
+			errs = []error{fmt.Errorf("%s holds a comma or has a space around the value, which RouterOS does not keep: "+
+				`write each value as an element of its own, ["a", "b"] and not ["a,b"]`, k)}
+		}
+		return warnings, errs
+	}
+	return elem
+}
+
 // listElem refuses a value that trim changes.
 func listElem(validate schema.SchemaValidateFunc, trim func(string) string) *schema.Schema {
 	return &schema.Schema{

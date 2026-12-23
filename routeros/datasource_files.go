@@ -16,8 +16,12 @@ func DatasourceFiles() *schema.Resource {
 
 			KeyFilter: PropFilterRw,
 			"files": {
-				Type:     schema.TypeList,
-				Computed: true,
+				Type:      schema.TypeList,
+				Computed:  true,
+				Sensitive: true,
+				Description: "The files. Terraform hides the whole list, as `contents` may hold a secret such as a " +
+					"private key. Use `nonsensitive(data.routeros_files.example.files[*].name)` to show the names in " +
+					"an output or to use them in `for_each`.",
 				Elem: &schema.Resource{
 					Schema: map[string]*schema.Schema{
 						"id": {

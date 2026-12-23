@@ -182,9 +182,12 @@ func ResourceCapsManConfiguration() *schema.Resource {
 			},
 		},
 		"security": {
-			Type:        schema.TypeMap,
-			Optional:    true,
-			Description: "Security inline settings.",
+			Type:      schema.TypeMap,
+			Optional:  true,
+			Sensitive: true,
+			Description: "Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the " +
+				"changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here " +
+				"(`config`).",
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 			},

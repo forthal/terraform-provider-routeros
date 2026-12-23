@@ -66,8 +66,9 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 	}
 	cookieRw := func(description string) *schema.Schema {
 		return &schema.Schema{
-			Type:     schema.TypeString,
-			Optional: true,
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
 			Description: unmanaged(description + " 8 or 16 hexadecimal digits, or an empty string for no " +
 				"cookie."),
 			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^([[:xdigit:]]{8}|[[:xdigit:]]{16})?$`),

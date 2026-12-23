@@ -25,6 +25,7 @@ func ResourceContainerEnvs() *schema.Resource {
 		"value": {
 			Type:        schema.TypeString,
 			Required:    true,
+			Sensitive:   true,
 			Description: "Value of the environment variable.",
 		},
 	}

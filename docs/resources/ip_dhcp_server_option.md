@@ -33,7 +33,7 @@ resource "routeros_ip_dhcp_server_option" "tftp_option" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `raw_value` (String) The computed value of the option as an hex value
+- `raw_value` (String, Sensitive) The computed value of the option as an hex value. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
 Import is supported using the following syntax:

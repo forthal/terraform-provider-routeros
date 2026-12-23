@@ -33,7 +33,7 @@ func ResourceIpDnsForwarders() *schema.Resource {
 		"doh_servers": {
 			Type:        schema.TypeSet,
 			Optional:    true,
-			Elem:        ListElem(),
+			Elem:        withoutValue(ListElem()),
 			Description: "URLs of the DoH servers. RouterOS asks them in turn, one query each.",
 		},
 		KeyName: PropName("Forwarder name."),

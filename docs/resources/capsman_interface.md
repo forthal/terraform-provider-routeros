@@ -38,7 +38,7 @@ resource "routeros_capsman_interface" "cap1" {
 - `radio_mac` (String) The MAC address of the associated radio.
 - `radio_name` (String) Name of the associated radio.
 - `rates` (Map of String) Rates inline settings.
-- `security` (Map of String) Security inline settings.
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`).
 
 ### Read-Only
 

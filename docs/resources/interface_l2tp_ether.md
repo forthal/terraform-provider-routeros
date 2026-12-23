@@ -48,10 +48,10 @@ resource "routeros_interface_l2tp_ether" "site_c" {
 - `local_tunnel_id` (Number) Tunnel ID on this router. Only with `unmanaged_mode`.
 - `mac_address` (String) MAC address of the interface. RouterOS picks one when it is left out.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
-- `peer_cookie` (String) Cookie of the received packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`.
+- `peer_cookie` (String, Sensitive) Cookie of the received packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`.
 - `remote_session_id` (Number) Session ID on the remote end. Only with `unmanaged_mode`.
 - `remote_tunnel_id` (Number) Tunnel ID on the remote end. Only with `unmanaged_mode`.
-- `send_cookie` (String) Cookie of the sent packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`.
+- `send_cookie` (String, Sensitive) Cookie of the sent packets. 8 or 16 hexadecimal digits, or an empty string for no cookie. Only with `unmanaged_mode`.
 - `unmanaged_mode` (Boolean) Whether the tunnel has static IDs and cookies on both ends, without the control protocol.
 - `use_ipsec` (Boolean) Whether to protect the tunnel with IPsec. RouterOS refuses it together with `allow_fast_path`. Outgoing connections only.
 - `use_l2_specific_sublayer` (Boolean) Whether the packets carry the default L2-specific sublayer of L2TPv3.

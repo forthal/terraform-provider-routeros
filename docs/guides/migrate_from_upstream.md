@@ -108,6 +108,12 @@ apply:
 3. [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8):
    the lists of the firewall, bools and required attributes. It also says what
    `terraform validate` does not report.
+4. Terraform hides more secrets than with the upstream provider
+   ([Secrets](https://registry.terraform.io/providers/forthal/routeros/latest/docs#secrets)).
+   `terraform validate` does not report this: the plan stops with "Output refers
+   to sensitive values" until a root `output` that uses one has
+   `sensitive = true`, and with "Invalid for_each argument" where `for_each`
+   does.
 
 ## 6. Check the plan
 
@@ -115,10 +121,14 @@ apply:
 terraform plan
 ```
 
-With the configuration changed, the plan shows no changes, with one exception:
-a list that the upstream provider wrote in an order of its own can be put in
-the order of your configuration. For `mounts` of `routeros_container` that
-**restarts the container** once; the guide for 2.8 has the details.
+With the configuration changed, the plan shows no changes, with two exceptions:
+
+- A list that the upstream provider wrote in an order of its own can be put in
+  the order of your configuration. For `mounts` of `routeros_container` that
+  **restarts the container** once; the guide for 2.8 has the details.
+- A resource with an attribute whose value comes from one that is hidden now
+  shows an update once, with "this attribute value will be marked as sensitive"
+  and "The value is unchanged". It changes nothing on the router.
 
 The move of the state was checked on RouterOS 7.25.3: a bridge,
 an IP address, an IP pool, a firewall address list and the

@@ -67,6 +67,7 @@ func DatasourceWiFiEasyConnect() *schema.Resource {
 			"qr_code": {
 				Type:        schema.TypeString,
 				Computed:    true,
+				Sensitive:   true,
 				Description: "QR Code",
 			},
 		},
@@ -75,8 +76,8 @@ func DatasourceWiFiEasyConnect() *schema.Resource {
 
 var mecardEscape = regexp.MustCompile(`([;,":\\])`)
 
-func datasourceQRGenerate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-
+// easyConnectText is what the QR code says.
+func easyConnectText(d *schema.ResourceData, password string) string {
 	text := "WIFI:"
 
 	switch d.Get("type").(string) {
@@ -93,7 +94,7 @@ func datasourceQRGenerate(ctx context.Context, d *schema.ResourceData, m interfa
 	default:
 		text += fmt.Sprintf("T:%v;P:%v;",
 			d.Get("type").(string),
-			mecardEscape.ReplaceAllString(d.Get("password").(string), "\\$1"),
+			mecardEscape.ReplaceAllString(password, "\\$1"),
 		)
 	}
 	// SSID
@@ -103,9 +104,14 @@ func datasourceQRGenerate(ctx context.Context, d *schema.ResourceData, m interfa
 		text += fmt.Sprintf("H:%v;", val)
 	}
 
-	text += ";"
+	return text + ";"
+}
 
-	d.SetId(fmt.Sprintf("%x", sha1.Sum([]byte(text))))
+func datasourceQRGenerate(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	text := easyConnectText(d, d.Get("password").(string))
+
+	// Terraform shows the ID at every plan, and a password could be guessed from its hash.
+	d.SetId(fmt.Sprintf("%x", sha1.Sum([]byte(easyConnectText(d, "")))))
 
 	buf := bytes.NewBuffer(nil)
 	qrterminal.GenerateWithConfig(text, qrterminal.Config{

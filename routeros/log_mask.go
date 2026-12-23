@@ -23,14 +23,14 @@ var (
 		`contents|client-config|client-qr)$`)
 
 	// secretFields are the ones of a single menu: other menus have harmless fields of the same name.
-	// Not all of them are sensitive in the schemas, and some menus have no resource (routeros_api_command
-	// prints them).
+	// Some menus have no resource (routeros_api_command prints them).
 	secretFields = map[string][]string{
 		"/app":                              {"environment"},
 		"/cmr/alert":                        {"action.http-headers"},
 		"/container":                        {"env", "env-current"},
 		"/container/envs":                   {"value"},
 		"/disk":                             {"encryption-key"},
+		"/interface/l2tp-ether":             {"send-cookie", "peer-cookie"},
 		"/interface/macsec":                 {"cak"},
 		"/iot/bluetooth/peripheral-devices": {"mtik-key"},
 		"/iot/lora/servers":                 {"key"},
@@ -40,6 +40,7 @@ var (
 		"/snmp/community":                   {"name"}, // the secret of SNMP v1 and v2c
 		"/system/ntp/key":                   {"key-val"},
 		"/system/script/environment":        {"value"},
+		"/user-manager/advanced":            {"paypal-signature"},
 		"/user-manager/user":                {"attributes"}, // and of its groups
 		"/user/ssh-keys":                    {"key"},
 		"/zerotier":                         {"identity"}, // with the private key; identity.public has none

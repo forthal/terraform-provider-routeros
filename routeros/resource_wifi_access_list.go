@@ -85,6 +85,7 @@ func ResourceWifiAccessList() *schema.Resource {
 		"passphrase": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "PSK passphrase for the client if some PSK authentication algorithm is used.",
 		},
 		"radius_accounting": {

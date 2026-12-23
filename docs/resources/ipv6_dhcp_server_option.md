@@ -42,7 +42,7 @@ Now it is also possible to combine data types into one, for example: `0x01'vards
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `raw_value` (String) Read-only field which shows raw DHCP option value (the format actually sent out).
+- `raw_value` (String, Sensitive) Read-only field which shows raw DHCP option value (the format actually sent out). Terraform always hides it: it repeats `value`, which may come from a sensitive variable.
 
 ## Import
 Import is supported using the following syntax:

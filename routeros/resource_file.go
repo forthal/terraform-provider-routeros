@@ -23,9 +23,10 @@ func ResourceFile() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		"contents": {
-			Type:     schema.TypeString,
-			ForceNew: true,
-			Optional: true,
+			Type:      schema.TypeString,
+			ForceNew:  true,
+			Optional:  true,
+			Sensitive: true,
 			Description: "The actual content of the file. A change creates the file again. Removing it from the " +
 				"configuration leaves the file as it is, also after an import; `\"\"` empties the file. RouterOS " +
 				"does not return the content of a file of 4096 bytes or more: a change made on the router is " +

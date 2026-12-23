@@ -410,6 +410,9 @@ func TestListElem(t *testing.T) {
 		{"text with a space at the end", "A=b ", "", TextListElem()},
 		{"text with a space in front", " A=b", `write "A=b"`, TextListElem()},
 		{"text with a comma", "A=b,c", "holds a comma", TextListElem()},
+		{"secret with a space at the end", "A=b ", "", SecretListElem()},
+		{"secret with a comma", "A=b,c", "attr.0 holds a comma", SecretListElem()},
+		{"empty secret", "", "write []", SecretListElem()},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			_, errs := c.elem.ValidateFunc(c.value, "attr.0")

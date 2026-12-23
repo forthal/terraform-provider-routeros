@@ -180,7 +180,7 @@ func ResourceQueueSimple() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Period of time over which the average data rate of the total queue is calculated.",
-			ValidateFunc:     ValidationTimeOr(),
+			ValidateFunc:     validateTimeSet,
 			DiffSuppressFunc: TimeEqual,
 		},
 		"total_limit_at": {

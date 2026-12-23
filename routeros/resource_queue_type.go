@@ -197,7 +197,7 @@ func ResourceQueueType() *schema.Resource {
 			Optional: true,
 			Description: "Marks packets above a configured threshold with ECN." +
 				bareTimeNote,
-			ValidateFunc:     ValidationTimeOr(),
+			ValidateFunc:     validateTimeSet,
 			DiffSuppressFunc: TimeEqual,
 		},
 		"codel_ecn": {
@@ -232,7 +232,7 @@ func ResourceQueueType() *schema.Resource {
 			Optional: true,
 			Description: "Marks packets above a configured threshold with ECN." +
 				bareTimeNote,
-			ValidateFunc:     ValidationTimeOr(),
+			ValidateFunc:     validateTimeSet,
 			DiffSuppressFunc: TimeEqual,
 		},
 		"fq_codel_ecn": {

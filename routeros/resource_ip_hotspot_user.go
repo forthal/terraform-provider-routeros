@@ -75,7 +75,7 @@ func ResourceIpHotspotUser() *schema.Resource {
 			Optional: true,
 			Description: "Uptime limit for the HotSpot client, user is disconnected from HotSpot as soon as " +
 				"uptime is reached.",
-			ValidateFunc:     ValidationTimeOr(),
+			ValidateFunc:     validateTimeSet,
 			DiffSuppressFunc: TimeEqual,
 		},
 		"mac_address": {

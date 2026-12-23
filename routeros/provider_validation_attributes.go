@@ -227,6 +227,9 @@ func ValidationTimeOr(words ...string) schema.SchemaValidateFunc {
 // has for some of them, and reads a number back as its name, or in hexadecimal
 // (2048 as ip, 5 as 0x5). A matcher takes a "!" in front.
 type numberNames struct {
+	// setting is for a value to set that was a number in a release: it takes no
+	// "!", which is for matchers, and no empty text.
+	setting bool
 	min    uint64 // for Validate only
 	max    uint64
 	names  map[string]uint64
@@ -246,7 +249,7 @@ type numberNames struct {
 // has one, else the number.
 func (n numberNames) value(v string) (string, bool) {
 	not := ""
-	if s, found := strings.CutPrefix(v, "!"); found {
+	if s, found := strings.CutPrefix(v, "!"); found && !n.setting {
 		not, v = "!", s
 	}
 	if name, ok := n.short[v]; ok {
@@ -276,7 +279,7 @@ func (n numberNames) Validate(i interface{}, k string) ([]string, []error) {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
 	if number, isNumber := parseWholeNumber(v); !isNumber || number >= n.min {
-		if _, ok := n.value(v); ok || v == "" || n.anyNumber && isAnyNumber(v) {
+		if _, ok := n.value(v); ok || v == "" && !n.setting || n.anyNumber && isAnyNumber(v) {
 			return nil, nil
 		}
 		if _, errs := ValidationNumber(n.min, n.max)(v, k); n.units && len(errs) == 0 {

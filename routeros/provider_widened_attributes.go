@@ -127,22 +127,22 @@ func PropNumberNameRw(n numberNames, description string) *schema.Schema {
 	}
 }
 
-// Numbers and words of single attributes. A name with the number 0 is what
+// Numbers and words of single attributes, all of them numbers in a release. A name with the number 0 is what
 // RouterOS writes for 0. RouterOS stores 2147483647 for a larger number where
 // that is the largest one, and reads -1 as unlimited (7.25.3).
 var (
-	keepaliveTimeouts = numberNames{max: math.MaxInt32, names: map[string]uint64{"disabled": 0}}
-	hopLimits         = numberNames{max: math.MaxUint8, names: map[string]uint64{"unspecified": 0}}
-	advertisedMtus    = numberNames{max: maxUint32, names: map[string]uint64{"unspecified": 0}}
-	macLimits         = numberNames{max: math.MaxInt32, others: []string{"unlimited"}, short: map[string]string{"-1": "unlimited"}}
-	bridgeHorizons    = numberNames{max: maxUint32, anyNumber: true, others: []string{"none"}}
-	baudRates         = numberNames{max: maxUint32, anyNumber: true, others: []string{"off"}}
-	tdmaPeriods       = numberNames{min: 1, max: 10, others: []string{"auto"}}
-	newPriorities     = numberNames{max: math.MaxUint16, others: []string{"from-ingress"}}
-	newDscps          = numberNames{max: 63, others: []string{"from-priority", "from-priority-to-high-3-bits"}}
-	dhcpOptionCodes   = numberNames{min: 1, max: 254, names: map[string]uint64{"vendor-specific": 43}}
+	keepaliveTimeouts = numberNames{setting: true, max: math.MaxInt32, names: map[string]uint64{"disabled": 0}}
+	hopLimits         = numberNames{setting: true, max: math.MaxUint8, names: map[string]uint64{"unspecified": 0}}
+	advertisedMtus    = numberNames{setting: true, max: maxUint32, names: map[string]uint64{"unspecified": 0}}
+	macLimits         = numberNames{setting: true, max: math.MaxInt32, others: []string{"unlimited"}, short: map[string]string{"-1": "unlimited"}}
+	bridgeHorizons    = numberNames{setting: true, max: maxUint32, anyNumber: true, others: []string{"none"}}
+	baudRates         = numberNames{setting: true, max: math.MaxInt64, others: []string{"off"}}
+	tdmaPeriods       = numberNames{setting: true, min: 1, max: 10, others: []string{"auto"}}
+	newPriorities     = numberNames{setting: true, max: math.MaxUint16, others: []string{"from-ingress"}}
+	newDscps          = numberNames{setting: true, max: 63, others: []string{"from-priority", "from-priority-to-high-3-bits"}}
+	dhcpOptionCodes   = numberNames{setting: true, min: 1, max: 254, names: map[string]uint64{"vendor-specific": 43}}
 	// The client takes more names than the server.
-	dhcpClientOptionCodes = numberNames{min: 1, max: 254, names: map[string]uint64{
+	dhcpClientOptionCodes = numberNames{setting: true, min: 1, max: 254, names: map[string]uint64{
 		"hostname": 12, "vendor-specific": 43, "vendor-class-id": 60, "client-id": 61,
 	}}
 )
@@ -181,7 +181,7 @@ func (n numberRange) Validate(i interface{}, k string) ([]string, []error) {
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if _, ok := n.value(v); ok || v == "" {
+	if _, ok := n.value(v); ok {
 		return nil, nil
 	}
 	expected := "a number from 0 to 65535 or a range (80-90)"
@@ -216,7 +216,7 @@ func validateNetmask(i interface{}, k string) ([]string, []error) {
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	if _, ok := netmaskLength(v); ok || v == "" {
+	if _, ok := netmaskLength(v); ok {
 		return nil, nil
 	}
 	return nil, []error{fmt.Errorf("expected %s to be a number from 0 to 32 or a netmask (255.255.255.0), got %q", k, v)}
@@ -227,6 +227,10 @@ func netmaskEqual(_, old, new string, _ *schema.ResourceData) bool {
 	n, ok2 := netmaskLength(new)
 	return ok1 && ok2 && o == n
 }
+
+// validateTimeSet is for a time that was a number in a release, which took no
+// empty text. RouterOS refuses that, too.
+var validateTimeSet = validation.All(validation.StringIsNotEmpty, ValidationTimeOr())
 
 func sameValue(_, old, new string, _ *schema.ResourceData) bool { return old == new }
 

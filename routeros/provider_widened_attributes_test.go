@@ -101,15 +101,15 @@ func TestWidenedAttributes(t *testing.T) {
 // Each value of the table is one the provider takes, and those here are not.
 func TestWidenedAttributesValidation(t *testing.T) {
 	refused := map[string][]string{
-		"bridge_horizon": {"any"}, "new_priority": {"65536", "from-dscp"}, "stp_port": {"65536", "5-", "!", "!!5", "a"},
-		"dst_port": {"65536", "80,443", "!80"}, "src_port": {"65536", "80,443", "!80"}, "keepalive_timeout": {"30s", "off", "-2", "2147483648"},
+		"bridge_horizon": {"any", "!5", ""}, "new_priority": {"65536", "from-dscp", "!5", ""}, "stp_port": {"65536", "5-", "!", "!!5", "a", ""},
+		"dst_port": {"65536", "80,443", "!80", ""}, "src_port": {"65536", "80,443", "!80", ""}, "keepalive_timeout": {"30s", "off", "-2", "2147483648", "!5", ""},
 		"use_ipsec": {"require", "1"}, "use_peer_dns": {"required"}, "pfs": {"accounting"}, "use_radius": {"required"},
-		"advertise_dns": {"required"}, "netmask": {"33", "/24", "255.255.255.1"}, "tdma_period_size": {"0", "11", "none"},
-		"code": {"0", "255", "domain"}, "client_mac_limit": {"none", "-2", "2147483648"}, "new_dscp": {"64", "from-ingress"},
-		"address": {"5", "192.0.2.5/32", "2001:db8::1"}, "mac_address": {"5", "02:00:00:00:01"}, "limit_uptime": {"never"},
-		"hop_limit": {"256", "none"}, "mtu": {"4294967296", "none"}, "total_burst_time": {"never"},
-		"codel_ce_threshold": {"never"}, "fq_codel_ce_threshold": {"none"}, "pcq_dst_address_mask": {"33"},
-		"pcq_src_address_mask": {"255.0.255.0"}, "baud_rate": {"auto"},
+		"advertise_dns": {"required"}, "netmask": {"33", "/24", "255.255.255.1", ""}, "tdma_period_size": {"0", "11", "none", "!5", ""},
+		"code": {"0", "255", "domain", "!60", ""}, "client_mac_limit": {"none", "-2", "2147483648", "!5", ""}, "new_dscp": {"64", "from-ingress", "!5", "!from-priority", ""},
+		"address": {"5", "192.0.2.5/32", "2001:db8::1"}, "mac_address": {"5", "02:00:00:00:01"}, "limit_uptime": {"never", ""},
+		"hop_limit": {"256", "none", "!5", ""}, "mtu": {"4294967296", "none", "!unspecified", ""}, "total_burst_time": {"never", ""},
+		"codel_ce_threshold": {"never", ""}, "fq_codel_ce_threshold": {"none", ""}, "pcq_dst_address_mask": {"33", ""},
+		"pcq_src_address_mask": {"255.0.255.0"}, "baud_rate": {"auto", "-7", "!5", ""},
 	}
 	for name, r := range Provider().ResourcesMap {
 		path, _ := r.Schema[MetaResourcePath].Default.(string)

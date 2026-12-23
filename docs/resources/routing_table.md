@@ -17,7 +17,7 @@ resource "routeros_routing_table" "test_table" {
 - `comment` (String)
 - `disabled` (Boolean)
 - `fib` (Boolean) fib parameter should be specified if the routing table is intended to push routes to the FIB.
-- `name` (String) Routing table name.
+- `name` (String) Routing table name. Left out, RouterOS picks one (rtab-1).
 
 ### Read-Only
 

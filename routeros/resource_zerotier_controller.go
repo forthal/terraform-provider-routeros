@@ -61,9 +61,10 @@ func ResourceZerotierController() *schema.Resource {
 			Description: "An option to assign every member a `/80` address within a `/40` network with using NDP emulation.",
 		},
 		"ip6_range": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The IPv6 range of the ZeroTier network.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The IPv6 range of the ZeroTier network.",
+			DiffSuppressFunc: addressRangeEqual,
 		},
 		"ip6_rfc4193": {
 			Type:        schema.TypeBool,
@@ -87,8 +88,9 @@ func ResourceZerotierController() *schema.Resource {
 		KeyName: PropName("Name of the ZeroTier controller."),
 		"network": {
 			Type:        schema.TypeString,
-			Required:    true,
-			Description: "The ZeroTier network identifier.",
+			Optional:    true,
+			Computed:    true,
+			Description: "The ZeroTier network identifier. Left out, RouterOS makes one up from the ID of the instance.",
 		},
 		"private": {
 			Type:        schema.TypeBool,
@@ -105,10 +107,13 @@ func ResourceZerotierController() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: createWithoutEmpty(resSchema, "network"),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// Left out, the network is the one RouterOS made up for the instance.
+		UpdateContext: updateWithoutLeftOut(resSchema, DefaultRead(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
+		// Another instance has another network, not known before the apply.
+		CustomizeDiff: unknownWith("network", "instance"),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

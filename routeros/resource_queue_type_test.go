@@ -181,6 +181,80 @@ func TestAccQueueTypeTest_scheme(t *testing.T) {
 	}
 }
 
+// RouterOS keeps the schemes of a queue type while it has another kind and does
+// not show them. One that Terraform did not set must not win in the first apply.
+func TestAccQueueTypeTest_hiddenScheme(t *testing.T) {
+	for _, name := range testNames {
+		for attr, steps := range queueTypeHiddenSchemeSteps(t) {
+			t.Run(name+"/"+attr, func(t *testing.T) {
+				resource.Test(t, resource.TestCase{
+					PreCheck: func() {
+						testAccPreCheck(t)
+						testSetTransportEnv(t, name)
+					},
+					ProviderFactories: testAccProviderFactories,
+					CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+					Steps:             steps,
+				})
+			})
+		}
+	}
+}
+
+// queueTypeHiddenSchemeSteps are the steps of TestAccQueueTypeTest_hiddenScheme
+// for each attribute. TestQueueTypeTerraform goes through them without a router.
+func queueTypeHiddenSchemeSteps(t *testing.T) map[string][]resource.TestStep {
+	const path, address = "/queue/type", "routeros_queue_type.test"
+	config := func(kind, attrs string) string {
+		return fmt.Sprintf(`%s
+resource "routeros_queue_type" "test" {
+  name = "t049-hidden"
+  kind = "%s"
+  %s
+}
+`, providerConfig, kind, attrs)
+	}
+	res := map[string][]resource.TestStep{}
+	for _, c := range []struct{ attr, value, set, want string }{
+		{"cake_rtt", `"50ms"`, "cake-rtt", "50ms"},
+		{"cake_overhead", "5", "cake-overhead", "5"},
+		{"cake_atm", `"atm"`, "cake-atm", "atm"},
+		{"cake_mpu", "70", "cake-mpu", "70"},
+		{"cake_nat", "true", "cake-overhead-scheme", ""}, // the values of the schemes stay
+	} {
+		var id string
+		res[c.attr] = []resource.TestStep{
+			{
+				Config: config("codel", ""),
+				Check: func(s *terraform.State) error {
+					id = s.RootModule().Resources[address].Primary.ID
+					return nil
+				},
+			},
+			{
+				PreConfig: func() {
+					client, close, err := testRouterClient()
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer close()
+					for _, item := range []MikrotikItem{
+						{"kind": "cake", "cake-rtt-scheme": "lan", "cake-overhead-scheme": "docsis"},
+						{"kind": "codel"},
+					} {
+						if _, err := UpdateItem(&ItemId{Id, id}, path, item, client); err != nil {
+							t.Fatal(err)
+						}
+					}
+				},
+				Config: config("cake", c.attr+" = "+c.value),
+				Check:  testCheckRouterItemAttr(address, path, c.set, c.want),
+			},
+		}
+	}
+	return res
+}
+
 // queueTypeSchemeSteps are the steps of TestAccQueueTypeTest_scheme.
 // TestQueueTypeTerraform goes through them without a router.
 func queueTypeSchemeSteps() []resource.TestStep {
@@ -252,6 +326,13 @@ resource "routeros_queue_type" "other" {
 		{"cake", `cake_rtt_scheme = "lan"`, "cake-rtt", "1ms"},
 		{"codel", "", "codel-target", "5ms"},
 		{"cake", `cake_rtt = "50ms"`, "cake-rtt", "50ms"},
+		{"cake", `cake_overhead_scheme = "docsis"`, "cake-overhead", "18"},
+		{"codel", "", "codel-target", "5ms"},
+		{"cake", "cake_overhead = 5", "cake-overhead", "5"},
+		// The old scheme does not come back either.
+		{"cake", `cake_overhead_scheme = "docsis"`, "cake-overhead", "18"},
+		{"codel", "", "codel-target", "5ms"},
+		{"cake", "", "cake-overhead-scheme", ""},
 	} {
 		tests = append(tests, resource.TestStep{Config: config(s.kind, s.attrs),
 			Check: testCheckRouterItemAttr(testQueueType, path, s.attr, s.value)})

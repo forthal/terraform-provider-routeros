@@ -189,9 +189,11 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Name of parent simple queue.",
 		},
 		"queue_type": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Queue types.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Queue types." +
+				secondNote("default-small"),
+			DiffSuppressFunc: pppQueues.suppress,
 		},
 		"rate_limit": {
 			Type:     schema.TypeString,
@@ -298,9 +300,9 @@ func ResourcePPPProfile() *schema.Resource {
 	}
 
 	return upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: sendFull(map[string]shortForm{"queue_type": pppQueues}, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: sendFull(map[string]shortForm{"queue_type": pppQueues}, DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

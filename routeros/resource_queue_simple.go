@@ -54,31 +54,35 @@ func ResourceQueueSimple() *schema.Resource {
 			"total_queued_packets", "total_rate"),
 
 		"bucket_size": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Size of the bucket (upload/download), as a part of `max-limit`." +
+				secondNote("0.1"),
+			DiffSuppressFunc: NotUserProvidedOr(queueShortForm["bucket_size"].suppress),
 		},
 		"burst_limit": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Maximal upload/download data rate which can be reached while the burst is active.",
-			DiffSuppressFunc: BitsEqual,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Maximal upload/download data rate which can be reached while the burst is active." +
+				secondNote("0"),
+			DiffSuppressFunc: queueRatesEqual,
 		},
 		"burst_threshold": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "When average data rate is below this value - burst is allowed, as soon as average data " +
 				"rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst " +
-				"behavior this value should above `limit-at` value and below `max-limit` value",
-			DiffSuppressFunc: BitsEqual,
+				"behavior this value should above `limit-at` value and below `max-limit` value." +
+				secondNote("0"),
+			DiffSuppressFunc: queueRatesEqual,
 		},
 		"burst_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Period of time, in seconds, over which the average upload/download data rate is calculated. " +
-				"This is NOT the time of actual burst.",
-			DiffSuppressFunc: TimeEqual,
+				"This is NOT the time of actual burst." +
+				secondNote("0s"),
+			DiffSuppressFunc: queueTimesEqual,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -91,16 +95,18 @@ func ResourceQueueSimple() *schema.Resource {
 		KeyDynamic: PropDynamicRo,
 		KeyInvalid: PropInvalidRo,
 		"limit_at": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Normal upload/download data rate that is guaranteed to a target.",
-			DiffSuppressFunc: BitsEqual,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Normal upload/download data rate that is guaranteed to a target." +
+				secondNote("0"),
+			DiffSuppressFunc: queueRatesEqual,
 		},
 		"max_limit": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Maximal upload/download data rate that is allowed for a target to reach to reach what.",
-			DiffSuppressFunc: BitsEqual,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Maximal upload/download data rate that is allowed for a target to reach to reach what." +
+				secondNote("0"),
+			DiffSuppressFunc: queueRatesEqual,
 		},
 		KeyName: PropName("Queue name."),
 		"packet_marks": {
@@ -125,14 +131,16 @@ func ResourceQueueSimple() *schema.Resource {
 			Description: "Prioritize one child queue over other child queue. Does not work on parent queues (if queue " +
 				"has at least one child). One is the highest, eight is the lowest priority. Child queue with higher " +
 				"priority will have chance to reach its `max-limit` before child with lower priority. Priority have " +
-				"nothing to do with bursts.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				"nothing to do with bursts." +
+				secondNote("8"),
+			DiffSuppressFunc: NotUserProvidedOr(queueShortForm["priority"].suppress),
 		},
 		"queue": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Choose the type of the queue.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Choose the type of the queue." +
+				secondNote("default-small"),
+			DiffSuppressFunc: NotUserProvidedOr(queueShortForm["queue"].suppress),
 		},
 		"target": {
 			Type:        schema.TypeSet,
@@ -195,9 +203,9 @@ func ResourceQueueSimple() *schema.Resource {
 	}
 
 	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(&schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: sendFull(queueShortForm, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: sendFull(queueShortForm, DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

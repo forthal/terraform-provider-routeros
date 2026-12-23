@@ -15,7 +15,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
-// queueTypeTestClient is a router with one queue type: it keeps what an update
+// queueTypeTestClient is a router with one item, such as a queue type: it keeps what an update
 // sends, and answers with item.
 type queueTypeTestClient struct {
 	item, sent MikrotikItem
@@ -27,13 +27,20 @@ func (c *queueTypeTestClient) GetTransport() TransportType  { return TransportRE
 func (c *queueTypeTestClient) SendRequest(method crudMethod, _ *URL, item MikrotikItem, result interface{}) error {
 	switch method {
 	case crudRead:
-		*result.(*[]MikrotikItem) = []MikrotikItem{maps.Clone(c.item)}
-	case crudUpdate:
+		switch res := result.(type) {
+		case *[]MikrotikItem:
+			*res = []MikrotikItem{maps.Clone(c.item)}
+		case *MikrotikItem: // the settings of a menu
+			*res = maps.Clone(c.item)
+		}
+	case crudUpdate, crudCreate, crudPost:
 		c.sent = maps.Clone(item)
 		if c.refuse != nil {
 			return c.refuse
 		}
-		*result.(*MikrotikItem) = maps.Clone(c.item)
+		if res, ok := result.(*MikrotikItem); ok {
+			*res = maps.Clone(c.item)
+		}
 	}
 	return nil
 }
@@ -69,7 +76,12 @@ func TestQueueTypeUpdate(t *testing.T) {
 			map[string]string{"kind": "codel", "codel_interval": "100ms", "codel_target": "5ms"},
 			map[string]string{"kind": "cake"},
 			map[string]string{"kind": "cake", "cake-rtt": "100ms"},
-			"kind=cake name=q", map[string]string{"cake_rtt": "100ms", "codel_interval": "", "codel_target": ""}},
+			"cake-overhead-scheme= kind=cake name=q", map[string]string{"cake_rtt": "100ms", "codel_interval": "", "codel_target": ""}},
+		{"kind, with a value that a hidden scheme would set",
+			map[string]string{"kind": "codel"},
+			map[string]string{"kind": "cake", "cake_atm": "atm"},
+			map[string]string{"kind": "cake", "cake-atm": "atm", "cake-rtt": "100ms"},
+			"cake-atm=atm cake-overhead-scheme= kind=cake name=q", map[string]string{"cake_atm": "atm", "cake_overhead_scheme": ""}},
 	} {
 		t.Run(c.name, func(t *testing.T) {
 			client := &queueTypeTestClient{item: MikrotikItem{".id": "*1", "name": "q", "default": "false"}}

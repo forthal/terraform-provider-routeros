@@ -106,10 +106,11 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"ra_interval": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The min-max interval allowed between sending unsolicited multicast router advertisements from the interface.",
-			Default:     "3m20s-10m",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The min-max interval allowed between sending unsolicited multicast router advertisements from the interface.",
+			Default:          "3m20s-10m",
+			DiffSuppressFunc: timeRangeEqual,
 		},
 		"ra_preference": {
 			Type:     schema.TypeString,
@@ -125,20 +126,22 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
 			Default:          "30m",
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: timeOrNoneEqual,
 		},
 		"reachable_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
-				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
+				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. " +
+				"Write `0s` for the value that RouterOS calls unspecified.",
 			DiffSuppressFunc: TimeEqual,
 		},
 		"retransmit_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The time between retransmitted Neighbor Solicitation messages." +
-				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461)",
+				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461). " +
+				"Write `0s` for the value that RouterOS calls unspecified.",
 			DiffSuppressFunc: TimeEqual,
 		},
 	}

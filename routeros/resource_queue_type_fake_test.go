@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // fakeQueueTypes is /queue/type of a RouterOS with the rules of CAKE as measured
@@ -136,6 +137,42 @@ func TestQueueTypeTerraform(t *testing.T) {
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
 		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
 	})
+	// RouterOS does not report cake-mpu when it is 0: a value removed outside Terraform is set again.
+	t.Run("cake_mpu changed on the router", func(t *testing.T) {
+		fake := testFakeQueueTypes(t)
+		config := providerConfig + `
+resource "routeros_queue_type" "test" {
+  name     = "test"
+  kind     = "cake"
+  cake_mpu = 70
+}`
+		mpu := func(*terraform.State) error {
+			for _, item := range fake.items {
+				if item["cake-mpu"] != "70" {
+					return fmt.Errorf("cake-mpu = %q on the router", item["cake-mpu"])
+				}
+			}
+			return nil
+		}
+		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+			{Config: config, Check: mpu},
+			{
+				PreConfig: func() {
+					for _, item := range fake.items {
+						item["cake-mpu"] = "0"
+					}
+				},
+				Config: config,
+				Check:  mpu,
+			},
+		}})
+	})
+	for attr, steps := range queueTypeHiddenSchemeSteps(t) {
+		t.Run("hidden scheme/"+attr, func(t *testing.T) {
+			testFakeQueueTypes(t)
+			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
+		})
+	}
 	for _, c := range []struct {
 		name  string
 		steps []string
@@ -146,6 +183,8 @@ func TestQueueTypeTerraform(t *testing.T) {
 		{"atm none left out with another change", []string{`cake_atm = "none"`, `cake_nat = true`}},
 		{"times", []string{`cake_rtt = "0.05"`, `cake_rtt = "50ms"`, `cake_rtt = "100"`, `cake_rtt = "1500ms"`, `cake_rtt = "1000us"`}},
 		{"kind", []string{`cake_rtt_scheme = "lan"`, `kind = "codel"`, `cake_rtt = "50ms"`, `kind = "codel"`, `cake_nat = true`}},
+		{"kind, overhead scheme", []string{`cake_overhead_scheme = "docsis"`, `kind = "codel"`, `cake_overhead = 5`, `cake_overhead_scheme = "docsis"`,
+			`kind = "codel"`, `cake_nat = true`}},
 		{"unknown rtt scheme", []string{unknown("cake_rtt_scheme", "lan"), unknown("cake_rtt_scheme", "metro"), unknown("cake_rtt_scheme", "none")}},
 		{"unknown overhead scheme", []string{unknown("cake_overhead_scheme", "docsis"), unknown("cake_overhead_scheme", "pppoa-vcmux")}},
 		{"first unknown scheme", []string{`cake_nat = true`, unknown("cake_overhead_scheme", "docsis")}},

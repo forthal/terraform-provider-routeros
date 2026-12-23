@@ -46,7 +46,6 @@
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
-/interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
 /interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
@@ -80,10 +79,8 @@
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
 /interface/wifi/cap discovery_interfaces set-order                     # ok: the order means nothing (interfaces); a set fits
 /interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part
-/interface/wifi/interworking realms_raw normalised                     # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
 /interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
-/interface/wireguard listen_port not-required                          # (b) RouterOS picks a free port: optional and Computed would do
 /interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
 /interface/wireguard/peers client_allowed_address set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /interface/wireguard/peers client_listen_port rejects=4294967295         # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535): a change in every plan (7.25.3)
@@ -98,7 +95,6 @@
 /interface/wireless/connect-list iw_realms set-order                   # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list iw_roaming_ois set-order              # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list signal_range not-number               # ok: a compound value (min..max); the syntax shows its first part
-/ip/address address normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/arp address not-required                                           # ok: an entry without one is for 0.0.0.0, which no host has
 /ip/dhcp-client dhcp_options set-order                                 # ok: the order means nothing (options sent); a set fits
 /ip/dhcp-client/option code int-words                                  # (a) RouterOS also takes client-id, hostname, vendor-class-id, vendor-specific: widen to a string with a state upgrader
@@ -160,9 +156,6 @@
 /ip/firewall/raw psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
 /ip/firewall/raw src_port set-order                                       # ok: the order means nothing (ports); a set fits
 /ip/firewall/service-port ports set-order                              # ok: the order means nothing (ports of a helper); a set fits
-/ip/hotspot/profile html_directory normalised                          # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
-/ip/hotspot/profile html_directory_override normalised                 # (b) RouterOS reads it back under flash/ on a router with a flash disk: compare it as RouterOS writes it
-/ip/hotspot/profile http_proxy normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/hotspot/user address int-other                                     # (a) RouterOS takes other: A.B.C.D    (IP address): widen to a string with a state upgrader
 /ip/hotspot/user limit_uptime int-time                                 # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /ip/hotspot/user mac_address int-other                                 # (a) RouterOS takes other: AB[:|-|.]CD[:|-|.]EF[:|-|.]GH[:|-|.]IJ[:|-|.]KL    (MAC address): widen to a string with a state upgrader
@@ -172,7 +165,6 @@
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
-/ip/settings icmp_rate_mask normalised                                 # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/smb interfaces set-order                                           # ok: the order means nothing (interfaces); a set fits
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
@@ -213,16 +205,10 @@
 /ipv6/route gateway not-required                                       # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ppp/profile address_list set-order                                    # ok: the order means nothing (address lists); a set fits
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
-/ppp/profile queue_type normalised                                     # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ppp/secret ipv6_routes set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
 /ppp/secret routes set-order                                           # ok: the order means nothing (addresses or prefixes); a set fits
 /queue/simple burst_threshold not-number                               # ok: a compound value (upload/download); the syntax shows its first part
-/queue/simple burst_threshold normalised                               # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/queue/simple burst_time normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/queue/simple max_limit normalised                                     # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /queue/simple packet_marks set-order                                   # ok: the order means nothing (packet marks); a set fits
-/queue/simple priority normalised                                      # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/queue/simple queue normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /queue/simple target set-order                                         # ok: the order means nothing (addresses or prefixes); a set fits
 /queue/simple total_bucket_size int-other                              # (a) RouterOS takes decimal: widen to a string with a state upgrader
 /queue/simple total_burst_time int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
@@ -233,7 +219,7 @@
 /queue/type pcq_src_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /routing/bfd/configuration addresses set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/bfd/configuration interfaces set-order                        # ok: the order means nothing (interfaces); a set fits
-/routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed would do
+/routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed, once an update no longer writes a value that is left out (it would stay when the AS of the instance changes)
 /routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
@@ -247,13 +233,11 @@
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
-/routing/table name not-computed                                       # (b) RouterOS picks the value: mark it Computed
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids set-order                                  # ok: the order means nothing (OIDs); a set fits
 /system/keymat-provider key_size rejects=0,4294967295                  # ok: a multiple of 8, as the size of a key in bits; RouterOS takes 0, a key of no bits, and refuses 4294967295
-/system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
 /system/logging topics set-order                                       # ok: the order means nothing (logging topics); a set fits
 /system/ntp/server broadcast_addresses set-order                       # ok: the order means nothing (addresses); a set fits
@@ -264,42 +248,30 @@
 /tool/bandwidth-server allowed_addresses4 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/bandwidth-server allowed_addresses6 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/tool/graphing/interface interface fixed                               # (b) RouterOS refuses a change after the add (create new config): mark it ForceNew
-/tool/graphing/queue simple_queue not-required                         # (b) RouterOS adds the item with all: optional and Computed would do
 /tool/netwatch http_codes set-order                                    # ok: the order means nothing (codes to accept); a set fits
 /tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
 /tool/sniffer filter_cpu set-order                                     # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_dst_ip_address set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/sniffer filter_dst_ip_address normalised                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_dst_ipv6_address set-order                        # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_dst_mac_address set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/sniffer filter_dst_mac_address normalised                        # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_dst_port set-order                                # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_interface set-order                               # ok: the order means nothing (interfaces); a set fits
 /tool/sniffer filter_ip_address set-order                              # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/sniffer filter_ip_address normalised                             # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_ip_protocol rejects=4294967295                    # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /tool/sniffer filter_ip_protocol set-order                             # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_ipv6_address set-order                            # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_mac_address set-order                             # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/sniffer filter_mac_address normalised                            # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_mac_protocol set-order                            # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_port set-order                                    # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_size set-order                                    # ok: the order means nothing (values to match); a set fits
-/tool/sniffer filter_src_ip_address normalised                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_src_ip_address set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_src_ipv6_address set-order                        # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/sniffer filter_src_mac_address normalised                        # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /tool/sniffer filter_src_mac_address set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_src_port set-order                                # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_vlan set-order                                    # ok: the order means nothing (values to match); a set fits
-/tool/sniffer streaming_server normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /user address set-order                                                # ok: the order means nothing (addresses or prefixes); a set fits
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
-/user/group policy normalised                                          # (b) RouterOS reads the value back with every policy left out negated (read as read,!local,!telnet,...): compare the policies given
+/user/group policy normalised                                          # ok: compared policy by policy: one RouterOS reads back negated (!local) and the configuration leaves out is no change
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits
 /zerotier interfaces set-order                                         # ok: the order means nothing (interfaces); a set fits
-/zerotier port not-computed                                            # (b) RouterOS picks the value: mark it Computed
-/zerotier/controller ip6_range normalised                              # (b) RouterOS reads the value back in another form (2001:db8::1 as 2001:db8::1-): compare it as RouterOS writes it
-/zerotier/controller network not-required                              # (b) RouterOS adds the controller without it and makes up a network ID from its instance: optional and Computed would do
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits

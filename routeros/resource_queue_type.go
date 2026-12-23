@@ -454,7 +454,7 @@ func queueTypePlan(ctx context.Context, d *schema.ResourceDiff, m interface{}) e
 			continue
 		}
 		for _, name := range names {
-			if config.GetAttr(name).IsNull() {
+			if isLeftOut(config.GetAttr(name)) {
 				if err := d.SetNewComputed(name); err != nil {
 					return err
 				}
@@ -514,7 +514,7 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		// RouterOS keeps the scheme of a queue type that was cake before, does not show it, and ignores
 		// cake_rtt as long as it is there.
 		if config := d.GetRawConfig(); d.HasChange("kind") && d.Get("kind").(string) == "cake" &&
-			d.Get("cake_rtt_scheme").(string) == "" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+			d.Get("cake_rtt_scheme").(string) == "" && !config.IsNull() && !isLeftOut(config.GetAttr("cake_rtt")) {
 			if i := slices.Index(leftOut, "cake_rtt_scheme"); i >= 0 {
 				leftOut = slices.Delete(leftOut, i, i+1)
 				empty = append(empty, "cake_rtt_scheme")
@@ -531,7 +531,16 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		if diags := set("none"); diags.HasError() {
 			return diags
 		}
-		if diags := ResourceUpdate(ctx, schemaWithSkipFields(s, leftOut...), d, m); diags.HasError() {
+		sent := schemaWithSkipFields(s, leftOut...)
+		// The same for the scheme of the overhead. An empty value removes it, and it is removed even if
+		// the configuration has none of its values: it is not computed, so the next plan would remove it.
+		if i := slices.Index(leftOut, "cake_overhead_scheme"); i >= 0 && d.HasChange("kind") && d.Get("kind").(string) == "cake" {
+			sent = schemaWithSkipFields(s, slices.Delete(slices.Clone(leftOut), i, i+1)...)
+			scheme := *s["cake_overhead_scheme"]
+			scheme.Optional = false // an empty optional one is not sent
+			sent["cake_overhead_scheme"] = &scheme
+		}
+		if diags := ResourceUpdate(ctx, sent, d, m); diags.HasError() {
 			d.Partial(true) // the state must not have the values that were not written
 			return diags
 		}
@@ -544,22 +553,6 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		}
 		return readAnew(s, queueTypeRead(s), leftOut...)(ctx, d, m)
 	}
-}
-
-// unchangedLeftOut returns the optional attributes that are not in the
-// configuration and that the plan does not change.
-func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
-	config := d.GetRawConfig()
-	if config.IsNull() {
-		return nil
-	}
-	for name, attr := range s {
-		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && config.GetAttr(name).IsNull() &&
-			!d.HasChange(name) {
-			names = append(names, name)
-		}
-	}
-	return names
 }
 
 // leftOutOrUnset is a DiffSuppressFunc for an attribute that keeps the value of
@@ -575,7 +568,7 @@ func leftOutOrUnset(unset string) schema.SchemaDiffSuppressFunc {
 // cakeRttSchemeEqual shows the removal of a scheme when the configuration has
 // cake_rtt: RouterOS ignores cake-rtt as long as there is a scheme.
 func cakeRttSchemeEqual(k, old, new string, d *schema.ResourceData) bool {
-	if config := d.GetRawConfig(); new == "" && old != "none" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+	if config := d.GetRawConfig(); new == "" && old != "none" && !config.IsNull() && !isLeftOut(config.GetAttr("cake_rtt")) {
 		return false
 	}
 	return leftOutOrUnset("none")(k, old, new, d)

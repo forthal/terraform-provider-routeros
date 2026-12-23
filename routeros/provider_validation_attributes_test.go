@@ -149,8 +149,12 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|2147483647", "ip|2147483648|-1"}},
 	"/user-manager/limitation": {
 		"reset_counters_interval": {"disabled|daily|" + times, "none|yearly|5M"}},
-	"/zerotier":            {"port": {"0|9993|65535", "65536"}},
-	"/zerotier/controller": {"mtu": {"0|1500|4294967295", "-1"}},
+	"/zerotier":                        {"port": {"0|9993|65535", "65536"}},
+	"/zerotier/controller":             {"mtu": {"0|1500|4294967295", "-1"}},
+	"/ip/address":                      {"address": {"192.0.2.1|192.0.2.1/24|192.0.2.1/32", ""}},
+	"/system/routerboard/mode-button":  {"hold_time": {holdTaken, holdRefused}},
+	"/system/routerboard/reset-button": {"hold_time": {holdTaken, holdRefused}},
+	"/system/routerboard/wps-button":   {"hold_time": {holdTaken, holdRefused}},
 }
 
 const (
@@ -162,6 +166,8 @@ const (
 	bits          = int64s + "|10M|1.5M|2G|1T|100000k|10K|1P"
 	times         = "0s|90|90.5| 90|1.5h|1d2h|1w2d|500ms|00:01:00|1:30|1d 02:00:00|1d12:00:00|2h 5m"
 	vlanIds       = "none|1|4095|010|0x10|+10"
+	holdTaken     = "0s|10s|10|1m|60|60s|60000ms|0:01:00|10s..30s|10s..1m|1m..1m|30s..10s"
+	holdRefused   = "2m|61|1m1s|1m500ms|2m..1m|2m..3m|10s..2m|0:01:01"
 	tlsTaken      = "any|only-1.2|min-1.2|min-1.3|only-1.3"
 )
 
@@ -273,7 +279,8 @@ func TestValidationNumberForms(t *testing.T) {
 
 // The empty string is "not set" for a text attribute.
 func TestValidationTakesEmptyText(t *testing.T) {
-	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate} {
+	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate,
+		validateButtonHoldTime} {
 		if _, errs := v("", "attr"); len(errs) > 0 {
 			t.Error(errs)
 		}

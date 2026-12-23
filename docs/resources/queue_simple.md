@@ -20,19 +20,19 @@ resource "routeros_queue_simple" "test" {
 
 ### Optional
 
-- `bucket_size` (String)
-- `burst_limit` (String) Maximal upload/download data rate which can be reached while the burst is active.
-- `burst_threshold` (String) When average data rate is below this value - burst is allowed, as soon as average data rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst behavior this value should above `limit-at` value and below `max-limit` value
-- `burst_time` (String) Period of time, in seconds, over which the average upload/download data rate is calculated. This is NOT the time of actual burst.
+- `bucket_size` (String) Size of the bucket (upload/download), as a part of `max-limit`. A single value is the first of the two, and the second is `0.1` then.
+- `burst_limit` (String) Maximal upload/download data rate which can be reached while the burst is active. A single value is the first of the two, and the second is `0` then.
+- `burst_threshold` (String) When average data rate is below this value - burst is allowed, as soon as average data rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst behavior this value should above `limit-at` value and below `max-limit` value. A single value is the first of the two, and the second is `0` then.
+- `burst_time` (String) Period of time, in seconds, over which the average upload/download data rate is calculated. This is NOT the time of actual burst. A single value is the first of the two, and the second is `0s` then.
 - `comment` (String)
 - `disabled` (Boolean)
 - `dst` (String) Allows to select only specific stream (from target address to this destination address) for limitation explain what is target and what is dst and what is upload and what not.
-- `limit_at` (String) Normal upload/download data rate that is guaranteed to a target.
-- `max_limit` (String) Maximal upload/download data rate that is allowed for a target to reach to reach what.
+- `limit_at` (String) Normal upload/download data rate that is guaranteed to a target. A single value is the first of the two, and the second is `0` then.
+- `max_limit` (String) Maximal upload/download data rate that is allowed for a target to reach to reach what. A single value is the first of the two, and the second is `0` then.
 - `packet_marks` (Set of String) Allows to use marked packets from `/ip firewall mangle`. Take look at this packet flow diagram. You need to make sure that packets are marked before the simple queues (before global-in HTB queue).
 - `parent` (String) Assigns this queue as a child queue for selected target. Target queue can be HTB queue or any other previously created queue.
-- `priority` (String) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts.
-- `queue` (String) Choose the type of the queue.
+- `priority` (String) Prioritize one child queue over other child queue. Does not work on parent queues (if queue has at least one child). One is the highest, eight is the lowest priority. Child queue with higher priority will have chance to reach its `max-limit` before child with lower priority. Priority have nothing to do with bursts. A single value is the first of the two, and the second is `8` then.
+- `queue` (String) Choose the type of the queue. A single value is the first of the two, and the second is `default-small` then.
 - `time` (Set of String) Allow to specify time when particular queue will be active. Router must have correct time settings. The hours, then the days they apply to: `["8h-16h", "mon", "tue"]`. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `total_bucket_size` (Number)
 - `total_burst_limit` (Number)

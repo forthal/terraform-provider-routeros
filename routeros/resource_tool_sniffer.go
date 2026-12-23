@@ -82,24 +82,28 @@ func ResourceToolSniffer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"filter_dst_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter. " +
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_dst_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP destination addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP destination addresses used as a filter. " +
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_dst_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -132,14 +136,16 @@ func ResourceToolSniffer() *schema.Resource {
 			MaxItems: 16,
 		},
 		"filter_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP addresses used as a filter. " +
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -188,14 +194,16 @@ func ResourceToolSniffer() *schema.Resource {
 			MaxItems:         16,
 		},
 		"filter_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC addresses and MAC address masks used as a filter. " +
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_mac_protocol": {
 			Type:     schema.TypeSet,
@@ -249,24 +257,28 @@ func ResourceToolSniffer() *schema.Resource {
 			Description: "Filters packets of the specified sizes or size ranges in bytes.",
 		},
 		"filter_src_mac_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter. " +
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsMACAddress,
+				ValidateFunc: validateMacWithMask,
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: macMaskEqual,
 		},
 		"filter_src_ip_address": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Description: "Up to 16 IP source addresses used as a filter.",
+			Type:     schema.TypeSet,
+			Optional: true,
+			Description: "Up to 16 IP source addresses used as a filter. " +
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.IsCIDR,
+				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
 			},
-			MaxItems: 16,
+			MaxItems:         16,
+			DiffSuppressFunc: PrefixListEqual,
 		},
 		"filter_src_ipv6_address": {
 			Type:        schema.TypeSet,
@@ -335,13 +347,23 @@ func ResourceToolSniffer() *schema.Resource {
 		"streaming_server": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, it is port 37008.",
+			DiffSuppressFunc: NotUserProvidedOr(snifferServer.suppress),
 		},
 	}
 
+	forms := map[string]shortForm{
+		"filter_dst_ip_address":  addressForm,
+		"filter_dst_mac_address": macForm,
+		"filter_ip_address":      addressForm,
+		"filter_mac_address":     macForm,
+		"filter_src_ip_address":  addressForm,
+		"filter_src_mac_address": macForm,
+		"streaming_server":       snifferServer,
+	}
+
 	return upgradeStringsToLists(&schema.Resource{
-		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		CreateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
 			if diags.HasError() {
 				return diags
@@ -350,7 +372,7 @@ func ResourceToolSniffer() *schema.Resource {
 			setSnifferState(ctx, resSchema, d, m)
 
 			return SystemResourceRead(ctx, resSchema, d, m)
-		},
+		}),
 
 		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d := SystemResourceRead(ctx, resSchema, d, m); d.HasError() {
@@ -361,7 +383,7 @@ func ResourceToolSniffer() *schema.Resource {
 			return nil
 		},
 
-		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		UpdateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			stopSniffer(ctx, resSchema, d, m)
 
 			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
@@ -371,7 +393,7 @@ func ResourceToolSniffer() *schema.Resource {
 			setSnifferState(ctx, resSchema, d, m)
 
 			return SystemResourceRead(ctx, resSchema, d, m)
-		},
+		}),
 
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			stopSniffer(ctx, resSchema, d, m)

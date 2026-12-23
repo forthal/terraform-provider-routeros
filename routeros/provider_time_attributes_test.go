@@ -35,9 +35,9 @@ var timeAttributes = map[string]struct {
 	"/interface/wireless":                   {kept: []string{"arp_timeout", "update_stats_interval"}},
 	"/interface/wireless/security-profiles": {kept: []string{"radius_mac_caching"}},
 	"/ip/cloud":                             {removed: []string{"ddns_update_interval"}},
-	"/ip/dhcp-server": {kept: []string{"lease_time"},
-		removed: []string{"bootp_lease_time", "delay_threshold"}},
-	"/ip/dhcp-server/lease":     {removed: []string{"lease_time"}},
+	"/ip/dhcp-server": {kept: []string{"bootp_lease_time", "lease_time"},
+		removed: []string{"delay_threshold"}},
+	"/ip/dhcp-server/lease":     {kept: []string{"lease_time"}},
 	"/ip/dns":                   {kept: []string{"address_list_extra_time"}},
 	"/ip/firewall/address-list": {timeLeft: []string{"timeout"}},
 	"/ip/firewall/connection/tracking": {kept: []string{"generic_timeout", "icmp_timeout", "tcp_close_timeout",
@@ -103,6 +103,9 @@ func TestTimeAttributes(t *testing.T) {
 				{"2m", "60s"}, {"1m", "1s"}, {"1m", "60ms"}, {"1m", "none"}, {"none", "1m"}, {"none", "0s"},
 				{"none-dynamic", "none-static"},
 			} {
+				if key == "ra_lifetime" && other == [2]string{"none", "0s"} {
+					continue // RouterOS reads 0s back as none.
+				}
 				check(key, other[0], cty.StringVal(other[1]), cty.StringVal(other[1]))
 			}
 		}
@@ -140,7 +143,7 @@ func TestTimeAttributes(t *testing.T) {
 	}
 }
 
-func TestSameHoldTime(t *testing.T) {
+func TestButtonHoldTime(t *testing.T) {
 	for _, c := range []struct {
 		old, new string
 		want     bool
@@ -149,13 +152,13 @@ func TestSameHoldTime(t *testing.T) {
 		{"10s..1m", "10", true},
 		{"10s..1m", "10s..60s", true},
 		{"0s..1m", "0s", true},
-		{"10s..30s", "10s", true},
+		{"10s..30s", "10s", false},
 		{"10s..1m", "20s", false},
 		{"10s..1m", "10s..30s", false},
 		{"10s..30s", "10s..1m", false},
 		{"", "10s", false},
 	} {
-		if got := sameHoldTime(c.old, c.new); got != c.want {
+		if got := buttonHoldTime.suppress("", c.old, c.new, nil); got != c.want {
 			t.Errorf("%q and %q: equal %v, want %v", c.old, c.new, got, c.want)
 		}
 	}

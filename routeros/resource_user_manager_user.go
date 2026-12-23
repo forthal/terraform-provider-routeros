@@ -28,6 +28,7 @@ func ResourceUserManagerUser() *schema.Resource {
 		"attributes": {
 			Type:        schema.TypeList,
 			Optional:    true,
+			Sensitive:   true,
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			Description: "A custom set of colon-separated attributes with their values will be added to `Access-Accept` messages for users in this group.",
 		},
@@ -54,6 +55,7 @@ func ResourceUserManagerUser() *schema.Resource {
 		"password": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "The password of the user for session authentication.",
 		},
 		"shared_users": PropNumberOrWordRw("unlimited", 1,

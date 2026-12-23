@@ -133,10 +133,12 @@ func ResourceSystemCertificate() *schema.Resource {
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"cert_file_content": {
-						Type:        schema.TypeString,
-						Optional:    true,
-						ForceNew:    true,
-						Description: "Certificate in PEM format.",
+						Type:      schema.TypeString,
+						Optional:  true,
+						Sensitive: true,
+						ForceNew:  true,
+						Description: "Certificate in PEM format. Terraform hides it, as the text may also hold the " +
+							"private key.",
 					},
 					"cert_file_name": {
 						Type:     schema.TypeString,
@@ -149,6 +151,7 @@ func ResourceSystemCertificate() *schema.Resource {
 					"key_file_content": {
 						Type:        schema.TypeString,
 						Optional:    true,
+						Sensitive:   true,
 						ForceNew:    true,
 						Description: "Key in PEM format.",
 					},
@@ -260,8 +263,11 @@ func ResourceSystemCertificate() *schema.Resource {
 			Computed: true,
 		},
 		"scep_url": {
-			Type:     schema.TypeString,
-			Computed: true,
+			Type:      schema.TypeString,
+			Computed:  true,
+			Sensitive: true,
+			Description: "URL of the SCEP server the certificate comes from. Terraform always hides it: it repeats " +
+				"`scep_url` of `sign_via_scep`, which may come from a sensitive variable.",
 		},
 		"serial_number": {
 			Type:     schema.TypeString,
@@ -311,7 +317,7 @@ func ResourceSystemCertificate() *schema.Resource {
 						Type:         schema.TypeString,
 						Required:     true,
 						ForceNew:     true,
-						ValidateFunc: validation.IsURLWithScheme([]string{"http"}),
+						ValidateFunc: ValidationHttpUrl,
 						Description:  "HTTP URL to the SCEP server.",
 					},
 					"challenge_password": {

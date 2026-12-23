@@ -97,6 +97,7 @@ func ResourceInterfaceLte() *schema.Resource {
 		"pin": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "SIM Card's PIN code.",
 		},
 		"sms_protocol": {

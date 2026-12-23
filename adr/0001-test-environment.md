@@ -17,6 +17,8 @@ new release, and once a week (decision 10); the run summary lists each job's
 result; tool unit tests run in their own workflow, and the CHR matrix only
 for the tools it uses. Maintained libraries are preferred to custom code;
 the standard library alone is no longer a rule (decision 1).
+**Amended:** 2026-12-23 — a third workflow checks that the generated docs are
+up to date (decision 10).
 
 ## Context
 
@@ -189,6 +191,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     cancelling each other (`cancel-in-progress` only for pull requests): a
     cancelled run would keep the name the watch looks for, and that key
     would go untested until the next week.
+    *Amended 2026-12-23:* a third workflow, `docs.yml`, runs `make docs` on
+    pull requests that change the provider, `docs/`, `templates/` or
+    `examples/`, and fails when a generated file changes.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

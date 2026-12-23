@@ -48,6 +48,13 @@ Some attributes need a newer RouterOS than long-term; their description names th
 - **`routeros_version` lower than the release of the router** refuses new values that the router would take. Set it to the release of the router, or remove it.
 - **To destroy** a resource with a new value that is refused, use `terraform destroy -refresh=false`: without it, Terraform plans the change first.
 
+## Secrets
+
+Terraform hides the passwords and keys of this provider in plans and outputs. They are still in the state, so protect it.
+
+- **Hidden as a whole** are also texts and maps that often have a secret inside, such as `contents` of a file, `env` of a container or `security` of a WiFi interface. A root `output` that uses a hidden value needs `sensitive = true`. `for_each` does not take one: where it is no secret, use `nonsensitive(...)`.
+- **Not hidden** are texts you write yourself and whose changes you want to see in a plan: scripts (`source`, `on_event`, the ones of netwatch, PPP, DHCP and VRRP), `cmd`, `entrypoint` and `healthcheck_cmd` of a container, the values of DHCP options, and URLs. Do not write a secret into them, or pass it as a sensitive variable: Terraform then hides the value in the plan. The log at `TF_LOG=DEBUG` still has it.
+
 ## Example Usage
 
 ```terraform

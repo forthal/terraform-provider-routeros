@@ -38,11 +38,13 @@ func ResourceUserManagerAdvanced() *schema.Resource {
 		"paypal_password": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "The password of the PayPal API account.",
 		},
 		"paypal_signature": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "The signature of the PayPal API account.",
 		},
 		"paypal_use_sandbox": {
@@ -59,6 +61,7 @@ func ResourceUserManagerAdvanced() *schema.Resource {
 		"web_private_password": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "The password for accessing `/um/PRIVATE/` section over HTTP.",
 		},
 		"web_private_username": {

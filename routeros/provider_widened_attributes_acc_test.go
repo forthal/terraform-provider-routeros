@@ -265,7 +265,7 @@ func TestAccWidenedAttributesUpgrade(t *testing.T) {
 						},
 						Config: number,
 					},
-					{ProviderFactories: testAccProviderFactories, Config: number, PlanOnly: true},
+					testAccStepNoChange(number),
 					{
 						ProviderFactories: testAccProviderFactories,
 						Config:            testAccWidenedConfig(items, func(v widenedValue) string { return v.word }),

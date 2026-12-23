@@ -15,7 +15,7 @@ data "routeros_files" "files" {}
 
 ### Read-Only
 
-- `files` (List of Object) (see [below for nested schema](#nestedatt--files))
+- `files` (List of Object, Sensitive) The files. Terraform hides the whole list, as `contents` may hold a secret such as a private key. Use `nonsensitive(data.routeros_files.example.files[*].name)` to show the names in an output or to use them in `for_each`. (see [below for nested schema](#nestedatt--files))
 - `id` (String) The ID of this resource.
 
 <a id="nestedatt--files"></a>

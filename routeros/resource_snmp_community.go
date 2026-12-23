@@ -84,6 +84,7 @@ func ResourceSNMPCommunity() *schema.Resource {
 		"name": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true, // what SNMP v1 and v2c have for a password
 			Description: "Community Name.",
 		},
 		"read_access": {

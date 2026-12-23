@@ -113,6 +113,7 @@ func ResourceWifiSecurity() *schema.Resource {
 		"eap_password": {
 			Type:        schema.TypeString,
 			Optional:    true,
+			Sensitive:   true,
 			Description: "Password to use when the chosen EAP method requires one.",
 		},
 		"eap_tls_certificate": {

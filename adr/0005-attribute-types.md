@@ -117,6 +117,17 @@ Where the types can come from:
 
    Amended 2026-12-23: `arp_gratuitous` of the bridge filter is such a matcher,
    too.
+
+   Amended 2026-12-23 (the owner's decision): the provider takes only the
+   full words of RouterOS, not an abbreviation that RouterOS completes (`no`
+   for `none`). Where the provider checks the keywords of an attribute, an
+   abbreviation is refused at the plan, and that stays so. Not every
+   attribute has such a check yet. Examples are `horizon` of a bridge port (a
+   word next to a number), `rp_filter` of the IP settings (only words) and the
+   values of the inline maps, such as `security` of a WiFi interface.
+   There an abbreviation reaches the router, which reads it back as the full
+   word, and every plan shows a change. The missing checks are still to be
+   added.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

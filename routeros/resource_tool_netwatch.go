@@ -260,7 +260,7 @@ func ResourceToolNetwatch() *schema.Resource {
 			Optional: true,
 			Description: "RouterOS `http-path` setting of `http-get` and `https-get` probes, up to 2048 characters. " +
 				"Leaving the attribute out does not change it on the router. RouterOS 7.26+.",
-			ValidateFunc:     validation.StringLenBetween(0, 2048),
+			ValidateFunc:     ValidationSecretLen(0, 2048),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 

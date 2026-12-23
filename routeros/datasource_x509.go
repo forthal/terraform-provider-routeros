@@ -18,9 +18,11 @@ func DatasourceX509() *schema.Resource {
 		ReadContext: datasourceParseCertificate,
 		Schema: map[string]*schema.Schema{
 			"data": {
-				Type:        schema.TypeString,
-				Required:    true,
-				Description: "X509 certificate in PEM format.",
+				Type:      schema.TypeString,
+				Required:  true,
+				Sensitive: true,
+				Description: "X509 certificate in PEM format. Terraform hides it, as the text may also hold the private " +
+					"key; `pem` has only the certificate and is shown.",
 			},
 			"id": {
 				Type:     schema.TypeString,

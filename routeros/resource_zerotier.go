@@ -41,6 +41,7 @@ func ResourceZerotier() *schema.Resource {
 		"identity": {
 			Type:             schema.TypeString,
 			Optional:         true,
+			Sensitive:        true,
 			Description:      "The 40-bit unique instance address.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

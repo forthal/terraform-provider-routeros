@@ -80,7 +80,7 @@ resource "routeros_wifi_configuration" "configuration1" {
 - `mode` (String) An option to specify the access point operational mode.
 - `multicast_enhance` (String) An option to enable converting every multicast-address IP or IPv6 packet into multiple unicast-addresses frames for each connected station.
 - `qos_classifier` (String) An option to specify the QoS classifier.
-- `security` (Map of String) Security inline settings.
+- `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_wifi_security` and only its name here (`config`).
 - `ssid` (String) SSID (service set identifier) is a name broadcast in the beacons that identifies wireless network.
 - `steering` (Map of String) Steering inline settings.
 - `tx_chains` (Set of Number) Radio chains to use for transmitting signals.

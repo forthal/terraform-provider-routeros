@@ -37,7 +37,7 @@ resource "routeros_container" "busybox" {
 - `dns` (List of String) Custom DNS servers of the container, in order of use.
 - `domain_name` (String) Container NIS domain name
 - `entrypoint` (List of String) The executable to run when starting the container, and its arguments, for example `["/bin/sh", "-c"]`.
-- `env` (Set of String) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
+- `env` (Set of String, Sensitive) Environment variables of the container, as `KEY=value` (RouterOS 7.21 and later). A value cannot contain a comma.
 - `envlist` (List of String) Lists of environment variables (configured under `/container/envs`) the container uses, in order.
 - `file` (String) container *tar.gz tarball if the container is imported from a file. A change replaces the container: RouterOS removes the old one, and with it its `root_dir` and whatever the container wrote there, then adds the new one from the new file (a `root_dir` that stays the same is taken again). Keep persistent data on a `mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.
 - `healthcheck_cmd` (String) Command that checks the health of the container.
@@ -96,7 +96,7 @@ resource "routeros_container" "busybox" {
 - `default_user` (String) The user of the image.
 - `default_workdir` (String) The working directory of the image.
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
-- `env_current` (String) Environment variables the running container has.
+- `env_current` (String, Sensitive) Environment variables the running container has.
 - `id` (String) The ID of this resource.
 - `image_id` (String) SHA-256 of the image in use.
 - `image_labels` (String) Labels of the image (RouterOS 7.26 and later).

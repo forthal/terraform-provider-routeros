@@ -45,6 +45,7 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 		"attributes": {
 			Type:        schema.TypeList,
 			Optional:    true,
+			Sensitive:   true,
 			Elem:        &schema.Schema{Type: schema.TypeString},
 			Description: "A custom set of colon-separated attributes with their values will be added to `Access-Accept` messages for users in this group.",
 		},

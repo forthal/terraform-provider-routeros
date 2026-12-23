@@ -1,3 +1,136 @@
+## [2.10.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.9.0...v2.10.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **queue_type:** more about the values of this release.
+
+**The plan also refuses numbers that RouterOS takes and stores as another one.**
+Such a configuration applied before, and every plan showed a change: `-1`, `-2`
+and numbers that are too large in the rates of `routeros_queue_tree` (above
+9223372036854775807), in `ip_protocol` of `routeros_interface_bridge_filter` and
+`socksify_service` of `routeros_ip_firewall_nat` (above 2147483647), and `as`
+above 4294967295 in the BGP resources. Write the number you want.
+
+**A confederation (`as = "43/34"`) is refused in `routeros_routing_bgp_template`
+and in `as` of `routeros_routing_bgp_connection`**, where RouterOS refuses it
+too. Write it in `as` of `routeros_routing_bgp_instance`, or in `as` of the
+`remote` block of a connection.
+
+**`cake_mpu` and `fq_codel_ecn` of `routeros_queue_type` keep the value of the
+router when they are left out.** Before, removing them from the configuration set
+them to `0` and `false`. RouterOS turns `fq_codel_ecn` on for a new queue type,
+so write it if it matters:
+
+```terraform
+resource "routeros_queue_type" "example" {
+  name         = "example"
+  kind         = "fq-codel"
+  fq_codel_ecn = false
+}
+```
+* the first plan after the upgrade can show values that
+somebody removed on the router long ago, such as `connection_state` of a
+firewall rule. An apply puts them back, so look at the plan before an
+automatic apply. To keep what the router has, remove the attribute from the
+configuration.
+
+Some attributes have a default of the provider. When the field was unset on
+the router, the plan shows that default even if the configuration does not
+have the attribute: `distance`, `scope` and `target_scope` of routes,
+`keepalive_time` and `nexthop_choice` of BGP connections and templates, and
+`stop_signal` of a container. In a BGP connection with a template, the apply
+then overrides the value of the template. To keep that value, write it into
+the configuration, or use `ignore_changes` for `keepalive_time`.
+
+A removed `false` of a yes/no attribute or `0` of a number still shows
+nothing.
+* three changes to values may need a change of your
+configuration.
+
+**A number without a unit is seconds** in `codel_interval`, `codel_target`,
+`fq_codel_interval`, `fq_codel_target` and `cake_rtt` of `routeros_queue_type`,
+as RouterOS reads it. `"100"` showed no change next to 100 milliseconds on the
+router; now it shows one, and applying it sets 100 seconds.
+
+```terraform
+# before
+codel_interval = "100"
+
+# after
+codel_interval = "100ms"
+```
+
+**Seven attributes are text**, as they also take a word or a hexadecimal number:
+`vlan_id` of `routeros_wifi_access_list`, `routeros_wifi_datapath` and
+`routeros_wifi_security_multi_passphrase`, `arp_packet_type` and `vlan_encap` of
+`routeros_interface_bridge_filter`, `bridge_port_priority` of
+`routeros_ppp_profile`, and `l2tpv3_cookie_length` of
+`routeros_interface_l2tp_client`. `vlan_id = 10` keeps working. A comparison
+with a number is always false now, without an error:
+
+```terraform
+# before
+routeros_wifi_datapath.x.vlan_id == 10
+contains([10, 20], routeros_wifi_datapath.x.vlan_id)
+
+# after
+tonumber(routeros_wifi_datapath.x.vlan_id) == 10
+contains(["10", "20"], routeros_wifi_datapath.x.vlan_id)
+```
+
+**The plan refuses values that RouterOS refuses**, which failed at apply before:
+text or a number out of range where RouterOS takes a number (ports, costs,
+`"10Mbps"` as a rate of `routeros_queue_tree`), and unknown keywords, such as
+`rarp-reply` (it is `drarp-reply`), `ipv6` as an IP protocol (`ipv6-encap`) and
+`IPFIX` (`ipfix`).
+
+### Features
+
+* **wifi:** accept none for vlan_id ([98fcdea](https://github.com/forthal/terraform-provider-routeros/commit/98fcdeaed5bc326bed12a66a9280d4951dad5977))
+
+### Bug Fixes
+
+* accept every value RouterOS takes, and refuse text where it takes a number ([8647ef6](https://github.com/forthal/terraform-provider-routeros/commit/8647ef6ed0ad6a585c4f634dcacfa548c9829888))
+* **container:** import environment variables and mounts by name ([eb7d4aa](https://github.com/forthal/terraform-provider-routeros/commit/eb7d4aa219a0748f72c395afb9c9b70766a49da9))
+* **container:** start a container again when RouterOS refuses its update ([714b330](https://github.com/forthal/terraform-provider-routeros/commit/714b33096c85a3ad46f73a02ae9fe5f1fb2f65b3))
+* **file:** do not replace an imported file when the configuration has no contents ([93dba5f](https://github.com/forthal/terraform-provider-routeros/commit/93dba5f12715c39bc44c6b498e1a12c8b062fc03))
+* **firewall:** do not crash on an address list timeout that is no time ([4d0f7cf](https://github.com/forthal/terraform-provider-routeros/commit/4d0f7cf65af96621fdf1b33922154520c4ed436e))
+* hide a password in an invalid hosturl and in more import errors ([d0e6b60](https://github.com/forthal/terraform-provider-routeros/commit/d0e6b606ae46503ab1e596c7bc4c63a1c11bb4ca))
+* hide more secrets in the debug log and in errors, and restart a container after a slow stop ([fe340c1](https://github.com/forthal/terraform-provider-routeros/commit/fe340c1596c92b8e15e6a79e3aa9b6638915772c))
+* hide passwords and keys in the debug log ([65aaeb3](https://github.com/forthal/terraform-provider-routeros/commit/65aaeb333d2deeae36e4847d630704966ee37191))
+* hide secrets in error messages and warnings ([8d08e33](https://github.com/forthal/terraform-provider-routeros/commit/8d08e337c8e70cf0650818c9da94b678158cf753))
+* import the settings of TFTP, neighbor discovery and the wireless CAP with "." ([6c34d12](https://github.com/forthal/terraform-provider-routeros/commit/6c34d12d25e16b2ddc01eba70f87579dd0f862e8))
+* **interface_bridge_filter:** show no change for mac_protocol 1, which is length ([59f3839](https://github.com/forthal/terraform-provider-routeros/commit/59f3839b54192412360a452e4443d591a9f4ff05))
+* **interface_l2tp_client:** accept a value for l2tpv3_cookie_length ([5904643](https://github.com/forthal/terraform-provider-routeros/commit/59046435a15f8fe4114c33276f1f7aaf345bf3ec))
+* **interface_pppoe_client:** show no change for a host_uniq written as 0x0a1b ([3f41296](https://github.com/forthal/terraform-provider-routeros/commit/3f41296e7793e7a608b1e700d8acd195601b008d))
+* **interface_wireguard_peer:** keep client_listen_port on the router when another attribute changes ([b43bdc8](https://github.com/forthal/terraform-provider-routeros/commit/b43bdc8d445c3a7774661a8cf22ccceffb950d9d))
+* **interface:** warn when an item to destroy is no longer on the router ([83ea926](https://github.com/forthal/terraform-provider-routeros/commit/83ea92699fe1d6d876fd5014542b4bd4b61969d8))
+* plan again with a hosturl that is not known yet ([1870ec6](https://github.com/forthal/terraform-provider-routeros/commit/1870ec6e10e134ca5216389caba04e14b14fac07))
+* **queue_type:** apply cake_rtt at once when the kind changes back to cake ([75a817a](https://github.com/forthal/terraform-provider-routeros/commit/75a817addba5a53a104615270025046740265e79))
+* **queue_type:** compare a bare number of the CoDel and CAKE times as seconds ([348dcf8](https://github.com/forthal/terraform-provider-routeros/commit/348dcf866ca01930f78d28379d0c06ad65e9ffc6))
+* **queue_type:** follow the scheme or the kind when it changes the other values ([66346f1](https://github.com/forthal/terraform-provider-routeros/commit/66346f1403c77b889926dd1d4281fd3d4090f4cd))
+* **queue_type:** leave cake_atm, cake_rtt_scheme and cake_mpu out without an error ([c2d86dc](https://github.com/forthal/terraform-provider-routeros/commit/c2d86dcef08e92408e36ec1e269e1871756b408e))
+* **queue_type:** let other resources use a value that a scheme or a kind sets ([5c45e0b](https://github.com/forthal/terraform-provider-routeros/commit/5c45e0b40d20bad1eb6f979961a10d033c20ebd4))
+* **queue_type:** show no change when fq_codel_ecn is left out ([706c09f](https://github.com/forthal/terraform-provider-routeros/commit/706c09f6c5272a7f43d9f1804567400044cbd5a1))
+* **queue_type:** show the change from 5ms to 00:00:05 ([fdd0b9c](https://github.com/forthal/terraform-provider-routeros/commit/fdd0b9cea358084839f4d78d2d92ef6b1342f289))
+* read a unit after hh:mm:ss in a time as RouterOS does ([d2b9950](https://github.com/forthal/terraform-provider-routeros/commit/d2b995081eef03f79b650cef19835b4707de7a71))
+* read hexadecimal numbers of a bridge filter rule and a PPP profile ([675e0e1](https://github.com/forthal/terraform-provider-routeros/commit/675e0e10826bc26e842829c60290cf9b5df3a95d))
+* refuse at plan 1k as a VLAN or a port priority, and 1E as a rate ([bd00e73](https://github.com/forthal/terraform-provider-routeros/commit/bd00e73f996d37603871d37ba7b2aed21d95ca65))
+* refuse at plan a number that RouterOS stores as another one ([e36d11b](https://github.com/forthal/terraform-provider-routeros/commit/e36d11b6842ce4ecbee38bd590bfde43c4ff1a14))
+* refuse at plan only numbers that RouterOS refuses too ([8fc7b20](https://github.com/forthal/terraform-provider-routeros/commit/8fc7b2022afd530848abf816a3e91658c7972d7a))
+* **routing_bgp_template:** read a disabled template without a warning ([c2b99d4](https://github.com/forthal/terraform-provider-routeros/commit/c2b99d474370791eeb3a5a2a19ba27c8194506aa))
+* **routing_bgp:** show no change for an AS number written as 1.10 ([ac07fb9](https://github.com/forthal/terraform-provider-routeros/commit/ac07fb94e729d6a22e08deae7c762100b1e2c05b))
+* show in the plan a value somebody removed on the router outside Terraform ([33dfa21](https://github.com/forthal/terraform-provider-routeros/commit/33dfa2114715c6d747161e9bb6ed40de03bb8d1d))
+* show no change for a rate of a queue written as 1.5M or 0x10 ([76cd6bc](https://github.com/forthal/terraform-provider-routeros/commit/76cd6bc9933ff21065fef8999cc4dccade9ae099))
+* show no change for a time written as 1:30 or a number as 010 ([f7fc182](https://github.com/forthal/terraform-provider-routeros/commit/f7fc182b05450f732d9a783a97ba3277137e9188))
+* show no change for the same time written in another way ([c827813](https://github.com/forthal/terraform-provider-routeros/commit/c82781322320d6b8bedf815876481549844cf2fa))
+* show no change for the same time written in microseconds ([f88f428](https://github.com/forthal/terraform-provider-routeros/commit/f88f42868ae829d12d2e85a4680a02db751d39a9))
+* show removed 7.26 settings of netwatch and WireGuard peers in the plan ([db11984](https://github.com/forthal/terraform-provider-routeros/commit/db11984c0f5dc68c7ba07f876d555d40e6f1a5d5))
+
+### Documentation
+
+* say what a plan shows after a value was removed on the router ([ad9549d](https://github.com/forthal/terraform-provider-routeros/commit/ad9549de69cb35e5ddf0c645a94e64eaeaca2d71))
+
 ## [2.9.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.8.0...v2.9.0) (2026-12-22)
 
 ### Features

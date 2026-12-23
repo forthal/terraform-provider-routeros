@@ -1,3 +1,140 @@
+## [2.12.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.11.0...v2.12.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **user_manager_user_group:** on RouterOS 7.26, the next apply clears the methods of a
+routeros_user_manager_user_group that were set outside Terraform, for each
+of inner_auths and outer_auths that is not in the configuration, unless
+allowed_auth_methods or offered_eap_methods is configured. With only
+inner_auths configured, a pap that was added on the router goes, too.
+RouterOS before 7.26 already does this. To keep the methods, configure
+allowed_auth_methods and offered_eap_methods. After an import block the
+first plan does not show it, the second one does; after terraform import
+the first plan shows it.
+* **user_manager_user_group:** on RouterOS 7.26, methods that were set outside Terraform
+on a routeros_user_manager_user_group are cleared by the next apply when
+its configuration has none of inner_auths, outer_auths,
+allowed_auth_methods and offered_eap_methods. Earlier releases already do
+this. To keep them, add allowed_auth_methods and offered_eap_methods. The
+first plan after an import does not show it, the second one does.
+* **user_manager:** a comment that was set outside Terraform on a
+`routeros_user_manager_limitation`, `routeros_user_manager_profile`,
+`routeros_user_manager_profile_limitation`, `routeros_user_manager_router` or
+`routeros_user_manager_user_group` is removed by the next apply. Write it into
+`comment` to keep it.
+* **user_manager_user:** `otp_secret` of `routeros_user_manager_user` is sensitive. A root
+`output` that uses it stops the plan with "Output refers to sensitive values" until
+it has `sensitive = true`:
+
+```terraform
+output "otp_secret" {
+  value     = routeros_user_manager_user.example.otp_secret
+  sensitive = true
+}
+```
+* removing `total_bucket_size` of `routeros_queue_simple` from the
+configuration keeps the value of the router. Before, it sent `0`. Write the value
+you want.
+* six settings that were only true or false are text, as they
+take a third value: `use_ipsec` of `routeros_interface_l2tp_server`, `pfs` of
+`routeros_interface_sstp_server` and `routeros_interface_sstp_client`,
+`use_peer_dns` of `routeros_interface_ovpn_client`, `use_radius` of
+`routeros_ipv6_dhcp_server` and `advertise_dns` of
+`routeros_ipv6_neighbor_discovery`. `pfs = true` keeps working, and the state is
+converted on the first run. A comparison with a bool is always false now, without
+an error:
+
+```terraform
+# before
+routeros_interface_sstp_client.x.pfs == true
+
+# after
+routeros_interface_sstp_client.x.pfs == "true"
+```
+
+Used directly as a condition (`x.pfs ? 1 : 0`), such an attribute works for true
+and false, and fails for the third value.
+
+**Removing `use_radius` of `routeros_ipv6_dhcp_server` from the configuration
+keeps the value of the router.** Before, it turned RADIUS off. Write
+`use_radius = false` to turn it off. The other settings kept their value before,
+too, and `advertise_dns` goes back to `true`.
+* attributes that were a number are text, as they also take a
+word, a range, a netmask or a time. A number in the configuration keeps working,
+and the state is converted on the first run. An expression that compares one
+with a number needs a change: it is always false now, without an error.
+
+```terraform
+routeros_ip_dhcp_server_option.x.code == 60
+
+tonumber(routeros_ip_dhcp_server_option.x.code) == 60
+```
+
+The attributes: `code` of `routeros_ip_dhcp_client_option`,
+`routeros_ip_dhcp_server_option` and `routeros_ip_dhcp_server_option_matcher`,
+`client_mac_limit` of `routeros_ip_dhcp_server`, `netmask` of
+`routeros_ip_dhcp_server_network` and `routeros_ovpn_server`, `new_dscp` of
+`routeros_ip_firewall_mangle`, `new_priority` and the `stp_*` matchers for the
+times, the port, the root cost and the priorities of
+`routeros_interface_bridge_filter`, `dst_port` and `src_port` of
+`routeros_interface_ethernet_switch_rule`, `keepalive_timeout` of
+`routeros_interface_l2tp_client`, `operator` of `routeros_interface_lte`,
+`hop_limit` and `mtu` of `routeros_ipv6_neighbor_discovery`, `total_burst_time`
+of `routeros_queue_simple`, `codel_ce_threshold`, `fq_codel_ce_threshold`,
+`pcq_dst_address_mask` and `pcq_src_address_mask` of `routeros_queue_type`,
+`limit_uptime` of `routeros_ip_hotspot_user`, `bridge_horizon` of
+`routeros_capsman_datapath`, `tdma_period_size` of `routeros_interface_wireless`
+and `baud_rate` of `routeros_system_routerboard_settings`. The same goes for the
+other names of these resources: `routeros_dhcp_client_option`,
+`routeros_dhcp_server`, `routeros_dhcp_server_network` and
+`routeros_firewall_mangle`. In the data sources `routeros_ip_firewall` and
+`routeros_firewall`, `new_dscp` of the `mangle` rules is text, too.
+
+**Removing one of the following from the configuration keeps the value of the
+router now:** `client_mac_limit`, `new_dscp`, `new_priority`, `hop_limit` and
+`mtu` of IPv6 neighbor discovery, `operator` and `bridge_horizon`. Before, it
+sent `0`. Write the value you want, such as `client_mac_limit = "unlimited"`.
+Both `netmask` attributes go back to their default, as before.
+
+**The first plan can remove a matcher that is `0`**, such as
+`stp_port = "0" -> null`. When a `stp_*` matcher of
+`routeros_interface_bridge_filter`, or `dst_port` or `src_port` of
+`routeros_interface_ethernet_switch_rule`, was removed from the configuration,
+an earlier version left it on the router as `0`. Without it the rule matches
+more traffic, so look at a rule that drops before you apply. To keep the match,
+write `stp_port = 0`.
+
+### Features
+
+* **ip_dhcp_server_lease:** add the agent IDs as text and the reconfigure status ([fbd0da7](https://github.com/forthal/terraform-provider-routeros/commit/fbd0da77eae87497bc479c2d67fa18aea0ac0513))
+* **ip_tftp_settings:** add vrf ([75562ad](https://github.com/forthal/terraform-provider-routeros/commit/75562adb22f311b2ec91dcc260e6725dd99f4dbe))
+* take a word, a range or a time where only a number was accepted ([c38c75f](https://github.com/forthal/terraform-provider-routeros/commit/c38c75fcc0725f9d16a5265f6f8bcf05da025333))
+* take fractions for the frequency of a CAPsMAN channel and a bucket size ([2740451](https://github.com/forthal/terraform-provider-routeros/commit/27404517736170f90a7b062e77a8b08db84b523f))
+* take the third value of settings that were only true or false ([dfa7532](https://github.com/forthal/terraform-provider-routeros/commit/dfa75326802cb62d3e99cb304db1dd346625f1c6))
+* **user_manager_router:** add protocol ([31e4fed](https://github.com/forthal/terraform-provider-routeros/commit/31e4fed3ccfb8f26f6102edbd90ea0506c2554c0))
+* **user_manager_user_group:** add allowed_auth_methods and offered_eap_methods ([df18f84](https://github.com/forthal/terraform-provider-routeros/commit/df18f84be3d6b7bd42ee5958a2bf8766e42dee7a))
+* **user_manager:** add comment to the limitation, profile, profile limitation, router and user group ([f2ae31e](https://github.com/forthal/terraform-provider-routeros/commit/f2ae31e37d30a8cc0415c509064cadce5d423c1f))
+
+### Bug Fixes
+
+* a MAC address with dashes or in lower case no longer shows as a change ([ba66ccc](https://github.com/forthal/terraform-provider-routeros/commit/ba66ccc82accb2154306e39d9b9d71ad6693797e))
+* **ip_firewall:** read a mangle rule with the DSCP from-priority ([c8888a2](https://github.com/forthal/terraform-provider-routeros/commit/c8888a2324980e645c51dd91cdbf27e79be70da4))
+* **ipv6_neighbor_discovery:** notice a reachable_time or retransmit_interval that was set back on the router ([c563dbd](https://github.com/forthal/terraform-provider-routeros/commit/c563dbde236cc232fdfdfb529426697a9e6c79ad))
+* notice a value that was set back on the router to one that RouterOS does not show ([b78f745](https://github.com/forthal/terraform-provider-routeros/commit/b78f745ccfda47e98726f86b4bcc094d57599b11))
+* stop writing defaults that are not in the configuration with an update ([376cbf8](https://github.com/forthal/terraform-provider-routeros/commit/376cbf8d04c2c133f2d7398a1ca0aa73aa023338))
+* stop writing values that are not in the configuration with an update ([2411484](https://github.com/forthal/terraform-provider-routeros/commit/2411484ee8321c391366ad1ba2bfbbf2822599a1))
+* **user_manager_user_group:** keep inner_auths and outer_auths working on RouterOS 7.26 ([ab64be4](https://github.com/forthal/terraform-provider-routeros/commit/ab64be4f6fab6e5c9f61dc0301591153db7fc773))
+* **user_manager_user:** do not show otp_secret in the plan ([a0add75](https://github.com/forthal/terraform-provider-routeros/commit/a0add75a07a7e2f39f94ba970aca83bfa268ee77))
+* **vxlan_vteps, ip_traffic_flow_target:** a long form of an IPv6 address no longer shows as a change ([c174a5c](https://github.com/forthal/terraform-provider-routeros/commit/c174a5cb14f5a14c8fa716c10f62481a8e131304))
+
+### Documentation
+
+* **user_manager_user_group:** say which methods an apply clears on RouterOS 7.26 ([de22053](https://github.com/forthal/terraform-provider-routeros/commit/de22053ed47a463d8e8a3a5fc67951cba0ede4b7))
+
+### Miscellaneous Chores
+
+* **user_manager_user_group:** clear a removed inner_auths or outer_auths on RouterOS 7.26, too ([3b6c592](https://github.com/forthal/terraform-provider-routeros/commit/3b6c592cbccd6229bae0a46558084e8130c154bf))
+
 ## [2.11.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.10.0...v2.11.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

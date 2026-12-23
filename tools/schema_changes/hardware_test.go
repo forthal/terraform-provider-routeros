@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net"
+	"slices"
 	"strings"
 	"testing"
 )
@@ -46,6 +47,12 @@ func TestHardwareVersion(t *testing.T) {
 	// Sorted after the CHR of its version.
 	if got := sortVersions([]string{"7.25.3-hapac3", "7.26rc2", "7.25.3"}); strings.Join(got, " ") != "7.25.3 7.25.3-hapac3 7.26rc2" {
 		t.Errorf("sorted: %v", got)
+	}
+	want := "7.9 7.10 7.26beta2 7.26beta10 7.26rc2 7.26rc9 7.26rc10 7.26rc10-arm64 7.26 7.26.1 docs"
+	in := strings.Fields(want)
+	slices.Reverse(in)
+	if got := strings.Join(sortVersions(in), " "); got != want {
+		t.Errorf("sorted: %s, want %s", got, want)
 	}
 }
 

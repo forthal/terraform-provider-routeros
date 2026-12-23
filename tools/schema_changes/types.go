@@ -750,13 +750,17 @@ func sortedVersions(dumps map[string]syntaxDump) []string {
 	return sortVersions(slices.Collect(maps.Keys(dumps)))
 }
 
-// sortVersions sorts RouterOS versions as versions (7.9 before 7.10, 7.26rc2
-// before 7.26), an architecture (7.25.3-arm64) after its version, and
+// rePreRelease is the beta or rc of a version.
+var rePreRelease = regexp.MustCompile(`(beta|rc)(\d+)$`)
+
+// sortVersions sorts RouterOS versions as versions (7.9 before 7.10, 7.26rc9
+// before 7.26rc10 before 7.26), an architecture (7.25.3-arm64) after its version, and
 // anything else (docs) last.
 func sortVersions(v []string) []string {
 	parse := func(s string) *version.Version {
 		n, _, _ := strings.Cut(s, "-")
-		p, err := version.NewVersion(n)
+		// 7.26-rc.10: only a part that is a number is compared as one.
+		p, err := version.NewVersion(rePreRelease.ReplaceAllString(n, "-$1.$2"))
 		if err != nil {
 			return nil
 		}
@@ -779,6 +783,9 @@ func sortVersions(v []string) []string {
 	})
 	return v
 }
+
+// versionAfter is true when a is a later version than b.
+func versionAfter(a, b string) bool { return a != b && sortVersions([]string{a, b})[1] == a }
 
 // knownType is a line of known_types.txt: why the finding stays, and for
 // kinds with values (rejects, enum) the values it was accepted with.

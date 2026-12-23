@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"fmt"
 	"log"
@@ -52,13 +53,16 @@ func (f *fakeRestraml) start(t *testing.T) *bytes.Buffer {
 	}))
 	t.Cleanup(srv.Close)
 	t.Setenv("ROUTEROS_CHR_CACHE", t.TempDir())
-	oldURLs, oldClient := inspectURLs, httpClient
-	inspectURLs = []string{srv.URL + "/%s/x86", srv.URL + "/%s/arm64"}
+	oldTrees, oldClient := inspectTrees, httpClient
+	inspectTrees = slices.Clone(inspectTrees)
+	for i, tree := range inspectTrees {
+		inspectTrees[i].url = srv.URL + "/%s/" + tree.arch
+	}
 	httpClient = retryingClient(time.Millisecond)
 	var logged bytes.Buffer
 	log.SetOutput(&logged)
 	t.Cleanup(func() {
-		inspectURLs, httpClient = oldURLs, oldClient
+		inspectTrees, httpClient = oldTrees, oldClient
 		log.SetOutput(os.Stderr)
 	})
 	return &logged
@@ -111,7 +115,7 @@ func TestLoadSchemas(t *testing.T) {
 		{
 			name: "rc4 missing, rc2 there", server: fakeRestraml{published: published("7.26rc1", "7.26rc2", "7.26beta8")},
 			releases: []string{"7.26rc4"}, versions: []string{"7.26rc2"}, asked: []string{"7.26rc4", "7.26rc3", "7.26rc2"}, newArg: true,
-			log: "schema of RouterOS 7.26rc4 is not published yet: 7.26rc2 stands in for it",
+			log: "the x86 schema of RouterOS 7.26rc4 is not published: 7.26rc2 stands in for it",
 		},
 		{
 			name: "two channels with one release", server: fakeRestraml{published: published("7.26rc2")},
@@ -121,7 +125,7 @@ func TestLoadSchemas(t *testing.T) {
 		{
 			name: "rc4 without its arm64 schema", server: fakeRestraml{published: published("7.26rc4", "7.26rc3"), x86Only: "7.26rc4"},
 			releases: []string{"7.26rc4"}, versions: []string{"7.26rc3"}, asked: []string{"7.26rc4", "7.26rc3"}, newArg: true,
-			log: "7.26rc3 stands in for it",
+			log: "the arm64 schema of RouterOS 7.26rc4 is not published: 7.26rc3 stands in for it",
 		},
 		{
 			name: "only betas", server: fakeRestraml{published: published("7.26beta3")},
@@ -131,29 +135,35 @@ func TestLoadSchemas(t *testing.T) {
 		{
 			name: "final release", server: fakeRestraml{published: published("7.26rc8", "7.26rc7")},
 			releases: []string{"7.26"}, versions: []string{"7.26rc8"}, asked: []string{"7.26", "7.26rc10", "7.26rc9", "7.26rc8"}, newArg: true,
-			log: "RouterOS 7.26 is not published yet: 7.26rc8 stands in for it",
+			log: "RouterOS 7.26 is not published: 7.26rc8 stands in for it",
 		},
 		{
 			name: "patch release, its stand-in is there already", server: fakeRestraml{published: published()},
 			releases: []string{"7.25.4"}, asked: []string{"7.25.4"},
-			log: "7.25.4 is not published yet: 7.25.3 stands in for it",
+			log: "7.25.4 is not published: 7.25.3 stands in for it",
 		},
 		{
 			name: "nothing of the series, but a syntax dump", server: fakeRestraml{published: published()},
 			dumps:    map[string]string{"7.25.3": "a b", "7.26beta1": "a", "7.26rc2": "a b new", "7.26rc2-arm64": "arm", "7.26rc2-hapax3": "hw"},
 			releases: []string{"7.26rc4"}, versions: []string{"7.26rc2"}, newArg: true,
-			log: "no schema of RouterOS 7.26 is published yet: the syntax dump of 7.26rc2 stands in for 7.26rc4",
+			log: "RouterOS 7.26rc4 is not published, nor an earlier one of 7.26: the syntax dump of 7.26rc2 stands in for it",
 		},
 		{
-			name: "a syntax dump of the release itself", server: fakeRestraml{published: map[string]string{"7.24.8": "a", "7.25.3": "a b", "7.26rc2": "a b"}},
-			dumps:    map[string]string{"7.26rc4": "a b new"},
+			name: "a syntax dump of the release itself, and a newer one", server: fakeRestraml{published: map[string]string{"7.24.8": "a", "7.25.3": "a b", "7.26rc2": "a b"}},
+			dumps:    map[string]string{"7.26rc4": "a b new", "7.26rc10": "a b"},
 			releases: []string{"7.26rc4"}, versions: []string{"7.26rc4"}, asked: []string{"7.26rc4"}, newArg: true,
-			log: "7.26rc4 is not published yet: its syntax dump stands in for it",
+			log: "7.26rc4 is not published: its syntax dump stands in for it",
+		},
+		{
+			name: "only a newer syntax dump", server: fakeRestraml{published: published()},
+			dumps:    map[string]string{"7.26rc2": "a b new"},
+			releases: []string{"7.26beta1"}, skipped: []string{"7.26beta1"}, asked: []string{"7.26beta1"},
+			log: "skipped: the x86 schema of RouterOS 7.26beta1 is not published",
 		},
 		{
 			name: "nothing at all", server: fakeRestraml{published: published()}, dumps: map[string]string{"7.25.3": "a b"},
 			releases: []string{"7.26beta1"}, skipped: []string{"7.26beta1"}, asked: []string{"7.26beta1"},
-			log: "skipped: schema of RouterOS 7.26beta1",
+			log: "skipped: the x86 schema of RouterOS 7.26beta1 is not published",
 		},
 		{
 			name: "an error is no 404", dumps: map[string]string{"7.26rc2": "a b new"},
@@ -223,6 +233,132 @@ func TestDownloadRetries(t *testing.T) {
 	}
 }
 
+// A server that asks to come back in an hour is asked again at once.
+func TestRetryAfter(t *testing.T) {
+	n := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		if n++; n < 3 {
+			w.Header().Set("Retry-After", "3600")
+			w.WriteHeader(http.StatusServiceUnavailable)
+			return
+		}
+		fmt.Fprint(w, "{}")
+	}))
+	defer srv.Close()
+	ctx, cancel := context.WithTimeout(t.Context(), 10*time.Second)
+	defer cancel()
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, srv.URL, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp, err := retryingClient(time.Millisecond).Do(req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	resp.Body.Close()
+	if n != 3 {
+		t.Errorf("%d requests, want 3", n)
+	}
+}
+
+// What is not a schema is an error, no missing one, and is not kept: neither
+// an answer (a page of a proxy) nor a file of the cache that was cut off.
+func TestLoadNoSchema(t *testing.T) {
+	answer := "<html>"
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { fmt.Fprint(w, answer) }))
+	defer srv.Close()
+	(&fakeRestraml{}).start(t)
+	for i := range inspectTrees {
+		inspectTrees[i].url = srv.URL + "/%s"
+	}
+	if _, err := load("7.25.3"); err == nil || errors.Is(err, errNotPublished) || !strings.Contains(err.Error(), "x86 schema of RouterOS 7.25.3") {
+		t.Errorf("a page: %v", err)
+	}
+	if files, _ := filepath.Glob(filepath.Join(cacheDir(), "*")); len(files) > 0 {
+		t.Errorf("kept %v", files)
+	}
+	answer = `{"x":{"set":{"a":{"_type":"arg"}}}}`
+	if err := os.MkdirAll(cacheDir(), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	cut := filepath.Join(cacheDir(), "7.25.3.0.json")
+	if err := os.WriteFile(cut, []byte(answer[:12]), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	s, err := load("7.25.3")
+	if args, _ := s.args("/x"); err != nil || !args["a"] {
+		t.Errorf("after a cut-off file: %v, %v", s, err)
+	}
+	if b, _ := os.ReadFile(cut); string(b) != answer {
+		t.Errorf("the cache has %q", b)
+	}
+}
+
+// -check with a release that the server fails to give: a line of known.txt
+// that matches nothing is no problem then, and the release without a syntax
+// dump is named, whether it has a schema or not.
+func TestRunCheck(t *testing.T) {
+	t.Chdir("../..")
+	known := filepath.Join(t.TempDir(), "known.txt")
+	if err := os.WriteFile(known, []byte("/t049 gone # only in 7.99\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	old := *knownFile
+	*knownFile = known
+	defer func() { *knownFile = old }()
+	run := func(server fakeRestraml) (int, string, string) {
+		logged := server.start(t)
+		var out bytes.Buffer
+		n, err := runCheck(&out, []string{"7.25.3", "7.99"})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if !strings.Contains(logged.String(), "no syntax dump of RouterOS 7.99,") || strings.Contains(logged.String(), "dump of RouterOS 7.25.3,") {
+			t.Errorf("warnings: %s", logged)
+		}
+		return n, out.String(), logged.String()
+	}
+	// The schemas have next to nothing: the rest of the provider is a problem.
+	all, out, _ := run(fakeRestraml{published: map[string]string{"7.25.3": "a", "7.99": "a"}})
+	if !strings.Contains(out, "/t049 gone: in known.txt") || strings.Contains(out, "a release is missing") {
+		t.Errorf("both releases there:\n%.500s", out)
+	}
+	skipped, out, logged := run(fakeRestraml{published: map[string]string{"7.25.3": "a"}, broken: map[string]int{"7.99": 500}})
+	if !strings.Contains(out, "/t049 gone: in known.txt") || !strings.Contains(out, "a release is missing") {
+		t.Errorf("7.99 skipped:\n%.500s", out)
+	}
+	if !strings.Contains(logged, "not compared with RouterOS 7.99") {
+		t.Errorf("7.99 skipped: %s", logged)
+	}
+	if skipped == 0 || skipped != all-1 {
+		t.Errorf("%d problems with 7.99 skipped, %d with it: want one less, the line of known.txt", skipped, all)
+	}
+	(&fakeRestraml{}).start(t)
+	if _, err := runCheck(&bytes.Buffer{}, []string{"7.99"}); err == nil {
+		t.Error("no error without any schema")
+	}
+	// A type problem counts too: a line of known_types.txt that matches nothing.
+	oldTypes := *knownTypes
+	defer func() { *knownTypes = oldTypes }()
+	lines, err := os.ReadFile(oldTypes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	*knownTypes = filepath.Join(t.TempDir(), "known_types.txt")
+	if err := os.WriteFile(*knownTypes, append(lines, "/t049 gone time # ok: test\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	n, out, logged := run(fakeRestraml{published: map[string]string{"7.25.3": "a", "7.99": "a"}})
+	if n != all+1 || !strings.Contains(out, "/t049 gone time") || !strings.Contains(logged, "1 type problem(s)") {
+		t.Errorf("%d problems with a type problem, %d without: want one more\n%s", n, all, logged)
+	}
+	*knownTypes += ".gone"
+	(&fakeRestraml{published: map[string]string{"7.25.3": "a"}}).start(t)
+	if _, err := runCheck(&bytes.Buffer{}, []string{"7.25.3"}); err == nil {
+		t.Error("no error without known_types.txt")
+	}
+}
+
 func TestDumpSchema(t *testing.T) {
 	dir := dumpDirOf(t, map[string]string{"7.26beta1": "old", "7.26rc2": "a", "7.26rc2-arm64": "arm", "7.26rc2-hapax3": "hw", "7.25.3": "b"})
 	s, v, err := dumpSchema("7.26.1", dir)
@@ -232,6 +368,9 @@ func TestDumpSchema(t *testing.T) {
 	args, _ := s.args("/x")
 	if len(args) != 2 || !args["a"] || !args["arm"] {
 		t.Errorf("arguments %v, want a and arm", args)
+	}
+	if s, v, err := dumpSchema("7.26rc1", dir); v != "7.26beta1" || err != nil {
+		t.Errorf("a dump for 7.26rc1: %q %v, %v, want the one of 7.26beta1", v, s, err)
 	}
 	if s, _, err := dumpSchema("7.2", dir); s != nil || err != nil {
 		t.Errorf("a dump for 7.2: %v, %v", s, err)

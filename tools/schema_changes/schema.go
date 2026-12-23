@@ -22,9 +22,9 @@ import (
 // installed, published by tikoci/restraml for every release: built on x86
 // CHR, and on arm64 CHR, which has some features x86 lacks (Back to Home,
 // ZeroTier, some RouterBOARD menus). Real devices add the rest: device.go.
-var inspectURLs = []string{
-	"https://tikoci.dev/restraml/%s/extra/inspect.json",
-	"https://tikoci.dev/restraml/%s/extra/deep-inspect.arm64.json",
+var inspectTrees = []struct{ arch, url string }{
+	{"x86", "https://tikoci.dev/restraml/%s/extra/inspect.json"},
+	{"arm64", "https://tikoci.dev/restraml/%s/extra/deep-inspect.arm64.json"},
 }
 
 type Schema map[string]any
@@ -34,11 +34,15 @@ var channels = []string{"long-term", "stable", "testing", "development"}
 var httpClient = retryingClient(2 * time.Second)
 
 // retryingClient tries three times when the connection fails or the server
-// answers 5xx or 429. A 404 is an answer.
+// answers 5xx or 429. A 404 is an answer. The server may ask to wait longer
+// (Retry-After), but not for more than 5*wait.
 func retryingClient(wait time.Duration) *http.Client {
 	c := retryablehttp.NewClient()
 	c.RetryMax = 2
 	c.RetryWaitMin, c.RetryWaitMax = wait, 5*wait
+	c.Backoff = func(least, most time.Duration, n int, resp *http.Response) time.Duration {
+		return min(retryablehttp.DefaultBackoff(least, most, n, resp), most)
+	}
 	c.HTTPClient.Timeout = time.Minute
 	c.Logger = nil
 	// The last answer, so that the error names its status.
@@ -54,6 +58,15 @@ func retryingClient(wait time.Duration) *http.Client {
 // errNotPublished is a 404: tikoci publishes a schema hours or days after the
 // release, and leaves some releases out.
 var errNotPublished = errors.New("not published")
+
+// notPublishedError says which tree of which version is not published.
+type notPublishedError struct{ version, arch string }
+
+func (e notPublishedError) Error() string {
+	return fmt.Sprintf("the %s schema of RouterOS %s is not published", e.arch, e.version)
+}
+
+func (e notPublishedError) Unwrap() error { return errNotPublished }
 
 // resolve turns a channel name into the newest RouterOS version on it; a
 // version is returned as is.
@@ -87,23 +100,31 @@ func cacheDir() string {
 }
 
 // load returns the schema of a RouterOS version, the union of the x86 and
-// arm64 trees, downloading each once.
+// arm64 trees, downloading each once. Only what is a schema is kept.
 func load(version string) (Schema, error) {
 	var merged Schema
-	for i, url := range inspectURLs {
+	for i, tree := range inspectTrees {
 		path := filepath.Join(cacheDir(), fmt.Sprintf("%s.%d.json", version, i))
+		var s Schema
 		b, err := os.ReadFile(path)
-		if err != nil {
-			if b, err = download(fmt.Sprintf(url, version)); err != nil {
-				return nil, fmt.Errorf("schema of RouterOS %s: %w", version, err)
+		if err == nil {
+			err = json.Unmarshal(b, &s)
+		}
+		if err != nil { // not there, or cut off
+			s = nil
+			b, err = download(fmt.Sprintf(tree.url, version))
+			if errors.Is(err, errNotPublished) {
+				return nil, notPublishedError{version, tree.arch}
+			}
+			if err == nil {
+				err = json.Unmarshal(b, &s)
+			}
+			if err != nil {
+				return nil, fmt.Errorf("%s schema of RouterOS %s: %w", tree.arch, version, err)
 			}
 			if err := os.MkdirAll(filepath.Dir(path), 0o755); err == nil {
 				_ = os.WriteFile(path, b, 0o644)
 			}
-		}
-		var s Schema
-		if err := json.Unmarshal(b, &s); err != nil {
-			return nil, fmt.Errorf("schema of RouterOS %s: %w", version, err)
 		}
 		if merged == nil {
 			merged = s
@@ -154,7 +175,7 @@ func earlier(version string) []string {
 
 // loadOrStandIn returns the schema of version. When it is not published,
 // another one stands in for it: the syntax dump of version in dumpDir, or the
-// newest earlier schema of the series, or the newest dump of the series. The
+// newest earlier schema of the series, or the newest earlier dump. The
 // name is that of the schema. Only a 404 leads to a stand-in: after any other
 // error nobody knows whether there is a schema.
 func loadOrStandIn(version, dumpDir string) (Schema, string, error) {
@@ -167,7 +188,7 @@ func loadOrStandIn(version, dumpDir string) (Schema, string, error) {
 		return nil, "", e
 	}
 	if dumped == version {
-		log.Printf("the schema of RouterOS %s is not published yet: its syntax dump stands in for it", version)
+		log.Printf("%v: its syntax dump stands in for it", err)
 		return dump, version, nil
 	}
 	for _, v := range earlier(version) {
@@ -178,19 +199,21 @@ func loadOrStandIn(version, dumpDir string) (Schema, string, error) {
 		if e != nil {
 			return nil, "", fmt.Errorf("%w; in place of it: %w", err, e)
 		}
-		log.Printf("the schema of RouterOS %s is not published yet: %s stands in for it", version, v)
+		log.Printf("%v: %s stands in for it", err, v)
 		return s, v, nil
 	}
 	if dump == nil {
 		return nil, "", err
 	}
-	log.Printf("no schema of RouterOS %s is published yet: the syntax dump of %s stands in for %s", minorOf(version), dumped, version)
+	log.Printf("%v, nor an earlier one of %s: the syntax dump of %s stands in for it", err, minorOf(version), dumped)
 	return dump, dumped, nil
 }
 
-// dumpSchema makes a schema of the newest syntax dump of the series of
-// version, with the one of arm64 if there is one, or returns nil. A dump has
-// the arguments of add and set, all that args reads.
+// dumpSchema makes a schema of the syntax dump of version, or else of the
+// newest earlier one of the series, with the one of arm64 if there is one, or
+// returns nil. A dump has the settings that add and set take, but not the
+// commandArgs, such as place-before: an attribute for one of those is found
+// only in the other schemas.
 func dumpSchema(version, dir string) (Schema, string, error) {
 	dumps, err := loadSyntaxDumps(dir)
 	if err != nil {
@@ -198,7 +221,7 @@ func dumpSchema(version, dir string) (Schema, string, error) {
 	}
 	newest := ""
 	for _, v := range sortedVersions(dumps) {
-		if minorOf(v) == minorOf(version) && !strings.Contains(v, "-") {
+		if minorOf(v) == minorOf(version) && !strings.Contains(v, "-") && !versionAfter(v, version) {
 			newest = v
 		}
 	}

@@ -531,7 +531,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"are changed to unicast mac addresses prior to sending them outfull - all multicast packet mac address " +
 				"are changed to unicast mac addresses prior to sending them outdefault - default choice that currently " +
 				"is set to dhcp. Value can be changed in future releases.",
-			ValidateFunc:     validation.StringInSlice([]string{"default", "disabled", "full"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"default", "dhcp", "disabled", "full"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the interface."),

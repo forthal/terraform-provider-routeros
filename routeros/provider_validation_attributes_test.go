@@ -44,7 +44,7 @@ const (
 var validatedAttributes = map[string]map[string][2]string{
 	"/caps-man/access-list":   {"vlan_id": {"1|4094|4095", "4096|-1"}},
 	"/caps-man/channel":       {"extension_channel": {"XX|XXXX|XXXXXXXX|xx|Ce|disabled", "X"}},
-	"/caps-man/configuration": {"guard_interval": {"any|any |long", "short"}},
+	"/caps-man/configuration": {"guard_interval": {"any|any |long", "short"}, "multicast_helper": {"default|dhcp|disabled|full", "dis"}},
 	"/caps-man/datapath":      {"vlan_id": {"1|4095", "4096"}},
 	"/caps-man/provisioning":  {"radio_mac": {macs, noMacs + "|!02:00:00:00:01:0A"}},
 	"/certificate": {
@@ -116,7 +116,8 @@ var validatedAttributes = map[string]map[string][2]string{
 		"endpoint_port":        {numbers + "|0|13231|4294967295", noNumbers + "|4294967296"},
 		"persistent_keepalive": {"0s|0|25|25s|18h12m15s", "18h12m16s|none"},
 	},
-	"/interface/wireless": {"arp": {"local-proxy-arp|enabled", "auto"}, "vht_basic_mcs": {"none|mcs0-8|`mcs0-8`|mcs0-9,none", "mcs0-6"},
+	"/interface/wireless": {"arp": {"local-proxy-arp|enabled", "auto"}, "multicast_helper": {"default|dhcp|disabled|full", "dis"},
+		"vht_basic_mcs":     {"none|mcs0-8|`mcs0-8`|mcs0-9,none", "mcs0-6"},
 		"vht_supported_mcs": {"none|mcs0-8|`mcs0-8`", "mcs0-6"}, "vlan_id": {"1|4095", "4096"}, "wps_mode": {"push-button-5s|disabled", "on"}},
 	"/interface/wireless/access-list": {"vlan_id": {"1|4095", "4096"}},
 	"/interface/wireless/connect-list": {"interworking": {"any|auto|yes|no", "all"}, "iw_asra": {"any|auto|yes|no", "all"},

@@ -297,7 +297,9 @@
 38.5 TestAccUnsetOutsideTerraform
 0.0 TestAccUnsettableContainerFields
 146.8 TestAccUnsettableFields
+0.0 TestAccUnsettableFieldsDepending
 371.6 TestAccUnsettableFieldsDepending ROS_TEST_ALL_PAIRS
+0.0 TestAccUpdateKeepsOtherFields
 287.0 TestAccUpdateKeepsOtherFields ROS_TEST_ALL_PAIRS
 12.2 TestAccUpdateWithoutCompanions
 4.0 TestAccUserAAATest_basic

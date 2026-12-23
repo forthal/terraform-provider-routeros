@@ -122,7 +122,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		go func() {
 			defer wg.Done()
 			r := runShards(ctx, root, self, s.name, t, plan.groups, dir, testBin, timeout, plan.smoke, mustRun, firstBoot, out)
-			r.tests = plan.tests
+			r.plan = plan
 			results[i] = r
 		}()
 		time.Sleep(5 * time.Second) // stagger the downloads and boots
@@ -256,7 +256,7 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 }
 
 type checkResult struct {
-	tests            int // that had to run
+	plan             checkPlan // what had to run
 	pass, fail, skip int
 	failures         []string           // top-level --- FAIL lines, with the reason below
 	reasonLines      int                // lines of reasons in failures
@@ -272,12 +272,18 @@ func (r checkResult) failed() bool {
 	return r.err != nil || r.fail > 0 || r.smoke == "FAILED" || r.lost() != ""
 }
 
-// lost says that tests were lost on the way, "" when each has its result. A
-// failure explains missing results itself: a router that does not start is one
-// failure, however many tests it had.
+// lost says what of the plan was lost on the way, "" when each test, and the
+// smoke test, has its result. A failure explains missing results itself: a
+// router that does not start is one failure, however many tests it had.
 func (r checkResult) lost() string {
-	if n := r.pass + r.fail + r.skip; r.err == nil && r.fail == 0 && n != r.tests {
-		return fmt.Sprintf("%d results for %d tests", n, r.tests)
+	if r.err != nil || r.fail > 0 {
+		return ""
+	}
+	if n := r.pass + r.skip; n != r.plan.tests {
+		return fmt.Sprintf("%d results for %d tests", n, r.plan.tests)
+	}
+	if r.plan.smoke && r.smoke == "" {
+		return "the smoke test did not run"
 	}
 	return ""
 }

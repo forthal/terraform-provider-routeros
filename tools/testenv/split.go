@@ -298,8 +298,8 @@ func printTimes(out io.Writer, times map[string]testTime, took map[string]float6
 
 // cmdTimes brings times.txt up to date with the output of check, or the logs
 // of several CI jobs, on in. A test gets the average of its times there. A
-// test that is not there is gone, and so is its line; one with a variable
-// stays, as most runs do not set it. The jobs of gh run view --log whose times
+// test that is not there is gone, and so is its line. A test with a line for a
+// variable keeps both, as a run has only one of the two times. The jobs of gh run view --log whose times
 // are of other routers are left out: arm64 is emulated, and the container job
 // runs the tests that the others skip.
 func cmdTimes(in io.Reader, path string) error {
@@ -335,9 +335,15 @@ func cmdTimes(in io.Reader, path string) error {
 	if err != nil {
 		return err
 	}
-	lines := map[string]string{}
+	withVariable := map[string]bool{}
 	for _, t := range old {
 		if t.env != "" {
+			withVariable[t.name] = true
+		}
+	}
+	lines := map[string]string{}
+	for _, t := range old {
+		if withVariable[t.name] {
 			lines[t.key()] = t.String()
 		}
 	}

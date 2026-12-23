@@ -398,7 +398,7 @@ func TestCheckSummary(t *testing.T) {
 		{version: "7.26rc2", channels: []string{"testing", "development"}},
 	}
 	var buf bytes.Buffer
-	err := printCheckSummary(&buf, targets, []checkResult{{tests: 3, pass: 3}, {tests: 3, pass: 2, fail: 1, failures: []string{"--- FAIL: TestAccX"}}})
+	err := printCheckSummary(&buf, targets, []checkResult{{plan: checkPlan{tests: 3}, pass: 3}, {plan: checkPlan{tests: 3}, pass: 2, fail: 1, failures: []string{"--- FAIL: TestAccX"}}})
 	if err != nil {
 		t.Errorf("a failure on testing/development failed the run: %v", err)
 	}

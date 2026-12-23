@@ -145,7 +145,14 @@ func TestTimesFromLogs(t *testing.T) {
 		t.Errorf("changed by a log without times:\n%s", again)
 	}
 
-	// A run with the variable updates the line that counted.
+	// A run with the variable updates the line that counted, and leaves the
+	// other: without it the test would count as an average one.
+	if err := cmdTimes(strings.NewReader("test-time 300.0 TestAccX ROS_TEST_ALL_PAIRS\n"), path); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(path); string(b) != timesHeader+"0.0 TestAccX\n300.0 TestAccX ROS_TEST_ALL_PAIRS\n" {
+		t.Errorf("after a run with the variable:\n%s", b)
+	}
 	var out bytes.Buffer
 	printTimes(&out, timesOf(t, want, "ROS_TEST_ALL_PAIRS"), map[string]float64{"TestAccX": 300})
 	if out.String() != "test-time 300.0 TestAccX ROS_TEST_ALL_PAIRS\n" {
@@ -227,9 +234,11 @@ func TestLostTests(t *testing.T) {
 		r    checkResult
 		lost string
 	}{
-		{checkResult{tests: 5, pass: 4, skip: 1}, ""},
-		{checkResult{tests: 5, pass: 2, skip: 1}, "--- FAIL: 3 results for 5 tests\n"},
-		{checkResult{tests: 5, pass: 6}, "--- FAIL: 6 results for 5 tests\n"},
+		{checkResult{plan: checkPlan{tests: 5}, pass: 4, skip: 1}, ""},
+		{checkResult{plan: checkPlan{tests: 5}, pass: 2, skip: 1}, "--- FAIL: 3 results for 5 tests\n"},
+		{checkResult{plan: checkPlan{tests: 5}, pass: 6}, "--- FAIL: 6 results for 5 tests\n"},
+		{checkResult{plan: checkPlan{tests: 5, smoke: true}, pass: 5, smoke: "OK"}, ""},
+		{checkResult{plan: checkPlan{tests: 5, smoke: true}, pass: 5}, "--- FAIL: the smoke test did not run\n"},
 	} {
 		var out bytes.Buffer
 		err := printCheckSummary(&out, []checkTarget{{version: "7.25.3"}}, []checkResult{tc.r})

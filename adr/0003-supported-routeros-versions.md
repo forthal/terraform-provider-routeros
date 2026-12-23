@@ -130,6 +130,11 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    how a user may authenticate, and a method that stays allowed after its
    removal from the configuration, with an empty plan, is the worse failure.
    Releases before 7.26 already did this.
+   *Amended 2026-12-23:* `blackhole` of `routeros_ip_route` and
+   `routeros_ipv6_route` is an exception, too. Left out, it is unset, and the
+   plan shows it (`true -> null`). The reason: it is a flag that RouterOS only
+   has or does not have, so a route without it in the configuration is a normal
+   route, as RouterOS exports it.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

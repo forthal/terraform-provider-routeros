@@ -793,6 +793,7 @@ var unsettableMenus = map[string]unsettableMenu{
 	"/ip/route": {
 		item: MikrotikItem{"dst-address": "198.51.100.0/24", "gateway": "192.0.2.1", "disabled": "yes"},
 		fields: `
+			blackhole=yes
 			check-gateway=arp
 			distance=1
 			gateway=bridge
@@ -871,6 +872,7 @@ var unsettableMenus = map[string]unsettableMenu{
 	"/ipv6/route": {
 		item: MikrotikItem{"dst-address": "2001:db8:47::/64", "gateway": "2001:db8::1", "disabled": "yes"},
 		fields: `
+			blackhole=yes
 			check-gateway=arp
 			distance=1
 			gateway=bridge

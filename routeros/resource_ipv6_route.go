@@ -8,23 +8,21 @@ import (
 // ResourceIPv6Route https://help.mikrotik.com/docs/display/ROS/IP+Routing
 func ResourceIPv6Route() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/ipv6/route"),
-		MetaId:           PropId(Id),
+		MetaResourcePath:   PropResourcePath("/ipv6/route"),
+		MetaId:             PropId(Id),
+		MetaSetUnsetFields: PropSetUnsetFields("blackhole"),
 
 		"active": {
 			Type:        schema.TypeBool,
 			Computed:    true,
 			Description: "A flag indicates whether the route is elected as Active and eligible to be added to the FIB.",
 		},
-		// If the parameter is present in the request, the MT automatically marks the route as a blackhole.
-		// To solve this problem, let's remove the default value and the parameter will be present in the query
-		// only when explicitly specified in the configuration.
+		// A flag: RouterOS reports it without a value, and any value sets it, "no" as well (MetaSetUnsetFields).
 		"blackhole": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "It's a blackhole route. If you need to cancel route marking, then simply delete the " +
-				"parameter from the configuration of the TF. The value of the parameter (true or false) has no " +
-				"effect on the MT processing logic.",
+			Description: "Whether the route is a blackhole: packets that match it are dropped, also if it has a gateway. " +
+				"`false`, or removing the attribute, makes it a normal route again.",
 		},
 		"check_gateway": {
 			Type:         schema.TypeString,

@@ -2,7 +2,6 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // ResourceInterfaceVlan https://help.mikrotik.com/docs/spaces/ROS/pages/88014957/VLAN
@@ -23,7 +22,7 @@ func ResourceInterfaceVlan() *schema.Resource {
 			Optional: true,
 			Description: "Static MAC address of the VLAN interface, instead of the MAC address of its parent " +
 				"interface. RouterOS 7.25+.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: MacAddressEqual,
 		},
 		KeyInterface: PropInterfaceRw,

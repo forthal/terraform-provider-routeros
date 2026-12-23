@@ -83,7 +83,7 @@ func ResourceIpHotspotUser() *schema.Resource {
 			Optional: true,
 			Description: "Client is allowed to login only from the specified MAC-address. If value is " +
 				"00:00:00:00:00:00, any mac address is allowed.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: NotUserProvidedOr(macEqual),
 		},
 		KeyName: PropName("HotSpot login page username, when MAC-address authentication is used name is configured as " +

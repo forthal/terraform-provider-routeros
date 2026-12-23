@@ -753,7 +753,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"when connection to AP. If this value is 00:00:00:00:00:00, station will initially use MAC address of " +
 				"the wireless interface.As soon as packet with MAC address of another device needs to be transmitted, " +
 				"station will reconnect to AP using that address.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"station_roaming": {

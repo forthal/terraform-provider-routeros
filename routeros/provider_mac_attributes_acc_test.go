@@ -50,6 +50,8 @@ resource "routeros_ip_firewall_nat" "test" {
 					{Config: config("02:00:00:00:35:ab"), PlanOnly: true},
 					{Config: config("02-00-00-00-35-ac"), Check: check("02:00:00:00:35:AC")},
 					{Config: config("0200.0000.35ad"), Check: check("02:00:00:00:35:AD")},
+					{Config: config("02.00.00.00.35.ae"), Check: check("02:00:00:00:35:AE")},
+					{Config: config("0200000035af"), Check: check("02:00:00:00:35:AF")},
 				},
 			})
 		})
@@ -112,6 +114,7 @@ resource "routeros_` + name + `" "test" {
 					{Config: config("02-00-00-00-35-ab"), Check: check("02:00:00:00:35:AB")},
 					{Config: config("02:00:00:00:35:ab"), PlanOnly: true},
 					{Config: config("0200.0000.35ac"), Check: check("02:00:00:00:35:AC")},
+					{Config: config("02.00.00.00.35.ad"), Check: check("02:00:00:00:35:AD")},
 				},
 			})
 		})

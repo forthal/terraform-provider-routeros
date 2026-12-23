@@ -49,7 +49,8 @@ func TestMacAddressForms(t *testing.T) {
 				continue // an IP or a MAC address; no test router has it
 			}
 			count++
-			router, forms := "02:00:00:00:01:0A", []string{"02:00:00:00:01:0a", "02-00-00-00-01-0a", "0200.0000.010A"}
+			router, forms := "02:00:00:00:01:0A", []string{"02:00:00:00:01:0a", "02-00-00-00-01-0a", "0200.0000.010A", "02.00.00.00.01.0a",
+				"02000000010a"}
 			if strings.Contains(s, "Address/Mask") {
 				router += "/FF:FF:FF:FF:FF:00"
 				for i := range forms {
@@ -122,6 +123,10 @@ func TestMacEqual(t *testing.T) {
 		{mac, mac, true},
 		{mac, "02-00-00-00-01-0a", true},
 		{mac, "0200.0000.010a", true},
+		{mac, "02.00.00.00.01.0a", true},
+		{mac, "02.00.00.00.01.0b", false},
+		{mac, "02000000010a", true},
+		{mac, "02.00-00.00.01.0a", false},
 		{mac, "02-00-00-00-01-0b", false},
 		{mac + "/FF:FF:FF:00:00:00", "02-00-00-00-01-0a/ff-ff-ff-00-00-00", true},
 		{mac + "/FF:FF:FF:00:00:00", "02-00-00-00-01-0a/ff-ff-ff-ff-00-00", false},

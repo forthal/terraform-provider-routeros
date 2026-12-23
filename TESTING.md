@@ -174,7 +174,8 @@ make check-plan PARTS=2                 # which router runs which test; starts n
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
    `TOOL_TESTS=0` skips the unit tests of `tools/` (`go test ./tools/...`);
-   CI does that in the CHR jobs, because `tool_testing.yml` runs them once.
+   CI does that, because `tool_testing.yml` runs them. The whole step is a job
+   of its own there, and the jobs with routers leave it out (`OFFLINE=0`).
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two
@@ -185,6 +186,7 @@ make check-plan PARTS=2                 # which router runs which test; starts n
    shard starts one fresh router, runs its tests and removes the router.
    `PART=1/2` splits them over twice the shards and runs those of the first
    half, `PART=2/2` the others; both together run every test once.
+   A check whose tests do not all have a result fails.
    Shard 1 (of part 1) also runs the smoke test after its tests. A shard whose router
    does not start, or whose test binary times out or crashes, counts as a
    failure. The routers are removed even when the run is interrupted.
@@ -219,7 +221,9 @@ time: the tests themselves come from the test binary. A new test needs no line;
 it runs, and counts as an average one until the file is updated. In CI
 `make check` prints the time of each test, in the format of the file, and the
 line of each shard has the time it took and the expected one. When these are
-far apart, update the file from a run of all versions:
+far apart, update the file from a run of all versions (the times of its arm64
+and container jobs do not count; when a job ran on a slow machine, leave out the
+lines of that version, or its tests seem longer than the others):
 
 ```sh
 gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv times
@@ -302,8 +306,8 @@ private keys, passwords and tokens masked. A shard also fails when its test
 binary ended without `PASS` or a test has no result, whatever its log says. QEMU comes from the
 Actions cache, and from apt when it is not there
 (`.github/actions/install-qemu`). Any job can be repeated locally with the same
-command. The summary of each run has a table of every job: channel, version,
-architecture and result.
+command. The summary of each run has a table of the jobs with tests: channel,
+version, architecture and result, and the one without a router.
 
 ### New RouterOS releases
 

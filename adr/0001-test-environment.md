@@ -223,6 +223,13 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       longest x86 job took 28 minutes before (7.26rc4) and 12 after (7.24.8,
       on a slow machine; the others took 8 to 10). A pull request leaves the
       pairs out; its run is not measured yet.
+    - A run has up to 13 jobs at the same time (four for each of three
+      versions, and the one without a router), 17 when all four channels have
+      versions of their own, and a pull request starts a few short workflows
+      besides. GitHub runs 20 jobs at a time for an account on the Free plan
+      and 40 on Pro (docs.github.com, "Actions limits", read 2026-12-24), and
+      the others wait. So on Free one pull request fits, and the jobs of a
+      second one at the same time wait for the first.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

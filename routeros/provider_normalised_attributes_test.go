@@ -34,7 +34,7 @@ var normalisedAttributes = map[string]map[string]struct {
 		leftOut: keeps}},
 	"/ip/address": {"address": {
 		same:  [][2]string{{"192.0.2.1/32", "192.0.2.1"}, {"192.0.2.1/32", "192.0.2.1/32"}, {"192.0.2.1/24", "192.0.2.1/24"}},
-		other: [][2]string{{"192.0.2.1/24", "192.0.2.1"}, {"192.0.2.1/24", "192.0.2.2"}, {"192.0.2.1/32", "192.0.2.2"}, {"192.0.2.1/32", "192.0.2.1/24"}}}},
+		other: [][2]string{{"192.0.2.1/32", "192.0.2.2"}, {"192.0.2.1/32", "192.0.2.1/24"}}}},
 	"/ip/hotspot/profile": {
 		"html_directory": {
 			same: [][2]string{{"flash/hotspot", "hotspot"}, {"hotspot", "hotspot"}, {"flash/hotspot", "flash/hotspot"}},
@@ -174,7 +174,7 @@ func TestShortFormSent(t *testing.T) {
 		{"routeros_queue_simple", queue, "queue", "default/default", "default", "default/default-small"},
 		{"routeros_ppp_profile", queue, "queue_type", "default/default", "default", "default/default-small"},
 		{"routeros_ip_hotspot_profile", queue, "http_proxy", "192.0.2.1:8080", "192.0.2.1", "192.0.2.1:0"},
-		{"routeros_ip_address", map[string]string{"interface": "ether4"}, "address", "192.0.2.1/24", "192.0.2.1", "192.0.2.1/32"},
+		{"routeros_ip_address", map[string]string{"interface": "ether4"}, "address", "192.0.2.2/32", "192.0.2.1", "192.0.2.1/32"},
 		{"routeros_system_routerboard_button_reset", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
 		{"routeros_system_routerboard_button_mode", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
 		{"routeros_system_routerboard_button_wps", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
@@ -205,6 +205,16 @@ func TestShortFormSent(t *testing.T) {
 // configuration leaves out are proposed if they are computed.
 func testPlan(t *testing.T, resource string, prior, config map[string]string, client Client) *tfprotov5.PlanResourceChangeResponse {
 	t.Helper()
+	plan := testPlanValues(t, resource, prior, config, client)
+	if len(plan.Diagnostics) > 0 {
+		t.Fatal(plan.Diagnostics)
+	}
+	return plan
+}
+
+// testPlanValues is testPlan with the diagnostics left to the caller.
+func testPlanValues(t *testing.T, resource string, prior, config map[string]string, client Client) *tfprotov5.PlanResourceChangeResponse {
+	t.Helper()
 	provider := Provider()
 	provider.SetMeta(client)
 	proposed := maps.Clone(config)
@@ -216,11 +226,14 @@ func testPlan(t *testing.T, resource string, prior, config map[string]string, cl
 	plan, err := schema.NewGRPCProviderServer(provider).PlanResourceChange(t.Context(), &tfprotov5.PlanResourceChangeRequest{
 		TypeName: resource, PriorState: testObject(t, resource, prior), ProposedNewState: testObject(t, resource, proposed),
 		Config: testObject(t, resource, config)})
-	if err != nil || len(plan.Diagnostics) > 0 {
-		t.Fatal(err, plan.Diagnostics)
+	if err != nil {
+		t.Fatal(err)
 	}
 	return plan
 }
+
+// testUnknown is a value that is not known in the plan.
+const testUnknown = "(unknown)"
 
 func testObject(t *testing.T, resource string, values map[string]string) *tfprotov5.DynamicValue {
 	t.Helper()
@@ -230,6 +243,9 @@ func testObject(t *testing.T, resource string, values map[string]string) *tfprot
 		attrs := nullAttributes(ty)
 		for k, s := range values {
 			attrs[k] = cty.StringVal(s)
+			if s == testUnknown {
+				attrs[k] = cty.UnknownVal(cty.String)
+			}
 		}
 		v = cty.ObjectVal(attrs)
 	}
@@ -244,21 +260,32 @@ func testObject(t *testing.T, resource string, values map[string]string) *tfprot
 // after it.
 func testApplySent(t *testing.T, resource string, prior, config map[string]string, client *queueTypeTestClient) (MikrotikItem, map[string]cty.Value) {
 	t.Helper()
-	plan := testPlan(t, resource, prior, config, client)
+	sent, after, diags := testApplyPlan(t, resource, prior, config, testPlan(t, resource, prior, config, client), client)
+	if len(diags) > 0 && client.refuse == nil {
+		t.Fatal(diags)
+	}
+	return sent, after
+}
+
+// testApplyPlan applies a plan. The configuration may have values that were not
+// known in the plan.
+func testApplyPlan(t *testing.T, resource string, prior, config map[string]string, plan *tfprotov5.PlanResourceChangeResponse,
+	client *queueTypeTestClient) (MikrotikItem, map[string]cty.Value, []*tfprotov5.Diagnostic) {
+	t.Helper()
 	provider := Provider()
 	provider.SetMeta(client)
 	client.sent = nil
 	res, err := schema.NewGRPCProviderServer(provider).ApplyResourceChange(t.Context(), &tfprotov5.ApplyResourceChangeRequest{
 		TypeName: resource, PriorState: testObject(t, resource, prior), PlannedState: plan.PlannedState,
 		Config: testObject(t, resource, config), PlannedPrivate: plan.PlannedPrivate})
-	if err != nil || len(res.Diagnostics) > 0 && client.refuse == nil {
-		t.Fatal(err, res.Diagnostics)
+	if err != nil {
+		t.Fatal(err)
 	}
 	after, err := msgpack.Unmarshal(res.NewState.MsgPack, provider.ResourcesMap[resource].CoreConfigSchema().ImpliedType())
 	if err != nil {
 		t.Fatal(err)
 	}
-	return client.sent, after.AsValueMap()
+	return client.sent, after.AsValueMap(), res.Diagnostics
 }
 
 // The lists: the plan compares all values at once.

@@ -149,6 +149,60 @@ func TestIPAddressNetwork(t *testing.T) {
 	}
 }
 
+// Without a prefix length, an address that is no /32 on the router is refused
+// before anything is sent: as a /32 it could cut the user off.
+func TestIPAddressMissingPrefix(t *testing.T) {
+	const name = "routeros_ip_address"
+	config := func(address string) map[string]string {
+		return map[string]string{"interface": "ether4", "address": address}
+	}
+	prior := func(address string) map[string]string {
+		if address == "" {
+			return nil // a new item
+		}
+		return map[string]string{"id": "*1", "interface": "ether4", "address": address, "network": "192.0.2.0"}
+	}
+	client := func() *queueTypeTestClient {
+		return &queueTypeTestClient{item: MikrotikItem{".id": "*1", "interface": "ether4", "address": "192.0.2.1/24"}}
+	}
+	const message = `address "192.0.2.1" has no prefix length and the router has /24: ` +
+		`write "192.0.2.1/24" to keep it, or "192.0.2.1/32"`
+	for _, c := range []struct{ router, address, want string }{
+		{"192.0.2.1/24", "192.0.2.1", message},
+		{"192.0.2.9/24", "192.0.2.1", message}, // another address
+		{"192.0.2.1/24", "192.0.2.1/24", ""},
+		{"192.0.2.1/24", "192.0.2.1/32", ""},
+		{"192.0.2.1/32", "192.0.2.1", ""},
+		{"192.0.2.9/32", "192.0.2.1", ""},
+		{"192.0.2.1/24", testUnknown, ""},
+		{"", "192.0.2.1", ""},
+	} {
+		got := ""
+		for _, d := range testPlanValues(t, name, prior(c.router), config(c.address), client()).Diagnostics {
+			got += d.Summary
+		}
+		if got != c.want {
+			t.Errorf("%q in the plan, %q on the router: %q, want %q", c.address, c.router, got, c.want)
+		}
+		if c.address == testUnknown || c.router == "" {
+			continue
+		}
+		// Known only in the apply.
+		plan := testPlan(t, name, prior(c.router), config(testUnknown), client())
+		sent, after, diags := testApplyPlan(t, name, prior(c.router), config(c.address), plan, client())
+		got = ""
+		for _, d := range diags {
+			got += d.Summary
+		}
+		if got != c.want || (sent == nil) != (c.want != "") {
+			t.Errorf("%q in the apply, %q on the router: %q, want %q; sent %v", c.address, c.router, got, c.want, sent)
+		}
+		if v := after["address"]; c.want != "" && !v.RawEquals(cty.StringVal(c.router)) {
+			t.Errorf("%q refused in the apply: %#v in the state, want %q", c.address, v, c.router)
+		}
+	}
+}
+
 // The same address in another form changes nothing.
 func TestIPAddressNoChange(t *testing.T) {
 	prior := map[string]string{"id": "*1", "interface": "ether4", "address": "192.0.2.1/32", "network": "192.0.2.1"}

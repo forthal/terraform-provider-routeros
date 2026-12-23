@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -153,6 +154,15 @@ resource "routeros_interface_bridge" "other" {
 			),
 		}
 	}
+	refused := func(attrs string) resource.TestStep {
+		s := step(attrs, "", "")
+		s.Check, s.ExpectError = nil, regexp.MustCompile(`has no prefix length\s+and\s+the\s+router\s+has\s+/24`)
+		return s
+	}
+	// The address is not known in the plan when the input changes.
+	input := func(address string) string {
+		return fmt.Sprintf("address = terraform_data.t049.output\n}\nresource \"terraform_data\" \"t049\" {\n  input = %q", address)
+	}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -167,6 +177,12 @@ resource "routeros_interface_bridge" "other" {
 					step(`address = "192.0.2.2"`, "192.0.2.2/32", "192.0.2.2"),
 					step(`address = "192.0.2.2/24"`, "192.0.2.2/24", "192.0.2.0"),
 					step(`address = "198.51.100.1/24"`, "198.51.100.1/24", "198.51.100.0"),
+					// Without a prefix length: refused, and nothing changes, also if it is known only in the apply.
+					refused(`address = "198.51.100.1"`),
+					step(input("198.51.100.1/24"), "198.51.100.1/24", "198.51.100.0"),
+					refused(input("198.51.100.1")),
+					step(`address = "198.51.100.1/24"`, "198.51.100.1/24", "198.51.100.0"),
+					step(`address = "198.51.100.1/32"`, "198.51.100.1/32", "198.51.100.1"),
 					step(`address = "198.51.100.1"`, "198.51.100.1/32", "198.51.100.1"),
 					step("address = \"198.51.100.1\"\n  network = \"203.0.113.1\"", "198.51.100.1/32", "203.0.113.1"),
 					// Left out, the other end of a point-to-point link stays.

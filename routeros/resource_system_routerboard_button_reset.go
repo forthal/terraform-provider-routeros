@@ -23,7 +23,8 @@ func ResourceSystemRouterboardButtonReset() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "An option to define the period within which the button should be pressed, as a range (`10s..1m`). " +
-				"A single time is the shortest one, and the longest is `1m` then.",
+				"A single time is the shortest one, and the longest is `1m` then. No time can be over `1m`.",
+			ValidateFunc:     validateButtonHoldTime,
 			DiffSuppressFunc: NotUserProvidedOr(buttonHoldTime.suppress),
 		},
 		"on_event": {

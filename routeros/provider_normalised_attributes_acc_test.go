@@ -2,6 +2,8 @@ package routeros
 
 import (
 	"fmt"
+	"os"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -179,6 +181,27 @@ resource "routeros_system_routerboard_button_wps" "t049" {
 			},
 		}
 	}
+	t.Run("RouterOS refuses the same", func(t *testing.T) {
+		if os.Getenv(resource.EnvTfAcc) == "" {
+			t.Skip("needs a router (TF_ACC)")
+		}
+		testAccPreCheck(t)
+		testSetTransportEnv(t, "API")
+		testRestoreItem(t, path, nil, "hold-time")
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(closeClient)
+		for i, values := range validatedAttributes[path]["hold_time"] {
+			for _, v := range strings.Split(values, "|") {
+				err := c.SendRequest(crudPost, &URL{Path: path}, MikrotikItem{"hold-time": v}, nil)
+				if i == 0 && err != nil || i == 1 && (err == nil || !reRefusedValue.MatchString(err.Error())) {
+					t.Errorf("hold-time = %q: %v", v, err)
+				}
+			}
+		}
+	})
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -192,6 +215,7 @@ resource "routeros_system_routerboard_button_wps" "t049" {
 					step("10s..30s", "10s..30s"),
 					step("10s", "10s..1m"),
 					step("20..40", "20s..40s"),
+					{Config: step("2m", "").Config, ExpectError: regexp.MustCompile(`no\s+time\s+over\s+1m`)},
 					step("0s", "0s..1m"),
 				},
 			})

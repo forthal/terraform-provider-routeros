@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -94,4 +95,19 @@ var buttonHoldTime = shortForm{
 		newMin, newMax, _ := strings.Cut(new, "..")
 		return sameSeconds(oldMin, newMin) && sameSeconds(oldMax, newMax)
 	},
+}
+
+// validateButtonHoldTime refuses a time over 1m, as RouterOS does. Without it,
+// 2m would be sent as 2m..1m.
+func validateButtonHoldTime(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	for _, part := range strings.Split(v, "..") {
+		if d, err := ParseDuration(part, time.Second); err == nil && d > time.Minute {
+			return nil, []error{fmt.Errorf("expected %s to have no time over 1m, got %q", k, v)}
+		}
+	}
+	return nil, nil
 }

@@ -24,7 +24,7 @@ resource "routeros_routing_bgp_template" "test" {
 
 ### Required
 
-- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats. The parameter is also used to set up the BGP confederation, in the following format: confederation_as/as . For example, if your AS is 34 and your confederation AS is 43, then as configuration should be as =43/34.
+- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of `routeros_routing_bgp_instance` and not here.
 - `name` (String) Name of the BGP template.
 
 ### Optional
@@ -52,6 +52,7 @@ resource "routeros_routing_bgp_template" "test" {
 
 - `default` (Boolean) It's the default item.
 - `id` (String) The ID of this resource.
+- `inactive` (Boolean)
 
 <a id="nestedblock--input"></a>
 ### Nested Schema for `input`

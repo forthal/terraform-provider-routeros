@@ -86,7 +86,7 @@ func ResourceRoutingOspfInstance() *schema.Resource {
 			Elem: &schema.Schema{
 				Type: schema.TypeString,
 				ValidateDiagFunc: ValidationMultiValInSlice([]string{"bgp", "connected", "copy", "dhcp", "fantasy", "modem",
-					"ospf", "rip", "static", "vpn"}, false, false),
+					"ospf", "rip", "static", "vpn", "bgp-mpls-vpn", "isis", "slaac"}, false, false),
 			},
 		},
 		"router_id": {

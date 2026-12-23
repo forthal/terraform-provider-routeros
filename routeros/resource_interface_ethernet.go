@@ -183,7 +183,7 @@ func ResourceInterfaceEthernet() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "PoE settings: (https://wiki.mikrotik.com/wiki/Manual:PoE-Out)",
-			ValidateFunc:     validation.StringInSlice([]string{"auto-on", "forced-on", "off"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"auto-on", "forced-on", "off", "forced-on-a", "forced-on-bt"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"poe_priority": {

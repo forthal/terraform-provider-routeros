@@ -79,12 +79,14 @@ func ResourceIPv6DhcpClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Allow to specify custom IANA ID.",
 			DiffSuppressFunc: HexEqual,
+			ValidateFunc:     ValidationNumber(0, maxUint32),
 		},
 		"custom_iapd_id": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Allow to specify custom IAPD ID.",
 			DiffSuppressFunc: HexEqual,
+			ValidateFunc:     ValidationNumber(0, maxUint32),
 		},
 		"default_route_distance": {
 			Type:             schema.TypeInt,

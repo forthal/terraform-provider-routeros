@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"math"
 	"regexp"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -36,7 +37,7 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Description: "Action to take if a packet is matched by the rule",
 			ValidateFunc: validation.StringInSlice([]string{
 				"accept", "add-dst-to-address-list", "add-src-to-address-list", "dst-nat", "endpoint-independent-nat",
-				"jump", "log", "masquerade", "netmap", "passthrough", "redirect", "return", "same", "src-nat",
+				"jump", "log", "masquerade", "netmap", "passthrough", "redirect", "return", "same", "src-nat", "socksify",
 			}, false),
 		},
 		"address_list": {
@@ -373,6 +374,7 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Optional:         true,
 			Description:      "Name of existing socksify service.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(0, math.MaxInt32),
 		},
 		"tcp_mss": {
 			Type:        schema.TypeString,

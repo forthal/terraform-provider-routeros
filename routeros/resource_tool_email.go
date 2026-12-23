@@ -55,6 +55,7 @@ func ResourceToolEmail() *schema.Resource {
 			Optional:         true,
 			Description:      "SMTP server's port.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(0, 65535),
 		},
 		"server": {
 			Type:             schema.TypeString,

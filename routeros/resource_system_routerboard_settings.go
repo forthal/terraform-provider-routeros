@@ -52,7 +52,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			Optional: true,
 			Description: "An option to choose the way RouterBOOT loads the operating system. Possible values: " +
 				"`ethernet`, `flash-boot`, `flash-boot-once-then-nand`, `nand-if-fail-then-ethernet`, `nand-only`, `try-ethernet-once-then-nand`.",
-			ValidateFunc:     validation.StringInSlice([]string{"ethernet", "flash-boot", "flash-boot-once-then-nand", "nand-if-fail-then-ethernet", "nand-only", "try-ethernet-once-then-nand"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"ethernet", "flash-boot", "flash-boot-once-then-nand", "nand-if-fail-then-ethernet", "nand-only", "try-ethernet-once-then-nand", "compact-flash", "try-ethernet-then-compact-flash"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"boot_os": {
@@ -135,7 +135,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "An option to instruct `preboot-etherboot` to accept only from the specified Netinstall server.",
-			ValidateFunc:     validation.IsIPv4Address,
+			ValidateFunc:     validation.Any(validation.IsIPv4Address, validation.StringInSlice([]string{"any"}, false)),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"protected_routerboot": {

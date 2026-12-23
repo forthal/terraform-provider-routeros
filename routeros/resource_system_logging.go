@@ -17,14 +17,15 @@ import (
 */
 
 var validTopics = []string{
-	"account", "async", "backup", "bfd", "bgp", "bridge", "calc", "caps", "certificate", "clock", "container", "critical",
-	"ddns", "debug", "dhcp", "disk", "dns", "dot1x", "dude", "e-mail", "error", "event", "fetch", "firewall", "gps", "gsm",
-	"health", "hotspot", "igmp-proxy", "info", "interface", "ipsec", "iscsi", "isdn", "isis", "kvm", "l2tp", "ldp",
-	"lora", "lte", "manager", "mme", "mpls", "mqtt", "natpmp", "netinstall", "netwatch", "ntp", "ospf", "ovpn",
-	"packet", "pim", "poe-out", "ppp", "pppoe", "pptp", "queue", "radius", "radvd", "raw", "read", "rip", "route",
-	"rpki", "rsvp", "script", "sertcp", "simulator", "smb", "snmp", "ssh", "sstp", "state", "store", "stp", "system",
-	"telephony", "tftp", "timer", "tr069", "update", "upnp", "ups", "vpls", "vrrp", "warning", "watchdog", "web-proxy",
-	"wireguard", "wireless", "write",
+	"account", "acme-client", "amt", "async", "backup", "bfd", "bgp", "bridge", "calc", "caps", "certificate",
+	"clock", "cmr", "cmrclnt", "container", "critical", "ddns", "debug", "dhcp", "discover", "disk", "dns", "dot1x",
+	"dude", "e-mail", "error", "event", "evpn", "fetch", "firewall", "gps", "gsm", "health", "hotspot", "igmp-proxy",
+	"info", "interface", "ipsec", "iscsi", "isdn", "isis", "kvm", "l2tp", "ldp", "lora", "lte", "manager", "mme",
+	"mpls", "mqtt", "mvrp", "natpmp", "netinstall", "netwatch", "ntp", "ospf", "ovpn", "packet", "pim", "poe-in",
+	"poe-out", "pon", "ppp", "pppoe", "pptp", "ptp", "queue", "radius", "radvd", "raw", "read", "rip", "route",
+	"rpki", "rproxy", "rsvp", "script", "sertcp", "simulator", "smb", "snmp", "socksify", "ssh", "ssld", "sstp",
+	"state", "store", "stp", "synce", "system", "telephony", "tftp", "timer", "tr069", "update", "upnp", "ups", "usb",
+	"vpls", "vrrp", "warning", "watchdog", "web-proxy", "wiliot", "wireguard", "wireless", "write", "zerotier",
 }
 
 // ResourceSystemLogging defines the resource for configuring logging rules

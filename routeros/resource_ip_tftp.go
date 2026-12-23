@@ -73,6 +73,7 @@ func ResourceIpTFTP() *schema.Resource {
 			Optional:         true,
 			Description:      "TFTP Windowsize option value.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     validation.StringInSlice([]string{"none", "pipelining"}, false),
 		},
 		"real_filename": {
 			Type:     schema.TypeString,

@@ -45,7 +45,7 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.StringInSlice([]string{"md5", "sha1", "null", "sha256", "sha512"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"md5", "sha1", "null", "sha256", "sha512", "sha384"}, false),
 			},
 			Description:      "Authentication methods that the server will accept.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -199,7 +199,7 @@ func ResourceOpenVPNServer() *schema.Resource {
 			Optional:     true,
 			Default:      "any",
 			Description:  "Specifies which TLS versions to allow.",
-			ValidateFunc: validation.StringInSlice([]string{"any", "only-1.2"}, false),
+			ValidateFunc: ValidationTlsVersion,
 		},
 		"tun_server_ipv6": {
 			Type:     schema.TypeString,

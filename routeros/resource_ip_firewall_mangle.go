@@ -36,7 +36,7 @@ func ResourceIPFirewallMangle() *schema.Resource {
 				"accept", "add-dst-to-address-list", "add-src-to-address-list", "change-dscp", "change-mss",
 				"change-ttl", "clear-df", "fasttrack-connection", "jump", "log", "mark-connection", "mark-packet",
 				"mark-routing", "passthrough", "return", "route", "set-priority", "sniff-pc", "sniff-tzsp",
-				"strip-ipv4-options",
+				"strip-ipv4-options", "drop",
 			}, false),
 		},
 		"address_list": {

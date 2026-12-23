@@ -79,19 +79,18 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description: "ARP hardware type. This is normally Ethernet (Type 1).",
 		},
 		"arp_opcode": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Action to take if a packet is matched by the rule",
-			ValidateFunc: validation.StringInSlice([]string{
-				"arp-nak", "drarp-error", "rarp-reply", "drarp-request", "inarp-reply",
-				"inarp-request", "reply", "reply-reverse", "request", "request-reverse",
-			}, true),
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Action to take if a packet is matched by the rule",
+			ValidateFunc:     arpOpcodes.Validate,
+			DiffSuppressFunc: arpOpcodes.Equal,
 		},
 		"arp_packet_type": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "ARP Packet Type",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "ARP Packet Type",
+			ValidateFunc:     arpPacketTypes.Validate,
+			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
 		"arp_src_address": {
 			Type:         schema.TypeString,
@@ -158,16 +157,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: Validation64k,
 		},
 		"ip_protocol": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "IP protocol (only if MAC protocol is set to IPv4)",
-			ValidateFunc: validation.StringInSlice([]string{
-				"dccp", "egp", "encap", "etherip", "ggp", "gre", "hmp", "icmp", "icmpv6",
-				"idpr-cmtp", "igmp", "ipencap", "ipip", "ipsec-ah", "ipsec-esp", "ipv6",
-				"ipv6-frag", "ipv6-nonxt", "ipv6-opts", "ipv6-route", "iso-tp4", "l2tp",
-				"ospf", "pim", "pup", "rdp", "rspf", "rsvp", "sctp", "st", "tcp", "udp", "udp-lite",
-				"vmtp", "vrrp", "xns-idp", "xtp",
-			}, true),
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "IP protocol (only if MAC protocol is set to IPv4)",
+			ValidateFunc:     ipProtocols.Validate,
+			DiffSuppressFunc: ipProtocols.Equal,
 		},
 		"jump_target": {
 			Type:        schema.TypeString,
@@ -198,11 +192,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Optional: true,
 			Description: "Ethernet payload type (MAC-level protocol). To match protocol type for VLAN encapsulated " +
 				"frames (0x8100 or 0x88a8), a vlan-encap property should be used.",
-			ValidateFunc: validation.StringInSlice([]string{
-				"802.2", "arp", "homeplug-av", "ip", "ipv6", "ipx", "length",
-				"lldp", "loop-protect", "mpls-multicast", "mpls-unicast", "packing-compr",
-				"packing-simple", "pppoe", "pppoe-discovery", "rarp", "service-vlan", "vlan",
-			}, true),
+			ValidateFunc:     macProtocols.Validate,
+			DiffSuppressFunc: macProtocols.Equal,
 		},
 		"new_packet_mark": {
 			Type:        schema.TypeString,
@@ -272,10 +263,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description: "List of source port numbers or port number ranges.",
 		},
 		"stp_flags": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Match packets with a certain packet mark.",
-			ValidateFunc: validation.StringInSlice([]string{"topology-change", "topology-change-ack"}, false),
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Match packets with a certain packet mark.",
+			ValidateFunc:     stpFlags.Validate,
+			DiffSuppressFunc: stpFlags.Equal,
 		},
 		"stp_forward_delay": {
 			Type:         schema.TypeInt,
@@ -333,10 +325,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: Validation64k,
 		},
 		"stp_type": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "The BPDU type: config - configuration BPDU OR tcn - topology change notification",
-			ValidateFunc: validation.StringInSlice([]string{"config", "tcn"}, false),
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The BPDU type: config - configuration BPDU OR tcn - topology change notification",
+			ValidateFunc:     stpTypes.Validate,
+			DiffSuppressFunc: stpTypes.Equal,
 		},
 		"tls_host": {
 			Type:        schema.TypeString,
@@ -344,10 +337,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description: "Allows matching https traffic based on TLS SNI hostname. Accepts GLOB syntax for wildcard matching",
 		},
 		"vlan_encap": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Matches the MAC protocol type encapsulated in the VLAN frame.",
-			ValidateFunc: Validation64k,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matches the MAC protocol type encapsulated in the VLAN frame.",
+			ValidateFunc:     macProtocols.Validate,
+			DiffSuppressFunc: macProtocols.Equal,
 		},
 		KeyVlanId: PropVlanIdRw("Matches the VLAN identifier field.", false),
 		"vlan_priority": {
@@ -357,7 +351,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: validation.IntBetween(0, 7),
 		},
 	}
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -367,5 +361,5 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "arp_packet_type", "vlan_encap")
 }

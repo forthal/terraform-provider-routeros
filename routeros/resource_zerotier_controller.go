@@ -71,7 +71,13 @@ func ResourceZerotierController() *schema.Resource {
 			Default:     false,
 			Description: "An option to assign every member a `/128` address within a `/88` network.",
 		},
-		KeyMtu: PropL2MtuRw,
+		KeyMtu: {
+			Type:             schema.TypeInt,
+			Optional:         true,
+			Description:      PropL2MtuRw.Description,
+			ValidateFunc:     ValidationInt(0, maxUint32),
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"multicast_limit": {
 			Type:        schema.TypeInt,
 			Optional:    true,

@@ -49,7 +49,7 @@ func ResourceInterfaceBonding() *schema.Resource {
 				"IPaddress/MAC address combinations which are entered as static entries inthe '/ip " +
 				"arp' table. No dynamic entries will be automatically stored inthe '/ip arp' table. " +
 				"Therefore for communications to be successful, avalid static entry must already exist.",
-			ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled", "proxy-arp", "reply-only"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}, false),
 		},
 		"arp_interval": {
 			Type:             schema.TypeString,
@@ -193,7 +193,7 @@ func ResourceInterfaceBonding() *schema.Resource {
 			Description: "MaximumTransmit Unit in bytes. Must be smaller or equal to the smallest L2MTUvalue " +
 				"of a bonding slave. L2MTU of a bonding interface is determined bythe lowest L2MTU " +
 				"value among its slave interfaces.",
-			ValidateFunc: validation.IntBetween(64, 65535),
+			ValidateFunc: validation.IntBetween(64, 65536),
 		},
 		KeyName: PropName("Name of the bonding interface."),
 		"primary": {
@@ -249,7 +249,7 @@ func ResourceInterfaceBonding() *schema.Resource {
 				"and destination port information is omitted. Fornon-IP traffic, the formula is the " +
 				"same as for the layer2 transmit hashpolicy. This algorithm is not fully 802.3ad " +
 				"compliant.",
-			ValidateFunc: validation.StringInSlice([]string{"layer-2", "layer-2-and-3", "layer-3-and-4"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"layer-2", "layer-2-and-3", "layer-3-and-4", "encap-2-and-3", "encap-3-and-4"}, false),
 		},
 		"lacp_strict": {
 			Type:        schema.TypeBool,

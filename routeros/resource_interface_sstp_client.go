@@ -66,6 +66,7 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			Description:      "Sets distance value applied to auto created default route, if add-default-route is also selected.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			RequiredWith:     []string{"add_default_route"},
+			ValidateFunc:     ValidationNumber(1, 255),
 		},
 		"mrru": {
 			Type:     schema.TypeString,
@@ -80,6 +81,7 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Sets proxy port.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(1, 65535),
 		},
 		"add_sni": {
 			Type:             schema.TypeBool,
@@ -106,7 +108,7 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Specifies which TLS versions to allow.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.StringInSlice([]string{"any", "only-1.2"}, false),
+			ValidateFunc:     ValidationTlsVersion,
 		},
 		"user": {
 			Type:        schema.TypeString,
@@ -171,20 +173,21 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			Optional:         true,
 			Description:      "Maximum Receive Unit.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.IntBetween(512, 18432),
+			ValidateFunc:     validation.IntBetween(512, 65535),
 		},
 		"max_mtu": {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "Maximum Transmission Unit.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.IntBetween(512, 18432),
+			ValidateFunc:     validation.IntBetween(512, 65535),
 		},
 		"port": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Sets port used.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(1, 65535),
 		},
 		"connect_to": {
 			Type:        schema.TypeString,

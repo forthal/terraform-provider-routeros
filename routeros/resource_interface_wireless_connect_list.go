@@ -58,7 +58,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "",
-			ValidateFunc:     ValidationAutoYesNo,
+			ValidateFunc:     validation.StringInSlice([]string{"any", "auto", "no", "yes"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_asra": {
@@ -66,7 +66,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			Optional: true,
 			Description: "Additional Steps Required for Access. Set to yes, if a user should take additional steps " +
 				"to access the internet, like the walled garden.",
-			ValidateFunc:     ValidationAutoYesNo,
+			ValidateFunc:     validation.StringInSlice([]string{"any", "auto", "no", "yes"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_authentication_types": {
@@ -96,7 +96,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			Optional: true,
 			Description: "Emergency services reachable (ESR). Set to yes in order to indicate that emergency " +
 				"services are reachable through the access point.",
-			ValidateFunc:     ValidationAutoYesNo,
+			ValidateFunc:     validation.StringInSlice([]string{"any", "auto", "no", "yes"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_hessid": {
@@ -114,7 +114,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Indicate Hotspot 2.0 capability of the Access Point.",
-			ValidateFunc:     ValidationAutoYesNo,
+			ValidateFunc:     validation.StringInSlice([]string{"any", "auto", "no", "yes"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_hotspot20_dgaf": {
@@ -124,7 +124,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 				"multicast and broadcast frames to clients are disabled or enabled.\n  * yes - multicast and broadcast " +
 				"frames to clients are enabled;\n  * no - multicast and broadcast frames to clients are disabled.\n" +
 				"To disable multicast and broadcast frames set `multicast-helper=full`.",
-			ValidateFunc:     ValidationAutoYesNo,
+			ValidateFunc:     validation.StringInSlice([]string{"any", "auto", "no", "yes"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_internet": {

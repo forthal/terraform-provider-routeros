@@ -199,7 +199,7 @@ func ResourceInterfaceWirelessSecurityProfiles() *schema.Resource {
 			Description: "Controls how MAC address of the client is encoded by Access Point in the User-Name attribute " +
 				"of the MAC authentication and MAC accounting RADIUS requests.",
 			ValidateFunc: validation.StringInSlice([]string{"XX:XX:XX:XX:XX:XX", "XXXX:XXXX:XXXX", "XXXXXX:XXXXXX",
-				"XX-XX-XX-XX-XX-XX", "XXXXXX-XXXXXX", "XXXXXXXXXXXX", "XX XX XX XX XX XX"}, false),
+				"XX-XX-XX-XX-XX-XX", "XXXXXX-XXXXXX", "XXXXXXXXXXXX", "XX XX XX XX XX XX", "xx:xx:xx:xx:xx:xx", "xxxx:xxxx:xxxx", "xxxxxx:xxxxxx", "xx-xx-xx-xx-xx-xx", "xxxxxx-xxxxxx", "xxxxxxxxxxxx", "xx xx xx xx xx xx"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"radius_mac_mode": {

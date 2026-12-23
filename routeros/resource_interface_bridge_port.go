@@ -302,6 +302,7 @@ func ResourceInterfaceBridgePort() *schema.Resource {
 			Description: `Path cost to the interface, used by STP to determine the "best" path, used by MSTP to` +
 				`determine "best" path between regions. This property has no effect when protocol-mode is set to none.`,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(1, 200000000),
 		},
 		"point_to_point": {
 			Type:     schema.TypeString,

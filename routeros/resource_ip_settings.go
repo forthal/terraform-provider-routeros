@@ -87,6 +87,7 @@ func ResourceIpSettings() *schema.Resource {
 			Optional:         true,
 			Description:      "Mask made of ICMP types for which rates are being limited.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(0, maxUint32),
 		},
 		"ip_forward": {
 			Type:     schema.TypeBool,

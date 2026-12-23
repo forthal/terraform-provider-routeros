@@ -153,13 +153,6 @@ var unsettableNotTested = map[string]string{
 	"/ip/smb":             "the settings of a menu: the reply has no ID, so nothing is cleared",
 }
 
-// unreadableFields cannot be tried: a read fails on any value but 0, a number
-// that RouterOS reports in hex.
-var unreadableFields = map[string][]string{
-	"/interface/bridge/filter": {"arp-packet-type", "vlan-encap"},
-	"/ppp/profile":             {"bridge-port-priority"},
-}
-
 // parseUnsettableFields returns the value of each field, and the fields to set
 // with it.
 func parseUnsettableFields(t *testing.T, fields string) map[string]MikrotikItem {
@@ -224,7 +217,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 			}
 		}
 		for name, field := range unsettableAttributes(r.Schema) {
-			if name != KeyComment && !slices.Contains(unreadableFields[path], field) && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
+			if name != KeyComment && !slices.ContainsFunc(slices.Collect(maps.Keys(fields)), func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
 				return top == field
 			}) {
@@ -1052,6 +1045,9 @@ func TestClearUnsetFields(t *testing.T) {
 		{"a comment RouterOS never reports", ResourceIPv6NeighborDiscovery(),
 			map[string]interface{}{"interface": "e", "comment": "c", "dns": []interface{}{"2001:db8::1"}},
 			MikrotikItem{".id": "*1", "interface": "e"}, []string{"dns"}, []string{"comment"}},
+		{"a realm RouterOS reports with the action lookup only", ResourceRoutingRule(),
+			map[string]interface{}{"action": "drop", "realm": "7", "src_address": "192.0.2.0/24"},
+			MikrotikItem{".id": "*1", "action": "drop"}, []string{"src_address"}, []string{"realm"}},
 		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
 			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
 			nil, []string{"comment", "dst_port"}},

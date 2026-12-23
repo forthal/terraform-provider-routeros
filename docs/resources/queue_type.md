@@ -24,7 +24,7 @@ resource "routeros_queue_type" "test" {
 
 - `bfifo_limit` (Number) Maximum number of bytes that the BFIFO queue can hold. Applies if `kind` is `bfifo`.
 - `cake_ack_filter` (String)
-- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links.
+- `cake_atm` (String) Compensates for ATM cell framing, which is normally found on ADSL links. `cake_overhead_scheme` sets it, and wins over it.
 - `cake_autorate_ingress` (Boolean) Automatic capacity estimation based on traffic arriving at this qdisc. This is most likely to be useful with cellular links, which tend to change quality randomly.  The Bandwidth Limit parameter can be used in conjunction to specify an initial estimate. The shaper will periodically be set to a bandwidth slightly below the estimated rate.  This estimator cannot estimate the bandwidth of links downstream of itself.
 - `cake_bandwidth` (Number) Sets the shaper bandwidth.
 - `cake_diffserv` (String) CAKE can divide traffic into `tins` based on the Diffserv field:
@@ -41,11 +41,11 @@ resource "routeros_queue_type" "test" {
   * `nat` Instructs Cake to perform a NAT lookup before applying flow- isolation rules, to determine the true addresses and port numbers of the packet, to improve fairness between hosts `inside` the NAT. This has no practical effect in `flowblind` or `flows` modes, or if NAT is performed on a different host.
   * `nonat` (default) The cake will not perform a NAT lookup. Flow isolation will be performed using the addresses and port numbers directly visible to the interface Cake is attached to.
 - `cake_memlimit` (Number) Limit the memory consumed by Cake to LIMIT bytes. By default, the limit is calculated based on the bandwidth and RTT settings.
-- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES.
+- `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it.
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
 - `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative.
 - `cake_overhead_scheme` (String)
-- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic.
+- `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. `cake_rtt_scheme` sets it, and wins over it. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `cake_rtt_scheme` (String) * `datacentre` - For extremely high-performance 10GigE+ networks only. Equivalent to `RTT 100us`.
   * `lan` - For pure Ethernet (not Wi-Fi) networks, at home or in the office. Don't use this when shaping for an Internet access link. Equivalent to `RTT 1ms`.
   * `metro` - For traffic mostly within a single city. Equivalent to `RTT 10ms`. regional For traffic mostly within a European-sized country. Equivalent to `RTT 30ms`.
@@ -56,17 +56,17 @@ resource "routeros_queue_type" "test" {
 - `cake_wash` (Boolean) Apply the wash option to clear all extra DiffServ (but not ECN bits), after priority queuing has taken place.
 - `codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
 - `codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
-- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react.
+- `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
-- `codel_target` (String) Represents an acceptable minimum persistent queue delay.
+- `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
-- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
+- `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them. RouterOS turns it on for a new queue type.
 - `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified.
-- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react.
+- `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
 - `fq_codel_memlimit` (Number) A total number of bytes that can be queued in this FQ-CoDel instance. Will be enforced from the fq-codel-limit parameter.
 - `fq_codel_quantum` (Number) A number of bytes used as 'deficit' in the fair queuing algorithm. Default (1514 bytes) corresponds to the Ethernet MTU plus the hardware header length of 14 bytes.
-- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay.
+- `fq_codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `mq_pfifo_limit` (Number) Multi-queue PFIFO limit.
 - `pcq_burst_rate` (Number) Maximal upload/download data rate which can be reached while the burst for substream is allowed.
 - `pcq_burst_threshold` (Number) This is value of burst on/off switch.

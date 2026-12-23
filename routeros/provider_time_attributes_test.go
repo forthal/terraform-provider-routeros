@@ -54,6 +54,8 @@ var timeAttributes = map[string]struct {
 	"/ipv6/firewall/nat":              {kept: []string{"address_list_timeout"}},
 	"/ipv6/nd": {kept: []string{"reachable_time", "retransmit_interval"},
 		removed: []string{"ra_delay", "ra_lifetime"}},
+	"/queue/type": {kept: []string{"cake_rtt", "codel_interval", "codel_target", "fq_codel_interval",
+		"fq_codel_target"}},
 	"/routing/bgp/connection":          {kept: []string{"hold_time"}},
 	"/routing/bgp/template":            {kept: []string{"hold_time"}},
 	"/system/routerboard/mode-button":  {kept: []string{"hold_time"}},
@@ -61,6 +63,7 @@ var timeAttributes = map[string]struct {
 	"/system/routerboard/settings":     {kept: []string{"preboot_etherboot"}},
 	"/system/routerboard/wps-button":   {kept: []string{"hold_time"}},
 	"/system/scheduler":                {kept: []string{"interval"}},
+	"/user-manager/limitation":         {removed: []string{"reset_counters_interval"}},
 	"/user-manager/profile":            {removed: []string{"validity"}},
 	"/zerotier/interface":              {kept: []string{"arp_timeout"}},
 }
@@ -92,7 +95,7 @@ func TestTimeAttributes(t *testing.T) {
 			t.Helper()
 			for _, same := range [][2]string{
 				{"1m", "1m"}, {"1m", "60s"}, {"1m", "60"}, {"1m", "00:01:00"}, {"1d", "24h"}, {"1w1d", "8d"},
-				{"1m30s", "90s"}, {"1s500ms", "1500ms"}, {"0s", "0"}, {"auto", "auto"},
+				{"1m30s", "90s"}, {"1m40s", "100"}, {"100ms", "0.1s"}, {"1s500ms", "1500ms"}, {"0s", "0"}, {"auto", "auto"},
 			} {
 				check(key, same[0], cty.StringVal(same[1]), cty.StringVal(same[0]))
 			}
@@ -114,12 +117,14 @@ func TestTimeAttributes(t *testing.T) {
 		for _, key := range attrs.kept {
 			values(key)
 			check(key, "1m", cty.StringVal("2m"), cty.StringVal("2m"))
+			check(key, "100ms", cty.StringVal("100"), cty.StringVal("100"))
 			check(key, "1m", cty.NullVal(cty.String), cty.StringVal("1m"))
 			check(key, "auto", cty.NullVal(cty.String), cty.StringVal("auto"))
 		}
 		for _, key := range attrs.removed {
 			values(key)
 			check(key, "1m", cty.StringVal("2m"), cty.StringVal("2m"))
+			check(key, "100ms", cty.StringVal("100"), cty.StringVal("100"))
 			removed(key)
 		}
 		for _, key := range attrs.timeLeft {

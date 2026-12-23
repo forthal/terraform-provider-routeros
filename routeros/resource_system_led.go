@@ -63,7 +63,7 @@ func ResourceSystemLed() *schema.Resource {
 				"interface-activity", "interface-receive", "interface-speed", "interface-speed-1G",
 				"interface-speed-25G", "interface-status", "interface-transmit",
 				"modem-signal", "modem-technology", "off", "on", "poe-fault", "poe-out",
-				"wireless-signal-strength", "wireless-status",
+				"wireless-signal-strength", "wireless-status", "interface-speed-100G", "interface-speed-2.5G",
 			}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

@@ -684,3 +684,23 @@ func TestNewItemGetsDefaults(t *testing.T) {
 		}
 	}
 }
+
+// An empty default is nothing to send: password="" of a PPPoE client.
+func TestNewItemGetsNoEmptyDefault(t *testing.T) {
+	res := ResourceInterfacePPPoEClient()
+	d, err := schema.InternalMap(res.Schema).Data(nil, &terraform.InstanceDiff{RawConfig: rawConfigFor(res, map[string]cty.Value{
+		"name": cty.StringVal("p"), "interface": cty.StringVal("ether1")})})
+	if err != nil {
+		t.Fatal(err)
+	}
+	d.MarkNewResource()
+	item, _ := TerraformResourceDataToMikrotik(res.Schema, d)
+	for name, s := range res.Schema {
+		if v, ok := item[SnakeToKebab(name)]; ok && v == "" && s.Default == "" {
+			t.Errorf("%s=%q was sent", name, v)
+		}
+	}
+	if _, ok := item["password"]; ok || res.Schema["password"].Default != "" {
+		t.Errorf("password: sent %v, default %v", ok, res.Schema["password"].Default)
+	}
+}

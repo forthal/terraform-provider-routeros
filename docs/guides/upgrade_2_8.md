@@ -51,10 +51,14 @@ order the router has.
    - a wrong `!` in [`hotspot`](#the-exception-hotspot)
    - a comparison with a text, of a [list](#comparisons-with-a-list) or of a
      [bool](#comparisons-with-a-bool)
-3. Run `terraform plan`. Coming from 2.7.0, with the configuration changed as
+3. Run `terraform plan`. From 2.7.0 to 2.8, with the configuration changed as
    below, it shows no changes: the state is upgraded without touching the
    router. If it shows some, see
    [what to check](#what-to-check-in-the-first-plan) before you apply.
+   `terraform init -upgrade` can install a later 2.x release: "BREAKING CHANGES"
+   of 2.10.0 and later in the
+   [changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md)
+   describe what its first plan can show as well.
 
 ### Going back
 

@@ -75,8 +75,8 @@ func ResourceIpHotspotProfile() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Address and port of the proxy server for HotSpot service, when default value is used all request " +
-				"are resolved by the local `/ip proxy`. Without a port, the router keeps the one it has (0 at first).",
-			DiffSuppressFunc: NotUserProvidedOr(addressPortEqual),
+				"are resolved by the local `/ip proxy`. Without a port, it is port 0.",
+			DiffSuppressFunc: NotUserProvidedOr(hotspotProxy.suppress),
 		},
 		"install_hotspot_queue": {
 			Type:        schema.TypeBool,
@@ -229,9 +229,9 @@ func ResourceIpHotspotProfile() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: sendFull(map[string]shortForm{"http_proxy": hotspotProxy}, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: sendFull(map[string]shortForm{"http_proxy": hotspotProxy}, DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

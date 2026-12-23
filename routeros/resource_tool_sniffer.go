@@ -347,13 +347,15 @@ func ResourceToolSniffer() *schema.Resource {
 		"streaming_server": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, the router keeps the one it has (37008 at first).",
-			DiffSuppressFunc: NotUserProvidedOr(addressPortEqual),
+			Description:      "Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, it is port 37008.",
+			DiffSuppressFunc: NotUserProvidedOr(snifferServer.suppress),
 		},
 	}
 
+	forms := map[string]shortForm{"streaming_server": snifferServer}
+
 	return upgradeStringsToLists(&schema.Resource{
-		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		CreateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
 			if diags.HasError() {
 				return diags
@@ -362,7 +364,7 @@ func ResourceToolSniffer() *schema.Resource {
 			setSnifferState(ctx, resSchema, d, m)
 
 			return SystemResourceRead(ctx, resSchema, d, m)
-		},
+		}),
 
 		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d := SystemResourceRead(ctx, resSchema, d, m); d.HasError() {
@@ -373,7 +375,7 @@ func ResourceToolSniffer() *schema.Resource {
 			return nil
 		},
 
-		UpdateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		UpdateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			stopSniffer(ctx, resSchema, d, m)
 
 			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
@@ -383,7 +385,7 @@ func ResourceToolSniffer() *schema.Resource {
 			setSnifferState(ctx, resSchema, d, m)
 
 			return SystemResourceRead(ctx, resSchema, d, m)
-		},
+		}),
 
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			stopSniffer(ctx, resSchema, d, m)

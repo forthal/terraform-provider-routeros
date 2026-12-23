@@ -15,7 +15,7 @@ resource "routeros_ip_address" "address" {
 
 ### Required
 
-- `address` (String) IP address. Without a prefix length, a new address gets /32, and an existing one keeps the one it has.
+- `address` (String) IP address. Without a prefix length it is a /32.
 - `interface` (String) Name of the interface.
 
 ### Optional

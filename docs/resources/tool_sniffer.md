@@ -94,7 +94,7 @@ resource "routeros_tool_sniffer" "test" {
 - `memory_scroll` (Boolean) Whether to rewrite older sniffed data when the memory limit is reached.
 - `only_headers` (Boolean) Save in the memory only the packet's headers, not the whole packet.
 - `streaming_enabled` (Boolean) Defines whether to send sniffed packets to the streaming server.
-- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, the router keeps the one it has (37008 at first).
+- `streaming_server` (String) Tazmen Sniffer Protocol (TZSP) stream receiver. Without a port, it is port 37008.
 
 ### Read-Only
 

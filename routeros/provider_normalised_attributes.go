@@ -1,12 +1,14 @@
 package routeros
 
 import (
+	"context"
 	"fmt"
 	"net"
 	"net/netip"
 	"strings"
 	"time"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -17,17 +19,95 @@ import (
 // value of the router for a configured one, as the create would then send
 // nothing (or an empty value, which RouterOS refuses).
 //
-// A value of two parts may be written without the second: 10M for 10M/5M, an
-// address without its port or prefix length. RouterOS then sets only the first
-// part. The second one of a new item is a default, and that of an existing item
-// stays (measured on 7.25.3: 20M written over 10M/5M gives 20M/5M). So a value
-// without the second part is compared with the first part only, as a part left
-// out keeps the value of the router (ADR-0003 rule 8); any other comparison
-// would show a change that no apply can remove.
+// A value of two parts may be written without the second: 10M for 10M/0, an
+// address without its port or prefix length. RouterOS gives a new item the
+// default for it, and leaves the one of an existing item (measured on 7.25.3:
+// 20M written over 10M/5M gives 20M/5M). A shortForm means the same in both
+// cases: the plan compares the value with its default, and sendFull writes it.
 
-// onlyFirstNote is for the descriptions of pairs.
-const onlyFirstNote = " A single value sets only the first of the two, and the router keeps the second one it has: " +
-	"write both to change it."
+// shortForm is a value that may be written without its second part.
+type shortForm struct {
+	full  func(string) string // with the second part that a new item gets
+	equal func(old, new string) bool
+}
+
+func (f shortForm) suppress(_, old, new string, _ *schema.ResourceData) bool {
+	return old != "" && new != "" && f.equal(f.full(old), f.full(new))
+}
+
+// pairOf is for upload/download or rx/tx.
+func pairOf(second string, equal func(old, new string) bool) shortForm {
+	return shortForm{
+		full: func(s string) string {
+			if strings.ContainsAny(s, "/,") {
+				return s
+			}
+			return s + "/" + second
+		},
+		equal: func(old, new string) bool {
+			oldFirst, oldSecond, _ := strings.Cut(old, "/")
+			newFirst, newSecond, _ := strings.Cut(new, "/")
+			return equal(oldFirst, newFirst) && equal(oldSecond, newSecond)
+		},
+	}
+}
+
+// addressWithPort is for an IPv4 address and a port.
+func addressWithPort(port string) shortForm {
+	return shortForm{
+		full: func(s string) string {
+			if strings.Contains(s, ":") {
+				return s
+			}
+			return s + ":" + port
+		},
+		equal: sameText,
+	}
+}
+
+// The values of a new item were measured on 7.25.3; the port of the sniffer is
+// the one that an export leaves out, and bandwidth what the ports have that
+// nobody has changed.
+var (
+	addressForm    = shortForm{full: normalizePrefix, equal: sameText}
+	bandwidthPair  = pairOf("unlimited", sameText)
+	hotspotProxy   = addressWithPort("0")
+	pppQueues      = pairOf("default-small", sameText)
+	snifferServer  = addressWithPort("37008")
+	ratesPair      = pairOf("0", sameBits)
+	timesPair      = pairOf("0s", sameSeconds)
+	queueShortForm = map[string]shortForm{
+		"bucket_size":     pairOf("0.1", sameText),
+		"burst_limit":     ratesPair,
+		"burst_threshold": ratesPair,
+		"burst_time":      timesPair,
+		"limit_at":        ratesPair,
+		"max_limit":       ratesPair,
+		"priority":        pairOf("8", sameText),
+		"queue":           pairOf("default-small", sameText),
+	}
+)
+
+// secondNote is for the descriptions of pairs.
+func secondNote(second string) string {
+	return " A single value is the first of the two, and the second is `" + second + "` then."
+}
+
+// sendFull has write send the short forms with their second part.
+func sendFull(forms map[string]shortForm, write crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		for name, form := range forms {
+			v := d.Get(name).(string)
+			if v == "" || form.full(v) == v {
+				continue
+			}
+			if err := d.Set(name, form.full(v)); err != nil {
+				return diag.FromErr(err)
+			}
+		}
+		return write(ctx, d, m)
+	}
+}
 
 // readAs is for a value that RouterOS reads back as form makes it of the
 // written one: hotspot as flash/hotspot.
@@ -37,26 +117,9 @@ func readAs(form func(string) string) schema.SchemaDiffSuppressFunc {
 	}
 }
 
-// addressPortEqual is for an IPv4 address and a port.
-func addressPortEqual(_, old, new string, _ *schema.ResourceData) bool {
-	address, _, _ := strings.Cut(old, ":")
-	return old != "" && new != "" && (old == new || address == new)
-}
-
 // flashPathEqual is for a directory: on a router with a flash disk RouterOS
 // reads hotspot back as flash/hotspot.
 var flashPathEqual = readAs(func(s string) string { return "flash/" + s })
-
-// prefixEqual is for one address with a prefix length.
-func prefixEqual(_, old, new string, _ *schema.ResourceData) bool {
-	if old == "" || new == "" {
-		return false
-	}
-	if !strings.Contains(new, "/") {
-		old, _, _ = strings.Cut(old, "/")
-	}
-	return normalizePrefix(old) == normalizePrefix(new)
-}
 
 // addressRangeEqual is for a range of IPv6 addresses: RouterOS reads one
 // address back as a range without an end (2001:db8::1-).
@@ -73,15 +136,6 @@ func normalizeAddress(s string) string {
 		return a.String()
 	}
 	return s
-}
-
-// uploadDownloadEqual is for a pair of values, upload/download or rx/tx.
-func uploadDownloadEqual(equal func(old, new string) bool) schema.SchemaDiffSuppressFunc {
-	return func(_, old, new string, _ *schema.ResourceData) bool {
-		oldFirst, oldSecond, isPair := strings.Cut(old, "/")
-		newFirst, newSecond, found := strings.Cut(new, "/")
-		return isPair && new != "" && equal(oldFirst, newFirst) && (!found || equal(oldSecond, newSecond))
-	}
 }
 
 func eitherEqual(a, b schema.SchemaDiffSuppressFunc) schema.SchemaDiffSuppressFunc {
@@ -106,9 +160,8 @@ func sameSeconds(old, new string) bool { return sameTime(old, new, time.Second) 
 
 // The pairs of a simple queue: left out, they keep the value of the router.
 var (
-	queueRatesEqual = eitherEqual(BitsEqual, uploadDownloadEqual(sameBits))
-	queueTimesEqual = eitherEqual(TimeEqual, uploadDownloadEqual(sameSeconds))
-	queuePairEqual  = NotUserProvidedOr(uploadDownloadEqual(sameText))
+	queueRatesEqual = eitherEqual(BitsEqual, ratesPair.suppress)
+	queueTimesEqual = eitherEqual(TimeEqual, timesPair.suppress)
 )
 
 // timeRangeEqual is for two times with a dash between them: 200s-600s is

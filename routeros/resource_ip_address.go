@@ -27,9 +27,9 @@ func ResourceIPAddress() *schema.Resource {
 		"address": {
 			Type:             schema.TypeString,
 			Required:         true,
-			Description:      "IP address. Without a prefix length, a new address gets /32, and an existing one keeps the one it has.",
+			Description:      "IP address. Without a prefix length it is a /32.",
 			ValidateFunc:     ValidationIpAddress,
-			DiffSuppressFunc: prefixEqual,
+			DiffSuppressFunc: addressForm.suppress,
 		},
 		"actual_interface": {
 			Type:        schema.TypeString,
@@ -62,9 +62,9 @@ func ResourceIPAddress() *schema.Resource {
 		},
 	}
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: sendFull(map[string]shortForm{"address": addressForm}, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		UpdateContext: sendFull(map[string]shortForm{"address": addressForm}, DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

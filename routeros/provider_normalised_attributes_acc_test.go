@@ -5,12 +5,13 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // Values that RouterOS reads back in another form: the plan after each apply
 // is empty (resource.Test checks it). The second step writes only the first
-// value of each pair, or an address without its port: RouterOS keeps the second
-// one, and the plan is empty then too.
+// value of each pair, or an address without its port: the second one is then
+// that of a new item, although RouterOS alone would keep the old one.
 func TestAccNormalisedAttributes(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -29,20 +30,27 @@ func TestAccNormalisedAttributes(t *testing.T) {
 					{
 						Config: testAccNormalisedAttributesConfig("20M", "20s", "3", "ethernet-default", "192.0.2.8", "200s-600s", "0s"),
 						Check: resource.ComposeTestCheckFunc(
-							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/5000000"),
-							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "burst-time", "20s/5s"),
-							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "priority", "3/2"),
-							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "queue", "ethernet-default/default"),
-							testCheckRouterItemValues("routeros_ppp_profile.t049", "/ppp/profile", "queue-type", "ethernet-default/default"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/0"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "burst-time", "20s/0s"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "priority", "3/8"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "queue", "ethernet-default/default-small"),
+							testCheckRouterItemValues("routeros_ppp_profile.t049", "/ppp/profile", "queue-type", "ethernet-default/default-small"),
 							testCheckRouterItemValues("routeros_ip_hotspot_profile.t049", "/ip/hotspot/profile",
-								"http-proxy", "192.0.2.8:8080"),
+								"http-proxy", "192.0.2.8:0"),
 							testCheckRouterItemValues("routeros_ipv6_neighbor_discovery.t049", "/ipv6/nd", "ra-lifetime", "none"),
 						),
 					},
 					{
-						Config: testAccNormalisedAttributesConfig("20M/0", "20s/0s", "3/8", "default/default-small",
+						Config: testAccNormalisedAttributesConfig("20M/5M", "20s/5s", "3/8", "default/default-small",
 							"192.0.2.8:0", "20s-1m", "none"),
-						Check: testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/0"),
+						Check: testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "20000000/5000000"),
+					},
+					{
+						Config: testAccNormalisedAttributesConfig("0", "0s", "3", "default", "192.0.2.8", "20s-1m", "none"),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "max-limit", "0/0"),
+							testCheckRouterItemValues("routeros_queue_simple.t049", "/queue/simple", "burst-time", "0s/0s"),
+						),
 					},
 				},
 			})
@@ -131,7 +139,16 @@ resource "routeros_tool_sniffer" "t049" {
 				ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config("6169", "192.0.2.9:9000", "192.0.2.1", "02:00:00:00:01:0a")},
-					{Config: config("0x1819", "192.0.2.8", "192.0.2.1/32", "02:00:00:00:01:0A/ff:ff:ff:ff:ff:ff")},
+					{
+						Config: config("0x1819", "192.0.2.8", "192.0.2.1/32", "02:00:00:00:01:0A/ff:ff:ff:ff:ff:ff"),
+						Check: func(*terraform.State) error {
+							item, err := testReadItem("/tool/sniffer", nil)
+							if err == nil && item["streaming-server"] != "192.0.2.8:37008" {
+								err = fmt.Errorf("streaming-server = %q", item["streaming-server"])
+							}
+							return err
+						},
+					},
 				},
 			})
 		})

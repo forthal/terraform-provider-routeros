@@ -35,7 +35,7 @@ resource "routeros_interface_ethernet" "test" {
 					Note1: Auto-negotiation should not be disabled on one end only, otherwise Ethernet Interfaces may not work properly.
 					Note2: Gigabit Ethernet and NBASE-T Ethernet links cannot work with auto-negotiation disabled.
 - `bandwidth` (String) Sets max rx/tx bandwidth in kbps that will be handled by an interface. TX limit is supported on all Atheros switch-chip ports. 
-				RX limit is supported only on Atheros8327/QCA8337 switch-chip ports. A single value sets only the first of the two, and the router keeps the second one it has: write both to change it.
+				RX limit is supported only on Atheros8327/QCA8337 switch-chip ports. A single value is the first of the two, and the second is `unlimited` then.
 - `cable_settings` (String) Changes the cable length setting (only applicable to NS DP83815/6 cards)
 - `combo_mode` (String) When auto mode is selected, the port that was first connected will establish the link. In case this link fails, the other port will try to establish a new link. If both ports are connected at the same time (e.g. after reboot), 
 				the priority will be the SFP/SFP+ port. When sfp mode is selected, the interface will only work through SFP/SFP+ cage.

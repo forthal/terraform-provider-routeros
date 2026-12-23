@@ -41,9 +41,11 @@ resource "routeros_user_manager_user_group" "test" {
 
 ### Optional
 
+- `allowed_auth_methods` (Set of String) A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-mschap2`, `eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Left out, the value on the router stays. RouterOS 7.26+.
 - `attributes` (List of String) A custom set of colon-separated attributes with their values will be added to `Access-Accept` messages for users in this group.
 - `comment` (String)
 - `inner_auths` (Set of String) A set of allowed authentication methods for tunneled authentication methods (`ttls-pap`, `ttls-chap`, `ttls-mschap1`, `ttls-mschap2`, `peap-mschap2`).
+- `offered_eap_methods` (Set of String) A set of EAP methods the server offers (`tls`, `ttls`, `peap`, `mschap2`). Left out, the value on the router stays. RouterOS 7.26+.
 - `outer_auths` (Set of String) A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschap2`).
 
 ### Read-Only

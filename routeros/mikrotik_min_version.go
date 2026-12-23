@@ -109,6 +109,10 @@ var minVersionAttributes = map[string]map[string]string{
 		"thr_fail_count":   "7.26",
 		"thr_resolve_time": "7.26",
 	},
+	"/user-manager/user/group": {
+		"allowed_auth_methods": "7.26",
+		"offered_eap_methods":  "7.26",
+	},
 }
 
 // MinVersionAttributes returns a copy of minVersionAttributes for the tools.

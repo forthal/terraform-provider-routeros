@@ -23,6 +23,19 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/user-manager/user/group"),
 		MetaId:           PropId(Id),
 
+		"allowed_auth_methods": {
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem: &schema.Schema{
+				Type: schema.TypeString,
+				ValidateFunc: validation.StringInSlice([]string{"pap", "chap", "mschap1", "mschap2", "eap-tls", "eap-mschap2",
+					"eap-ttls-pap", "eap-ttls-chap", "eap-ttls-mschap1", "eap-ttls-mschap2", "eap-peap-mschap2"}, false),
+			},
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description: "A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-mschap2`, " +
+				"`eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Left out, the " +
+				"value on the router stays. RouterOS 7.26+.",
+		},
 		"attributes": {
 			Type:        schema.TypeList,
 			Optional:    true,
@@ -42,6 +55,17 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			Description: "A set of allowed authentication methods for tunneled authentication methods (`ttls-pap`, `ttls-chap`, `ttls-mschap1`, `ttls-mschap2`, `peap-mschap2`).",
 		},
 		KeyName: PropName("Unique name of the group."),
+		"offered_eap_methods": {
+			Type:     schema.TypeSet,
+			Optional: true,
+			Elem: &schema.Schema{
+				Type:         schema.TypeString,
+				ValidateFunc: validation.StringInSlice([]string{"tls", "ttls", "peap", "mschap2"}, false),
+			},
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Description: "A set of EAP methods the server offers (`tls`, `ttls`, `peap`, `mschap2`). Left out, the value on the " +
+				"router stays. RouterOS 7.26+.",
+		},
 		"outer_auths": {
 			Type:     schema.TypeSet,
 			Optional: true,

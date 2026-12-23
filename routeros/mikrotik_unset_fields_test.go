@@ -265,6 +265,8 @@ var notCleared = map[string]struct {
 	"/ip/route":                       {"a read never leaves this flag true", []string{"blackhole"}},
 	"/ipv6/route":                     {"a read never leaves this flag true", []string{"blackhole"}},
 	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
+	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
+		[]string{"color"}},
 }
 
 // clearedAnyway are the fields a read clears on a release that does not offer

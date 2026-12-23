@@ -17,6 +17,9 @@ new release, and once a week (decision 10); the run summary lists each job's
 result; tool unit tests run in their own workflow, and the CHR matrix only
 for the tools it uses. Maintained libraries are preferred to custom code;
 the standard library alone is no longer a rule (decision 1).
+**Amended:** 2026-12-23 — the tests are split over the routers by their time,
+and in CI over two jobs a version (decision 10); MikroTik's own container
+image was tried and is not used (option D).
 **Amended:** 2026-12-23 — a third workflow checks that the generated docs are
 up to date (decision 10).
 
@@ -194,6 +197,27 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     *Amended 2026-12-23:* a third workflow, `docs.yml`, runs `make docs` on
     pull requests that change the provider, `docs/`, `templates/` or
     `examples/`, and fails when a generated file changes.
+    *Amended 2026-12-23 (time):* an acceptance run took 26 minutes. The four
+    routers of a version were done after 11, 12, 16 and 18 minutes, because the
+    tests were dealt out in turn, and one of them, `TestAccListAttributes`,
+    alone took six to nine; 125 s of unit tests ran first, in each job; and apt
+    needed 90 to 110 s for 20 MB of QEMU when its mirror was slow (10 to 25 s
+    otherwise). Now:
+    - `testenv check` splits the tests by the time they took in CI
+      (`tools/testenv/times.txt`), the longest first, each to the router with
+      the least to do. The list of tests still comes from the test binary: a
+      time that is missing or wrong costs time, never a test.
+    - Each version has two x86 jobs, `PART=1/2` and `PART=2/2`, with four
+      routers each. Both compute the same split of the same commit and take
+      their part of it. The container test is a third job, and what needs no
+      router (`make check-offline`) runs once for all versions. "Acceptance
+      result" needs all of them. More routers on one runner were not an
+      option: it has four CPUs, and each router has two.
+    - `TestAccListAttributes` is three tests with a third of its table each.
+    - The QEMU packages come from the Actions cache, with a checksum, and from
+      apt when they are not there (`.github/actions/install-qemu`). Fewer
+      packages are not possible (the rest are dependencies), and QEMU out of
+      `mikrotik/chr` would be a larger download, for Alpine's C library.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -231,7 +255,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make testenv-list` | Running routers: name, version, ports |
     | `make testacc [NAME=…] [RUN=regex]` | Runs acceptance tests against the router |
     | `make testenv-down [NAME=…]` | Stops the router and deletes its overlay |
-    | `make check [CHANNEL=… \| VERSION=…]` | *(added)* Builds, vets, runs unit tests, examples and `schema-check`, then the acceptance tests on fresh routers (4 shards for one version, 2 each for all channels; the first shard also runs the smoke test) and removes the routers |
+    | `make check [CHANNEL=… \| VERSION=…]` | *(added)* Builds, vets, runs unit tests, examples and `schema-check`, then the acceptance tests on fresh routers (4 shards for one version, 2 each for all channels; the first shard also runs the smoke test) and removes the routers. *(2026-12-23)* `PART=1/2` runs half of the tests, `OFFLINE=0` skips the steps before them |
+    | `make check-offline`, `make check-plan` | *(added 2026-12-23)* The steps of `make check` that need no router; which router runs which test |
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
     | `make check-container VERSION=…` | *(added 2026-12-22)* The container test on a router with device-mode `container=yes`; CI runs it on x86 |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
@@ -273,6 +298,39 @@ Kept as an option for arm64-specific checks, not the default.
 Rejected: amd64-only image running a VM inside a container; on Apple Silicon
 there is no nested virtualisation, so it is emulation inside emulation.
 Third-party, newest tag 7.22, we cannot add 7.25.
+
+*Amended 2026-12-23:* MikroTik now publishes its own image, `mikrotik/chr`
+(amd64 and arm64, every channel), so "third-party" and "no 7.25" no longer
+hold. Inside it is still QEMU, with a `start.sh` that connects the VM to the
+container's network through a bridge and a TAP device. Tried with 7.25.3 on
+the M1 Max under OrbStack, one container with 2 CPUs and 1.5 GB, while the Mac
+was in use:
+
+| | Result |
+|---|---|
+| Guest | arm64 under TCG: OrbStack has no `/dev/kvm` on an M1 |
+| Privileges | `NET_ADMIN` and `/dev/net/tun`, not the `--privileged` its documentation asks for; none at all with QEMU's user-mode network instead of `start.sh` |
+| Address | none by itself with `start.sh`: Docker has no DHCP server, so somebody has to set it on the serial console |
+| REST ready | 19 s after a start from a disk that had booted before; the first start was not timed, as it waited for the address |
+| REST call (PUT/GET/DELETE avg) | 15.9 ms with user-mode networking (22 to 26 ms in the table above, on another day and load) |
+| With the network of `start.sh` | median 11 to 30 ms, but single writes hung for up to 19 s, and an acceptance test did not finish; the cause was not looked for |
+| 8 simple acceptance tests | passed in 54 s with user-mode networking |
+| Load | 25 to 35 % of a CPU idle, about 85 % during tests, 390 MB |
+
+It is not an option for contributors either. It saves the installation of
+QEMU, and nothing else: the speed is that of the same emulation, on a Mac the
+guest is arm64 where CI has x86_64, and what `testenv` does (packages,
+device-mode, the address, provisioning, the check of MikroTik's sha256) would
+have to be done again for containers.
+
+The trial also asked whether interfaces can be added to a running router. Not
+to the container: `docker network connect` adds one to the container, and
+`start.sh` looks only when it starts. QEMU takes a card at run time only on a
+PCIe root port it was started with (`Bus 'pcie.0' does not support
+hotplugging` otherwise), and even then arm64 RouterOS 7.25.3 saw it only after
+a reboot. x86_64 was not tried. No test needs it: the skipped ones want a switch chip,
+a radio, a WPS button, arm64 or a device-mode, and none an Ethernet port more.
+If one does, it is another `-device` in `qemuArgs`, there from the start.
 
 ### E. Remote Linux host with KVM (e.g. homelab)
 Fastest, but needs network access and a machine most contributors do not

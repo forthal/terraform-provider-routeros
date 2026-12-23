@@ -126,6 +126,10 @@ func TestAccUserManagerUserGroupTest_moveToAuthMethods(t *testing.T) {
   offered_eap_methods  = ["tls"]`, "pap", "tls", update),
 			step(`outer_auths = ["pap"]`, "pap", "", update),
 			step(old, "pap,eap-ttls-pap", "ttls", update),
+			// Without either kind both are cleared, also of methods without an old form.
+			step(`allowed_auth_methods = ["pap", "eap-tls"]
+  offered_eap_methods  = ["mschap2"]`, "pap,eap-tls", "mschap2", update),
+			step(``, "", "", update),
 			// Not the last step: the destroy runs with the configuration of that one.
 			{
 				Config: testAccUserManagerUserGroupConfig(`outer_auths = ["pap"]
@@ -549,7 +553,23 @@ func TestUserManagerUserGroupNewAuthsLeftOut(t *testing.T) {
 	r.wantRouter("", "")
 	r.wantEmptyPlan(nil)
 
-	config := map[string][]string{"outer_auths": {"chap"}}
+	r.router.item["allowed-auth-methods"], r.router.item["offered-eap-methods"] = "pap,eap-tls", "mschap2"
+	if sent := r.apply(nil); !maps.Equal(sent, MikrotikItem{"name": "g", "outer-auths": ""}) {
+		t.Errorf("sent %v", sent)
+	}
+	r.wantRouter("", "")
+	r.wantEmptyPlan(nil)
+
+	// With inner_auths alone, a method of outer_auths goes, too.
+	config := map[string][]string{"inner_auths": {"ttls-pap"}}
+	r.apply(config)
+	r.router.item["allowed-auth-methods"] = "pap,eap-ttls-pap"
+	if sent := r.apply(config); !maps.Equal(sent, MikrotikItem{"name": "g", "inner-auths": "ttls-pap", "outer-auths": ""}) {
+		t.Errorf("sent %v", sent)
+	}
+	r.wantRouter("eap-ttls-pap", "")
+
+	config = map[string][]string{"outer_auths": {"chap"}}
 	r.apply(config)
 	r.router.item["allowed-auth-methods"] = "chap,eap-ttls-pap"
 	if sent := r.apply(config); !maps.Equal(sent, MikrotikItem{"name": "g", "inner-auths": "", "outer-auths": "chap"}) {
@@ -560,8 +580,9 @@ func TestUserManagerUserGroupNewAuthsLeftOut(t *testing.T) {
 }
 
 // An import has the new attributes only, so that a generated configuration is
-// valid. The first plan does not see that left out or empty old ones clear
-// something, the second one does.
+// valid. After an import block the first plan does not see that left out or
+// empty old ones clear something, the second one does. After terraform import
+// the first plan is already that one, as it has a refresh of its own.
 func TestUserManagerUserGroupImport(t *testing.T) {
 	for _, c := range []struct {
 		name   string

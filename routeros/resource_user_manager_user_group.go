@@ -62,8 +62,8 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			Description: "A set of allowed authentication methods for tunneled authentication methods (`ttls-pap`, `ttls-chap`, `ttls-mschap1`, `ttls-mschap2`, `peap-mschap2`)." +
 				" Left out, the methods on the router are cleared. " +
 				"On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods` instead: RouterOS converts this " +
-				"value into them, and it is not cleared when one of them is configured. After an import there, only the second " +
-				"plan shows the methods that a left out or empty value clears.",
+				"value into them, and it is not cleared when one of them is configured. After an `import` block there, only the " +
+				"second plan shows the methods that a left out or empty value clears; after `terraform import` the first one does.",
 		},
 		KeyName: PropName("Unique name of the group."),
 		"offered_eap_methods": {
@@ -91,8 +91,8 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			Description: "A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschap2`)." +
 				" Left out, the methods on the router are cleared. " +
 				"On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods` instead: RouterOS converts this " +
-				"value into them, and it is not cleared when one of them is configured. After an import there, only the second " +
-				"plan shows the methods that a left out or empty value clears.",
+				"value into them, and it is not cleared when one of them is configured. After an `import` block there, only the " +
+				"second plan shows the methods that a left out or empty value clears; after `terraform import` the first one does.",
 		},
 	}
 

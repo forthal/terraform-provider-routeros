@@ -4,8 +4,9 @@
 #
 # apt checks what it downloads against Ubuntu's signed lists; the cache holds
 # those files, with their checksums. They go in without the lists and the
-# mirror. When that does not work (nothing cached, or a runner image that needs
-# others), apt downloads them as usual.
+# mirror. When that does not work (nothing cached, or not all that is needed),
+# apt downloads them as usual. Each runner image, a new one about every week,
+# has its own cache, so the packages do not stay old.
 name: Install QEMU
 description: Installs Ubuntu packages, from the Actions cache if it has them
 inputs:
@@ -20,15 +21,12 @@ runs:
       env:
         PACKAGES: ${{ inputs.packages }}
       run: |
-        echo "prefix=debs-$ImageOS-$(uname -m)-${PACKAGES// /-}-" >> "$GITHUB_OUTPUT"
-        echo "image=$ImageVersion" >> "$GITHUB_OUTPUT"
+        echo "key=debs-$ImageOS-$(uname -m)-${PACKAGES// /-}-$ImageVersion" >> "$GITHUB_OUTPUT"
 
-    # A new runner image starts from the files of the one before.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
       with:
         path: ~/.cache/debs
-        key: ${{ steps.key.outputs.prefix }}${{ steps.key.outputs.image }}
-        restore-keys: ${{ steps.key.outputs.prefix }}
+        key: ${{ steps.key.outputs.key }}
 
     - name: Install ${{ inputs.packages }}
       shell: bash
@@ -40,7 +38,8 @@ runs:
         mkdir -p "$debs"
         cd "$debs"
         if [ -f SHA256SUMS ] && sha256sum --check --strict --quiet SHA256SUMS &&
-          sudo apt-get install -y --no-install-recommends ./*.deb; then
+          sudo apt-get install -y --no-install-recommends ./*.deb &&
+          dpkg --status "${packages[@]}" > /dev/null; then
           echo "Installed from the cache"
         else
           rm -f ./*.deb SHA256SUMS
@@ -52,4 +51,3 @@ runs:
             echo "::warning::the packages were installed, but not kept for the cache"
           fi
         fi
-        dpkg --status "${packages[@]}" > /dev/null

@@ -337,6 +337,26 @@ func TestRunCheck(t *testing.T) {
 	if _, err := runCheck(&bytes.Buffer{}, []string{"7.99"}); err == nil {
 		t.Error("no error without any schema")
 	}
+	// A type problem counts too: a line of known_types.txt that matches nothing.
+	oldTypes := *knownTypes
+	defer func() { *knownTypes = oldTypes }()
+	lines, err := os.ReadFile(oldTypes)
+	if err != nil {
+		t.Fatal(err)
+	}
+	*knownTypes = filepath.Join(t.TempDir(), "known_types.txt")
+	if err := os.WriteFile(*knownTypes, append(lines, "/t049 gone time # ok: test\n"...), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	n, out, logged := run(fakeRestraml{published: map[string]string{"7.25.3": "a", "7.99": "a"}})
+	if n != all+1 || !strings.Contains(out, "/t049 gone time") || !strings.Contains(logged, "1 type problem(s)") {
+		t.Errorf("%d problems with a type problem, %d without: want one more\n%s", n, all, logged)
+	}
+	*knownTypes += ".gone"
+	(&fakeRestraml{published: map[string]string{"7.25.3": "a"}}).start(t)
+	if _, err := runCheck(&bytes.Buffer{}, []string{"7.25.3"}); err == nil {
+		t.Error("no error without known_types.txt")
+	}
 }
 
 func TestDumpSchema(t *testing.T) {

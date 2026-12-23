@@ -27,14 +27,14 @@ releases out. When the schema of a release is not there (HTTP 404), another one
 stands in for it, and the log says which, and for which tree (x86 or arm64):
 the syntax dump of the release in `syntax/`, if there is one; else the newest
 earlier schema of the same series (rc2 for 7.26rc4); else the newest earlier
-dump of the series. An attribute that is new
-after the stand-in fails until the release has its schema or a dump (`make
-schema-dump`, below). Any other error skips the release without a stand-in: no
-connection or a 5xx after three tries, an answer that breaks off or is no
-schema at once. The log says so, and what only that release has counts as a
-problem. While a release is skipped, a line of
-`known.txt` that matches nothing does not fail. `-r` compares the versions it
-is given and has no stand-ins.
+dump of the series. An attribute that is new after the stand-in fails until the
+release has its schema or a dump (`make schema-dump`, below). The release is
+skipped when there is no stand-in either (7.27beta1, the first of its series),
+and after any other error: no connection or a 5xx after three tries, an answer
+that breaks off or is no schema at once. The log says so, and what only that
+release has counts as a problem. While a release is skipped, a line of
+`known.txt` that matches nothing does not fail. `-r` compares the versions it is
+given and has no stand-ins.
 
 `known.txt` holds four kinds of exceptions: settings that exist only on
 RouterBOARD hardware (switch chip, RouterBOARD settings), which no CHR schema

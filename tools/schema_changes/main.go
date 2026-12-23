@@ -88,7 +88,11 @@ func main() {
 	}
 
 	if *typesOnly {
-		if n := runTypeCheck(); n > 0 {
+		n, err := runTypeCheck(os.Stdout)
+		if err != nil {
+			log.Fatal(err)
+		}
+		if n > 0 {
 			log.Fatalf("%d type problem(s): fix the provider, or %s", n, *knownTypes)
 		}
 		return
@@ -224,7 +228,10 @@ func runCheck(out io.Writer, names []string) (int, error) {
 	}
 	n := report(out, set.versions, results, known, len(set.skipped) == 0, *uncovered, *verbose)
 	warnMissingDumps(set.releases)
-	t := runTypeCheck()
+	t, err := runTypeCheck(out)
+	if err != nil {
+		return 0, err
+	}
 	if n > 0 {
 		log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
 			strings.Join(set.versions, ", "), *knownFile)
@@ -264,44 +271,43 @@ func filterKnown(known map[string]knownType, prefix string) map[string]knownType
 
 // runTypeCheck compares the provider's attribute types with the syntax
 // dumps and returns the number of problems.
-func runTypeCheck() int {
+func runTypeCheck(out io.Writer) (int, error) {
 	dumps, err := loadSyntaxDumps(syntaxDir)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 	if len(dumps) == 0 {
-		log.Fatalf("no syntax dumps in %s", syntaxDir)
+		return 0, fmt.Errorf("no syntax dumps in %s", syntaxDir)
 	}
 	known, err := loadKnownTypes(*knownTypes)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
-	fmt.Printf("Attribute types against the syntax of RouterOS %s\n", strings.Join(sortedVersions(dumps), ", "))
+	fmt.Fprintf(out, "Attribute types against the syntax of RouterOS %s\n", strings.Join(sortedVersions(dumps), ", "))
 	lists, err := loadProbeDumps(listsDir, addedDir)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 	docs, err := loadDocsTypes(*docsTypes)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 	manual, err := loadManualVerdicts(manualVerdictsFile)
 	if err != nil {
-		log.Fatal(err)
+		return 0, err
 	}
 	findings, unused := allTypeFindings(dumps, lists, docs, manual)
 	if *filter != "" {
 		findings = slices.DeleteFunc(findings, func(f typeFinding) bool { return !strings.HasPrefix(f.Path, *filter) })
 	}
-	out := io.Writer(os.Stdout)
 	if *markdown {
-		typesMarkdown(os.Stdout, findings, known, sortedVersions(dumps))
-		docsDefaults(os.Stdout, dumps, docs)
-		addedDefaults(os.Stdout, lists)
+		typesMarkdown(out, findings, known, sortedVersions(dumps))
+		docsDefaults(out, dumps, docs)
+		addedDefaults(out, lists)
 		if d := jsonDisagreements(lists); len(d) > 0 {
-			fmt.Printf("\n#### The probe and print .json disagree (the router wins): %d\n\n", len(d))
-			fmt.Println("| Argument | Release | Probe | .json |\n|---|---|---|---|")
-			fmt.Println(strings.Join(d, "\n"))
+			fmt.Fprintf(out, "\n#### The probe and print .json disagree (the router wins): %d\n\n", len(d))
+			fmt.Fprintln(out, "| Argument | Release | Probe | .json |\n|---|---|---|---|")
+			fmt.Fprintln(out, strings.Join(d, "\n"))
 		}
 		out = io.Discard // still fail on problems
 	}
@@ -309,9 +315,9 @@ func runTypeCheck() int {
 		fmt.Fprintln(out, u)
 	}
 	if *filter != "" {
-		return reportTypes(out, findings, filterKnown(known, *filter), *verbose)
+		return reportTypes(out, findings, filterKnown(known, *filter), *verbose), nil
 	}
-	return reportTypes(out, findings, known, *verbose) + len(unused)
+	return reportTypes(out, findings, known, *verbose) + len(unused), nil
 }
 
 var (

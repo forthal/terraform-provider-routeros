@@ -294,7 +294,7 @@ func TestRetriesAreReported(t *testing.T) {
 	targets := []checkTarget{{version: "7.25.3", channels: []string{"stable"}}, {version: "7.24.8", channels: []string{"long-term"}}}
 	why := "router r1 needed a second start: timeout"
 	notice := "shard-1: moved it to ether1"
-	results := []checkResult{{pass: 3, retried: []string{why}, notices: []string{notice}}, {pass: 3}}
+	results := []checkResult{{tests: 3, pass: 3, retried: []string{why}, notices: []string{notice}}, {tests: 3, pass: 3}}
 	var out bytes.Buffer
 	if err := printCheckSummary(&out, targets, results); err != nil {
 		t.Error(err)
@@ -472,6 +472,7 @@ echo %d > qemu.pid; echo %d > proxy.pid
 		var out bytes.Buffer
 		r := runShards(ctx, root, self, "c", target, []testGroup{{tests: []string{"TestAccX"}}},
 			filepath.Join(root, "logs"), script("routeros.test", testBody), "1m", false, mustRun, 0, &out)
+		r.tests = 1
 		err := printCheckSummary(&out, []checkTarget{target}, []checkResult{r})
 		return out.String(), err
 	}

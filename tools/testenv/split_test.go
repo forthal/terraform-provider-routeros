@@ -126,7 +126,10 @@ func TestTimesFromLogs(t *testing.T) {
 			log.WriteString("x86 stable (7.25.3) 1/2\tmake check\t2026-12-23T19:20:57.3279170Z " + line)
 		}
 	}
-	log.WriteString("something else\n")
+	// Other routers: their times do not count.
+	log.WriteString("arm64 stable (7.25.3)\tmake check-arm64\t2026-12-23T19:20:57.3279170Z test-time 500.0 smoke\n" +
+		"x86 stable (7.25.3) container\tmake check-container\t2026-12-23T19:20:57.3279170Z test-time 500.0 TestAccX\n" +
+		"something else\n")
 	if err := cmdTimes(&log, path); err != nil {
 		t.Fatal(err)
 	}
@@ -150,6 +153,92 @@ func TestTimesFromLogs(t *testing.T) {
 	}
 }
 
+// The parts of a check together run every test once, and the smoke test once.
+func TestPlanCheck(t *testing.T) {
+	var tests []string
+	for i := range 21 {
+		tests = append(tests, fmt.Sprintf("TestAcc%02d", i))
+	}
+	times := timesOf(t, "50 TestAcc03\n2 TestAcc04\n15 smoke\n")
+	plan := func(tests []string, vars ...string) (checkPlan, error) {
+		return planCheck(tests, times, 4, func(name string) string {
+			for _, v := range vars {
+				if value, ok := strings.CutPrefix(v, name+"="); ok {
+					return value
+				}
+			}
+			return ""
+		})
+	}
+	for _, parts := range [][]string{{""}, {"1/2", "2/2"}, {"1/3", "2/3", "3/3"}} {
+		var ran []string
+		for n, part := range parts {
+			p, err := plan(tests, "PART="+part)
+			if err != nil {
+				t.Fatalf("PART=%s: %v", part, err)
+			}
+			if len(p.groups) != 4 || p.smoke != (n == 0) || p.part.n != n+1 || p.part.of != len(parts) {
+				t.Errorf("PART=%s: %d groups, smoke test %v, part %v", part, len(p.groups), p.smoke, p.part)
+			}
+			before := len(ran)
+			for _, g := range p.groups {
+				ran = append(ran, g.tests...)
+			}
+			if p.tests != len(ran)-before {
+				t.Errorf("PART=%s: counted %d tests, has %d", part, p.tests, len(ran)-before)
+			}
+		}
+		slices.Sort(ran)
+		if !slices.Equal(ran, tests) {
+			t.Errorf("parts %q ran %v", parts, ran)
+		}
+	}
+
+	// With RUN the smoke test runs only when SMOKE=1.
+	for vars, want := range map[string]bool{"RUN=x": false, "RUN=x SMOKE=1": true, "RUN=x SMOKE=1 PART=2/2": false} {
+		if p, err := plan(tests, strings.Fields(vars)...); err != nil || p.smoke != want {
+			t.Errorf("%s: smoke test %v, error %v", vars, p.smoke, err)
+		}
+	}
+	// One test is in the first of eight groups, so the second part has none.
+	if _, err := plan(tests[:1], "RUN=x", "PART=1/2"); err != nil {
+		t.Error(err)
+	}
+	if p, err := plan(tests[:1], "RUN=x", "PART=2/2"); err == nil {
+		t.Errorf("a part without tests: no error, %v", p)
+	}
+	if _, err := plan(tests, "PART=3/2"); err == nil {
+		t.Error("PART=3/2: no error")
+	}
+}
+
+// A test without a result fails the check, wherever it was lost.
+func TestLostTests(t *testing.T) {
+	groups := []testGroup{{tests: []string{"TestAccA"}}, {tests: []string{"TestAccB", "TestAccC"}}, {}}
+	r := shardResults(t.TempDir(), groups, make([]shardRun, 3), false, false)
+	if got := strings.Join(r.failures, "\n"); r.fail != 2 || got != "--- FAIL: shard 1 did not run its 1 tests\n--- FAIL: shard 2 did not run its 2 tests" {
+		t.Errorf("groups without a run: %d failures: %s", r.fail, got)
+	}
+	if r := shardResults(t.TempDir(), []testGroup{{}}, make([]shardRun, 1), true, false); r.fail != 1 {
+		t.Errorf("no run for the smoke test: %d failures", r.fail)
+	}
+
+	for _, tc := range []struct {
+		r    checkResult
+		lost string
+	}{
+		{checkResult{tests: 5, pass: 4, skip: 1}, ""},
+		{checkResult{tests: 5, pass: 2, skip: 1}, "--- FAIL: 3 results for 5 tests\n"},
+		{checkResult{tests: 5, pass: 6}, "--- FAIL: 6 results for 5 tests\n"},
+	} {
+		var out bytes.Buffer
+		err := printCheckSummary(&out, []checkTarget{{version: "7.25.3"}}, []checkResult{tc.r})
+		if (err != nil) != (tc.lost != "") || !strings.Contains(out.String(), tc.lost) {
+			t.Errorf("%+v: error %v\n%s", tc.r, err, &out)
+		}
+	}
+}
+
 // Every group gets a router, and the results of all of them count.
 func TestShardsOfGroups(t *testing.T) {
 	root, dir := t.TempDir(), t.TempDir()
@@ -158,17 +247,17 @@ func TestShardsOfGroups(t *testing.T) {
 		t.Fatal(err)
 	}
 	t.Setenv("ROUTEROS_CHR_CACHE", dir)
-	groups := []testGroup{{tests: []string{"TestAccA"}}, {}, {tests: []string{"TestAccB", "TestAccC"}}}
+	groups := []testGroup{{tests: []string{"TestAccA"}}, {tests: []string{"TestAccB"}}, {}, {tests: []string{"TestAccC", "TestAccD"}}}
 	r := runShards(context.Background(), root, self, "c", checkTarget{version: "7.25.3"}, groups,
 		filepath.Join(dir, "logs"), "none", "1m", false, false, 0, &bytes.Buffer{})
 	b, _ := os.ReadFile(filepath.Join(dir, "up"))
 	started := strings.Fields(string(b))
 	slices.Sort(started)
 	// Two starts each: the first one failed. The group without tests has none.
-	if got := strings.Join(started, " "); got != "c-7-25-3-1 c-7-25-3-1 c-7-25-3-3 c-7-25-3-3" {
+	if got := strings.Join(started, " "); got != "c-7-25-3-1 c-7-25-3-1 c-7-25-3-2 c-7-25-3-2 c-7-25-3-4 c-7-25-3-4" {
 		t.Errorf("started %q", got)
 	}
-	if r.fail != 2 {
-		t.Errorf("%d failures, want 2: %v", r.fail, r.failures)
+	if r.fail != 3 {
+		t.Errorf("%d failures, want 3: %v", r.fail, r.failures)
 	}
 }

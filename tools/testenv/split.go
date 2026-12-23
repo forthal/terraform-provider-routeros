@@ -166,6 +166,37 @@ func partGroups(groups []testGroup, p testPart) []testGroup {
 	return groups[(p.n-1)*shards : p.n*shards]
 }
 
+// checkPlan is what one check runs on each version.
+type checkPlan struct {
+	part   testPart
+	groups []testGroup // one for each router
+	tests  int         // in groups
+	smoke  bool        // the first router runs the smoke test, too
+}
+
+// planCheck splits the tests over the routers and takes the groups of PART.
+// The smoke test runs with the whole suite, or with RUN when SMOKE=1, and only
+// in the first part. A part without tests is an error.
+func planCheck(tests []string, times map[string]testTime, shards int, getenv func(string) string) (checkPlan, error) {
+	part, err := parsePart(getenv("PART"))
+	if err != nil {
+		return checkPlan{}, err
+	}
+	smoke := getenv("RUN") == "" || getenv("SMOKE") == "1"
+	p := checkPlan{
+		part:   part,
+		groups: partGroups(splitTests(tests, times, shards*part.of, smoke), part),
+		smoke:  smoke && part.n == 1,
+	}
+	for _, g := range p.groups {
+		p.tests += len(g.tests)
+	}
+	if p.tests == 0 {
+		return checkPlan{}, fmt.Errorf("PART %d/%d has none of the %d tests", part.n, part.of, len(tests))
+	}
+	return p, nil
+}
+
 // buildTests builds the test binary in dir and returns it with the tests that
 // match run.
 func buildTests(ctx context.Context, root, dir, run string) (testBin string, tests []string, err error) {
@@ -186,7 +217,7 @@ func buildTests(ctx context.Context, root, dir, run string) (testBin string, tes
 
 // cmdPlan prints which router of check runs each test, for every part, and
 // starts none: "<part> <shard> <test>" lines, and the expected times to the
-// log. Settings: SHARDS (default 4), PARTS (default 1), RUN.
+// log. Settings: SHARDS (default 4), PARTS (default 1), RUN, SMOKE.
 func cmdPlan(ctx context.Context, out io.Writer) error {
 	root, err := repoRoot()
 	if err != nil {
@@ -223,10 +254,23 @@ func cmdPlan(ctx context.Context, out io.Writer) error {
 		return err
 	}
 	now := currentTimes(times, os.Getenv)
-	groups := splitTests(tests, now, shards*parts, run == "")
 	for n := 1; n <= parts; n++ {
-		for i, g := range partGroups(groups, testPart{n, parts}) {
-			logf("part %d/%d shard %d: %d tests, about %.0f s", n, parts, i+1, len(g.tests), g.seconds)
+		// As the check with this PART does it.
+		plan, err := planCheck(tests, now, shards, func(name string) string {
+			if name == "PART" {
+				return fmt.Sprintf("%d/%d", n, parts)
+			}
+			return os.Getenv(name)
+		})
+		if err != nil {
+			return err
+		}
+		for i, g := range plan.groups {
+			with := ""
+			if plan.smoke && i == 0 {
+				with = " with the smoke test"
+			}
+			logf("part %d/%d shard %d: %d tests, about %.0f s%s", n, parts, i+1, len(g.tests), g.seconds, with)
 			for _, name := range g.tests {
 				fmt.Fprintf(out, "%d/%d %d %s\n", n, parts, i+1, name)
 			}
@@ -255,15 +299,20 @@ func printTimes(out io.Writer, times map[string]testTime, took map[string]float6
 // cmdTimes brings times.txt up to date with the output of check, or the logs
 // of several CI jobs, on in. A test gets the average of its times there. A
 // test that is not there is gone, and so is its line; one with a variable
-// stays, as most runs do not set it.
+// stays, as most runs do not set it. The jobs of gh run view --log whose times
+// are of other routers are left out: arm64 is emulated, and the container job
+// runs the tests that the others skip.
 func cmdTimes(in io.Reader, path string) error {
 	took := map[string][]float64{}
 	sc := bufio.NewScanner(in)
 	sc.Buffer(make([]byte, 1<<20), 16<<20)
 	for sc.Scan() {
 		// gh run view --log puts job, step and time in front.
-		_, line, ok := strings.Cut(sc.Text(), loggedTime)
+		front, line, ok := strings.Cut(sc.Text(), loggedTime)
 		if !ok {
+			continue
+		}
+		if job, _, ok := strings.Cut(front, "\t"); ok && (strings.HasPrefix(job, "arm64 ") || strings.HasSuffix(job, " container")) {
 			continue
 		}
 		t, err := parseTimes(strings.TrimSpace(line))

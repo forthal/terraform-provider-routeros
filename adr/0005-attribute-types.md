@@ -135,8 +135,10 @@ Where the types can come from:
    abbreviation. Attributes that also take the name of an item (an interface, a list, a queue, a chain,
    a mark) have no such check, as a name can be the start of a keyword.
    `known_types.txt` lists those that the dumps do not show to be names.
-   `require` for `required` in a PPP profile stays: it is the word of earlier
-   releases of the provider, and the plan shows no change for it.
+   `require` for `required` in a PPP profile stays for now, in line with the
+   rule for renamed attributes (ADR-0003): it is the only word the upstream
+   provider knows, and the plan shows no change for it, but a warning. A
+   later release will refuse it.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

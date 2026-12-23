@@ -112,7 +112,9 @@ apply:
    became text, values that the plan refuses now, and changes that only the plan
    shows (step 6). The plan also refuses the start of a RouterOS keyword, such as
    `no` for `none`, which the upstream provider sent as it was: write the full
-   word, which the message names.
+   word, which the message names. `require` for `use_encryption`, `use_ipv6` and
+   `use_mpls` of `routeros_ppp_profile` still works, with a warning: write
+   `required`, as a later release will refuse it. Nothing changes on the router.
 5. Terraform hides more secrets than with the upstream provider
    ([Secrets](https://registry.terraform.io/providers/forthal/routeros/latest/docs#secrets)).
    `terraform validate` does not report this: the plan stops with "Output refers

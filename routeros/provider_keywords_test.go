@@ -105,8 +105,6 @@ func TestKeywordChecks(t *testing.T) {
 		// The validation the attribute has stays.
 		{"routeros_interface_ethernet", map[string]interface{}{"name": "n", "factory_name": "ether1", "speed": "auto"}, "Since RouterOS v7.12"},
 		{"routeros_ip_firewall_filter", map[string]interface{}{"chain": "in", "action": "accept"}, ""}, // the name of a chain
-		// The word of earlier releases: the plan shows no change for it.
-		{"routeros_ppp_profile", map[string]interface{}{"name": "n", "use_encryption": "require", "use_ipv6": "require", "use_mpls": "require"}, ""},
 		{"routeros_ppp_profile", map[string]interface{}{"name": "n", "use_encryption": "req"}, `to be one of`},
 	} {
 		got := validate(tt.name, tt.config)

@@ -306,9 +306,9 @@
 /tool/graphing/queue simple_queue abbreviation=all                     # ok: also takes the name of a queue (7.25.3: a queue can be named bo or no)
 /ip/dhcp-server/lease queue_type abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /ppp/profile queue_type abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
-/ppp/profile use_encryption abbreviation=required                      # ok: require is the word of earlier releases of the provider, and shows no change next to required
-/ppp/profile use_ipv6 abbreviation=required                            # ok: require is the word of earlier releases of the provider, and shows no change next to required
-/ppp/profile use_mpls abbreviation=required                            # ok: require is the word of earlier releases of the provider, and shows no change next to required
+/ppp/profile use_encryption abbreviation=required                      # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
+/ppp/profile use_ipv6 abbreviation=required                            # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
+/ppp/profile use_mpls abbreviation=required                            # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
 /queue/simple queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/simple total_queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/tree queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type

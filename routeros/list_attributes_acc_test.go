@@ -255,11 +255,23 @@ resource "routeros_ip_dhcp_server_option" "b" {
 // Every attribute, over the API and REST: the values, the other way round,
 // left out, cleared, and created empty, read back from the router after each. The test
 // framework plans again after every step and fails when that is not empty.
-func TestAccListAttributes(t *testing.T) {
+//
+// One router needs up to nine minutes for all of them, longer than its share of
+// the suite, so they are three tests that CI can give to different routers
+// (tools/testenv/split.go). A new row goes into one of them by its place.
+func TestAccListAttributes_1(t *testing.T) { testAccListAttributes(t, 1) }
+func TestAccListAttributes_2(t *testing.T) { testAccListAttributes(t, 2) }
+func TestAccListAttributes_3(t *testing.T) { testAccListAttributes(t, 3) }
+
+// testAccListAttributes runs every third row, from row part.
+func testAccListAttributes(t *testing.T, part int) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("acceptance tests run only with %s set", resource.EnvTfAcc)
 	}
-	for _, r := range listAttributes {
+	for i, r := range listAttributes {
+		if i%3 != part-1 {
+			continue
+		}
 		t.Run(strings.TrimPrefix(r.resource, "routeros_"), func(t *testing.T) {
 			testAccPreCheck(t)
 			if r.hardware != "" {

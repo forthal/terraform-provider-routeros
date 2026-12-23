@@ -23,13 +23,14 @@ import (
 // cmdCheck runs the acceptance suite on fresh test routers. With CHANNEL or
 // VERSION it tests that one version; otherwise the newest release of every
 // channel, all at once (a version shared by two channels runs once). Each
-// version gets SHARDS routers; the tests are split over them round-robin and
-// the first shard also runs the smoke test. Support policy (TESTING.md):
-// failures on long-term or stable fail the run, failures on testing or
-// development are reported only.
+// version gets SHARDS routers; the tests are split over them by the time they
+// took in CI (split.go), and the first shard also runs the smoke test. Support
+// policy (TESTING.md): failures on long-term or stable fail the run, failures
+// on testing or development are reported only.
 //
 // Settings: CHANNEL, VERSION, SHARDS (default 4 for one version, 2 each for
-// all channels), RUN (test regex), SMOKE=1 (smoke test also with RUN), TESTACC_TIMEOUT (default 120m), OUT (log
+// all channels), PART (1/2 and 2/2: each runs one half of the tests, on SHARDS
+// routers of its own; the smoke test is in the first), RUN (test regex), SMOKE=1 (smoke test also with RUN), TESTACC_TIMEOUT (default 120m), OUT (log
 // directory, default a new temporary one), ROS_STRICT_SCHEMA (default 1),
 // NAME (prefix of the router names, default check), and ARCH, ACCEL,
 // PACKAGES, BOOT_TIMEOUT as for up.
@@ -64,13 +65,20 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 			return fmt.Errorf("invalid SHARDS %q", v)
 		}
 	}
+	// planCheck reads it again; a wrong one does not wait for the build.
+	if _, err := parsePart(os.Getenv("PART")); err != nil {
+		return err
+	}
+	times, err := parseTimes(timesFile)
+	if err != nil {
+		return err
+	}
+	now := currentTimes(times, os.Getenv)
 	timeout := os.Getenv("TESTACC_TIMEOUT")
 	if timeout == "" {
 		timeout = "120m"
 	}
 	run := os.Getenv("RUN")
-	// The smoke test runs with the whole suite, or with RUN when SMOKE=1.
-	smoke := run == "" || os.Getenv("SMOKE") == "1"
 	mustRun := os.Getenv("MUST_RUN") == "1"
 	logDir := os.Getenv("OUT")
 	if logDir == "" {
@@ -83,18 +91,13 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	}
 
 	// One test binary for every version and shard.
-	testBin := filepath.Join(logDir, "routeros.test")
-	build := exec.CommandContext(ctx, "go", "test", "-c", "-o", testBin, "./routeros")
-	build.Dir = root
-	if b, err := build.CombinedOutput(); err != nil {
-		return fmt.Errorf("go test -c: %v\n%s", err, b)
-	}
-	tests, err := listTests(ctx, root, testBin, run)
+	testBin, tests, err := buildTests(ctx, root, logDir, run)
 	if err != nil {
 		return err
 	}
-	if len(tests) == 0 {
-		return fmt.Errorf("no acceptance test matches RUN=%q", run)
+	plan, err := planCheck(tests, now, shards, os.Getenv)
+	if err != nil {
+		return err
 	}
 
 	firstBoot, err := firstBootTimeout(s, os.Getenv("BOOT_TIMEOUT"))
@@ -102,8 +105,12 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		return err
 	}
 
-	fmt.Fprintf(out, "Acceptance tests: %d on %d version(s), %d routers each, logs in %s\n",
-		len(tests), len(targets), shards, logDir)
+	which := ""
+	if plan.part.of > 1 {
+		which = fmt.Sprintf(" (part %d/%d of %d)", plan.part.n, plan.part.of, len(tests))
+	}
+	fmt.Fprintf(out, "Acceptance tests: %d%s on %d version(s), %d routers each, logs in %s\n",
+		plan.tests, which, len(targets), shards, logDir)
 	results := make([]checkResult, len(targets))
 	var wg sync.WaitGroup
 	for i, t := range targets {
@@ -114,13 +121,21 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			r := runShards(ctx, root, self, s.name, t, tests, shards, dir, testBin, timeout, smoke, mustRun, firstBoot, out)
+			r := runShards(ctx, root, self, s.name, t, plan.groups, dir, testBin, timeout, plan.smoke, mustRun, firstBoot, out)
+			r.plan = plan
 			results[i] = r
 		}()
 		time.Sleep(5 * time.Second) // stagger the downloads and boots
 	}
 	wg.Wait()
 	reportRetries(githubactions.New(), targets, results)
+	if os.Getenv("GITHUB_ACTIONS") == "true" {
+		for i, t := range targets {
+			fmt.Fprintf(out, "::group::Time of each test on RouterOS %s\n", t.version)
+			printTimes(out, now, results[i].took)
+			fmt.Fprintln(out, "::endgroup::")
+		}
+	}
 	return printCheckSummary(out, targets, results)
 }
 
@@ -241,23 +256,41 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 }
 
 type checkResult struct {
+	plan             checkPlan // what had to run
 	pass, fail, skip int
-	failures         []string // top-level --- FAIL lines, with the reason below
-	reasonLines      int      // lines of reasons in failures
-	retried          []string // routers that needed a second start, and why
-	notices          []string // of up (noticef), with the router's name
-	smoke            string   // "", "OK" or "FAILED"
+	failures         []string           // top-level --- FAIL lines, with the reason below
+	reasonLines      int                // lines of reasons in failures
+	retried          []string           // routers that needed a second start, and why
+	notices          []string           // of up (noticef), with the router's name
+	smoke            string             // "", "OK" or "FAILED"
+	took             map[string]float64 // seconds of each test that passed or was skipped, and of the smoke test
 	elapsed          time.Duration
 	err              error
 }
 
 func (r checkResult) failed() bool {
-	return r.err != nil || r.fail > 0 || r.smoke == "FAILED"
+	return r.err != nil || r.fail > 0 || r.smoke == "FAILED" || r.lost() != ""
 }
 
-// runShards runs the tests of one version on shards fresh routers. self is
-// the testenv that starts and removes them.
-func runShards(ctx context.Context, root, self, prefix string, t checkTarget, tests []string, shards int,
+// lost says what of the plan was lost on the way, "" when each test, and the
+// smoke test, has its result. A failure explains missing results itself: a
+// router that does not start is one failure, however many tests it had.
+func (r checkResult) lost() string {
+	if r.err != nil || r.fail > 0 {
+		return ""
+	}
+	if n := r.pass + r.skip; n != r.plan.tests {
+		return fmt.Sprintf("%d results for %d tests", n, r.plan.tests)
+	}
+	if r.plan.smoke && r.smoke == "" {
+		return "the smoke test did not run"
+	}
+	return ""
+}
+
+// runShards runs the tests of one version, each group on a fresh router. self
+// is the testenv that starts and removes them.
+func runShards(ctx context.Context, root, self, prefix string, t checkTarget, groups []testGroup,
 	dir, testBin, timeout string, smoke, mustRun bool, firstBoot time.Duration, out io.Writer) checkResult {
 	start := time.Now()
 	if err := os.MkdirAll(dir, 0o755); err != nil {
@@ -266,42 +299,58 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 	if err := removeShardLogs(dir); err != nil {
 		return checkResult{err: err}
 	}
-	groups := make([][]string, shards)
-	for i, name := range tests {
-		groups[i%shards] = append(groups[i%shards], name)
-	}
 	if prefix == "" {
 		prefix = "check"
 	}
 	prefix += "-" + strings.ReplaceAll(t.version, ".", "-")
 	var wg sync.WaitGroup
-	runs := make([]shardRun, shards) // each goroutine has its own
+	runs := make([]shardRun, len(groups)) // each goroutine has its own
 	for i, group := range groups {
-		if len(group) == 0 {
-			continue
+		if len(group.tests) == 0 && (!smoke || i > 0) {
+			continue // shardResults fails for any other group without a run
 		}
 		n := i + 1
 		name := fmt.Sprintf("%s-%d", prefix, n)
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			runs[i] = runShard(ctx, root, self, t.version, name, group, testBin, timeout,
+			start := time.Now()
+			runs[i] = runShard(ctx, root, self, t.version, name, group.tests, testBin, timeout,
 				filepath.Join(dir, fmt.Sprintf("shard-%d", n)), smoke && n == 1, filepath.Join(dir, "smoke"), firstBoot, out)
-			fmt.Fprintf(out, "%s shard %d: done\n", t.version, n)
+			fmt.Fprintf(out, "%s shard %d: done, %d tests in %s with the start of the router (expected %s without)\n",
+				t.version, n, len(group.tests), time.Since(start).Round(time.Second),
+				time.Duration(group.seconds*float64(time.Second)).Round(time.Second))
 		}()
-		if n < shards {
+		if n < len(groups) {
 			time.Sleep(2 * time.Second) // stagger the boots
 		}
 	}
 	wg.Wait()
 
-	r := checkResult{elapsed: time.Since(start)}
+	r := shardResults(dir, groups, runs, smoke, mustRun)
+	r.elapsed = time.Since(start)
+	return r
+}
+
+// shardResults adds up the runs of the groups. A group that had something to
+// run and has no run is a failure.
+func shardResults(dir string, groups []testGroup, runs []shardRun, smoke, mustRun bool) checkResult {
+	r := checkResult{took: map[string]float64{}}
+	tests := 0
 	for i, run := range runs {
-		if len(groups[i]) == 0 {
+		tests += len(groups[i].tests)
+		if run.name == "" {
+			if len(groups[i].tests) > 0 || smoke && i == 0 {
+				r.fail++
+				r.failures = append(r.failures, fmt.Sprintf("--- FAIL: shard %d did not run its %d tests", i+1, len(groups[i].tests)))
+			}
 			continue
 		}
 		if run.smoke != "" {
 			r.smoke = run.smoke
+		}
+		if run.smoke == "OK" {
+			r.took[smokeTest] = run.smokeTook.Seconds()
 		}
 		if run.retried != "" {
 			r.retried = append(r.retried, run.retried)
@@ -309,10 +358,10 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, te
 		readShard(&r, dir, fmt.Sprintf("shard-%d", i+1), run, mustRun)
 	}
 	readNotices(&r, dir)
-	if mustRun && r.fail == 0 && r.pass < len(tests) {
+	if mustRun && r.fail == 0 && r.pass < tests {
 		r.fail++
 		r.failures = append(r.failures, fmt.Sprintf("--- FAIL: %d of %d tests passed, and all have to (MUST_RUN)",
-			r.pass, len(tests)))
+			r.pass, tests))
 	}
 	return r
 }
@@ -347,6 +396,8 @@ type shardRun struct {
 	exit    string   // how the test binary failed, "" when it did not
 	smoke   string   // result of the smoke test, "" when it did not run
 	retried string   // why the router needed a second start
+
+	smokeTook time.Duration
 }
 
 // readShard adds the results of a shard from its log. Whatever the log has,
@@ -379,6 +430,11 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 				}
 			}
 			return line
+		}
+		if s, err := strconv.ParseFloat(m[4], 64); err == nil && m[2] != "FAIL" && r.took != nil {
+			r.took[m[3]] = s
+		}
+		switch {
 		case m[2] == "PASS":
 			r.pass++
 		case m[2] == "SKIP" && mustRun:
@@ -528,11 +584,12 @@ func runShard(ctx context.Context, root, self, version, name string, tests []str
 		return run
 	}
 	defer f.Close()
+	start := time.Now()
 	if err := runSmoke(ctx, root, renv, smokeDir, f); err != nil {
 		fmt.Fprintf(f, "smoke: %v\n", err)
 		return run
 	}
-	run.smoke = "OK"
+	run.smoke, run.smokeTook = "OK", time.Since(start)
 	return run
 }
 
@@ -637,6 +694,9 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 		fmt.Fprintf(out, "\n== %s (%s)\n", t.version, t.label())
 		for _, f := range r.failures {
 			fmt.Fprintln(out, f)
+		}
+		if lost := r.lost(); lost != "" {
+			fmt.Fprintln(out, "--- FAIL: "+lost)
 		}
 		if r.smoke == "FAILED" {
 			fmt.Fprintln(out, "smoke test failed, see smoke.log")

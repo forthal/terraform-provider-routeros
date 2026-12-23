@@ -12,6 +12,8 @@
 //	go run ./tools/testenv check      (CHANNEL=stable for one channel)
 //	NAME=foo go run ./tools/testenv smoke
 //	go run ./tools/testenv examples
+//	PARTS=2 go run ./tools/testenv plan
+//	gh run view <run> --log | go run ./tools/testenv times
 //
 // Settings come from environment variables:
 //
@@ -61,6 +63,10 @@ commands:
   proxy      (internal) serve the router's public ports; started by up
   check      acceptance tests and smoke test on fresh routers of every
              channel (or of CHANNEL/VERSION); see check.go for settings
+  plan       print which router of check runs each test (SHARDS, PARTS, RUN),
+             without starting one
+  times      update tools/testenv/times.txt, by which check splits the tests,
+             from the output of check or logs of CI on stdin
   smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
   examples   terraform validate of every example (no router)
   provision-hardware
@@ -71,7 +77,7 @@ commands:
 
 settings (environment): CHANNEL, VERSION, ARCH, NAME, ACCEL, BOOT_TIMEOUT,
 PACKAGES, DEVICE_MODE, ROUTEROS_CHR_CACHE, QEMU_EFI_CODE, QEMU_EFI_VARS; check also
-SHARDS, RUN, MUST_RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
+SHARDS, PART, RUN, MUST_RUN, TESTACC_TIMEOUT, OUT, ROS_STRICT_SCHEMA; smoke and examples
 TERRAFORM
 `
 
@@ -187,6 +193,14 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdProxy(ctx, s)
 	case "check":
 		return cmdCheck(ctx, s, out)
+	case "plan":
+		return cmdPlan(ctx, out)
+	case "times":
+		root, err := repoRoot()
+		if err != nil {
+			return err
+		}
+		return cmdTimes(os.Stdin, filepath.Join(root, timesPath))
 	case "smoke":
 		return cmdSmoke(ctx, s, out)
 	case "examples":

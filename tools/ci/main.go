@@ -4,8 +4,8 @@
 //	go run ./tools/ci watch    routeros-release-watch.yml: do the current
 //	                           RouterOS releases still need the acceptance
 //	                           tests on main?
-//	go run ./tools/ci summary  module_testing.yml: the result of every job,
-//	                           as a table
+//	go run ./tools/ci summary  module_testing.yml: the result of every job
+//	                           with tests, as a table
 //
 // Run outside Actions, they print their report to stdout and set nothing.
 // Neither needs a router, so their tests run in tool_testing.yml, not in
@@ -58,12 +58,16 @@ var (
 	upgradeURL = channel.BaseURL
 )
 
+// offlineJob is the job of module_testing.yml for what needs no router.
+const offlineJob = "Unit tests, examples and schema"
+
 // module_testing.yml names a run it gets from the watcher "Acceptance tests
-// (<reason>)", and its matrix jobs "<arch> <channels> (<version>)".
+// (<reason>)", and its matrix jobs "<arch> <channels> (<version>)", with the
+// part after it where a version has several x86 jobs.
 func runTitle(key string) string { return "Acceptance tests (" + key + ")" }
 
-func jobName(arch, channels, version string) string {
-	return fmt.Sprintf("%s %s (%s)", arch, channels, version)
+func jobName(arch, channels, version, part string) string {
+	return strings.TrimSpace(fmt.Sprintf("%s %s (%s) %s", arch, channels, version, part))
 }
 
 // retryingClient retries connection errors and 5xx answers.
@@ -173,9 +177,10 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 	return nil
 }
 
-// cmdSummary writes channel, version, arch and result of every job of the
-// run, read from the jobs API because `needs` has one result per matrix.
-// MATRIX is the output of the versions job.
+// cmdSummary writes the result of every job of the run that has tests: the
+// one without a router, and channel, version and arch of each matrix job. They
+// are read from the jobs API because `needs` has one result per matrix.
+// MATRIX and PARTS (the x86 jobs of a version) are outputs of the versions job.
 func cmdSummary(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
 	var m struct {
@@ -190,6 +195,10 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 	}
 	if err := json.Unmarshal([]byte(a.Getenv("MATRIX")), &m); err != nil {
 		return fmt.Errorf("MATRIX: %w", err)
+	}
+	var parts []string
+	if err := json.Unmarshal([]byte(a.Getenv("PARTS")), &parts); err != nil {
+		return fmt.Errorf("PARTS: %w", err)
 	}
 	gh, gc, owner, repo, err := githubClient(a)
 	if err != nil {
@@ -210,20 +219,30 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 
 	var b strings.Builder
 	b.WriteString("| Channel | Version | Arch | Result |\n|---|---|---|---|\n")
+	row := func(channels, version, arch, result string, required bool) {
+		switch {
+		case result == "success":
+			result = "✅ passed"
+		case result == "" || result == "skipped":
+			result = "⏭️ not run"
+		case required:
+			result = "❌ " + result
+		default:
+			result = "⚠️ " + result + " (does not block)"
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(channels, ",", ", "), version, arch, result)
+	}
+	row("all", "all", "no router", conclusion[offlineJob], true)
+	type job struct{ arch, part string }
+	var each []job // of a version
+	for _, p := range parts {
+		each = append(each, job{"x86", p})
+	}
+	each = append(each, job{"arm64", ""})
 	for _, e := range m.Include {
-		for _, arch := range []string{"x86", "arm64"} {
-			result := conclusion[jobName(arch, e.Channels, e.Version)]
-			switch {
-			case result == "success":
-				result = "✅ passed"
-			case result == "" || result == "skipped":
-				result = "⏭️ not run"
-			case e.Required:
-				result = "❌ " + result
-			default:
-				result = "⚠️ " + result + " (does not block)"
-			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(e.Channels, ",", ", "), e.Version, arch, result)
+		for _, j := range each {
+			row(e.Channels, e.Version, strings.TrimSpace(j.arch+" "+j.part),
+				conclusion[jobName(j.arch, e.Channels, e.Version, j.part)], e.Required)
 		}
 	}
 	return report(a, out, b.String())

@@ -167,19 +167,27 @@ make check-container VERSION=7.25.3   # CI runs this one
 make check                              # every channel in parallel
 make check CHANNEL=stable               # one channel (or VERSION=7.25.3)
 make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
+make check-offline                      # step 1 alone, needs no router
+make check VERSION=7.25.3 PART=1/2 OFFLINE=0   # step 2 alone, with half of the tests
+make check-plan PARTS=2                 # which router runs which test; starts none
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
    `TOOL_TESTS=0` skips the unit tests of `tools/` (`go test ./tools/...`);
-   CI does that in the CHR jobs, because `tool_testing.yml` runs them once.
+   CI does that, because `tool_testing.yml` runs them. The whole step is a job
+   of its own there, and the jobs with routers leave it out (`OFFLINE=0`).
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two
    channels runs once. Each version gets `SHARDS` routers (default 2, or 4
    for one version).
-3. The acceptance tests are split round-robin over the shards, and each
+3. The acceptance tests are split over the shards by the time they take (see
+   "Times of the tests" below), and each
    shard starts one fresh router, runs its tests and removes the router.
-   Shard 1 also runs the smoke test after its tests. A shard whose router
+   `PART=1/2` splits them over twice the shards and runs those of the first
+   half, `PART=2/2` the others; both together run every test once.
+   A check whose tests do not all have a result fails.
+   Shard 1 (of part 1) also runs the smoke test after its tests. A shard whose router
    does not start, or whose test binary times out or crashes, counts as a
    failure. The routers are removed even when the run is interrupted.
    A router that does not start is started once more from a clean disk; one
@@ -204,6 +212,26 @@ make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 A full run of all channels takes about 10 minutes on an M1 Max with emulated
 CPUs (3 versions × 2 routers). With one channel and 4 routers it takes about
 5 minutes.
+
+### Times of the tests
+
+`tools/testenv/times.txt` has the seconds each test takes in CI. They only
+decide which router runs a test, so that all of them finish at about the same
+time: the tests themselves come from the test binary. A new test needs no line;
+it runs, and counts as an average one until the file is updated. In CI
+`make check` prints the time of each test, in the format of the file, and the
+line of each shard has the time it took and the expected one. When these are
+far apart, update the file from a run of all versions (the times of its arm64
+and container jobs do not count; when a job ran on a slow machine, leave out the
+lines of that version, or its tests seem longer than the others):
+
+```sh
+gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv times
+```
+
+One test cannot be split, so one that takes longer than a router's share (about
+five minutes) holds up the whole run. Make it several tests then, as
+`TestAccListAttributes_1` to `_3`.
 
 ### A router that does not start
 
@@ -255,26 +283,31 @@ These workflows test the code and docs of pull requests to `main` and
   the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a
   router use (`tools/testenv`, `tools/schema_changes`,
   `tools/internal`). A change to `tools/ci` alone does not start it, and
-  its jobs skip the tool unit tests (`make check TOOL_TESTS=0`).
+  it skips the tool unit tests (`make check-offline TOOL_TESTS=0`).
 - A new push to a pull request cancels the older acceptance run. Runs on
   `main` wait in line instead, so a manual run and one started by the
   release watch never cancel each other.
 
 The acceptance tests' first job resolves the version behind each channel and drops
-duplicates. Each remaining version then gets its own job on `ubuntu-latest`,
-which runs `make check VERSION=<version>` with KVM. Jobs for long-term and
-stable must pass, and jobs for testing and development may fail. A second job per version, `arm64`,
+duplicates. Each remaining version then gets three x86 jobs on `ubuntu-latest`
+with KVM: `1/2` and `2/2` run `make check VERSION=<version> OFFLINE=0` with
+`PART=1/2` and `PART=2/2`, on four routers each, and `container` runs
+`make check-container`. One job for all versions runs `make check-offline`.
+Jobs for long-term and
+stable must pass, and jobs for testing and development may fail. A fourth job per version, `arm64`,
 runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
 arm64 router. The
-`Acceptance result` job fails only when a long-term or stable job of either kind failed, so
+`Acceptance result` job fails when any long-term or stable job, or the one without a router, failed, so
 it is the check to require before merging. The logs of a failed job, and of
 one with a router that needed a second start, are
 uploaded as an artifact. The job log has the output of each failed test below
 its `--- FAIL` line, cut to 40 lines a test and 400 a version, with
 private keys, passwords and tokens masked. A shard also fails when its test
-binary ended without `PASS` or a test has no result, whatever its log says. The x86 jobs also run `make check-container`. Any job can be repeated locally with the same
-command. The summary of each run has a table of every job: channel, version,
-architecture and result.
+binary ended without `PASS` or a test has no result, whatever its log says. QEMU comes from the
+Actions cache, and from apt when it is not there
+(`.github/actions/install-qemu`). Any job can be repeated locally with the same
+command. The summary of each run has a table of the jobs with tests: channel,
+version, architecture and result, and the one without a router.
 
 ### New RouterOS releases
 

@@ -1,0 +1,53 @@
+# QEMU from the Ubuntu packages, kept in the Actions cache. apt takes 10 to 25
+# seconds for it when the mirror of the runner is well, but it had 90 to 210
+# seconds in some jobs, waiting for 20 MB.
+#
+# apt checks what it downloads against Ubuntu's signed lists; the cache holds
+# those files, with their checksums. They go in without the lists and the
+# mirror. When that does not work (nothing cached, or not all that is needed),
+# apt downloads them as usual. Each runner image, a new one about every week,
+# has its own cache, so the packages do not stay old.
+name: Install QEMU
+description: Installs Ubuntu packages, from the Actions cache if it has them
+inputs:
+  packages:
+    description: The packages, separated by spaces
+    required: true
+runs:
+  using: composite
+  steps:
+    - id: key
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        echo "key=debs-$ImageOS-$(uname -m)-${PACKAGES// /-}-$ImageVersion" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/debs
+        key: ${{ steps.key.outputs.key }}
+
+    - name: Install ${{ inputs.packages }}
+      shell: bash
+      env:
+        PACKAGES: ${{ inputs.packages }}
+      run: |
+        read -ra packages <<< "$PACKAGES"
+        debs=~/.cache/debs
+        mkdir -p "$debs"
+        cd "$debs"
+        if [ -f SHA256SUMS ] && sha256sum --check --strict --quiet SHA256SUMS &&
+          sudo apt-get install -y --no-install-recommends ./*.deb &&
+          dpkg --status "${packages[@]}" > /dev/null; then
+          echo "Installed from the cache"
+        else
+          rm -f ./*.deb SHA256SUMS
+          sudo apt-get clean
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends -o APT::Keep-Downloaded-Packages=true "${packages[@]}"
+          if ! { cp /var/cache/apt/archives/*.deb . && sha256sum ./*.deb > SHA256SUMS; }; then
+            rm -f ./*.deb SHA256SUMS
+            echo "::warning::the packages were installed, but not kept for the cache"
+          fi
+        fi

@@ -217,7 +217,7 @@ func TestSummaryOutputBeforePass(t *testing.T) {
 			if err := os.WriteFile(filepath.Join(dir, "shard-1.log"), []byte(log), 0o644); err != nil {
 				t.Fatal(err)
 			}
-			var r checkResult
+			r := checkResult{plan: checkPlan{tests: 1}}
 			readShard(&r, dir, "shard-1", shardRun{name: "check-1", tests: []string{"TestAccA"}}, true)
 			if r.failed() || r.pass != 1 {
 				t.Errorf("%q: %d passed, %q", log, r.pass, r.failures)

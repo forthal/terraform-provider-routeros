@@ -18,7 +18,7 @@ var (
 	// What go test -v says about whose output follows.
 	reTestFrame = regexp.MustCompile(`^=== (RUN|PAUSE|CONT|NAME)\s*(\S*)`)
 	// The result of a test, or indented, of a subtest.
-	reTestResult = regexp.MustCompile(`^(\s*)--- (PASS|FAIL|SKIP): (\S+) \(`)
+	reTestResult = regexp.MustCompile(`^(\s*)--- (PASS|FAIL|SKIP): (\S+) \((?:(\d+\.\d+)s\))?`)
 	// The same after output without a newline at its end.
 	reLateResult = regexp.MustCompile(`^.+(--- (?:PASS|FAIL|SKIP): (\S+) \(\d+\.\d+s\))$`)
 	reCrash      = regexp.MustCompile(`^(panic|fatal error): `)

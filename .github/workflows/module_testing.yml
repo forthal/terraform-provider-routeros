@@ -2,8 +2,11 @@
 # TESTING.md describes, the container test on a router with device-mode
 # container=yes, and the tests of arm64-only features (names ending in
 # _arm64) on arm64 CHR. long-term and stable must pass; testing and
-# development only report. Every job can be repeated locally with
-# `make check VERSION=<version>`, `make check-container VERSION=<version>` and
+# development only report. What needs no router runs once, in its own job, and
+# the tests on routers of one version are split over several jobs. Every job
+# can be repeated locally with `make check-offline`,
+# `make check VERSION=<version> PART=1/2 OFFLINE=0` (without PART and OFFLINE:
+# everything), `make check-container VERSION=<version>` and
 # `make check-arm64 VERSION=<version>`.
 #
 # Pull requests start it; on main, routeros-release-watch.yml starts it when
@@ -36,6 +39,7 @@ on:
       - 'tools/schema_changes/**'
       - 'tools/internal/**'
       - 'Makefile'
+      - '.github/actions/**'
       - '.github/workflows/module_testing.yml'
       - '!**/*.md'
   workflow_dispatch:
@@ -61,6 +65,7 @@ jobs:
     runs-on: ubuntu-latest
     outputs:
       matrix: ${{ steps.resolve.outputs.matrix }}
+      parts: ${{ steps.parts.outputs.parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -86,21 +91,54 @@ jobs:
             | {include: .}')
           echo "matrix=$matrix" >> "$GITHUB_OUTPUT"
 
+      # The x86 jobs of each version: 1/2 and 2/2 share the tests between them
+      # (tools/testenv/split.go), so all of them have to be there, and container
+      # has the test that needs device-mode.
+      - name: Name the parts of the x86 tests
+        id: parts
+        env:
+          PARTS: 2
+        run: |
+          parts=$(jq -nc --argjson n "$PARTS" '[range(1; $n + 1) | "\(.)/\($n)"] + ["container"]')
+          echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+
+  # Unit tests, examples and the schema check: they depend neither on the
+  # RouterOS version of a job nor on a router.
+  offline:
+    name: Unit tests, examples and schema
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      # The unit tests of tools/ do not depend on the router or the
+      # version; tool_testing.yml runs them once.
+      - run: make check-offline TOOL_TESTS=0
+
   check:
-    name: x86 ${{ matrix.channels }} (${{ matrix.version }})
+    name: x86 ${{ matrix.target.channels }} (${{ matrix.target.version }}) ${{ matrix.part }}
     needs: versions
     runs-on: ubuntu-latest
-    # About 20 minutes: a shard takes 8 to 16 under KVM, the container test 2.
-    # At worst a router needs its second start (7 minutes) and the test
-    # binary hangs until TESTACC_TIMEOUT below stops it, with a stack dump in
-    # its log (20 minutes), and both again in the container test (17).
-    # Outside pull requests all pairs of fields are tried, too: about 25
-    # minutes, and 45 instead of 20 for the test binary.
-    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 90 }}
-    continue-on-error: ${{ !matrix.required }}
+    # About 10 minutes: each of the four routers takes 5 to 8 under KVM, the
+    # container test 2. At worst a router needs its second start (7 minutes)
+    # and the test binary hangs until TESTACC_TIMEOUT below stops it, with a
+    # stack dump in its log (20 minutes). Outside pull requests all pairs of
+    # fields are tried, too, and the test binary gets 45 minutes.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 40 || 65 }}
+    continue-on-error: ${{ !matrix.target.required }}
     strategy:
       fail-fast: false
-      matrix: ${{ fromJSON(needs.versions.outputs.matrix) }}
+      matrix:
+        target: ${{ fromJSON(needs.versions.outputs.matrix).include }}
+        part: ${{ fromJSON(needs.versions.outputs.parts) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -113,10 +151,12 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: Install QEMU and enable KVM
+      - uses: ./.github/actions/install-qemu
+        with:
+          packages: qemu-system-x86 qemu-utils
+
+      - name: Enable KVM
         run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
             sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
@@ -125,12 +165,13 @@ jobs:
       # CHR image and all_packages zip, checked against MikroTik's sha256.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ~/.cache/routeros-chr/${{ matrix.version }}
-          key: routeros-chr-${{ runner.arch }}-${{ matrix.version }}
+          path: ~/.cache/routeros-chr/${{ matrix.target.version }}
+          key: routeros-chr-${{ runner.arch }}-${{ matrix.target.version }}
 
       # The image of the container test, so that a limit of Docker Hub does
       # not fail it. container.go pins the image and names the file.
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        if: matrix.part == 'container'
         with:
           path: ~/.cache/routeros-chr/containers
           key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
@@ -139,6 +180,7 @@ jobs:
       # github.com, which did not always answer. After four failures, at most
       # 6 minutes, the tests try it themselves.
       - name: Fetch the release that the upgrade tests start from
+        if: matrix.part != 'container'
         run: |
           version=$(sed -n 's/^const testAccLastRelease = "\(.*\)"$/\1/p' routeros/provider_number_or_word_test.go)
           test -n "$version"
@@ -157,11 +199,10 @@ jobs:
           done
           echo "::warning::release $version could not be fetched"
 
-      - name: make check VERSION=${{ matrix.version }}
+      - name: make check VERSION=${{ matrix.target.version }} PART=${{ matrix.part }}
         id: check
-        # The unit tests of tools/ do not depend on the router or the
-        # version; tool_testing.yml runs them once.
-        run: make check VERSION=${{ matrix.version }} TOOL_TESTS=0
+        if: matrix.part != 'container'
+        run: make check VERSION=${{ matrix.target.version }} PART=${{ matrix.part }} OFFLINE=0
         env:
           OUT: ${{ runner.temp }}/check
           TESTACC_TIMEOUT: ${{ github.event_name == 'pull_request' && '20m' || '45m' }}
@@ -170,24 +211,33 @@ jobs:
           ROS_TEST_ALL_PAIRS: ${{ github.event_name != 'pull_request' && '1' || '' }}
 
       # The container test needs device-mode, which the routers above do not
-      # have. Also after a failure above, which says nothing about it.
-      - name: make check-container VERSION=${{ matrix.version }}
+      # have.
+      - name: make check-container VERSION=${{ matrix.target.version }}
         id: container
-        if: ${{ !cancelled() && steps.check.outcome != 'skipped' }}
-        run: make check-container VERSION=${{ matrix.version }}
+        if: matrix.part == 'container'
+        run: make check-container VERSION=${{ matrix.target.version }}
         env:
           OUT: ${{ runner.temp }}/check/container
           TESTACC_TIMEOUT: 10m
 
       # Also after a job timeout, which cancels the step instead of failing
-      # it, and when a router needed a second start: its logs say why.
+      # it, and when a router needed a second start: its logs say why. One of
+      # the two steps is always skipped.
+      - name: Name the logs
+        id: logs
+        if: always()
+        run: echo "name=logs-x86-$VERSION-${PART/\//of}" >> "$GITHUB_OUTPUT"
+        env:
+          VERSION: ${{ matrix.target.version }}
+          PART: ${{ matrix.part }}
+
       - name: Upload logs
         if: >-
-          always() && (steps.check.outcome != 'success' || steps.container.outcome != 'success'
+          always() && (steps.check.outcome != 'success' && steps.container.outcome != 'success'
           || steps.check.outputs.router_retried == 'true' || steps.container.outputs.router_retried == 'true')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
-          name: logs-x86-${{ matrix.version }}
+          name: ${{ steps.logs.outputs.name }} # 1of2: no / in the name of an artifact
           path: |
             ${{ runner.temp }}/check
             !${{ runner.temp }}/check/**/routeros.test
@@ -217,10 +267,9 @@ jobs:
         with:
           terraform_wrapper: false
 
-      - name: Install QEMU for arm64 guests
-        run: |
-          sudo apt-get update
-          sudo apt-get install -y --no-install-recommends qemu-system-arm qemu-efi-aarch64 qemu-utils
+      - uses: ./.github/actions/install-qemu
+        with:
+          packages: qemu-system-arm qemu-efi-aarch64 qemu-utils
 
       - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
@@ -245,12 +294,13 @@ jobs:
             !${{ runner.temp }}/check/**/bin/terraform-provider-routeros
           if-no-files-found: ignore
 
-  # One name to require in branch protection: it fails only when a long-term
-  # or stable job failed. A failed testing or development job does not fail
-  # it, because continue-on-error turns that job's result into success here.
+  # One name to require in branch protection: it fails when a long-term or
+  # stable job (any part of a version), or the one without a router failed. A
+  # failed testing or development job does not fail it, because
+  # continue-on-error turns that job's result into success here.
   result:
     name: Acceptance result
-    needs: [versions, check, arm64]
+    needs: [versions, offline, check, arm64]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -274,6 +324,9 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ github.token }}
           MATRIX: ${{ needs.versions.outputs.matrix }}
+          PARTS: ${{ needs.versions.outputs.parts }}
 
-      - name: Long-term and stable passed
-        run: test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success
+      - name: Unit tests, long-term and stable passed
+        run: >-
+          test "${{ needs.offline.result }}" = success && test "${{ needs.check.result }}" = success
+          && test "${{ needs.arm64.result }}" = success

@@ -77,12 +77,16 @@ clean:
 #                                        into tools/schema_changes/syntax/<version>.json
 #   make schema-probe [NAME=...]         which arguments take a list, tried on a test router
 #                                        (it changes the router) into tools/schema_changes/lists
-#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [RUN=regex] [TOOL_TESTS=0]
+#   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
 #       at once (2 routers each; only long-term and stable must pass),
 #       otherwise on that version (4 routers). TOOL_TESTS=0 skips the unit
-#       tests of tools/, which CI runs in tool_testing.yml. See TESTING.md.
+#       tests of tools/, which CI runs in tool_testing.yml. PART=1/2 runs one half of the
+#       acceptance tests, OFFLINE=0 skips what needs no router. See TESTING.md.
+#   make check-offline [TOOL_TESTS=0]    the part of make check that needs no router
+#   make check-plan [SHARDS=n] [PARTS=n] [RUN=regex]
+#       which router of make check runs each test, without starting one
 #   make check-arm64 [CHANNEL=... | VERSION=...]
 #       the tests of arm64-only features (names ending in _arm64) and the
 #       smoke test on one arm64 router, under TCG
@@ -101,9 +105,10 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 	$(if $(DEVICE_MODE),DEVICE_MODE='$(DEVICE_MODE)')
 TESTACC_TIMEOUT ?= 120m
 TOOL_TESTS ?= 1
+OFFLINE ?= 1
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-arm64 check-container
+	schema-dump schema-probe check check-offline check-plan check-arm64 check-container
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -151,12 +156,17 @@ schema-dump schema-probe:
 	if [ -z "$$ROS_TEST_API_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
 	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
 
-check:
+check-plan:
+	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(RUN),RUN='$(RUN)') $(TESTENV) plan
+
+check-offline:
 	go build ./...
 	go vet ./...
 	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
 	env -u TF_ACC go test -count=1 ./routeros
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
-	@$(TESTENV_VARS) TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
+
+check: $(if $(filter 0,$(OFFLINE)),,check-offline)
+	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
 		$(TESTENV) check

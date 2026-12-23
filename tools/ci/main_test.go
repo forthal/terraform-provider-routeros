@@ -154,14 +154,17 @@ func TestWatch(t *testing.T) {
 
 func TestSummary(t *testing.T) {
 	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", "filter=latest&per_page=100", http.StatusOK, map[string]any{
-		"total_count": 6,
+		"total_count": 9,
 		"jobs": []map[string]any{
 			{"name": "Resolve channels", "conclusion": "success"},
-			{"name": "x86 long-term (7.24.8)", "conclusion": "success"},
+			{"name": "x86 long-term (7.24.8) 1/2", "conclusion": "success"},
+			{"name": "x86 long-term (7.24.8) 2/2", "conclusion": "failure"},
+			{"name": "x86 long-term (7.24.8) container", "conclusion": "success"},
 			{"name": "arm64 long-term (7.24.8)", "conclusion": "failure"},
-			{"name": "x86 stable (7.25.3)", "conclusion": "cancelled"},
+			{"name": "x86 stable (7.25.3) 1/2", "conclusion": "cancelled"},
+			{"name": "x86 stable (7.25.3) 2/2", "conclusion": "success"},
 			{"name": "arm64 stable (7.25.3)", "conclusion": "skipped"},
-			{"name": "x86 testing,development (7.26rc2)", "conclusion": "failure"},
+			{"name": "x86 testing,development (7.26rc2) 1/2", "conclusion": "failure"},
 		},
 	})
 	t.Setenv("GITHUB_RUN_ID", "42")
@@ -169,16 +172,24 @@ func TestSummary(t *testing.T) {
 		`{"version":"7.24.8","channels":"long-term","required":true},`+
 		`{"version":"7.25.3","channels":"stable","required":true},`+
 		`{"version":"7.26rc2","channels":"testing,development","required":false}]}`)
+	t.Setenv("PARTS", `["1/2","2/2","container"]`)
 	if err := cmdSummary(context.Background(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
 	got := readFile(t, summary)
+	if n := strings.Count(got, "\n| "); n != 12 {
+		t.Errorf("%d rows, want one for each of the 12 jobs:\n%s", n, got)
+	}
 	for _, row := range []string{
-		"| long-term | 7.24.8 | x86 | ✅ passed |",
+		"| long-term | 7.24.8 | x86 1/2 | ✅ passed |",
+		"| long-term | 7.24.8 | x86 2/2 | ❌ failure |",
+		"| long-term | 7.24.8 | x86 container | ✅ passed |",
 		"| long-term | 7.24.8 | arm64 | ❌ failure |",
-		"| stable | 7.25.3 | x86 | ❌ cancelled |",
+		"| stable | 7.25.3 | x86 1/2 | ❌ cancelled |",
+		"| stable | 7.25.3 | x86 2/2 | ✅ passed |",
+		"| stable | 7.25.3 | x86 container | ⏭️ not run |",
 		"| stable | 7.25.3 | arm64 | ⏭️ not run |",
-		"| testing, development | 7.26rc2 | x86 | ⚠️ failure (does not block) |",
+		"| testing, development | 7.26rc2 | x86 1/2 | ⚠️ failure (does not block) |",
 		"| testing, development | 7.26rc2 | arm64 | ⏭️ not run |",
 	} {
 		if !strings.Contains(got, row) {

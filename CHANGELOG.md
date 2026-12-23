@@ -1,3 +1,120 @@
+## [2.13.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.12.0...v2.13.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **guide:** **`terraform plan -refresh=false` shows an update once for
+every resource with an attribute that became sensitive in this release** (the
+entry on hidden passwords and keys lists them), without a changed value. The
+state of the release before does not mark them as sensitive yet, and only a
+plan with a refresh, the default, adds that: it does not show these updates.
+Nothing is sent to the router. After the next `terraform apply`, also one
+without changes, the plan with `-refresh=false` is empty again. A check with
+`terraform plan -refresh=false -detailed-exitcode` reports a change until then.
+* **interface_bridge_filter:** a rule of `routeros_interface_bridge_filter` that has `vlan_id` on the router and not in the configuration shows `vlan_id = 10 -> null` in the first plan, and the apply removes the matcher. Add `vlan_id` to the configuration to keep it. A rule in which an earlier removal of `arp_hardware_type`, `ingress_priority` or `vlan_priority` left `0` keeps matching `0`, and Terraform cannot show it: check such rules on the router, or set the attribute to another value, apply, and remove it again.
+* **interface_bridge_filter:** `arp_gratuitous` of `routeros_interface_bridge_filter` now does what the configuration says. Check the rules that have it before the first apply:
+
+  * `arp_gratuitous = false` matches only ARP packets that are not gratuitous. Until now the provider created the rule without this matcher, so it matched gratuitous packets as well. The first plan shows the change; to keep the rule as it is, remove the attribute.
+  * A rule with `no` on the router was read as `true`, so a configuration written after an import can have `true` for it. The first plan then shows `"false" -> "true"`, and the apply would reverse the rule. Write `false` to keep it.
+
+In the state the attribute is now text. A configuration with `true` or `false` stays valid, and the state is converted on the first run. A comparison with a bool is always false now, without an error:
+
+```terraform
+// before
+routeros_interface_bridge_filter.x.arp_gratuitous == true
+
+// after
+routeros_interface_bridge_filter.x.arp_gratuitous == "true"
+```
+* **ip_route, ipv6_route:** `blackhole = false` of `routeros_ip_route` and `routeros_ipv6_route` now means that the route is not a blackhole. Until now it made the route one, as `true` did, and removing the attribute changed nothing. The first plan shows the blackhole routes on the router whose configuration has `false` or no `blackhole`, and the apply makes them normal routes, which send packets to their gateway. Set `blackhole = true` for the ones that should stay blackhole routes.
+* Terraform now treats these attributes as sensitive:
+
+- `private_passphrase` of `routeros_capsman_access_list`
+- `security` of `routeros_capsman_configuration`, `routeros_capsman_interface`,
+  `routeros_wifi` and `routeros_wifi_configuration` (the whole map, as it may
+  have a `passphrase`)
+- `env` and `env_current` of `routeros_container`
+- `value` of `routeros_container_envs`
+- `contents` of `routeros_file`
+- `peer_cookie` and `send_cookie` of `routeros_interface_l2tp_ether`
+- `ipsec_secret` of `routeros_interface_l2tp_server`
+- `pin` of `routeros_interface_lte`
+- `password` of `routeros_interface_lte_apn`
+- `private_key` of `routeros_interface_wireguard_peer` and
+  `routeros_wireguard_peer`
+- `management_protection_key`, `private_key` and `private_pre_shared_key` of
+  `routeros_interface_wireless_access_list`
+- `mschapv2_password` of `routeros_interface_wireless_security_profiles`
+- `raw_value` of `routeros_dhcp_client_option`,
+  `routeros_ip_dhcp_client_option`, `routeros_ip_dhcp_server_option`,
+  `routeros_ipv6_dhcp_client_option` and `routeros_ipv6_dhcp_server_option`
+  (it repeats `value`, which stays visible)
+- `name` of `routeros_snmp_community` (the password of SNMP v1 and v2c)
+- `import.cert_file_content` and `import.key_file_content` of
+  `routeros_system_certificate`, and its computed `scep_url` (it repeats the
+  one of `sign_via_scep`, which stays visible)
+- `paypal_password`, `paypal_signature` and `web_private_password` of
+  `routeros_user_manager_advanced`
+- `attributes` and `password` of `routeros_user_manager_user`
+- `attributes` of `routeros_user_manager_user_group`
+- `passphrase` of `routeros_wifi_access_list`
+- `eap_password` of `routeros_wifi_security`
+- `identity` of `routeros_zerotier` (it has the private key)
+- `result` of the data source `routeros_api_command` (the whole answer)
+- `files` of the data source `routeros_files` (the whole list, as it has the
+  contents)
+- `qr_code` of the data source `routeros_wifi_easy_connect` (it has the
+  password)
+- `data` of the data source `routeros_x509` (the text may also have the private
+  key; `pem` has only the certificate and stays visible)
+
+A root `output` that uses one of them stops the plan with "Output refers to
+sensitive values" until it has `sensitive = true`:
+
+```terraform
+output "peer_private_key" {
+  value     = routeros_interface_wireguard_peer.example.private_key
+  sensitive = true
+}
+```
+
+`for_each` does not take a sensitive value. Where the value is no secret,
+such as the names of the files, `nonsensitive` makes it usable there and in
+an `output`:
+
+```terraform
+for_each = toset(nonsensitive(data.routeros_files.example.files[*].name))
+```
+
+**A resource that uses one of these values in another attribute shows an update
+once**, for example an address pool named after a `result`. The plan says "this
+attribute value will be marked as sensitive" and "The value is unchanged".
+Nothing is sent to the router, and the plan after the apply is empty. A check
+with `terraform plan -detailed-exitcode` reports a change until then.
+
+**`terraform plan -generate-config-out` writes these attributes as
+`null # sensitive`.** Fill them in before the apply: left like that, the plan
+removes, for example, `name` of a `routeros_snmp_community`, and `attributes`
+and `password` of a `routeros_user_manager_user`.
+
+The `id` of the data source `routeros_wifi_easy_connect` changes once.
+* **routing_bgp:** `routeros_routing_bgp_connection` and `routeros_routing_bgp_template` no longer set `keepalive_time` to `3m` when it is left out. A new connection takes the interval from its template, and without one there RouterOS uses a third of the hold time. To get 3 minutes, set `keepalive_time = "3m"`. Existing connections and templates keep the `3m` they have, and the plan shows no change; to clear it, apply `keepalive_time = ""` once and then remove the attribute.
+
+### Bug Fixes
+
+* accept a negated src_mac_address in the NAT and mangle rules ([6c00530](https://github.com/forthal/terraform-provider-routeros/commit/6c00530cf2a09e32a814cd5bb3e7b018373719a2))
+* accept MAC addresses with dashes or small letters in the firewall, WiFi and CAPsMAN resources ([0823ef9](https://github.com/forthal/terraform-provider-routeros/commit/0823ef92c9d6c8e1d268f19b6d0edb31ff38c436))
+* hide the remaining passwords and keys in the plan ([cf4042d](https://github.com/forthal/terraform-provider-routeros/commit/cf4042d82c18e32cd381f718839ff10fcaf8d46a))
+* **interface_bridge_filter:** clear a number matcher that is removed from the configuration ([d5bac86](https://github.com/forthal/terraform-provider-routeros/commit/d5bac86e926df7076bbc326491c1e971f003a25f))
+* **interface_bridge_filter:** make `arp_gratuitous` reach the router ([f614490](https://github.com/forthal/terraform-provider-routeros/commit/f614490bec4853ffadd20562701d083830896386))
+* **interface_bridge_filter:** take a mask in the MAC address matchers, as RouterOS needs one ([bd6feb1](https://github.com/forthal/terraform-provider-routeros/commit/bd6feb17577d9f499773c1ac6d319e794219e820))
+* **ip_route, ipv6_route:** show no change for `blackhole = true`, and take `false` as not a blackhole ([db2d282](https://github.com/forthal/terraform-provider-routeros/commit/db2d282b42dce65d58cb24b40465a63a0a8528dc))
+* **routing_bgp:** do not give new BGP connections and templates a keepalive time of 3m ([7ee08e9](https://github.com/forthal/terraform-provider-routeros/commit/7ee08e9ecc7a5b7a2df6713d40fa2a2c00ef8991))
+* **routing_table:** keep the right `fib` in the state after a create over REST and after a change ([92f8877](https://github.com/forthal/terraform-provider-routeros/commit/92f88779de70e109c4aeb69e1a0192d8eee0c9db))
+
+### Documentation
+
+* **guide:** say what a plan without a refresh shows after an upgrade ([4f7dca2](https://github.com/forthal/terraform-provider-routeros/commit/4f7dca20148606656ce69fd8b4702baa9407b0a9))
+
 ## [2.12.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.11.0...v2.12.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

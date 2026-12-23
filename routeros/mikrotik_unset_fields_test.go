@@ -1250,6 +1250,11 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	}) {
 		t.Skipf("no interface %s on this router", master)
 	}
+	if name, ok := menu.item["switch"]; ok {
+		if switches, err := ReadItems(&ItemId{Name, name}, "/interface/ethernet/switch", c); err != nil || len(*switches) == 0 {
+			t.Skipf("no switch %s on this router", name)
+		}
+	}
 	// The interfaces, VRFs and VETHs share their names: another one for each tree of menus.
 	tree, _, _ := strings.Cut(path[1:], "/")
 	own := func(item MikrotikItem) MikrotikItem {

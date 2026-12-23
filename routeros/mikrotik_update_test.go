@@ -71,10 +71,13 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 
 // otherMenus are menus with nothing a read clears, which unsettableMenus lacks.
 var otherMenus = map[string]unsettableMenu{
+	"/interface/ethernet/switch/rule": {item: MikrotikItem{"switch": "switch1", "ports": "ether4", "mac-protocol": "ip",
+		"protocol": "tcp", "disabled": "yes"}},
 	"/ip/hotspot/profile":      {item: MikrotikItem{"name": "t047"}},
 	"/ip/ipsec/mode-config":    {item: MikrotikItem{"name": "t047"}},
 	"/ip/ipsec/profile":        {item: MikrotikItem{"name": "t047"}},
 	"/ip/traffic-flow/target":  {item: MikrotikItem{"dst-address": "192.0.2.35"}},
+	"/queue/type":              {item: MikrotikItem{"name": "t047", "kind": "pcq"}},
 	"/tool/graphing/interface": {item: MikrotikItem{"interface": "all"}},
 	"/tool/graphing/queue":     {item: MikrotikItem{"simple-queue": "all"}},
 	"/tool/graphing/resource":  {item: MikrotikItem{"allow-address": "192.0.2.35/32"}},
@@ -108,7 +111,12 @@ var otherSamples = []string{"1400", "1", "10", "1600", "4096", "10s", "10m", "t0
 // keptSamples are values as in unsettableMenu.fields, each with the fields
 // RouterOS wants with it, for the fields that take none of the others.
 var keptSamples = map[string]string{
-	"/interface/bonding": "min-links=1 mode=802.3ad",
+	"/interface/bonding":       "min-links=1 mode=802.3ad",
+	"/interface/bridge/filter": "new-priority=5 action=set-priority",
+	"/interface/ethernet/switch/rule": `
+		dst-mac-address=02:00:00:00:35:01/FF:FF:FF:FF:FF:FF
+		src-mac-address=02:00:00:00:35:01/FF:FF:FF:FF:FF:FF
+	`,
 	"/interface/l2tp-ether": `
 		peer-cookie=0123456789abcdef
 		send-cookie=0123456789abcdef
@@ -122,7 +130,10 @@ var keptSamples = map[string]string{
 		srv-priority=1 type=SRV srv-target=srv.example
 		srv-weight=2 type=SRV srv-target=srv.example
 	`,
-	"/ip/firewall/mangle":   "new-ttl=set:5 action=change-ttl",
+	"/ip/firewall/mangle": `
+		new-dscp=5 action=change-dscp
+		new-ttl=set:5 action=change-ttl
+	`,
 	"/ip/hotspot/user":      "email=t047@example.com",
 	"/ipv6/dhcp-server":     "dhcp-option=t047",
 	"/ipv6/firewall/mangle": "new-hop-limit=set:5 action=change-hop-limit",
@@ -130,6 +141,10 @@ var keptSamples = map[string]string{
 	"/queue/simple": `
 		total-burst-limit=4M total-max-limit=2M total-burst-time=10s
 		total-limit-at=1M total-max-limit=2M
+	`,
+	"/queue/type": `
+		codel-ce-threshold=5ms kind=codel
+		fq-codel-ce-threshold=5ms kind=fq-codel
 	`,
 	"/routing/bgp/vpn": `
 		export.route-targets=65000:5
@@ -538,6 +553,9 @@ func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s 
 	alone := []MikrotikItem{}
 	if _, ok := s[KeyComment]; ok {
 		alone = append(alone, MikrotikItem{KeyComment: "t035"})
+	}
+	if v, ok := menu.item[KeyName]; ok && len(alone) == 0 {
+		alone = append(alone, u.own(MikrotikItem{KeyName: v})) // not the kind of a queue type
 	}
 	for _, field := range slices.Sorted(maps.Keys(menu.item)) {
 		if len(alone) == 0 || field == KeyDisabled {

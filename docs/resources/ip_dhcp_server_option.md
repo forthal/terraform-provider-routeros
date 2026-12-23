@@ -21,7 +21,7 @@ resource "routeros_ip_dhcp_server_option" "tftp_option" {
 
 ### Required
 
-- `code` (Number) The number of the DHCP option
+- `code` (String) The number of the DHCP option. A number from 1 to 254 or `vendor-specific`.
 - `name` (String) The name of the DHCP option
 - `value` (String) The value with formatting using Mikrotik settings https://wiki.mikrotik.com/wiki/Manual:IP/DHCP_Server#DHCP_Options
 

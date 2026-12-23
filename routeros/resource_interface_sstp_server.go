@@ -110,16 +110,11 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyEnabled: PropEnabled("Enables/disables service."),
-		"pfs": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. " +
-				"For maximum security setting pfs=required will use only ECDHE.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"pfs": PropBoolOrWordRw("Specifies which TLS authentication to use. With pfs=yes, TLS will use "+
+			"ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE.", "required"),
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return upgradeBoolsToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -130,5 +125,5 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "ciphers")
+	}, "ciphers"), "pfs")
 }

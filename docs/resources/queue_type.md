@@ -54,12 +54,12 @@ resource "routeros_queue_type" "test" {
   * `satellite` - For traffic via geostationary satellites. Equivalent to `RTT 1000ms`.
   * `interplanetary` - So named because Jupiter is about 1 light-hour from Earth. Use this to (almost) completely disable AQM actions. Equivalent to `RTT 3600s`.
 - `cake_wash` (Boolean) Apply the wash option to clear all extra DiffServ (but not ECN bits), after priority queuing has taken place.
-- `codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
+- `codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `codel_ecn` (Boolean) An option is used to mark packets instead of dropping them.
 - `codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `codel_limit` (Number) Queue limit, when the limit is reached, incoming packets are dropped.
 - `codel_target` (String) Represents an acceptable minimum persistent queue delay. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
-- `fq_codel_ce_threshold` (Number) Marks packets above a configured threshold with ECN.
+- `fq_codel_ce_threshold` (String) Marks packets above a configured threshold with ECN. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `fq_codel_ecn` (Boolean) An option is used to mark packets instead of dropping them. RouterOS turns it on for a new queue type.
 - `fq_codel_flows` (Number) A number of flows into which the incoming packets are classified.
 - `fq_codel_interval` (String) Interval should be set on the order of the worst-case RTT through the bottleneck giving endpoints sufficient time to react. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
@@ -73,11 +73,11 @@ resource "routeros_queue_type" "test" {
 - `pcq_burst_time` (String) Period of time, in seconds, over which the average data rate is calculated. (This is NOT the time of actual burst).
 - `pcq_classifier` (Set of String) Selection of sub-stream identifiers.
 - `pcq_dst_address6_mask` (Number) Size of IPV6 network that will be used as dst-address sub-stream identifier.
-- `pcq_dst_address_mask` (Number) Size of IPv4 network that will be used as dst-address sub-stream identifier.
+- `pcq_dst_address_mask` (String) Size of IPv4 network that will be used as dst-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`).
 - `pcq_limit` (Number) Queue size of a single sub-stream (in kilobytes).
 - `pcq_rate` (Number) Maximal available data rate of each sub-steam.
 - `pcq_src_address6_mask` (Number) Size of IPV6 network that will be used as src-address sub-stream identifier.
-- `pcq_src_address_mask` (Number) Size of IPv4 network that will be used as src-address sub-stream identifier.
+- `pcq_src_address_mask` (String) Size of IPv4 network that will be used as src-address sub-stream identifier. A number from 0 to 32 or a netmask (`255.255.255.0`).
 - `pcq_total_limit` (Number) Max amount of bytes queued (in kilobytes) for all sub-streams per PCQ instance. Note that each queue tree entry has its own PCQ instance.
 - `pfifo_limit` (Number) Maximum number of packets that the PFIFO queue can hold. Applies if `kind` is `pfifo`.
 - `red_avg_packet` (Number) Used by RED for average queue size calculations (for packet to byte translation).

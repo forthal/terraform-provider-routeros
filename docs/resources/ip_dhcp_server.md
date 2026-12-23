@@ -32,7 +32,7 @@ resource "routeros_ip_dhcp_server" "server" {
 - `authoritative` (String) Option changes the way how a server responds to DHCP requests.
 - `bootp_lease_time` (String) Accepts two predefined options or time value: * forever - lease never expires * lease-time - use time from lease-time parameter
 - `bootp_support` (String) Support for BOOTP clients.
-- `client_mac_limit` (Number) Specifies whether to limit specific number of clients per single MAC address.
+- `client_mac_limit` (String) Specifies whether to limit specific number of clients per single MAC address. A number or `unlimited`.
 - `comment` (String)
 - `conflict_detection` (Boolean) Allows to disable/enable conflict detection. If option is enabled, then whenever server tries to assign a lease it will send ICMP and ARP messages to detect whether such address in the network already exist. If any of above get reply address is considered already used. Conflict detection must be disabled when any kind of DHCP client limitation per port or per mac is used.
 - `delay_threshold` (String) If secs field in DHCP packet is smaller than delay-threshold, then this packet is ignored. If set to none - there is no threshold (all DHCP packets are processed).

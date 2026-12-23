@@ -48,9 +48,11 @@ func ResourceCapsManDatapath() *schema.Resource {
 			Description: "Bridge port cost to use when adding as bridge port.",
 		},
 		"bridge_horizon": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Description: "Bridge horizon to use when adding as bridge port.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Bridge horizon to use when adding as bridge port. A number or `none`.",
+			ValidateFunc:     bridgeHorizons.Validate,
+			DiffSuppressFunc: NotUserProvidedOr(bridgeHorizons.Equal),
 		},
 		"client_to_client_forwarding": {
 			Type:     schema.TypeBool,
@@ -97,7 +99,7 @@ func ResourceCapsManDatapath() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -117,5 +119,5 @@ func ResourceCapsManDatapath() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "bridge_horizon")
 }

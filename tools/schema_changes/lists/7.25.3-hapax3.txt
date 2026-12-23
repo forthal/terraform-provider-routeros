@@ -70,6 +70,7 @@
 /interface/bridge/filter action single values=accept,drop
 /interface/bridge/filter arp-dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter arp-opcode unknown # arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
+/interface/bridge/filter arp-packet-type unknown # 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
 /interface/bridge/filter arp-src-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/filter arp-src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter dst-address single values=192.0.2.1/32,192.0.2.0/24
@@ -83,6 +84,7 @@
 /interface/bridge/filter limit single values=10%2C5,20%2C5
 /interface/bridge/filter mac-protocol single values=802.2,arp
 /interface/bridge/filter new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
+/interface/bridge/filter new-priority unknown values=from-ingress hidden # one sample value only, not shown when read back
 /interface/bridge/filter out-bridge single values=bridge
 /interface/bridge/filter out-bridge-list single values=all,dynamic
 /interface/bridge/filter out-interface single values=ether2,ether3
@@ -92,9 +94,17 @@
 /interface/bridge/filter src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter src-port single values=80,443
 /interface/bridge/filter stp-flags unknown # topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-forward-delay single values=5,6
+/interface/bridge/filter stp-hello-time single values=5,6
+/interface/bridge/filter stp-max-age single values=5,6
+/interface/bridge/filter stp-port single values=5,6
 /interface/bridge/filter stp-root-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-root-cost single values=5,6
+/interface/bridge/filter stp-root-priority single values=5,6
 /interface/bridge/filter stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-sender-priority single values=5,6
 /interface/bridge/filter stp-type unknown # config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter vlan-encap unknown # 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
 /interface/bridge/host bridge single values=bridge
 /interface/bridge/host interface single values=ether2,ether3
 /interface/bridge/host mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -164,6 +174,7 @@
 /interface/ethernet/switch/rule dst-address single values=192.0.2.1/255.255.255.255,10.0.0.0/255.0.0.0
 /interface/ethernet/switch/rule dst-address6 single values=2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff,2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 /interface/ethernet/switch/rule dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/ethernet/switch/rule dst-port single values=80,443
 /interface/ethernet/switch/rule mac-protocol single values=802.2,arp
 /interface/ethernet/switch/rule new-dst-ports list order=kept dup=refused duperr=failure:%20port%20ether3%20multiple%20times values=ether3,ether4
 /interface/ethernet/switch/rule ports list order=kept dup=refused duperr=failure:%20port%20ether2%20multiple%20times values=ether2,ether3
@@ -171,6 +182,7 @@
 /interface/ethernet/switch/rule src-address single values=192.0.2.1/255.255.255.255,10.0.0.0/255.0.0.0
 /interface/ethernet/switch/rule src-address6 single values=2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff,2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff
 /interface/ethernet/switch/rule src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/ethernet/switch/rule src-port single values=80,443
 /interface/ethernet/switch/rule switch single values=switch1
 /interface/ethernet/switch/rule vlan-header single values=not-present,present
 /interface/ethernet/switch/vlan ports unknown # no item to probe (from RouterOS device: failure: not supported for this switch)
@@ -262,6 +274,7 @@
 /interface/ovpn-server/server keepalive-timeout single values=disabled
 /interface/ovpn-server/server mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/ovpn-server/server mode single values=ethernet,ip
+/interface/ovpn-server/server netmask single values=1,2
 /interface/ovpn-server/server protocol single values=tcp,udp
 /interface/ovpn-server/server push-routes both order=kept dup=kept values=198.51.100.0%20255.255.255.0,203.0.113.0%20255.255.255.0
 /interface/ovpn-server/server push-routes-ipv6 both order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
@@ -478,6 +491,7 @@
 /ip/dhcp-server/network dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/network dns-server both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network gateway list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/ip/dhcp-server/network netmask single values=1,2
 /ip/dhcp-server/network next-server single values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network ntp-server both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network wins-server list order=kept dup=kept values=192.0.2.1,192.0.2.2
@@ -690,6 +704,8 @@
 /ip/hotspot/profile smtp-server single values=192.0.2.1,192.0.2.2
 /ip/hotspot/profile ssl-certificate single values=t012-extra1,t012-extra2
 /ip/hotspot/profile trial-user-profile single values=t012-extra1,t012-extra2 hidden
+/ip/hotspot/user address single values=192.0.2.1,192.0.2.2
+/ip/hotspot/user mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/hotspot/user profile single values=default
 /ip/hotspot/user server single values=all
 /ip/hotspot/user/profile address-list list order=kept dup=kept values=t012a,t012b
@@ -1008,6 +1024,8 @@
 /queue/type cake-rtt-scheme single values=datacentre,internet hidden
 /queue/type kind single values=bfifo,cake
 /queue/type pcq-classifier unknown values=dst-address,dst-port hidden # taken, but not shown when read back
+/queue/type pcq-dst-address-mask single values=1,2 hidden
+/queue/type pcq-src-address-mask single values=1,2 hidden
 /radius address single values=2001:db8::1,2001:db8::2
 /radius certificate single values=none
 /radius protocol single values=radsec,udp

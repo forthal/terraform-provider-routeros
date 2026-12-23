@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -374,12 +375,13 @@ func testPlainAPI(t *testing.T) {
 // switch,switch-vlan,wireless on a hAP ac3 and switch on a hAP ax3. Without
 // it the test is skipped.
 func testRequireHardware(t *testing.T, feature string) {
-	for _, f := range strings.Split(os.Getenv("ROS_HARDWARE"), ",") {
-		if f == feature {
-			return
-		}
+	if !testHasHardware(feature) {
+		t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
 	}
-	t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
+}
+
+func testHasHardware(feature string) bool {
+	return slices.Contains(strings.Split(os.Getenv("ROS_HARDWARE"), ","), feature)
 }
 
 // testIsCHR is true for the board name of a CHR: "CHR", or "CHR QEMU

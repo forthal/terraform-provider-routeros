@@ -31,7 +31,7 @@ resource "routeros_interface_l2tp_client" "test" {
 - `dial_on_demand` (Boolean) Connects only when outbound traffic is generated. If selected, then route with gateway address from `10.112.112.0/24` network will be added while connection is not established.
 - `disabled` (Boolean)
 - `ipsec_secret` (String, Sensitive) Preshared key used when use-ipsec is enabled.
-- `keepalive_timeout` (Number) Since v6.0rc13, tunnel keepalive timeout in seconds.
+- `keepalive_timeout` (String) Since v6.0rc13, tunnel keepalive timeout in seconds. A number or `disabled`, which RouterOS writes for `0`.
 - `l2tp_proto_version` (String) Specify protocol version.
 - `l2tpv3_circuit_id` (String) Set the virtual circuit identifier to bind the one end of the L2TPv3 control channel.
 - `l2tpv3_cookie_length` (String) Configures an L2TPv3 pseudowire static session cookie.

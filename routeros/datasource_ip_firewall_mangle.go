@@ -173,7 +173,7 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"new_dscp": {
-					Type:     schema.TypeInt,
+					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"new_mss": {

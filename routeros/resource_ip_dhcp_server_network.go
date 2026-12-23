@@ -74,12 +74,13 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"netmask": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
-			Default:  0,
+			Default:  "0",
 			Description: "The actual network mask is to be used by the DHCP client. If set to '0' - netmask from " +
-				"network address will be used.",
-			ValidateFunc: validation.IntBetween(0, 32),
+				"network address will be used. A number from 0 to 32 or a netmask (`255.255.255.0`).",
+			ValidateFunc:     validateNetmask,
+			DiffSuppressFunc: netmaskEqual,
 		},
 		"next_server": {
 			Type:         schema.TypeString,
@@ -113,7 +114,7 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 				"can be specified to be used by the DHCP client as primary and secondary WINS servers",
 		},
 	}
-	return upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -131,5 +132,5 @@ func ResourceDhcpServerNetwork() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}, "gateway")
+	}, "gateway"), "netmask"), map[string]string{"netmask": "0"})
 }

@@ -123,7 +123,7 @@ Read-Only:
 - `log` (Boolean)
 - `log_prefix` (String)
 - `new_connection_mark` (String)
-- `new_dscp` (Number)
+- `new_dscp` (String)
 - `new_mss` (String)
 - `new_packet_mark` (String)
 - `new_priority` (String)

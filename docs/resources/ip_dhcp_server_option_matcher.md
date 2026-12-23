@@ -19,7 +19,7 @@ resource "routeros_ip_dhcp_server_option_matcher" "dhcp1_ip_by_vendor_class" {
 
 ### Required
 
-- `code` (Number) DHCP option code. All codes are available at http://www.iana.org/assignments/bootp-dhcp-parameters
+- `code` (String) DHCP option code. All codes are available at http://www.iana.org/assignments/bootp-dhcp-parameters. A number from 1 to 254 or `vendor-specific`.
 - `matching_type` (String) Matching method:
 
 - exact: option should match exactly to value

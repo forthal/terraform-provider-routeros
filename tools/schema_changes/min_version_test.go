@@ -2,7 +2,6 @@ package main
 
 import (
 	"maps"
-	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -93,9 +92,6 @@ func TestMinVersionTable(t *testing.T) {
 		t.Error("the dumps show no new attribute: the comparison does not work, or the table can go")
 	}
 }
-
-// minorOf is the release a version belongs to: 7.26 of 7.26rc2 and of 7.26.1.
-func minorOf(v string) string { return regexp.MustCompile(`^\d+\.\d+`).FindString(v) }
 
 // versionAfter reports whether release a is newer than b.
 func versionAfter(a, b string) bool { return a != b && sortVersions([]string{a, b})[1] == a }

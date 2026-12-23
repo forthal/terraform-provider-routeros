@@ -22,6 +22,18 @@ the versions have (new in stable, not yet in long-term) is fine. `-v` also
 prints the known mismatches and those of only some versions; `-uncovered`
 lists RouterOS arguments the provider has no attribute for.
 
+tikoci publishes a schema hours or days after a release, and leaves some
+releases out. When the schema of a release is not there (HTTP 404), another one
+stands in for it, and the log says which: the syntax dump of the release in
+`syntax/`, if there is one; else the newest earlier schema of the same series
+(rc2 for 7.26rc4); else the newest dump of the series. An attribute that is new
+after the stand-in fails until the release has its schema or a dump (`make
+schema-dump`, below). Any other error (a timeout, a 5xx) is tried three times and
+then skips the release without a stand-in: the log says so, and what only that
+release has counts as a problem. While a release is skipped, a line of
+`known.txt` that matches nothing does not fail. `-r` compares the versions it
+is given and has no stand-ins.
+
 `known.txt` holds four kinds of exceptions: settings that exist only on
 RouterBOARD hardware (switch chip, RouterBOARD settings), which no CHR schema
 has (`path *` covers every attribute of a path); attributes the provider sends

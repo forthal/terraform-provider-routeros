@@ -132,9 +132,11 @@ func appendUnique(list []string, s string) []string {
 }
 
 // report prints the mismatches and returns how many are neither known nor
-// limited to some of the versions: a path or attribute no version has.
+// limited to some of the versions: a path or attribute no version has. With a
+// release skipped (complete is false), a known mismatch that does not show may
+// be one of that release, and is no problem.
 func report(out io.Writer, versions []string, results []checkResult, known map[string]string,
-	uncovered, verbose bool) int {
+	complete, uncovered, verbose bool) int {
 	// Mismatch key ("/ip/address" or "/ip/address vrf") to the versions
 	// that do not have it.
 	missing := map[string][]string{}
@@ -190,6 +192,11 @@ func report(out io.Writer, versions []string, results []checkResult, known map[s
 	}
 	sort.Strings(stale)
 	for _, k := range stale {
+		if !complete {
+			fmt.Fprintf(out, "%s: in known.txt, no mismatch in RouterOS %s; a release is missing, so keep the line for now\n", k,
+				strings.Join(versions, ", "))
+			continue
+		}
 		fmt.Fprintf(out, "%s: in known.txt but no longer a mismatch, remove the line\n", k)
 		problems++
 	}

@@ -146,7 +146,7 @@ helper to use.
 
 | You need | Use |
 |---|---|
-| A time | `ValidationTime`, `ValidationTimeOr(words...)`, `ValidationDurationBetween`, `ValidationDurationAtLeast`; compare with `TimeEqual` |
+| A time | `ValidationTime`, `ValidationTimeOr(words...)`, `ValidationDurationBetween`, `ValidationDurationAtLeast`; compare with `TimeEqual`, or `TimeValueEqual` where an attribute left out goes back to its `Default` |
 | A MAC address | `PropMacAddressRw(description, required)`, or `validateMac` (`ValidationMacAddress` for a matcher that takes `!`) with `MacAddressEqual` |
 | A number in a string attribute | `ValidationNumber(min, max, words...)`, `ValidationWholeNumber` without units; compare with `HexEqual` |
 | 0 to 65535 | `Validation64k` |
@@ -161,8 +161,9 @@ helper to use.
 `validation.StringInSlice` is the right validator for a list of words. Where a
 helper does not fit, say why on the line above:
 `//helpers:allow <rule> <reason>`. `tools/helpers/known.txt` lists the places
-from before the check. It only gets shorter: after replacing one, run
-`go run ./tools/helpers -update`.
+from before their rule. It only gets shorter: after replacing one, run
+`go run ./tools/helpers -update`. TESTING.md, "Static analysis", says how to
+add a rule.
 
 ## Before a pull request
 
@@ -172,7 +173,7 @@ from before the check. It only gets shorter: after replacing one, run
 - `make lint` must pass: CI fails on golangci-lint issues on lines the pull
   request adds or changes, on changed Go files that are not formatted, and on
   code that writes a shared helper again ("Helpers" above).
-  Fix the issue; a `//nolint:<linter>` needs a reason next to it. Leave older
+  Fix the issue; a `//nolint:<linter> // <reason>` needs both parts. Leave older
   issues to their own pull request. `pre-commit install` is optional
   (TESTING.md, "Static analysis").
 - `make vulncheck` after a change of `go.mod`.

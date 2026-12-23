@@ -1,8 +1,8 @@
-# Places that write out what a shared helper does, from before the check
+# Places that write out what a shared helper does, from before their rule
 # (go run ./tools/helpers, part of `make lint`). The list only gets shorter:
 # `go run ./tools/helpers -update` removes the lines that no longer match, and a
 # new line fails the check. An exception in new code is a comment there:
-# //helpers:allow <rule> <reason>.
+# //helpers:allow <rule> <reason>. TESTING.md says how to add a rule.
 #
 # rule file attribute
 list-elem resource_capsman_channel.go secondary_frequency
@@ -171,7 +171,6 @@ mac-validator resource_interface_wireless.go station_bridge_clone_mac
 mac-validator resource_interface_wireless_connect_list.go iw_hessid
 mac-validator resource_ip_dhcp_server_lease.go mac_address
 mac-validator resource_ip_hotspot_user.go mac_address
-not-user-provided resource_container.go remote_image
 not-user-provided resource_interface_veth.go mac_address
 not-user-provided resource_interface_vrrp.go group_authority
 not-user-provided resource_interface_vrrp.go group_master

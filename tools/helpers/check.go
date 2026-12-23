@@ -28,11 +28,26 @@ func (f finding) String() string {
 	return fmt.Sprintf("%s/%s:%d: %s: %s (%s)", packageDir, f.file, f.line, f.attribute, f.message, f.rule)
 }
 
-// allowed is an exception in the code: //helpers:allow <rule> <reason>, on the
-// line of the finding or on the one above.
+// A problem is a wrong exception in the code.
+type problem struct {
+	file string
+	line int
+	text string
+}
+
+func (p problem) String() string {
+	return fmt.Sprintf("%s/%s:%d: %s", packageDir, p.file, p.line, p.text)
+}
+
+// key is the problem without the line, which a change above it moves.
+func (p problem) key() problem { return problem{file: p.file, text: p.text} }
+
+// allowed is an exception in the code: //helpers:allow <rule> <reason>. At the
+// end of a line it is for that line, on a line of its own for the next one.
 type allowed struct {
-	rule, reason string
-	used         bool
+	rule string
+	line int // of the comment
+	used bool
 }
 
 var (
@@ -46,31 +61,36 @@ type pkg struct {
 	keys     map[string]string   // KeyName: "name"
 	regexps  map[string]ast.Expr // reTime: the call of regexp.MustCompile
 	findings []finding
-	problems []string // with the exceptions in the code
+	problems []problem
 }
 
-// checkDir checks the resources and data sources in dir.
-func checkDir(dir string) ([]finding, []string, error) {
+// readDir reads the Go files in dir, without the tests.
+func readDir(dir string) (map[string][]byte, error) {
 	names, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	files := map[string][]byte{}
 	for _, name := range names {
-		if strings.HasSuffix(name, "_test.go") {
+		if !isSource(name) {
 			continue
 		}
 		if files[filepath.Base(name)], err = os.ReadFile(name); err != nil {
-			return nil, nil, err
+			return nil, err
 		}
 	}
 	if len(files) == 0 {
-		return nil, nil, fmt.Errorf("no Go files in %s", dir)
+		return nil, fmt.Errorf("no Go files in %s", dir)
 	}
-	return check(files)
+	return files, nil
 }
 
-func check(files map[string][]byte) ([]finding, []string, error) {
+func isSource(name string) bool {
+	return strings.HasSuffix(name, ".go") && !strings.HasSuffix(name, "_test.go")
+}
+
+// check checks the resources and data sources among files.
+func check(files map[string][]byte) ([]finding, []problem, error) {
 	p := &pkg{keys: map[string]string{}, regexps: map[string]ast.Expr{}}
 	fset := token.NewFileSet()
 	parsed := map[string]*ast.File{}
@@ -86,21 +106,24 @@ func check(files map[string][]byte) ([]finding, []string, error) {
 		if !strings.HasPrefix(name, "resource_") && !strings.HasPrefix(name, "datasource_") || reOldSchema.MatchString(name) {
 			continue
 		}
-		exceptions := p.exceptions(fset, name, f)
+		exceptions := p.exceptions(fset, name, files[name], f)
 		for _, d := range f.Decls {
 			ast.Walk(visitor{pkg: p, fset: fset, file: name, declaration: declared(d), exceptions: exceptions}, d)
 		}
-		for line, a := range exceptions {
-			if !a.used {
-				p.problems = append(p.problems, fmt.Sprintf("%s/%s:%d: helpers:allow %s matches nothing here: remove it",
-					packageDir, name, line, a.rule))
+		for _, list := range exceptions {
+			for _, a := range list {
+				if !a.used {
+					p.problems = append(p.problems, problem{name, a.line, "helpers:allow " + a.rule + " matches nothing here: remove it"})
+				}
 			}
 		}
 	}
 	slices.SortFunc(p.findings, func(a, b finding) int {
 		return cmp.Or(cmp.Compare(a.file, b.file), cmp.Compare(a.line, b.line), cmp.Compare(a.rule, b.rule))
 	})
-	slices.Sort(p.problems)
+	slices.SortFunc(p.problems, func(a, b problem) int {
+		return cmp.Or(cmp.Compare(a.file, b.file), cmp.Compare(a.line, b.line), cmp.Compare(a.text, b.text))
+	})
 	return p.findings, p.problems, nil
 }
 
@@ -122,22 +145,28 @@ func (p *pkg) declarations(f *ast.File) {
 	})
 }
 
-func (p *pkg) exceptions(fset *token.FileSet, file string, f *ast.File) map[int]*allowed {
-	res := map[int]*allowed{}
+// exceptions are the exceptions of a file by the line they are for.
+func (p *pkg) exceptions(fset *token.FileSet, file string, src []byte, f *ast.File) map[int][]*allowed {
+	res := map[int][]*allowed{}
 	for _, group := range f.Comments {
+		start := fset.Position(group.Pos())
+		line := start.Line
+		if before := src[start.Offset-(start.Column-1) : start.Offset]; len(bytes.TrimSpace(before)) == 0 {
+			line = fset.Position(group.End()).Line + 1
+		}
 		for _, c := range group.List {
 			m := reAllow.FindStringSubmatch(c.Text)
 			if m == nil {
 				continue
 			}
-			line := fset.Position(c.Pos()).Line
+			at := fset.Position(c.Pos()).Line
 			known := slices.ContainsFunc(rules, func(r *rule) bool { return r.name == m[1] })
 			if !known || m[2] == "" {
-				p.problems = append(p.problems, fmt.Sprintf("%s/%s:%d: write //helpers:allow <rule> <reason>, with a rule "+
-					"of tools/helpers and the reason why its helper does not fit", packageDir, file, line))
+				p.problems = append(p.problems, problem{file, at, "write //helpers:allow <rule> <reason>, with a rule of " +
+					"tools/helpers and the reason why its helper does not fit"})
 				continue
 			}
-			res[line] = &allowed{rule: m[1], reason: m[2]}
+			res[line] = append(res[line], &allowed{rule: m[1], line: at})
 		}
 	}
 	return res
@@ -172,7 +201,7 @@ type visitor struct {
 	declaration string // the function or variable around it
 	path        string // the attribute, with the blocks around it: export.route_targets
 	elem        bool   // inside of a block
-	exceptions  map[int]*allowed
+	exceptions  map[int][]*allowed
 }
 
 func (v visitor) Visit(n ast.Node) ast.Visitor {
@@ -189,11 +218,11 @@ func (v visitor) Visit(n ast.Node) ast.Visitor {
 			v.attribute(n, name)
 			return v
 		}
-		switch key := selector(n.Key); key {
+		switch selector(n.Key) {
 		case "Elem":
 			v.elem = true
-		case "DiffSuppressFunc", "ValidateFunc", "ValidateDiagFunc":
-			v.function(key, n.Value)
+		case "DiffSuppressFunc":
+			v.function(n.Value)
 		}
 	}
 	return v
@@ -201,8 +230,8 @@ func (v visitor) Visit(n ast.Node) ast.Visitor {
 
 func (v visitor) report(n ast.Node, r *rule, message string) {
 	line := v.fset.Position(n.Pos()).Line
-	for _, l := range []int{line, line - 1} {
-		if a := v.exceptions[l]; a != nil && a.rule == r.name {
+	for _, a := range v.exceptions[line] {
+		if a.rule == r.name {
 			a.used = true
 			return
 		}
@@ -292,7 +321,7 @@ func selector(e ast.Expr) string {
 	return ""
 }
 
-func source(e ast.Expr) string {
+func source(e ast.Node) string {
 	if e == nil {
 		return ""
 	}

@@ -33,47 +33,72 @@ func parseKnown(content string) (list []known) {
 	return list
 }
 
+func (f finding) known() known { return known{f.rule, f.file, f.attribute} }
+
 // compare gives the findings that are not in the list, and the lines of the
-// list without a finding. A line stands for one finding.
+// list without a finding.
 func compare(findings []finding, list []known) (fresh []finding, stale []known) {
-	stale = slices.Clone(list)
-	for _, f := range findings {
-		if i := slices.Index(stale, known{f.rule, f.file, f.attribute}); i >= 0 {
-			stale = slices.Delete(stale, i, i+1)
-		} else {
-			fresh = append(fresh, f)
-		}
-	}
+	_, fresh, stale = match(findings, list, finding.known)
 	return fresh, stale
 }
 
-// added gives the lines of list that old does not have. The file does not
-// count, so that it can be renamed.
-func added(old, list []known) (res []known) {
-	old = slices.Clone(old)
-	for _, k := range list {
-		i := slices.IndexFunc(old, func(o known) bool { return o.rule == k.rule && o.attribute == k.attribute })
-		if i < 0 {
-			res = append(res, k)
-			continue
+// match splits list into the items with one in old and the others, and gives
+// what is left of old. An item of old stands for one of list.
+func match[T any, K comparable](list []T, old []K, key func(T) K) (found, others []T, left []K) {
+	left = slices.Clone(old)
+	for _, item := range list {
+		if i := slices.Index(left, key(item)); i >= 0 {
+			left = slices.Delete(left, i, i+1)
+			found = append(found, item)
+		} else {
+			others = append(others, item)
 		}
-		old = slices.Delete(old, i, i+1)
+	}
+	return found, others, left
+}
+
+// keys are the keys of list.
+func keys[T, K any](list []T, key func(T) K) (res []K) {
+	for _, item := range list {
+		res = append(res, key(item))
 	}
 	return res
 }
 
-// without is the content of the list without the lines stale.
-func without(content string, stale []known) string {
+func same(k known) known { return k }
+
+// added gives the lines of list that are neither in old nor one of the places
+// that old misses. A line can move to another file only when its own is gone,
+// that is, renamed: exists tells which files there are.
+func added(old []known, missing []finding, list []known, exists func(file string) bool) []known {
+	_, list, old = match(list, old, same)
+	_, list, _ = match(list, keys(missing, finding.known), same)
+	gone := slices.DeleteFunc(old, func(k known) bool { return exists(k.file) })
+	anyFile := func(k known) known { return known{k.rule, "", k.attribute} }
+	_, list, _ = match(list, keys(gone, anyFile), anyFile)
+	return list
+}
+
+// rewrite is the content of the list without the lines stale and with the
+// findings more, sorted in.
+func rewrite(content string, stale []known, more []finding) string {
 	stale = slices.Clone(stale)
-	var b strings.Builder
+	var comments, lines []string
 	for line := range strings.Lines(content) {
-		if k, ok := parseLine(line); ok {
-			if i := slices.Index(stale, k); i >= 0 {
-				stale = slices.Delete(stale, i, i+1)
-				continue
-			}
+		k, ok := parseLine(line)
+		if !ok {
+			comments = append(comments, line)
+			continue
 		}
-		b.WriteString(line)
+		if i := slices.Index(stale, k); i >= 0 {
+			stale = slices.Delete(stale, i, i+1)
+			continue
+		}
+		lines = append(lines, line)
 	}
-	return b.String()
+	for _, f := range more {
+		lines = append(lines, f.known().String()+"\n")
+	}
+	slices.Sort(lines)
+	return strings.Join(append(comments, lines...), "")
 }

@@ -2,99 +2,219 @@
 // validators, comparisons and attributes of the package routeros instead of
 // writing them again (AGENTS.md, "Helpers"). `make lint` runs it.
 //
-// The places that were there before the check are in known.txt. That list only
-// gets shorter: a line that no longer matches fails the check, and so does one
-// that the merge base with -base does not have. An exception in new code is a
-// comment with a reason, on the line of the finding or on the one above:
+// The places that were there before their rule are in known.txt, and that list
+// only gets shorter. A new place fails the check, and so does a line of the
+// list that no longer matches or that is new. With -base only what the change
+// since the merge base causes fails, and the rest is a warning; a change of the
+// rules has to leave nothing. An exception in new code is a comment with a
+// reason, at the end of the line or on the line above it:
 //
 //	//helpers:allow number-regexp only multiples of 16
+//
+// -update removes the lines that no longer match, and with -base it adds the
+// places that the merge base has and its list lacks, which is how a new rule
+// gets its lines.
 //
 // Usage: go run ./tools/helpers [-base origin/main] [-update]
 package main
 
 import (
+	"archive/tar"
+	"bytes"
+	"errors"
 	"flag"
 	"fmt"
-	"log"
+	"io"
 	"os"
 	"os/exec"
+	"path"
 	"strings"
 )
 
 const (
 	packageDir = "routeros"
-	knownFile  = "tools/helpers/known.txt"
+	toolDir    = "tools/helpers"
+	knownFile  = toolDir + "/known.txt"
 )
 
 func main() {
-	log.SetFlags(0)
-	base := flag.String("base", "", "Git revision: fail on lines of "+knownFile+" that the merge base with it lacks")
-	update := flag.Bool("update", false, "Remove the lines of "+knownFile+" that no longer match")
-	flag.Parse()
+	os.Exit(run(os.Args[1:], os.Stdout))
+}
 
-	findings, problems, err := checkDir(packageDir)
+// run returns the exit code: 1 for problems in the code or in the list, 2 when
+// it could not check them.
+func run(args []string, out io.Writer) int {
+	flags := flag.NewFlagSet("helpers", flag.ContinueOnError)
+	flags.SetOutput(out)
+	revision := flags.String("base", "", "Git revision: fail only on what changed since the merge base with it")
+	update := flags.Bool("update", false, "Remove the lines of "+knownFile+" that no longer match; with -base, add the "+
+		"places that the merge base has and its list lacks")
+	if err := flags.Parse(args); err != nil {
+		return 2
+	}
+	failures, warnings, err := helpers(*revision, *update)
+	var lines []string
+	code := 0
+	for _, w := range warnings {
+		lines = append(lines, "warning, not from this change: "+w)
+	}
+	if len(warnings) > 0 {
+		lines = append(lines, fmt.Sprintf("To correct the list: go run ./%s -base %s -update", toolDir, *revision))
+	}
+	if len(failures) > 0 {
+		code = 1
+		lines = append(lines, failures...)
+		lines = append(lines, fmt.Sprintf("%d problems. AGENTS.md, \"Helpers\", has the list of helpers.", len(failures)))
+	}
 	if err != nil {
-		log.Fatal(err)
+		code = 2
+		lines = append(lines, err.Error())
+	}
+	for _, line := range lines {
+		_, _ = fmt.Fprintln(out, line)
+	}
+	return code
+}
+
+// state is what the check finds in one version of the code.
+type state struct {
+	list     []known
+	fresh    []finding // not in the list
+	stale    []known   // in the list, without a finding
+	problems []problem
+}
+
+func newState(files map[string][]byte, content string) (s state, err error) {
+	findings, problems, err := check(files)
+	if err != nil {
+		return state{}, err
+	}
+	s.list, s.problems = parseKnown(content), problems
+	s.fresh, s.stale = compare(findings, s.list)
+	return s, nil
+}
+
+// helpers checks the working tree. With a revision only what its merge base does
+// not have is a failure, unless the rules differ: a change of the rules leaves
+// a list that is right.
+func helpers(revision string, update bool) (failures, warnings []string, err error) {
+	files, err := readDir(packageDir)
+	if err != nil {
+		return nil, nil, err
 	}
 	content, err := os.ReadFile(knownFile)
 	if err != nil {
-		log.Fatal(err)
+		return nil, nil, err
 	}
-	fresh, stale := compare(findings, parseKnown(string(content)))
-	if *update && len(stale) > 0 {
-		if err := os.WriteFile(knownFile, []byte(without(string(content), stale)), 0o644); err != nil {
-			log.Fatal(err)
+	now, err := newState(files, string(content))
+	if err != nil {
+		return nil, nil, err
+	}
+	var base state
+	newRules := false
+	if revision != "" {
+		if base, newRules, err = stateAt(revision); err != nil {
+			return nil, nil, err
 		}
-		stale = nil
 	}
-	for _, f := range fresh {
-		problems = append(problems, f.String())
+	if update {
+		more, _, _ := match(now.fresh, keys(base.fresh, finding.known), finding.known)
+		text := rewrite(string(content), now.stale, more)
+		if err := os.WriteFile(knownFile, []byte(text), 0o644); err != nil {
+			return nil, nil, err
+		}
+		if now, err = newState(files, text); err != nil {
+			return nil, nil, err
+		}
 	}
-	for _, k := range stale {
-		problems = append(problems, fmt.Sprintf("%s: %q no longer matches: remove the line (go run ./tools/helpers -update)",
-			knownFile, k))
+
+	oldProblems, problems, _ := match(now.problems, keys(base.problems, problem.key), problem.key)
+	oldFresh, fresh, _ := match(now.fresh, keys(base.fresh, finding.known), finding.known)
+	oldStale, stale, _ := match(now.stale, base.stale, same)
+	staleLine := func(k known) string {
+		return fmt.Sprintf("%s: %q no longer matches: remove the line (go run ./%s -update)", knownFile, k, toolDir)
 	}
-	if *base != "" {
-		old, found, err := knownAt(*base)
+	failures = append(failures, keys(problems, problem.String)...)
+	failures = append(failures, keys(fresh, finding.String)...)
+	failures = append(failures, keys(stale, staleLine)...)
+	if revision != "" {
+		_, list, _ := match(now.list, now.stale, same) // a stale line is reported once
+		for _, k := range added(base.list, base.fresh, list, func(file string) bool { return files[file] != nil }) {
+			failures = append(failures, fmt.Sprintf("%s: %q is new: the list only gets shorter. Use the helper, or write "+
+				"//helpers:allow %s <reason> in the code", knownFile, k, k.rule))
+		}
+	}
+	old := append(keys(oldProblems, problem.String), keys(oldFresh, finding.String)...)
+	old = append(old, keys(oldStale, staleLine)...)
+	if newRules {
+		return append(failures, old...), nil, nil
+	}
+	return failures, old, nil
+}
+
+// stateAt is what the rules of today find at the merge base of revision and
+// HEAD, and whether the rules have changed since.
+func stateAt(revision string) (s state, newRules bool, err error) {
+	out, err := git("merge-base", revision, "HEAD")
+	if err != nil {
+		return state{}, false, err
+	}
+	base := strings.TrimSpace(string(out))
+	files, err := filesAt(base)
+	if err != nil {
+		return state{}, false, err
+	}
+	var content []byte
+	if out, err = git("ls-tree", "--name-only", base, knownFile); err != nil {
+		return state{}, false, err
+	}
+	if len(out) > 0 { // the first version of the check has no list there
+		if content, err = git("show", base+":"+knownFile); err != nil {
+			return state{}, false, err
+		}
+	}
+	if s, err = newState(files, string(content)); err != nil {
+		return state{}, false, err
+	}
+	rules := []string{"--", toolDir + "/*.go", ":!" + toolDir + "/*_test.go"}
+	changed, err := git(append([]string{"diff", "--name-only", base}, rules...)...)
+	if err != nil {
+		return state{}, false, err
+	}
+	untracked, err := git(append([]string{"ls-files", "--others", "--exclude-standard"}, rules...)...)
+	return s, len(changed)+len(untracked) > 0, err
+}
+
+// filesAt is readDir for a commit.
+func filesAt(commit string) (map[string][]byte, error) {
+	out, err := git("archive", "--format=tar", commit, packageDir)
+	if err != nil {
+		return nil, err
+	}
+	files := map[string][]byte{}
+	for r := tar.NewReader(bytes.NewReader(out)); ; {
+		h, err := r.Next()
+		if errors.Is(err, io.EOF) {
+			return files, nil
+		}
 		if err != nil {
-			log.Fatal(err)
+			return nil, err
 		}
-		if found {
-			for _, k := range added(old, parseKnown(string(content))) {
-				problems = append(problems, fmt.Sprintf("%s: %q is new: the list only gets shorter. Use the helper, or "+
-					"write //helpers:allow %s <reason> in the code", knownFile, k, k.rule))
-			}
+		if path.Dir(h.Name) != packageDir || !isSource(h.Name) {
+			continue
 		}
-	}
-	if len(problems) > 0 {
-		for _, p := range problems {
-			fmt.Println(p)
+		if files[path.Base(h.Name)], err = io.ReadAll(r); err != nil {
+			return nil, err
 		}
-		fmt.Printf("%d problems. AGENTS.md, \"Helpers\", has the list of helpers.\n", len(problems))
-		os.Exit(1)
 	}
 }
 
-// knownAt is the list at the merge base of revision and HEAD; found is false
-// when there was none yet.
-func knownAt(revision string) (list []known, found bool, err error) {
-	git := func(args ...string) (string, error) {
-		cmd := exec.Command("git", args...)
-		cmd.Stderr = os.Stderr
-		out, err := cmd.Output()
-		if err != nil {
-			return "", fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
-		}
-		return string(out), nil
-	}
-	mergeBase, err := git("merge-base", revision, "HEAD")
+func git(args ...string) ([]byte, error) {
+	cmd := exec.Command("git", args...)
+	cmd.Stderr = os.Stderr
+	out, err := cmd.Output()
 	if err != nil {
-		return nil, false, err
+		return nil, fmt.Errorf("git %s: %w", strings.Join(args, " "), err)
 	}
-	mergeBase = strings.TrimSpace(mergeBase)
-	if name, err := git("ls-tree", "--name-only", mergeBase, knownFile); err != nil || name == "" {
-		return nil, false, err
-	}
-	content, err := git("show", mergeBase+":"+knownFile)
-	return parseKnown(content), err == nil, err
+	return out, nil
 }

@@ -293,7 +293,8 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
 14. *(Added 2026-12-23.)* **Static analysis with standard tools.** CI had only
     `go vet` and `actionlint`.
     - **golangci-lint** with its default linters (`errcheck`, `govet`,
-      `ineffassign`, `staticcheck`, `unused`) and `gofmt`, in `lint.yml`. It
+      `ineffassign`, `staticcheck`, `unused`), `gofmt` and `nolintlint` (an
+      exception names its linter and the reason), in `lint.yml`. It
       reported 251 issues on `main` (212 `errcheck`, 29 `staticcheck`, 5
       `unused`, 3 `gofmt`, 2 `ineffassign`), about two thirds of them in
       `tools/`. Fixing them all at once would touch code that other pull
@@ -307,11 +308,14 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       forbids names, and these rules need the text of a regular expression,
       the attribute it is on and the other fields of its schema. So it is a
       small program on `go/ast`, without type information, which runs in under
-      a second. The 199 places from before are in `known.txt`, which only gets
+      a second. The 198 places from before are in `known.txt`, which only gets
       shorter; new code can have an exception with a reason. Few false alarms
-      matter more than finding every copy: every function written into a
-      schema, or every common attribute with a description of its own, is not
-      reported, since many are right.
+      matter more than finding every copy: a rule reports only code that the
+      helper can replace without another plan, or says how the plan changes.
+      There is no rule for a validator written as a function: it may know words
+      or ranges that the helper refuses. CI does not run it on `main`, so what
+      is already wrong at the merge base is a warning and does not fail the
+      next pull request.
     - **govulncheck** in `govulncheck.yml`, on pull requests that change
       `go.mod` or `go.sum` and every Monday on `main`. It runs with the Go of
       `go.mod`, as the release does. On 2026-12-23 it finds nothing in the

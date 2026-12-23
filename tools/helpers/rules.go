@@ -20,7 +20,7 @@ type rule struct {
 
 var (
 	timeRegexp = &rule{"time-regexp", "a regular expression for a time: use ValidationTime, ValidationTimeOr(words...) " +
-		"where the argument takes words too, or ValidationDurationBetween for a range",
+		"where the argument takes words too, or ValidationDurationBetween for a time between two limits",
 		[]string{"ValidationTime", "ValidationTimeOr", "ValidationDurationBetween"}}
 	macRegexp = &rule{"mac-regexp", "a regular expression for a MAC address: use validateMac, or ValidationMacAddress " +
 		"for a matcher that takes \"!\"", []string{"validateMac", "ValidationMacAddress"}}
@@ -38,50 +38,80 @@ var (
 		"BitsEqual, BytesEqual and HexEqual do it themselves",
 		[]string{"NotUserProvidedOr", "leftOutOrUnset", "TimeEqual", "BitsEqual", "BytesEqual", "HexEqual"}}
 	listElem = &rule{"list-elem", "the element of a list of strings: use ListElem(), ListElem(words...), " +
-		"ListElemFunc(validate), TextListElem() for free text or SecretListElem()",
+		"ListElemFunc(validate), TextListElem() for free text or SecretListElem(); they refuse an element that is empty, " +
+		"has a comma or a space around it, which RouterOS would read back as another list",
 		[]string{"ListElem", "ListElemFunc", "TextListElem", "SecretListElem"}}
-	ownCompare   = &rule{"own-compare", "", []string{"TimeEqual", "BitsEqual", "BytesEqual", "MacAddressEqual"}}
-	ownValidator = &rule{"own-validator", "", []string{"ValidationDurationBetween", "ValidationDurationAtLeast",
-		"validateMac"}}
+	ownCompare = &rule{"own-compare", "", []string{"TimeEqual", "TimeValueEqual", "BitsEqual", "BytesEqual",
+		"MacAddressEqual", "NotUserProvidedOr"}}
 	sharedField = &rule{"shared-field", "", []string{"PropCommentRw", "PropDisabledRw", "PropEnabled", "PropName",
 		"PropDynamicRo", "PropInvalidRo", "PropRunningRo", "PropInactiveRo", "PropMacAddressRw", "PropVlanIdRw"}}
 
 	rules = []*rule{timeRegexp, macRegexp, numberRegexp, macValidator, portRange, secretLen, notUserProvided, listElem,
-		ownCompare, ownValidator, sharedField}
+		ownCompare, sharedField}
 )
 
-// What a function written into a schema calls, and the helper that does the
-// same.
-var (
-	comparisons = map[string]string{
-		"ParseDuration": "TimeEqual", "ParseBitValues": "BitsEqual", "ParseByteValues": "BytesEqual",
-		"ParseMAC": "MacAddressEqual", "normalizeMac": "MacAddressEqual",
+// What a value is parsed with to compare it.
+var parsers = map[string]string{
+	"ParseDuration": "time", "ParseBitValues": "bits", "ParseByteValues": "bytes", "ParseMAC": "mac", "normalizeMac": "mac",
+}
+
+// ownCompareMessage names the helper that gives the same plan as a comparison
+// of values of this kind, also for an attribute left out of the configuration.
+func ownCompareMessage(kind string, leftOut bool) string {
+	const keeps = ", which also keeps the router's value when the attribute is left out of the configuration"
+	helper := ""
+	switch {
+	case kind == "bits":
+		helper = "BitsEqual" + keeps
+	case kind == "bytes":
+		helper = "BytesEqual" + keeps
+	case kind == "time" && leftOut:
+		helper = "TimeEqual"
+	case kind == "time":
+		helper = "TimeValueEqual, which shows a change when the attribute is left out, as this does (a new attribute " +
+			"takes TimeEqual, which keeps the router's value)"
+	case leftOut:
+		helper = "NotUserProvidedOr(MacAddressEqual)"
+	default:
+		helper = "MacAddressEqual"
 	}
-	validators = map[string]string{
-		"ParseDuration": "ValidationDurationBetween or ValidationDurationAtLeast", "ParseMAC": "validateMac",
-	}
-)
+	return "a DiffSuppressFunc that does what a helper does: use " + helper
+}
 
 // regexpRule tells what a regular expression of a validator is for from the
-// values it takes, not from how it is written.
+// values it takes, not from how it is written. One that also takes a value
+// that the helper refuses is not reported.
 func regexpRule(re *regexp.Regexp) *rule {
 	all := func(values ...string) bool {
 		return !slices.ContainsFunc(values, func(v string) bool { return !re.MatchString(v) })
 	}
 	none := func(values ...string) bool { return !slices.ContainsFunc(values, re.MatchString) }
 	switch {
-	case !none("hello", "ff", "zz", "10x"):
-		return nil // any text, or hexadecimal digits
-	case all("10s", "1m30s"):
+	case !none(anyText...):
+		return nil
+	case all("10s", "1m30s") && none(notTimes...):
 		return timeRegexp
-	case all("02:00:00:00:00:01") && none("02:00:00:00:00", "02:00:00:00:00:zz"):
+	case all("02:00:00:00:00:01") && none(notMacs...):
 		return macRegexp
-	// Not a range (1-5), a list, an address or a version.
-	case all("7", "42") && none("10s", "1-5", "1,2", "1.5", "1/2", "192.0.2.1", "1:2"):
+	case all("7", "42") && none(notNumbers...):
 		return numberRegexp
 	}
 	return nil
 }
+
+var (
+	// Any text, or hexadecimal digits.
+	anyText = []string{"hello", "ff", "zz", "10x"}
+	// Ranges, a pair, a negated time and a list.
+	notTimes = []string{"10s-1m", "10s..1m", "10s/10s", "!10s", "10s,10s"}
+	// A part of an address, one with a mask, a list, an IP address, words and
+	// an empty text: validateMac takes an address only.
+	notMacs = []string{"02:00:00:00:00", "02:00:00:00:00:zz", "02:00:00:00:00:01/FF:FF:FF:FF:FF:FF",
+		"02:00:00:00:00:01,02:00:00:00:00:02", "192.0.2.1", "auto", "none", "any", ""}
+	// A time, ranges, lists, a version, an address, a pair, and a negative or
+	// negated number and a percentage.
+	notNumbers = []string{"10s", "1-5", "5..10", "-5..5", "1,2", "1.5", "192.0.2.1", "1/2", "1:2", "-5", "!5", "10%"}
+)
 
 // call checks a function call, wherever it is.
 func (v visitor) call(n *ast.CallExpr) {
@@ -102,46 +132,167 @@ func (v visitor) call(n *ast.CallExpr) {
 	}
 }
 
-// function checks a function written into the field of a schema, also as an
-// argument of another function there.
-func (v visitor) function(field string, value ast.Expr) {
-	r, helpers := ownCompare, comparisons
-	if field != "DiffSuppressFunc" {
-		r, helpers = ownValidator, validators
+// function checks a function written into the field DiffSuppressFunc, also one
+// inside of NotUserProvidedOr. In another function its parameters mean
+// something else.
+func (v visitor) function(value ast.Expr) {
+	wrapped := false
+	if c, ok := value.(*ast.CallExpr); ok && selector(c.Fun) == "NotUserProvidedOr" && len(c.Args) == 1 {
+		value, wrapped = c.Args[0], true
 	}
-	ast.Inspect(value, func(n ast.Node) bool {
-		f, ok := n.(*ast.FuncLit)
-		if !ok {
-			return true
-		}
-		leftOut, helper := false, ""
-		ast.Inspect(f.Body, func(n ast.Node) bool {
-			if c, ok := n.(*ast.CallExpr); ok {
-				name := selector(c.Fun)
-				name = name[strings.LastIndex(name, ".")+1:]
-				leftOut = leftOut || name == "AlwaysPresentNotUserProvided" || v.readsOwnConfig(f, c)
-				if h := helpers[name]; h != "" {
-					helper = h
-				}
-			}
-			return true
-		})
-		switch {
-		case helper != "":
-			v.report(f, r, "a "+field+" that does what a helper does: use "+helper)
-		case leftOut && field == "DiffSuppressFunc":
-			v.report(f, notUserProvided, "")
-		}
-		return false
-	})
+	f, ok := value.(*ast.FuncLit)
+	if !ok {
+		return
+	}
+	leftOut, kind := v.comparison(f)
+	switch {
+	case kind != "":
+		v.report(f, ownCompare, ownCompareMessage(kind, leftOut || wrapped))
+	case leftOut:
+		v.report(f, notUserProvided, "")
+	}
 }
 
-// readsOwnConfig tells that c is d.GetRawConfig().GetAttr(k) in f, or the same
+// comparison reads the body of a DiffSuppressFunc as "a || b || ...", one or
+// more to a statement: leftOut tells that one of them is the attribute left out
+// of the configuration, and kind which values the rest compares, when it does
+// nothing else. A body it cannot read has neither.
+func (v visitor) comparison(f *ast.FuncLit) (leftOut bool, kind string) {
+	var rest []ast.Node
+	certain := true // no statement before returned false
+	or := func(e ast.Expr) {
+		for _, o := range operands(e) {
+			if v.leftOut(f, o) {
+				leftOut = leftOut || certain
+				if certain {
+					continue
+				}
+			}
+			rest = append(rest, o)
+		}
+	}
+	for _, s := range f.Body.List {
+		switch s := s.(type) {
+		case *ast.AssignStmt, *ast.DeclStmt:
+			rest = append(rest, s)
+		case *ast.ReturnStmt:
+			if len(s.Results) == 1 && source(s.Results[0]) != "false" {
+				or(s.Results[0])
+			}
+		case *ast.IfStmt:
+			result := ""
+			if len(s.Body.List) == 1 && s.Else == nil && s.Init == nil {
+				result = source(s.Body.List[0])
+			}
+			switch result {
+			case "return true":
+				or(s.Cond)
+			case "return false":
+				certain = false
+				rest = append(rest, s)
+			default:
+				return leftOut, ""
+			}
+		default:
+			return leftOut, ""
+		}
+	}
+	return leftOut, compares(rest)
+}
+
+// compares is the kind of the values that the operands and statements compare
+// with ==, or "" when they do anything else: call another function, look at
+// the resource, or know a word or a number.
+func compares(rest []ast.Node) (kind string) {
+	plain, equal := true, false
+	for _, n := range rest {
+		if e, ok := n.(ast.Expr); ok && source(e) != "old == new" {
+			// What is left of a || is one comparison, next to checks of an error.
+			for _, o := range split(e, token.LAND) {
+				b, ok := o.(*ast.BinaryExpr)
+				if !ok || b.Op != token.EQL || strings.Contains(source(b), `""`) {
+					return ""
+				}
+				equal = equal || source(b.Y) != "nil"
+			}
+		}
+		ast.Inspect(n, func(n ast.Node) bool {
+			switch n := n.(type) {
+			case *ast.CallExpr:
+				name := selector(n.Fun)
+				name = name[strings.LastIndex(name, ".")+1:]
+				k := parsers[name]
+				switch {
+				case k != "" && (kind == "" || kind == k):
+					kind = k
+					// TimeValueEqual reads a number without a unit as seconds.
+					if k == "time" && len(n.Args) == 2 && source(n.Args[1]) != "time.Second" {
+						plain = false
+					}
+				case !slices.Contains([]string{"String", "ToUpper", "ToLower"}, name):
+					plain = false
+				}
+			case *ast.BasicLit:
+				plain = plain && text(n) == "" && n.Kind == token.STRING
+			case *ast.BinaryExpr:
+				plain = plain && slices.Contains([]token.Token{token.EQL, token.NEQ, token.LAND, token.LOR}, n.Op)
+			case *ast.UnaryExpr, *ast.FuncLit, *ast.IndexExpr, *ast.SliceExpr:
+				plain = false
+			}
+			return plain
+		})
+	}
+	if !plain || !equal {
+		return ""
+	}
+	return kind
+}
+
+// operands are a, b and c of a || b || c.
+func operands(e ast.Expr) []ast.Expr { return split(e, token.LOR) }
+
+func split(e ast.Expr, op token.Token) []ast.Expr {
+	switch b := e.(type) {
+	case *ast.ParenExpr:
+		return split(b.X, op)
+	case *ast.BinaryExpr:
+		if b.Op == op {
+			return append(split(b.X, op), split(b.Y, op)...)
+		}
+	}
+	return []ast.Expr{e}
+}
+
+// leftOut tells that e is true for an attribute left out of the configuration:
+// AlwaysPresentNotUserProvided(k, old, new, d), or a look at the configuration
+// for the attribute, also behind old != "" &&.
+func (v visitor) leftOut(f *ast.FuncLit, e ast.Expr) bool {
+	if b, ok := e.(*ast.BinaryExpr); ok && b.Op == token.LAND && source(b.X) == `old != ""` {
+		e = b.Y
+	}
+	c, ok := e.(*ast.CallExpr)
+	if !ok {
+		return false
+	}
+	if selector(c.Fun) == "AlwaysPresentNotUserProvided" {
+		return true
+	}
+	if s, ok := c.Fun.(*ast.SelectorExpr); ok && s.Sel.Name == "IsNull" {
+		return v.readsOwnConfig(f, s.X)
+	}
+	return false
+}
+
+// readsOwnConfig tells that e is d.GetRawConfig().GetAttr(k) in f, or the same
 // with the name of the attribute. A look at another attribute is no copy of a
 // helper.
-func (v visitor) readsOwnConfig(f *ast.FuncLit, c *ast.CallExpr) bool {
+func (v visitor) readsOwnConfig(f *ast.FuncLit, e ast.Expr) bool {
+	c, ok := e.(*ast.CallExpr)
+	if !ok || len(c.Args) != 1 {
+		return false
+	}
 	s, ok := c.Fun.(*ast.SelectorExpr)
-	if !ok || s.Sel.Name != "GetAttr" || len(c.Args) != 1 || !strings.HasSuffix(source(s.X), ".GetRawConfig()") {
+	if !ok || s.Sel.Name != "GetAttr" || !strings.HasSuffix(source(s.X), ".GetRawConfig()") {
 		return false
 	}
 	switch arg := c.Args[0].(type) {
@@ -177,7 +328,12 @@ func (v visitor) attribute(n *ast.KeyValueExpr, name string) {
 		return
 	}
 	if helper := sharedFieldFor(name, kind, f); helper != "" {
-		v.report(n.Key, sharedField, "a common attribute written out: use "+helper)
+		message := "a common attribute written out: use " + helper
+		if (name == "disabled" || name == "enabled") && !has(f, "DiffSuppressFunc") {
+			message += ". It changes the plan: left out, the attribute keeps the router's value (ADR-0003, decision 8), so " +
+				"removing it from a configuration plans nothing"
+		}
+		v.report(n.Key, sharedField, message)
 	}
 }
 
@@ -191,6 +347,7 @@ func sharedFieldFor(name, kind string, f map[string]ast.Expr) string {
 	optional, required, computed := has(f, "Optional"), has(f, "Required"), has(f, "Computed")
 	described, validate, suppress := has(f, "Description"), source(f["ValidateFunc"]), source(f["DiffSuppressFunc"])
 	kept := suppress == "AlwaysPresentNotUserProvided"
+	yesNo := kind == "schema.TypeBool" && (suppress == "" || kept)
 	switch {
 	case computed && (optional || required):
 		return ""
@@ -200,9 +357,9 @@ func sharedFieldFor(name, kind string, f map[string]ast.Expr) string {
 		if kind == "schema.TypeBool" && !described {
 			return ro[name]
 		}
-	case kind == "schema.TypeBool" && optional && name == "enabled":
+	case yesNo && optional && name == "enabled":
 		return "PropEnabled(description)"
-	case kind == "schema.TypeBool" && optional && name == "disabled" && (!described || suppress == ""):
+	case yesNo && optional && name == "disabled" && (!described || !kept):
 		return "PropDisabledRw"
 	case kind == "schema.TypeString" && optional && name == "comment" && suppress == "" && validate == "":
 		return "PropCommentRw"
@@ -212,14 +369,15 @@ func sharedFieldFor(name, kind string, f map[string]ast.Expr) string {
 		if required && (suppress == "MacAddressEqual" || suppress == "macEqual") {
 			return "PropMacAddressRw(description, true)"
 		}
-		if optional && suppress == "NotUserProvidedOr(macEqual)" {
+		if optional && (suppress == "NotUserProvidedOr(MacAddressEqual)" || suppress == "NotUserProvidedOr(macEqual)") {
 			return "PropMacAddressRw(description, false)"
 		}
 	case kind == "schema.TypeInt":
-		if optional && kept && (name == "vlan_id" || validate == "validation.IntBetween(0, 4095)") {
+		// Only the same range: many VLAN IDs start at 1 or end elsewhere.
+		if optional && kept && validate == "validation.IntBetween(0, 4095)" {
 			return "PropVlanIdRw(description, false)"
 		}
-		if required && suppress == "" && (name == "vlan_id" || validate == "validation.IntBetween(0, 4094)") {
+		if required && suppress == "" && validate == "validation.IntBetween(0, 4094)" {
 			return "PropVlanIdRw(description, true)"
 		}
 	}

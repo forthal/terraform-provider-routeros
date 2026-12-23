@@ -64,7 +64,8 @@ run only those on the test routers, and the unit test run skips them.
 ### Static analysis
 
 `make lint` runs [golangci-lint](https://golangci-lint.run) with `errcheck`,
-`govet`, `ineffassign`, `staticcheck`, `unused` and `gofmt` (`.golangci.yml`).
+`govet`, `ineffassign`, `staticcheck`, `unused`, `nolintlint` and `gofmt`
+(`.golangci.yml`).
 The version is in the `Makefile`, and `go run` builds it, which takes a minute
 or two the first time. `GOMAXPROCS=4 make lint` uses fewer CPUs.
 
@@ -75,6 +76,11 @@ or two the first time. `GOMAXPROCS=4 make lint` uses fewer CPUs.
 - An issue that a change causes on a line it does not touch is not reported:
   a function whose last caller is deleted, or a use of something that an
   update in `go.mod` deprecates. `make lint-all` shows them.
+- A file with the header `// Code generated ... DO NOT EDIT.` has no issues at
+  all, also with `make lint-all`: golangci-lint skips it. Only a generator may
+  write that header.
+- An exception names the linter and the reason, which `nolintlint` checks:
+  `//nolint:staticcheck // the only way to get this type`.
 - A Go file that changes has to be formatted as a whole, because `gofmt`
   may realign the lines next to the changed ones.
 
@@ -85,17 +91,41 @@ names the helper.
 
 - It reads the source of the schemas (`tools/helpers/rules.go`). A regular
   expression is recognised by the values it takes: one that takes `10s` and
-  `1m30s` and no other text is one for a time. An attribute counts as a copy of
-  a shared one only when it would behave the same.
-- `tools/helpers/known.txt` has the places from before the check. A line that
+  `1m30s` is one for a time, unless it also takes a value that the helper
+  refuses or does not compare, such as `10s-1m`, `10s/10s` or `!10s`. A
+  comparison counts only when all it does is compare the two parsed values.
+- The helper gives the same plan as the code it replaces, with two exceptions
+  that the message names. `PropDisabledRw` and `PropEnabled` keep the router's
+  value when the attribute is left out (ADR-0003, decision 8), so removing
+  `disabled = true` from a configuration then plans nothing. `BitsEqual` and
+  `BytesEqual` keep it, too. In a released attribute that is a change of
+  behaviour, which the pull request has to say.
+- `tools/helpers/known.txt` has the places from before their rule. A line that
   no longer matches fails, and so does a new one: the list only gets shorter.
-  `go run ./tools/helpers -update` removes the lines that no longer match.
-- An exception in new code is a comment with a reason, on the line or above it:
+  `go run ./tools/helpers -update` removes the lines that no longer match. In
+  a renamed file, change the name in its lines.
+- Like the rest of `make lint`, it fails only for what changed since the merge
+  base. When the list is already wrong there, as after two pull requests that
+  each passed alone, it prints a warning.
+  `go run ./tools/helpers -base origin/main -update` corrects the list, best in
+  a pull request of its own.
+- An exception in new code is a comment with a reason, at the end of the line
+  or on a line of its own above it:
   `//helpers:allow number-regexp only multiples of 16`. One without a reason,
   or that matches nothing, fails.
-- The schemas of older versions of a resource (`*_v0.go`) are not checked. A
-  rule that reports correct code is removed rather than worked around; each has
-  examples of both in `tools/helpers/main_test.go`.
+- The schemas of older versions of a resource (`*_v0.go`) are not checked.
+
+To add a rule:
+
+1. Write it in `tools/helpers/rules.go`, with code that it has to report and
+   similar code that is correct in `TestRules`, and its helpers in the table in
+   AGENTS.md.
+2. Run `go run ./tools/helpers -base origin/main -update`. It adds the places
+   that `origin/main` already has to `known.txt`; only such lines may be new.
+   Look at each: a rule that reports correct code is narrowed or removed, not
+   worked around.
+3. Run `make lint`. After a change of the rules nothing is only a warning: the
+   list has to be right.
 
 `make vulncheck` runs
 [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) and fails

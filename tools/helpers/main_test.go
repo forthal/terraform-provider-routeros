@@ -5,6 +5,7 @@ import (
 	"go/parser"
 	"go/token"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -13,7 +14,7 @@ import (
 )
 
 // checkAttributes checks a resource with the attributes src.
-func checkAttributes(t *testing.T, file, src string) ([]finding, []string) {
+func checkAttributes(t *testing.T, file, src string) ([]finding, []problem) {
 	t.Helper()
 	findings, problems, err := check(map[string][]byte{
 		"keys.go": []byte("package routeros\nconst (\n\tKeyName = \"name\"\n\tKeyVlanId = \"vlan_id\"\n)\n"),
@@ -34,6 +35,7 @@ func TestRules(t *testing.T) {
 	for _, c := range []struct {
 		rule         *rule
 		helper       string // in the message
+		without      string // not in the message
 		bad          []string
 		good         []string
 		goodInSource []string // good in a data source only
@@ -97,12 +99,19 @@ func TestRules(t *testing.T) {
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return AlwaysPresentNotUserProvided(k, old, new, d) || same(old, new) }}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return d.GetRawConfig().GetAttr(k).IsNull() }}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return d.GetRawConfig().GetAttr("x").IsNull() }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == new { return true }; if AlwaysPresentNotUserProvided(k, old, new, d) { return true }; return same(old, new) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old != "" && d.GetRawConfig().GetAttr(k).IsNull() { return true }; return same(old, new) }}`,
 			},
 			good: []string{
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: AlwaysPresentNotUserProvided}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: NotUserProvidedOr(` + funcHead + `{ return strings.EqualFold(old, new) })}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return old == strings.ReplaceAll(new, "\t", " ") }}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return d.GetRawConfig().GetAttr("other").IsNull() }}`,
+				// The state, a value that is there, and one that counts only in some cases.
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return d.GetRawState().GetAttr(k).IsNull() }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return !AlwaysPresentNotUserProvided(k, old, new, d) && same(old, new) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == "" { return false }; return AlwaysPresentNotUserProvided(k, old, new, d) || same(old, new) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if AlwaysPresentNotUserProvided(k, old, new, d) { return false }; return same(old, new) }}`,
 			}},
 		{rule: listElem, helper: "ListElem",
 			bad: []string{
@@ -115,45 +124,87 @@ func TestRules(t *testing.T) {
 				`"x": {Type: schema.TypeList, Optional: true, Elem: &schema.Schema{Type: schema.TypeInt}}`,
 				`"x": {Type: schema.TypeSet, Optional: true, Elem: &schema.Schema{Type: schema.TypeString, ValidateDiagFunc: ValidationValInSlice(words, false, true)}}`,
 			}},
-		{rule: ownCompare, helper: "BitsEqual",
-			bad: []string{`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseBitValues(old); n, _ := ParseBitValues(new); return o == n }}`},
+		{rule: ownCompare, helper: "use BitsEqual, which also keeps",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseBitValues(old); n, _ := ParseBitValues(new); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseBitValues(old); n, _ := ParseBitValues(new); return AlwaysPresentNotUserProvided(k, old, new, d) || o == n }}`,
+			},
 			good: []string{
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: BitsEqual}`,
 				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return old == new+":latest" }}`,
 			}},
-		{rule: ownCompare, helper: "TimeEqual",
-			bad: []string{`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := time.ParseDuration(old); n, _ := time.ParseDuration(new); return o == n }}`}},
-		{rule: ownCompare, helper: "BytesEqual",
-			bad: []string{`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseByteValues(old); return o == 0 }}`}},
-		{rule: ownCompare, helper: "MacAddressEqual",
-			bad: []string{`"x": {Type: schema.TypeString, DiffSuppressFunc: NotUserProvidedOr(` + funcHead + `{ return normalizeMac(old) == normalizeMac(new) })}`}},
-		{rule: ownValidator, helper: "ValidationDurationBetween",
-			bad: []string{`"x": {Type: schema.TypeString, ValidateFunc: func(i interface{}, k string) ([]string, []error) { ParseDuration(i.(string), time.Second); return nil, nil }}`},
+		{rule: ownCompare, helper: "use BytesEqual, which also keeps",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseByteValues(old); n, _ := ParseByteValues(new); return o == n }}`,
+			},
 			good: []string{
-				`"x": {Type: schema.TypeString, ValidateFunc: ValidationDurationBetween(0, 60)}`,
-				`"x": {Type: schema.TypeString, ValidateDiagFunc: func(i interface{}, p cty.Path) diag.Diagnostics { n, _ := strconv.Atoi(i.(string)); return multipleOf(16, n) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseByteValues(old); return o == 0 }}`,
 			}},
-		{rule: ownValidator, helper: "validateMac",
-			bad: []string{`"x": {Type: schema.TypeString, ValidateDiagFunc: func(i interface{}, p cty.Path) diag.Diagnostics { net.ParseMAC(i.(string)); return nil }}`}},
+		{rule: ownCompare, helper: "use TimeEqual",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if AlwaysPresentNotUserProvided(k, old, new, d) { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return err == nil && err2 == nil && o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == new { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return AlwaysPresentNotUserProvided(k, old, new, d) || o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: NotUserProvidedOr(` + funcHead + `{ o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n })}`,
+			}},
+		{rule: ownCompare, helper: "use TimeValueEqual, which shows a change",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := time.ParseDuration(old); n, _ := time.ParseDuration(new); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); if err != nil || err2 != nil { return false }; return o == n }}`,
+			},
+			good: []string{
+				// Another unit, a range, a pair, a limit, a word, another attribute and another result.
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := ParseDuration(old, time.Minute); n, _ := ParseDuration(new, time.Minute); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ a, b, _ := strings.Cut(old, "-"); o, _ := ParseDuration(a, time.Second); n, _ := ParseDuration(b, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ a := strings.Split(old, sep); b := strings.Split(new, sep); o, _ := ParseDuration(a, time.Second); n, _ := ParseDuration(b, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o >= n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == "none" { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if d.Id() == "" { return false }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == "" { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); if err != nil { return true }; return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ for old == new { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old == "" { return false }; if AlwaysPresentNotUserProvided(k, old, new, d) { return true }; o, err := ParseDuration(old, time.Second); n, err2 := ParseDuration(new, time.Second); return o == n }}`,
+				// A function of another field, or inside of another one, has other parameters.
+				`"x": {Type: schema.TypeString, ValidateFunc: ` + funcHead + `{ o, _ := ParseDuration(old, time.Second); n, _ := ParseDuration(new, time.Second); return o == n }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ListEqual(func(s string) string { o, _ := ParseDuration(s, time.Second); return o == n })}`,
+			}},
+		{rule: ownCompare, helper: "use MacAddressEqual",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return normalizeMac(old) == normalizeMac(new) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ o, _ := net.ParseMAC(old); n, _ := net.ParseMAC(new); return o.String() == n.String() }}`,
+			},
+			good: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return normalizeMac(old) == normalizeMac(new) || ParseBitValues(old) == ParseBitValues(new) }}`,
+			}},
+		{rule: ownCompare, helper: "use NotUserProvidedOr(MacAddressEqual)",
+			bad: []string{
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ return AlwaysPresentNotUserProvided(k, old, new, d) || normalizeMac(old) == normalizeMac(new) }}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: NotUserProvidedOr(` + funcHead + `{ return normalizeMac(old) == normalizeMac(new) })}`,
+				`"x": {Type: schema.TypeString, DiffSuppressFunc: ` + funcHead + `{ if old != "" && d.GetRawConfig().GetAttr(k).IsNull() { return true }; return normalizeMac(old) == normalizeMac(new) }}`,
+			}},
 		{rule: sharedField, helper: "PropCommentRw",
 			bad: []string{`"comment": {Type: schema.TypeString, Optional: true, Description: "A comment."}`},
 			good: []string{
 				`"comment": PropCommentRw`,
 				`"comment": {Type: schema.TypeString, Optional: true, ForceNew: true, Description: "Changing it replaces the key."}`,
+				`"comment": {Type: schema.TypeString, Optional: true, Computed: true}`,
 			}},
-		{rule: sharedField, helper: "PropDisabledRw",
-			bad: []string{
-				`"disabled": {Type: schema.TypeBool, Optional: true, Description: "Whether it is disabled."}`,
-				`"disabled": {Type: schema.TypeBool, Optional: true, DiffSuppressFunc: AlwaysPresentNotUserProvided}`,
-			},
+		{rule: sharedField, helper: "PropDisabledRw. It changes the plan",
+			bad: []string{`"disabled": {Type: schema.TypeBool, Optional: true, Description: "Whether it is disabled."}`}},
+		{rule: sharedField, helper: "PropDisabledRw", without: "the plan",
+			bad: []string{`"disabled": {Type: schema.TypeBool, Optional: true, DiffSuppressFunc: AlwaysPresentNotUserProvided}`},
 			good: []string{
+				`"disabled": {Type: schema.TypeBool, Optional: true, Computed: true}`,
+				`"disabled": {Type: schema.TypeBool, Optional: true, DiffSuppressFunc: hiddenWhenDynamic}`,
 				`"disabled": {Type: schema.TypeBool, Optional: true, Default: true}`,
 				`"disabled": {Type: schema.TypeBool, Optional: true, Description: "RouterOS adds it disabled.", DiffSuppressFunc: AlwaysPresentNotUserProvided}`,
 				`"peer": {Type: schema.TypeList, Optional: true, Elem: &schema.Resource{Schema: map[string]*schema.Schema{"disabled": {Type: schema.TypeBool, Optional: true}}}}`,
 			}},
-		{rule: sharedField, helper: "PropEnabled",
-			bad: []string{`"enabled": {Type: schema.TypeBool, Optional: true, Description: "Whether it is on."}`},
+		{rule: sharedField, helper: "PropEnabled(description). It changes the plan",
+			bad: []string{`"enabled": {Type: schema.TypeBool, Optional: true, Description: "Whether it is on."}`}},
+		{rule: sharedField, helper: "PropEnabled(description)", without: "the plan",
+			bad: []string{`"enabled": {Type: schema.TypeBool, Optional: true, Description: "On.", DiffSuppressFunc: AlwaysPresentNotUserProvided}`},
 			good: []string{
+				`"enabled": {Type: schema.TypeBool, Optional: true, Description: "On.", DiffSuppressFunc: hiddenWhenDynamic}`,
 				`"enabled": PropEnabled("Whether it is on.")`,
 				`"enabled": {Type: schema.TypeString, Optional: true, ValidateFunc: ValidationAutoYesNo}`,
 			}},
@@ -172,7 +223,8 @@ func TestRules(t *testing.T) {
 			},
 			goodInSource: []string{`"invalid": {Type: schema.TypeBool, Computed: true}`}},
 		{rule: sharedField, helper: "PropDynamicRo", bad: []string{`"dynamic": {Type: schema.TypeBool, Computed: true}`}},
-		{rule: sharedField, helper: "PropRunningRo", bad: []string{`"running": {Type: schema.TypeBool, Computed: true}`}},
+		{rule: sharedField, helper: "PropRunningRo", bad: []string{`"running": {Type: schema.TypeBool, Computed: true}`},
+			good: []string{`"running": {Type: schema.TypeBool, Optional: true, Computed: true}`}},
 		{rule: sharedField, helper: "PropInactiveRo", bad: []string{`"inactive": {Type: schema.TypeBool, Computed: true}`}},
 		{rule: sharedField, helper: "PropMacAddressRw(description, true)",
 			bad: []string{`"mac_address": {Type: schema.TypeString, Required: true, ValidateFunc: validateMac, DiffSuppressFunc: MacAddressEqual}`},
@@ -180,12 +232,20 @@ func TestRules(t *testing.T) {
 				`"mac_address": PropMacAddressRw("MAC address.", true)`,
 				// Left out, it shows a change, which PropMacAddressRw hides.
 				`"mac_address": {Type: schema.TypeString, Optional: true, ValidateFunc: validateMac, DiffSuppressFunc: MacAddressEqual}`,
+				// PropMacAddressRw compares in its own way.
+				`"mac_address": {Type: schema.TypeString, Required: true, ValidateFunc: validateMac}`,
+				`"mac_address": {Type: schema.TypeString, Required: true, ValidateFunc: validateMac, DiffSuppressFunc: maskedMacEqual}`,
 			}},
 		{rule: sharedField, helper: "PropMacAddressRw(description, false)",
-			bad: []string{`"mac_address": {Type: schema.TypeString, Optional: true, ValidateFunc: validateMac, DiffSuppressFunc: NotUserProvidedOr(macEqual)}`}},
+			bad: []string{
+				`"mac_address": {Type: schema.TypeString, Optional: true, ValidateFunc: validateMac, DiffSuppressFunc: NotUserProvidedOr(macEqual)}`,
+				`"mac_address": {Type: schema.TypeString, Optional: true, ValidateFunc: validateMac, DiffSuppressFunc: NotUserProvidedOr(MacAddressEqual)}`,
+			}},
 		{rule: sharedField, helper: "PropVlanIdRw(description, true)",
-			bad: []string{`KeyVlanId: {Type: schema.TypeInt, Required: true, ValidateFunc: validation.IntBetween(1, 4094)}`},
+			bad: []string{`KeyVlanId: {Type: schema.TypeInt, Required: true, ValidateFunc: validation.IntBetween(0, 4094)}`},
 			good: []string{
+				`KeyVlanId: {Type: schema.TypeInt, Required: true, ValidateFunc: validation.IntBetween(1, 4094)}`,
+				`KeyVlanId: {Type: schema.TypeInt, Optional: true, ValidateFunc: validation.IntBetween(1, 4094), DiffSuppressFunc: AlwaysPresentNotUserProvided}`,
 				`KeyVlanId: PropVlanIdRw("VLAN ID.", true)`,
 				`KeyVlanId: {Type: schema.TypeInt, Optional: true, ValidateFunc: validation.IntBetween(0, 4095)}`, // a matcher
 				`KeyVlanId: {Type: schema.TypeString, Optional: true, ValidateFunc: ValidateSwitchVlanIdOrAuto, DiffSuppressFunc: AlwaysPresentNotUserProvided}`,
@@ -201,6 +261,8 @@ func TestRules(t *testing.T) {
 				t.Errorf("%s: not reported: %s", c.rule.name, src)
 			} else if !strings.Contains(findings[i].message, c.helper) {
 				t.Errorf("%s: the message has no %s: %s", c.rule.name, c.helper, findings[i].message)
+			} else if c.without != "" && strings.Contains(findings[i].message, c.without) {
+				t.Errorf("%s: the message has %s: %s", c.rule.name, c.without, findings[i].message)
 			}
 			if findings, _ := checkAttributes(t, "resource_x_v0.go", src+","); len(findings) > 0 {
 				t.Errorf("%s: reported in an old schema: %s", c.rule.name, src)
@@ -219,6 +281,37 @@ func TestRules(t *testing.T) {
 	}
 }
 
+// Each value that a rule excludes has to do so by itself.
+func TestRegexpRule(t *testing.T) {
+	for _, c := range []struct {
+		rule *rule
+		form string // of the regular expression
+		none []string
+	}{
+		{timeRegexp, `(\d+(ms|s|m)?)+`, notTimes},
+		{macRegexp, `([0-9A-F]{2}:){5}[0-9A-F]{2}`, notMacs},
+		{numberRegexp, `\d+`, notNumbers},
+	} {
+		if r := regexpRule(regexp.MustCompile("^(" + c.form + ")$")); r != c.rule {
+			t.Errorf("%s does not report its own form", c.rule.name)
+		}
+		for _, v := range append(anyText, c.none...) {
+			if r := regexpRule(regexp.MustCompile("^(" + c.form + "|" + regexp.QuoteMeta(v) + ")$")); r != nil {
+				t.Errorf("%s: %s is advised for one that takes %q, too", c.form, r.name, v)
+			}
+		}
+	}
+	for _, form := range []string{
+		`^(\d+[smh]?)+(-(\d+[smh]?)+)?$`, `^(\d+[smh])+(\.\.(\d+[smh])+)?$`, `^(\d+[smh]?)+(/(\d+[smh]?)+)?$`, `^!?(\d+[smh]?)+$`, // times
+		`^([0-9A-F]{2}:){5}[0-9A-F]{2}(/([0-9A-F]{2}:){5}[0-9A-F]{2})?$`,
+		`^-?\d+$`, `^!?\d+$`, `^\d+%?$`, `^-?\d+(\.\.-?\d+)?$`, // numbers
+	} {
+		if r := regexpRule(regexp.MustCompile(form)); r != nil {
+			t.Errorf("%s is advised for %s", r.name, form)
+		}
+	}
+}
+
 func TestEveryRuleIsTested(t *testing.T) {
 	src, err := os.ReadFile("main_test.go")
 	if err != nil {
@@ -226,7 +319,7 @@ func TestEveryRuleIsTested(t *testing.T) {
 	}
 	names := map[*rule]string{timeRegexp: "timeRegexp", macRegexp: "macRegexp", numberRegexp: "numberRegexp",
 		macValidator: "macValidator", portRange: "portRange", secretLen: "secretLen", notUserProvided: "notUserProvided",
-		listElem: "listElem", ownCompare: "ownCompare", ownValidator: "ownValidator", sharedField: "sharedField"}
+		listElem: "listElem", ownCompare: "ownCompare", sharedField: "sharedField"}
 	for _, r := range rules {
 		if names[r] == "" || !strings.Contains(string(src), "{rule: "+names[r]+",") {
 			t.Errorf("%s has no case in TestRules", r.name)
@@ -241,10 +334,17 @@ func TestAllow(t *testing.T) {
 		findings int
 		problem  string
 	}{
-		"line above":   {src: "//helpers:allow port-range the router says so\n" + bad},
-		"same line":    {src: bad + " //helpers:allow port-range the router says so"},
-		"no reason":    {src: "//helpers:allow port-range\n" + bad, findings: 1, problem: "<reason>"},
-		"unknown rule": {src: "//helpers:allow ports the router says so\n" + bad, findings: 1, problem: "<rule>"},
+		"line above": {src: "//helpers:allow port-range the router says so\n" + bad},
+		"same line":  {src: bad + " //helpers:allow port-range the router says so"},
+		"two lines above": {src: "//helpers:allow port-range the router says so\n\n" + bad, findings: 1,
+			problem: "matches nothing"},
+		"end of the line above": {src: "\"y\": PropCommentRw, //helpers:allow port-range the router says so\n" + bad,
+			findings: 1, problem: "matches nothing"},
+		"end of a line, and the next one": {src: bad + " //helpers:allow port-range the router says so\n" +
+			strings.Replace(bad, "x", "y", 1), findings: 1},
+		"with another comment": {src: "//helpers:allow port-range the router says so\n// A port.\n" + bad},
+		"no reason":            {src: "//helpers:allow port-range\n" + bad, findings: 1, problem: "<reason>"},
+		"unknown rule":         {src: "//helpers:allow ports the router says so\n" + bad, findings: 1, problem: "<rule>"},
 		"other rule": {src: "//helpers:allow time-regexp the router says so\n" + bad, findings: 1,
 			problem: "matches nothing"},
 		"nothing to allow": {src: "//helpers:allow port-range the router says so\n\"x\": PropCommentRw,",
@@ -254,7 +354,7 @@ func TestAllow(t *testing.T) {
 		if len(findings) != c.findings {
 			t.Errorf("%s: %d findings, want %d: %v", name, len(findings), c.findings, findings)
 		}
-		if got := strings.Join(problems, "\n"); c.problem == "" && got != "" || !strings.Contains(got, c.problem) {
+		if got := strings.Join(keys(problems, problem.String), "\n"); c.problem == "" && got != "" || !strings.Contains(got, c.problem) {
 			t.Errorf("%s: problems %q, want %q", name, got, c.problem)
 		}
 	}
@@ -275,15 +375,154 @@ func TestKnown(t *testing.T) {
 	if len(stale) != 1 {
 		t.Fatalf("one less: stale %v", stale)
 	}
-	if got, want := without(content, stale), "# comment\nport-range a.go x\nlist-elem b.go y.z\n"; got != want {
+	z := finding{rule: "list-elem", file: "a.go", attribute: "z"}
+	if got, want := rewrite(content, stale, []finding{z}),
+		"# comment\nlist-elem a.go z\nlist-elem b.go y.z\nport-range a.go x\n"; got != want {
 		t.Errorf("update wrote %q, want %q", got, want)
 	}
 
-	if res := added(list, parseKnown("port-range renamed.go x\nlist-elem b.go y.z\n")); len(res) != 0 {
-		t.Errorf("a renamed file and a removed line count as new: %v", res)
+	for name, c := range map[string]struct {
+		list    string
+		missing []finding
+		files   []string
+		want    int
+	}{
+		"a removed line":                    {list: "list-elem b.go y.z\n", files: []string{"a.go", "b.go"}},
+		"a renamed file":                    {list: "port-range new.go x\nlist-elem b.go y.z\n", files: []string{"new.go", "b.go"}},
+		"moved to another file":             {list: "port-range new.go x\n", files: []string{"a.go", "new.go"}, want: 1},
+		"another attribute":                 {list: content + "port-range a.go new\n", files: []string{"a.go"}, want: 1},
+		"another rule":                      {list: "mac-regexp new.go x\n", files: []string{"new.go"}, want: 1},
+		"one more of the same":              {list: content + "port-range a.go x\n", files: []string{"a.go"}, want: 1},
+		"a place that the list missed":      {list: content + "list-elem a.go z\n", missing: []finding{z}, files: []string{"a.go"}},
+		"two for one place the list missed": {list: "list-elem a.go z\nlist-elem a.go z\n", missing: []finding{z}, files: []string{"a.go"}, want: 1},
+	} {
+		exists := func(file string) bool { return slices.Contains(c.files, file) }
+		if res := added(list, c.missing, parseKnown(c.list), exists); len(res) != c.want {
+			t.Errorf("%s: %v count as new, want %d", name, res, c.want)
+		}
 	}
-	if res := added(list, append(list, known{"port-range", "a.go", "new"})); len(res) != 1 {
-		t.Errorf("a new line is not found: %v", res)
+}
+
+// The process ends with the exit code of run.
+func TestExitCode(t *testing.T) {
+	if os.Getenv("HELPERS_MAIN") != "" {
+		os.Args = []string{"helpers", "-x"}
+		main()
+		return
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestExitCode$")
+	cmd.Env = append(os.Environ(), "HELPERS_MAIN=1")
+	if err := cmd.Run(); cmd.ProcessState == nil || cmd.ProcessState.ExitCode() != 2 {
+		t.Errorf("a wrong flag ends with %v, want exit code 2", err)
+	}
+}
+
+// TestRun runs the command in a repository of its own.
+func TestRun(t *testing.T) {
+	const (
+		head  = "package routeros\n\nvar x = map[string]*schema.Schema{\n"
+		port  = "\t\"%s\": {Type: schema.TypeInt, ValidateFunc: validation.IntBetween(0, 65535)},\n"
+		fixed = "\t\"%s\": {Type: schema.TypeInt, ValidateFunc: Validation64k},\n"
+		a, b  = "routeros/resource_a.go", "routeros/resource_b.go"
+	)
+	resource := func(form string, names ...string) string {
+		res := head
+		for _, n := range names {
+			res += strings.ReplaceAll(form, "%s", n)
+		}
+		return res + "}\n"
+	}
+	// The merge base: a has a listed place, b none.
+	right := map[string]string{a: resource(port, "p"), b: resource(fixed, "q"), knownFile: "# list\nport-range resource_a.go p\n",
+		"tools/helpers/rules.go": "package main\n"}
+	// The same with a list that is wrong: a line too many and one too few.
+	wrong := map[string]string{a: resource(fixed, "p"), b: resource(port, "q"), knownFile: "# list\nport-range resource_a.go p\n",
+		"tools/helpers/rules.go": "package main\n"}
+	noRules := map[string]string{a: resource(port, "p"), b: resource(fixed, "q")}
+
+	for name, c := range map[string]struct {
+		base   map[string]string
+		change map[string]string // "" deletes the file
+		args   []string
+		code   int
+		want   []string // in the output
+		list   string   // after -update
+	}{
+		"nothing changed":     {base: right, args: []string{"-base", "main"}},
+		"without a base":      {base: right},
+		"a new place":         {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_b.go:4: q: ", "Validation64k", "1 problems"}},
+		"a new file":          {base: right, change: map[string]string{"routeros/resource_c.go": resource(port, "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"resource_c.go:4"}},
+		"a new line":          {base: right, change: map[string]string{b: resource(port, "q"), knownFile: "port-range resource_a.go p\nport-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"is new", "1 problems"}},
+		"a line without use":  {base: right, change: map[string]string{knownFile: right[knownFile] + "port-range resource_b.go q\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "1 problems"}},
+		"a corrected place":   {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main"}, code: 1, want: []string{"no longer matches", "-update"}},
+		"corrected, updated":  {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-base", "main", "-update"}, list: "# list\n"},
+		"updated, no base":    {base: right, change: map[string]string{a: resource(fixed, "p")}, args: []string{"-update"}, list: "# list\n"},
+		"new, not updated":    {base: right, change: map[string]string{b: resource(port, "q")}, args: []string{"-base", "main", "-update"}, code: 1, want: []string{"resource_b.go"}, list: right[knownFile]},
+		"a renamed file":      {base: right, change: map[string]string{a: "", "routeros/resource_c.go": right[a], knownFile: "port-range resource_c.go p\n"}, args: []string{"-base", "main"}},
+		"a wrong exception":   {base: right, change: map[string]string{b: resource("\t//helpers:allow port-range so\n"+fixed, "q")}, args: []string{"-base", "main"}, code: 1, want: []string{"matches nothing"}},
+		"wrong on main":       {base: wrong, args: []string{"-base", "main"}, want: []string{"warning", "no longer matches", "resource_b.go:4", "-base main -update"}},
+		"wrong, without base": {base: wrong, code: 1, want: []string{"no longer matches", "resource_b.go:4", "2 problems"}},
+		"wrong, and one more": {base: wrong, change: map[string]string{b: resource(port, "q", "r")}, args: []string{"-base", "main"}, code: 1, want: []string{"warning", "r: ", "1 problems"}},
+		"wrong, new rules":    {base: wrong, change: map[string]string{"tools/helpers/rules.go": "package main\n\n"}, args: []string{"-base", "main"}, code: 1, want: []string{"2 problems"}},
+		"wrong, a new file of rules": {base: wrong, change: map[string]string{"tools/helpers/more.go": "package main\n"},
+			args: []string{"-base", "main"}, code: 1, want: []string{"2 problems"}},
+		"wrong, only a test": {base: wrong, change: map[string]string{"tools/helpers/a_test.go": "package main\n"},
+			args: []string{"-base", "main"}, want: []string{"warning"}},
+		"wrong, updated": {base: wrong, args: []string{"-base", "main", "-update"}, list: "# list\nport-range resource_b.go q\n"},
+		"the first list": {base: noRules, change: map[string]string{knownFile: "# list\n", "tools/helpers/rules.go": "package main\n"},
+			args: []string{"-base", "main", "-update"}, list: "# list\nport-range resource_a.go p\n"},
+		"no such base": {base: right, args: []string{"-base", "nowhere"}, code: 2, want: []string{"merge-base"}},
+		"no such flag": {base: right, args: []string{"-x"}, code: 2},
+	} {
+		t.Run(name, func(t *testing.T) {
+			t.Chdir(t.TempDir())
+			write := func(files map[string]string) {
+				for name, content := range files {
+					if content == "" {
+						if err := os.Remove(name); err != nil {
+							t.Fatal(err)
+						}
+						continue
+					}
+					if err := os.MkdirAll(filepath.Dir(name), 0o755); err != nil {
+						t.Fatal(err)
+					}
+					if err := os.WriteFile(name, []byte(content), 0o644); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			for _, args := range [][]string{{"init", "-q", "-b", "main"}, {"add", "."},
+				{"-c", "user.name=test", "-c", "user.email=test@example.com", "-c", "commit.gpgsign=false", "commit", "-q", "-m", "base"}} {
+				if args[0] == "add" {
+					write(c.base)
+				}
+				if _, err := git(args...); err != nil {
+					t.Fatal(err)
+				}
+			}
+			write(c.change)
+			var out strings.Builder
+			if code := run(c.args, &out); code != c.code {
+				t.Errorf("exit code %d, want %d", code, c.code)
+			}
+			for _, w := range c.want {
+				if !strings.Contains(out.String(), w) {
+					t.Errorf("no %q in the output", w)
+				}
+			}
+			if len(c.want) == 0 && c.code == 0 && out.Len() > 0 {
+				t.Error("it reports something")
+			}
+			if c.list != "" {
+				if got, err := os.ReadFile(knownFile); err != nil || string(got) != c.list {
+					t.Errorf("the list is %q, want %q (%v)", got, c.list, err)
+				}
+			}
+			if t.Failed() {
+				t.Log(out.String())
+			}
+		})
 	}
 }
 

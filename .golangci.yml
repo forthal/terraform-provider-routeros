@@ -13,8 +13,14 @@ linters:
     - errcheck
     - govet
     - ineffassign
+    - nolintlint
     - staticcheck
     - unused
+  settings:
+    nolintlint:
+      # //nolint:<linter> // <reason>
+      require-explanation: true
+      require-specific: true
 
 formatters:
   enable:

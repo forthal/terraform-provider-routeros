@@ -470,7 +470,7 @@ echo %d > qemu.pid; echo %d > proxy.pid
 		}
 		target := checkTarget{version: "7.26rc2"}
 		var out bytes.Buffer
-		r := runShards(ctx, root, self, "c", target, []string{"TestAccX"}, 1,
+		r := runShards(ctx, root, self, "c", target, []testGroup{{tests: []string{"TestAccX"}}},
 			filepath.Join(root, "logs"), script("routeros.test", testBody), "1m", false, mustRun, 0, &out)
 		err := printCheckSummary(&out, []checkTarget{target}, []checkResult{r})
 		return out.String(), err

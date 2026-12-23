@@ -277,8 +277,58 @@ func TestAccWidenedAttributesUpgrade(t *testing.T) {
 	}
 }
 
-// The servers of the router that are settings. The test puts the old values
-// back.
+// testOwnOvpnServer lets the test have the OpenVPN server called name: it is
+// removed at the end, as destroy leaves it on the router. Every other server
+// has to be then as it was before; one is added, so that there is always one.
+func testOwnOvpnServer(t *testing.T, name string) {
+	const path = "/interface/ovpn-server/server"
+	other := name + "-other"
+	servers := func(c Client) map[string]MikrotikItem {
+		items, err := ReadItems(nil, path, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		byName := map[string]MikrotikItem{}
+		for _, item := range *items {
+			byName[item[KeyName]] = item
+		}
+		return byName
+	}
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	if _, err := CreateItem(t.Context(), MikrotikItem{"name": other, "tls-version": "only-1.2", "port": "11942",
+		"disabled": "yes"}, path, c); err != nil {
+		t.Fatal(err)
+	}
+	before := servers(c)
+	t.Cleanup(func() {
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			t.Errorf("removing the OpenVPN servers of the test: %v", err)
+			return
+		}
+		defer closeClient()
+		after := servers(c)
+		for _, n := range []string{name, other} {
+			if item, ok := after[n]; ok {
+				if err := DeleteItem(&ItemId{Id, item.GetID(Id)}, path, c); err != nil {
+					t.Errorf("removing the OpenVPN server %s: %v", n, err)
+				}
+			}
+		}
+		delete(after, name)
+		if !maps.EqualFunc(before, after, maps.Equal[MikrotikItem, MikrotikItem]) {
+			t.Errorf("the test changed OpenVPN servers that are not its own: %v, before %v", after, before)
+		}
+	})
+}
+
+// The servers of the router. The settings of L2TP and SSTP get their old values
+// back, with those the provider has a default for. OpenVPN has a list of
+// servers: the test has its own.
 func TestAccWidenedServers(t *testing.T) {
 	config := func(ipsec, pfs, netmask string) string {
 		return fmt.Sprintf(`%s
@@ -294,8 +344,9 @@ resource "routeros_interface_sstp_server" "t049" {
 }
 
 resource "routeros_ovpn_server" "t049" {
+  name    = "t049w"
   enabled = false
-  comment = "t027" // as TestAccOpenVPNServerTest_basic leaves the server
+  port    = 11941
   %s
 }
 `, providerConfig, ipsec, pfs, netmask)
@@ -313,8 +364,9 @@ resource "routeros_ovpn_server" "t049" {
 				PreCheck: func() {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
-					testRestoreItem(t, "/interface/l2tp-server/server", nil, "use-ipsec", "ipsec-secret", "enabled")
-					testRestoreItem(t, "/interface/sstp-server/server", nil, "pfs", "enabled")
+					testRestoreItem(t, "/interface/l2tp-server/server", nil, "use-ipsec", "ipsec-secret", "enabled", "keepalive-timeout")
+					testRestoreItem(t, "/interface/sstp-server/server", nil, "pfs", "enabled", "keepalive-timeout")
+					testOwnOvpnServer(t, "t049w")
 				},
 				ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{

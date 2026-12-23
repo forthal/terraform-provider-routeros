@@ -22,9 +22,14 @@ func ResourceToolGraphingInterface() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/tool/graphing/interface"),
 		MetaId:           PropId(Id),
 
-		KeyComment:   PropCommentRw,
-		KeyDisabled:  PropDisabledRw,
-		KeyInterface: PropInterfaceRw,
+		KeyComment:  PropCommentRw,
+		KeyDisabled: PropDisabledRw,
+		KeyInterface: {
+			Type:        schema.TypeString,
+			Required:    true,
+			ForceNew:    true, // RouterOS: Can't change interface, please create new config
+			Description: "Name of the interface.",
+		},
 		"allow_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -76,8 +81,10 @@ func ResourceToolGraphingQueue() *schema.Resource {
 		KeyDisabled: PropDisabledRw,
 		"simple_queue": {
 			Type:        schema.TypeString,
-			Required:    true,
-			Description: "Defines which queues will be monitored. all means that all queues on router will be monitored.",
+			Optional:    true,
+			Computed:    true,
+			ForceNew:    true, // RouterOS: Can't change queue, please create new config
+			Description: "Defines which queues will be monitored. all means that all queues on router will be monitored, as when it is left out.",
 		},
 		"allow_address": {
 			Type:             schema.TypeString,
@@ -101,7 +108,7 @@ func ResourceToolGraphingQueue() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: createWithoutEmpty(resSchema, "simple_queue"),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),

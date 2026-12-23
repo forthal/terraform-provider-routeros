@@ -67,7 +67,7 @@ func ResourceDhcpServer() *schema.Resource {
 			Optional: true,
 			Description: "Accepts two predefined options or time value: * forever - lease never expires " +
 				"* lease-time - use time from lease-time parameter",
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"bootp_support": {
 			Type:             schema.TypeString,
@@ -76,11 +76,8 @@ func ResourceDhcpServer() *schema.Resource {
 			ValidateFunc:     validation.StringInSlice([]string{"none", "static", "dynamic"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"client_mac_limit": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Description: "Specifies whether to limit specific number of clients per single MAC address.",
-		},
+		"client_mac_limit": PropNumberNameRw(macLimits, "Specifies whether to limit specific number of clients per "+
+			"single MAC address. A number or `unlimited`."),
 		"conflict_detection": {
 			Type:     schema.TypeBool,
 			Optional: true,
@@ -181,7 +178,7 @@ func ResourceDhcpServer() *schema.Resource {
 				"configuration without waiting for their lease to expire.",
 		},
 	}
-	return upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -200,5 +197,5 @@ func ResourceDhcpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "dynamic_lease_identifiers")
+	}, "dynamic_lease_identifiers"), "client_mac_limit"), map[string]string{"client_mac_limit": "unlimited"})
 }

@@ -131,11 +131,13 @@ func ResourceOpenVPNServer() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"ip", "ethernet"}, false),
 		},
 		"netmask": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Default:      24,
-			Description:  "Subnet mask to be applied to the client.",
-			ValidateFunc: validation.IntBetween(0, 32),
+			Type:     schema.TypeString,
+			Optional: true,
+			Default:  "24",
+			Description: "Subnet mask to be applied to the client. A number from 0 to 32 or a netmask " +
+				"(`255.255.255.0`).",
+			ValidateFunc:     validateNetmask,
+			DiffSuppressFunc: netmaskEqual,
 		},
 		"port": {
 			Type:         schema.TypeInt,
@@ -218,7 +220,7 @@ func ResourceOpenVPNServer() *schema.Resource {
 		KeyVrf: PropVrfRw,
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: ovpnServerCreateUpdate(resSchema),
 		ReadContext:   ovpnServerRead(resSchema),
 		UpdateContext: ovpnServerCreateUpdate(resSchema),
@@ -237,7 +239,7 @@ func ResourceOpenVPNServer() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}
+	}, "netmask")
 }
 
 // /interface/ovpn-server/server is a list of servers (RouterOS 7.17+) and a

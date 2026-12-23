@@ -38,7 +38,8 @@ func ResourceRoutingTable() *schema.Resource {
 		"name": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "Routing table name.",
+			Computed:    true,
+			Description: "Routing table name. Left out, RouterOS picks one (rtab-1).",
 		},
 	}
 

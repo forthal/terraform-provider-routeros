@@ -33,13 +33,8 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			Description:      "An option to enable firmware upgrade automatically after the RouterOS upgrade.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"baud_rate": {
-			Type:             schema.TypeInt,
-			Optional:         true,
-			Description:      "An option to choose the onboard RS232 speed in bits per second.",
-			ValidateFunc:     validation.IntAtLeast(0),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"baud_rate": PropNumberNameRw(baudRates, "An option to choose the onboard RS232 speed in bits per second. "+
+			"A number or `off`."),
 		"boot_delay": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -173,7 +168,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return upgradeNumbersToStrings(&schema.Resource{
 		Description: "RouterBOARD settings (`/system/routerboard/settings`).\n\n" +
 			"~> **Device mode:** RouterOS locks these settings, except `auto_upgrade`, unless the device mode allows them: " +
 			"`routerboard` is `no` in every mode (`home`, `basic`, `advanced`, `rose`) until it is enabled explicitly. " +
@@ -212,5 +207,5 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "baud_rate")
 }

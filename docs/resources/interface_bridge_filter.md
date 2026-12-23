@@ -91,7 +91,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `mac_protocol` (String) Ethernet payload type (MAC-level protocol). To match protocol type for VLAN encapsulated frames (0x8100 or 0x88a8), a vlan-encap property should be used.
 - `new_packet_mark` (String) Sets a new packet-mark value.
-- `new_priority` (Number) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority
+- `new_priority` (String) Sets a new priority for a packet. This can be the VLAN, WMM or MPLS EXP priority. A number from 0 to 7 or `from-ingress`.
 - `out_bridge` (String) Bridge interface through which the packet going out.
 - `out_bridge_list` (String) Set of bridge interfaces defined in interface list. Works the same as out-bridge.
 - `out_interface` (String) Interface the packet has entered the router.
@@ -106,15 +106,15 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `src_mac_address` (String) Source MAC address.
 - `src_port` (String) List of source port numbers or port number ranges.
 - `stp_flags` (String) Match packets with a certain packet mark.
-- `stp_forward_delay` (Number) Forward delay timer.
-- `stp_hello_time` (Number) STP hello packets time.
-- `stp_max_age` (Number) Maximal STP message age.
-- `stp_port` (Number) STP port identifier.
+- `stp_forward_delay` (String) Forward delay timer. A number, a range (`5-9`) or either with a `!` in front.
+- `stp_hello_time` (String) STP hello packets time. A number, a range (`5-9`) or either with a `!` in front.
+- `stp_max_age` (String) Maximal STP message age. A number, a range (`5-9`) or either with a `!` in front.
+- `stp_port` (String) STP port identifier. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_root_address` (String) Root bridge MAC address
-- `stp_root_cost` (Number) Root bridge cost.
-- `stp_root_priority` (Number)
+- `stp_root_cost` (String) Root bridge cost. A number, a range (`5-9`) or either with a `!` in front.
+- `stp_root_priority` (String) Root bridge priority. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_sender_address` (String) STP message sender MAC address.
-- `stp_sender_priority` (Number) STP sender priority.
+- `stp_sender_priority` (String) STP sender priority. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_type` (String) The BPDU type: config - configuration BPDU OR tcn - topology change notification
 - `tls_host` (String) Allows matching https traffic based on TLS SNI hostname. Accepts GLOB syntax for wildcard matching
 - `vlan_encap` (String) Matches the MAC protocol type encapsulated in the VLAN frame.

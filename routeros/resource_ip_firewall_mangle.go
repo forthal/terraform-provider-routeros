@@ -248,12 +248,8 @@ func ResourceIPFirewallMangle() *schema.Resource {
 			Optional:    true,
 			Description: "Sets a new connection-mark value.",
 		},
-		"new_dscp": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Sets a new DSCP value for a packet.",
-			ValidateFunc: validation.IntBetween(0, 63),
-		},
+		"new_dscp": PropNumberNameRw(newDscps, "Sets a new DSCP value for a packet. A number from 0 to 63, "+
+			"`from-priority` or `from-priority-to-high-3-bits`."),
 		"new_mss": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -436,7 +432,7 @@ func ResourceIPFirewallMangle() *schema.Resource {
 	}
 	resSchema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(resSchema)
 
-	return firewallRule(&schema.Resource{
+	return upgradeNumbersToStrings(firewallRule(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -454,5 +450,5 @@ func ResourceIPFirewallMangle() *schema.Resource {
 				Version: 0,
 			},
 		},
-	})
+	}), "new_dscp")
 }

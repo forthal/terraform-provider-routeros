@@ -27,7 +27,7 @@ resource "routeros_interface_ethernet_switch_rule" "test" {
 - `dst_address` (String) Matching destination IP address and mask.
 - `dst_address6` (String) Matching destination IPv6 address and mask.
 - `dst_mac_address` (String) Matching destination MAC address and mask.
-- `dst_port` (Number) Matching destination protocol port number or range.
+- `dst_port` (String) Matching destination protocol port number or range (`80-90`).
 - `flow_label` (Number) Matching IPv6 flow label.
 - `mac_protocol` (String) Matching particular MAC protocol specified by protocol name or number (skips VLAN tags if any).
 - `mirror` (Boolean) Whether to send a frame copy to mirror-target port from a frame with matching MAC destination address (matching destination or source address for CRS3xx series switches).
@@ -41,7 +41,7 @@ resource "routeros_interface_ethernet_switch_rule" "test" {
 - `src_address` (String) Matching source IP address and mask.
 - `src_address6` (String) Matching source IPv6 address and mask.
 - `src_mac_address` (String) Matching source MAC address and mask.
-- `src_port` (Number) Matching source protocol port number or range.
+- `src_port` (String) Matching source protocol port number or range (`80-90`).
 - `traffic_class` (Number) Matching IPv6 traffic class.
 - `vlan_header` (String) Matching VLAN header, whether the VLAN header is present or not (the property only applies to the Atheros8316, Atheros8327, QCA8337, 88E6393X switch chips).
 - `vlan_id` (Number) Matching VLAN ID (the property only applies to the Atheros8316, Atheros8327, QCA8337, 88E6393X switch chips).

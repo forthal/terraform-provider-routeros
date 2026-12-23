@@ -23,7 +23,7 @@ resource "routeros_system_routerboard_button_reset" "settings" {
 ### Optional
 
 - `enabled` (Boolean) An option to enable the operation of the button.
-- `hold_time` (String) An option to define the period within which the button should be pressed, as a range (`10s..1m`). A single time sets only the shortest one, and the router keeps the longest it has: write the range to change it.
+- `hold_time` (String) An option to define the period within which the button should be pressed, as a range (`10s..1m`). A single time is the shortest one, and the longest is `1m` then. No time can be over `1m`.
 - `on_event` (String) An option to set the script that will be run upon pressing the button.
 
 ### Read-Only

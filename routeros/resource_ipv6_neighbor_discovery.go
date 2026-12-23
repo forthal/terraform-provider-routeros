@@ -37,12 +37,14 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ipv6/nd"),
 		MetaId:           PropId(Id),
 		MetaDropByValue:  PropDropByValue("unspecified"),
-		"advertise_dns": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Option to redistribute DNS server information using RADVD. You will need a running client-side software with Router Advertisement DNS support to take advantage of the advertised DNS information.",
-			Default:     true,
-		},
+		"advertise_dns": func() *schema.Schema {
+			s := PropBoolOrWordRw("Option to redistribute DNS server information using RADVD. You will need a running "+
+				"client-side software with Router Advertisement DNS support to take advantage of the advertised DNS "+
+				"information.", "self")
+			// Left out, it is the Default, not the value of the router.
+			s.Default, s.DiffSuppressFunc = "true", boolWordEqual
+			return s
+		}(),
 		"advertise_mac_address": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -59,12 +61,9 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: PrefixListEqual,
 		},
 		KeyDisabled: PropDisabledRw,
-		"hop_limit": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The default value that should be placed in the Hop Count field of the IP header for outgoing (unicast) IP packets.",
-			ValidateFunc: validation.IntBetween(0, 255),
-		},
+		"hop_limit": PropNumberNameRw(hopLimits, "The default value that should be placed in the Hop Count field "+
+			"of the IP header for outgoing (unicast) IP packets. A number from 0 to 255 or `unspecified`, which is "+
+			"`0`."),
 		"interface": {
 			Type:     schema.TypeString,
 			Required: true,
@@ -77,12 +76,8 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Optional:    true,
 			Description: "Name of the IPv6 pool in which received IPv6 prefix will be added",
 		},
-		"mtu": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "The flag indicates whether hosts should use stateful autoconfiguration (DHCPv6) to obtain addresses",
-			ValidateFunc: ValidationInt(0, maxUint32),
-		},
+		"mtu": PropNumberNameRw(advertisedMtus, "The MTU option of the router advertisements. A number or "+
+			"`unspecified`, which is `0`: the option is not sent then."),
 		"other_configuration": {
 			Type:        schema.TypeBool,
 			Optional:    true,
@@ -106,10 +101,11 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			DiffSuppressFunc: TimeValueEqual,
 		},
 		"ra_interval": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The min-max interval allowed between sending unsolicited multicast router advertisements from the interface.",
-			Default:     "3m20s-10m",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The min-max interval allowed between sending unsolicited multicast router advertisements from the interface.",
+			Default:          "3m20s-10m",
+			DiffSuppressFunc: timeRangeEqual,
 		},
 		"ra_preference": {
 			Type:     schema.TypeString,
@@ -125,24 +121,26 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
 			Default:          "30m",
-			DiffSuppressFunc: TimeValueEqual,
+			DiffSuppressFunc: timeOrWordEqual("none"),
 		},
 		"reachable_time": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
-				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination",
-			DiffSuppressFunc: TimeEqual,
+				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. " +
+				"Write `0s` for the value that RouterOS calls unspecified.",
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("unspecified")),
 		},
 		"retransmit_interval": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The time between retransmitted Neighbor Solicitation messages." +
-				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461)",
-			DiffSuppressFunc: TimeEqual,
+				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461). " +
+				"Write `0s` for the value that RouterOS calls unspecified.",
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("unspecified")),
 		},
 	}
-	return upgradeStringsToLists(&schema.Resource{
+	return readHiddenAs(upgradeBoolsToStrings(upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -152,5 +150,6 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "dns")
+	}, "dns"), "hop_limit", "mtu"), "advertise_dns"), map[string]string{"hop_limit": "unspecified", "mtu": "unspecified",
+		"reachable_time": "0s", "retransmit_interval": "0s"})
 }

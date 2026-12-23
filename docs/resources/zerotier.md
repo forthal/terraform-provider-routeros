@@ -30,7 +30,7 @@ resource "routeros_zerotier" "zt1" {
 - `disabled` (Boolean)
 - `identity` (String) The 40-bit unique instance address.
 - `interfaces` (Set of String) The interfaces to discover ZeroTier peers by ARP and IP type connections.
-- `port` (Number) The port number the instance listens to.
+- `port` (Number) The port number the instance listens to. Left out, RouterOS takes 9993, or another one if an instance has it.
 - `route_distance` (Number) The route distance for routes obtained from the planet/moon server.
 
 ### Read-Only

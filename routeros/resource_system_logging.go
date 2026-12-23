@@ -37,8 +37,9 @@ func ResourceSystemLogging() *schema.Resource {
 
 		"action": {
 			Type:        schema.TypeString,
-			Required:    true,
-			Description: "specifies one of the system default actions or user specified action listed in actions menu",
+			Optional:    true,
+			Computed:    true,
+			Description: "specifies one of the system default actions or user specified action listed in actions menu. Left out, RouterOS takes `memory`.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
@@ -76,7 +77,7 @@ func ResourceSystemLogging() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: createWithoutEmpty(resSchema, "action"),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),

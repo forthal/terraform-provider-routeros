@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -139,10 +141,11 @@ func ResourceWifiInterworking() *schema.Resource {
 			Description: "A list of colon-separated realm names and EAP methods.",
 		},
 		"realms_raw": {
-			Type:        schema.TypeList,
-			Optional:    true,
-			Elem:        &schema.Schema{Type: schema.TypeString},
-			Description: "A list of 'NAI Realm Tuple' excluding 'NAI Realm Data Field Length' field.",
+			Type:             schema.TypeList,
+			Optional:         true,
+			Elem:             &schema.Schema{Type: schema.TypeString},
+			Description:      "A list of 'NAI Realm Tuple' excluding 'NAI Realm Data Field Length' field.",
+			DiffSuppressFunc: ListEqual(strings.ToUpper),
 		},
 		"roaming_ois": {
 			Type:        schema.TypeList,

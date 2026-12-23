@@ -28,7 +28,7 @@ resource "routeros_ip_dhcp_server_network" "dhcp_server_network" {
 - `dns_server` (List of String) The DHCP client will use these as the default DNS servers. Two DNS servers can be specified to be used by the DHCP client as primary and secondary DNS servers.
 - `domain` (String) The DHCP client will use this as the 'DNS domain' setting for the network adapter.
 - `gateway` (List of String) Default gateways for the DHCP clients, in order of preference. Leaving the attribute out does not change them on the router.
-- `netmask` (Number) The actual network mask is to be used by the DHCP client. If set to '0' - netmask from network address will be used.
+- `netmask` (String) The actual network mask is to be used by the DHCP client. If set to '0' - netmask from network address will be used. A number from 0 to 32 or a netmask (`255.255.255.0`).
 - `next_server` (String) The IP address of the next server to use in bootstrap.
 - `ntp_none` (Boolean) If set, then DHCP Server will not pass NTP servers configured on the router to the DHCP clients.
 - `ntp_server` (List of String) The DHCP client will use these as the default NTP servers. Two NTP servers can be specified to be used by the DHCP client as primary and secondary NTP servers

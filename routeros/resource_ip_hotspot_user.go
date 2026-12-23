@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 /*
@@ -36,10 +37,12 @@ func ResourceIpHotspotUser() *schema.Resource {
 		MetaSkipFields:   PropSkipFields("bytes_in", "bytes_out", "packets_in", "packets_out", "uptime"),
 
 		"address": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
-			Description: "IP address, when specified client will get the address from the HotSpot one-to-one NAT translations. " +
-				"Address does not restrict HotSpot login only from this address.",
+			Description: "IP address, when specified client will get the address from the HotSpot one-to-one NAT " +
+				"translations. Address does not restrict HotSpot login only from this address.",
+			ValidateFunc:     validation.IsIPv4Address,
+			DiffSuppressFunc: NotUserProvidedOr(sameValue),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
@@ -68,16 +71,20 @@ func ResourceIpHotspotUser() *schema.Resource {
 			Description: "(limit-bytes-in+limit-bytes-out). User is disconnected from HotSpot after the limit is reached.",
 		},
 		"limit_uptime": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Uptime limit for the HotSpot client, user is disconnected from HotSpot as soon as uptime is " +
-				"reached.",
+			Description: "Uptime limit for the HotSpot client, user is disconnected from HotSpot as soon as " +
+				"uptime is reached.",
+			ValidateFunc:     validateTimeSet,
+			DiffSuppressFunc: TimeEqual,
 		},
 		"mac_address": {
-			Type:     schema.TypeInt,
+			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Client is allowed to login only from the specified MAC-address. If value is 00:00:00:00:00:00, " +
-				"any mac address is allowed.",
+			Description: "Client is allowed to login only from the specified MAC-address. If value is " +
+				"00:00:00:00:00:00, any mac address is allowed.",
+			ValidateFunc:     validation.IsMACAddress,
+			DiffSuppressFunc: NotUserProvidedOr(macEqual),
 		},
 		KeyName: PropName("HotSpot login page username, when MAC-address authentication is used name is configured as " +
 			"client's MAC-address."),
@@ -107,7 +114,7 @@ func ResourceIpHotspotUser() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	return readHiddenAs(upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -118,5 +125,6 @@ func ResourceIpHotspotUser() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "address", "limit_uptime", "mac_address"), map[string]string{"address": "0.0.0.0", "limit_uptime": "0s",
+		"mac_address": "00:00:00:00:00:00"})
 }

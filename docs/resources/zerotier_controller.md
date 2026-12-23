@@ -30,7 +30,6 @@ resource "routeros_zerotier_controller" "test" {
 
 - `instance` (String) The ZeroTier instance name.
 - `name` (String) Name of the ZeroTier controller.
-- `network` (String) The ZeroTier network identifier.
 
 ### Optional
 
@@ -43,6 +42,7 @@ resource "routeros_zerotier_controller" "test" {
 - `ip_range` (String) The IP range of the ZeroTier network.
 - `mtu` (Number) Layer2 Maximum transmission unit. [See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).
 - `multicast_limit` (Number) An option to limit the maximum recipients of a multicast packet.
+- `network` (String) The ZeroTier network identifier. Left out, RouterOS makes one up from the ID of the instance.
 - `private` (Boolean) The ZeroTier network access control.
 - `routes` (Set of String) The routes list that will be pushed to the client.
 

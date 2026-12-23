@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -368,17 +369,19 @@ func testPlainAPI(t *testing.T) {
 // testRequireHardware skips a test of hardware no CHR has. ROS_HARDWARE lists
 // what the router of the test has: switch (a switch chip), switch-vlan (one
 // with a VLAN table and VLAN modes of its ports, which an IPQ-PPE has not),
-// wireless (a card of the wireless package). A run against a real test router
+// wireless (a card of the wireless package), wps-button (a WPS button, which
+// a hAP ax3 has). A run against a real test router
 // sets it (see tools/schema_changes/README.md, -hardware), e.g.
 // switch,switch-vlan,wireless on a hAP ac3 and switch on a hAP ax3. Without
 // it the test is skipped.
 func testRequireHardware(t *testing.T, feature string) {
-	for _, f := range strings.Split(os.Getenv("ROS_HARDWARE"), ",") {
-		if f == feature {
-			return
-		}
+	if !testHasHardware(feature) {
+		t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
 	}
-	t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))
+}
+
+func testHasHardware(feature string) bool {
+	return slices.Contains(strings.Split(os.Getenv("ROS_HARDWARE"), ","), feature)
 }
 
 // testIsCHR is true for the board name of a CHR: "CHR", or "CHR QEMU

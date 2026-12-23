@@ -45,6 +45,13 @@
 /interface/bridge/* limit 10,5 20,5 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
 /interface/bridge/* stp-root-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
 /interface/bridge/* stp-sender-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-forward-delay 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-hello-time 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-max-age 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-port 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-root-cost 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-root-priority 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
+/interface/bridge/* stp-sender-priority 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/
 /interface/bridge/msti bridge t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
 /interface/bridge/msti vlan-mapping 200 201 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
 /interface/bridge/msti priority 0x1000 0x2000 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/msti/
@@ -197,6 +204,8 @@
 /interface/ethernet/switch/rule src-address6 2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
 /interface/ethernet/switch/rule dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
 /interface/ethernet/switch/rule src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule dst-port 80 443 with=mac-protocol=ip,protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
+/interface/ethernet/switch/rule src-port 80 443 with=mac-protocol=ip,protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
 /interface/ethernet/switch/rule new-dst-ports ether3 ether4 # https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/rule/
 /interface/wireless/connect-list interface wlan1 wlan2 # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/
 /interface/wireless/connect-list iw-realms t012a:not-specified t012b:not-specified # https://manual.mikrotik.com/docs/cli-reference/interface/wireless/connect-list/

@@ -160,13 +160,8 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 			Description:      "Sets keepalive timeout in seconds.",
 			DiffSuppressFunc: TimeEqual,
 		},
-		"pfs": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Specifies which TLS authentication to use. With pfs=yes, TLS will use ECDHE-RSA- and DHE-RSA-. " +
-				"For maximum security setting pfs=required will use only ECDHE.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"pfs": PropBoolOrWordRw("Specifies which TLS authentication to use. With pfs=yes, TLS will use "+
+			"ECDHE-RSA- and DHE-RSA-. For maximum security setting pfs=required will use only ECDHE.", "required"),
 		KeyComment: PropCommentRw,
 		"max_mru": {
 			Type:             schema.TypeInt,
@@ -202,7 +197,7 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 		},
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return upgradeBoolsToStrings(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
@@ -213,5 +208,5 @@ func ResourceInterfaceSSTPClient() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "ciphers")
+	}, "ciphers"), "pfs")
 }

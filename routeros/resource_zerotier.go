@@ -65,8 +65,8 @@ func ResourceZerotier() *schema.Resource {
 		"port": {
 			Type:         schema.TypeInt,
 			Optional:     true,
-			Default:      9993,
-			Description:  "The port number the instance listens to.",
+			Computed:     true,
+			Description:  "The port number the instance listens to. Left out, RouterOS takes 9993, or another one if an instance has it.",
 			ValidateFunc: validation.IntBetween(0, 65535),
 		},
 		"route_distance": {

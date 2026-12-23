@@ -780,14 +780,9 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"value of rate-set is configured.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
-		"tdma_period_size": {
-			Type:     schema.TypeInt,
-			Optional: true,
-			Description: "Specifies TDMA period in milliseconds. It could help on the longer distance links, it could " +
-				"slightly increase bandwidth, while latency is increased too.",
-			ValidateFunc:     validation.IntBetween(1, 10),
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-		},
+		"tdma_period_size": PropNumberNameRw(tdmaPeriods, "Specifies TDMA period in milliseconds. It could help on "+
+			"the longer distance links, it could slightly increase bandwidth, while latency is increased too. A "+
+			"number from 1 to 10 or `auto`."),
 		"tx_chains": {
 			Type:     schema.TypeSet,
 			Optional: true,
@@ -937,7 +932,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 		},
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return upgradeNumbersToStrings(upgradeStringsToLists(&schema.Resource{
 		// Interaction with mixed types of elements within a single resource.
 		// In this case, there are physical and virtual interfaces that need to be created and deleted in different ways.
 		CreateContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -1011,7 +1006,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				Version: 0,
 			},
 		},
-	}, "scan_list", "supported_rates_ag", "supported_rates_b")
+	}, "scan_list", "supported_rates_ag", "supported_rates_b"), "tdma_period_size")
 }
 
 // reWirelessSecondaryChannel is one secondary channel of a wireless

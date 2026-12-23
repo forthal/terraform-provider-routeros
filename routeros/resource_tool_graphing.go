@@ -83,6 +83,7 @@ func ResourceToolGraphingQueue() *schema.Resource {
 			Type:        schema.TypeString,
 			Optional:    true,
 			Computed:    true,
+			ForceNew:    true, // RouterOS: Can't change queue, please create new config
 			Description: "Defines which queues will be monitored. all means that all queues on router will be monitored, as when it is left out.",
 		},
 		"allow_address": {

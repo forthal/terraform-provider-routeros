@@ -59,23 +59,40 @@ resource "routeros_tool_graphing_queue" "t049" {
 	}
 }
 
-// RouterOS refuses another interface for an item of /tool/graphing/interface.
-func TestAccGraphingInterfaceReplaced(t *testing.T) {
-	config := func(bridge string) string {
+// RouterOS refuses another interface or queue for a rule of these menus.
+func TestAccGraphingReplaced(t *testing.T) {
+	config := func(key string) string {
 		return fmt.Sprintf(`%s
 resource "routeros_interface_bridge" "a" {
   name = "t049a"
+}
+
+resource "routeros_queue_simple" "a" {
+  name     = "t049a"
+  target   = ["192.0.2.0/24"]
+  disabled = true
 }
 
 resource "routeros_interface_bridge" "b" {
   name = "t049b"
 }
 
+resource "routeros_queue_simple" "b" {
+  name     = "t049b"
+  target   = ["192.0.2.0/24"]
+  disabled = true
+}
+
 resource "routeros_tool_graphing_interface" "t049" {
   disabled  = true
-  interface = routeros_interface_bridge.%s.name
+  interface = routeros_interface_bridge.%[2]s.name
 }
-`, providerConfig, bridge)
+
+resource "routeros_tool_graphing_queue" "t049" {
+  disabled     = true
+  simple_queue = routeros_queue_simple.%[2]s.name
+}
+`, providerConfig, key)
 	}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -85,15 +102,22 @@ resource "routeros_tool_graphing_interface" "t049" {
 					testSetTransportEnv(t, name)
 				},
 				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/tool/graphing/interface", "routeros_tool_graphing_interface"),
+				CheckDestroy: resource.ComposeTestCheckFunc(
+					testCheckResourceDestroy("/tool/graphing/interface", "routeros_tool_graphing_interface"),
+					testCheckResourceDestroy("/tool/graphing/queue", "routeros_tool_graphing_queue"),
+				),
 				Steps: []resource.TestStep{
 					{Config: config("a")},
 					{
 						Config: config("b"),
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction("routeros_tool_graphing_interface.t049", plancheck.ResourceActionReplace),
+							plancheck.ExpectResourceAction("routeros_tool_graphing_queue.t049", plancheck.ResourceActionReplace),
 						}},
-						Check: resource.TestCheckResourceAttr("routeros_tool_graphing_interface.t049", "interface", "t049b"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr("routeros_tool_graphing_interface.t049", "interface", "t049b"),
+							resource.TestCheckResourceAttr("routeros_tool_graphing_queue.t049", "simple_queue", "t049b"),
+						),
 					},
 				},
 			})

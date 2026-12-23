@@ -162,3 +162,21 @@ func TestIPAddressNoChange(t *testing.T) {
 		}
 	}
 }
+
+// RouterOS refuses another interface or queue for a rule of these menus.
+func TestGraphingReplaced(t *testing.T) {
+	for of, attr := range map[string]string{"routeros_tool_graphing_interface": "interface", "routeros_tool_graphing_queue": "simple_queue"} {
+		for value, want := range map[string]bool{"a": false, "b": true, "": false} {
+			config := map[string]string{"comment": "changed"}
+			if value != "" {
+				config[attr] = value
+			} else if attr == "interface" {
+				continue // required
+			}
+			plan := testPlan(t, of, map[string]string{"id": "*1", attr: "a"}, config, &queueTypeTestClient{})
+			if got := len(plan.RequiresReplace) > 0; got != want {
+				t.Errorf("%s: %s from a to %q: replaced %v, want %v", of, attr, value, got, want)
+			}
+		}
+	}
+}

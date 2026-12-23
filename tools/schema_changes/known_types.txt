@@ -274,5 +274,4 @@
 /user/group policy normalised                                          # ok: compared policy by policy: one RouterOS reads back negated (!local) and the configuration leaves out is no change
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits
 /zerotier interfaces set-order                                         # ok: the order means nothing (interfaces); a set fits
-/zerotier port not-computed                                            # ok: the Default (9993) is released: without it a new instance of an existing configuration would listen on another port
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits

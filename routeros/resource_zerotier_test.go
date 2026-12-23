@@ -30,12 +30,21 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 					testCheckResourceDestroy("/zerotier/controller", "routeros_zerotier_controller"),
 				),
 				Steps: []resource.TestStep{
+					// Without a port, RouterOS picks one that no other instance has.
 					{
-						Config: testAccZerotierConfig(name, 9994, false),
+						Config: providerConfig + fmt.Sprintf(`
+resource "routeros_zerotier" "other" {
+  name     = "zt-other-%s"
+  disabled = true
+}`, name),
+						Check: resource.TestCheckResourceAttrSet("routeros_zerotier.other", "port"),
+					},
+					{
+						Config: testAccZerotierConfig(name, "9996", false),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testZerotier),
 							resource.TestCheckResourceAttr(testZerotier, "name", "zt-"+name),
-							resource.TestCheckResourceAttr(testZerotier, "port", "9994"),
+							resource.TestCheckResourceAttr(testZerotier, "port", "9996"),
 							resource.TestCheckResourceAttr(testZerotier, "disabled", "true"),
 							testCheckSet(testZerotier, "backup_priorities", "ether1:1"),
 							testResourcePrimaryInstanceId(testZerotierInterface),
@@ -48,9 +57,9 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 						),
 					},
 					{
-						Config: testAccZerotierConfig(name, 9995, true),
+						Config: testAccZerotierConfig(name, "null", true),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testZerotier, "port", "9995"),
+							resource.TestCheckResourceAttr(testZerotier, "port", "9996"), // left out, it stays
 							resource.TestCheckResourceAttr(testZerotierInterface, "allow_managed", "true"),
 							resource.TestCheckResourceAttr(testZerotierController, "private", "true"),
 						),
@@ -61,7 +70,7 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 	}
 }
 
-func testAccZerotierConfig(name string, port int, allowManaged bool) string {
+func testAccZerotierConfig(name, port string, allowManaged bool) string {
 	return fmt.Sprintf(`%v
 
 resource "routeros_zerotier" "test" {

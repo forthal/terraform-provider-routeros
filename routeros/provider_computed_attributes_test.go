@@ -18,6 +18,7 @@ var computedAttributes = map[string]cty.Value{
 	"routeros_routing_table name":               cty.StringVal("rtab-1"),
 	"routeros_system_logging action":            cty.StringVal("memory"),
 	"routeros_tool_graphing_queue simple_queue": cty.StringVal("all"),
+	"routeros_zerotier port":                    cty.NumberIntVal(9994),
 	"routeros_zerotier_controller network":      cty.StringVal("1234567812345678"),
 }
 

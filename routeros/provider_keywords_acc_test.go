@@ -68,8 +68,121 @@ func abbreviationsOf(k Keywords) []string {
 	return res
 }
 
+// reBase64Key is a key of 32 bytes, as RouterOS generates one for WireGuard.
+var reBase64Key = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=$`)
+
+// takenForWord tells how RouterOS, which read v back as got, takes v for the
+// word, where it reads the word back as something else, too: as "the same
+// value", or as "a new key each time", as it does for auto. It returns "" if
+// RouterOS does something else for the word. set writes a value and returns what
+// RouterOS reads back.
+func takenForWord(got, v, word string, set func(string) (string, error)) string {
+	keys := []string{got}
+	for _, value := range []string{word, word, v} {
+		read, err := set(value)
+		if err != nil {
+			return ""
+		}
+		if len(keys) == 1 && read == got {
+			return "the same value"
+		}
+		if !reBase64Key.MatchString(read) || slices.Contains(keys, read) {
+			return ""
+		}
+		keys = append(keys, read)
+	}
+	if !reBase64Key.MatchString(got) {
+		return ""
+	}
+	return "a new key each time"
+}
+
+// describeAnswer names what RouterOS reads back for the log, which is public:
+// never a key, nor the text of a secret.
+func describeAnswer(got, before string, words []string, secret bool) string {
+	res := fmt.Sprintf("%q", got)
+	switch {
+	case got == "":
+		return "nothing"
+	case slices.Contains(words, yesNo(got)):
+	case reBase64Key.MatchString(got):
+		res = "a base64 key of 44 characters"
+	case secret:
+		res = fmt.Sprintf("another text of %d characters", len(got))
+	}
+	if got == before {
+		res += ", the same as before"
+	}
+	return res
+}
+
+func TestTakenForWord(t *testing.T) {
+	keys := 0
+	newKey := func() string { keys++; return fmt.Sprintf("%043d=", keys) }
+	fixed := strings.Repeat("A", 43) + "="
+	for name, tt := range map[string]struct {
+		word string
+		read func(v, before string) string // what the router reads back
+		want string
+	}{
+		"a new key for both":         {"auto", func(v, before string) string { return newKey() }, "a new key each time"},
+		"the word keeps the old key": {"none", func(v, before string) string { return before }, "the same value"},
+		"the same value for both":    {"none", func(v, before string) string { return fixed }, "the same value"},
+		"a value of its own": {"auto", func(v, before string) string {
+			if v == "auto" {
+				return newKey()
+			}
+			return fixed
+		}, ""},
+		"only the word makes a key": {"auto", func(v, before string) string {
+			if v == "auto" {
+				return newKey()
+			}
+			return before
+		}, ""},
+		"each a key of its own": {"none", func(v, before string) string {
+			return strings.Repeat("A", 43-len(v)) + v + "="
+		}, ""},
+		"another text": {"none", func(v, before string) string { return "0x" + v }, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			value := newKey()
+			set := func(v string) (string, error) { value = tt.read(v, value); return value, nil }
+			got, _ := set(tt.word[:1])
+			if res := takenForWord(got, tt.word[:1], tt.word, set); res != tt.want {
+				t.Errorf("%q taken for %q: %q, want %q", tt.word[:1], tt.word, res, tt.want)
+			}
+		})
+	}
+	refuse := func(string) (string, error) { return "", fmt.Errorf("refused") }
+	if takenForWord(fixed, "n", "none", refuse) != "" {
+		t.Error("taken for a word that the router refuses")
+	}
+}
+
+func TestDescribeAnswer(t *testing.T) {
+	key, words := strings.Repeat("A", 43)+"=", []string{"auto", "none"}
+	for _, tt := range []struct {
+		got, before string
+		secret      bool
+		want        string
+	}{
+		{"", "", true, "nothing"},
+		{"auto", "", true, `"auto"`},
+		{key, "", false, "a base64 key of 44 characters"},
+		{key, key, true, "a base64 key of 44 characters, the same as before"},
+		{"hunter2", "", true, "another text of 7 characters"},
+		{"0.0.0.0", "", false, `"0.0.0.0"`},
+	} {
+		if got := describeAnswer(tt.got, tt.before, words, tt.secret); got != tt.want {
+			t.Errorf("got %s, want %s", got, tt.want)
+		}
+	}
+}
+
 // The provider refuses the start of a word only where RouterOS does not take it
-// for a value of its own: RouterOS refuses it, too, or reads back a full word.
+// for a value of its own: RouterOS refuses it, too, reads back a full word, or
+// does what it does for the full word, such as generating a key for auto.
 // An attribute that fails here takes names besides the words, and belongs into
 // tools/schema_changes/known_types.txt.
 func TestAccKeywordAbbreviations(t *testing.T) {
@@ -141,30 +254,57 @@ func TestAccKeywordAbbreviations(t *testing.T) {
 					t.Logf("%s: not tried, as RouterOS does not report the value to restore", field)
 					continue
 				}
-				back, not := map[string]string{}, 0
-				for _, v := range abbreviationsOf(keywords) {
-					suffix := ""
-					if slices.Contains(wordWithNumber, field) {
-						suffix = ":5"
-					}
+				suffix := ""
+				if slices.Contains(wordWithNumber, field) {
+					suffix = ":5"
+				}
+				before, last := "", first[field]
+				set := func(v string) (string, error) {
 					item := MikrotikItem{field: v + suffix}
 					maps.Copy(item, keywordNeeds[path+" "+field])
 					if err := write(item); err != nil {
+						return "", err
+					}
+					before, last = last, strings.TrimSuffix(read()[field], suffix)
+					return last, nil
+				}
+				secret := schemas[path][top].Sensitive || secretField(path, field)
+				back, not := map[string]string{}, 0
+				for _, v := range abbreviationsOf(keywords) {
+					got, err := set(v)
+					if err != nil {
 						not++
 						continue
 					}
-					got, ok := read()[field]
-					got = strings.TrimSuffix(got, suffix)
+					answer := describeAnswer(got, before, words, secret)
+					back[describeAnswer(got, "", words, secret)] = v
+					// No "name: text" here: the log of CI hides what follows the name of a secret and a colon.
 					switch {
-					case !ok || got == "":
-						back["not reported"] = v
+					case got == "", slices.Contains(words, yesNo(got)):
 					case got == v:
-						t.Errorf("%s %s: RouterOS keeps %q, the start of a word, as a value of its own", path, name, v)
-						back[got] = v
-					case !slices.Contains(words, yesNo(got)) && !strings.HasPrefix(got, v): // address:0.0.0.0 for a
-						t.Errorf("%s %s: RouterOS reads %q back as %q, which is none of the words", path, name, v, got)
+						t.Errorf("%s %s, value %q: RouterOS keeps the start of a word as a value of its own", path, name, v)
+					case !reBase64Key.MatchString(got) && strings.HasPrefix(got, v): // address:0.0.0.0 for a
 					default:
-						back[got] = v
+						_, full := keywords.Abbreviated(v)
+						how, as := "", ""
+						for _, word := range full {
+							if how = takenForWord(got, v, word, set); how != "" {
+								as = word
+								break
+							}
+						}
+						if how == "" {
+							t.Errorf("%s %s, value %q: RouterOS reads back %s, which is none of the words", path, name, v, answer)
+							for _, word := range full {
+								if got, err := set(word); err != nil {
+									t.Logf("%s, value %q: RouterOS refuses it", field, word)
+								} else {
+									t.Logf("%s, value %q: RouterOS reads back %s", field, word, describeAnswer(got, before, words, secret))
+								}
+							}
+							continue
+						}
+						t.Logf("%s, value %q: RouterOS reads back %s; for %q, too: %s", field, v, answer, as, how)
 					}
 				}
 				if !isMenu {
@@ -173,7 +313,7 @@ func TestAccKeywordAbbreviations(t *testing.T) {
 					}
 				}
 				completed, refused = completed+len(back), refused+not
-				t.Logf("%s: %d refused, completed: %v", field, not, fmt.Sprint(back))
+				t.Logf("%s, %d refused, completed: %v", field, not, back)
 			}
 		})
 	}

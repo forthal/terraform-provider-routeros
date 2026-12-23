@@ -218,6 +218,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       apt when they are not there (`.github/actions/install-qemu`). Fewer
       packages are not possible (the rest are dependencies), and QEMU out of
       `mikrotik/chr` would be a larger download, for Alpine's C library.
+    - Measured with runs started by hand, which also try all pairs of fields:
+      29 minutes before, 13 after, with the same 80 minutes of runners. The
+      longest x86 job took 28 minutes before (7.26rc4) and 12 after (7.24.8,
+      on a slow machine; the others took 8 to 10). A pull request leaves the
+      pairs out; its run is not measured yet.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

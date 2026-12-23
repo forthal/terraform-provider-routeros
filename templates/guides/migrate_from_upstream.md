@@ -130,6 +130,10 @@ With the configuration changed, the plan shows no changes, with two exceptions:
   shows an update once, with "this attribute value will be marked as sensitive"
   and "The value is unchanged". It changes nothing on the router.
 
+Leave out `-refresh=false` until the first apply: with it, the plan also shows
+an update without a change for every resource that has an attribute hidden now.
+That changes nothing on the router either.
+
 The move of the state was checked on RouterOS 7.25.3: a bridge,
 an IP address, an IP pool, a firewall address list and the
 `routeros_interfaces` data source, applied with `terraform-routeros/routeros`

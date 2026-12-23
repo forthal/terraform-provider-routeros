@@ -454,7 +454,7 @@ func queueTypePlan(ctx context.Context, d *schema.ResourceDiff, m interface{}) e
 			continue
 		}
 		for _, name := range names {
-			if config.GetAttr(name).IsNull() {
+			if isLeftOut(config.GetAttr(name)) {
 				if err := d.SetNewComputed(name); err != nil {
 					return err
 				}
@@ -514,7 +514,7 @@ func queueTypeUpdate(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		// RouterOS keeps the scheme of a queue type that was cake before, does not show it, and ignores
 		// cake_rtt as long as it is there.
 		if config := d.GetRawConfig(); d.HasChange("kind") && d.Get("kind").(string) == "cake" &&
-			d.Get("cake_rtt_scheme").(string) == "" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+			d.Get("cake_rtt_scheme").(string) == "" && !config.IsNull() && !isLeftOut(config.GetAttr("cake_rtt")) {
 			if i := slices.Index(leftOut, "cake_rtt_scheme"); i >= 0 {
 				leftOut = slices.Delete(leftOut, i, i+1)
 				empty = append(empty, "cake_rtt_scheme")
@@ -568,7 +568,7 @@ func leftOutOrUnset(unset string) schema.SchemaDiffSuppressFunc {
 // cakeRttSchemeEqual shows the removal of a scheme when the configuration has
 // cake_rtt: RouterOS ignores cake-rtt as long as there is a scheme.
 func cakeRttSchemeEqual(k, old, new string, d *schema.ResourceData) bool {
-	if config := d.GetRawConfig(); new == "" && old != "none" && !config.IsNull() && !config.GetAttr("cake_rtt").IsNull() {
+	if config := d.GetRawConfig(); new == "" && old != "none" && !config.IsNull() && !isLeftOut(config.GetAttr("cake_rtt")) {
 		return false
 	}
 	return leftOutOrUnset("none")(k, old, new, d)

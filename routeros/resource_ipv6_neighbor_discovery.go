@@ -133,7 +133,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Optional: true,
 			Description: "Specify the router preference that is communicated to IPv6 hosts through router advertisements." +
 				"The preference value in the router advertisements enables IPv6 hosts to select a default router to reach a remote destination. " +
-				"RouterOS calls `0s` unspecified: leave the attribute out for it.",
+				"Write `0s` for the value that RouterOS calls unspecified.",
 			DiffSuppressFunc: TimeEqual,
 		},
 		"retransmit_interval": {
@@ -141,7 +141,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Optional: true,
 			Description: "The time between retransmitted Neighbor Solicitation messages." +
 				"Used by address resolution and the Neighbor Unreachability Detection algorithm (see Sections 7.2 and 7.3 of RFC 2461). " +
-				"RouterOS calls `0s` unspecified: leave the attribute out for it.",
+				"Write `0s` for the value that RouterOS calls unspecified.",
 			DiffSuppressFunc: TimeEqual,
 		},
 	}

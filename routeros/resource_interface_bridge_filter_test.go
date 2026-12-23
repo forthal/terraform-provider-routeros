@@ -208,3 +208,57 @@ resource "routeros_interface_bridge_filter" "rule" {
 		resource.TestStep{Config: config("a", "true"), Check: onRouter("true")},
 	)
 }
+
+// Up to 2.12.0 the removal of a number wrote 0: the rule matched 0 only, and the plan after it was empty.
+func TestAccBridgeFilterRemovedNumbers(t *testing.T) {
+	const path = "/interface/bridge/filter"
+	const arp, vlan = "routeros_interface_bridge_filter.arp", "routeros_interface_bridge_filter.vlan"
+	config := func(arpMatchers, vlanMatchers string) string {
+		return providerConfig + `
+resource "routeros_interface_bridge_filter" "arp" {
+  chain        = "forward"
+  action       = "accept"
+  disabled     = true
+  mac_protocol = "arp"
+  ` + arpMatchers + `
+}
+resource "routeros_interface_bridge_filter" "vlan" {
+  chain        = "forward"
+  action       = "accept"
+  disabled     = true
+  mac_protocol = "vlan"
+  ` + vlanMatchers + `
+}
+`
+	}
+	with := func(hardware, ingress, id, priority string) string {
+		return config("arp_hardware_type = "+hardware+"\n  ingress_priority = "+ingress, "vlan_id = "+id+"\n  vlan_priority = "+priority)
+	}
+	onRouter := func(hardware, ingress, id, priority string) resource.TestCheckFunc {
+		return resource.ComposeAggregateTestCheckFunc(
+			testCheckRouterItemAttr(arp, path, "arp-hardware-type", hardware),
+			testCheckRouterItemAttr(arp, path, "ingress-priority", ingress),
+			testCheckRouterItemAttr(vlan, path, "vlan-id", id),
+			testCheckRouterItemAttr(vlan, path, "vlan-priority", priority),
+		)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+				Steps: []resource.TestStep{
+					{Config: with("1", "4", "10", "3"), Check: onRouter("1", "4", "10", "3")},
+					{Config: config("", ""), Check: onRouter("", "", "", "")},
+					{Config: with("1", "4", "10", "3"), Check: onRouter("1", "4", "10", "3")},
+					{Config: with("0", "0", "0", "0"), Check: onRouter("0", "0", "0", "0")},
+					{Config: with("0", "0", "0", "0"), Taint: []string{arp, vlan}, Check: onRouter("0", "0", "0", "0")},
+				},
+			})
+		})
+	}
+}

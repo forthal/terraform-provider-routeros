@@ -362,7 +362,13 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc:     macProtocols.Validate,
 			DiffSuppressFunc: macProtocols.Equal,
 		},
-		KeyVlanId: PropVlanIdRw("Matches the VLAN identifier field.", false),
+		// Not PropVlanIdRw: it hides the removal, and the rule would keep matching the VLAN.
+		KeyVlanId: {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Description:  "Matches the VLAN identifier field.",
+			ValidateFunc: validation.IntBetween(0, 4095),
+		},
 		"vlan_priority": {
 			Type:         schema.TypeInt,
 			Optional:     true,

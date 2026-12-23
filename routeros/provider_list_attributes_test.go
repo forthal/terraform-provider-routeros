@@ -763,6 +763,38 @@ func TestEmptySetIsUnset(t *testing.T) {
 	}
 }
 
+// A removed number of MetaSetUnsetFields is unset, and a 0 of the
+// configuration is sent.
+func TestRemovedNumberIsUnset(t *testing.T) {
+	r := ResourceInterfaceBridgeFilter()
+	for _, attr := range []string{"arp_hardware_type", "ingress_priority", "vlan_id", "vlan_priority"} {
+		for _, tt := range []struct {
+			name, field, value string
+			diff               *terraform.ResourceAttrDiff
+			config             cty.Value
+		}{
+			{"removed", "!", "", &terraform.ResourceAttrDiff{Old: "5", NewRemoved: true}, cty.NullVal(cty.Number)},
+			{"0", "", "0", &terraform.ResourceAttrDiff{Old: "5", New: "0"}, cty.NumberIntVal(0)},
+		} {
+			config := map[string]cty.Value{"action": cty.StringVal("accept"), "chain": cty.StringVal("forward"), attr: tt.config}
+			d, err := schema.InternalMap(r.Schema).Data(
+				&terraform.InstanceState{ID: "*1", Attributes: map[string]string{
+					"id": "*1", "action": "accept", "chain": "forward", attr: "5"}},
+				&terraform.InstanceDiff{Attributes: map[string]*terraform.ResourceAttrDiff{attr: tt.diff}, RawConfig: rawConfigFor(r, config)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			item, _ := TerraformResourceDataToMikrotik(r.Schema, d)
+			field := SnakeToKebab(attr)
+			_, set := item[field]
+			_, unset := item["!"+field]
+			if got, ok := item[tt.field+field]; !ok || got != tt.value || set && unset {
+				t.Errorf("%s, %s: sent %#v", attr, tt.name, item)
+			}
+		}
+	}
+}
+
 // testCheckList checks the values of a list in the state, testCheckSet those of
 // a set, in any order. No values: the attribute is empty or missing.
 func testCheckList(address, attr string, want ...string) resource.TestCheckFunc {

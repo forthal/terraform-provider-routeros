@@ -92,6 +92,3 @@ func TestMinVersionTable(t *testing.T) {
 		t.Error("the dumps show no new attribute: the comparison does not work, or the table can go")
 	}
 }
-
-// versionAfter reports whether release a is newer than b.
-func versionAfter(a, b string) bool { return a != b && sortVersions([]string{a, b})[1] == a }

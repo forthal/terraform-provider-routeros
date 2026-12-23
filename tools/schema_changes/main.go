@@ -2,6 +2,7 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
 	"flag"
 	"fmt"
 	"io"
@@ -94,46 +95,11 @@ func main() {
 	}
 
 	if *checkVersion != "" {
-		devices, deviceNames, err := loadDevices()
+		n, err := runCheck(os.Stdout, strings.Split(*checkVersion, ","))
 		if err != nil {
 			log.Fatal(err)
 		}
-		set, err := loadSchemas(strings.Split(*checkVersion, ","), syntaxDir)
-		if err != nil {
-			log.Fatal(err)
-		}
-		if len(set.versions) == 0 {
-			log.Fatal("no RouterOS schema to check against")
-		}
-		var results []checkResult
-		for i, ros := range set.schemas {
-			for _, d := range devices {
-				mergeInto(ros, d)
-			}
-			results = append(results, check(ros, set.versions[i]))
-		}
-		known, err := loadKnown(*knownFile)
-		if err != nil {
-			log.Fatal(err)
-		}
-		if len(deviceNames) > 0 {
-			fmt.Printf("Device schemas: %s\n", strings.Join(deviceNames, ", "))
-		}
-		n := report(os.Stdout, set.versions, results, known, len(set.skipped) == 0, *uncovered, *verbose)
-		warnMissingDumps(set.releases)
-		t := runTypeCheck()
 		if n > 0 {
-			log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
-				strings.Join(set.versions, ", "), *knownFile)
-			if len(set.skipped) > 0 {
-				log.Printf("not compared with RouterOS %s (skipped above): what only that release has counts as a problem",
-					strings.Join(set.skipped, ", "))
-			}
-		}
-		if t > 0 {
-			log.Printf("%d type problem(s): fix the provider, or %s", t, *knownTypes)
-		}
-		if n+t > 0 {
 			os.Exit(1)
 		}
 		return
@@ -226,6 +192,51 @@ func main() {
 	if *markdown {
 		fmt.Println("```")
 	}
+}
+
+// runCheck compares the provider with the schemas of versions or channels and
+// with the syntax dumps, and returns the number of problems.
+func runCheck(out io.Writer, names []string) (int, error) {
+	devices, deviceNames, err := loadDevices()
+	if err != nil {
+		return 0, err
+	}
+	set, err := loadSchemas(names, syntaxDir)
+	if err != nil {
+		return 0, err
+	}
+	if len(set.versions) == 0 {
+		return 0, errors.New("no RouterOS schema to check against")
+	}
+	var results []checkResult
+	for i, ros := range set.schemas {
+		for _, d := range devices {
+			mergeInto(ros, d)
+		}
+		results = append(results, check(ros, set.versions[i]))
+	}
+	known, err := loadKnown(*knownFile)
+	if err != nil {
+		return 0, err
+	}
+	if len(deviceNames) > 0 {
+		fmt.Fprintf(out, "Device schemas: %s\n", strings.Join(deviceNames, ", "))
+	}
+	n := report(out, set.versions, results, known, len(set.skipped) == 0, *uncovered, *verbose)
+	warnMissingDumps(set.releases)
+	t := runTypeCheck()
+	if n > 0 {
+		log.Printf("%d problem(s) against RouterOS %s: fix the provider, or %s", n,
+			strings.Join(set.versions, ", "), *knownFile)
+		if len(set.skipped) > 0 {
+			log.Printf("not compared with RouterOS %s (skipped above): what only that release has counts as a problem",
+				strings.Join(set.skipped, ", "))
+		}
+	}
+	if t > 0 {
+		log.Printf("%d type problem(s): fix the provider, or %s", t, *knownTypes)
+	}
+	return n + t, nil
 }
 
 // warnMissingDumps warns of channel releases without a syntax dump: their

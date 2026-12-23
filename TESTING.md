@@ -239,15 +239,16 @@ shows when they become frequent.
 
 ## CI
 
-Three workflows test pull requests to `main` and `devel`:
+These workflows test the code and docs of pull requests to `main` and
+`devel`:
 
 - `.github/workflows/tool_testing.yml` ("Tool tests") runs `go vet` and
   `go test ./tools/...` and checks the workflows with `actionlint`, in one
   short job, when a pull request changes `tools/`, `go.mod`, `go.sum` or a
   workflow. None of it needs a router or depends on the architecture.
 - `.github/workflows/docs.yml` ("Docs") runs `make docs` and fails when that
-  changes a file, when a pull request changes the provider, `docs/`,
-  `templates/` or `examples/`. It finds generated files that are out of date;
+  changes, adds or deletes a file, when a pull request changes the provider,
+  `docs/`, `templates/`, `examples/` or what generates them. It finds generated files that are out of date;
   whether a description is true is for the review.
 - `.github/workflows/module_testing.yml` ("Acceptance tests") runs
   `make check` on RouterOS CHR when a pull request changes the provider,

@@ -50,12 +50,12 @@ jobs:
       - name: make docs
         run: make docs
 
-      # New files count too, so they are added (without content) first.
+      # Compared with HEAD, so that new and deleted files count too.
       - name: No difference
         run: |
-          git add --all --intent-to-add
-          git --no-pager diff --stat
-          if ! git --no-pager diff --exit-code; then
+          git add --all
+          git --no-pager diff --stat HEAD
+          if ! git --no-pager diff --exit-code HEAD; then
             echo "::error::The generated files are not up to date: run 'make docs' and commit the result."
             exit 1
           fi

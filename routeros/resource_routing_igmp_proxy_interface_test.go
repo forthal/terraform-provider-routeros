@@ -74,11 +74,11 @@ const testRoutingIgmpProxyInterfaceActive = "routeros_routing_igmp_proxy_interfa
 // An active downstream interface reports querier and source_ip_address. RouterOS 7.25.3 reports them as
 // state.querier and state.source-ip-address (TestIgmpProxyInterfaceStateFields), but it stops answering on the menu
 // for a minute, and writes a supout.rif, when an enabled downstream interface is removed or disabled, so the test
-// runs on earlier releases only.
+// does not run on 7.25.
 func TestAccRoutingIgmpProxyInterfaceTest_active(t *testing.T) {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
-			if testCheckMinVersion(t, "7.25") {
+			if testCheckMinVersion(t, "7.25") && !testCheckMinVersion(t, "7.26") {
 				t.Skip("RouterOS 7.25 hangs when an enabled IGMP proxy interface is removed")
 			}
 			resource.Test(t, resource.TestCase{

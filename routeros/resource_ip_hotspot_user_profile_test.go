@@ -62,7 +62,7 @@ resource "routeros_ip_hotspot_user_profile" "test" {
 				ProviderFactories: testAccProviderFactories,
 				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
 				Steps: []resource.TestStep{
-					{Config: config(`mac_cookie_timeout = "5d"`)},
+					{Config: config("add_mac_cookie = true\n  mac_cookie_timeout = \"5d\"")},
 					{Config: config(`add_mac_cookie = true`)},
 					{
 						Config: config(`add_mac_cookie = false`),

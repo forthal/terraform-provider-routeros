@@ -90,11 +90,13 @@ jobs:
     name: x86 ${{ matrix.channels }} (${{ matrix.version }})
     needs: versions
     runs-on: ubuntu-latest
-    # About 11 minutes: a shard takes 5 to 8 under KVM, the container test 2.
+    # About 20 minutes: a shard takes 8 to 16 under KVM, the container test 2.
     # At worst a router needs its second start (7 minutes) and the test
     # binary hangs until TESTACC_TIMEOUT below stops it, with a stack dump in
     # its log (20 minutes), and both again in the container test (17).
-    timeout-minutes: 60
+    # Outside pull requests all pairs of fields are tried, too: about 25
+    # minutes, and 45 instead of 20 for the test binary.
+    timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 90 }}
     continue-on-error: ${{ !matrix.required }}
     strategy:
       fail-fast: false
@@ -162,7 +164,10 @@ jobs:
         run: make check VERSION=${{ matrix.version }} TOOL_TESTS=0
         env:
           OUT: ${{ runner.temp }}/check
-          TESTACC_TIMEOUT: 20m
+          TESTACC_TIMEOUT: ${{ github.event_name == 'pull_request' && '20m' || '45m' }}
+          # TestAccUnsettableFieldsDepending, ten minutes and more: not in
+          # pull requests. TestAccHiddenFields has what it found, and runs always.
+          ROS_TEST_ALL_PAIRS: ${{ github.event_name != 'pull_request' && '1' || '' }}
 
       # The container test needs device-mode, which the routers above do not
       # have. Also after a failure above, which says nothing about it.

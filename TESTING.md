@@ -54,7 +54,7 @@ versions should work, but nobody checks them.
 | `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. It also compares the type of every writable attribute with what RouterOS takes, from the syntax dumps of CHR in `tools/schema_changes/syntax` and the list probe in `tools/schema_changes/lists` (yes/no, numbers and their range, time intervals, keywords, lists), and fails on a mismatch, or an attribute only the probe can decide that it has no verdict for, that `tools/schema_changes/known_types.txt` does not list. See `tools/schema_changes/README.md`. |
 | `make check` | starts its own | All of the above, on fresh routers of every channel |
 | `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
-| `make check-container` | starts its own | The container test (`TestAccContainerTest_basic`), on one router with `DEVICE_MODE=container` |
+| `make check-container` | starts its own | The container tests (`TestAccContainerTest_basic` and `TestAccUnsettableContainerFields`), on one router with `DEVICE_MODE=container` |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
 run only those on the test routers, and the unit test run skips them.
@@ -67,6 +67,31 @@ warnings, so `make check` runs the acceptance tests with
 `ROS_STRICT_SCHEMA=1`, which turns the warning into an error. A new RouterOS
 release that adds a field therefore fails the tests until the schema has it.
 Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
+
+### Fields that hide other fields
+
+A read empties an attribute that RouterOS can unset and does not report. That
+is wrong for a field that RouterOS keeps and hides because of another one, such
+as `realm` of a routing rule with `action=drop`: every plan would put it back.
+`TestAccUnsettableFieldsDepending` looks for such fields. It writes about 33000
+pairs of values and takes ten minutes and more, so it runs only with
+`ROS_TEST_ALL_PAIRS=1`:
+
+```sh
+ROS_TEST_ALL_PAIRS=1 make testacc RUN=TestAccUnsettableFieldsDepending
+```
+
+Run it after a change of `unsettableFields` or `MetaSetUnsetFields`. CI runs it
+on `main` and when the workflow is started by hand, not in pull requests:
+
+```sh
+gh workflow run module_testing.yml --ref <branch>
+```
+
+It fails for a field that RouterOS refused in every pair; `neverAccepted` has
+the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
+run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
+removal shows in the other field.
 
 ### Tests of arm64-only features
 

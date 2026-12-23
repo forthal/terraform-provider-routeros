@@ -66,7 +66,10 @@ such as `7.25.3-hapax3` is of a real router, which has menus a CHR lacks.
 `routeros/mikrotik_unset_fields.go`, and `TestAccUnsetCompletions` the file of
 the release with the router. It prints a line for each menu that differs: `+`
 is a field only the router has, `-` one only the file has. For a release
-without a file it logs the differences to the newest file and does not fail.
+without a file it only logs the differences to the newest file, but it fails
+when the table does not fit: a field that can be unset and is not in it, one
+that a read empties and this release cannot unset, or no answer at all. A
+release with a dump in `syntax/` needs a file here, too.
 A field that only newer releases can unset is not cleared on the older ones
 (`unsettableSince`).
 

@@ -1,12 +1,14 @@
 package routeros
 
 import (
+	"fmt"
 	"reflect"
 	"regexp"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testInterfaceWireguardPeerAddress = "routeros_interface_wireguard_peer.wg_peer"
@@ -106,11 +108,115 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							testCheckList(testInterfaceWireguardPeerAddress, "client_dns"),
 						),
 					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						// Left out, the port stays on the router, also when another attribute
+						// changes: RouterOS drops it with a write that lacks it.
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "a"`),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "b"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+								"client-listen-port", "51999"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "comment", "b"),
+						),
+					},
+					{
+						// Removed on the router, a port that the configuration does not have is no
+						// change, and the next update does not put it back.
+						PreConfig: func() { testWireguardPeerUnsetPort(t) },
+						Config:    testAccInterfaceWireguardPeerConfigWith(`comment = "b"`),
+						PlanOnly:  true,
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "c"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckWireguardPeerNoPort,
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "comment", "c"),
+						),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+					},
+					{
+						// One that the configuration has shows in the plan, and an apply puts it back.
+						PreConfig:          func() { testWireguardPeerUnsetPort(t) },
+						Config:             testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 0"),
+						Check:  testCheckWireguardPeerNoPort,
+					},
 				},
 			})
 
 		})
 	}
+}
+
+// testWireguardPeerUnsetPort removes the client-listen-port of the peer of
+// testAccInterfaceWireguardPeerConfig on the router. Releases before 7.25 cannot
+// unset it: they take the set and keep the port, so it gets the value 0 there.
+func testWireguardPeerUnsetPort(t *testing.T) {
+	t.Helper()
+	const path = "/interface/wireguard/peers"
+	c := testAccProvider.Meta().(Client)
+	peer := func() MikrotikItem {
+		items, err := ReadItems(nil, path, c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, item := range *items {
+			if item["public-key"] == "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I=" {
+				return item
+			}
+		}
+		t.Fatal("the peer is not on the router")
+		return nil
+	}
+	item := peer()
+	if wireguardPeerNoPort(item) {
+		t.Fatal("the peer has no client-listen-port to remove")
+	}
+	change := MikrotikItem{"!client-listen-port": ""}
+	if !testCheckMinVersion(t, "7.25") {
+		change = MikrotikItem{"client-listen-port": "0"}
+	}
+	if _, err := UpdateItem(&ItemId{Id, item.GetID(Id)}, path, change, c); err != nil {
+		t.Fatal(err)
+	}
+	if item := peer(); !wireguardPeerNoPort(item) {
+		t.Fatalf("after %v the peer still has the client-listen-port %s", change, item["client-listen-port"])
+	}
+}
+
+func wireguardPeerNoPort(peer MikrotikItem) bool {
+	return peer["client-listen-port"] == "" || peer["client-listen-port"] == "0"
+}
+
+func testCheckWireguardPeerNoPort(s *terraform.State) error {
+	var peer MikrotikItem
+	if err := testCheckResourceExists(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", &peer)(s); err != nil {
+		return err
+	}
+	if !wireguardPeerNoPort(peer) {
+		return fmt.Errorf("the peer has the client-listen-port %s, want none", peer["client-listen-port"])
+	}
+	return nil
 }
 
 // A state of a release, where the attributes were strings, needs no change with

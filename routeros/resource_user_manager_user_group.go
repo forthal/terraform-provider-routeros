@@ -38,8 +38,9 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			ConflictsWith:    []string{"inner_auths", "outer_auths"},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			Description: "A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-mschap2`, " +
-				"`eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Left out, the " +
-				"value on the router stays. RouterOS 7.26+.",
+				"`eap-ttls-pap`, `eap-ttls-chap`, `eap-ttls-mschap1`, `eap-ttls-mschap2`, `eap-peap-mschap2`). Left " +
+				"out, the value on the router stays if `offered_eap_methods` is configured. In a group without both, the methods " +
+				"follow `inner_auths` and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
 		},
 		"attributes": {
 			Type:        schema.TypeList,
@@ -59,8 +60,10 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			},
 			DiffSuppressFunc: userGroupOldAuthsLeftOut,
 			Description: "A set of allowed authentication methods for tunneled authentication methods (`ttls-pap`, `ttls-chap`, `ttls-mschap1`, `ttls-mschap2`, `peap-mschap2`)." +
-				" On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods`: RouterOS " +
-				"has them instead and converts this value; left out, the value on the router stays there, and `[]` clears it.",
+				" Left out, the methods on the router are cleared. " +
+				"On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods` instead: RouterOS converts this " +
+				"value into them, and it is not cleared when one of them is configured. After an import there, only the second " +
+				"plan shows the methods that a left out or empty value clears.",
 		},
 		KeyName: PropName("Unique name of the group."),
 		"offered_eap_methods": {
@@ -74,7 +77,8 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			ConflictsWith:    []string{"inner_auths", "outer_auths"},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			Description: "A set of EAP methods the server offers (`tls`, `ttls`, `peap`, `mschap2`). Left out, the value on the " +
-				"router stays. RouterOS 7.26+.",
+				"router stays if `allowed_auth_methods` is configured. In a group without both, the methods follow `inner_auths` " +
+				"and `outer_auths`, and are cleared without those. RouterOS 7.26+.",
 		},
 		"outer_auths": {
 			Type:     schema.TypeSet,
@@ -85,8 +89,10 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 			},
 			DiffSuppressFunc: userGroupOldAuthsLeftOut,
 			Description: "A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschap2`)." +
-				" On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods`: RouterOS " +
-				"has them instead and converts this value; left out, the value on the router stays there, and `[]` clears it.",
+				" Left out, the methods on the router are cleared. " +
+				"On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods` instead: RouterOS converts this " +
+				"value into them, and it is not cleared when one of them is configured. After an import there, only the second " +
+				"plan shows the methods that a left out or empty value clears.",
 		},
 	}
 

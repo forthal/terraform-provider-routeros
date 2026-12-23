@@ -66,11 +66,8 @@ func TestAccUserManagerUserGroupTest_innerOuterAuths(t *testing.T) {
 			return resource.TestStep{Config: testAccUserManagerUserGroupConfig(config), Check: check}
 		}
 		imported := resource.TestStep{ResourceName: testUserManagerUserGroup, ImportState: true, ImportStateVerify: true}
-		removed := step(`outer_auths = ["pap"]`, "", "pap", "", "")
 		if newer {
 			imported.ImportStateVerifyIgnore = []string{"inner_auths", "outer_auths"}
-			// Left out, it stays (ADR-0003, rule 8).
-			removed.Check = testCheckUserGroup("allowed-auth-methods", "pap,eap-ttls-chap", "offered-eap-methods", "")
 		}
 		return []resource.TestStep{
 			step(`inner_auths = ["ttls-pap", "peap-mschap2"]
@@ -80,9 +77,12 @@ func TestAccUserManagerUserGroupTest_innerOuterAuths(t *testing.T) {
 			imported,
 			step(`inner_auths = ["ttls-chap"]
   outer_auths = ["eap-ttls"]`, "ttls-chap", "eap-ttls", "eap-ttls-chap", "ttls"),
-			removed,
-			step(`inner_auths = []
-  outer_auths = ["pap"]`, "", "pap", "pap", ""),
+			// Left out, they are cleared (ADR-0003, rule 8).
+			step(`outer_auths = ["pap"]`, "", "pap", "pap", ""),
+			step(`inner_auths = ["ttls-chap"]`, "ttls-chap", "", "eap-ttls-chap", ""),
+			step(``, "", "", "", ""),
+			step(`inner_auths = ["ttls-pap"]
+  outer_auths = ["pap", "eap-tls"]`, "ttls-pap", "pap,eap-tls", "pap,eap-tls,eap-ttls-pap", "tls"),
 			step(`inner_auths = []
   outer_auths = []`, "", "", "", ""),
 		}
@@ -108,6 +108,20 @@ func TestAccUserManagerUserGroupTest_moveToAuthMethods(t *testing.T) {
   offered_eap_methods  = []`, "pap,eap-tls", "", update),
 			// The old attribute has no word for eap-tls that is not offered, so this is a change.
 			step(`outer_auths = ["pap"]`, "pap", "", update),
+			// With ignore_changes such a value is planned, and is not sent.
+			step(`allowed_auth_methods = ["pap", "eap-tls"]
+  offered_eap_methods  = []`, "pap,eap-tls", "", update),
+			step(`outer_auths = ["pap"]
+  comment     = "t035"
+  lifecycle {
+    ignore_changes = [outer_auths]
+  }`, "pap,eap-tls", "", update),
+			step(`inner_auths = ["ttls-chap"]
+  outer_auths = ["pap"]
+  comment     = "t035"
+  lifecycle {
+    ignore_changes = [outer_auths]
+  }`, "pap,eap-tls,eap-ttls-chap", "", update),
 			step(`allowed_auth_methods = ["pap"]
   offered_eap_methods  = ["tls"]`, "pap", "tls", update),
 			step(`outer_auths = ["pap"]`, "pap", "", update),
@@ -140,8 +154,12 @@ func TestAccUserManagerUserGroupTest_authMethods(t *testing.T) {
 			},
 			step(`allowed_auth_methods = ["eap-tls"]
   offered_eap_methods  = ["tls"]`, "eap-tls", "tls"),
-			// Left out, they stay (ADR-0003, rule 8).
-			step(`comment = "t035"`, "eap-tls", "tls"),
+			// One left out stays, and without both the group is cleared (ADR-0003, rule 8).
+			step(`allowed_auth_methods = ["pap"]`, "pap", "tls"),
+			step(`offered_eap_methods = ["peap"]`, "pap", "peap"),
+			step(`comment = "t035"`, "", ""),
+			step(`allowed_auth_methods = ["pap"]
+  offered_eap_methods  = ["tls"]`, "pap", "tls"),
 			step(`allowed_auth_methods = []
   offered_eap_methods  = []`, "", ""),
 		}
@@ -217,6 +235,7 @@ type userGroupRun struct {
 	server tfprotov5.ProviderServer
 	ty     cty.Type
 	state  cty.Value
+	ignore []string // ignore_changes
 }
 
 const userGroupName = "routeros_user_manager_user_group"
@@ -228,7 +247,7 @@ func newUserGroupRun(t *testing.T, version string, item MikrotikItem) *userGroup
 	provider := Provider()
 	provider.SetMeta(r)
 	ty := provider.ResourcesMap[userGroupName].CoreConfigSchema().ImpliedType()
-	return &userGroupRun{t, r, schema.NewGRPCProviderServer(provider), ty, cty.NullVal(ty)}
+	return &userGroupRun{t: t, router: r, server: schema.NewGRPCProviderServer(provider), ty: ty, state: cty.NullVal(ty)}
 }
 
 func (r *userGroupRun) encode(v cty.Value) *tfprotov5.DynamicValue {
@@ -282,19 +301,32 @@ func (r *userGroupRun) refresh() {
 }
 
 // apply refreshes, plans and applies. It returns what was sent, nil for an
-// empty plan.
+// empty plan. As Terraform does, it puts the state of the attributes in ignore
+// into the configuration of the plan, but not into the one of the apply.
 func (r *userGroupRun) apply(words map[string][]string) MikrotikItem {
+	r.t.Helper()
+	if !r.state.IsNull() {
+		r.refresh()
+	}
+	return r.plan(words)
+}
+
+// plan is apply without the refresh.
+func (r *userGroupRun) plan(words map[string][]string) MikrotikItem {
 	r.t.Helper()
 	config := r.config(words)
 	proposed := config.AsValueMap()
 	if !r.state.IsNull() {
-		r.refresh()
 		for _, name := range []string{"id", "default", "default_name"} {
 			proposed[name] = r.state.GetAttr(name)
 		}
 	}
+	planned := config.AsValueMap()
+	for _, name := range r.ignore {
+		planned[name], proposed[name] = r.state.GetAttr(name), r.state.GetAttr(name)
+	}
 	plan, err := r.server.PlanResourceChange(r.t.Context(), &tfprotov5.PlanResourceChangeRequest{TypeName: userGroupName,
-		PriorState: r.encode(r.state), ProposedNewState: r.encode(cty.ObjectVal(proposed)), Config: r.encode(config)})
+		PriorState: r.encode(r.state), ProposedNewState: r.encode(cty.ObjectVal(proposed)), Config: r.encode(cty.ObjectVal(planned))})
 	if err != nil {
 		r.t.Fatal(err)
 	}
@@ -402,8 +434,12 @@ func TestUserManagerUserGroupMoveToNewAuths(t *testing.T) {
 			{"same", same, nil},
 			{"other", other, MikrotikItem{"name": "g", "allowed-auth-methods": "eap-tls", "offered-eap-methods": "tls"}},
 			{"one", map[string][]string{"offered_eap_methods": {"tls"}}, MikrotikItem{"name": "g", "offered-eap-methods": "tls"}},
-			{"none", nil, nil},
-			{"comment", map[string][]string{"comment": {"c"}}, MikrotikItem{"name": "g", "comment": "c"}},
+			{"none", nil, MikrotikItem{"name": "g", "inner-auths": "", "outer-auths": ""}},
+			{"comment", map[string][]string{"comment": {"c"}}, MikrotikItem{"name": "g", "comment": "c", "inner-auths": "", "outer-auths": ""}},
+			{"inner removed", map[string][]string{"outer_auths": {"pap", "eap-ttls"}},
+				MikrotikItem{"name": "g", "inner-auths": "", "outer-auths": "pap,eap-ttls"}},
+			{"outer removed", map[string][]string{"inner_auths": {"ttls-pap"}},
+				MikrotikItem{"name": "g", "inner-auths": "ttls-pap", "outer-auths": ""}},
 		} {
 			t.Run(from+" "+c.name, func(t *testing.T) {
 				item := newUserGroupItem()
@@ -433,17 +469,55 @@ func TestUserManagerUserGroupMoveToNewAuths(t *testing.T) {
 	r.wantEmptyPlan(old)
 }
 
-// With a routeros_version that is older than the router, the plan removes the
-// old attributes. The write has the new ones only.
+// The same with a routeros_version that is older than the router.
 func TestUserManagerUserGroupMoveWithOlderVersion(t *testing.T) {
-	r := newUserGroupRun(t, "7.26", newUserGroupItem())
-	r.apply(map[string][]string{"inner_auths": {"ttls-pap"}})
-	RouterOSVersion = "7.25"
-	r.apply(map[string][]string{"allowed_auth_methods": {"eap-ttls-pap"}})
-	for _, field := range []string{"inner-auths", "outer-auths"} {
-		if v, ok := r.router.sent[field]; ok {
-			t.Errorf("%s = %q was sent", field, v)
+	for _, config := range []map[string][]string{
+		{"allowed_auth_methods": {"pap", "eap-ttls-pap"}},
+		{"offered_eap_methods": {"ttls"}},
+	} {
+		r := newUserGroupRun(t, "7.26", newUserGroupItem())
+		r.apply(map[string][]string{"inner_auths": {"ttls-pap"}, "outer_auths": {"pap", "eap-ttls"}})
+		RouterOSVersion = "7.25"
+		r.wantEmptyPlan(config)
+		config["comment"] = []string{"c"}
+		if sent := r.apply(config); sent["comment"] != "c" {
+			t.Errorf("%v: sent %v", config, sent)
 		}
+		for _, field := range []string{"inner-auths", "outer-auths"} {
+			if v, ok := r.router.sent[field]; ok {
+				t.Errorf("%v: %s = %q was sent", config, field, v)
+			}
+		}
+		r.wantRouter("pap,eap-ttls-pap", "ttls")
+	}
+}
+
+// With ignore_changes the plan has the value of the state, which can have a
+// note that RouterOS does not know. It is not sent.
+func TestUserManagerUserGroupIgnoredAuths(t *testing.T) {
+	item := newUserGroupItem()
+	item["allowed-auth-methods"] = "pap,eap-tls"
+	for _, c := range []struct {
+		name    string
+		config  map[string][]string
+		sent    MikrotikItem
+		allowed string
+	}{
+		{"comment", map[string][]string{"outer_auths": {"pap"}, "comment": {"c"}}, MikrotikItem{"name": "g", "comment": "c"}, "pap,eap-tls"},
+		{"inner_auths", map[string][]string{"outer_auths": {"pap"}, "inner_auths": {"ttls-chap"}},
+			MikrotikItem{"name": "g", "inner-auths": "ttls-chap"}, "pap,eap-tls,eap-ttls-chap"},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			r := newUserGroupRun(t, "7.26", newUserGroupItem())
+			r.apply(map[string][]string{"outer_auths": {"pap"}})
+			r.router.item["allowed-auth-methods"] = item["allowed-auth-methods"]
+			r.ignore = []string{"outer_auths"}
+			if sent := r.apply(c.config); !maps.Equal(sent, c.sent) {
+				t.Errorf("sent %v, want %v", sent, c.sent)
+			}
+			r.wantRouter(c.allowed, "")
+			r.wantEmptyPlan(c.config)
+		})
 	}
 }
 
@@ -461,34 +535,67 @@ func TestUserManagerUserGroupOldAuthsBefore726(t *testing.T) {
 	r.wantEmptyPlan(config)
 }
 
-// The new attributes left out stay, also when an old one changes them. An
-// import has the new attributes only.
+// One new attribute that is left out stays, without both the group is cleared,
+// also of a method that was added on the router.
 func TestUserManagerUserGroupNewAuthsLeftOut(t *testing.T) {
 	r := newUserGroupRun(t, "7.26", newUserGroupItem())
-	config := map[string][]string{"allowed_auth_methods": {"pap"}, "offered_eap_methods": {"tls"}}
-	r.apply(config)
-	r.wantEmptyPlan(config)
-	r.wantEmptyPlan(nil)
-	if sent := r.apply(map[string][]string{"comment": {"c"}}); !maps.Equal(sent, MikrotikItem{"name": "g", "comment": "c"}) {
+	r.apply(map[string][]string{"allowed_auth_methods": {"pap"}, "offered_eap_methods": {"tls"}})
+	r.wantEmptyPlan(map[string][]string{"allowed_auth_methods": {"pap"}})
+	r.wantEmptyPlan(map[string][]string{"offered_eap_methods": {"tls"}})
+	if sent := r.apply(nil); !maps.Equal(sent, MikrotikItem{"name": "g", "outer-auths": ""}) {
 		t.Errorf("sent %v", sent)
 	}
-	r.wantRouter("pap", "tls")
+	r.wantRouter("", "")
+	r.wantEmptyPlan(nil)
 
-	imported := nullAttributes(r.ty)
-	imported["id"] = cty.StringVal("*1")
-	r.state = cty.ObjectVal(imported)
-	r.refresh()
-	if !r.state.GetAttr("inner_auths").IsNull() || !r.state.GetAttr("outer_auths").IsNull() ||
-		r.state.GetAttr("allowed_auth_methods").LengthInt() != 1 {
-		t.Errorf("imported %#v", r.state)
-	}
-
-	config = map[string][]string{"outer_auths": {"chap"}}
-	if sent := r.apply(config); !maps.Equal(sent, MikrotikItem{"name": "g", "comment": "", "outer-auths": "chap"}) {
+	config := map[string][]string{"outer_auths": {"chap"}}
+	r.apply(config)
+	r.router.item["allowed-auth-methods"] = "chap,eap-ttls-pap"
+	if sent := r.apply(config); !maps.Equal(sent, MikrotikItem{"name": "g", "inner-auths": "", "outer-auths": "chap"}) {
 		t.Errorf("sent %v", sent)
 	}
 	r.wantRouter("chap", "")
 	r.wantEmptyPlan(config)
+}
+
+// An import has the new attributes only, so that a generated configuration is
+// valid. The first plan does not see that left out or empty old ones clear
+// something, the second one does.
+func TestUserManagerUserGroupImport(t *testing.T) {
+	for _, c := range []struct {
+		name   string
+		config map[string][]string
+		runs   []MikrotikItem
+	}{
+		{"new", map[string][]string{"allowed_auth_methods": {"pap"}, "offered_eap_methods": {"tls"}}, []MikrotikItem{nil, nil}},
+		{"empty", map[string][]string{"inner_auths": {}, "outer_auths": {}}, []MikrotikItem{nil, {"name": "g", "inner-auths": "", "outer-auths": ""}, nil}},
+		{"none", nil, []MikrotikItem{nil, {"name": "g", "outer-auths": ""}, nil}},
+	} {
+		t.Run(c.name, func(t *testing.T) {
+			item := newUserGroupItem()
+			item["allowed-auth-methods"], item["offered-eap-methods"] = "pap", "tls"
+			r := newUserGroupRun(t, "7.26", item)
+			imported := nullAttributes(r.ty)
+			imported["id"] = cty.StringVal("*1")
+			r.state = cty.ObjectVal(imported)
+			r.refresh()
+			if !r.state.GetAttr("inner_auths").IsNull() || !r.state.GetAttr("outer_auths").IsNull() ||
+				r.state.GetAttr("allowed_auth_methods").LengthInt() != 1 {
+				t.Errorf("imported %#v", r.state)
+			}
+			for i, want := range c.runs {
+				if i == 0 { // the plan of the import has its own refresh
+					if sent := r.plan(c.config); sent != nil {
+						t.Errorf("the plan of the import: sent %v", sent)
+					}
+					continue
+				}
+				if sent := r.apply(c.config); !maps.Equal(sent, want) {
+					t.Errorf("run %d: sent %v, want %v", i+1, sent, want)
+				}
+			}
+		})
+	}
 }
 
 func TestUserManagerUserGroupRefusedPlans(t *testing.T) {

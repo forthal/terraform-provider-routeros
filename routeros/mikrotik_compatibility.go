@@ -100,8 +100,12 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		}
 
 	case "/user-manager/user/group":
-		// The plan refuses the old and the new fields together, so these are old ones that were removed from the
-		// configuration (routeros_version older than the router).
+		// With ignore_changes the planned value is the one of the state, which can have a note of a read. The
+		// router keeps what it has.
+		if strings.Contains(item["outer-auths"], userGroupOnlyIn) {
+			delete(item, "outer-auths")
+		}
+		// The plan refuses the old and the new fields together, as RouterOS drops the old ones without an error.
 		_, allowed := item["allowed-auth-methods"]
 		_, offered := item["offered-eap-methods"]
 		if allowed || offered {
@@ -182,6 +186,9 @@ func compatReadFields(item MikrotikItem, path string, d *schema.ResourceData) Mi
 	return item
 }
 
+// userGroupOnlyIn begins the note of userGroupOldAuths. It never goes to the router.
+const userGroupOnlyIn = " (only in "
+
 // userGroupOldAuths returns the inner-auths and outer-auths that RouterOS 7.26 makes allowed-auth-methods and
 // offered-eap-methods from (measured on 7.26rc4):
 //
@@ -196,6 +203,7 @@ func userGroupOldAuths(allowed, offered string) (inner, outer string) {
 	words := func(s string) []string {
 		return strings.FieldsFunc(s, func(r rune) bool { return r == ',' || r == ' ' })
 	}
+	const onlyAllowed, onlyOffered = userGroupOnlyIn + "allowed_auth_methods)", userGroupOnlyIn + "offered_eap_methods)"
 	var in, out []string
 	offers := words(offered)
 	for _, method := range words(allowed) {
@@ -207,17 +215,17 @@ func userGroupOldAuths(allowed, offered string) (inner, outer string) {
 		case "eap-tls", "eap-mschap2":
 			i := slices.Index(offers, strings.TrimPrefix(method, "eap-"))
 			if i < 0 {
-				out = append(out, method+" (only in allowed_auth_methods)")
+				out = append(out, method+onlyAllowed)
 				continue
 			}
 			out, offers = append(out, method), slices.Delete(offers, i, i+1)
 		default:
-			out = append(out, method+" (only in allowed_auth_methods)")
+			out = append(out, method+onlyAllowed)
 		}
 	}
 	for _, method := range offers {
 		if method != "ttls" && method != "peap" {
-			method += " (only in offered_eap_methods)"
+			method += onlyOffered
 		} else {
 			method = "eap-" + method
 		}
@@ -226,12 +234,12 @@ func userGroupOldAuths(allowed, offered string) (inner, outer string) {
 	return strings.Join(in, ","), strings.Join(out, ",")
 }
 
-// userGroupOldAuthsLeftOut suppresses the diff of inner_auths and outer_auths that are not in the configuration, on
-// RouterOS 7.26 and later: there they are another view of the new attributes, which keep the value of the router
-// when they are left out. Older releases clear them, as before.
+// userGroupOldAuthsLeftOut suppresses the diff of inner_auths and outer_auths that are not in the configuration when a
+// new attribute is: then they are only another view of it. Otherwise their removal clears them, as on releases
+// before 7.26, so that no method stays allowed without a word in the plan.
 func userGroupOldAuthsLeftOut(k, old, new string, d *schema.ResourceData) bool {
-	newer, err := routerOSVersionAtLeast("7.26")
-	return err == nil && newer && AlwaysPresentNotUserProvided(k, old, new, d)
+	return (attributeConfigured(d, "allowed_auth_methods") || attributeConfigured(d, "offered_eap_methods")) &&
+		AlwaysPresentNotUserProvided(k, old, new, d)
 }
 
 // attributeConfigured reports whether the user set the (top-level) attribute.

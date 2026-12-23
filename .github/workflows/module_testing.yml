@@ -133,6 +133,28 @@ jobs:
           path: ~/.cache/routeros-chr/containers
           key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
 
+      # Terraform installs it from this directory instead of the Registry and
+      # github.com, which did not always answer. After four failures, at most
+      # 6 minutes, the tests try it themselves.
+      - name: Fetch the release that the upgrade tests start from
+        run: |
+          version=$(sed -n 's/^const testAccLastRelease = "\(.*\)"$/\1/p' routeros/provider_number_or_word_test.go)
+          test -n "$version"
+          mkdir "$RUNNER_TEMP/release"
+          echo "terraform {
+            required_providers {
+              routeros = {
+                source  = \"forthal/routeros\"
+                version = \"$version\"
+              }
+            }
+          }" > "$RUNNER_TEMP/release/main.tf"
+          for pause in 10 30 60 0; do
+            timeout 60 terraform -chdir="$RUNNER_TEMP/release" providers mirror "$HOME/.terraform.d/plugins" && exit 0
+            sleep "$pause"
+          done
+          echo "::warning::release $version could not be fetched"
+
       - name: make check VERSION=${{ matrix.version }}
         id: check
         # The unit tests of tools/ do not depend on the router or the

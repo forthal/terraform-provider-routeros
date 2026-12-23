@@ -38,6 +38,13 @@ var normalisedAttributes = map[string]map[string]comparedValues{
 		same:    [][2]string{{"10M/unlimited", "10M"}, {"10M/unlimited", "10M/unlimited"}, {"10M/5M", "10M/5M"}},
 		other:   [][2]string{{"10M/unlimited", "5M"}, {"10M/unlimited", "10M/5M"}, {"unlimited/unlimited", "10M"}, {"10M/5M", "10M"}},
 		leftOut: keeps}},
+	"/interface/vxlan/vteps": {"remote_ip": {
+		same: [][2]string{{"2001:db8::1", "2001:DB8:0:0:0:0:0:1"}, {"2001:db8::1", "2001:0db8::0001"},
+			{"192.0.2.1", "::ffff:192.0.2.1"}, {"192.0.2.1", "192.0.2.1"}},
+		other: [][2]string{{"2001:db8::1", "2001:db8::2"}, {"192.0.2.1", "2001:db8::1"}}}},
+	"/ip/traffic-flow/target": {
+		"dst_address": {same: flowAddresses, other: otherFlowAddresses},
+		"src_address": {same: flowAddresses, other: otherFlowAddresses, leftOut: keeps}},
 	"/ip/address": {"address": {
 		same:  [][2]string{{"192.0.2.1/32", "192.0.2.1"}, {"192.0.2.1/32", "192.0.2.1/32"}, {"192.0.2.1/24", "192.0.2.1/24"}},
 		other: [][2]string{{"192.0.2.1/32", "192.0.2.2"}, {"192.0.2.1/32", "192.0.2.1/24"}}}},
@@ -103,7 +110,10 @@ var normalisedAttributes = map[string]map[string]comparedValues{
 }
 
 var (
-	queueRates = [][2]string{{"10000000/0", "10M"}, {"1/0", "1"}, {"10000000/5000000", "10M/5M"}, {"0/0", "0"},
+	flowAddresses = [][2]string{{"2001:db8::1", "2001:DB8:0:0:0:0:0:1"}, {"2001:db8::1", "2001:0db8::0001"},
+		{"::ffff:192.0.2.1", "::FFFF:c000:201"}, {"192.0.2.1", "192.0.2.1"}}
+	otherFlowAddresses = [][2]string{{"2001:db8::1", "2001:db8::2"}, {"::ffff:192.0.2.1", "192.0.2.1"}, {"192.0.2.1", "2001:db8::1"}}
+	queueRates         = [][2]string{{"10000000/0", "10M"}, {"1/0", "1"}, {"10000000/5000000", "10M/5M"}, {"0/0", "0"},
 		{"10000000/5000000", "10M,5M"}}
 	otherQueueRates = [][2]string{{"10000000/5000000", "10M/0"}, {"10000000/5000000", "10M"}, {"10000000/5000000", "0"}, {"0/5000000", "0"}, {"10000000/0", "5M"}, {"5000000/10000000", "10M"}, {"10000000/0", "10M/5M"}}
 )

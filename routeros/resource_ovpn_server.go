@@ -285,6 +285,12 @@ func ovpnServerCreateUpdate(s map[string]*schema.Schema) func(context.Context, *
 			return diag.FromErr(err)
 		}
 		if instance == nil {
+			// The server is gone since the last read, or there was none: a new one gets every default.
+			d.MarkNewResource()
+			item, _ = TerraformResourceDataToMikrotik(s, d)
+			if item[KeyName] == "" {
+				item[KeyName] = current.(string)
+			}
 			if item[KeyName] == "" {
 				item[KeyName] = ovpnServerDefaultName
 			}

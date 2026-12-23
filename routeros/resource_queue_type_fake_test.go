@@ -13,6 +13,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // fakeQueueTypes is /queue/type of a RouterOS with the rules of CAKE as measured
@@ -135,6 +136,36 @@ func TestQueueTypeTerraform(t *testing.T) {
 		fake := testFakeQueueTypes(t)
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
 		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
+	})
+	// RouterOS does not report cake-mpu when it is 0: a value removed outside Terraform is set again.
+	t.Run("cake_mpu changed on the router", func(t *testing.T) {
+		fake := testFakeQueueTypes(t)
+		config := providerConfig + `
+resource "routeros_queue_type" "test" {
+  name     = "test"
+  kind     = "cake"
+  cake_mpu = 70
+}`
+		mpu := func(*terraform.State) error {
+			for _, item := range fake.items {
+				if item["cake-mpu"] != "70" {
+					return fmt.Errorf("cake-mpu = %q on the router", item["cake-mpu"])
+				}
+			}
+			return nil
+		}
+		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+			{Config: config, Check: mpu},
+			{
+				PreConfig: func() {
+					for _, item := range fake.items {
+						item["cake-mpu"] = "0"
+					}
+				},
+				Config: config,
+				Check:  mpu,
+			},
+		}})
 	})
 	for attr, steps := range queueTypeHiddenSchemeSteps(t) {
 		t.Run("hidden scheme/"+attr, func(t *testing.T) {

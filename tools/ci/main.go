@@ -4,8 +4,8 @@
 //	go run ./tools/ci watch    routeros-release-watch.yml: do the current
 //	                           RouterOS releases still need the acceptance
 //	                           tests on main?
-//	go run ./tools/ci summary  module_testing.yml: the result of every job,
-//	                           as a table
+//	go run ./tools/ci summary  module_testing.yml: the result of every job
+//	                           with tests, as a table
 //
 // Run outside Actions, they print their report to stdout and set nothing.
 // Neither needs a router, so their tests run in tool_testing.yml, not in
@@ -57,6 +57,9 @@ var (
 	now        = time.Now
 	upgradeURL = channel.BaseURL
 )
+
+// offlineJob is the job of module_testing.yml for what needs no router.
+const offlineJob = "Unit tests, examples and schema"
 
 // module_testing.yml names a run it gets from the watcher "Acceptance tests
 // (<reason>)", and its matrix jobs "<arch> <channels> (<version>)", with the
@@ -174,8 +177,9 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 	return nil
 }
 
-// cmdSummary writes channel, version, arch and result of every matrix job of
-// the run, read from the jobs API because `needs` has one result per matrix.
+// cmdSummary writes the result of every job of the run that has tests: the
+// one without a router, and channel, version and arch of each matrix job. They
+// are read from the jobs API because `needs` has one result per matrix.
 // MATRIX and PARTS (the x86 jobs of a version) are outputs of the versions job.
 func cmdSummary(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
@@ -215,6 +219,20 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 
 	var b strings.Builder
 	b.WriteString("| Channel | Version | Arch | Result |\n|---|---|---|---|\n")
+	row := func(channels, version, arch, result string, required bool) {
+		switch {
+		case result == "success":
+			result = "✅ passed"
+		case result == "" || result == "skipped":
+			result = "⏭️ not run"
+		case required:
+			result = "❌ " + result
+		default:
+			result = "⚠️ " + result + " (does not block)"
+		}
+		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(channels, ",", ", "), version, arch, result)
+	}
+	row("all", "all", "no router", conclusion[offlineJob], true)
 	type job struct{ arch, part string }
 	var each []job // of a version
 	for _, p := range parts {
@@ -223,18 +241,8 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 	each = append(each, job{"arm64", ""})
 	for _, e := range m.Include {
 		for _, j := range each {
-			result := conclusion[jobName(j.arch, e.Channels, e.Version, j.part)]
-			switch {
-			case result == "success":
-				result = "✅ passed"
-			case result == "" || result == "skipped":
-				result = "⏭️ not run"
-			case e.Required:
-				result = "❌ " + result
-			default:
-				result = "⚠️ " + result + " (does not block)"
-			}
-			fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(e.Channels, ",", ", "), e.Version, strings.TrimSpace(j.arch+" "+j.part), result)
+			row(e.Channels, e.Version, strings.TrimSpace(j.arch+" "+j.part),
+				conclusion[jobName(j.arch, e.Channels, e.Version, j.part)], e.Required)
 		}
 	}
 	return report(a, out, b.String())

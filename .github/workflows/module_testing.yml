@@ -105,7 +105,7 @@ jobs:
   # Unit tests, examples and the schema check: they depend neither on the
   # RouterOS version of a job nor on a router.
   offline:
-    name: Unit tests, examples and schema
+    name: Unit tests, examples and schema # tools/ci has this name, too
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -127,8 +127,8 @@ jobs:
     name: x86 ${{ matrix.target.channels }} (${{ matrix.target.version }}) ${{ matrix.part }}
     needs: versions
     runs-on: ubuntu-latest
-    # About 10 minutes: each of the four routers takes 5 to 8 under KVM, the
-    # container test 2. At worst a router needs its second start (7 minutes)
+    # About 10 minutes: each of the four routers takes 5 to 8 under KVM (10 to
+    # 11 on a slow runner), the container test 2. At worst a router needs its second start (7 minutes)
     # and the test binary hangs until TESTACC_TIMEOUT below stops it, with a
     # stack dump in its log (20 minutes). Outside pull requests all pairs of
     # fields are tried, too, and the test binary gets 45 minutes.
@@ -317,7 +317,7 @@ jobs:
           cache: false
 
       # The table of the run summary: channel, version, arch and result of
-      # each job (tools/ci). Not a reason to fail the run.
+      # each job with tests (tools/ci). Not a reason to fail the run.
       - name: go run ./tools/ci summary
         continue-on-error: true
         run: go run ./tools/ci summary

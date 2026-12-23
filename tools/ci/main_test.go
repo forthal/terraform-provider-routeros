@@ -154,9 +154,10 @@ func TestWatch(t *testing.T) {
 
 func TestSummary(t *testing.T) {
 	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", "filter=latest&per_page=100", http.StatusOK, map[string]any{
-		"total_count": 9,
+		"total_count": 10,
 		"jobs": []map[string]any{
 			{"name": "Resolve channels", "conclusion": "success"},
+			{"name": "Unit tests, examples and schema", "conclusion": "failure"},
 			{"name": "x86 long-term (7.24.8) 1/2", "conclusion": "success"},
 			{"name": "x86 long-term (7.24.8) 2/2", "conclusion": "failure"},
 			{"name": "x86 long-term (7.24.8) container", "conclusion": "success"},
@@ -177,10 +178,11 @@ func TestSummary(t *testing.T) {
 		t.Fatal(err)
 	}
 	got := readFile(t, summary)
-	if n := strings.Count(got, "\n| "); n != 12 {
-		t.Errorf("%d rows, want one for each of the 12 jobs:\n%s", n, got)
+	if n := strings.Count(got, "\n| "); n != 13 {
+		t.Errorf("%d rows, want one for each of the 13 jobs:\n%s", n, got)
 	}
 	for _, row := range []string{
+		"| all | all | no router | ❌ failure |",
 		"| long-term | 7.24.8 | x86 1/2 | ✅ passed |",
 		"| long-term | 7.24.8 | x86 2/2 | ❌ failure |",
 		"| long-term | 7.24.8 | x86 container | ✅ passed |",

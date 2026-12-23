@@ -21,10 +21,20 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Computed:    true,
 			Description: "Read-only `active-agent-circuit-id` value RouterOS reports.",
 		},
+		"active_agent_circuit_id_ascii": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "`active_agent_circuit_id` as text.",
+		},
 		"active_agent_remote_id": {
 			Type:        schema.TypeString,
 			Computed:    true,
 			Description: "Read-only `active-agent-remote-id` value RouterOS reports.",
+		},
+		"active_agent_remote_id_ascii": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "`active_agent_remote_id` as text.",
 		},
 		"active_address": {
 			Type:        schema.TypeString,
@@ -205,6 +215,11 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Type:        schema.TypeString,
 			Computed:    true,
 			Description: "Replay-detection counter of the last DHCP reconfigure message sent to the client.",
+		},
+		"reconfigure_status": {
+			Type:        schema.TypeString,
+			Computed:    true,
+			Description: "Read-only `reconfigure-status` value RouterOS reports.",
 		},
 		"routes": {
 			Type:     schema.TypeSet,

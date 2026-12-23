@@ -136,3 +136,23 @@ func testLeaseRouterAttr(attr, want string) resource.TestCheckFunc {
 		return nil
 	}
 }
+
+// The fields of a lease that a client holds, which no test router has. The
+// names are those that "/ip/dhcp-server/lease/get value-name=" completes to on
+// 7.25.3; the values are made up.
+func TestDhcpServerLeaseReportedFields(t *testing.T) {
+	staticTestSetVersion(t)
+	r := ResourceDhcpServerLease()
+	d := r.TestResourceData()
+	item := MikrotikItem{".id": "*1", "active-agent-circuit-id": "6574686572", "active-agent-circuit-id-ascii": "ether",
+		"active-agent-remote-id": "72656D", "active-agent-remote-id-ascii": "rem", "reconfigure-status": "sent"}
+	if diags := MikrotikResourceDataToTerraform(item, r.Schema, d); len(diags) > 0 {
+		t.Fatal(diags)
+	}
+	for name, want := range map[string]string{"active_agent_circuit_id_ascii": "ether", "active_agent_remote_id_ascii": "rem",
+		"reconfigure_status": "sent"} {
+		if got := d.Get(name); got != want {
+			t.Errorf("%s = %v, want %s", name, got, want)
+		}
+	}
+}

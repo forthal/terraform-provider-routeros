@@ -488,8 +488,9 @@ func TestSameCurve(t *testing.T) {
 // numbersNowStrings are the attributes that were a number in a release.
 var numbersNowStrings = map[string][]string{
 	"/caps-man/datapath": {"bridge_horizon"},
-	"/interface/bridge/filter": {"arp_packet_type", "new_priority", "stp_forward_delay", "stp_hello_time", "stp_max_age",
-		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority", "vlan_encap"},
+	"/interface/bridge/filter": {"arp_hardware_type", "arp_packet_type", "ingress_priority", "new_priority",
+		"stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_port", "stp_root_cost", "stp_root_priority",
+		"stp_sender_priority", "vlan_encap", "vlan_id", "vlan_priority"},
 	"/interface/ethernet/switch/rule": {"dst_port", "src_port"},
 	"/interface/l2tp-client":          {"keepalive_timeout", "l2tpv3_cookie_length"},
 	"/interface/lte":                  {"operator"},

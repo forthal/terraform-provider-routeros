@@ -72,6 +72,24 @@ var widenedItems = []widenedItem{
   action   = "set-priority"
   disabled = true
 `, attrs: map[string]widenedValue{"new_priority": {"5", `"from-ingress"`, "from-ingress", "from-ingress"}}},
+	{resource: "routeros_interface_bridge_filter", label: "arp", path: "/interface/bridge/filter", body: `
+  chain        = "forward"
+  action       = "accept"
+  mac_protocol = "arp"
+  disabled     = true
+`, attrs: map[string]widenedValue{
+		"arp_hardware_type": {"1", `"!1"`, "!1", ""},
+		"ingress_priority":  {"4", "0", "0", ""},
+	}},
+	{resource: "routeros_interface_bridge_filter", label: "vlan", path: "/interface/bridge/filter", body: `
+  chain        = "forward"
+  action       = "accept"
+  mac_protocol = "vlan"
+  disabled     = true
+`, attrs: map[string]widenedValue{
+		"vlan_id":       {"10", `"!0xa"`, "!10", ""},
+		"vlan_priority": {"3", "0", "0", ""},
+	}},
 	{resource: "routeros_interface_ethernet_switch_rule", path: "/interface/ethernet/switch/rule", hardware: "switch",
 		body: `
   switch       = "switch1"

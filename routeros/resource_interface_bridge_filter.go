@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"math"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -84,9 +85,12 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"arp_hardware_type": {
-			Type:        schema.TypeInt,
-			Optional:    true,
-			Description: "ARP hardware type. This is normally Ethernet (Type 1).",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "ARP hardware type: a number from 0 to 65535, also with a `!` in front. This is normally " +
+				"Ethernet (Type 1).",
+			ValidateFunc:     bridgeFilterNumber(math.MaxUint16).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(math.MaxUint16).Equal,
 		},
 		"arp_opcode": {
 			Type:             schema.TypeString,
@@ -161,10 +165,12 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Description: "Set of interfaces defined in interface list. Works the same as in-interface.",
 		},
 		"ingress_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Integer. Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP,or MPLS EXP bit.",
-			ValidateFunc: Validation64k,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches the priority of an ingress packet: a number from 0 to 63, also with a `!` in front. " +
+				"Priority may be derived from VLAN, WMM, DSCP or MPLS EXP bit.",
+			ValidateFunc:     bridgeFilterNumber(63).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
 		"ip_protocol": {
 			Type:             schema.TypeString,
@@ -364,16 +370,20 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		},
 		// Not PropVlanIdRw: it hides the removal, and the rule would keep matching the VLAN.
 		KeyVlanId: {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Matches the VLAN identifier field.",
-			ValidateFunc: validation.IntBetween(0, 4095),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches the VLAN identifier field: a number from 0 to 4095, also with a `!` in front. Needs " +
+				"`mac_protocol` `vlan` or `service-vlan`.",
+			ValidateFunc:     bridgeFilterNumber(4095).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(4095).Equal,
 		},
 		"vlan_priority": {
-			Type:         schema.TypeInt,
-			Optional:     true,
-			Description:  "Matches the VLAN identifier field.",
-			ValidateFunc: validation.IntBetween(0, 7),
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches the VLAN priority: a number from 0 to 7, also with a `!` in front. Needs " +
+				"`mac_protocol` `vlan` or `service-vlan`.",
+			ValidateFunc:     bridgeFilterNumber(7).Validate,
+			DiffSuppressFunc: bridgeFilterNumber(7).Equal,
 		},
 	}
 	r := upgradeToStrings(upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
@@ -390,7 +400,14 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority"), schema.TypeBool, "arp_gratuitous")
 	last := &r.StateUpgraders[len(r.StateUpgraders)-1]
 	last.Upgrade = arpGratuitousStateUpgrade(last.Upgrade)
-	return r
+	return upgradeNumbersToStrings(r, "arp_hardware_type", "ingress_priority", KeyVlanId, "vlan_priority")
+}
+
+// bridgeFilterNumber is a number to match. The attribute is a string, as a
+// number cannot tell 0 from not set: 0 alone would show no change, and 0 on the
+// router would stay when the attribute is removed.
+func bridgeFilterNumber(maximum uint64) numberNames {
+	return numberNames{max: maximum, notEmpty: true}
 }
 
 // arpGratuitousStateUpgrade turns false into no value before next, as

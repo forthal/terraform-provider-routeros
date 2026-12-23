@@ -152,8 +152,14 @@ last three here **change what the router does**:
   shows `"false" -> "true"`, write `false` to keep it: the upstream provider
   read every value of the router as `true`.
 - `vlan_id` of `routeros_interface_bridge_filter`: a rule that has it only on the
-  router shows `10 -> null`, and the apply removes the matcher, so the rule
-  matches every VLAN. Add `vlan_id` to the configuration to keep it.
+  router shows `"10" -> null`, and the apply removes the matcher, so the rule
+  matches every VLAN. Add `vlan_id` to the configuration to keep it. The same
+  holds for `arp_hardware_type`, `ingress_priority` and `vlan_priority`: the
+  upstream provider set them to `0` when they were removed from the
+  configuration, so the plan can show `"0" -> null`. The other way round, it
+  never sent a `0` that was added to an existing rule: the plan shows
+  `+ ingress_priority = "0"`, and the rule then matches only priority 0 (or
+  VLAN 0). Remove the attribute to keep the rule as it is.
 
 Leave out `-refresh=false` until the first apply: with it, the plan also shows
 an update without a change for every resource that has an attribute hidden now,

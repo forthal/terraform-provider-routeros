@@ -69,7 +69,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 
 - `arp_dst_mac_address` (String) ARP destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `arp_gratuitous` (String) Matches gratuitous ARP packets (`true`) or all other ARP packets (`false`). Without it the rule matches both, and removing it from the configuration unsets it. `yes` and `no` also work. Needs `mac_protocol = "arp"`.
-- `arp_hardware_type` (Number) ARP hardware type. This is normally Ethernet (Type 1).
+- `arp_hardware_type` (String) ARP hardware type: a number from 0 to 65535, also with a `!` in front. This is normally Ethernet (Type 1).
 - `arp_opcode` (String) Action to take if a packet is matched by the rule
 - `arp_packet_type` (String) ARP Packet Type
 - `arp_src_address` (String) ARP source IP address.
@@ -83,7 +83,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `in_bridge_list` (String) Set of bridge interfaces defined in interface list. Works the same as in-bridge.
 - `in_interface` (String) Physical interface (i.e., bridge port) through which the packet is coming in.
 - `in_interface_list` (String) Set of interfaces defined in interface list. Works the same as in-interface.
-- `ingress_priority` (Number) Integer. Matches the priority of an ingress packet. Priority may be derived from VLAN, WMM, DSCP,or MPLS EXP bit.
+- `ingress_priority` (String) Matches the priority of an ingress packet: a number from 0 to 63, also with a `!` in front. Priority may be derived from VLAN, WMM, DSCP or MPLS EXP bit.
 - `ip_protocol` (String) IP protocol (only if MAC protocol is set to IPv4)
 - `jump_target` (String) Name of the target chain to jump to. Applicable only if action=jump.
 - `limit` (String) Matches packets up to a limited rate (packet rate or bit rate). A rule using this matcher will match until this limit is reached. Parameters are written in the following format: rate[/time],burst:mode.
@@ -118,8 +118,8 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `stp_type` (String) The BPDU type: config - configuration BPDU OR tcn - topology change notification
 - `tls_host` (String) Allows matching https traffic based on TLS SNI hostname. Accepts GLOB syntax for wildcard matching
 - `vlan_encap` (String) Matches the MAC protocol type encapsulated in the VLAN frame.
-- `vlan_id` (Number) Matches the VLAN identifier field.
-- `vlan_priority` (Number) Matches the VLAN identifier field.
+- `vlan_id` (String) Matches the VLAN identifier field: a number from 0 to 4095, also with a `!` in front. Needs `mac_protocol` `vlan` or `service-vlan`.
+- `vlan_priority` (String) Matches the VLAN priority: a number from 0 to 7, also with a `!` in front. Needs `mac_protocol` `vlan` or `service-vlan`.
 
 ### Read-Only
 

@@ -262,10 +262,12 @@ type numberNames struct {
 	// setting is for a value to set that was a number in a release: it takes no
 	// "!", which is for matchers, and no empty text.
 	setting bool
-	min    uint64 // for Validate only
-	max    uint64
-	names  map[string]uint64
-	others []string // names that stand for no number
+	// notEmpty is for a matcher that was a number in a release: no empty text.
+	notEmpty bool
+	min      uint64 // for Validate only
+	max      uint64
+	names    map[string]uint64
+	others   []string // names that stand for no number
 	// short has text that looks like a number and that RouterOS completes to a name.
 	short map[string]string
 	// units lets Validate pass a number with a unit or a fraction, for an
@@ -311,7 +313,7 @@ func (n numberNames) Validate(i interface{}, k string) ([]string, []error) {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
 	if number, isNumber := parseWholeNumber(v); !isNumber || number >= n.min {
-		if _, ok := n.value(v); ok || v == "" && !n.setting || n.anyNumber && isAnyNumber(v) {
+		if _, ok := n.value(v); ok || v == "" && !n.setting && !n.notEmpty || n.anyNumber && isAnyNumber(v) {
 			return nil, nil
 		}
 		if _, errs := ValidationNumber(n.min, n.max)(v, k); n.units && len(errs) == 0 {

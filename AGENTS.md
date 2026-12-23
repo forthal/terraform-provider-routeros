@@ -129,7 +129,7 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   new resource or attribute passes it before merging, with a probe run on a
   test CHR where it reports `not-probed` (ADR-0005).
 - `docs/` is generated: change the schema descriptions, `templates/` or
-  `examples/`, then run `make docs`.
+  `examples/`, then run `make docs`. CI fails when that changes a file.
 - Prefer a standard, maintained library to custom code, in the provider and
   in `tools/` alike (for example `go-github` for the GitHub API,
   `go-githubactions` for Actions outputs, `go-retryablehttp` for retries).
@@ -146,6 +146,10 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   again after a larger change to it. Fix what the review finds, or say in the
   pull request why a finding stays. A coding agent runs a code review itself;
   its findings are not posted as pull request comments unless asked.
+- The review compares the task, the code, the generated docs, the ADRs and the
+  tests with each other: what a user meets (a default, a limit, an exception,
+  a changed plan) is in the docs as the code behaves, and a statement the
+  change makes untrue is corrected in the same pull request.
 - Keep the pull request description up to date with what the branch
   changes, breaking changes first.
 

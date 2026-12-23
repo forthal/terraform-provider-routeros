@@ -52,6 +52,7 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Sets port used.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			ValidateFunc:     ValidationNumber(1, 65535),
 		},
 		"certificate": {
 			Type:             schema.TypeString,
@@ -78,7 +79,7 @@ func ResourceInterfaceSSTPServer() *schema.Resource {
 			Optional:         true,
 			Description:      "Specifies which TLS versions to allow.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
-			ValidateFunc:     validation.StringInSlice([]string{"any", "only-1.2"}, false),
+			ValidateFunc:     ValidationTlsVersion,
 		},
 		"ciphers": {
 			Type:             schema.TypeSet,

@@ -238,9 +238,13 @@ func PropDefaultNameRo(description string) *schema.Schema {
 	}
 }
 
+// PropVlanIdRw is a VLAN ID. RouterOS takes 4095 too, except for a VLAN
+// interface, which requires one and ends at 4094.
 func PropVlanIdRw(description string, required bool) *schema.Schema {
 	var ds schema.SchemaDiffSuppressFunc
+	max := 4094
 	if !required {
+		max = 4095
 		ds = AlwaysPresentNotUserProvided
 	}
 	return &schema.Schema{
@@ -248,7 +252,7 @@ func PropVlanIdRw(description string, required bool) *schema.Schema {
 		Optional:         !required,
 		Required:         required,
 		Description:      description,
-		ValidateFunc:     validation.IntBetween(0, 4094),
+		ValidateFunc:     validation.IntBetween(0, max),
 		DiffSuppressFunc: ds,
 	}
 }
@@ -461,7 +465,7 @@ var (
 		Optional: true,
 		Description: "Layer2 Maximum transmission unit. " +
 			"[See](https://wiki.mikrotik.com/wiki/Maximum_Transmission_Unit_on_RouterBoards).",
-		ValidateFunc:     validation.IntBetween(1, 65535),
+		ValidateFunc:     validation.IntBetween(0, 65536),
 		DiffSuppressFunc: AlwaysPresentNotUserProvided,
 	}
 	PropLocalAddressRw = &schema.Schema{
@@ -881,19 +885,16 @@ var (
 			return true
 		}
 
-		// Compare numbers:
-		var iOld, iNew int64
-		var err error
-
-		iOld, err = strconv.ParseInt(old, 0, 64)
-		if err != nil {
-			log.Printf("[WARN] [HexEqual] 'old' number parse error: %v; not suppressing the diff", err)
+		// As RouterOS reads them: 0x10 is 16, and 010 is ten.
+		iOld, ok := parseWholeNumber(cleanNumber(strings.TrimSpace(old)))
+		if !ok {
+			log.Printf("[WARN] [HexEqual] the old value %q is no number; not suppressing the diff", old)
 			return false
 		}
 
-		iNew, err = strconv.ParseInt(new, 0, 64)
-		if err != nil {
-			log.Printf("[WARN] [HexEqual] 'new' number parse error: %v; not suppressing the diff", err)
+		iNew, ok := parseWholeNumber(cleanNumber(strings.TrimSpace(new)))
+		if !ok {
+			log.Printf("[WARN] [HexEqual] the new value %q is no number; not suppressing the diff", new)
 			return false
 		}
 

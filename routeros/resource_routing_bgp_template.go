@@ -1,6 +1,9 @@
 package routeros
 
 import (
+	"context"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -81,9 +84,10 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot " +
-				"formats. The parameter is also used to set up the BGP confederation, in the following " +
-				"format: confederation_as/as . For example, if your AS is 34 and your confederation AS is " +
-				"43, then as configuration should be as =43/34.",
+				"formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of " +
+				"`routeros_routing_bgp_instance` and not here.",
+			ValidateFunc:     ValidationAsNumber,
+			DiffSuppressFunc: AsEqual,
 		},
 		"cisco_vpls_nlri_len_fmt": {
 			Type:         schema.TypeString,
@@ -105,6 +109,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 		KeyComment:  PropCommentRw,
 		KeyDefault:  PropDefaultRo,
 		KeyDisabled: PropDisabledRw,
+		KeyInactive: PropInactiveRo,
 		// hold-time ( time[3s..1h] | infinity ; Default: 3m )
 		"hold_time": {
 			Type:     schema.TypeString,
@@ -437,7 +442,7 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 					"redistribute": {
 						Type:        schema.TypeSet,
 						Optional:    true,
-						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "modem", "ospf", "rip", "static", "vpn"),
+						Elem:        ListElem("bgp", "connected", "bgp-mpls-vpn", "dhcp", "fantasy", "isis", "modem", "ospf", "rip", "slaac", "static", "vpn"),
 						Description: "Enable redistribution of specified route types.",
 					},
 					"remove_private_as": {
@@ -495,8 +500,8 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			"may not be removable after adding them to the TF configuration. Please report this to GitHub and it " +
 			"may be possible to fix it. Use the resource at your own risk as it is!",
 		CreateContext: DefaultCreate(resSchema),
-		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		ReadContext:   bgpTemplateRead(resSchema),
+		UpdateContext: bgpTemplateUpdate(resSchema),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -505,4 +510,25 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 
 		Schema: resSchema,
 	}, "address_families", "input.add_path", "output.add_path", "output.redistribute")
+}
+
+// bgpTemplateRead reads a template. RouterOS reports inactive only while the
+// template is disabled: left out, it is false and not the value of the state.
+func bgpTemplateRead(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if err := d.Set(KeyInactive, false); err != nil {
+			return diag.FromErr(err)
+		}
+		return ResourceRead(ctx, s, d, m)
+	}
+}
+
+// bgpTemplateUpdate reads the template again, as disabled changes inactive.
+func bgpTemplateUpdate(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		if diags := ResourceUpdate(ctx, s, d, m); diags.HasError() {
+			return diags
+		}
+		return bgpTemplateRead(s)(ctx, d, m)
+	}
 }

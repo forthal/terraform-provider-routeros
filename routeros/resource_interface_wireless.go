@@ -182,7 +182,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "ARP Mode.",
-			ValidateFunc:     validation.StringInSlice([]string{"disabled", "enabled", "proxy-arp", "reply-only"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"disabled", "enabled", "proxy-arp", "reply-only", "local-proxy-arp"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"arp_timeout": {
@@ -839,7 +839,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"for MCS specification. You can set MCS interval for each of Spatial Stream\n  * none - will not use selected;" +
 				"\n  * mcs0-7 - client must support MCS-0 to MCS-7;\n  * mcs0-8 - client must support MCS-0 to MCS-8;" +
 				"\n  * mcs0-9 - client must support MCS-0 to MCS-9.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "`mcs0-8`", "mcs0-9"}, false, false),
+			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "mcs0-8", "`mcs0-8`", "mcs0-9"}, false, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"vht_supported_mcs": {
@@ -849,7 +849,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"for MCS specification. You can set MCS interval for each of Spatial Stream\n  * none - will not use selected; " +
 				"\n  * mcs0-7 - devices will advertise as supported MCS-0 to MCS-7;\n  * mcs0-8 - devices will advertise " +
 				"as supported MCS-0 to MCS-8;\n  * mcs0-9 - devices will advertise as supported MCS-0 to MCS-9.",
-			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "`mcs0-8`", "mcs0-9"}, false, false),
+			ValidateDiagFunc: ValidationMultiValInSlice([]string{"none", "mcs0-7", "mcs0-8", "`mcs0-8`", "mcs0-9"}, false, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"wds_cost_range": {
@@ -932,7 +932,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 			Optional: true,
 			Description: "WPS Server allows to connect wireless clients that support WPS to AP protected with the " +
 				"Pre-Shared Key without specifying that key in the clients configuration.",
-			ValidateFunc:     validation.StringInSlice([]string{"disabled", "push-button", "push-button-virtual-only"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"disabled", "push-button", "push-button-virtual-only", "push-button-5s"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 	}

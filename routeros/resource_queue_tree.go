@@ -52,6 +52,7 @@ func ResourceQueueTree() *schema.Resource {
 			Optional:         true,
 			Description:      "Maximal data rate which can be reached while the burst is active.",
 			DiffSuppressFunc: BitsEqual,
+			ValidateFunc:     ValidationRate,
 		},
 		"burst_threshold": {
 			Type:     schema.TypeString,
@@ -60,6 +61,7 @@ func ResourceQueueTree() *schema.Resource {
 				"rate reach this value - burst is denied (basically this is burst on/off switch). For optimal burst " +
 				"behavior this value should above `limit-at` value and below `max-limit` value.",
 			DiffSuppressFunc: BitsEqual,
+			ValidateFunc:     ValidationRate,
 		},
 		"burst_time": {
 			Type:     schema.TypeString,
@@ -77,12 +79,14 @@ func ResourceQueueTree() *schema.Resource {
 			Optional:         true,
 			Description:      "Normal data rate that is guaranteed to a target.",
 			DiffSuppressFunc: BitsEqual,
+			ValidateFunc:     ValidationRate,
 		},
 		"max_limit": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Maximal data rate that is allowed for a target to reach.",
 			DiffSuppressFunc: BitsEqual,
+			ValidateFunc:     ValidationRate,
 		},
 		KeyName: PropName("Queue tree name."),
 		"packet_mark": {

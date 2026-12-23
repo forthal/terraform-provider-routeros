@@ -158,14 +158,14 @@ func ResourceInterfaceEthernetSwitch() *schema.Resource {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "RSPAN ingress VLAN Id.",
-			ValidateFunc:     validation.IntBetween(1, 4094),
+			ValidateFunc:     validation.IntBetween(1, 4095),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"rspan_egress_vlan_id": {
 			Type:             schema.TypeInt,
 			Optional:         true,
 			Description:      "RSPAN egress VLAN Id.",
-			ValidateFunc:     validation.IntBetween(1, 4094),
+			ValidateFunc:     validation.IntBetween(1, 4095),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"switch_id": {

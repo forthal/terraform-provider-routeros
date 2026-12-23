@@ -55,7 +55,7 @@ func ResourceWifiSecurity() *schema.Resource {
 			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.StringInSlice([]string{"wpa-psk", "wpa2-psk", "wpa-eap", "wpa2-eap", "wpa3-psk", "owe", "wpa3-eap", "wpa3-eap-192"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"wpa-psk", "wpa2-psk", "wpa-eap", "wpa2-eap", "wpa3-psk", "owe", "wpa3-eap", "wpa3-eap-192", "wpa2-psk-sha2", "wpa3-psk-gd"}, false),
 			},
 			Description: "Authentication types to enable on the interface.",
 		},
@@ -144,6 +144,7 @@ func ResourceWifiSecurity() *schema.Resource {
 			Optional:         true,
 			Description:      "The fast BSS transition mobility domain ID.",
 			DiffSuppressFunc: HexEqual,
+			ValidateFunc:     ValidationNumber(0, 0xFFFF),
 		},
 		"ft_nas_identifier": {
 			Type:        schema.TypeString,

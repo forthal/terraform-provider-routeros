@@ -96,7 +96,7 @@ func ResourceIpService() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Specifies which TLS versions to allow by a particular service.",
-			ValidateFunc:     validation.StringInSlice([]string{"any", "only-1.2"}, false),
+			ValidateFunc:     ValidationTlsVersion,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyVrf: PropVrfRw,

@@ -92,10 +92,11 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Description: "An endpoint IP or hostname can be left blank to allow remote connection from any address.",
 		},
 		"endpoint_port": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "An endpoint port can be left blank to allow remote connection from any port.",
+			Type:         schema.TypeString,
+			Optional:     true,
+			Computed:     true,
+			Description:  "An endpoint port can be left blank to allow remote connection from any port.",
+			ValidateFunc: ValidationNumber(0, maxUint32),
 		},
 		KeyInterface: PropInterfaceRw,
 		"is_responder": {
@@ -116,13 +117,13 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 		"persistent_keepalive": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "A seconds interval, between 1 and 65535 inclusive, of how often to send an authenticated " +
+			Description: "A seconds interval, between 1 and 65535 inclusive (`0s` for none), of how often to send an authenticated " +
 				"empty packet to the peer for the purpose of keeping a stateful firewall or NAT mapping valid " +
 				"persistently. For example, if the interface very rarely sends traffic, but it might at anytime " +
 				"receive traffic from a peer, and it is behind NAT, the interface might benefit from having a " +
 				"persistent keepalive interval of 25 seconds.",
 			DiffSuppressFunc: TimeEqual,
-			ValidateFunc:     ValidationDurationBetween(1, 65535),
+			ValidateFunc:     ValidationDurationBetween(0, 65535),
 		},
 		"preshared_key": {
 			Type:      schema.TypeString,

@@ -20,9 +20,10 @@ func ResourceSystemRouterboardButtonMode() *schema.Resource {
 
 		KeyEnabled: PropEnabled("An option to enable the operation of the button."),
 		"hold_time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "An option to define the period within which the button should be pressed.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "An option to define the period within which the button should be pressed, as a range (`10s..1m`). " +
+				"A single time sets only the shortest one, and the router keeps the longest it has: write the range to change it.",
 			DiffSuppressFunc: buttonHoldTimeEqual,
 		},
 		"on_event": {

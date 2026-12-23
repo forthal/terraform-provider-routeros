@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"fmt"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -94,4 +96,36 @@ resource "routeros_routing_bgp_template" "test" {
   add_path_out = "all"
 }
 `
+}
+
+// RouterOS reports inactive of a disabled template, and leaves it out of the
+// others.
+func TestAccBGPTemplateTest_inactive(t *testing.T) {
+	config := func(disabled bool) string {
+		return fmt.Sprintf(`%s
+resource "routeros_routing_bgp_template" "test" {
+  name     = "t049-inactive"
+  as       = "65000"
+  disabled = %v
+}
+`, providerConfig, disabled)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			var steps []resource.TestStep
+			for _, disabled := range []bool{true, false, true} {
+				steps = append(steps, resource.TestStep{Config: config(disabled),
+					Check: resource.TestCheckResourceAttr(testBGPTemplateAddress, "inactive", strconv.FormatBool(disabled))})
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/template", "routeros_routing_bgp_template"),
+				Steps:             steps,
+			})
+		})
+	}
 }

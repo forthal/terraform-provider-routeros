@@ -30,7 +30,7 @@ func ResourceIPv6Route() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Currently used check-gateway option.",
-			ValidateFunc: validation.StringInSlice([]string{"arp", "bfd", "ping"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"arp", "bfd", "ping", "none"}, false),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,

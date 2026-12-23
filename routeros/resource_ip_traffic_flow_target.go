@@ -63,7 +63,7 @@ func ResourceIpTrafficFlowTarget() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Which version format of NetFlow to use.",
-			ValidateFunc: validation.StringInSlice([]string{"1", "5", "9", "IPFIX"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"1", "5", "9", "ipfix"}, false),
 		},
 	}
 

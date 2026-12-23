@@ -110,11 +110,12 @@ func ResourceUserManagerLimitation() *schema.Resource {
 			ValidateFunc: validation.IntAtLeast(0),
 		},
 		"reset_counters_interval": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Default:      "disabled",
-			Description:  "The interval from `reset_counters_start_time` when all associated user statistics are cleared.",
-			ValidateFunc: validation.StringInSlice([]string{"disabled", "hourly", "daily", "weekly", "monthly"}, false),
+			Type:             schema.TypeString,
+			Optional:         true,
+			Default:          "disabled",
+			Description:      "The interval from `reset_counters_start_time` when all associated user statistics are cleared.",
+			ValidateFunc:     ValidationTimeOr("disabled", "hourly", "daily", "weekly", "monthly"),
+			DiffSuppressFunc: TimeValueEqual,
 		},
 		"reset_counters_start_time": {
 			Type:        schema.TypeString,

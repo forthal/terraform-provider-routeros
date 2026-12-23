@@ -9,7 +9,7 @@ import (
 
 // https://github.com/xhit/go-str2duration
 var unitMap = map[string]int64{
-	"us": int64(time.Nanosecond),
+	"us": int64(time.Microsecond),
 	"ms": int64(time.Millisecond),
 	"s":  int64(time.Second),
 	"m":  int64(time.Minute),
@@ -40,11 +40,21 @@ func ParseDuration(s string, baseUnits time.Duration) (time.Duration, error) {
 	if s == "" {
 		return 0, fmt.Errorf(`time: invalid duration "%v"`, orig)
 	}
-	// hh:mm:ss format: the last part is seconds, whatever baseUnits is.
-	if ss := strings.Split(s, ":"); len(ss) == 3 {
-		s = ss[0] + "h" + ss[1] + "m" + ss[2]
-		if ss[2] != "" {
-			s += "s"
+	// hh:mm:ss and hh:mm format: the last part is seconds or minutes, whatever
+	// baseUnits is, unless it has a unit of its own. RouterOS 7.25.3 reads
+	// 01:02:05m as 1h7m, and 1:30s as 1h30s.
+	if ss := strings.Split(s, ":"); len(ss) == 2 || len(ss) == 3 {
+		last, unit := ss[len(ss)-1], "m"
+		if strings.HasPrefix(last, ".") {
+			last = "0" + last
+		}
+		s = ss[0] + "h"
+		if len(ss) == 3 {
+			s, unit = s+ss[1]+"m", "s"
+		}
+		s += last
+		if last != "" && (last[len(last)-1] == '.' || '0' <= last[len(last)-1] && last[len(last)-1] <= '9') {
+			s += unit
 		}
 	}
 	for s != "" {

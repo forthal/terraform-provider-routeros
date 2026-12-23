@@ -42,7 +42,7 @@ func ResourceIpSSHServer() *schema.Resource {
 			Type:             schema.TypeList,
 			Optional:         true,
 			MinItems:         1,
-			Elem:             ListElem("3des-cbc", "aes-cbc", "aes-ctr", "aes-gcm", "auto"),
+			Elem:             ListElem("3des-cbc", "aes-cbc", "aes-ctr", "aes-gcm", "auto", "null"),
 			Description:      "SSH ciphers to allow, in the order the router offers them.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
@@ -73,7 +73,7 @@ func ResourceIpSSHServer() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Select host key type.",
-			ValidateFunc:     validation.StringInSlice([]string{"rsa", "ed25519"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"rsa", "ed25519", "secp256r1", "secp384r1", "secp521r1"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"known_hosts_trusted_subnets": {

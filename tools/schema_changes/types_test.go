@@ -110,8 +110,9 @@ func TestTypeProblems(t *testing.T) {
 		{"bool as string", str(), synDisabled, "bool"},
 		{"time without TimeEqual", str(), synLeaseTime, "time"},
 		{"time with TimeEqual", &schema.Schema{Type: schema.TypeString, DiffSuppressFunc: routeros.TimeEqual}, synLeaseTime, ""},
-		{"time with TimeEqualU", &schema.Schema{Type: schema.TypeString,
-			DiffSuppressFunc: routeros.TimeEqualU(1e6)}, synLeaseTime, ""},
+		// A number without a unit is seconds to RouterOS, not milliseconds.
+		{"time with another base unit", &schema.Schema{Type: schema.TypeString,
+			DiffSuppressFunc: routeros.TimeEqualU(1e6)}, synLeaseTime, "time"},
 		{"time with TimeValueEqual", &schema.Schema{Type: schema.TypeString,
 			DiffSuppressFunc: routeros.TimeValueEqual}, synLeaseTime, ""},
 		// It hides every longer time: only right for a time RouterOS counts down.

@@ -138,6 +138,7 @@ func ResourceDnsRecord() *schema.Resource {
 			Computed:     true,
 			Description:  "Weight of the particular SRC record.",
 			RequiredWith: []string{"srv_target"},
+			ValidateFunc: ValidationNumber(0, 65535),
 		},
 		"text": {
 			Type:          schema.TypeString,

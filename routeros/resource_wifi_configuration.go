@@ -118,13 +118,13 @@ func ResourceWifiConfiguration() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "An option to specify the remote CAP mode.",
-			ValidateFunc: validation.StringInSlice([]string{"capsman", "capsman-or-local", "local"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"capsman", "capsman-or-local", "local", "easymesh"}, false),
 		},
 		"mode": {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "An option to specify the access point operational mode.",
-			ValidateFunc: validation.StringInSlice([]string{"ap", "station", "station-bridge"}, false),
+			ValidateFunc: validation.StringInSlice([]string{"ap", "station", "station-bridge", "station-pseudobridge", "meshpoint"}, false),
 		},
 		"multicast_enhance": {
 			Type:         schema.TypeString,

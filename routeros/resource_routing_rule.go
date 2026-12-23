@@ -32,7 +32,7 @@ func ResourceRoutingRule() *schema.Resource {
 			Description: "An action to take on the matching packet:\n  * drop - silently drop the packet.\n  * lookup - perform a " +
 				"lookup in routing tables.\n  * lookup-only-in-table - perform lookup only in the specified routing table " +
 				"(see table parameter).\n  * unreachable - generate ICMP unreachable message and send it back to the source.",
-			ValidateFunc:     validation.StringInSlice([]string{"drop", "lookup", "lookup-only-in-table", "unreachable"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"drop", "lookup", "lookup-only-in-table", "unreachable", "mangle"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"chain": {
@@ -62,9 +62,10 @@ func ResourceRoutingRule() *schema.Resource {
 				"in the routing decision set the value to 0.",
 		},
 		"realm": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Routing realm to match.",
+			Type:         schema.TypeString,
+			Optional:     true,
+			Description:  "Routing realm to match.",
+			ValidateFunc: ValidationNumber(0, maxUint32),
 		},
 		"routing_mark": {
 			Type:        schema.TypeString,

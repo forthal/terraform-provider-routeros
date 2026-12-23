@@ -33,7 +33,7 @@ func ResourceWifiProvisioning() *schema.Resource {
 			Default:     "none",
 			Description: "Provisioning action.",
 			ValidateFunc: validation.StringInSlice([]string{"create-disabled", "create-enabled",
-				"create-dynamic-enabled", "none"}, false),
+				"create-dynamic-enabled", "none", "use-network-config"}, false),
 		},
 		"address_ranges": {
 			Type:        schema.TypeList,
@@ -89,7 +89,7 @@ func ResourceWifiProvisioning() *schema.Resource {
 			Optional: true,
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.StringInSlice([]string{"2ghz-ax", "2ghz-g", "2ghz-n", "5ghz-a", "5ghz-ac", "5ghz-ax", "5ghz-n"}, false),
+				ValidateFunc: validation.StringInSlice(wifiBands, false),
 			},
 			Description: "Match CAPs by supported modes.",
 		},

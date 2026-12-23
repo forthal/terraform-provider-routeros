@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"strings"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -80,8 +82,8 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 		"host_uniq": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "",
-			DiffSuppressFunc: HexEqual,
+			Description:      "The Host-Uniq tag as hexadecimal digits, two for each byte (`0A1B`).",
+			DiffSuppressFunc: hexTextEqual,
 		},
 		"interface": {
 			Type:     schema.TypeList,
@@ -171,4 +173,14 @@ func ResourceInterfacePPPoEClient() *schema.Resource {
 			},
 		},
 	}, "interface")
+}
+
+// hexTextEqual compares bytes written as hexadecimal digits: RouterOS reads
+// 0x0a1b back as 0A1B. They are no number: 0010 is not 10.
+func hexTextEqual(k, old, new string, d *schema.ResourceData) bool {
+	if old == "" {
+		return false
+	}
+	digits := func(s string) string { return strings.TrimPrefix(strings.TrimLeft(s, " "), "0x") }
+	return AlwaysPresentNotUserProvided(k, old, new, d) || strings.EqualFold(digits(old), digits(new))
 }

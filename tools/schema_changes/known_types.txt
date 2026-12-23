@@ -3,17 +3,11 @@
 # path attribute kind[=values]  # reason: (a)/(b)/(c) group of the fix, ok: not a problem,
 # todo: why the list probe has no verdict
 /caps-man/access-list signal_range not-number                          # ok: a compound value (min..max); the syntax shows its first part
-/caps-man/access-list vlan_id rejects=4095                             # (b) validation refuses values RouterOS takes
-/caps-man/channel extension_channel rejects=XX,XXXX,XXXXXXXX           # (b) validation refuses values RouterOS takes
 /caps-man/channel frequency int-other                                  # (a) RouterOS takes decimal: widen to a string with a state upgrader
-/caps-man/configuration guard_interval rejects=any                     # (b) validation refuses values RouterOS takes
 /caps-man/datapath bridge_horizon int-other                            # (a) RouterOS takes none: widen to a string with a state upgrader
-/caps-man/datapath vlan_id rejects=4095                                # (b) validation refuses values RouterOS takes
 /caps-man/provisioning hw_supported_modes set-order                    # ok: the order means nothing (modes supported); a set fits
 /caps-man/provisioning ip_address_ranges set-order                     # ok: the order means nothing (addresses or prefixes); a set fits
 /caps-man/provisioning master_configuration not-required               # ok: RouterOS fills a placeholder (*FFFFFFFF); the provider asks for a value that does something
-/certificate key_size rejects=secp256r1                                # (b) validation refuses values RouterOS takes
-/certificate trust_store enum=all,api,capsman,container,dns,dot1x,email,fetch,ipsec,logging,lora,mqtt,netwatch,openflow,ovpn,radius,reverse-proxy,sstp,tr069,userman,wiliot,wpa-eap,www # (b) any text taken: validate the keywords
 /certificate trust_store not-list                                      # ok: a set of components kept as one text (fetch,api reads back as written, "" as all); the probe tried all with another
 # /container default_dns: RouterOS reads back the DNS it gives the container (10.0.2.3 on a CHR, empty on the
 # hAP ax3), not the value written, so a value shows a change on every plan. The check does not compare the values
@@ -32,21 +26,15 @@
 /container stop_time time                                              # (b) no TimeEqual: equal times written differently show a change
 /container/config layer_dir normalised                                 # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /container/config tmpdir normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/container/mounts mode rejects=ro%2Cnoexec,rw%2Cnoexec                 # (b) validation refuses values RouterOS takes
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
 /file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
-/interface/bonding arp rejects=local-proxy-arp                         # (b) validation refuses values RouterOS takes
 /interface/bonding arp_ip_targets set-order                            # ok: the order means nothing (addresses to monitor); a set fits
-/interface/bonding mtu rejects=0,65536                                 # (b) validation refuses values RouterOS takes
+/interface/bonding mtu rejects=0                                         # ok: RouterOS refuses 0 ("could not set mtu", 7.25.3)
 /interface/bonding slaves set-order                                    # ok: the order means nothing (ports of the bond); a set fits
-/interface/bonding transmit_hash_policy rejects=encap-2-and-3,encap-3-and-4 # (b) validation refuses values RouterOS takes
 /interface/bridge/filter action not-required                           # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/interface/bridge/filter arp_opcode rejects=0x0000,0xffff,drarp-reply  # (b) validation refuses values RouterOS takes
-/interface/bridge/filter ip_protocol rejects=0,4294967295,ddp,ipv6-encap # (b) validation refuses values RouterOS takes
+/interface/bridge/filter ip_protocol rejects=4294967295                # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /interface/bridge/filter limit not-number                              # ok: a compound value (count/time,burst); the syntax shows its first part
-/interface/bridge/filter mac_protocol rejects=0x0000,0xffff,capsman,dot1x,lacp,macsec,mvrp,romon # (b) validation refuses values RouterOS takes
 /interface/bridge/filter new_priority int-other                        # (a) RouterOS takes from-ingress: widen to a string with a state upgrader
-/interface/bridge/filter stp_flags rejects=0,255                       # (b) validation refuses values RouterOS takes
 /interface/bridge/filter stp_forward_delay int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_hello_time int-other                      # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_max_age int-other                         # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
@@ -54,123 +42,62 @@
 /interface/bridge/filter stp_root_cost int-other                       # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_root_priority int-other                   # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
 /interface/bridge/filter stp_sender_priority int-other                 # (a) RouterOS takes other: [!]Min[-Max]: widen to a string with a state upgrader
-/interface/bridge/filter stp_type rejects=0,255                        # (b) validation refuses values RouterOS takes
-/interface/bridge/filter vlan_encap int-words                          # (a) RouterOS also takes 802.2, arp, capsman, dot1x, homeplug-av, ip, ipv6, ipx, lacp, length, lldp, loop-protect, macsec, mpls-multicast, mpls-unicast, mvrp,...
-/interface/bridge/filter vlan_id rejects=4095                          # (b) validation refuses values RouterOS takes
 /interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax
-/interface/bridge/port path_cost not-number                            # (b) any text taken: validate a number
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits
 /interface/ethernet bandwidth normalised                               # (b) RouterOS reads 10M back as 10M/unlimited (rx/tx): compare it as RouterOS writes it
-/interface/ethernet l2mtu rejects=0,65536                              # (b) validation refuses values RouterOS takes
-/interface/ethernet poe_out rejects=forced-on-a,forced-on-bt           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/)
-/interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch egress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch rspan_egress_vlan_id rejects=4095           # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch rspan_ingress_vlan_id rejects=4095          # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/)
-/interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/egress-vlan-translation/)
+/interface/ethernet/switch bypass_ingress_port_policing_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
+/interface/ethernet/switch bypass_l2_security_check_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
+/interface/ethernet/switch bypass_vlan_ingress_filter_for enum=arp,dhcpv4,dhcpv6,eapol,igmp,mld,nd,pppoe-discovery,ripv1 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
+/interface/ethernet/switch egress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
+/interface/ethernet/switch ingress_mirror_ratio enum=1/1,1/1024,1/128,1/16,1/16384,1/2,1/2048,1/256,1/32,1/32768,1/4,1/4096,1/512,1/64,1/8,1/8192 # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
+/interface/ethernet/switch/egress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch/host mac_address not-required               # ok: RouterOS fills a placeholder (00:00:00:00:00:00); the provider asks for a value that does something
-/interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # (b) any text taken: validate the keywords (docs: https://manual.mikrotik.com/docs/cli-reference/interface/ethernet/switch/ingress-vlan-translation/)
+/interface/ethernet/switch/ingress-vlan-translation swap_vids enum=assign-cvid-to-svid,no # ok: only the manual lists the keywords; no test router has this switch chip (CRS1xx, CRS2xx) to show that others are refused
 /interface/ethernet/switch/port-isolation forwarding_override set-order # ok: the order means nothing (ports); a set fits
 /interface/ethernet/switch/rule dst_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
 /interface/ethernet/switch/rule new_dst_ports set-order                # ok: the order means nothing
-/interface/ethernet/switch/rule new_vlan_id rejects=4095               # (b) validation refuses values RouterOS takes
 /interface/ethernet/switch/rule ports not-required                     # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /interface/ethernet/switch/rule src_port int-other                     # (a) RouterOS takes other: Start[-End]: widen to a string with a state upgrader
-/interface/ethernet/switch/rule vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/ethernet/switch/vlan ports required                         # ok: routeros_interface_ethernet_switch_vlan (switch chips, measured on a hAP ac3) requires it; not measured on the CRS1xx/2xx of routeros_interface_ethernet_switch_crs_vlan, so it stays optional there
 /interface/ethernet/switch/vlan ports set-order                        # ok: the order means nothing (ports); a set fits
 /interface/l2tp-client keepalive_timeout int-other                     # (a) RouterOS takes disabled: widen to a string with a state upgrader
-/interface/l2tp-client l2tpv3_cookie_length rejects=0                  # (b) validation refuses values RouterOS takes
-/interface/l2tp-client l2tpv3_cookie_length int-words                  # (a) RouterOS also takes 4-bytes, 8-bytes: widen to a string with a state upgrader
-/interface/l2tp-server/server max_mru rejects=65535                    # (b) validation refuses values RouterOS takes
-/interface/l2tp-server/server max_mtu rejects=65535                    # (b) validation refuses values RouterOS takes
 /interface/l2tp-server/server use_ipsec not-bool                       # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
 /interface/list exclude set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/list include set-order                                      # ok: the order means nothing (interface lists); a set fits
 /interface/lte operator int-other                                      # (a) RouterOS takes text: widen to a string with a state upgrader
 /interface/macvlan interface not-required                              # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
-/interface/ovpn-client auth rejects=sha384                             # (b) validation refuses values RouterOS takes
-/interface/ovpn-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
 /interface/ovpn-client use_peer_dns not-bool                           # (a) RouterOS also takes exclusively|no|yes: widen to a string with a state upgrader
-/interface/ovpn-server/server auth rejects=sha384                      # (b) validation refuses values RouterOS takes
 /interface/ovpn-server/server netmask int-other                        # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /interface/ovpn-server/server push_routes set-order                    # ok: the order means nothing (routes to push); a set fits
 /interface/ovpn-server/server push_routes_ipv6 set-order               # ok: the order means nothing (routes to push); a set fits
-/interface/ovpn-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
-/interface/pppoe-server/server pado_delay not-number                   # (b) any text taken: validate a number
 /interface/pppoe-server/server pppoe_over_vlan_range set-order         # ok: the order means nothing (VLAN IDs); a set fits
-/interface/sstp-client default_route_distance not-number               # (b) any text taken: validate a number
-/interface/sstp-client max_mru rejects=65535                           # (b) validation refuses values RouterOS takes
-/interface/sstp-client max_mtu rejects=65535                           # (b) validation refuses values RouterOS takes
 /interface/sstp-client password not-required                           # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /interface/sstp-client pfs not-bool                                    # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
-/interface/sstp-client port not-number                                 # (b) any text taken: validate a number
-/interface/sstp-client proxy_port not-number                           # (b) any text taken: validate a number
-/interface/sstp-client tls_version rejects=min-1.2,min-1.3,only-1.3    # (b) validation refuses values RouterOS takes
 /interface/sstp-server/server pfs not-bool                             # (a) RouterOS also takes no|required|yes: widen to a string with a state upgrader
-/interface/sstp-server/server port not-number                          # (b) any text taken: validate a number
-/interface/sstp-server/server tls_version rejects=min-1.2,min-1.3,only-1.3 # (b) validation refuses values RouterOS takes
 /interface/veth address set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
-/interface/vrrp vrid rejects=0                                         # (b) validation refuses values RouterOS takes
-/interface/vxlan dont_fragment rejects=auto                            # (b) validation refuses values RouterOS takes
-/interface/w60g frequency rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
-/interface/w60g scan_list rejects=66960                                # (b) validation refuses values RouterOS takes (docs: https://manual.mikrotik.com/docs/cli-reference/interface/w60g/)
 /interface/wifi/access-list signal_range not-number                    # ok: a compound value (min..max); the syntax shows its first part
-/interface/wifi/access-list vlan_id int-other                          # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wifi/cap discovery_interfaces set-order                     # ok: the order means nothing (interfaces); a set fits
-/interface/wifi/channel band rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
-/interface/wifi/channel width rejects=1/2/4/8mhz,1/2/4mhz,1/2mhz,1080mhz,1mhz,20/40/80/160/320mhz,2160mhz # (b) validation refuses values RouterOS takes
-/interface/wifi/configuration manager rejects=easymesh                 # (b) validation refuses values RouterOS takes
-/interface/wifi/configuration mode rejects=meshpoint,station-pseudobridge # (b) validation refuses values RouterOS takes
-/interface/wifi/datapath bridge_cost not-number                        # (b) any text taken: validate a number
-/interface/wifi/datapath traffic_processing rejects=on-capsman-secure  # (b) validation refuses values RouterOS takes
-/interface/wifi/datapath vlan_id int-other                             # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wifi/interworking connection_capabilities not-number        # ok: a compound value (protocol:port); the syntax shows its first part
 /interface/wifi/interworking realms_raw normalised                     # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/interface/wifi/interworking wan_downlink_load rejects=4294967295      # (b) validation refuses values RouterOS takes
-/interface/wifi/interworking wan_measurement_duration rejects=4294967295 # (b) validation refuses values RouterOS takes
-/interface/wifi/interworking wan_uplink_load rejects=4294967295        # (b) validation refuses values RouterOS takes
-/interface/wifi/provisioning action rejects=use-network-config         # (b) validation refuses values RouterOS takes
-/interface/wifi/provisioning supported_bands rejects=2ghz-be,5ghz-be,60ghz-ad,6ghz-ax,6ghz-be,s1ghz-ah # (b) validation refuses values RouterOS takes
-/interface/wifi/security authentication_types rejects=wpa2-psk-sha2,wpa3-psk-gd # (b) validation refuses values RouterOS takes
 /interface/wifi/security connect_priority not-number                   # ok: a compound value (accept/hold); the syntax shows its first part
 /interface/wifi/security eap_methods set-order                         # ok: RouterOS documents no meaning of the order; a set fits
-/interface/wifi/security ft_mobility_domain not-number                 # (b) any text taken: validate a number
-/interface/wifi/security/multi-passphrase vlan_id int-other            # (a) RouterOS takes none: widen to a string with a state upgrader
 /interface/wireguard listen_port not-required                          # (b) RouterOS picks a free port: optional and Computed would do
-/interface/wireguard listen_port rejects=0,4294967295                  # (b) validation refuses values RouterOS takes
+/interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
 /interface/wireguard/peers client_allowed_address set-order            # ok: the order means nothing (addresses or prefixes); a set fits
-/interface/wireguard/peers client_listen_port rejects=4294967295       # (b) validation refuses values RouterOS takes
-/interface/wireguard/peers endpoint_port not-number                    # (b) any text taken: validate a number
-/interface/wireguard/peers persistent_keepalive rejects=0s             # (b) validation refuses values RouterOS takes
-/interface/wireless arp rejects=local-proxy-arp                        # (b) validation refuses values RouterOS takes
+/interface/wireguard/peers client_listen_port rejects=4294967295         # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535): a change in every plan (7.25.3)
 /interface/wireless master_interface required                          # ok: needed only to add a virtual interface; the resource takes a physical one over by its name, and that has no master
 /interface/wireless tdma_period_size int-words                         # (a) RouterOS also takes auto: widen to a string with a state upgrader
-/interface/wireless vht_basic_mcs rejects=mcs0-8                       # (b) validation refuses values RouterOS takes
-/interface/wireless vht_supported_mcs rejects=mcs0-8                   # (b) validation refuses values RouterOS takes
-/interface/wireless vlan_id rejects=4095                               # (b) validation refuses values RouterOS takes
-/interface/wireless wps_mode rejects=push-button-5s                    # (b) validation refuses values RouterOS takes
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
-/interface/wireless/access-list vlan_id rejects=4095                   # (b) validation refuses values RouterOS takes
 /interface/wireless/cap discovery_interfaces set-order                 # ok: the order means nothing (interfaces); a set fits
 /interface/wireless/cap interfaces set-order                           # ok: the order means nothing
-/interface/wireless/connect-list interworking rejects=any              # (b) validation refuses values RouterOS takes
-/interface/wireless/connect-list iw_asra rejects=any                   # (b) validation refuses values RouterOS takes
 /interface/wireless/connect-list iw_authentication_types set-order     # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list iw_connection_capabilities not-number # ok: a compound value (protocol:port); the syntax shows its first part
 /interface/wireless/connect-list iw_connection_capabilities set-order  # ok: the order means nothing (values to match); a set fits
-/interface/wireless/connect-list iw_esr rejects=any                    # (b) validation refuses values RouterOS takes
-/interface/wireless/connect-list iw_hotspot20 rejects=any              # (b) validation refuses values RouterOS takes
-/interface/wireless/connect-list iw_hotspot20_dgaf rejects=any         # (b) validation refuses values RouterOS takes
 /interface/wireless/connect-list iw_realms set-order                   # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list iw_roaming_ois set-order              # ok: the order means nothing (values to match); a set fits
 /interface/wireless/connect-list signal_range not-number               # ok: a compound value (min..max); the syntax shows its first part
-/interface/wireless/security-profiles radius_mac_format rejects=xx%20xx%20xx%20xx%20xx%20xx,xx-xx-xx-xx-xx-xx,xx:xx:xx:xx:xx:xx,xxxx:xxxx:xxxx,xxxxxx-xxxxxx,xxxxxx:xxxxxx,xxxxxxxxxxxx # (b) validation refuses values RouterOS takes
 /ip/address address normalised                                         # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ip/arp address not-required                                           # ok: an entry without one is for 0.0.0.0, which no host has
 /ip/dhcp-client dhcp_options set-order                                 # ok: the order means nothing (options sent); a set fits
@@ -178,7 +105,6 @@
 /ip/dhcp-relay dhcp_server set-order                                   # ok: the order means nothing (the relay sends to every server); a set fits
 /ip/dhcp-server address_lists set-order                                # ok: the order means nothing (address lists); a set fits
 /ip/dhcp-server client_mac_limit int-other                             # (a) RouterOS takes unlimited: widen to a string with a state upgrader
-/ip/dhcp-server dynamic_lease_identifiers enum=client-id,client-mac,opt-82 # (b) any text taken: validate the keywords
 /ip/dhcp-server insert_queue_before enum=bottom,first                  # ok: also takes queue names; the completion lists only the keywords
 /ip/dhcp-server/lease address not-required                             # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/dhcp-server/lease address_lists set-order                          # ok: the order means nothing (address lists); a set fits
@@ -193,7 +119,6 @@
 /ip/dns mdns_repeat_ifaces set-order                                   # ok: the order means nothing (interfaces); a set fits
 /ip/dns/forwarders dns_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
 /ip/dns/forwarders doh_servers set-order                               # ok: the order means nothing (RouterOS asks the servers in turn, MikroTik manual); a set fits
-/ip/dns/static srv_weight not-number                                   # (b) any text taken: validate a number
 /ip/firewall/address-list address not-required                         # ok: RouterOS fills a placeholder (0.0.0.0); the provider asks for a value that does something
 /ip/firewall/address-list timeout time                                 # ok: RouterOS counts the time down (TimeLeftEqual): what is left of 5m is no change of 5m, so a longer time shows none either
 /ip/firewall/filter action not-required                                # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
@@ -206,7 +131,6 @@
 /ip/firewall/filter psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
 /ip/firewall/filter src_port set-order                                    # ok: the order means nothing (ports); a set fits
 /ip/firewall/mangle action not-required                                # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ip/firewall/mangle action rejects=drop                                # (b) validation refuses values RouterOS takes
 /ip/firewall/mangle connection_bytes not-number                        # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/mangle dst_limit not-number                               # ok: a compound value (count/time,burst,mode); the syntax shows its first part
 /ip/firewall/mangle dst_port set-order                                    # ok: the order means nothing (ports); a set fits
@@ -216,7 +140,6 @@
 /ip/firewall/mangle port set-order                                        # ok: the order means nothing (ports); a set fits
 /ip/firewall/mangle psd not-number                                     # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
 /ip/firewall/mangle src_port set-order                                    # ok: the order means nothing (ports); a set fits
-/ip/firewall/nat action rejects=socksify                               # (b) validation refuses values RouterOS takes
 /ip/firewall/nat action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/firewall/nat connection_bytes not-number                           # ok: a compound value (from-to); the syntax shows its first part
 /ip/firewall/nat dst_limit not-number                                  # ok: a compound value (count/time,burst,mode); the syntax shows its first part
@@ -225,7 +148,7 @@
 /ip/firewall/nat ipsec_policy rejects=in,out                           # ok: the completion shows only the first part of in,ipsec and out,none
 /ip/firewall/nat port set-order                                           # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat psd not-number                                        # ok: a compound value (weight-threshold,delay-threshold,low-port,high-port); the syntax shows its first part
-/ip/firewall/nat socksify_service not-number                           # (b) any text taken: validate a number
+/ip/firewall/nat socksify_service rejects=4294967295                   # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /ip/firewall/nat src_port set-order                                       # ok: the order means nothing (ports); a set fits
 /ip/firewall/nat to_ports not-number                                   # ok: a compound value (min-max); the syntax shows its first part
 /ip/firewall/raw action not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
@@ -249,23 +172,14 @@
 /ip/ipsec/mode-config split_include set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
-/ip/service tls_version rejects=min-1.2,min-1.3,only-1.3               # (b) validation refuses values RouterOS takes
 /ip/settings icmp_rate_mask normalised                                 # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/ip/settings icmp_rate_mask not-number                                 # (b) any text taken: validate a number
 /ip/smb interfaces set-order                                           # ok: the order means nothing (interfaces); a set fits
-/ip/ssh ciphers rejects=null                                           # (b) validation refuses values RouterOS takes
-/ip/ssh host_key_type rejects=secp256r1,secp384r1,secp521r1            # (b) validation refuses values RouterOS takes
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
-/ip/tftp reading_window_size enum=none,pipelining                      # (b) any text taken: validate the keywords
-/ip/traffic-flow/target version rejects=ipfix                          # (b) validation refuses values RouterOS takes
-/ipv6/dhcp-client custom_iana_id not-number                            # (b) any text taken: validate a number
-/ipv6/dhcp-client custom_iapd_id not-number                            # (b) any text taken: validate a number
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-server address_lists set-order                              # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-server dhcp_option set-order                                # ok: the order means nothing (options sent); a set fits
 /ipv6/dhcp-server use_radius not-bool                                  # (a) RouterOS also takes accounting|no|yes: widen to a string with a state upgrader
-/ipv6/dhcp-server/option code rejects=65535                            # (b) validation refuses values RouterOS takes
 /ipv6/firewall/address-list address not-required                       # ok: RouterOS fills a placeholder (::/0); the provider asks for a value that does something
 /ipv6/firewall/address-list timeout time                               # ok: RouterOS counts the time down (TimeLeftEqual): what is left of 5m is no change of 5m, so a longer time shows none either
 /ipv6/firewall/filter action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
@@ -292,18 +206,12 @@
 /ipv6/firewall/nat to_ports not-number                                 # ok: a compound value (min-max); the syntax shows its first part
 /ipv6/nd advertise_dns not-bool                                        # (a) RouterOS also takes no|self|yes: widen to a string with a state upgrader
 /ipv6/nd hop_limit int-words                                           # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
-/ipv6/nd mtu rejects=4294967295                                        # (b) validation refuses values RouterOS takes
 /ipv6/nd mtu int-words                                                 # (a) RouterOS also takes unspecified: widen to a string with a state upgrader
 /ipv6/nd/prefix prefix not-required                                    # ok: RouterOS fills a placeholder (::/64); the provider asks for a value that does something
 /ipv6/pool address_lists set-order                                     # ok: the order means nothing (address lists); a set fits
-/ipv6/route check_gateway rejects=none                                 # (b) validation refuses values RouterOS takes
 /ipv6/route dst_address not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ipv6/route gateway not-required                                       # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/ipv6/settings stale_neighbor_detect_interval not-number               # (b) any text taken: validate a number
-/ipv6/settings stale_neighbor_timeout not-number                       # (b) any text taken: validate a number
 /ppp/profile address_list set-order                                    # ok: the order means nothing (address lists); a set fits
-/ppp/profile bridge_horizon rejects=0                                  # (b) validation refuses values RouterOS takes
-/ppp/profile bridge_port_priority rejects=0xff                         # (b) validation refuses values RouterOS takes
 /ppp/profile insert_queue_before enum=bottom,first                     # ok: also takes queue names; the completion lists only the keywords
 /ppp/profile queue_type normalised                                     # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /ppp/secret ipv6_routes set-order                                      # ok: the order means nothing (addresses or prefixes); a set fits
@@ -318,10 +226,6 @@
 /queue/simple target set-order                                         # ok: the order means nothing (addresses or prefixes); a set fits
 /queue/simple total_bucket_size int-other                              # (a) RouterOS takes decimal: widen to a string with a state upgrader
 /queue/simple total_burst_time int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
-/queue/tree burst_limit not-number                                     # (b) any text taken: validate a number with k/M/G suffixes
-/queue/tree burst_threshold not-number                                 # (b) any text taken: validate a number with k/M/G suffixes
-/queue/tree limit_at not-number                                        # (b) any text taken: validate a number with k/M/G suffixes
-/queue/tree max_limit not-number                                       # (b) any text taken: validate a number with k/M/G suffixes
 /queue/tree packet_mark set-order                                      # ok: the order means nothing (packet marks); a set fits
 /queue/type codel_ce_threshold int-time                                # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
 /queue/type fq_codel_ce_threshold int-time                             # (a) a time interval in RouterOS: widen to a string with TimeEqual and a state upgrader
@@ -329,57 +233,36 @@
 /queue/type pcq_src_address_mask int-other                             # (a) RouterOS takes 0..32, other: IpNetmask | Num: widen to a string with a state upgrader
 /routing/bfd/configuration addresses set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/bfd/configuration interfaces set-order                        # ok: the order means nothing (interfaces); a set fits
-/routing/bgp/connection as not-number                                  # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed would do
 /routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
-/routing/bgp/connection local.port rejects=4294967295                  # (b) validation refuses values RouterOS takes
-/routing/bgp/connection output.redistribute rejects=isis,slaac         # (b) validation refuses values RouterOS takes
-/routing/bgp/connection remote.as not-number                           # (b) any text taken: validate a number (check asdot first)
-/routing/bgp/connection remote.port rejects=4294967295                 # (b) validation refuses values RouterOS takes
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
-/routing/bgp/instance as not-number                                    # (b) any text taken: validate a number (check asdot first)
 /routing/bgp/template as not-required                                  # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
-/routing/bgp/template as not-number                                    # (b) any text taken: validate a number (check asdot first)
-/routing/bgp/template output.redistribute rejects=isis,slaac           # (b) validation refuses values RouterOS takes
-/routing/bgp/vpn export.redistribute rejects=isis,slaac                # (b) validation refuses values RouterOS takes
 /routing/bgp/vpn export.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/bgp/vpn import.route_targets set-order                        # ok: the order means nothing (route targets); a set fits
 /routing/filter/rule rule not-required                                 # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /routing/igmp-proxy/interface alternative_subnets set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/igmp-proxy/interface interface not-required                   # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/routing/ospf/instance redistribute rejects=bgp-mpls-vpn,isis,slaac    # (b) validation refuses values RouterOS takes
 /routing/ospf/instance use_dn bool                                     # ok: three states on purpose (unset, yes, no), PR #21
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
-/routing/ospf/interface-template type rejects=ptmp-broadcast           # (b) validation refuses values RouterOS takes
-/routing/rule action rejects=mangle                                    # (b) validation refuses values RouterOS takes
-/routing/rule realm not-number                                         # (b) any text taken: validate a number
 /routing/table name not-computed                                       # (b) RouterOS picks the value: mark it Computed
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community denied_oids set-order                                  # ok: the order means nothing (OIDs); a set fits
-/snmp/community encryption_protocol rejects=AES256                     # (b) validation refuses values RouterOS takes
 /system/keymat-provider key_size rejects=0,4294967295                  # ok: a multiple of 8, as the size of a key in bits; RouterOS takes 0, a key of no bits, and refuses 4294967295
-/system/leds type rejects=interface-speed-100G,interface-speed-2.5G    # (b) validation refuses values RouterOS takes
 /system/logging action not-required                                    # (b) RouterOS adds the item with memory: optional and Computed would do
 /system/logging action enum=disk,echo,memory,remote                    # ok: also takes action names; the completion lists only the default ones
-/system/logging topics rejects=acme-client,amt,cmr,cmrclnt,discover,evpn,mvrp,poe-in,pon,ptp,rproxy,socksify,ssld,synce,usb,wiliot,zerotier # (b) validation refuses values RouterOS takes
 /system/logging topics set-order                                       # ok: the order means nothing (logging topics); a set fits
-/system/logging/action target rejects=cmr                              # (b) validation refuses values RouterOS takes
 /system/ntp/server broadcast_addresses set-order                       # ok: the order means nothing (addresses); a set fits
 /system/routerboard/settings baud_rate int-words                       # (a) RouterOS also takes off: widen to a string with a state upgrader
-/system/routerboard/settings boot_device rejects=compact-flash,try-ethernet-then-compact-flash # (b) validation refuses values RouterOS takes
-/system/routerboard/settings preboot_etherboot_server rejects=any      # (b) validation refuses values RouterOS takes
 /system/scheduler on_event not-required                                # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
-/system/scheduler policy rejects=api,local,rest-api,ssh,telnet,web,winbox # (b) validation refuses values RouterOS takes
-/system/script policy rejects=romon                                    # (b) validation refuses values RouterOS takes
+/system/scheduler policy rejects=api,local,rest-api,ssh,telnet,web,winbox # ok: RouterOS takes them without an error and drops them (reads empty): a change in every plan (7.25.3)
 /system/script source not-required                                     # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /tool/bandwidth-server allowed_addresses4 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/bandwidth-server allowed_addresses6 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
-/tool/e-mail port not-number                                           # (b) any text taken: validate a number
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /tool/graphing/interface interface fixed                               # (b) RouterOS refuses a change after the add (create new config): mark it ForceNew
 /tool/graphing/queue simple_queue not-required                         # (b) RouterOS adds the item with all: optional and Computed would do
@@ -395,7 +278,7 @@
 /tool/sniffer filter_interface set-order                               # ok: the order means nothing (interfaces); a set fits
 /tool/sniffer filter_ip_address set-order                              # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_ip_address normalised                             # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/tool/sniffer filter_ip_protocol rejects=0,4294967295,dccp,ddp,egp,encap,etherip,ggp,gre,hmp,icmp,icmpv6,idpr-cmtp,igmp,ipencap,ipip,ipsec-ah,ipsec-esp,ipv6-encap,ipv6-frag,ipv6-nonxt,ipv6-opts,ipv6-route,iso-tp4,l2tp,ospf,pim,pup,rdp,rspf,rsvp,sctp,st,tcp,udp,udp-lite,vmtp,vrrp,xns-idp,xtp # (b) validation refuses values RouterOS takes
+/tool/sniffer filter_ip_protocol rejects=4294967295                    # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /tool/sniffer filter_ip_protocol set-order                             # ok: the order means nothing (values to match); a set fits
 /tool/sniffer filter_ipv6_address set-order                            # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/sniffer filter_mac_address set-order                             # ok: the order means nothing (addresses or prefixes); a set fits
@@ -412,14 +295,11 @@
 /tool/sniffer filter_vlan set-order                                    # ok: the order means nothing (values to match); a set fits
 /tool/sniffer streaming_server normalised                              # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /user address set-order                                                # ok: the order means nothing (addresses or prefixes); a set fits
-/user-manager/limitation reset_counters_interval time                  # (b) RouterOS takes a time too, the validation only words: compare times when it takes them
 /user/aaa exclude_groups set-order                                     # ok: the order means nothing (user groups); a set fits
 /user/group policy normalised                                          # (b) RouterOS reads the value back with every policy left out negated (read as read,!local,!telnet,...): compare the policies given
 /zerotier backup_priorities set-order                                  # ok: the order means nothing (interface:priority pairs); a set fits
 /zerotier interfaces set-order                                         # ok: the order means nothing (interfaces); a set fits
 /zerotier port not-computed                                            # (b) RouterOS picks the value: mark it Computed
-/zerotier port rejects=0                                               # (b) validation refuses values RouterOS takes
 /zerotier/controller ip6_range normalised                              # (b) RouterOS reads the value back in another form (2001:db8::1 as 2001:db8::1-): compare it as RouterOS writes it
-/zerotier/controller mtu rejects=0,4294967295                          # (b) validation refuses values RouterOS takes
 /zerotier/controller network not-required                              # (b) RouterOS adds the controller without it and makes up a network ID from its instance: optional and Computed would do
 /zerotier/controller routes set-order                                  # ok: the order means nothing (routes given to members); a set fits

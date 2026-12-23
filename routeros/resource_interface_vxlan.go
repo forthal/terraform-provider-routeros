@@ -97,7 +97,7 @@ func ResourceInterfaceVxlan() *schema.Resource {
 				"If the inner packet is IPv6, the outer IPv4 header will always set the DF flag and packets cannot be " +
 				"fragmented. Note that when VXLAN uses IPv6 underlay, this setting does not have any effect and is treated " +
 				"the same as disabled. The setting is available since RouterOS version 7.8.",
-			ValidateFunc:     validation.StringInSlice([]string{"disabled", "enabled", "inherit"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"disabled", "enabled", "inherit", "auto"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"group": {

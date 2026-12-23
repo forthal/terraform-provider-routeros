@@ -180,13 +180,13 @@ func ResourceWifiInterworking() *schema.Resource {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Description:  "The downlink load of the WAN connection measured over `wan_measurement_duration`.",
-			ValidateFunc: validation.IntBetween(0, 255),
+			ValidateFunc: ValidationInt(0, maxUint32),
 		},
 		"wan_measurement_duration": {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Description:  "The duration during which `wan_downlink_load` and `wan_uplink_load` are measured.",
-			ValidateFunc: Validation64k,
+			ValidateFunc: ValidationInt(0, maxUint32),
 		},
 		"wan_status": {
 			Type:         schema.TypeString,
@@ -208,7 +208,7 @@ func ResourceWifiInterworking() *schema.Resource {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Description:  "The uplink load of the WAN connection measured over `wan_measurement_duration`.",
-			ValidateFunc: validation.IntBetween(0, 255),
+			ValidateFunc: ValidationInt(0, maxUint32),
 		},
 	}
 

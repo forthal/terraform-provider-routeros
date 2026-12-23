@@ -27,7 +27,7 @@ func ResourceIpv6DhcpServerOption() *schema.Resource {
 			Type:         schema.TypeInt,
 			Required:     true,
 			Description:  "Dhcp option [code](https://www.ipamworldwide.com/ipam/isc-dhcpv6-options.html).",
-			ValidateFunc: validation.IntBetween(1, 254),
+			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		KeyComment: PropCommentRw,
 		KeyName:    PropName("Descriptive name of the option."),

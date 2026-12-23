@@ -81,7 +81,7 @@ func ResourceIPv6NeighborDiscovery() *schema.Resource {
 			Type:         schema.TypeInt,
 			Optional:     true,
 			Description:  "The flag indicates whether hosts should use stateful autoconfiguration (DHCPv6) to obtain addresses",
-			ValidateFunc: validation.IntBetween(0, 90000),
+			ValidateFunc: ValidationInt(0, maxUint32),
 		},
 		"other_configuration": {
 			Type:        schema.TypeBool,

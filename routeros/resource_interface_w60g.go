@@ -57,7 +57,7 @@ func ResourceInterfaceW60g() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Frequency used in communication (Only active on bridge device).",
-			ValidateFunc:     validation.StringInSlice([]string{"58320", "60480", "62640", "64800", "66000", "auto"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"58320", "60480", "62640", "64800", "66000", "auto", "66960"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"isolate_stations": {
@@ -110,7 +110,7 @@ func ResourceInterfaceW60g() *schema.Resource {
 			Description: "Scan list to limit connectivity over frequencies in station mode.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
-				ValidateFunc: validation.StringInSlice([]string{"58320", "60480", "62640", "64800", "66000", "auto"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"58320", "60480", "62640", "64800", "66000", "auto", "66960"}, false),
 			},
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},

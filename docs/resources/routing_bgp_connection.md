@@ -32,7 +32,7 @@ resource "routeros_routing_bgp_connection" "test" {
 
 ### Required
 
-- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats. The parameter is also used to set up the BGP confederation, in the following format: confederation_as/as . For example, if your AS is 34 and your confederation AS is 43, then as configuration should be as =43/34.
+- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of `routeros_routing_bgp_instance` and not here.
 - `name` (String) Name of the BGP connection.
 
 ### Optional
@@ -138,7 +138,7 @@ Optional:
 
 - `address` (String) Remote IPv4/6 address used to connect and/or listen to.
 - `allowed_as` (String) List of remote AS numbers that are allowed to connect. Useful for dynamic peer configuration.
-- `as` (String) Remote AS number. If not specified BGP will determine remote AS automatically from the OPEN message.
+- `as` (String) Remote AS number, in a confederation both numbers (`43/34`). If not specified BGP will determine remote AS automatically from the OPEN message.
 - `port` (Number) Local connection port.
 - `ttl` (Number) Acceptable minimum Time To Live, the hop limit for this TCP connection. For example, if 'ttl=255' then only single-hop neighbors will be able to establish the connection. This property only affects EBGP peers.
 

@@ -183,11 +183,9 @@ func ResourceToolSniffer() *schema.Resource {
 				"\n  * vrrp - virtual router redundancy protocol" +
 				"\n  * xns-idp - xerox xns idp" +
 				"\n  * xtp - xpress transfer protocol",
-			Elem: &schema.Schema{
-				Type:             schema.TypeString,
-				ValidateDiagFunc: ValidationValInSlice([]string{}, false, true),
-			},
-			MaxItems: 16,
+			Elem:             ListElemFunc(ipProtocols.Validate),
+			DiffSuppressFunc: ListEqual(ipProtocols.normalize),
+			MaxItems:         16,
 		},
 		"filter_mac_address": {
 			Type:        schema.TypeSet,

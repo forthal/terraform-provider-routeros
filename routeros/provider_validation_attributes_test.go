@@ -279,7 +279,8 @@ func TestValidationNumberForms(t *testing.T) {
 
 // The empty string is "not set" for a text attribute.
 func TestValidationTakesEmptyText(t *testing.T) {
-	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate} {
+	for _, v := range []schema.SchemaValidateFunc{ValidationNumber(1, 2), ValidationAsNumber, ValidationAsConfederation, macProtocols.Validate,
+		validateButtonHoldTime} {
 		if _, errs := v("", "attr"); len(errs) > 0 {
 			t.Error(errs)
 		}

@@ -575,3 +575,82 @@ func TestRemovedValueIsNotSent(t *testing.T) {
 		})
 	}
 }
+
+// An update sends what the configuration has and what the plan changes. The
+// other attributes are in the state with the values of the router: sent back,
+// they would become settings of the item.
+func TestLeftOutValueIsNotSent(t *testing.T) {
+	block := func(output map[string]cty.Value) cty.Value {
+		for name, ty := range map[string]cty.Type{"as_override": cty.Bool, "filter_chain": cty.String,
+			"redistribute": cty.String, "status": cty.String} {
+			if _, ok := output[name]; !ok {
+				output[name] = cty.NullVal(ty)
+			}
+		}
+		return cty.ListVal([]cty.Value{cty.ObjectVal(output)})
+	}
+	for _, tt := range []struct {
+		name  string
+		res   *schema.Resource
+		state map[string]string
+		diff  map[string]*terraform.ResourceAttrDiff
+		conf  map[string]cty.Value
+		sent  map[string]string
+		not   []string
+	}{
+		// The connection takes these from its template, and follows it only while it has none of its own.
+		{"a BGP connection with a template", ResourceRoutingBgpConnection(),
+			map[string]string{"name": "c", "as": "65000", "comment": "a", "templates.#": "1", "templates.0": "t",
+				"disabled": "true", "hold_time": "2m", "routing_table": "main", "vrf": "main"},
+			map[string]*terraform.ResourceAttrDiff{"comment": {Old: "a", New: "b"}},
+			map[string]cty.Value{"name": cty.StringVal("c"), "as": cty.StringVal("65000"), "comment": cty.StringVal("b"),
+				"templates": cty.SetVal([]cty.Value{cty.StringVal("t")})},
+			map[string]string{"name": "c", "as": "65000", "comment": "b"},
+			[]string{"disabled", "hold-time", "routing-table", "vrf"}},
+		// The timeout turns the cookie on again.
+		{"a hotspot profile without the cookie", ResourceIpHotspotUserProfile(),
+			map[string]string{"name": "p", "add_mac_cookie": "true", "mac_cookie_timeout": "3d"},
+			map[string]*terraform.ResourceAttrDiff{"add_mac_cookie": {Old: "true", New: "false"}},
+			map[string]cty.Value{"name": cty.StringVal("p"), "add_mac_cookie": cty.False},
+			map[string]string{"add-mac-cookie": "no"}, []string{"mac-cookie-timeout"}},
+		{"values of the configuration", ResourceIpHotspotUserProfile(),
+			map[string]string{"name": "p", "add_mac_cookie": "true", "mac_cookie_timeout": "3d", "idle_timeout": "5m"},
+			map[string]*terraform.ResourceAttrDiff{"idle_timeout": {Old: "5m", New: "6m"}},
+			map[string]cty.Value{"name": cty.StringVal("p"), "add_mac_cookie": cty.True, "mac_cookie_timeout": cty.StringVal("3d"),
+				"idle_timeout": cty.StringVal("6m")},
+			map[string]string{"add-mac-cookie": "yes", "mac-cookie-timeout": "3d", "idle-timeout": "6m"}, nil},
+		// The plan changes what it removes.
+		{"a removed value", ResourceIpHotspotUserProfile(),
+			map[string]string{"name": "p", "on_login": "x", "add_mac_cookie": "true"},
+			map[string]*terraform.ResourceAttrDiff{"on_login": {Old: "x", New: "", NewRemoved: true},
+				"add_mac_cookie": {Old: "true", New: "", NewRemoved: true}},
+			map[string]cty.Value{"name": cty.StringVal("p")},
+			map[string]string{"on-login": "", "add-mac-cookie": "no"}, nil},
+		{"fields of a block", &schema.Resource{Schema: nestedBlockSchema()},
+			map[string]string{"name": "a", "output.#": "1", "output.0.as_override": "true", "output.0.filter_chain": "k8s",
+				"output.0.redistribute": "bgp"},
+			map[string]*terraform.ResourceAttrDiff{"name": {Old: "a", New: "b"}},
+			map[string]cty.Value{"name": cty.StringVal("b"), "output": block(map[string]cty.Value{"redistribute": cty.StringVal("bgp")})},
+			map[string]string{"name": "b", "output.redistribute": "bgp"}, []string{"output.as-override", "output.filter-chain"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			tt.state["id"] = "*1"
+			d, err := schema.InternalMap(tt.res.Schema).Data(&terraform.InstanceState{ID: "*1", Attributes: tt.state},
+				&terraform.InstanceDiff{Attributes: tt.diff, RawConfig: rawConfigFor(tt.res, tt.conf)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			item, _ := TerraformResourceDataToMikrotik(tt.res.Schema, d)
+			for k, v := range tt.sent {
+				if got, ok := item[k]; !ok || got != v {
+					t.Errorf("%s: sent %q (%v), want %q", k, got, ok, v)
+				}
+			}
+			for _, k := range tt.not {
+				if v, ok := item[k]; ok {
+					t.Errorf("%s=%q was sent", k, v)
+				}
+			}
+		})
+	}
+}

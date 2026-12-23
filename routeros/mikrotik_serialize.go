@@ -65,37 +65,36 @@ func removedOnRouter(d *schema.ResourceData, v interface{}, schemaProp *schema.S
 	return confValue.CanIterateElements() && confValue.LengthInt() > 0
 }
 
+// isEmpty tells whether an optional attribute that the plan does not change has
+// nothing to send. Left out of the configuration, the value in the state is the
+// router's own, such as the hold time a BGP connection takes from its template.
+// Written back, it would become a setting of the item, which no longer follows
+// the template. A value that the resource itself has set for the update
+// (queueTypeUpdate) is sent.
 func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData, confValue cty.Value) bool {
 	v := d.Get(propName)
 	if removedOnRouter(d, v, schemaProp, confValue) {
 		return true
+	}
+	leftOut := func() bool {
+		_, planned := d.GetChange(propName)
+		return confValue.IsNull() && (isZeroValue(v) || v == planned)
 	}
 	switch schemaProp.Type {
 	case schema.TypeString:
 		if schemaProp.Default != nil {
 			return v.(string) == "" && schemaProp.Default.(string) == ""
 		}
-		return v.(string) == "" && confValue.IsNull()
+		return leftOut()
 	case schema.TypeFloat, schema.TypeInt:
 		return confValue.IsNull() && schemaProp.Default == nil
 	case schema.TypeBool:
-		// If true, it is always not empty:
-		if v.(bool) {
-			return false
-		}
 		// Use the default value:
-		if schemaProp.Default != nil {
-			return false
-		}
-		return confValue.IsNull()
+		return leftOut() && schemaProp.Default == nil
 	case schema.TypeList:
 		if confValue.Type().ElementType().IsObjectType() {
 			return len(v.([]interface{})) == 0
 		}
-		// Left out, and the plan does not change it: the value in the state is
-		// the router's own, such as the address families a BGP connection
-		// takes from its template. Written back, it would become a setting of
-		// the item, which no longer follows the template.
 		return confValue.IsNull()
 	case schema.TypeSet:
 		return confValue.IsNull()

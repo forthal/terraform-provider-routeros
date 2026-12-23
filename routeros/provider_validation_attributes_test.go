@@ -26,6 +26,11 @@ const (
 	noInt32s = "abc|-2|1.|k|0xZZ|10 000|1h|2147483648|4294967296|18446744073709551616"
 	int64s   = numbers + "|0|-0|4294967296|9223372036854775807"
 	noInt64s = "abc|-2|1.|k|0xZZ|10 000|1h|9223372036854775808|18446744073709551616"
+	// The bridge filter takes no MAC address without a mask.
+	macsWithMask = "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|!02:00:00:00:01:0A/FF:FF:FF:00:00:00|" +
+		"02-00-00-00-01-0a/ff-ff-ff-ff-ff-ff|0200.0000.010a/ffff.ffff.ffff"
+	noMacsWithMask = "02:00:00:00:01:0A|!02:00:00:00:01:0A|02:00:00:00:01:0A/48|02:00:00:00:01:0A/|abc/abc|" +
+		"02:00:00:00:01:0A:00:01/FF:FF:FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF:FF:FF"
 )
 
 // validatedAttributes has the attributes whose validation changed after release
@@ -46,6 +51,9 @@ var validatedAttributes = map[string]map[string][2]string{
 		"transmit_hash_policy": {"layer-2|encap-2-and-3|encap-3-and-4", "encap"},
 	},
 	"/interface/bridge/filter": {
+		"arp_dst_mac_address": {macsWithMask, noMacsWithMask}, "arp_src_mac_address": {macsWithMask, noMacsWithMask},
+		"dst_mac_address": {macsWithMask, noMacsWithMask}, "src_mac_address": {macsWithMask, noMacsWithMask},
+		"stp_root_address": {macsWithMask, noMacsWithMask}, "stp_sender_address": {macsWithMask, noMacsWithMask},
 		"arp_opcode":      {"request|drarp-reply|REPLY|!reply|0|0x0000|0xffff|65535|!5", "rarp-reply|abc"},
 		"arp_packet_type": {"0|2048|0x800|65535|!0x5", "ip|65536|-1"},
 		"ip_protocol":     {"tcp|TCP|!tcp|ddp|ipv6-encap|0|6|65536|2147483647", "ipv6|abc|-1|2147483648|4294967296"},

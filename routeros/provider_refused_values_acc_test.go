@@ -24,7 +24,10 @@ var refusedValues = []struct {
 }{
 	{"/certificate", MikrotikItem{"name": "t049r", "common-name": "t049r"}, []string{"trust_store"}},
 	{"/interface/bridge/filter", MikrotikItem{"chain": "forward", "action": "accept", "disabled": "yes",
-		"mac-protocol": "arp"}, []string{"arp_opcode"}},
+		"mac-protocol": "arp"}, []string{"arp_opcode", "arp_dst_mac_address", "arp_src_mac_address", "dst_mac_address",
+		"src_mac_address"}},
+	{"/interface/bridge/filter", MikrotikItem{"chain": "input", "action": "accept", "disabled": "yes",
+		"dst-mac-address": "01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF"}, []string{"stp_root_address", "stp_sender_address"}},
 	{"/interface/bridge/filter", MikrotikItem{"chain": "forward", "action": "accept", "disabled": "yes",
 		"mac-protocol": "ip"}, []string{"ip_protocol"}},
 	{"/interface/bridge/port", MikrotikItem{"bridge": "t049r", "interface": "t049r-vxlan"}, []string{"path_cost"}},

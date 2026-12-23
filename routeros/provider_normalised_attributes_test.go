@@ -426,6 +426,7 @@ func TestValidateMacWithMask(t *testing.T) {
 	for v, ok := range map[string]bool{
 		"02:00:00:00:01:01": true, "02:00:00:00:01:01/FF:FF:FF:00:00:00": true, "02-00-00-00-01-01": true,
 		"02:00:00:00:01": false, "02:00:00:00:01:01/24": false, "02:00:00:00:01:01/": false, "": false,
+		"02:00:00:00:01:01:00:01": false, "02:00:00:00:01:01/FF:FF:FF:FF:FF:FF:FF:FF": false,
 	} {
 		if _, errs := validateMacWithMask(v, "attr"); (len(errs) == 0) != ok {
 			t.Errorf("%q: %v", v, errs)

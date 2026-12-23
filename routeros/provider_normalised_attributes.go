@@ -231,6 +231,18 @@ func normalizeMac(s string) string {
 	return s
 }
 
+// validateMac takes a MAC address in the forms RouterOS takes. validation.IsMACAddress
+// alone also takes one of 8 or 20 bytes, which RouterOS refuses.
+func validateMac(i interface{}, k string) ([]string, []error) {
+	if _, errs := validation.IsMACAddress(i, k); len(errs) > 0 {
+		return nil, errs
+	}
+	if mac, err := net.ParseMAC(i.(string)); err != nil || len(mac) != 6 {
+		return nil, []error{fmt.Errorf("expected %q to be a MAC address of 6 bytes, got %v", k, i)}
+	}
+	return nil, nil
+}
+
 // validateMacWithMask takes a MAC address, and one with a mask.
 func validateMacWithMask(i interface{}, k string) ([]string, []error) {
 	v, ok := i.(string)
@@ -238,10 +250,25 @@ func validateMacWithMask(i interface{}, k string) ([]string, []error) {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
 	address, mask, found := strings.Cut(v, "/")
-	_, errs := validation.IsMACAddress(address, k)
+	_, errs := validateMac(address, k)
 	if found {
-		_, maskErrs := validation.IsMACAddress(mask, k)
+		_, maskErrs := validateMac(mask, k)
 		errs = append(errs, maskErrs...)
 	}
 	return nil, errs
+}
+
+// ValidationMacAddressWithMask takes a MAC address with a mask, also behind
+// "!", as the bridge filter does. RouterOS refuses one without a mask there.
+func ValidationMacAddressWithMask(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	v = strings.TrimPrefix(v, "!")
+	if !strings.Contains(v, "/") {
+		return nil, []error{fmt.Errorf("expected %s to have a mask, such as 02:00:00:00:00:01/FF:FF:FF:FF:FF:FF for "+
+			"one address, got %q", k, i)}
+	}
+	return validateMacWithMask(v, k)
 }

@@ -10,10 +10,12 @@ import (
 // back as 02:00:00:00:01:0A, so the plan would show a change that never goes
 // away. TestMacAddressForms finds the ones that are missing here.
 var macAttributes = map[string][]string{
-	"/caps-man/access-list":            {"mac_address", "mac_address_mask"},
-	"/caps-man/interface":              {"mac_address", "radio_mac"},
-	"/interface/bonding":               {"forced_mac_address"},
-	"/interface/bridge":                {"admin_mac"},
+	"/caps-man/access-list": {"mac_address", "mac_address_mask"},
+	"/caps-man/interface":   {"mac_address", "radio_mac"},
+	"/interface/bonding":    {"forced_mac_address"},
+	"/interface/bridge":     {"admin_mac"},
+	"/interface/bridge/filter": {"arp_dst_mac_address", "arp_src_mac_address", "dst_mac_address", "src_mac_address",
+		"stp_root_address", "stp_sender_address"},
 	"/interface/ethernet":              {"mac_address"},
 	"/interface/ethernet/switch/rule":  {"dst_mac_address", "src_mac_address"},
 	"/interface/lte/apn":               {"passthrough_mac"},

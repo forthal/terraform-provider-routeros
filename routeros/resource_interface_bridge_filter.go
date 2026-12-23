@@ -39,6 +39,9 @@ import (
 
 */
 
+const macWithMaskNote = " A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with " +
+	"a `!` in front."
+
 // ResourceIPFirewallFilter https://help.mikrotik.com/docs/spaces/ROS/pages/328068/Bridging+and+Switching#BridgingandSwitching-BridgeFirewall
 func ResourceInterfaceBridgeFilter() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
@@ -65,8 +68,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"arp_dst_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "ARP destination MAC address",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "ARP destination MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"arp_gratuitous": {
 			Type:        schema.TypeBool,
@@ -101,8 +104,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"arp_src_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "ARP source MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "ARP source MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"chain": {
 			Type:     schema.TypeString,
@@ -120,7 +123,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"dst_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Destination MAC address.",
+			Description:  "Destination MAC address." + macWithMaskNote,
 			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"dst_port": {
@@ -256,8 +259,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"src_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Source MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "Source MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"src_port": {
 			Type:        schema.TypeString,
@@ -295,8 +298,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_root_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Root bridge MAC address",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "Root bridge MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"stp_port": {
 			Type:             schema.TypeString,
@@ -323,8 +326,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_sender_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "STP message sender MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "STP message sender MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"stp_sender_priority": {
 			Type:             schema.TypeString,

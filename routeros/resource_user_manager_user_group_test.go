@@ -126,13 +126,14 @@ func TestAccUserManagerUserGroupTest_moveToAuthMethods(t *testing.T) {
   offered_eap_methods  = ["tls"]`, "pap", "tls", update),
 			step(`outer_auths = ["pap"]`, "pap", "", update),
 			step(old, "pap,eap-ttls-pap", "ttls", update),
-			step(`allowed_auth_methods = ["eap-tls"]
-  offered_eap_methods  = ["tls"]`, "eap-tls", "tls", update),
+			// Not the last step: the destroy runs with the configuration of that one.
 			{
 				Config: testAccUserManagerUserGroupConfig(`outer_auths = ["pap"]
   allowed_auth_methods = ["pap"]`),
 				ExpectError: regexp.MustCompile(`conflicts with outer_auths`),
 			},
+			step(`allowed_auth_methods = ["eap-tls"]
+  offered_eap_methods  = ["tls"]`, "eap-tls", "tls", update),
 		}
 	})
 }

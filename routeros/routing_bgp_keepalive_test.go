@@ -7,7 +7,6 @@ import (
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // keepalive_time had the default 3m up to 2.12.0. RouterOS uses a third of the
@@ -106,6 +105,8 @@ func TestAccBGPKeepaliveFromRelease(t *testing.T) {
 	// As in testAccStateUpgradeFromRelease.
 	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
 	config := testAccBGPKeepaliveConfig
+	noChange := testAccStepNoChange(config("a", "", ""))
+	noChange.Check = testCheckBGPKeepalive("3m", "3m")
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -121,14 +122,7 @@ func TestAccBGPKeepaliveFromRelease(t *testing.T) {
 						},
 						Config: config("a", "", ""),
 					},
-					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config("a", "", ""),
-						ConfigPlanChecks: resource.ConfigPlanChecks{
-							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
-						},
-						Check: testCheckBGPKeepalive("3m", "3m"),
-					},
+					noChange,
 					{
 						ProviderFactories: testAccProviderFactories,
 						Config:            config("b", "", ""),

@@ -86,14 +86,8 @@ func TestAccRouteBlackholeFromRelease(t *testing.T) {
 				ExpectNonEmptyPlan: blackhole,
 			}
 		}
-		now := func(blackhole bool, plan plancheck.PlanCheck) resource.TestStep {
-			return resource.TestStep{
-				ProviderFactories: testAccProviderFactories,
-				Config:            config(blackhole),
-				ConfigPlanChecks:  resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plan}},
-				Check:             testCheckBlackhole(address, r.path, blackhole),
-			}
-		}
+		noChange := testAccStepNoChange(config(true))
+		noChange.Check = testCheckBlackhole(address, r.path, true)
 		for _, transport := range testNames {
 			t.Run(r.resource+"/"+transport, func(t *testing.T) {
 				resource.Test(t, resource.TestCase{
@@ -104,9 +98,16 @@ func TestAccRouteBlackholeFromRelease(t *testing.T) {
 					CheckDestroy: testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{
 						release(true),
-						now(true, plancheck.ExpectEmptyPlan()),
+						noChange,
 						release(false),
-						now(false, plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate)),
+						{
+							ProviderFactories: testAccProviderFactories,
+							Config:            config(false),
+							ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+							}},
+							Check: testCheckBlackhole(address, r.path, false),
+						},
 					},
 				})
 			})

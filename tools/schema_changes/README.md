@@ -493,6 +493,7 @@ change in the configuration (it does not wait for a 3.0, ADR-0003 amended
 | `rejects` | the provider's validation refuses values RouterOS takes | b |
 | `not-number` | RouterOS takes only numbers; the provider takes any text | b |
 | `enum` | RouterOS takes only keywords; the provider takes any text | b |
+| `abbreviation` | the provider takes the start of a keyword, which RouterOS completes | b |
 | `set-order` | a set, but RouterOS keeps the order given: a list if the order means something | c |
 | `list-sorted` | a list, but RouterOS sorts the values or drops duplicates | c |
 | `normalised` | RouterOS reads back another form of the value written, no `DiffSuppressFunc` takes it | b |
@@ -528,8 +529,8 @@ without being `Computed` or having a `Default`.
 `rejects` tries the attribute's validation with the values RouterOS takes:
 both ends of each range and every keyword. `-types -markdown` prints all
 findings as tables by group (`-f` limits the paths). `known_types.txt` lists
-the accepted ones, one `path attribute kind # reason` per line; `rejects` and
-`enum` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
+the accepted ones, one `path attribute kind # reason` per line; `rejects`,
+`enum` and `abbreviation` name their values (`rejects=v1,v2`, a space as `%20`, a comma as `%2C`), so a value more
 or less is a new finding. The reason starts with the group of the kind
 (`(b) ...`), with `todo:` for `not-probed` (why the probe cannot tell yet, never `ok:`),
 or with `ok:` for a finding that was looked at and is not a problem (the
@@ -537,6 +538,43 @@ syntax shows only part of what RouterOS takes); `-markdown` lists those
 apart. A line that no longer matches fails the check. The check cannot see
 the values a `StringInSlice` takes that RouterOS does not. `-check` warns of
 a channel release without a dump.
+
+`abbreviation` is about the start of a keyword (`no` for `none`). RouterOS
+completes it and reads the full word back, so every plan would show a change,
+and the provider takes only full words (ADR-0005). The check tries every start
+of every keyword on the attribute, also in a list, a block and an inline map
+(`security.wps`). An attribute whose validation takes one needs
+
+```shell
+go run ./tools/schema_changes -keywords
+```
+
+which writes the keywords of all dumps into
+`routeros/provider_keywords_table.go`; the provider refuses an abbreviation of
+those at plan, and no other value. A test fails when the table is not what the
+dumps give. A number counts as the start of a word (`9` for `9-SIGKILL`), as
+RouterOS reads the word back, unless a dump shows that the attribute takes
+numbers or a time next to the words (`true` in the table: `80` is no
+abbreviation of `802.2`). Where the dumps show only words and the number is a
+value all the same (`0` for the priority of a bridge port), a line in
+`known_types.txt` leaves the attribute out. Next to the name of another item the provider cannot tell a short
+name from an abbreviation. Where a dump shows such names, the attribute is left
+out, and `-keywords` prints it with the names it saw: a keyword among them
+(`dhcp`, `bridge`) means that `isTestItem` in `types.go` has to know it. Where
+none does, its line in `known_types.txt` says so and names the
+keywords (`abbreviation=none # ok: also takes the name of a queue`), and
+`-keywords` leaves it out, too. `TestAccKeywordAbbreviations` writes the
+abbreviations to a router and fails for an attribute where RouterOS keeps one
+as it is, which is a name.
+
+A release without a dump can have a new keyword that is the start of an old one
+(`wpa` next to `wpa2-psk`), and the provider refuses it until the table knows
+it. `-check` warns of a channel release without a dump, and
+`TestAccKeywordAbbreviations`, which CI runs on every supported release, fails
+as RouterOS keeps the new word as it is. It tries only the menus it has an item
+for; for the others (it logs them as skipped) only a user would notice. Then
+make the dump of the release (`make schema-dump`), run `-keywords`, and
+release a patch.
 
 Menus that only hardware has (switch chip, PoE, RouterBOARD settings, W60G)
 have no syntax dump. For them `docs_types.txt` gives the type from the

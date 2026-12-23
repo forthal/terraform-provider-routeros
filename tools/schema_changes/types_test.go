@@ -59,7 +59,7 @@ func TestClassify(t *testing.T) {
 		// A list cut short: the words shown are values, not all of them.
 		{"protocol", synProtocol, rosType{Open: true, Ints: []intRange{{0, 255}}, Words: []string{"dccp", "ddp"}}},
 		// Names of items: a reference, not an enum.
-		{"interface", synBridgeIf, rosType{Open: true, Other: true,
+		{"interface", synBridgeIf, rosType{Open: true, Other: true, Names: true, ItemNames: []string{"ether1", "ether2", "list"},
 			Words: []string{"all", "dynamic", "none", "static"}}},
 		// The syntax describes the upload half of upload/download.
 		{"max-limit", synMaxLimit, rosType{Part: true, Ints: []intRange{{0, 1<<63 - 1}}}},

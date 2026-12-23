@@ -165,6 +165,7 @@ func allTypeFindings(dumps map[string]syntaxDump, lists map[string]probeDump,
 	fromDocs, unused := checkDocsTypes(dumps, docs)
 	unused = append(unused, unusedManual(lists, manual)...)
 	findings = append(findings, fromDocs...)
+	findings = append(findings, abbreviationFindings(dumps)...)
 	sort.Slice(findings, func(i, j int) bool { return findings[i].key() < findings[j].key() })
 	return findings, unused
 }

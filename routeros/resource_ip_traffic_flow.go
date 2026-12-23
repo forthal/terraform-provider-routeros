@@ -30,9 +30,10 @@ func ResourceIpTrafficFlow() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"cache_entries": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "Number of flows which can be in router's memory simultaneously.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Number of flows which can be in router's memory simultaneously: `1k`, `2k`, `4k`, `8k`, `16k`, " +
+				"`32k`, `64k`, `128k`, `256k`, `512k`, `1M`, `2M`, `4M`, `8M`, `16M` or `32M`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyEnabled: PropEnabled("Enable/Disable Traffic-Flow system"),

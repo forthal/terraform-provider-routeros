@@ -1448,7 +1448,7 @@ func sampleValues(arg string, a argSyntax) []string {
 	var objects []string
 	for _, style := range []string{"none", "obj-dynamic"} {
 		for _, c := range a.Completion[style] {
-			if c != "ether1" && c != "lo" && (routerObjects[c] || routerInterfaces[c]) {
+			if c != "ether1" && c != "lo" && (routerObjects[c] || isTestItem(arg, c)) {
 				objects = append(objects, c)
 			}
 		}

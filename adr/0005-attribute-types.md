@@ -120,14 +120,23 @@ Where the types can come from:
 
    Amended 2026-12-23 (the owner's decision): the provider takes only the
    full words of RouterOS, not an abbreviation that RouterOS completes (`no`
-   for `none`). Where the provider checks the keywords of an attribute, an
-   abbreviation is refused at the plan, and that stays so. Not every
-   attribute has such a check yet. Examples are `horizon` of a bridge port (a
-   word next to a number), `rp_filter` of the IP settings (only words) and the
-   values of the inline maps, such as `security` of a WiFi interface.
-   There an abbreviation reaches the router, which reads it back as the full
-   word, and every plan shows a change. The missing checks are still to be
-   added.
+   for `none`). An abbreviation is refused at the plan with the full words in
+   the message, as RouterOS reads the full word back and every plan would
+   show a change. That holds next to a number or a time too, and in a list or
+   an inline map. A number is the start of a word, too (`9` for
+   `9-SIGKILL`, `5` for `5mhz`), except where the attribute takes numbers:
+   where a dump shows a range or a time (`80` is no abbreviation of
+   `802.2`), and for the priority of a bridge port (`0`). The words come from
+   the syntax dumps (`tools/schema_changes/syntax`), and only the start of a
+   word is refused: any other value goes to the router. So a keyword of a
+   release without a dump works, unless it is itself the start of a word of
+   the dumps; the README of `tools/schema_changes` says who notices that, and
+   what to do. `make schema-check` fails for an attribute that takes an
+   abbreviation. Attributes that also take the name of an item (an interface, a list, a queue, a chain,
+   a mark) have no such check, as a name can be the start of a keyword.
+   `known_types.txt` lists those that the dumps do not show to be names.
+   `require` for `required` in a PPP profile stays: it is the word of earlier
+   releases of the provider, and the plan shows no change for it.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

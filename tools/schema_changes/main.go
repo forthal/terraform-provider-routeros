@@ -37,6 +37,8 @@ var (
 		"With -check or -types: types from the MikroTik manual for menus CHR has not")
 	listTestsOut = flag.Bool("list-tests", false, "Write acceptance tests of list attributes from the probe files into "+
 		listTestsFile)
+	keywordsOut = flag.Bool("keywords", false, "Write the keywords that the provider checks for abbreviations from the "+
+		"syntax dumps into "+keywordsFile)
 	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
 		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
 )
@@ -80,6 +82,12 @@ func main() {
 		return
 	}
 
+	if *keywordsOut {
+		if err := keywordsCmd(); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
 	if *listProbe {
 		if err := listProbeCmd(*filter); err != nil {
 			log.Fatal(err)

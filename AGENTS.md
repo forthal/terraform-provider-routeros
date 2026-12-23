@@ -127,7 +127,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   `tools/schema_changes/known.txt` and `known_types.txt` list accepted
   exceptions with a reason; fix the provider rather than adding to them. A
   new resource or attribute passes it before merging, with a probe run on a
-  test CHR where it reports `not-probed` (ADR-0005).
+  test CHR where it reports `not-probed` (ADR-0005). Where it reports
+  `abbreviation`, run `go run ./tools/schema_changes -keywords`: the provider
+  takes only full words.
 - `docs/` is generated: change the schema descriptions, `templates/` or
   `examples/`, then run `make docs`. CI fails when that changes a file.
 - Prefer a standard, maintained library to custom code, in the provider and

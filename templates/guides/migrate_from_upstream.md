@@ -110,7 +110,9 @@ apply:
    `terraform validate` does not report.
 4. "BREAKING CHANGES" of 2.10.0 and later in the same changelog: attributes that
    became text, values that the plan refuses now, and changes that only the plan
-   shows (step 6).
+   shows (step 6). The plan also refuses the start of a RouterOS keyword, such as
+   `no` for `none`, which the upstream provider sent as it was: write the full
+   word, which the message names.
 5. Terraform hides more secrets than with the upstream provider
    ([Secrets](https://registry.terraform.io/providers/forthal/routeros/latest/docs#secrets)).
    `terraform validate` does not report this: the plan stops with "Output refers

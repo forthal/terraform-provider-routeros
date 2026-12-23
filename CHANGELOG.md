@@ -1,3 +1,86 @@
+## [2.11.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.10.0...v2.11.0) (2026-12-23)
+
+### ⚠ BREAKING CHANGES
+
+* **ip_address:** `address` of `routeros_ip_address` without a prefix length is
+refused when the router has another one than `/32`. Before, every plan showed a
+change that no apply could remove. Now the plan stops with an error until the
+prefix length is written, also for a disabled address. Correct the configuration
+before you upgrade the provider of an automated run:
+
+```terraform
+resource "routeros_ip_address" "example" {
+  interface = "bridge"
+  address   = "192.0.2.1/24" # before: "192.0.2.1"
+}
+```
+* `hold_time = "10s"` of the `routeros_system_routerboard_button_*`
+resources is `10s..1m` now. Before, the router kept the longest time it had. Write
+the range, such as `10s..30s`, to keep another one.
+* **zerotier:** `port` of `routeros_zerotier` left out keeps the port of the
+router. Before, Terraform set another port back to 9993, also when the
+configuration never had `port`. Write `port = 9993` for that.
+* **ip_address:** `network` of `routeros_ip_address` follows the address when it
+is left out. An address that was changed with an earlier version may still have
+the network of the old one, such as `192.0.2.2/32` with the network `192.0.2.1`.
+That looks like the remote end of a point-to-point link and stays. Write
+`network` once to correct it:
+
+```terraform
+resource "routeros_ip_address" "example" {
+  interface = "bridge"
+  address   = "192.0.2.2/32"
+  network   = "192.0.2.2"
+}
+```
+* a value of two parts that is written without the second one
+sets that one to its default now. Before, the router kept what it had, and every
+plan showed a change. With `max_limit = "10M"` and `10M/5M` on the router, the
+next apply removes the download limit. Write both values to keep them:
+
+```terraform
+resource "routeros_queue_simple" "example" {
+  name      = "example"
+  target    = ["192.0.2.0/24"]
+  max_limit = "10M/5M" # "10M" is "10M/0" now
+}
+```
+
+| Attribute | Second value when it is left out |
+|---|---|
+| `max_limit`, `limit_at`, `burst_limit` and `burst_threshold` of `routeros_queue_simple` | `0` |
+| `burst_time` of `routeros_queue_simple` | `0s` |
+| `priority` of `routeros_queue_simple` | `8` |
+| `bucket_size` of `routeros_queue_simple` | `0.1` |
+| `queue` of `routeros_queue_simple` | `default-small` |
+| `queue_type` of `routeros_ppp_profile` | `default-small` |
+| `bandwidth` of `routeros_interface_ethernet` | `unlimited` |
+| `http_proxy` of `routeros_ip_hotspot_profile` | port `0` |
+| `streaming_server` of `routeros_tool_sniffer` | port `37008` |
+| `filter_mac_address`, `filter_src_mac_address` and `filter_dst_mac_address` of `routeros_tool_sniffer`, each address | `/FF:FF:FF:FF:FF:FF` |
+
+An attribute that is left out as a whole keeps the value of the router. Only a
+filter of the sniffer is cleared then, as before.
+
+### Bug Fixes
+
+* **dhcp_server:** keep the lease time that is left out of the configuration ([768344f](https://github.com/forthal/terraform-provider-routeros/commit/768344fc7baa6e7d4f1d8a9896d88e15d6ff2cb7))
+* do not crash when an update has every attribute configured ([c00d5ac](https://github.com/forthal/terraform-provider-routeros/commit/c00d5acbd9c964bb2321f6dc3c3d9eeacf7813af))
+* **ip_address:** change the network together with the address ([fd7fcc8](https://github.com/forthal/terraform-provider-routeros/commit/fd7fcc8ffbd2cea76bb8ee9a51aed6781bf36d61))
+* **ip_address:** refuse an address without a prefix length when the router has another one than /32 ([c94254e](https://github.com/forthal/terraform-provider-routeros/commit/c94254e9963af4edf3b3a7f8eec3a102b8eb5932))
+* **ip_address:** refuse an empty address in the plan ([4321f88](https://github.com/forthal/terraform-provider-routeros/commit/4321f88b81c2f02649d4a37a6ce654c26d28439d))
+* listen_port, the action of a logging rule, simple_queue and the ZeroTier network may be left out ([36daca8](https://github.com/forthal/terraform-provider-routeros/commit/36daca88b1bb242e9cdc41768a844a34ffd88d4f))
+* **queue_type:** remove an old cake_overhead_scheme when the kind changes to cake ([ccd5a11](https://github.com/forthal/terraform-provider-routeros/commit/ccd5a1184687bbe907c187f6c034b0845174e905))
+* refuse a hold_time of a button over 1m in the plan ([691585f](https://github.com/forthal/terraform-provider-routeros/commit/691585fdbedb511659a572012b77b188cb7f7d06))
+* set the longest hold_time of a button to 1m when it is left out ([8270615](https://github.com/forthal/terraform-provider-routeros/commit/8270615b69845b564fd4d18410289ff33f4c215b))
+* set the second value of a pair to its default when it is left out ([57a1cda](https://github.com/forthal/terraform-provider-routeros/commit/57a1cda4032a00c16ab7e3912bb3ee704cc500e3))
+* show no change for a value RouterOS writes in another form ([f4a1cd4](https://github.com/forthal/terraform-provider-routeros/commit/f4a1cd4a811966fb27eaf8c12d17067d62b7d247))
+* **tool_graphing_interface:** replace the rule when the interface changes ([caed4e2](https://github.com/forthal/terraform-provider-routeros/commit/caed4e240f2cc585b6cffaa8a1a7008da3a5c529))
+* **tool_graphing_queue:** replace the rule when the queue changes ([351ced5](https://github.com/forthal/terraform-provider-routeros/commit/351ced5972a5700a54a68e6874ff0202d325c234))
+* **tool_sniffer:** use the full mask for a filter address that is written without one ([7ded3a4](https://github.com/forthal/terraform-provider-routeros/commit/7ded3a478008143d3bd4bd05acb69d914df2f67d))
+* treat an empty value like one that is left out where RouterOS picks it ([dfbccf5](https://github.com/forthal/terraform-provider-routeros/commit/dfbccf58d3b2978e7392948321d2f8fe3f9940be))
+* **zerotier:** let RouterOS pick the port that is left out ([993fcb1](https://github.com/forthal/terraform-provider-routeros/commit/993fcb11a7f393227479cff532c596b34d71934f))
+
 ## [2.10.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.9.0...v2.10.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

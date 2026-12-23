@@ -173,7 +173,8 @@ check: $(if $(filter 0,$(OFFLINE)),,check-offline)
 
 # --- Static analysis (TESTING.md, "Static analysis") -------------------------
 #
-#   make lint [LINT_BASE=origin/main]    golangci-lint, only issues that are new since the
+#   make lint [LINT_BASE=origin/main]    gofmt, the use of the shared helpers (tools/helpers)
+#                                        and golangci-lint, only issues that are new since the
 #                                        merge base with LINT_BASE; CI runs this one
 #   make lint-all                        golangci-lint, every issue
 #   make vulncheck                       known vulnerabilities in the dependencies and in Go
@@ -193,6 +194,7 @@ lint:
 	@files="$$(git diff --name-only --diff-filter=d --merge-base '$(LINT_BASE)' -- '*.go')" || exit 1; \
 	if [ -n "$$files" ]; then unformatted="$$(gofmt -l $$files)" || exit 1; fi; \
 	if [ -n "$$unformatted" ]; then echo "Not formatted, run gofmt -w on:"; echo "$$unformatted"; exit 1; fi
+	go run ./tools/helpers -base '$(LINT_BASE)'
 	$(GOLANGCI_LINT) run --new-from-merge-base='$(LINT_BASE)'
 
 lint-all:

@@ -23,7 +23,8 @@ image was tried and is not used (option D).
 **Amended:** 2026-12-23 — a third workflow checks that the generated docs are
 up to date (decision 10).
 **Amended:** 2026-12-23 — static analysis: golangci-lint and govulncheck in
-CI, and an optional pre-commit hook (decision 14).
+CI, a check that resources use the shared helpers, and an optional pre-commit
+hook (decision 14).
 
 ## Context
 
@@ -275,7 +276,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make check-container VERSION=…` | *(added 2026-12-22)* The container test on a router with device-mode `container=yes`; CI runs it on x86 |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |
     | `make schema-check` | *(added)* Compares the provider with the RouterOS schemas (ADR-0003) |
-    | `make lint`, `make lint-all` | *(added 2026-12-23)* golangci-lint: issues that are new since `origin/main`, or every issue (decision 14) |
+    | `make lint`, `make lint-all` | *(added 2026-12-23)* golangci-lint: issues that are new since `origin/main`, or every issue; `make lint` also checks the use of the shared helpers (decision 14) |
     | `make vulncheck` | *(added 2026-12-23)* Known vulnerabilities in the dependencies and in Go (decision 14) |
     | `go run ./tools/ci watch` | *(added 2026-12-21)* CI: decides whether a new RouterOS release needs the acceptance tests on `main`; by hand it only reports |
     | `go run ./tools/ci summary` | *(added 2026-12-21)* CI: the result table of an acceptance run |
@@ -300,6 +301,17 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       changes fail it, and the older ones are cleaned up separately. The price
       is that an issue a change causes elsewhere, such as a function that
       loses its last caller, is not reported.
+    - **`tools/helpers`**, part of `make lint`: resources and data sources use
+      the shared validators, comparisons and attributes of `routeros/` instead
+      of writing them again. golangci-lint's `forbidigo` was not enough: it
+      forbids names, and these rules need the text of a regular expression,
+      the attribute it is on and the other fields of its schema. So it is a
+      small program on `go/ast`, without type information, which runs in under
+      a second. The 199 places from before are in `known.txt`, which only gets
+      shorter; new code can have an exception with a reason. Few false alarms
+      matter more than finding every copy: every function written into a
+      schema, or every common attribute with a description of its own, is not
+      reported, since many are right.
     - **govulncheck** in `govulncheck.yml`, on pull requests that change
       `go.mod` or `go.sum` and every Monday on `main`. It runs with the Go of
       `go.mod`, as the release does. On 2026-12-23 it finds nothing in the

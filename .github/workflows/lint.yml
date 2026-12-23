@@ -1,8 +1,9 @@
-# golangci-lint on pull requests (.golangci.yml). Only issues on lines the pull
-# request adds or changes fail it, and changed files that are not formatted:
-# the code has older issues, which are cleaned up separately. It needs no
-# router. Repeat it locally with `make lint` (`make lint-all` lists the older
-# issues too).
+# golangci-lint on pull requests (.golangci.yml), and the use of the shared
+# helpers (tools/helpers). Only issues on lines the pull request adds or changes
+# fail it, changed files that are not formatted, and new code that writes a
+# helper again: the code has older issues, which are cleaned up separately. It
+# needs no router. Repeat it locally with `make lint` (`make lint-all` lists the
+# older issues of golangci-lint too).
 #
 # Actions are pinned to a commit, as in release.yml; the comment names the tag.
 name: Lint
@@ -17,6 +18,7 @@ on:
       - 'go.mod'
       - 'go.sum'
       - '.golangci.yml'
+      - 'tools/helpers/**'
       - 'Makefile'
       - '.github/workflows/lint.yml'
   workflow_dispatch:
@@ -30,7 +32,7 @@ concurrency:
 
 jobs:
   lint:
-    name: golangci-lint
+    name: Lint
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:

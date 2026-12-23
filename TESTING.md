@@ -48,7 +48,7 @@ versions should work, but nobody checks them.
 |---|---|---|
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
-| `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`. See "Static analysis". |
+| `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, and the use of the shared helpers. See "Static analysis". |
 | `make vulncheck` | no | Known vulnerabilities in the dependencies and in Go's standard library that the code reaches. See "Static analysis". |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |
 | `make testacc` | yes | Acceptance tests (`TestAcc*`, about 185). Each runs twice, over the API (`apis://`) and over REST (`https://`): create, read, import, update, destroy. |
@@ -77,6 +77,25 @@ or two the first time. `GOMAXPROCS=4 make lint` uses fewer CPUs.
   update in `go.mod` deprecates. `make lint-all` shows them.
 - A Go file that changes has to be formatted as a whole, because `gofmt`
   may realign the lines next to the changed ones.
+
+`make lint` also runs `go run ./tools/helpers`: the resources and data sources
+have to use the shared validators, comparisons and attributes of `routeros/`
+(the table in AGENTS.md, "Helpers") instead of writing them again. Its message
+names the helper.
+
+- It reads the source of the schemas (`tools/helpers/rules.go`). A regular
+  expression is recognised by the values it takes: one that takes `10s` and
+  `1m30s` and no other text is one for a time. An attribute counts as a copy of
+  a shared one only when it would behave the same.
+- `tools/helpers/known.txt` has the places from before the check. A line that
+  no longer matches fails, and so does a new one: the list only gets shorter.
+  `go run ./tools/helpers -update` removes the lines that no longer match.
+- An exception in new code is a comment with a reason, on the line or above it:
+  `//helpers:allow number-regexp only multiples of 16`. One without a reason,
+  or that matches nothing, fails.
+- The schemas of older versions of a resource (`*_v0.go`) are not checked. A
+  rule that reports correct code is removed rather than worked around; each has
+  examples of both in `tools/helpers/main_test.go`.
 
 `make vulncheck` runs
 [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) and fails
@@ -324,7 +343,7 @@ These workflows test the code and docs of pull requests to `main` and
   whether a description is true is for the review.
 - `.github/workflows/lint.yml` ("Lint") runs `make lint` against the base
   branch when a pull request changes Go code, `go.mod`, `go.sum`,
-  `.golangci.yml` or the `Makefile`.
+  `.golangci.yml`, `tools/helpers` or the `Makefile`.
 - `.github/workflows/govulncheck.yml` ("Vulnerabilities") runs
   `make vulncheck` when a pull request changes `go.mod` or `go.sum`, and on
   `main` every Monday, because new vulnerabilities are published while the

@@ -11,8 +11,8 @@ repos:
         entry: gofmt -l -w
         language: system
         types: [go]
-      - id: golangci-lint
-        name: golangci-lint (new issues)
+      - id: lint
+        name: helpers and golangci-lint (new issues)
         entry: make lint LINT_BASE=HEAD
         language: system
         types: [go]

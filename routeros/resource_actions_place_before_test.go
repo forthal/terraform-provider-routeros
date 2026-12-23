@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"maps"
 	"sync"
 	"testing"
 
@@ -55,6 +56,29 @@ func TestSchemaWithSkipFieldsPlaceBefore(t *testing.T) {
 				t.Errorf("the shared schema got a skip list: %v", sf.Default)
 			case before != nil && sf.Default != before:
 				t.Errorf("the shared skip list changed: %v, was %v", sf.Default, before)
+			}
+		})
+	}
+}
+
+// Without fields the copy skips what the schema skips. It is still a copy: the
+// update of a queue type changes an attribute in it.
+func TestSchemaWithSkipFieldsNone(t *testing.T) {
+	own := PropSkipFields("a", "b")
+	for name, s := range map[string]map[string]*schema.Schema{
+		"no list":  {KeyName: PropNameForceNewRw},
+		"own list": {KeyName: PropNameForceNewRw, MetaSkipFields: own},
+	} {
+		t.Run(name, func(t *testing.T) {
+			want := maps.Clone(s)
+			c := schemaWithSkipFields(s)
+			if !maps.Equal(c, want) {
+				t.Errorf("got %v, want %v", c, want)
+			}
+			c[KeyName] = PropCommentRw
+			delete(c, MetaSkipFields)
+			if !maps.Equal(s, want) || own.Default != `"a","b"` {
+				t.Errorf("the shared schema changed: %v", s)
 			}
 		})
 	}

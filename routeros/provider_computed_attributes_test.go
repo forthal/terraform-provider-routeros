@@ -112,6 +112,37 @@ func TestZerotierControllerNetwork(t *testing.T) {
 	}
 }
 
+// An update of a controller that has every optional attribute in the
+// configuration has nothing to leave out.
+func TestZerotierControllerAllConfigured(t *testing.T) {
+	const name = "routeros_zerotier_controller"
+	config := map[string]string{
+		"broadcast": "true", "comment": "new", "disabled": "false", "instance": "zt1", "ip_range": "192.0.2.10-192.0.2.20",
+		"ip6_6plane": "false", "ip6_range": "2001:db8::1-2001:db8::9", "ip6_rfc4193": "false", "mtu": "1400", "multicast_limit": "32",
+		"name": "c", "network": "1111", "private": "true", "routes": "192.0.2.0/24",
+	}
+	for attr, s := range ResourceZerotierController().Schema {
+		if _, ok := config[attr]; !ok && s.Optional && !reMetadataFields.MatchString(attr) {
+			t.Errorf("%s is not in the configuration", attr)
+		}
+	}
+	prior := maps.Clone(config)
+	prior["id"], prior["comment"] = "*1", "old"
+	router := MikrotikItem{".id": "*1"}
+	for attr, v := range config {
+		router[SnakeToKebab(attr)] = v
+	}
+	sent, after := testApplySent(t, name, prior, config, &queueTypeTestClient{item: router})
+	for _, attr := range []string{"comment", "ip_range", "ip6_range", "mtu", "network", "routes"} {
+		if got := sent[SnakeToKebab(attr)]; got != config[attr] {
+			t.Errorf("sent %s = %q, want %q", attr, got, config[attr])
+		}
+	}
+	if got := after["comment"]; !got.RawEquals(cty.StringVal("new")) {
+		t.Errorf("comment = %#v in the state", got)
+	}
+}
+
 // The network of an address follows the address, as that of a new one does.
 // RouterOS keeps the network of a /32, whether it is sent or not.
 func TestIPAddressNetwork(t *testing.T) {

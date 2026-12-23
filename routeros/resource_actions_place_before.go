@@ -21,13 +21,17 @@ func DefaultUpdateSkipPlaceBefore(s map[string]*schema.Schema) schema.UpdateCont
 // schemaWithSkipFields returns a copy of the schema whose MetaSkipFields also
 // lists the fields; the schema itself is not changed. Terraform updates items
 // in parallel, and changing the shared schema for one call would change it for
-// the calls running at the same time.
+// the calls running at the same time. Without fields it is a copy all the same,
+// as queueTypeUpdate changes an attribute in it.
 func schemaWithSkipFields(s map[string]*schema.Schema, fields ...string) map[string]*schema.Schema {
 	c := make(map[string]*schema.Schema, len(s)+1)
 	for k, v := range s {
 		c[k] = v
 	}
 
+	if len(fields) == 0 {
+		return c
+	}
 	skip := PropSkipFields(fields...)
 	if sf, ok := s[MetaSkipFields]; ok && sf != nil {
 		copied := *sf

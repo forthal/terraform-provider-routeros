@@ -25,8 +25,8 @@ import (
 // so does one that does not have it yet (minVersionAttributes).
 //
 // For a user: an attribute with a default of the provider (distance of a
-// route, keepalive_time of a BGP connection) shows that default in the plan when
-// the field was unset, even if the configuration does not have it. A false of a
+// route) shows that default in the plan when the field was unset, even if the
+// configuration does not have it. A false of a
 // bool or a 0 of a number cannot be told from no value, so its removal shows
 // nothing.
 //

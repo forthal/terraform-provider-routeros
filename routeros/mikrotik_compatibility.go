@@ -24,6 +24,9 @@ var sentWithEveryUpdate = map[string][]string{
 	// While the interface has no circuit ID, RouterOS refuses every write without the address, of a comment
 	// as well: "circuit ID cannot be an empty value when using L2TPv3 protocol for incoming connections".
 	"/interface/l2tp-ether": {"connect-to"},
+	// The remote end of a point-to-point link. 7.26rc4 replaces it with the address when a write of a new
+	// address lacks it (TestAccIPAddressNetworkFollows); 7.25.3 keeps it.
+	"/ip/address": {"network"},
 	// Not measured, no test router can: each limits what the other may be, so RouterOS may refuse one alone.
 	"/interface/wireless":          {"band", "channel-width"},
 	"/system/routerboard/settings": {"reformat-hold-button", "reformat-hold-button-max"},

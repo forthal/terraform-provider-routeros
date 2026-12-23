@@ -649,6 +649,12 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 			map[string]*terraform.ResourceAttrDiff{"mtu": {Old: "1400", New: "1420"}},
 			map[string]cty.Value{"name": cty.StringVal("l"), "mtu": cty.StringVal("1420")},
 			map[string]string{"mtu": "1420", "connect-to": "192.0.2.1"}, []string{"digest-hash"}},
+		// 7.26rc4 replaces the remote end when a write lacks it.
+		{"the remote end of an address", ResourceIPAddress(),
+			map[string]string{"interface": "l", "address": "192.0.2.1/32", "network": "203.0.113.1", "comment": "a", "disabled": "true"},
+			map[string]*terraform.ResourceAttrDiff{"comment": {Old: "a", New: "b"}},
+			map[string]cty.Value{"interface": cty.StringVal("l"), "address": cty.StringVal("192.0.2.1/32"), "comment": cty.StringVal("b")},
+			map[string]string{"comment": "b", "network": "203.0.113.1"}, []string{"disabled"}},
 		{"the width of a wireless band", ResourceInterfaceWireless(),
 			map[string]string{"name": "w", "band": "2ghz-b/g/n", "channel_width": "20mhz", "country": "etsi"},
 			map[string]*terraform.ResourceAttrDiff{"band": {Old: "2ghz-b/g/n", New: "5ghz-a"}},

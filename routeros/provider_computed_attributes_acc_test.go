@@ -187,6 +187,9 @@ resource "routeros_interface_bridge" "other" {
 					step("address = \"198.51.100.1\"\n  network = \"203.0.113.1\"", "198.51.100.1/32", "203.0.113.1"),
 					// Left out, the other end of a point-to-point link stays.
 					step(`address = "198.51.100.2"`, "198.51.100.2/32", "203.0.113.1"),
+					step("address = \"198.51.100.2\"\n  comment = \"t049\"", "198.51.100.2/32", "203.0.113.1"),
+					// A /24 has none.
+					step(`address = "198.51.100.2/24"`, "198.51.100.2/24", "198.51.100.0"),
 				},
 			})
 		})

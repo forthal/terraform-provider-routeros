@@ -643,6 +643,12 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 			map[string]*terraform.ResourceAttrDiff{"name": {Old: "a", New: "b"}},
 			map[string]cty.Value{"name": cty.StringVal("b"), "output": block(map[string]cty.Value{"redistribute": cty.StringVal("bgp")})},
 			map[string]string{"name": "b", "output.redistribute": "bgp"}, []string{"output.as-override", "output.filter-chain"}},
+		// RouterOS refuses any write without the address while there is no circuit ID.
+		{"the address of an L2TP Ethernet interface", ResourceInterfaceL2tpEther(),
+			map[string]string{"name": "l", "connect_to": "192.0.2.1", "mtu": "1400", "digest_hash": "md5"},
+			map[string]*terraform.ResourceAttrDiff{"mtu": {Old: "1400", New: "1420"}},
+			map[string]cty.Value{"name": cty.StringVal("l"), "mtu": cty.StringVal("1420")},
+			map[string]string{"mtu": "1420", "connect-to": "192.0.2.1"}, []string{"digest-hash"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.state["id"] = "*1"

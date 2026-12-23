@@ -216,7 +216,15 @@ var macForm = shortForm{
 
 var macMaskEqual = ListEqual(macForm.full)
 
+// normalizeMac writes a MAC address as RouterOS reads it back, also one behind
+// "!" and one with a mask.
 func normalizeMac(s string) string {
+	if rest, ok := strings.CutPrefix(s, "!"); ok {
+		return "!" + normalizeMac(rest)
+	}
+	if address, mask, ok := strings.Cut(s, "/"); ok {
+		return normalizeMac(address) + "/" + normalizeMac(mask)
+	}
 	if m, err := net.ParseMAC(s); err == nil {
 		return strings.ToUpper(m.String())
 	}

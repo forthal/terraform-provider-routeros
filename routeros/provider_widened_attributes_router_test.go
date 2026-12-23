@@ -316,3 +316,16 @@ func TestWidenedMatchersRemoved(t *testing.T) {
 		}
 	}
 }
+
+// The data source reads a rule whose DSCP is a word.
+func TestMangleDataSourceNewDscp(t *testing.T) {
+	r := DatasourceIPFirewall()
+	d := schema.TestResourceDataRaw(t, r.Schema, map[string]any{"mangle": []any{map[string]any{}}})
+	c := &widenedRouter{item: MikrotikItem{".id": "*1", "chain": "prerouting", "action": "change-dscp", "new-dscp": "from-priority"}}
+	if diags := r.ReadContext(t.Context(), d, c); diags.HasError() {
+		t.Fatal(diags)
+	}
+	if got := d.Get("mangle.0.new_dscp"); got != "from-priority" {
+		t.Errorf("new_dscp = %#v", got)
+	}
+}

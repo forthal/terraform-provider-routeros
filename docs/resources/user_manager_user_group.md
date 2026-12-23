@@ -42,6 +42,7 @@ resource "routeros_user_manager_user_group" "test" {
 ### Optional
 
 - `attributes` (List of String) A custom set of colon-separated attributes with their values will be added to `Access-Accept` messages for users in this group.
+- `comment` (String)
 - `inner_auths` (Set of String) A set of allowed authentication methods for tunneled authentication methods (`ttls-pap`, `ttls-chap`, `ttls-mschap1`, `ttls-mschap2`, `peap-mschap2`).
 - `outer_auths` (Set of String) A set of allowed authentication methods (`pap`, `chap`, `mschap1`, `mschap2`, `eap-tls`, `eap-ttls`, `eap-peap`, `eap-mschap2`).
 

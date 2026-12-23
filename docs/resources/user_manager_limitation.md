@@ -20,6 +20,7 @@ resource "routeros_user_manager_limitation" "test" {
 
 ### Optional
 
+- `comment` (String)
 - `download_limit` (Number) The total amount of traffic a user can download in bytes.
 - `rate_limit_burst_rx` (Number)
 - `rate_limit_burst_threshold_rx` (Number)

@@ -21,6 +21,7 @@ resource "routeros_user_manager_router" "test" {
 ### Optional
 
 - `coa_port` (Number) Port number of CoA (Change of Authorization) communication.
+- `comment` (String)
 - `disabled` (Boolean)
 - `shared_secret` (String, Sensitive) The shared secret to secure communication.
 

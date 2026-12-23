@@ -34,6 +34,7 @@ func ResourceUserManagerRouter() *schema.Resource {
 			Description:  "Port number of CoA (Change of Authorization) communication.",
 			ValidateFunc: Validation64k,
 		},
+		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
 		KeyName:     PropName("Unique name of the RADIUS client."),
 		"shared_secret": {

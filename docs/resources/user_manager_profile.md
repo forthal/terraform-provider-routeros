@@ -19,6 +19,7 @@ resource "routeros_user_manager_profile" "test" {
 
 ### Optional
 
+- `comment` (String)
 - `name_for_users` (String) The name that will be shown to users in the web interface.
 - `override_shared_users` (String) An option whether to allow multiple sessions with the same user name.
 - `price` (Number) The price of the profile.

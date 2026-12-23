@@ -23,7 +23,8 @@ func ResourceUserManagerProfile() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/user-manager/profile"),
 		MetaId:           PropId(Id),
 
-		KeyName: PropName("Unique name of the profile."),
+		KeyComment: PropCommentRw,
+		KeyName:    PropName("Unique name of the profile."),
 		"name_for_users": {
 			Type:             schema.TypeString,
 			Optional:         true,

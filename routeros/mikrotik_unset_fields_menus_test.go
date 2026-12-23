@@ -1190,8 +1190,27 @@ var unsettableMenus = map[string]unsettableMenu{
 	"/user": {
 		item: MikrotikItem{"name": "t047", "group": "read", "password": "t047-Probe-only-9x", "disabled": "yes"},
 	},
+	"/user-manager/limitation": {
+		item: MikrotikItem{"name": "t047"},
+	},
+	"/user-manager/profile": {
+		item: MikrotikItem{"name": "t047", "validity": "unlimited"},
+	},
+	"/user-manager/profile-limitation": {
+		needs: []unsettableNeed{
+			{"/user-manager/limitation", MikrotikItem{"name": "t047"}},
+			{"/user-manager/profile", MikrotikItem{"name": "t047", "validity": "unlimited"}},
+		},
+		item: MikrotikItem{"limitation": "t047", "profile": "t047"},
+	},
+	"/user-manager/router": {
+		item: MikrotikItem{"name": "t047", "address": "192.0.2.47", "shared-secret": "t047", "disabled": "yes"},
+	},
 	"/user-manager/user": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
+	},
+	"/user-manager/user/group": {
+		item: MikrotikItem{"name": "t047"},
 	},
 	"/user/group": {
 		item: MikrotikItem{"name": "t047", "policy": "read"},

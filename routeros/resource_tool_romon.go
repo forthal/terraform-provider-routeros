@@ -51,9 +51,9 @@ func ResourceToolRomon() *schema.Resource {
 			"`routeros_tool_romon_port`. Destroying the resource leaves the service on the router as it is, running if it " +
 			"was: set `enabled = false` first to stop it.",
 
-		CreateContext: thenRead(resSchema, DefaultSystemCreate(resSchema), read),
+		CreateContext: thenRead(DefaultSystemCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultSystemUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultSystemUpdate(resSchema), read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

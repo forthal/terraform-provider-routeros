@@ -162,9 +162,9 @@ func ResourceInterfaceL2tpEther() *schema.Resource {
 	return &schema.Resource{
 		Description: "An L2TPv3 Ethernet pseudowire (`/interface/l2tp-ether`).",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: deleteStatic(resSchema),
 		CustomizeDiff: l2tpEtherConnectToDiff,
 

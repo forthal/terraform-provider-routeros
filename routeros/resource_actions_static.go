@@ -21,7 +21,7 @@ type crudFunc = func(context.Context, *schema.ResourceData, interface{}) diag.Di
 // It covers the read-only attributes, the comment, the attributes in
 // MetaSetUnsetFields and those given in more. Values that are empty already stay
 // as they are, so false and "" of the configuration do not turn into a change.
-// A secret RouterOS hides stays as it is, too (keepHidden), and so does
+// A secret RouterOS hides stays as it is, too (keepHiddenSecrets), and so does
 // everything when the read fails: after an update, that is what was written.
 func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFunc {
 	unsettable := map[string]struct{}{KeyComment: {}}
@@ -33,7 +33,7 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 	for _, name := range more {
 		unsettable[name] = struct{}{}
 	}
-	return keepHidden(s, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		cleared := map[string]interface{}{}
 		for name, attr := range s {
 			if reMetadataFields.MatchString(name) {
@@ -70,7 +70,7 @@ func readAnew(s map[string]*schema.Schema, read crudFunc, more ...string) crudFu
 			d.SetId("")
 		}
 		return diags
-	})
+	}
 }
 
 // deleteStatic removes the item, unless it is gone and a dynamic one has its
@@ -101,66 +101,11 @@ func deleteStatic(s map[string]*schema.Schema) crudFunc {
 	}
 }
 
-// hiddenSecret is what RouterOS reports in place of a secret, set or not, to a
-// user without the policy "sensitive". A secret it leaves out is not set.
-const hiddenSecret = "*****"
-
-// keepHidden wraps a context function so that a secret RouterOS hides keeps the
-// value it had. The state would otherwise get the asterisks, and every plan a
-// change of the secret.
-func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
-	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		before := map[string]interface{}{}
-		for name, attr := range s {
-			if attr.Sensitive {
-				before[name] = d.Get(name)
-			}
-		}
-		diags := f(ctx, d, m)
-		if d.Id() == "" {
-			return diags
-		}
-		for name, v := range before {
-			now := d.Get(name)
-			if list, ok := now.([]interface{}); ok && len(list) == 1 {
-				now = list[0]
-			}
-			if now != hiddenSecret {
-				continue
-			}
-			if err := d.Set(name, v); err != nil {
-				return append(diags, diag.FromErr(err)...)
-			}
-		}
-		return diags
-	}
-}
-
 // thenRead ends a create or an update with a read (readAnew): the answer to
-// them does not show either what RouterOS no longer reports.
-//
-// A failed update leaves the state as it was. The SDK would save the planned
-// values, and the next refresh corrects all of them but a hidden secret, which
-// RouterOS never got. A secret that is no longer in the configuration is not
-// sent: the one in the state may be older than the one on the router.
-func thenRead(s map[string]*schema.Schema, change, read crudFunc) crudFunc {
-	return keepHidden(s, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		config, leftOut := d.GetRawConfig(), map[string]interface{}{}
-		for name, attr := range s {
-			// The lists left out of the configuration are not sent anyway.
-			if !attr.Sensitive || attr.Type != schema.TypeString || d.HasChange(name) ||
-				config.IsNull() || !config.GetAttr(name).IsNull() {
-				continue
-			}
-			v, ok := d.GetOk(name)
-			if !ok {
-				continue
-			}
-			leftOut[name] = v
-			if err := d.Set(name, nil); err != nil {
-				return diag.FromErr(err)
-			}
-		}
+// them does not show either what RouterOS no longer reports. A failed update
+// leaves the state as it was.
+func thenRead(change, read crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		diags := change(ctx, d, m)
 		if diags.HasError() {
 			if !d.IsNewResource() {
@@ -171,13 +116,8 @@ func thenRead(s map[string]*schema.Schema, change, read crudFunc) crudFunc {
 		if d.Id() == "" {
 			return diags
 		}
-		for name, v := range leftOut {
-			if err := d.Set(name, v); err != nil {
-				return append(diags, diag.FromErr(err)...)
-			}
-		}
 		return append(diags, read(ctx, d, m)...)
-	})
+	}
 }
 
 // importStatic is ImportStateCustomContext for a menu that also lists dynamic

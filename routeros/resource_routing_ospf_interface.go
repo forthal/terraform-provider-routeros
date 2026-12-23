@@ -161,9 +161,9 @@ func ResourceRoutingOspfInterface() *schema.Resource {
 		Description: "A static OSPF interface (`/routing/ospf/interface`), such as a virtual link. Interfaces that " +
 			"are matched by a template are in `routeros_routing_ospf_interface_template`.",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{

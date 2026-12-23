@@ -79,9 +79,9 @@ func ResourceSystemCertificateSettings() *schema.Resource {
 			"into RouterOS and the use of revocation lists. Destroying the resource leaves the settings on the router as " +
 			"they are.",
 
-		CreateContext: thenRead(resSchema, DefaultSystemCreate(resSchema), read),
+		CreateContext: thenRead(DefaultSystemCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultSystemUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultSystemUpdate(resSchema), read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 		CustomizeDiff: customdiff.All(builtinTrustStoreKeywordAlone,
 			// RouterOS reports them only with default.

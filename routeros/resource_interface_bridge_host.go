@@ -108,9 +108,9 @@ func ResourceInterfaceBridgeHost() *schema.Resource {
 			"address to one port: behind another one the host is not reached, the computer you manage the router from " +
 			"included.",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{

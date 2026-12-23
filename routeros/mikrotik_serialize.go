@@ -288,6 +288,9 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		// NewMikrotikItem.Fields["fast-forward"] = "true"
 		mikrotikKebabName := SnakeToKebab(terraformSnakeName)
 		value := d.Get(terraformSnakeName)
+		if leaveHidden(d, terraformMetadata, terraformSnakeName, value, rawConfig) {
+			continue
+		}
 
 		// WiFi basic_rates_ag -> basic-rates-a/g
 		if transformSet != nil && terraformMetadata.Type != schema.TypeMap {
@@ -432,7 +435,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			// writing them back would pin stale copies as inline settings on the device.
 			configured, filter := configuredMapKeys(rawConfig, terraformSnakeName)
 			for k, v := range value.(map[string]interface{}) {
-				if _, ok := configured[k]; filter && !ok {
+				if _, ok := configured[k]; filter && !ok || terraformMetadata.Sensitive && v == hiddenSecret {
 					continue
 				}
 				// channel + "." + config

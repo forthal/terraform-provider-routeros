@@ -48,12 +48,54 @@ Some attributes need a newer RouterOS than long-term; their description names th
 - **`routeros_version` lower than the release of the router** refuses new values that the router would take. Set it to the release of the router, or remove it.
 - **To destroy** a resource with a new value that is refused, use `terraform destroy -refresh=false`: without it, Terraform plans the change first.
 
+## The login on the router
+
+The user the provider logs in as needs a group with these policies:
+
+- **`read`, `write` and `api`**, and for a `hosturl` of `https://` or `http://` also `rest-api`: RouterOS refuses REST to a login that has only one of the two. That is enough for most resources.
+- **`policy`** to manage users, groups and SSH keys.
+- **`sensitive`** to read passwords and keys, and to add rules of `routeros_ip_tftp`. Other resources work without it, but Terraform does not see all changes ([Secrets](#secrets)).
+- **`sniff` and `test`**, both, for `routeros_tool_sniffer`. Without them RouterOS takes the settings, but does not start or stop the sniffer, and every plan shows `enabled` again.
+
 ## Secrets
 
 Terraform hides the passwords and keys of this provider in plans and outputs. They are still in the state, so protect it.
 
 - **Hidden as a whole** are also texts and maps that often have a secret inside, such as `contents` of a file, `env` of a container or `security` of a WiFi interface. A root `output` that uses a hidden value needs `sensitive = true`. `for_each` does not take one: where it is no secret, use `nonsensitive(...)`.
 - **Not hidden** are texts you write yourself and whose changes you want to see in a plan: scripts (`source`, `on_event`, the ones of netwatch, PPP, DHCP and VRRP), `cmd`, `entrypoint` and `healthcheck_cmd` of a container, the values of DHCP options, and URLs. Do not write a secret into them, or pass it as a sensitive variable: Terraform then hides the value in the plan. The log at `TF_LOG=DEBUG` still has it.
+
+RouterOS shows a login without the policy `sensitive` five asterisks (`*****`) in place of most passwords and keys. The provider then keeps the value the state has:
+
+- **A secret of the configuration** is set and changed as with any login.
+- **A secret that was changed on the router** is not seen, and the plan shows no change. Only a login with `sensitive` finds it.
+- **After an import** the state has no secret. The plan shows an update that sets the one of the configuration, once. If the configuration has none, the plan does not say that the router may have one.
+- **A key that RouterOS makes itself**, such as `private_key` of a WireGuard interface that the configuration gives none, is empty in the state, and so is what refers to it. To use it elsewhere, set the key in the configuration.
+- **A state of an older release** can have the asterisks in place of the secret. The next refresh removes them, as if the resource was just imported: a secret of the configuration is set once, and without one the plan shows nothing and the router keeps what it has. That can be the asterisks themselves, or no secret at all, see below. With `-refresh=false` the plan may still show `-> null` for such a secret; the apply does not clear it on the router.
+- **To clear a hidden secret**, set any value and apply, then set `""` and apply again (`[]` for a list such as `secrets` of ROMON). `""` alone changes nothing, as the state has no secret to compare with. This works for most attributes. Where the plan shows no change for `""`, as for `ppk_secret` of an IPsec peer, clear the secret on the router.
+- **Five asterisks as a secret** are refused, because they cannot be told from a hidden one. A password that really is `*****` has to be changed. The error also shows for asterisks that come from a data source, or with `-refresh=false` from another resource.
+
+**Check the router if an older release used a login without `sensitive`.** A secret that is on the router but not in the configuration may have been replaced with the asterisks, which are easy to guess, or with an empty value. After the update of the provider no plan shows this, with either login.
+
+- **Replaced with `*****`: some secrets, up to 2.11.0 and with the upstream provider.** Any update of the resource, such as a new `comment`, sent the asterisks, and the plan showed only the `comment`. Examples are `ipsec_secret` of the tunnels and of the L2TP server, `ppk_secret` of an IPsec peer, `password` of an LTE APN and of a W60G interface, and `identity` of ZeroTier; with the upstream provider also `security` of WiFi and CAPsMAN. 2.12.0 and 2.13.0 sent them only where they were the value of the attribute: with `ignore_changes`, in the configuration, or from another resource.
+- **Sent as an empty value: most other secrets, up to 2.13.0 and with the upstream provider.** This removes the secret if RouterOS takes it. The plan showed the secret with `-> null`. Examples are the passwords of PPP secrets, VPN clients and hotspot users, `secret` of RADIUS and of IPsec identities, `preshared_key` of WireGuard peers, `passphrase` of `routeros_wifi_security` and `routeros_capsman_security`, and the keys of OSPF and BGP.
+
+To find out, in a terminal of the router:
+
+1. **See whether this concerns you.** `/user print` shows the group of the login Terraform uses, and `/user group print` the policies of the group. With `sensitive` in the list, as in the group `full`, there is nothing to do, unless the login did not have it before. `!sensitive` means that it is missing.
+2. **Find the secrets that are the asterisks**, as a user whose group has `sensitive`. Without it, every secret looks like `*****`. The first command prints only the lines with one, from a computer with SSH access. The second one prints the whole configuration with all passwords, to search for `*****`, so do not save or share its output.
+
+    ```shell
+    ssh admin@192.168.88.1 '/export terse show-sensitive' | grep -F '*****'
+    ```
+
+    ```routeros
+    /export terse show-sensitive
+    ```
+
+3. **Set each secret you find to a new value**, in the configuration of Terraform or on the router, and on the other end that uses it.
+4. **Set again every secret for which a plan with `-> null` was applied.** The export shows no asterisks for these. If you do not remember which, look at these secrets on the router, as a user whose group has `sensitive`. The same goes for `private_key` of a WireGuard peer, also without such a plan: RouterOS removes that key when it gets the asterisks.
+
+`routeros_api_command` returns what RouterOS answers, so also the asterisks. RouterOS does not hide everything the provider does: a login without `sensitive` still reads the contents of files, the values of container environment variables, SNMP community names, cookies of L2TPv3 and RADIUS attributes of the User Manager.
 
 ## Example Usage
 

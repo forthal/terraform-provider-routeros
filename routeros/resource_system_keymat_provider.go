@@ -122,9 +122,9 @@ func ResourceSystemKeymatProvider() *schema.Resource {
 		Description: "A provider of key material (`/system/keymat-provider`), which derives keys on the router or " +
 			"takes them from a QKD device.",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

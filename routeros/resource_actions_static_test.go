@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
@@ -48,6 +49,9 @@ func (c *staticTestClient) SendRequest(method crudMethod, url *URL, item Mikroti
 		return nil
 	}
 	c.writes = append(c.writes, staticTestWrite{method, url.Path, item})
+	if res, ok := result.(*MikrotikItem); ok && method == crudCreate && c.fail == nil && len(c.items) > 0 {
+		*res = maps.Clone(c.items[0]) // the new item, with its ID
+	}
 	return c.fail
 }
 
@@ -73,7 +77,13 @@ func staticTestConfig(r *schema.Resource, values map[string]cty.Value) cty.Value
 func staticTestApply(t *testing.T, r *schema.Resource, attributes map[string]string, values map[string]cty.Value,
 	c *staticTestClient) (*terraform.InstanceState, diag.Diagnostics) {
 	t.Helper()
-	state := &terraform.InstanceState{ID: "*1", Attributes: attributes}
+	return staticTestApplyTo(t, r, &terraform.InstanceState{ID: "*1", Attributes: attributes}, values, c)
+}
+
+// staticTestApplyTo does so for a state, which has no ID before a create.
+func staticTestApplyTo(t *testing.T, r *schema.Resource, state *terraform.InstanceState, values map[string]cty.Value,
+	c *staticTestClient) (*terraform.InstanceState, diag.Diagnostics) {
+	t.Helper()
 	diff, err := staticTestDiff(r, state, values)
 	if err != nil || diff == nil {
 		t.Fatalf("diff %v, error %v", diff, err)
@@ -423,6 +433,7 @@ func TestCurrentDefaultsPlan(t *testing.T) {
 // "sensitive": the state keeps the secret, and the plan shows no change.
 func TestHiddenSecrets(t *testing.T) {
 	staticTestSetVersion(t)
+	resources := Provider().ResourcesMap
 	key := strings.Repeat("0a", 32)
 	for _, tc := range []struct {
 		name     string
@@ -432,33 +443,33 @@ func TestHiddenSecrets(t *testing.T) {
 		secret   string
 		want     map[string]string
 	}{
-		{"string", ResourceRoutingOspfInterface(),
+		{"string", resources["routeros_routing_ospf_interface"],
 			map[string]cty.Value{"area": cty.StringVal("a"), "auth_key": cty.StringVal("key")},
 			MikrotikItem{".id": "*1", "area": "a", "auth-key": hiddenSecret}, "auth_key",
 			map[string]string{"auth_key": "key"}},
-		{"list", ResourceToolRomon(),
+		{"list", resources["routeros_tool_romon"],
 			map[string]cty.Value{"secrets": cty.ListVal([]cty.Value{cty.StringVal("a"), cty.StringVal("b")})},
 			MikrotikItem{"enabled": "false", "secrets": hiddenSecret}, "secrets",
 			map[string]string{"secrets.#": "2", "secrets.0": "a", "secrets.1": "b"}},
-		{"keymat", ResourceSystemKeymatProvider(),
+		{"keymat", resources["routeros_system_keymat_provider"],
 			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"), "hkdf_secret": cty.StringVal(key)},
 			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "hkdf-secret": hiddenSecret}, "hkdf_secret",
 			map[string]string{"hkdf_secret": key}},
-		{"ipipv6", ResourceInterfaceIpipv6(),
+		{"ipipv6", resources["routeros_interface_ipipv6"],
 			map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::1"),
 				"ipsec_secret": cty.StringVal("key")},
 			MikrotikItem{".id": "*1", "name": "t", "remote-address": "2001:db8::1", "ipsec-secret": hiddenSecret},
 			"ipsec_secret", map[string]string{"ipsec_secret": "key"}},
-		{"l2tp_ether", ResourceInterfaceL2tpEther(),
+		{"l2tp_ether", resources["routeros_interface_l2tp_ether"],
 			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("c"), "ipsec_secret": cty.StringVal("key")},
 			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "c", "ipsec-secret": hiddenSecret},
 			"ipsec_secret", map[string]string{"ipsec_secret": "key"}},
-		{"port", ResourceToolRomonPort(),
+		{"port", resources["routeros_tool_romon_port"],
 			map[string]cty.Value{"interface": cty.StringVal("ether2"),
 				"secrets": cty.ListVal([]cty.Value{cty.StringVal("a"), cty.StringVal("b")})},
 			MikrotikItem{".id": "*1", "interface": "ether2", "secrets": hiddenSecret}, "secrets",
 			map[string]string{"secrets.#": "2", "secrets.0": "a", "secrets.1": "b"}},
-		{"all ports", ResourceToolRomonPort(),
+		{"all ports", resources["routeros_tool_romon_port"],
 			map[string]cty.Value{"interface": cty.StringVal("all"), "secrets": cty.ListVal([]cty.Value{cty.StringVal("a")})},
 			MikrotikItem{".id": "*1", "interface": "all", "secrets": hiddenSecret}, "secrets",
 			map[string]string{"secrets.#": "1", "secrets.0": "a"}},
@@ -538,6 +549,7 @@ func TestHiddenSecrets(t *testing.T) {
 // change: a hidden one may be newer on the router.
 func TestSecretLeftOutNotSent(t *testing.T) {
 	staticTestSetVersion(t)
+	resources := Provider().ResourcesMap
 	key := strings.Repeat("0a", 32)
 	for _, tc := range []struct {
 		name          string
@@ -547,19 +559,19 @@ func TestSecretLeftOutNotSent(t *testing.T) {
 		reply         MikrotikItem
 		secret, value string // in the state
 	}{
-		{"keymat", ResourceSystemKeymatProvider(),
+		{"keymat", resources["routeros_system_keymat_provider"],
 			map[string]string{"name": "k", "type": "hkdf", "hkdf_secret": key, "key_size": "128"},
 			map[string]cty.Value{"name": cty.StringVal("k"), "type": cty.StringVal("hkdf"), "key_size": cty.NumberIntVal(256)},
 			MikrotikItem{".id": "*1", "name": "k", "type": "hkdf", "key-size": "256"}, "hkdf_secret", key},
-		{"romon port", ResourceToolRomonPort(),
+		{"romon port", resources["routeros_tool_romon_port"],
 			map[string]string{"interface": "ether2", "cost": "100", "secrets.#": "1", "secrets.0": "a"},
 			map[string]cty.Value{"interface": cty.StringVal("ether2"), "cost": cty.NumberIntVal(200)},
 			MikrotikItem{".id": "*1", "interface": "ether2", "cost": "200"}, "secrets.0", "a"},
-		{"ipipv6", ResourceInterfaceIpipv6(),
+		{"ipipv6", resources["routeros_interface_ipipv6"],
 			map[string]string{"name": "t", "remote_address": "2001:db8::1", "ipsec_secret": "key"},
 			map[string]cty.Value{"name": cty.StringVal("t"), "remote_address": cty.StringVal("2001:db8::2")},
 			MikrotikItem{".id": "*1", "name": "t", "remote-address": "2001:db8::2"}, "ipsec_secret", "key"},
-		{"l2tp-ether", ResourceInterfaceL2tpEther(),
+		{"l2tp-ether", resources["routeros_interface_l2tp_ether"],
 			map[string]string{"name": "t", "circuit_id": "c", "ipsec_secret": "key"},
 			map[string]cty.Value{"name": cty.StringVal("t"), "circuit_id": cty.StringVal("d")},
 			MikrotikItem{".id": "*1", "name": "t", "circuit-id": "d"}, "ipsec_secret", "key"},
@@ -588,7 +600,8 @@ func TestSecretLeftOutNotSent(t *testing.T) {
 // make it "" in the state, and a hidden one plans no change.
 func TestNoSecretStaysNone(t *testing.T) {
 	staticTestSetVersion(t)
-	r := ResourceRoutingOspfInterface()
+	resources := Provider().ResourcesMap
+	r := resources["routeros_routing_ospf_interface"]
 	config := map[string]cty.Value{"area": cty.StringVal("a"), "cost": cty.NumberIntVal(30)}
 	for _, hidden := range []bool{false, true} {
 		reply := MikrotikItem{".id": "*1", "area": "a", "cost": "30"}

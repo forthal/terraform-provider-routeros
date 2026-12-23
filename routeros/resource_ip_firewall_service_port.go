@@ -93,9 +93,9 @@ func ResourceIpFirewallServicePort() *schema.Resource {
 		Description: "A connection tracking helper of the firewall (`/ip/firewall/service-port`), also known as an " +
 			"application layer gateway. Destroying the resource leaves the helper on the router as it is.",
 
-		CreateContext: thenRead(resSchema, createUpdate, read),
+		CreateContext: thenRead(createUpdate, read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, createUpdate, read),
+		UpdateContext: thenRead(createUpdate, read),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

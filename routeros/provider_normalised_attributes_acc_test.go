@@ -154,3 +154,45 @@ resource "routeros_tool_sniffer" "t049" {
 		})
 	}
 }
+
+// The hold-time of a button is a range: a single time is the shortest one, and
+// the longest is 1m then, although RouterOS alone would keep the old one.
+func TestAccButtonHoldTime(t *testing.T) {
+	testRequireHardware(t, "wps-button")
+	const path = "/system/routerboard/wps-button"
+	step := func(value, want string) resource.TestStep {
+		return resource.TestStep{
+			Config: fmt.Sprintf(`%s
+resource "routeros_system_routerboard_button_wps" "t049" {
+  enabled   = false
+  hold_time = "%s"
+}
+`, providerConfig, value),
+			Check: func(*terraform.State) error {
+				item, err := testReadItem(path, nil)
+				if err == nil && item["hold-time"] != want {
+					err = fmt.Errorf("hold-time = %q, want %q", item["hold-time"], want)
+				}
+				return err
+			},
+		}
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+					testRestoreItem(t, path, nil, "hold-time")
+				},
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					step("10s..30s", "10s..30s"),
+					step("10s", "10s..1m"),
+					step("20..40", "20s..40s"),
+					step("0s", "0s..1m"),
+				},
+			})
+		})
+	}
+}

@@ -175,6 +175,9 @@ func TestShortFormSent(t *testing.T) {
 		{"routeros_ppp_profile", queue, "queue_type", "default/default", "default", "default/default-small"},
 		{"routeros_ip_hotspot_profile", queue, "http_proxy", "192.0.2.1:8080", "192.0.2.1", "192.0.2.1:0"},
 		{"routeros_ip_address", map[string]string{"interface": "ether4"}, "address", "192.0.2.1/24", "192.0.2.1", "192.0.2.1/32"},
+		{"routeros_system_routerboard_button_reset", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
+		{"routeros_system_routerboard_button_mode", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
+		{"routeros_system_routerboard_button_wps", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
 		{"routeros_tool_sniffer", nil, "streaming_server", "192.0.2.1:9000", "192.0.2.1", "192.0.2.1:37008"},
 		{"routeros_interface_ethernet", map[string]string{"factory_name": "ether4", "name": "ether4"}, "bandwidth", "10M/5M", "10M", "10M/unlimited"},
 	} {

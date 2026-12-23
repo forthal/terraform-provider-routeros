@@ -143,7 +143,7 @@ func TestTimeAttributes(t *testing.T) {
 	}
 }
 
-func TestSameHoldTime(t *testing.T) {
+func TestButtonHoldTime(t *testing.T) {
 	for _, c := range []struct {
 		old, new string
 		want     bool
@@ -152,13 +152,13 @@ func TestSameHoldTime(t *testing.T) {
 		{"10s..1m", "10", true},
 		{"10s..1m", "10s..60s", true},
 		{"0s..1m", "0s", true},
-		{"10s..30s", "10s", true},
+		{"10s..30s", "10s", false},
 		{"10s..1m", "20s", false},
 		{"10s..1m", "10s..30s", false},
 		{"10s..30s", "10s..1m", false},
 		{"", "10s", false},
 	} {
-		if got := sameHoldTime(c.old, c.new); got != c.want {
+		if got := buttonHoldTime.suppress("", c.old, c.new, nil); got != c.want {
 			t.Errorf("%q and %q: equal %v, want %v", c.old, c.new, got, c.want)
 		}
 	}

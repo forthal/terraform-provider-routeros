@@ -79,16 +79,19 @@ func TimeLeftEqual(_, old, new string, _ *schema.ResourceData) bool {
 	return ok && configured >= left
 }
 
-// buttonHoldTimeEqual compares the hold-time of a RouterBOARD button, and
-// keeps the value of the router where it is left out.
-var buttonHoldTimeEqual = NotUserProvidedOr(func(_, old, new string, _ *schema.ResourceData) bool {
-	return sameHoldTime(old, new)
-})
-
-// sameHoldTime compares ranges of times (10s..1m). RouterOS keeps the longest
-// time it has when only the shortest is written: 10s is no change of 10s..30s.
-func sameHoldTime(old, new string) bool {
-	oldMin, oldMax, _ := strings.Cut(old, "..")
-	newMin, newMax, found := strings.Cut(new, "..")
-	return sameTime(oldMin, newMin, time.Second) && (!found || sameTime(oldMax, newMax, time.Second))
+// buttonHoldTime is for the hold-time of a RouterBOARD button, a range of
+// times: 10s is 10s..1m. RouterOS takes at most 1m for the longest time, and an
+// export leaves out 0s..1m (measured on 7.25.3).
+var buttonHoldTime = shortForm{
+	full: func(s string) string {
+		if strings.Contains(s, "..") {
+			return s
+		}
+		return s + "..1m"
+	},
+	equal: func(old, new string) bool {
+		oldMin, oldMax, _ := strings.Cut(old, "..")
+		newMin, newMax, _ := strings.Cut(new, "..")
+		return sameSeconds(oldMin, newMin) && sameSeconds(oldMax, newMax)
+	},
 }

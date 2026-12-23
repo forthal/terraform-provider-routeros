@@ -70,7 +70,7 @@ func removedOnRouter(d *schema.ResourceData, v interface{}, schemaProp *schema.S
 // router's own, such as the hold time a BGP connection takes from its template.
 // Written back, it would become a setting of the item, which no longer follows
 // the template. A value that the resource itself has set for the update
-// (queueTypeUpdate) is sent.
+// (queueTypeUpdate) is sent, and a new item gets every default.
 func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData, confValue cty.Value) bool {
 	v := d.Get(propName)
 	if removedOnRouter(d, v, schemaProp, confValue) {
@@ -78,19 +78,16 @@ func isEmpty(propName string, schemaProp *schema.Schema, d *schema.ResourceData,
 	}
 	leftOut := func() bool {
 		_, planned := d.GetChange(propName)
-		return confValue.IsNull() && (isZeroValue(v) || v == planned)
+		return confValue.IsNull() && (isZeroValue(v) || v == planned) &&
+			(schemaProp.Default == nil || d.Id() != "" && !d.IsNewResource())
 	}
 	switch schemaProp.Type {
 	case schema.TypeString:
-		if schemaProp.Default != nil {
-			return v.(string) == "" && schemaProp.Default.(string) == ""
-		}
-		return leftOut()
+		return leftOut() || v.(string) == "" && schemaProp.Default == ""
 	case schema.TypeFloat, schema.TypeInt:
-		return confValue.IsNull() && schemaProp.Default == nil
+		return leftOut() || confValue.IsNull() && schemaProp.Default == nil
 	case schema.TypeBool:
-		// Use the default value:
-		return leftOut() && schemaProp.Default == nil
+		return leftOut()
 	case schema.TypeList:
 		if confValue.Type().ElementType().IsObjectType() {
 			return len(v.([]interface{})) == 0

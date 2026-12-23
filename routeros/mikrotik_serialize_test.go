@@ -495,7 +495,7 @@ func TestRemovedValueIsNotSent(t *testing.T) {
 		{"defaults of a route", ResourceIPRoute(),
 			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0", "scope": "30"},
 			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1")},
-			map[string]string{"scope": "30"}, []string{"distance", "!distance"}},
+			map[string]string{"gateway": "192.0.2.1"}, []string{"distance", "!distance", "scope"}},
 		{"a value of the configuration", ResourceIPRoute(),
 			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0"},
 			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1"),
@@ -607,6 +607,17 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 				"templates": cty.SetVal([]cty.Value{cty.StringVal("t")})},
 			map[string]string{"name": "c", "as": "65000", "comment": "b"},
 			[]string{"disabled", "hold-time", "routing-table", "vrf"}},
+		// One that was imported: the defaults of the provider are not in the configuration either.
+		{"defaults", ResourceRoutingBgpConnection(),
+			map[string]string{"name": "c", "as": "65000", "comment": "a", "keepalive_time": "1m", "listen": "true"},
+			map[string]*terraform.ResourceAttrDiff{"comment": {Old: "a", New: "b"}},
+			map[string]cty.Value{"name": cty.StringVal("c"), "as": cty.StringVal("65000"), "comment": cty.StringVal("b")},
+			map[string]string{"comment": "b"}, []string{"keepalive-time", "listen"}},
+		{"removed values with a default", ResourceRoutingBgpConnection(),
+			map[string]string{"name": "c", "as": "65000", "keepalive_time": "1m", "listen": "false"},
+			map[string]*terraform.ResourceAttrDiff{"keepalive_time": {Old: "1m", New: "3m"}, "listen": {Old: "false", New: "true"}},
+			map[string]cty.Value{"name": cty.StringVal("c"), "as": cty.StringVal("65000")},
+			map[string]string{"keepalive-time": "3m", "listen": "yes"}, nil},
 		// The timeout turns the cookie on again.
 		{"a hotspot profile without the cookie", ResourceIpHotspotUserProfile(),
 			map[string]string{"name": "p", "add_mac_cookie": "true", "mac_cookie_timeout": "3d"},
@@ -652,5 +663,24 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// A new item gets every default, a false one as well, which looks like no
+// change: RouterOS may have another default. Some resources set their ID
+// before the first write.
+func TestNewItemGetsDefaults(t *testing.T) {
+	res := ResourceOpenVPNServer()
+	conf := rawConfigFor(res, map[string]cty.Value{})
+	for _, id := range []string{"", "*1"} {
+		d, err := schema.InternalMap(res.Schema).Data(&terraform.InstanceState{ID: id, Attributes: map[string]string{"id": id}},
+			&terraform.InstanceDiff{RawConfig: conf})
+		if err != nil {
+			t.Fatal(err)
+		}
+		d.MarkNewResource()
+		if item, _ := TerraformResourceDataToMikrotik(res.Schema, d); item["require-client-certificate"] != "no" {
+			t.Errorf("ID %q: %v", id, item)
+		}
 	}
 }

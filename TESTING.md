@@ -68,6 +68,31 @@ warnings, so `make check` runs the acceptance tests with
 release that adds a field therefore fails the tests until the schema has it.
 Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
 
+### Fields that hide other fields
+
+A read empties an attribute that RouterOS can unset and does not report. That
+is wrong for a field that RouterOS keeps and hides because of another one, such
+as `realm` of a routing rule with `action=drop`: every plan would put it back.
+`TestAccUnsettableFieldsDepending` looks for such fields. It writes about 33000
+pairs of values and takes ten minutes and more, so it runs only with
+`ROS_TEST_ALL_PAIRS=1`:
+
+```sh
+ROS_TEST_ALL_PAIRS=1 make testacc RUN=TestAccUnsettableFieldsDepending
+```
+
+Run it after a change of `unsettableFields` or `MetaSetUnsetFields`. CI runs it
+on `main` and when the workflow is started by hand, not in pull requests:
+
+```sh
+gh workflow run module_testing.yml --ref <branch>
+```
+
+It fails for a field that RouterOS refused in every pair; `neverAccepted` has
+the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
+run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
+removal shows in the other field.
+
 ### Tests of arm64-only features
 
 x86 CHR has no ZeroTier package and no Back to Home. Their tests end in

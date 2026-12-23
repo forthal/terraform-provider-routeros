@@ -479,3 +479,99 @@ func Test_removedBlockUnsets(t *testing.T) {
 		t.Errorf("removedBlockUnsets() = %#v, want %#v", got, want)
 	}
 }
+
+// With ignore_changes, a value that somebody removed on the router stays empty
+// in the state and the plan. An update of another attribute must not send it.
+func TestRemovedValueIsNotSent(t *testing.T) {
+	setTestRouterOSVersion(t, "7.25.3")
+	for _, tt := range []struct {
+		name  string
+		res   *schema.Resource
+		state map[string]string
+		conf  map[string]cty.Value
+		sent  map[string]string // field: value
+		not   []string
+	}{
+		{"defaults of a route", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0", "scope": "30"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1")},
+			map[string]string{"scope": "30"}, []string{"distance", "!distance"}},
+		{"a value of the configuration", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1"),
+				"distance": cty.NumberIntVal(5)},
+			nil, []string{"distance", "!distance"}},
+		{"defaults of a BGP connection", ResourceRoutingBgpConnection(),
+			map[string]string{"name": "c", "nexthop_choice": "", "keepalive_time": ""},
+			map[string]cty.Value{"name": cty.StringVal("c")},
+			map[string]string{"name": "c"}, []string{"nexthop-choice", "keepalive-time", "!keepalive-time"}},
+		{"a matcher", ResourceIPFirewallFilter(),
+			map[string]string{"action": "drop", "chain": "input", "dst_port": "", "log": "false"},
+			map[string]cty.Value{"action": cty.StringVal("drop"), "chain": cty.StringVal("input"),
+				"dst_port": cty.StringVal("22"), "log": cty.False},
+			map[string]string{"log": "no"}, []string{"dst-port", "!dst-port"}},
+		{"empty in the configuration, too", ResourceIPFirewallFilter(),
+			map[string]string{"action": "drop", "chain": "input", "dst_port": ""},
+			map[string]cty.Value{"action": cty.StringVal("drop"), "chain": cty.StringVal("input"), "dst_port": cty.StringVal("")},
+			map[string]string{"!dst-port": ""}, []string{"dst-port"}},
+		{"a list and a flag", ResourceIPv6NeighborDiscovery(),
+			map[string]string{"interface": "e", "dns.#": "0", "managed_address_configuration": "false"},
+			map[string]cty.Value{"interface": cty.StringVal("e"), "managed_address_configuration": cty.True,
+				"dns": cty.ListVal([]cty.Value{cty.StringVal("2001:db8::1")})},
+			map[string]string{"interface": "e"}, []string{"dns", "!dns", "managed-address-configuration"}},
+		{"a list that is empty in the configuration, too", ResourceIPv6NeighborDiscovery(),
+			map[string]string{"interface": "e", "dns.#": "0"},
+			map[string]cty.Value{"interface": cty.StringVal("e"), "dns": cty.ListValEmpty(cty.String)},
+			map[string]string{"interface": "e", "dns": ""}, nil},
+		{"fields of a block", &schema.Resource{Schema: nestedBlockSchema()},
+			map[string]string{"name": "example", "output.#": "1", "output.0.as_override": "false",
+				"output.0.filter_chain": "", "output.0.redistribute": "bgp"},
+			map[string]cty.Value{"name": cty.StringVal("example"), "output": cty.ListVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{
+				"as_override": cty.True, "filter_chain": cty.StringVal("k8s"), "redistribute": cty.StringVal("bgp"),
+				"status": cty.NullVal(cty.String)})})},
+			map[string]string{"output.redistribute": "bgp"}, []string{"output.as-override", "output.filter-chain"}},
+		// A 0 and a false of the user are values.
+		{"0 and false in the configuration", ResourceIPRoute(),
+			map[string]string{"dst_address": "192.0.2.0/24", "gateway": "192.0.2.1", "distance": "0", "disabled": "false"},
+			map[string]cty.Value{"dst_address": cty.StringVal("192.0.2.0/24"), "gateway": cty.StringVal("192.0.2.1"),
+				"distance": cty.NumberIntVal(0), "disabled": cty.False},
+			map[string]string{"distance": "0", "disabled": "no"}, nil},
+		// The state has no value yet, and the plan suppresses the one of the configuration.
+		{"a new resource", ResourceSNMP(), nil,
+			map[string]cty.Value{"src_address": cty.StringVal("::")},
+			map[string]string{"src-address": ""}, nil},
+		{"the port of a peer, not in the configuration", ResourceInterfaceWireguardPeer(),
+			map[string]string{"interface": "w", "public_key": "k", "client_listen_port": "5555"},
+			map[string]cty.Value{"interface": cty.StringVal("w"), "public_key": cty.StringVal("k")},
+			map[string]string{"client-listen-port": "5555"}, nil},
+		{"the port of a peer, removed on the router", ResourceInterfaceWireguardPeer(),
+			map[string]string{"interface": "w", "public_key": "k", "client_listen_port": "0"},
+			map[string]cty.Value{"interface": cty.StringVal("w"), "public_key": cty.StringVal("k")},
+			map[string]string{"interface": "w"}, []string{"client-listen-port", "!client-listen-port"}},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			id := "*1"
+			if tt.state == nil {
+				id, tt.state = "", map[string]string{}
+			}
+			tt.state["id"] = id
+			d, err := schema.InternalMap(tt.res.Schema).Data(
+				&terraform.InstanceState{ID: id, Attributes: tt.state, RawConfig: rawConfigFor(tt.res, tt.conf)},
+				&terraform.InstanceDiff{RawConfig: rawConfigFor(tt.res, tt.conf)})
+			if err != nil {
+				t.Fatal(err)
+			}
+			item, _ := TerraformResourceDataToMikrotik(tt.res.Schema, d)
+			for k, v := range tt.sent {
+				if got, ok := item[k]; !ok || got != v {
+					t.Errorf("%s: sent %q (%v), want %q", k, got, ok, v)
+				}
+			}
+			for _, k := range tt.not {
+				if v, ok := item[k]; ok {
+					t.Errorf("%s=%q was sent", k, v)
+				}
+			}
+		})
+	}
+}

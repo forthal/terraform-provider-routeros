@@ -36,7 +36,7 @@ func ResourceIPAddress() *schema.Resource {
 			Required: true,
 			Description: "IP address with a prefix length, such as `192.0.2.1/24`. Without one a new address is a /32, and " +
 				"an existing one that is not a /32 is refused.",
-			ValidateFunc:     ValidationIpAddress,
+			ValidateFunc:     validation.All(validation.StringIsNotEmpty, ValidationIpAddress),
 			DiffSuppressFunc: addressForm.suppress,
 		},
 		"actual_interface": {

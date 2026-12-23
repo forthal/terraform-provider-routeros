@@ -151,6 +151,7 @@ var validatedAttributes = map[string]map[string][2]string{
 		"reset_counters_interval": {"disabled|daily|" + times, "none|yearly|5M"}},
 	"/zerotier":            {"port": {"0|9993|65535", "65536"}},
 	"/zerotier/controller": {"mtu": {"0|1500|4294967295", "-1"}},
+	"/ip/address":          {"address": {"192.0.2.1|192.0.2.1/24|192.0.2.1/32", ""}},
 }
 
 const (

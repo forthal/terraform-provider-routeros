@@ -165,11 +165,15 @@ func TestIPAddressMissingPrefix(t *testing.T) {
 	client := func() *queueTypeTestClient {
 		return &queueTypeTestClient{item: MikrotikItem{".id": "*1", "interface": "ether4", "address": "192.0.2.1/24"}}
 	}
-	const message = `address "192.0.2.1" has no prefix length and the router has /24: ` +
-		`write "192.0.2.1/24" to keep it, or "192.0.2.1/32"`
+	message := func(length string) string {
+		return `address "192.0.2.1" has no prefix length and the router has /` + length +
+			`: write "192.0.2.1/` + length + `" to keep it, or "192.0.2.1/32"`
+	}
 	for _, c := range []struct{ router, address, want string }{
-		{"192.0.2.1/24", "192.0.2.1", message},
-		{"192.0.2.9/24", "192.0.2.1", message}, // another address
+		{"192.0.2.1/24", "192.0.2.1", message("24")},
+		{"192.0.2.1/31", "192.0.2.1", message("31")},
+		{"192.0.2.1/16", "192.0.2.1", message("16")},
+		{"192.0.2.9/24", "192.0.2.1", message("24")}, // another address
 		{"192.0.2.1/24", "192.0.2.1/24", ""},
 		{"192.0.2.1/24", "192.0.2.1/32", ""},
 		{"192.0.2.1/32", "192.0.2.1", ""},

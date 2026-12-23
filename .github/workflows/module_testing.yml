@@ -90,11 +90,11 @@ jobs:
     name: x86 ${{ matrix.channels }} (${{ matrix.version }})
     needs: versions
     runs-on: ubuntu-latest
-    # About 11 minutes: a shard takes 5 to 8 under KVM, the container test 2.
+    # About 20 minutes: a shard takes 8 to 16 under KVM, the container test 2.
     # At worst a router needs its second start (7 minutes) and the test
     # binary hangs until TESTACC_TIMEOUT below stops it, with a stack dump in
     # its log (20 minutes), and both again in the container test (17).
-    # Outside pull requests all pairs of fields are tried, too: about 20
+    # Outside pull requests all pairs of fields are tried, too: about 25
     # minutes, and 45 instead of 20 for the test binary.
     timeout-minutes: ${{ github.event_name == 'pull_request' && 60 || 90 }}
     continue-on-error: ${{ !matrix.required }}

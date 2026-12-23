@@ -103,7 +103,7 @@ var unsettableFields = map[string][]string{
 	},
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
 	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
-	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns"},
+	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
 	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
 	"/ip/dhcp-server/network":                   {"next-server"},
@@ -185,9 +185,7 @@ var unsettableSince = map[string]map[string]string{
 var unreportedValues = map[string]map[string][]string{
 	// Of the action of the rule, reported with that action only.
 	"/interface/bridge/filter": {"new-packet-mark": nil, "new-priority": nil},
-	// Lost with every write of the peer that lacks it, on 7.25.3 and 7.26rc2.
-	"/interface/wireguard/peers": {"client-listen-port": nil},
-	"/interface/vxlan":           {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
+	"/interface/vxlan":         {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
 	// Kept and not reported with add-relay-info=no. Its removal shows in add-relay-info.
 	"/ip/dhcp-relay": {"relay-info-remote-id": nil},
 	// The same with add-mac-cookie=no.

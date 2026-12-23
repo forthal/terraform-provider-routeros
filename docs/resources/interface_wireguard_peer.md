@@ -35,7 +35,7 @@ resource "routeros_interface_wireguard_peer" "wg_peer" {
 - `client_dns` (List of String) DNS servers of the client that is set up from the generated configuration, in order of use. Specify when using WireGuard Server as a VPN gateway for peer traffic.
 - `client_endpoint` (String) The IP address and port number of the WireGuard Server.
 - `client_keepalive` (String) Same as persistent-keepalive but from peer side.
-- `client_listen_port` (Number) The local port upon which this WireGuard tunnel will listen for incoming traffic from peers, and the port from which it will source outgoing packets.
+- `client_listen_port` (Number) The local port upon which this WireGuard tunnel will listen for incoming traffic from peers, and the port from which it will source outgoing packets. Left out, a port on the router stays. `0` does not remove it: the generated configuration then has the port 51820.
 - `client_mtu` (Number) MTU set on the client when it imports the configuration. RouterOS 7.25+.
 - `comment` (String)
 - `disabled` (Boolean)

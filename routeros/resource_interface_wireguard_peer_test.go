@@ -126,11 +126,70 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "comment", "b"),
 						),
 					},
+					{
+						// Removed on the router, a port that the configuration does not have is no
+						// change, and the next update does not put it back.
+						PreConfig: func() { testWireguardPeerUnsetPort(t) },
+						Config:    testAccInterfaceWireguardPeerConfigWith(`comment = "b"`),
+						PlanOnly:  true,
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith(`comment = "c"`),
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "client-listen-port", ""),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "comment", "c"),
+						),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+					},
+					{
+						// One that the configuration has shows in the plan, and an apply puts it back.
+						PreConfig:          func() { testWireguardPeerUnsetPort(t) },
+						Config:             testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						PlanOnly:           true,
+						ExpectNonEmptyPlan: true,
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 51999"),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "51999"),
+					},
+					{
+						Config: testAccInterfaceWireguardPeerConfigWith("client_listen_port = 0"),
+						Check: testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers",
+							"client-listen-port", "0"),
+					},
 				},
 			})
 
 		})
 	}
+}
+
+// testWireguardPeerUnsetPort removes the client-listen-port of the peer of
+// testAccInterfaceWireguardPeerConfig on the router.
+func testWireguardPeerUnsetPort(t *testing.T) {
+	t.Helper()
+	const path = "/interface/wireguard/peers"
+	c := testAccProvider.Meta().(Client)
+	items, err := ReadItems(nil, path, c)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, item := range *items {
+		if item["public-key"] != "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I=" {
+			continue
+		}
+		if item["client-listen-port"] == "" {
+			t.Fatal("the peer has no client-listen-port to remove")
+		}
+		if _, err := UpdateItem(&ItemId{Id, item.GetID(Id)}, path, MikrotikItem{"!client-listen-port": ""}, c); err != nil {
+			t.Fatal(err)
+		}
+		return
+	}
+	t.Fatal("the peer is not on the router")
 }
 
 // A state of a release, where the attributes were strings, needs no change with

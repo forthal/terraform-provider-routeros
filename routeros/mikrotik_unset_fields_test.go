@@ -267,6 +267,13 @@ var notCleared = map[string]struct {
 	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
 }
 
+// clearedAnyway are the fields a read clears on a release that does not offer
+// to unset them, and why that is right.
+var clearedAnyway = map[string]string{
+	// Seen by TestAccUnsettableFields.
+	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value, and takes set !client-listen-port",
+}
+
 // unsetDir has what "<menu>/unset value-name=" completes to on a release, for
 // the menus of the resources: "<menu> field,field". A name with a dash is of a
 // real router, which has menus a CHR lacks.
@@ -352,7 +359,7 @@ func clearedNotOffered(completions map[string][]string) []string {
 	for _, path := range slices.Sorted(maps.Keys(resources)) {
 		var fields []string
 		for name, field := range unsettableAttributes(resources[path].Schema) {
-			if name != KeyComment && !slices.ContainsFunc(completions[path], func(f string) bool {
+			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool {
 				top, _, _ := strings.Cut(f, ".")
 				return top == field
 			}) {
@@ -437,6 +444,11 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 			if !offered[path+" "+f] {
 				t.Errorf("%s: %s of unsettableFields: no release offers to unset it", path, f)
 			}
+		}
+	}
+	for f := range clearedAnyway {
+		if !offered[f] {
+			t.Errorf("%s of clearedAnyway: no release offers to unset it", f)
 		}
 	}
 	for path, n := range notCleared {
@@ -721,6 +733,13 @@ var decidingNeeds = map[string]map[string]MikrotikItem{
 // each other field, so the search says nothing about them.
 var neverAccepted = map[string][]string{}
 
+// lostFields are not hidden but gone from the router, also from its export,
+// after a write of the item that lacks them. The update of the resource sends
+// them (compatWriteFields), so the search has them in each write, too.
+var lostFields = map[string][]string{
+	"/interface/wireguard/peers": {"client-listen-port"}, // from 7.25 on
+}
+
 // decidingFields returns the settable fields of a menu that may decide what
 // RouterOS reports of the others, with their values: the ones with a fixed set
 // of words, yes and no included, each word of a list of them, the flags, which
@@ -896,7 +915,11 @@ func testDependingFields(t *testing.T, c Client, path string, menu unsettableMen
 				// RouterOS sets one after the other, and the API client sends them in any
 				// order: once more with the word as the last one.
 				if shown {
-					_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(MikrotikItem{by: need[by]}), c)
+					last := MikrotikItem{by: need[by]}
+					if slices.Contains(lostFields[path], field) {
+						maps.Copy(last, fields[field])
+					}
+					_, err := UpdateItem(&ItemId{Id, u.id}, path, u.own(last), c)
 					shown = err != nil || reports(u.read(), top)
 				}
 				with, known := reportedWith[path][field]
@@ -1476,9 +1499,9 @@ func TestClearUnsetFields(t *testing.T) {
 		{"a realm of a rule that got another action on the router", ResourceRoutingRule(),
 			map[string]interface{}{"action": "lookup", "realm": "7"},
 			MikrotikItem{".id": "*1", "action": "unreachable"}, nil, []string{"realm"}},
-		{"a port that a peer loses with every write", ResourceInterfaceWireguardPeer(),
+		{"a port removed from a peer", ResourceInterfaceWireguardPeer(),
 			map[string]interface{}{"interface": "w", "client_listen_port": 5555, "comment": "c"},
-			MikrotikItem{".id": "*1", "interface": "w"}, []string{"comment"}, []string{"client_listen_port"}},
+			MikrotikItem{".id": "*1", "interface": "w"}, []string{"comment", "client_listen_port"}, nil},
 		{"hardware nobody can try", ResourceInterfaceEthernetSwitchRule(),
 			map[string]interface{}{"switch": "s", "comment": "c", "dst_port": 80}, MikrotikItem{".id": "*1", "switch": "s"},
 			nil, []string{"comment", "dst_port"}},

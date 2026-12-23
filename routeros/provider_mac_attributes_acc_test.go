@@ -56,7 +56,7 @@ resource "routeros_ip_firewall_nat" "test" {
 	}
 }
 
-// The resources that took a MAC address only as RouterOS writes it.
+// The resources that took a MAC address only as RouterOS writes it, or not behind "!".
 func TestAccMacAddressFormsTaken(t *testing.T) {
 	config := func(mac string) string {
 		config := providerConfig + `
@@ -71,7 +71,10 @@ resource "routeros_wifi_provisioning" "test" {
   radio_mac = "` + mac + `"
 }
 `
-		for name, chain := range map[string]string{"ip_firewall_filter": "input", "ip_firewall_raw": "prerouting", "ipv6_firewall_filter": "input"} {
+		for name, chain := range map[string]string{
+			"ip_firewall_filter": "input", "ip_firewall_mangle": "input", "ip_firewall_nat": "srcnat", "ip_firewall_raw": "prerouting",
+			"ipv6_firewall_filter": "input", "ipv6_firewall_mangle": "input", "ipv6_firewall_nat": "srcnat",
+		} {
 			config += `
 resource "routeros_` + name + `" "test" {
   chain           = "` + chain + `"
@@ -88,8 +91,12 @@ resource "routeros_` + name + `" "test" {
 			testCheckRouterItemAttr("routeros_wifi_access_list.test", "/interface/wifi/access-list", "mac-address", mac),
 			testCheckRouterItemAttr("routeros_wifi_provisioning.test", "/interface/wifi/provisioning", "radio-mac", mac),
 			testCheckRouterItemAttr("routeros_ip_firewall_filter.test", "/ip/firewall/filter", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_mangle.test", "/ip/firewall/mangle", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_nat.test", "/ip/firewall/nat", "src-mac-address", "!"+mac),
 			testCheckRouterItemAttr("routeros_ip_firewall_raw.test", "/ip/firewall/raw", "src-mac-address", "!"+mac),
 			testCheckRouterItemAttr("routeros_ipv6_firewall_filter.test", "/ipv6/firewall/filter", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ipv6_firewall_mangle.test", "/ipv6/firewall/mangle", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ipv6_firewall_nat.test", "/ipv6/firewall/nat", "src-mac-address", "!"+mac),
 		)
 	}
 	for _, name := range testNames {

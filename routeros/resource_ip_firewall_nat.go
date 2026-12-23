@@ -352,7 +352,7 @@ func ResourceIPFirewallNat() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches source MAC address of the packet.",
-			ValidateFunc: validation.IsMACAddress,
+			ValidateFunc: ValidationMacAddress,
 		},
 		// https://help.mikrotik.com/docs/spaces/ROS/pages/343244851/Socksify
 		"socks5_port": {

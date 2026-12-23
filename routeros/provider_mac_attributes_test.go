@@ -69,9 +69,7 @@ func TestMacAddressForms(t *testing.T) {
 				t.Helper()
 				if attr.ValidateFunc != nil {
 					if _, errs := attr.ValidateFunc(config, key); len(errs) > 0 {
-						if !strings.HasPrefix(config, "!") {
-							t.Errorf("%s: %s = %s: RouterOS takes it, and the provider does not: %v", name, key, config, errs)
-						}
+						t.Errorf("%s: %s = %s: RouterOS takes it, and the provider does not: %v", name, key, config, errs)
 						return
 					}
 				}

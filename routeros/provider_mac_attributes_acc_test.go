@@ -55,3 +55,65 @@ resource "routeros_ip_firewall_nat" "test" {
 		})
 	}
 }
+
+// The resources that took a MAC address only as RouterOS writes it, or not behind "!".
+func TestAccMacAddressFormsTaken(t *testing.T) {
+	config := func(mac string) string {
+		config := providerConfig + `
+resource "routeros_wifi_access_list" "test" {
+  action      = "accept"
+  disabled    = true
+  mac_address = "` + mac + `"
+}
+resource "routeros_wifi_provisioning" "test" {
+  action    = "none"
+  disabled  = true
+  radio_mac = "` + mac + `"
+}
+`
+		for name, chain := range map[string]string{
+			"ip_firewall_filter": "input", "ip_firewall_mangle": "input", "ip_firewall_nat": "srcnat", "ip_firewall_raw": "prerouting",
+			"ipv6_firewall_filter": "input", "ipv6_firewall_mangle": "input", "ipv6_firewall_nat": "srcnat",
+		} {
+			config += `
+resource "routeros_` + name + `" "test" {
+  chain           = "` + chain + `"
+  action          = "accept"
+  disabled        = true
+  src_mac_address = "!` + mac + `"
+}
+`
+		}
+		return config
+	}
+	check := func(mac string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			testCheckRouterItemAttr("routeros_wifi_access_list.test", "/interface/wifi/access-list", "mac-address", mac),
+			testCheckRouterItemAttr("routeros_wifi_provisioning.test", "/interface/wifi/provisioning", "radio-mac", mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_filter.test", "/ip/firewall/filter", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_mangle.test", "/ip/firewall/mangle", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_nat.test", "/ip/firewall/nat", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ip_firewall_raw.test", "/ip/firewall/raw", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ipv6_firewall_filter.test", "/ipv6/firewall/filter", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ipv6_firewall_mangle.test", "/ipv6/firewall/mangle", "src-mac-address", "!"+mac),
+			testCheckRouterItemAttr("routeros_ipv6_firewall_nat.test", "/ipv6/firewall/nat", "src-mac-address", "!"+mac),
+		)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/ip/firewall/filter", "routeros_ip_firewall_filter"),
+				Steps: []resource.TestStep{
+					{Config: config("02-00-00-00-35-ab"), Check: check("02:00:00:00:35:AB")},
+					{Config: config("02:00:00:00:35:ab"), PlanOnly: true},
+					{Config: config("0200.0000.35ac"), Check: check("02:00:00:00:35:AC")},
+				},
+			})
+		})
+	}
+}

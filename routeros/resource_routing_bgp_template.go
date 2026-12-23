@@ -59,6 +59,8 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/routing/bgp/template"),
 		MetaId:           PropId(Id),
+		// RouterOS refuses an empty time; "" clears it.
+		MetaSetUnsetFields: PropSetUnsetFields("keepalive_time"),
 
 		"add_path_out": {
 			Type:     schema.TypeString,
@@ -308,10 +310,12 @@ func ResourceRoutingBgpTemplate() *schema.Resource {
 			},
 		},
 		"keepalive_time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Default:          "3m",
-			Description:      "How long to keep the BGP session open after the last received 'keepalive' message.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Interval between the keepalive messages the router sends. Left out, a new template has none, " +
+				"and RouterOS uses a third of `hold_time`. An existing template keeps the value it has, also the `3m` " +
+				"that the provider wrote up to 2.12.0; to clear it, apply `keepalive_time = \"\"` once and then " +
+				"remove the attribute.",
 			DiffSuppressFunc: TimeEqual,
 		},
 		"multihop": {

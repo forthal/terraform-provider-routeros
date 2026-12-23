@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"maps"
 	"math"
+	"slices"
 	"strconv"
 	"strings"
 	"testing"
@@ -26,6 +27,15 @@ const (
 	noInt32s = "abc|-2|1.|k|0xZZ|10 000|1h|2147483648|4294967296|18446744073709551616"
 	int64s   = numbers + "|0|-0|4294967296|9223372036854775807"
 	noInt64s = "abc|-2|1.|k|0xZZ|10 000|1h|9223372036854775808|18446744073709551616"
+	// The bridge filter takes no MAC address without a mask.
+	macsWithMask = "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|!02:00:00:00:01:0A/FF:FF:FF:00:00:00|" +
+		"02-00-00-00-01-0a/ff-ff-ff-ff-ff-ff|0200.0000.010a/ffff.ffff.ffff"
+	macs           = "02:00:00:00:01:0A|02-00-00-00-01-0a|0200.0000.010a"
+	noMacs         = "02:00:00:00:01|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A:00:01|abc"
+	macMatcher     = macs + "|!02:00:00:00:01:0A|!02-00-00-00-01-0a"
+	noMacMatcher   = noMacs + "|!02:00:00:00:01:0A:00:01"
+	noMacsWithMask = "02:00:00:00:01:0A|!02:00:00:00:01:0A|02:00:00:00:01:0A/48|02:00:00:00:01:0A/|abc/abc|" +
+		"02:00:00:00:01:0A:00:01/FF:FF:FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF:FF:FF"
 )
 
 // validatedAttributes has the attributes whose validation changed after release
@@ -36,6 +46,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/caps-man/channel":       {"extension_channel": {"XX|XXXX|XXXXXXXX|xx|Ce|disabled", "X"}},
 	"/caps-man/configuration": {"guard_interval": {"any|any |long", "short"}},
 	"/caps-man/datapath":      {"vlan_id": {"1|4095", "4096"}},
+	"/caps-man/provisioning":  {"radio_mac": {macs, noMacs + "|!02:00:00:00:01:0A"}},
 	"/certificate": {
 		"key_size":    {"2048|prime256v1|secp256r1|secp384r1", "2049"},
 		"trust_store": {"all|fetch|reverse-proxy|www|wpa-eap", "ALL|other"},
@@ -46,6 +57,9 @@ var validatedAttributes = map[string]map[string][2]string{
 		"transmit_hash_policy": {"layer-2|encap-2-and-3|encap-3-and-4", "encap"},
 	},
 	"/interface/bridge/filter": {
+		"arp_dst_mac_address": {macsWithMask, noMacsWithMask}, "arp_src_mac_address": {macsWithMask, noMacsWithMask},
+		"dst_mac_address": {macsWithMask, noMacsWithMask}, "src_mac_address": {macsWithMask, noMacsWithMask},
+		"stp_root_address": {macsWithMask, noMacsWithMask}, "stp_sender_address": {macsWithMask, noMacsWithMask},
 		"arp_opcode":      {"request|drarp-reply|REPLY|!reply|0|0x0000|0xffff|65535|!5", "rarp-reply|abc"},
 		"arp_packet_type": {"0|2048|0x800|65535|!0x5", "ip|65536|-1"},
 		"ip_protocol":     {"tcp|TCP|!tcp|ddp|ipv6-encap|0|6|65536|2147483647", "ipv6|abc|-1|2147483648|4294967296"},
@@ -77,7 +91,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"}},
 	"/interface/w60g":  {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
 	"/interface/wifi/access-list": {
-		"vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
+		"mac_address": {macs, noMacs + "|!02:00:00:00:01:0A"}, "vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
 	"/interface/wifi/channel": {
 		"band":  {"2ghz-be|5ghz-be|60ghz-ad|6ghz-ax|6ghz-be|s1ghz-ah|5ghz-an|2ghz-g", "7ghz"},
 		"width": {"1/2/4/8mhz|1/2/4mhz|1/2mhz|1080mhz|1mhz|20/40/80/160/320mhz|2160mhz|20mhz", "30mhz"},
@@ -91,7 +105,8 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/wifi/interworking": {"wan_downlink_load": {"0|4294967295", "-1|4294967296"},
 		"wan_measurement_duration": {"0|4294967295", "-1|4294967296"}, "wan_uplink_load": {"0|4294967295", "-1|4294967296"}},
 	"/interface/wifi/provisioning": {
-		"action": {"none|use-network-config", "create"}, "supported_bands": {"2ghz-be|6ghz-ax|s1ghz-ah|5ghz-n", "5ghz-an"}},
+		"action": {"none|use-network-config", "create"}, "supported_bands": {"2ghz-be|6ghz-ax|s1ghz-ah|5ghz-n", "5ghz-an"},
+		"radio_mac": {macs, noMacs + "|!02:00:00:00:01:0A"}},
 	"/interface/wifi/security": {
 		"authentication_types": {"wpa2-psk-sha2|wpa3-psk-gd|owe", "wpa4"},
 		"ft_mobility_domain":   {numbers + "|0|0x0000|0xffff|65535", noNumbers + "|0x10000"},
@@ -114,7 +129,13 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/dns/static":              {"srv_weight": {numbers + "|0|65535", noNumbers + "|65536"}},
 	"/ip/firewall/address-list":   {"timeout": {times, "none-static|none-dynamic|none|5M|5min|0x10"}},
 	"/ipv6/firewall/address-list": {"timeout": {times, "none-static|none-dynamic|none"}},
-	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {int32s, noInt32s}},
+	"/ip/firewall/filter":         {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/raw":            {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/filter":       {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {int32s, noInt32s}, "src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/mangle":         {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/mangle":       {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/nat":          {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},
 	"/ip/tftp":                    {"reading_window_size": {"none|pipelining", "4"}},
@@ -493,6 +514,7 @@ var numbersNowStrings = map[string][]string{
 
 // boolsNowStrings are the attributes that were a bool in a release.
 var boolsNowStrings = map[string][]string{
+	"/interface/bridge/filter":      {"arp_gratuitous"},
 	"/interface/l2tp-server/server": {"use_ipsec"},
 	"/interface/ovpn-client":        {"use_peer_dns"},
 	"/interface/sstp-client":        {"pfs"},
@@ -512,6 +534,10 @@ func TestNumbersToStringsUpgrade(t *testing.T) {
 func TestBoolsToStringsUpgrade(t *testing.T) {
 	testUpgradeToStrings(t, boolsNowStrings, cty.Bool, "true", "false")
 }
+
+// unsetWhenFalse are the bools whose false never reached the router: the
+// upgraded state has no value.
+var unsetWhenFalse = []string{"/interface/bridge/filter arp_gratuitous"}
 
 func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type, values ...string) {
 	t.Helper()
@@ -548,6 +574,9 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 			states := map[string]cty.Value{"null": cty.NullVal(cty.String)}
 			for _, v := range values {
 				states[v] = cty.StringVal(v)
+				if v == "false" && slices.Contains(unsetWhenFalse, path+" "+key) {
+					states[v] = cty.StringVal("")
+				}
 			}
 			for _, u := range r.StateUpgraders[:last+1] {
 				for in, want := range states {
@@ -582,7 +611,7 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 					t.Fatal(err)
 				}
 				up, err := r.StateUpgraders[last].Upgrade(context.Background(), raw, nil)
-				if err != nil || up[key] != v {
+				if err != nil || up[key] != states[v].AsString() {
 					t.Errorf("%s: the upgrader leaves %s = %#v (%v)", name, key, up[key], err)
 				}
 			}

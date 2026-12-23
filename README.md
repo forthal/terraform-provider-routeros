@@ -42,7 +42,7 @@ The full guide, with breaking changes and deprecations, is [Switching from terra
 
 3. Change the configuration. Almost every firewall rule needs it (`dst_port = "80,443"` is `dst_port = ["80", "443"]` now), and other lists, yes/no attributes and renamed attributes do too. `terraform validate` reports almost every line; the guide says where to find what to write.
 
-4. Run `terraform plan`. With the configuration changed, it shows no changes, except that a list can be put in the order of your configuration (for `mounts` of a container that restarts it once), and that a value taken from an attribute that is hidden now is marked as sensitive once.
+4. Run `terraform plan`. With the configuration changed, most resources show no change. Read each change that is left before you apply, as it can change what the router does: a blackhole route without `blackhole = true` in the configuration becomes a normal route, for example, and a new order of `mounts` restarts the container once. Step 6 of the guide lists the ones to expect most.
 
 Expect deprecation warnings for parameters that RouterOS replaced while a supported release still takes the old configuration, for example `add_path_out` of BGP connections and templates (use `output.add_path`, RouterOS 7.22) and the `routeros_bridge_mlag` resource (use the `mlag_*` attributes of `routeros_interface_bridge`, RouterOS 7.22). The guide lists them all.
 

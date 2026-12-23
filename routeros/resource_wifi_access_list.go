@@ -69,7 +69,7 @@ func ResourceWifiAccessList() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "MAC address of the client.",
-			ValidateFunc: ValidationMacAddress,
+			ValidateFunc: validateMac,
 		},
 		"mac_address_mask": {
 			Type:        schema.TypeString,

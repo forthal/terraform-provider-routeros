@@ -67,17 +67,17 @@ resource "routeros_move_items" "bridge_filter_rules" {
 
 ### Optional
 
-- `arp_dst_mac_address` (String) ARP destination MAC address
-- `arp_gratuitous` (Boolean) Matches ARP gratuitous packets.
+- `arp_dst_mac_address` (String) ARP destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
+- `arp_gratuitous` (String) Matches gratuitous ARP packets (`true`) or all other ARP packets (`false`). Without it the rule matches both, and removing it from the configuration unsets it. `yes` and `no` also work. Needs `mac_protocol = "arp"`.
 - `arp_hardware_type` (Number) ARP hardware type. This is normally Ethernet (Type 1).
 - `arp_opcode` (String) Action to take if a packet is matched by the rule
 - `arp_packet_type` (String) ARP Packet Type
 - `arp_src_address` (String) ARP source IP address.
-- `arp_src_mac_address` (String) ARP source MAC address.
+- `arp_src_mac_address` (String) ARP source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `comment` (String)
 - `disabled` (Boolean)
 - `dst_address` (String) Destination IP address (only if MAC protocol is set to IP).
-- `dst_mac_address` (String) Destination MAC address.
+- `dst_mac_address` (String) Destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `dst_port` (String) List of destination port numbers or port number ranges.
 - `in_bridge` (String) Bridge interface through which the packet is coming in.
 - `in_bridge_list` (String) Set of bridge interfaces defined in interface list. Works the same as in-bridge.
@@ -103,17 +103,17 @@ resource "routeros_move_items" "bridge_filter_rules" {
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
 - `src_address` (String) Source port number or range (only for TCP or UDP protocols).
-- `src_mac_address` (String) Source MAC address.
+- `src_mac_address` (String) Source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `src_port` (String) List of source port numbers or port number ranges.
 - `stp_flags` (String) Match packets with a certain packet mark.
 - `stp_forward_delay` (String) Forward delay timer. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_hello_time` (String) STP hello packets time. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_max_age` (String) Maximal STP message age. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_port` (String) STP port identifier. A number, a range (`5-9`) or either with a `!` in front.
-- `stp_root_address` (String) Root bridge MAC address
+- `stp_root_address` (String) Root bridge MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `stp_root_cost` (String) Root bridge cost. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_root_priority` (String) Root bridge priority. A number, a range (`5-9`) or either with a `!` in front.
-- `stp_sender_address` (String) STP message sender MAC address.
+- `stp_sender_address` (String) STP message sender MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `stp_sender_priority` (String) STP sender priority. A number, a range (`5-9`) or either with a `!` in front.
 - `stp_type` (String) The BPDU type: config - configuration BPDU OR tcn - topology change notification
 - `tls_host` (String) Allows matching https traffic based on TLS SNI hostname. Accepts GLOB syntax for wildcard matching

@@ -262,8 +262,6 @@ var notCleared = map[string]struct {
 	"/container":                      {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
 	"/interface/ethernet":             {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
 	"/interface/wifi":                 {"RouterOS refuses the unset", []string{"master-interface"}},
-	"/ip/route":                       {"a read never leaves this flag true", []string{"blackhole"}},
-	"/ipv6/route":                     {"a read never leaves this flag true", []string{"blackhole"}},
 	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
 	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
 		[]string{"color"}},

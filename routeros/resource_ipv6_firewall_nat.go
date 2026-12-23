@@ -308,7 +308,7 @@ func ResourceIPv6FirewallNat() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Matches source MAC address of the packet.",
-			ValidateFunc: validation.IsMACAddress,
+			ValidateFunc: ValidationMacAddress,
 		},
 		"tcp_mss": {
 			Type:        schema.TypeString,

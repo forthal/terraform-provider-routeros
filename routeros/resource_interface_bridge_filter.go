@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"context"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -39,6 +41,9 @@ import (
 
 */
 
+const macWithMaskNote = " A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with " +
+	"a `!` in front."
+
 // ResourceIPFirewallFilter https://help.mikrotik.com/docs/spaces/ROS/pages/328068/Bridging+and+Switching#BridgingandSwitching-BridgeFirewall
 func ResourceInterfaceBridgeFilter() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
@@ -65,13 +70,18 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"arp_dst_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "ARP destination MAC address",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "ARP destination MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
+		// A matcher with three states is a string, as fragment of the firewall rules (provider_bool_attributes.go).
 		"arp_gratuitous": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Matches ARP gratuitous packets.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Matches gratuitous ARP packets (`true`) or all other ARP packets (`false`). Without it the rule " +
+				"matches both, and removing it from the configuration unsets it. `yes` and `no` also work. Needs " +
+				"`mac_protocol = \"arp\"`.",
+			ValidateFunc:     firewallRuleBoolValidate,
+			DiffSuppressFunc: firewallRuleBoolSuppress,
 		},
 		"arp_hardware_type": {
 			Type:        schema.TypeInt,
@@ -101,8 +111,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"arp_src_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "ARP source MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "ARP source MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"chain": {
 			Type:     schema.TypeString,
@@ -120,7 +130,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"dst_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Destination MAC address.",
+			Description:  "Destination MAC address." + macWithMaskNote,
 			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"dst_port": {
@@ -256,8 +266,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"src_mac_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Source MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "Source MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"src_port": {
 			Type:        schema.TypeString,
@@ -295,8 +305,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_root_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Root bridge MAC address",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "Root bridge MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"stp_port": {
 			Type:             schema.TypeString,
@@ -323,8 +333,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_sender_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "STP message sender MAC address.",
-			ValidateFunc: ValidationMacAddress,
+			Description:  "STP message sender MAC address." + macWithMaskNote,
+			ValidateFunc: ValidationMacAddressWithMask,
 		},
 		"stp_sender_priority": {
 			Type:             schema.TypeString,
@@ -352,7 +362,13 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc:     macProtocols.Validate,
 			DiffSuppressFunc: macProtocols.Equal,
 		},
-		KeyVlanId: PropVlanIdRw("Matches the VLAN identifier field.", false),
+		// Not PropVlanIdRw: it hides the removal, and the rule would keep matching the VLAN.
+		KeyVlanId: {
+			Type:         schema.TypeInt,
+			Optional:     true,
+			Description:  "Matches the VLAN identifier field.",
+			ValidateFunc: validation.IntBetween(0, 4095),
+		},
 		"vlan_priority": {
 			Type:         schema.TypeInt,
 			Optional:     true,
@@ -360,7 +376,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			ValidateFunc: validation.IntBetween(0, 7),
 		},
 	}
-	return upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
+	r := upgradeToStrings(upgradeNumbersToStrings(upgradeNumbersToStrings(&schema.Resource{
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),
@@ -371,5 +387,20 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 
 		Schema: resSchema,
 	}, "arp_packet_type", "vlan_encap"), "new_priority", "stp_forward_delay", "stp_hello_time", "stp_max_age",
-		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority")
+		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority"), schema.TypeBool, "arp_gratuitous")
+	last := &r.StateUpgraders[len(r.StateUpgraders)-1]
+	last.Upgrade = arpGratuitousStateUpgrade(last.Upgrade)
+	return r
+}
+
+// arpGratuitousStateUpgrade turns false into no value before next, as
+// firewallRuleStateUpgradeV0 does: up to 2.12.0 false never reached the router,
+// and a rule that has it there reads it back on the next refresh.
+func arpGratuitousStateUpgrade(next schema.StateUpgradeFunc) schema.StateUpgradeFunc {
+	return func(ctx context.Context, rawState map[string]interface{}, meta interface{}) (map[string]interface{}, error) {
+		if rawState["arp_gratuitous"] == false {
+			rawState["arp_gratuitous"] = ""
+		}
+		return next(ctx, rawState, meta)
+	}
 }

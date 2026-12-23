@@ -25,16 +25,15 @@ import (
 // so does one that does not have it yet (minVersionAttributes).
 //
 // For a user: an attribute with a default of the provider (distance of a
-// route, keepalive_time of a BGP connection) shows that default in the plan when
-// the field was unset, even if the configuration does not have it. A false of a
-// bool or a 0 of a number cannot be told from no value, so its removal shows
-// nothing.
+// route) shows that default in the plan when the field was unset, even if the
+// configuration does not have it. A false of a bool or a 0 of a number cannot be
+// told from no value, so its removal shows nothing.
 //
 // Not listed: the old CAPsMAN and the access list of the old wireless package;
-// blackhole of a route and fib of a routing table, flags that a
-// read never leaves true or that the resource reads itself; master-interface
-// of a WiFi interface, which RouterOS offers to unset and then refuses to; the
-// PoE and SFP settings of /interface/ethernet, which no test router has.
+// fib of a routing table, a flag that the resource reads itself;
+// master-interface of a WiFi interface, which RouterOS offers to unset and then
+// refuses to; the PoE and SFP settings of /interface/ethernet, which no test
+// router has.
 var unsettableFields = map[string][]string{
 	"/container": {
 		"cmd", "dns", "entrypoint", "healthcheck-cmd", "healthcheck-interval", "healthcheck-retries",

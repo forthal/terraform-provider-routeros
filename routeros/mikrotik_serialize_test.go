@@ -614,10 +614,10 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 			map[string]cty.Value{"name": cty.StringVal("c"), "as": cty.StringVal("65000"), "comment": cty.StringVal("b")},
 			map[string]string{"comment": "b"}, []string{"keepalive-time", "listen"}},
 		{"removed values with a default", ResourceRoutingBgpConnection(),
-			map[string]string{"name": "c", "as": "65000", "keepalive_time": "1m", "listen": "false"},
-			map[string]*terraform.ResourceAttrDiff{"keepalive_time": {Old: "1m", New: "3m"}, "listen": {Old: "false", New: "true"}},
+			map[string]string{"name": "c", "as": "65000", "connect": "false", "listen": "false"},
+			map[string]*terraform.ResourceAttrDiff{"connect": {Old: "false", New: "true"}, "listen": {Old: "false", New: "true"}},
 			map[string]cty.Value{"name": cty.StringVal("c"), "as": cty.StringVal("65000")},
-			map[string]string{"keepalive-time": "3m", "listen": "yes"}, nil},
+			map[string]string{"connect": "yes", "listen": "yes"}, nil},
 		// The timeout turns the cookie on again.
 		{"a hotspot profile without the cookie", ResourceIpHotspotUserProfile(),
 			map[string]string{"name": "p", "add_mac_cookie": "true", "mac_cookie_timeout": "3d"},

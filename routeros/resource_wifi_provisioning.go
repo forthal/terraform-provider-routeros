@@ -68,7 +68,7 @@ func ResourceWifiProvisioning() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "MAC address of radio to be matched, empty MAC means match all MAC addresses. `00:00:00:00:00:00` is not considered empty MAC-address.",
-			ValidateFunc:     ValidationMacAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"slave_configurations": {

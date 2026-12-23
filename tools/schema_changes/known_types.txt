@@ -30,6 +30,7 @@
 /interface/bonding mtu rejects=0                                         # ok: RouterOS refuses 0 ("could not set mtu", 7.25.3)
 /interface/bonding slaves set-order                                    # ok: the order means nothing (ports of the bond); a set fits
 /interface/bridge/filter action not-required                           # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/interface/bridge/filter arp_gratuitous bool                           # ok: measured on 7.25.3: left out, the rule has none, yes and no read back as true and false, and only an unset removes it; the SDK hides the removal of a false bool, so it stays a string that takes true and false (ADR-0005)
 /interface/bridge/filter ip_protocol rejects=4294967295                # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /interface/bridge/filter limit not-number                              # ok: a compound value (count/time,burst); the syntax shows its first part
 /interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax

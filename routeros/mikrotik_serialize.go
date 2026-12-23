@@ -307,6 +307,12 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		case schema.TypeFloat:
 			item[mikrotikKebabName] = strconv.FormatFloat(value.(float64), 'f', -1, 64)
 		case schema.TypeInt:
+			// Removed from the configuration: d.Get cannot tell that from a configured 0.
+			if _, ok := setUnsetFields[terraformSnakeName]; ok && terraformMetadata.Default == nil &&
+				rawConfig.GetAttr(terraformSnakeName).IsNull() {
+				item["!"+mikrotikKebabName] = ""
+				continue
+			}
 			item[mikrotikKebabName] = strconv.Itoa(value.(int))
 		case schema.TypeBool:
 			// true:  {...,"interfaces":"ether3","passive":"","priority":"128",...}

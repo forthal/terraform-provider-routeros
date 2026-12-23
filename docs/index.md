@@ -20,6 +20,25 @@ Only the newest release of each RouterOS 7 release channel is supported and test
 
 The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu can load it. Tests run on the newest Terraform 1.x only.
 
+## Attributes you leave out or remove
+
+An update writes what the configuration has. For an attribute that it does not have, because you removed it or because only the router has a value (after an import, for example), the plan shows which of four things happens:
+
+- **No change:** the router keeps the value, and Terraform no longer manages it. This is the case for most settings. A `false` or a `0` that you remove shows no change either, unless the provider has another default or the attribute is text, such as `fragment` of a firewall rule: its removal shows `"false" -> null`.
+- **`-> null`:** the apply takes the value away. A text, a list, a matcher of a firewall rule and a block such as `output` of a BGP connection are cleared. **Any other number becomes `0`, and any other yes/no setting becomes `no`**, with few exceptions. A `0` can be a real setting, such as `tx_power = 0` (0 dBm) of a WiFi configuration, so write the number you want.
+- **Another value:** the apply writes the default of the provider, such as `distance = 1` of a route.
+- **`# forces replacement`:** the apply deletes the object and creates it again without the attribute. Examples are `file` of a container and `copy_from` of a certificate.
+
+So to turn a setting off, write the new value instead of removing the line:
+
+```terraform
+resource "routeros_interface_bridge" "lan" {
+  name          = "lan"
+  comment       = "LAN"  # removed: the plan shows "LAN" -> null, and the apply clears it
+  igmp_snooping = true   # removed: no change, IGMP snooping stays on; to turn it off, set false
+}
+```
+
 ## Attributes of newer releases
 
 Some attributes need a newer RouterOS than long-term; their description names the release (`RouterOS 7.26+.`). The plan refuses a new value for one of them when the provider works with an older release. That is the release the router reports, or `routeros_version` (`ROS_VERSION`) if it is set.

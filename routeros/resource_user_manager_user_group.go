@@ -64,7 +64,9 @@ func ResourceUserManagerUserGroup() *schema.Resource {
 				" Left out, the methods on the router are cleared. " +
 				"On RouterOS 7.26 and later use `allowed_auth_methods` and `offered_eap_methods` instead: RouterOS converts this " +
 				"value into them, and it is not cleared when one of them is configured. After an `import` block there, only the " +
-				"second plan shows the methods that a left out or empty value clears; after `terraform import` the first one does.",
+				"second plan shows the methods that a left out or empty value clears; after `terraform import` the first one does. " +
+				"With `ignore_changes` on `outer_auths`, a change of this attribute there also drops the methods that only the new " +
+				"attributes can hold, such as `eap-tls` allowed without `tls` offered.",
 		},
 		KeyName: PropName("Unique name of the group."),
 		"offered_eap_methods": {

@@ -22,7 +22,8 @@ import (
 // A bool has two states for Terraform: the SDK plans no change when false is
 // removed from a configuration. An argument with a third state, not set, that
 // differs from no (the fragment matcher of the firewall, see
-// firewallRuleNumberMatchers) can therefore not be a TypeBool.
+// firewallRuleNumberMatchers, and arp_gratuitous of the bridge filter) can
+// therefore not be a TypeBool.
 
 // upgradeStringsToBools adds a schema version to the resource r in which the
 // attributes keys, "yes" or "no" as a string until then, are bools: the state

@@ -115,6 +115,9 @@ Where the types can come from:
    `TypeBool`; left out, it keeps the value it has on the router (ADR-0003,
    decision 8).
 
+   Amended 2026-12-23: `arp_gratuitous` of the bridge filter is such a matcher,
+   too.
+
    Amended 2026-12-23 (the owner's decision): the provider takes only the
    full words of RouterOS, not an abbreviation that RouterOS completes (`no`
    for `none`). Where the provider checks the keywords of an attribute, an

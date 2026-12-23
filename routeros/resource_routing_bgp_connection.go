@@ -336,10 +336,12 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"keepalive_time": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Default:          "3m",
-			Description:      "How long to keep the BGP session open after the last received 'keepalive' message.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Interval between the keepalive messages the router sends. Left out, a new connection takes it " +
+				"from its template, and without one there RouterOS uses a third of `hold_time`. An existing connection " +
+				"keeps the value it has, also the `3m` that the provider wrote up to 2.12.0; to clear it, apply " +
+				"`keepalive_time = \"\"` once and then remove the attribute.",
 			DiffSuppressFunc: TimeEqual,
 		},
 		"listen": {

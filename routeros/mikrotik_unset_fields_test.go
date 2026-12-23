@@ -270,8 +270,8 @@ var notCleared = map[string]struct {
 // clearedAnyway are the fields a read clears on a release that does not offer
 // to unset them, and why that is right.
 var clearedAnyway = map[string]string{
-	// Seen by TestAccUnsettableFields.
-	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value, and takes set !client-listen-port",
+	// Seen by TestAccUnsettableFields. 7.24.8 takes set !client-listen-port, too, and keeps the port.
+	"/interface/wireguard/peers client-listen-port": "7.24.8 reports it when it has a value",
 }
 
 // unsetDir has what "<menu>/unset value-name=" completes to on a release, for
@@ -1529,6 +1529,7 @@ func TestClearUnsetFieldsOlderRelease(t *testing.T) {
 	staticTestSetVersion(t)
 	peer := map[string]interface{}{"interface": "w", "client_dns": []interface{}{"192.0.2.53"},
 		"client_address": []interface{}{"192.0.2.2/32"}, "client_allowed_address": []interface{}{"0.0.0.0/0"}}
+	port := map[string]interface{}{"interface": "w", "client_listen_port": 5555}
 	vlan := map[string]interface{}{"name": "v", "forced_mac_address": "02:00:00:00:01:01"}
 	for _, tt := range []struct {
 		version string
@@ -1539,6 +1540,7 @@ func TestClearUnsetFieldsOlderRelease(t *testing.T) {
 	}{
 		{"7.25.3", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, false},
 		{"7.26", ResourceInterfaceWireguardPeer(), peer, []string{"client_dns", "client_address", "client_allowed_address"}, true},
+		{"7.24.8", ResourceInterfaceWireguardPeer(), port, []string{"client_listen_port"}, true},
 		{"7.24.8", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, false},
 		{"7.25.3", ResourceInterfaceVlan(), vlan, []string{"forced_mac_address"}, true},
 	} {

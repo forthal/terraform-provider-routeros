@@ -1,0 +1,19 @@
+# Optional checks before a commit, for https://pre-commit.com. Turn them on in
+# your clone with `pre-commit install` (TESTING.md, "Before a commit"). Only
+# quick ones: tests and generated docs are for CI. The hooks are local, so the
+# linter version is the one in the Makefile.
+repos:
+  - repo: local
+    hooks:
+      - id: gofmt
+        name: gofmt
+        description: Formats the changed Go files; add them again and repeat the commit.
+        entry: gofmt -l -w
+        language: system
+        types: [go]
+      - id: golangci-lint
+        name: golangci-lint (new issues)
+        entry: make lint LINT_BASE=HEAD
+        language: system
+        types: [go]
+        pass_filenames: false

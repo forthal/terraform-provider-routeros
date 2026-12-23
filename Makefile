@@ -170,3 +170,33 @@ check-offline:
 check: $(if $(filter 0,$(OFFLINE)),,check-offline)
 	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
 		$(TESTENV) check
+
+# --- Static analysis (TESTING.md, "Static analysis") -------------------------
+#
+#   make lint [LINT_BASE=origin/main]    golangci-lint, only issues that are new since the
+#                                        merge base with LINT_BASE; CI runs this one
+#   make lint-all                        golangci-lint, every issue
+#   make vulncheck                       known vulnerabilities in the dependencies and in Go
+#
+# go run builds the tools from source and checks them against the Go checksum
+# database. GOMAXPROCS=4 in front of make limits the CPUs they use.
+
+GOLANGCI_LINT := go run github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.16.0
+GOVULNCHECK := go run golang.org/x/vuln/cmd/govulncheck@v1.11.0
+LINT_BASE ?= origin/main
+
+.PHONY: lint lint-all vulncheck
+
+# golangci-lint reports only on changed lines, and gofmt may want to change the
+# lines next to them (alignment), so whole changed files are checked first.
+lint:
+	@files="$$(git diff --name-only --diff-filter=d --merge-base '$(LINT_BASE)' -- '*.go')" || exit 1; \
+	if [ -n "$$files" ]; then unformatted="$$(gofmt -l $$files)" || exit 1; fi; \
+	if [ -n "$$unformatted" ]; then echo "Not formatted, run gofmt -w on:"; echo "$$unformatted"; exit 1; fi
+	$(GOLANGCI_LINT) run --new-from-merge-base='$(LINT_BASE)'
+
+lint-all:
+	$(GOLANGCI_LINT) run
+
+vulncheck:
+	$(GOVULNCHECK) ./...

@@ -29,6 +29,10 @@ const (
 	// The bridge filter takes no MAC address without a mask.
 	macsWithMask = "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|!02:00:00:00:01:0A/FF:FF:FF:00:00:00|" +
 		"02-00-00-00-01-0a/ff-ff-ff-ff-ff-ff|0200.0000.010a/ffff.ffff.ffff"
+	macs           = "02:00:00:00:01:0A|02-00-00-00-01-0a|0200.0000.010a"
+	noMacs         = "02:00:00:00:01|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A:00:01|abc"
+	macMatcher     = macs + "|!02:00:00:00:01:0A|!02-00-00-00-01-0a"
+	noMacMatcher   = noMacs + "|!02:00:00:00:01:0A:00:01"
 	noMacsWithMask = "02:00:00:00:01:0A|!02:00:00:00:01:0A|02:00:00:00:01:0A/48|02:00:00:00:01:0A/|abc/abc|" +
 		"02:00:00:00:01:0A:00:01/FF:FF:FF:FF:FF:FF:FF:FF|02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF:FF:FF"
 )
@@ -41,6 +45,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/caps-man/channel":       {"extension_channel": {"XX|XXXX|XXXXXXXX|xx|Ce|disabled", "X"}},
 	"/caps-man/configuration": {"guard_interval": {"any|any |long", "short"}},
 	"/caps-man/datapath":      {"vlan_id": {"1|4095", "4096"}},
+	"/caps-man/provisioning":  {"radio_mac": {macs, noMacs + "|!02:00:00:00:01:0A"}},
 	"/certificate": {
 		"key_size":    {"2048|prime256v1|secp256r1|secp384r1", "2049"},
 		"trust_store": {"all|fetch|reverse-proxy|www|wpa-eap", "ALL|other"},
@@ -85,7 +90,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/vxlan": {"dont_fragment": {"auto|inherit|disabled|enabled", "yes"}},
 	"/interface/w60g":  {"frequency": {"66960|66000|auto", "1"}, "scan_list": {"66960|66000|auto", "1"}},
 	"/interface/wifi/access-list": {
-		"vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
+		"mac_address": {macs, noMacs + "|!02:00:00:00:01:0A"}, "vlan_id": {vlanIds, "0|4096|any|1k|1.5"}},
 	"/interface/wifi/channel": {
 		"band":  {"2ghz-be|5ghz-be|60ghz-ad|6ghz-ax|6ghz-be|s1ghz-ah|5ghz-an|2ghz-g", "7ghz"},
 		"width": {"1/2/4/8mhz|1/2/4mhz|1/2mhz|1080mhz|1mhz|20/40/80/160/320mhz|2160mhz|20mhz", "30mhz"},
@@ -99,7 +104,8 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/wifi/interworking": {"wan_downlink_load": {"0|4294967295", "-1|4294967296"},
 		"wan_measurement_duration": {"0|4294967295", "-1|4294967296"}, "wan_uplink_load": {"0|4294967295", "-1|4294967296"}},
 	"/interface/wifi/provisioning": {
-		"action": {"none|use-network-config", "create"}, "supported_bands": {"2ghz-be|6ghz-ax|s1ghz-ah|5ghz-n", "5ghz-an"}},
+		"action": {"none|use-network-config", "create"}, "supported_bands": {"2ghz-be|6ghz-ax|s1ghz-ah|5ghz-n", "5ghz-an"},
+		"radio_mac": {macs, noMacs + "|!02:00:00:00:01:0A"}},
 	"/interface/wifi/security": {
 		"authentication_types": {"wpa2-psk-sha2|wpa3-psk-gd|owe", "wpa4"},
 		"ft_mobility_domain":   {numbers + "|0|0x0000|0xffff|65535", noNumbers + "|0x10000"},
@@ -122,6 +128,9 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/dns/static":              {"srv_weight": {numbers + "|0|65535", noNumbers + "|65536"}},
 	"/ip/firewall/address-list":   {"timeout": {times, "none-static|none-dynamic|none|5M|5min|0x10"}},
 	"/ipv6/firewall/address-list": {"timeout": {times, "none-static|none-dynamic|none"}},
+	"/ip/firewall/filter":         {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/firewall/raw":            {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ipv6/firewall/filter":       {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ip/firewall/nat":            {"action": {"socksify|dst-nat", "drop"}, "socksify_service": {int32s, noInt32s}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},

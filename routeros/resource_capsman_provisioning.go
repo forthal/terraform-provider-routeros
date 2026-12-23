@@ -89,7 +89,7 @@ func ResourceCapsManProvisioning() *schema.Resource {
 			Optional:     true,
 			Default:      "00:00:00:00:00:00",
 			Description:  "MAC address of radio to be matched, empty MAC (00:00:00:00:00:00) means match all MAC addresses.",
-			ValidateFunc: ValidationMacAddress,
+			ValidateFunc: validateMac,
 		},
 		"slave_configurations": {
 			Type:     schema.TypeSet,

@@ -10,8 +10,7 @@ import (
 )
 
 // Every attribute RouterOS takes a MAC address in, as the syntax dumps say,
-// compares it in all the forms RouterOS takes. Forms the provider refuses, as
-// ValidationMacAddress does, never get to a plan.
+// takes it in all the forms RouterOS takes, and compares them.
 func TestMacAddressForms(t *testing.T) {
 	syntax := map[string]string{} // of a menu and an argument
 	for _, dump := range readSyntaxDumps(t) {
@@ -46,6 +45,9 @@ func TestMacAddressForms(t *testing.T) {
 			if !ok || attr.Computed && !attr.Optional {
 				continue
 			}
+			if path == "/interface/ethernet" && key == "power_cycle_ping_address" {
+				continue // an IP or a MAC address; no test router has it
+			}
 			count++
 			router, forms := "02:00:00:00:01:0A", []string{"02:00:00:00:01:0a", "02-00-00-00-01-0a", "0200.0000.010A"}
 			if strings.Contains(s, "Address/Mask") {
@@ -67,6 +69,9 @@ func TestMacAddressForms(t *testing.T) {
 				t.Helper()
 				if attr.ValidateFunc != nil {
 					if _, errs := attr.ValidateFunc(config, key); len(errs) > 0 {
+						if !strings.HasPrefix(config, "!") {
+							t.Errorf("%s: %s = %s: RouterOS takes it, and the provider does not: %v", name, key, config, errs)
+						}
 						return
 					}
 				}

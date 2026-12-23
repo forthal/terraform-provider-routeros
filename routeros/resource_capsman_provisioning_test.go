@@ -25,6 +25,7 @@ func TestAccCapsManProvisioningTest_basic(t *testing.T) {
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testCapsManProvisioningAddress),
 							resource.TestCheckResourceAttr(testCapsManProvisioningAddress, "name_prefix", "cap-"),
+							testCheckRouterItemAttr(testCapsManProvisioningAddress, "/caps-man/provisioning", "radio-mac", "02:00:00:00:35:AB"),
 						),
 					},
 				},
@@ -45,6 +46,7 @@ resource "routeros_capsman_provisioning" "test_provisioning" {
 	master_configuration = "cfg1"
 	action               = "create-disabled"
 	name_prefix          = "cap-"
+	radio_mac            = "02-00-00-00-35-ab"
 
 	depends_on = [
 		routeros_capsman_configuration.test_configuration,

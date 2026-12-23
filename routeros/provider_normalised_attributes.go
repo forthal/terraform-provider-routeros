@@ -258,6 +258,15 @@ func validateMacWithMask(i interface{}, k string) ([]string, []error) {
 	return nil, errs
 }
 
+// ValidationMacAddress takes a MAC address, also behind "!", as the matchers of
+// the firewall do.
+func ValidationMacAddress(i interface{}, k string) ([]string, []error) {
+	if v, ok := i.(string); ok {
+		i = strings.TrimPrefix(v, "!")
+	}
+	return validateMac(i, k)
+}
+
 // ValidationMacAddressWithMask takes a MAC address with a mask, also behind
 // "!", as the bridge filter does. RouterOS refuses one without a mask there.
 func ValidationMacAddressWithMask(i interface{}, k string) ([]string, []error) {

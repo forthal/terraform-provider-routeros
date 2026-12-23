@@ -467,6 +467,7 @@ func Provider() *schema.Provider {
 	}
 	addMinVersionDiffs(p.ResourcesMap)
 	addMacForms(p.ResourcesMap)
+	keepHiddenSecrets(p.ResourcesMap)
 	return p
 }
 

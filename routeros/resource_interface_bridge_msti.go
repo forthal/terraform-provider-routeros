@@ -72,9 +72,9 @@ func ResourceInterfaceBridgeMsti() *schema.Resource {
 			"bridge and a path of its own. A change of the priority or of the VLANs can block ports for a moment, while " +
 			"the spanning tree settles.",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{

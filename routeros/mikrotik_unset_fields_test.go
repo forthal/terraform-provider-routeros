@@ -563,7 +563,7 @@ func TestAccUnsettableFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
-			low := testUserWithoutSensitive(t, c)
+			low := testUserWithoutSensitive(t, c, "read,api,rest-api")
 			for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
 				r, ok := resources[path]
 				if !ok || path == "/container" {
@@ -1050,7 +1050,7 @@ func TestAccUnsettableContainerFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
-			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c), "/container", ResourceContainer().Schema)
+			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c, "read,api,rest-api"), "/container", ResourceContainer().Schema)
 		})
 	}
 }
@@ -1182,14 +1182,14 @@ func TestSweepValues(t *testing.T) {
 	}
 }
 
-// testUserWithoutSensitive returns a client of a new user that must not see
-// secrets. RouterOS shows them as *****; if it left them out, a read would take
-// them for unset.
-func testUserWithoutSensitive(t *testing.T, c Client) Client {
+// testUserWithoutSensitive returns a client of a new user with the policy, which
+// must not see secrets, and has the test use its login from then on. RouterOS
+// shows them as *****; if it left them out, a read would take them for unset.
+func testUserWithoutSensitive(t *testing.T, c Client, policy string) Client {
 	t.Helper()
 	password := rand.Text()
 	for _, add := range []unsettableNeed{
-		{"/user/group", MikrotikItem{"name": "t047low", "policy": "read,api,rest-api"}},
+		{"/user/group", MikrotikItem{"name": "t047low", "policy": policy}},
 		{"/user", MikrotikItem{"name": "t047low", "group": "t047low", "password": password}},
 	} {
 		res, err := CreateItem(t.Context(), add.item, add.path, c)

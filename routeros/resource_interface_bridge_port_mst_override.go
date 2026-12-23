@@ -69,9 +69,9 @@ func ResourceInterfaceBridgePortMstOverride() *schema.Resource {
 		Description: "Priority and path cost of a bridge port in one MST instance " +
 			"(`/interface/bridge/port/mst-override`). A change can block ports for a moment, while the spanning tree settles.",
 
-		CreateContext: thenRead(resSchema, mstPortPriority(DefaultCreate(resSchema)), read),
+		CreateContext: thenRead(mstPortPriority(DefaultCreate(resSchema)), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, mstPortPriority(DefaultUpdate(resSchema)), read),
+		UpdateContext: thenRead(mstPortPriority(DefaultUpdate(resSchema)), read),
 		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{

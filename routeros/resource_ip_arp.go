@@ -81,9 +81,9 @@ func ResourceIpArp() *schema.Resource {
 	return &schema.Resource{
 		Description: "A static entry of the ARP table (`/ip/arp`).",
 
-		CreateContext: thenRead(resSchema, DefaultCreate(resSchema), read),
+		CreateContext: thenRead(DefaultCreate(resSchema), read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, DefaultUpdate(resSchema), read),
+		UpdateContext: thenRead(DefaultUpdate(resSchema), read),
 		DeleteContext: deleteStatic(resSchema),
 
 		Importer: &schema.ResourceImporter{

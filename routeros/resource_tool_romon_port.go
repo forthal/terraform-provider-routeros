@@ -94,9 +94,9 @@ func ResourceToolRomonPort() *schema.Resource {
 		Description: "A port of the RoMON (Router Management Overlay Network) service. The service itself is " +
 			"`routeros_tool_romon`.",
 
-		CreateContext: thenRead(resSchema, create, read),
+		CreateContext: thenRead(create, read),
 		ReadContext:   read,
-		UpdateContext: thenRead(resSchema, update, read),
+		UpdateContext: thenRead(update, read),
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d.Get(KeyInterface).(string) != romonAllPorts {
 				return deleteStatic(resSchema)(ctx, d, m)

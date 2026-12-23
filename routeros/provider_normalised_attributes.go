@@ -23,7 +23,9 @@ import (
 // address without its port or prefix length. RouterOS gives a new item the
 // default for it, and leaves the one of an existing item (measured on 7.25.3:
 // 20M written over 10M/5M gives 20M/5M). A shortForm means the same in both
-// cases: the plan compares the value with its default, and sendFull writes it.
+// cases: the plan compares the value with its default, and sendFull writes it. In
+// a list, each entry is such a value: RouterOS gives the first entry without a
+// mask the mask that the first one had.
 
 // shortForm is a value that may be written without its second part.
 type shortForm struct {
@@ -97,11 +99,20 @@ func secondNote(second string) string {
 func sendFull(forms map[string]shortForm, write crudFunc) crudFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		for name, form := range forms {
-			v := d.Get(name).(string)
-			if v == "" || form.full(v) == v {
-				continue
+			var full interface{}
+			switch v := d.Get(name).(type) {
+			case string:
+				if v == "" || form.full(v) == v {
+					continue
+				}
+				full = form.full(v)
+			case *schema.Set:
+				if v.Len() == 0 {
+					continue
+				}
+				full = normalizedList(v, form.full)
 			}
-			if err := d.Set(name, form.full(v)); err != nil {
+			if err := d.Set(name, full); err != nil {
 				return diag.FromErr(err)
 			}
 		}
@@ -184,15 +195,20 @@ func timeOrNoneEqual(_, old, new string, _ *schema.ResourceData) bool {
 	return sameSeconds(zero(old), zero(new))
 }
 
-// macMaskEqual is for a list of MAC addresses: RouterOS reads one without a
-// mask back with a full one (02:00:00:00:00:01/FF:FF:FF:FF:FF:FF).
-var macMaskEqual = ListEqual(func(s string) string {
-	address, mask, found := strings.Cut(s, "/")
-	if !found {
-		mask = "FF:FF:FF:FF:FF:FF"
-	}
-	return normalizeMac(address) + "/" + normalizeMac(mask)
-})
+// macForm is for a MAC address with a mask: without one, a new address gets a
+// full one (02:00:00:00:00:01/FF:FF:FF:FF:FF:FF).
+var macForm = shortForm{
+	full: func(s string) string {
+		address, mask, found := strings.Cut(s, "/")
+		if !found {
+			mask = "FF:FF:FF:FF:FF:FF"
+		}
+		return normalizeMac(address) + "/" + normalizeMac(mask)
+	},
+	equal: sameText,
+}
+
+var macMaskEqual = ListEqual(macForm.full)
 
 func normalizeMac(s string) string {
 	if m, err := net.ParseMAC(s); err == nil {

@@ -85,7 +85,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC destination addresses and MAC address masks used as a filter. " +
-				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validateMacWithMask,
@@ -97,7 +97,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 IP destination addresses used as a filter. " +
-				"Write `/32` for a single address that replaces a network.",
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
@@ -139,7 +139,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 IP addresses used as a filter. " +
-				"Write `/32` for a single address that replaces a network.",
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
@@ -197,7 +197,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC addresses and MAC address masks used as a filter. " +
-				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validateMacWithMask,
@@ -260,7 +260,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 MAC source addresses and MAC address masks used as a filter. " +
-				"Write the full mask (`/FF:FF:FF:FF:FF:FF`) to replace another one.",
+				"Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validateMacWithMask,
@@ -272,7 +272,7 @@ func ResourceToolSniffer() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "Up to 16 IP source addresses used as a filter. " +
-				"Write `/32` for a single address that replaces a network.",
+				"Without a prefix length it is a `/32`.",
 			Elem: &schema.Schema{
 				Type:         schema.TypeString,
 				ValidateFunc: validation.Any(validation.IsCIDR, validation.IsIPv4Address),
@@ -352,7 +352,15 @@ func ResourceToolSniffer() *schema.Resource {
 		},
 	}
 
-	forms := map[string]shortForm{"streaming_server": snifferServer}
+	forms := map[string]shortForm{
+		"filter_dst_ip_address":  addressForm,
+		"filter_dst_mac_address": macForm,
+		"filter_ip_address":      addressForm,
+		"filter_mac_address":     macForm,
+		"filter_src_ip_address":  addressForm,
+		"filter_src_mac_address": macForm,
+		"streaming_server":       snifferServer,
+	}
 
 	return upgradeStringsToLists(&schema.Resource{
 		CreateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {

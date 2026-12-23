@@ -2,6 +2,8 @@ package routeros
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -191,6 +193,68 @@ resource "routeros_system_routerboard_button_wps" "t049" {
 					step("10s", "10s..1m"),
 					step("20..40", "20s..40s"),
 					step("0s", "0s..1m"),
+				},
+			})
+		})
+	}
+}
+
+// The filters of the sniffer: RouterOS alone would keep the old prefix length
+// or mask of an address that is written without one.
+func TestAccSnifferFilters(t *testing.T) {
+	const mac, half, full = "02:00:00:00:01:0A", "/FF:FF:FF:00:00:00", "/FF:FF:FF:FF:FF:FF"
+	step := func(addresses, macs, wantAddresses, wantMacs string) resource.TestStep {
+		var attrs, checks = "", []resource.TestCheckFunc{}
+		for _, dir := range []string{"", "src_", "dst_"} {
+			for attr, v := range map[string][2]string{"ip_address": {addresses, wantAddresses}, "mac_address": {macs, wantMacs}} {
+				name := "filter_" + dir + attr
+				if v[0] != "" {
+					attrs += fmt.Sprintf("  %s = [\"%s\"]\n", name, strings.ReplaceAll(v[0], ",", `", "`))
+				}
+				checks = append(checks, func(*terraform.State) error {
+					item, err := testReadItem("/tool/sniffer", nil)
+					if err != nil {
+						return err
+					}
+					got := strings.Split(item[SnakeToKebab(name)], ",")
+					slices.Sort(got)
+					if strings.Join(got, ",") != v[1] {
+						return fmt.Errorf("%s = %q, want %q", name, got, v[1])
+					}
+					return nil
+				})
+			}
+		}
+		return resource.TestStep{
+			Config: fmt.Sprintf(`%s
+resource "routeros_tool_sniffer" "t049" {
+  enabled           = false
+  streaming_enabled = true
+  filter_interface  = ["ether1"]
+%s}
+`, providerConfig, attrs),
+			Check: resource.ComposeTestCheckFunc(checks...),
+		}
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+					testRestoreItem(t, "/tool/sniffer", nil, "filter-ip-address", "filter-src-ip-address",
+						"filter-dst-ip-address", "filter-mac-address", "filter-src-mac-address", "filter-dst-mac-address",
+						"filter-interface", "streaming-enabled")
+				},
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					step("192.0.2.1/24", mac+half, "192.0.2.1/24", mac+half),
+					step("192.0.2.1", mac, "192.0.2.1/32", mac+full),
+					step("192.0.2.1/24,198.51.100.1/16", mac+half, "192.0.2.1/24,198.51.100.1/16", mac+half),
+					step("192.0.2.9,198.51.100.1,203.0.113.0/24", "02:00:00:00:01:0b,"+mac+half,
+						"192.0.2.9/32,198.51.100.1/32,203.0.113.0/24", mac+half+",02:00:00:00:01:0B"+full),
+					// Removed from the configuration, a filter is cleared.
+					step("", "", "", ""),
 				},
 			})
 		})

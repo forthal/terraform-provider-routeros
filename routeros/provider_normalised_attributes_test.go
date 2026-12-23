@@ -2,6 +2,8 @@ package routeros
 
 import (
 	"maps"
+	"slices"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -179,6 +181,15 @@ func TestShortFormSent(t *testing.T) {
 		{"routeros_system_routerboard_button_mode", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
 		{"routeros_system_routerboard_button_wps", nil, "hold_time", "10s..30s", "10s", "10s..1m"},
 		{"routeros_tool_sniffer", nil, "streaming_server", "192.0.2.1:9000", "192.0.2.1", "192.0.2.1:37008"},
+		{"routeros_tool_sniffer", nil, "filter_ip_address", "192.0.2.1/24", "192.0.2.1", "192.0.2.1/32"},
+		{"routeros_tool_sniffer", nil, "filter_mac_address", "02:00:00:00:01:0A/FF:FF:FF:00:00:00", "02:00:00:00:01:0a", "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"},
+		{"routeros_tool_sniffer", nil, "filter_src_ip_address", "192.0.2.1/24", "192.0.2.1", "192.0.2.1/32"},
+		{"routeros_tool_sniffer", nil, "filter_src_mac_address", "02:00:00:00:01:0A/FF:FF:FF:00:00:00", "02:00:00:00:01:0a", "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"},
+		{"routeros_tool_sniffer", nil, "filter_dst_ip_address", "192.0.2.1/24", "192.0.2.1", "192.0.2.1/32"},
+		{"routeros_tool_sniffer", nil, "filter_dst_mac_address", "02:00:00:00:01:0A/FF:FF:FF:00:00:00", "02:00:00:00:01:0a", "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"},
+		{"routeros_tool_sniffer", nil, "filter_ip_address", "192.0.2.1/24,192.0.2.7/32", "192.0.2.7,192.0.2.1,198.51.100.0/24", "192.0.2.1/32,192.0.2.7/32,198.51.100.0/24"},
+		{"routeros_tool_sniffer", nil, "filter_ip_address", "192.0.2.1/24", "192.0.2.1,192.0.2.1/32", "192.0.2.1/32"},
+		{"routeros_tool_sniffer", nil, "filter_mac_address", "02:00:00:00:01:0A/FF:FF:FF:00:00:00", "02:00:00:00:01:0B/FF:FF:FF:00:00:00,02:00:00:00:01:0A", "02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF,02:00:00:00:01:0B/FF:FF:FF:00:00:00"},
 		{"routeros_interface_ethernet", map[string]string{"factory_name": "ether4", "name": "ether4"}, "bandwidth", "10M/5M", "10M", "10M/unlimited"},
 	} {
 		field := SnakeToKebab(c.attr)
@@ -193,7 +204,12 @@ func TestShortFormSent(t *testing.T) {
 		}
 		for what, prior := range map[string]map[string]string{"create": nil, "update": state} {
 			sent, _ := testApplySent(t, c.resource, prior, config, &queueTypeTestClient{item: router})
-			if sent[field] != c.sent {
+			entries := strings.Split(sent[field], ",") // a set has no order
+			if !strings.HasPrefix(c.attr, "filter_") {
+				entries = []string{sent[field]}
+			}
+			slices.Sort(entries)
+			if strings.Join(entries, ",") != c.sent {
 				t.Errorf("%s of %s with %s = %q: sent %q, want %q", what, c.resource, c.attr, c.new, sent[field], c.sent)
 			}
 		}
@@ -245,6 +261,13 @@ func testObject(t *testing.T, resource string, values map[string]string) *tfprot
 			attrs[k] = cty.StringVal(s)
 			if s == testUnknown {
 				attrs[k] = cty.UnknownVal(cty.String)
+			}
+			if ty.AttributeType(k).IsSetType() {
+				var elems []cty.Value
+				for _, e := range strings.Split(s, ",") {
+					elems = append(elems, cty.StringVal(e))
+				}
+				attrs[k] = cty.SetVal(elems)
 			}
 		}
 		v = cty.ObjectVal(attrs)

@@ -177,7 +177,7 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 ### Optional
 
 - `ca_certificate` (String) Path to MikroTik's certificate authority file, with at least one certificate in PEM format (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
-- `insecure` (Boolean) Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).
+- `insecure` (Boolean) `true` turns off the check of the router's certificate, so anybody between you and the router can read the login. `false`, the default, checks it (env: ROS_INSECURE | MIKROTIK_INSECURE).
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.

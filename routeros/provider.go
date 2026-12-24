@@ -86,7 +86,8 @@ func Provider() *schema.Provider {
 					[]string{"ROS_INSECURE", "MIKROTIK_INSECURE"},
 					false,
 				),
-				Description: "Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).",
+				Description: "`true` turns off the check of the router's certificate, so anybody between you and the router " +
+					"can read the login. `false`, the default, checks it (env: ROS_INSECURE | MIKROTIK_INSECURE).",
 			},
 			"tls_fingerprint": {
 				Type:     schema.TypeString,

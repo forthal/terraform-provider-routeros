@@ -7,6 +7,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -77,6 +78,56 @@ func TestClearingRules(t *testing.T) {
 				t.Errorf("%s %s: no line in neededCases", path, field)
 			}
 		}
+	}
+}
+
+// The rules by the names and values of a resource.
+func TestClearingOf(t *testing.T) {
+	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+	RouterOSVersion = "7.25.3"
+	str, list := cty.StringVal, func(v ...string) cty.Value {
+		values := []cty.Value{}
+		for _, v := range v {
+			values = append(values, cty.StringVal(v))
+		}
+		return cty.SetVal(values)
+	}
+	for name, tt := range map[string]struct {
+		resource, attribute string
+		planned             map[string]cty.Value // the rest is null
+		want                clearing             // with a part of refused
+	}{
+		"comment":             {"routeros_radius", "comment", nil, clearing{key: "comment"}},
+		"unset":               {"routeros_wifi_security", "sae_pwe", nil, clearing{key: "!sae-pwe"}},
+		"no unset in 7.25":    {"routeros_interface_wireguard_peer", "client_dns", nil, clearing{key: "client-dns"}},
+		"default":             {"routeros_ip_dhcp_server", "conflict_detection", nil, clearing{key: "conflict-detection", value: "yes"}},
+		"argument of a write": {"routeros_ip_firewall_filter", "place_before", nil, clearing{}},
+		"never":               {"routeros_system_led", "leds", nil, clearing{refused: "no way to clear it"}},
+		"not measured":        {"routeros_system_user", "address", nil, clearing{refused: notMeasured}},
+		"needed": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": str("reject")},
+			clearing{refused: `while action is "reject"`}},
+		"not needed": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": str("accept")}, clearing{}},
+		"not known": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": cty.UnknownVal(cty.String)},
+			clearing{}},
+		"needed for no value": {"routeros_ip_dns_record", "name", nil, clearing{refused: "while regexp is not set"}},
+		"needed for one of a list": {"routeros_ipv6_dhcp_client", "pool_name", map[string]cty.Value{"request": list("address", "prefix")},
+			clearing{refused: `while request is "prefix"`}},
+		"not needed for a list": {"routeros_ipv6_dhcp_client", "pool_name", map[string]cty.Value{"request": list("address")},
+			clearing{key: "pool-name"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := testAccProvider.ResourcesMap[tt.resource]
+			planned := map[string]cty.Value{}
+			for name, typ := range r.CoreConfigSchema().ImpliedType().AttributeTypes() {
+				planned[name] = cty.NullVal(typ)
+			}
+			maps.Copy(planned, tt.planned)
+			got := clearingOf(r.Schema, tt.attribute, cty.ObjectVal(planned))
+			if got.key != tt.want.key || got.value != tt.want.value || (got.refused == "") != (tt.want.refused == "") ||
+				!strings.Contains(got.refused, tt.want.refused) {
+				t.Errorf("%+v, want %+v", got, tt.want)
+			}
+		})
 	}
 }
 

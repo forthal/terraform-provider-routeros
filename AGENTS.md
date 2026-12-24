@@ -55,6 +55,20 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   large or risky change, or a breaking one users should try. Merge `main`
   into `devel` first, open the pull request to `devel`, and when it is ready
   bring `devel` to `main` with a release pull request.
+- A large task (several menus, worked on in parallel) has a task branch from
+  `main`, and each part a branch from the task branch, named like
+  it with the part at the end: `feat/routing-menus` and
+  `feat/routing-menus-bgp` (Git allows no `feat/routing-menus/bgp` next to it).
+  - A part is tested in CI with the tests it needs (`make ci-test`, TESTING.md,
+    "Selected tests in CI") and reviewed on its own. Then it goes into the task
+    branch as one signed commit for each menu, made locally with
+    `git merge --squash` and written after the review, with the
+    `BREAKING CHANGE:` footer where it needs one: the release notes come from
+    these commits.
+  - The task branch has the pull request to `main`, with the full acceptance
+    tests, a review of the whole and a merge commit like any other. It lives a
+    day or two, and there is one for each package of work.
+  - A small change has one branch and one pull request, as above.
 - `main` and `devel` cannot be deleted or force-pushed, by admins either.
 
 ## Changing the provider
@@ -177,6 +191,10 @@ add a rule.
   issues to their own pull request. `pre-commit install` is optional
   (TESTING.md, "Static analysis").
 - `make vulncheck` after a change of `go.mod`.
+- `make ci-test RUN=...` runs the tests you name in CI, on several RouterOS
+  versions, without a router of your own (TESTING.md, "Selected tests in CI").
+  It is for the work on a change; the full run on the pull request stays
+  required.
 - State in the pull request what you ran and on which RouterOS versions.
 - Review the whole pull request for bugs before asking for the merge, and
   again after a larger change to it. Fix what the review finds, or say in the

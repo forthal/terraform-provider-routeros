@@ -125,4 +125,23 @@ Over REST, the provider follows no redirects. A redirect turns a write into a re
 
 Over REST, the provider connects to the router directly and ignores the proxy environment variables. Set `proxy_from_environment = true` (or `ROS_PROXY_FROM_ENVIRONMENT=true`) to send REST requests through a proxy: `HTTPS_PROXY` for an `https://` `hosturl`, `HTTP_PROXY` for an `http://` one, `socks5://` URLs included. Hosts in `NO_PROXY` and loopback addresses (`localhost`, `127.0.0.1`, `::1`) are still reached directly. The variables are read when the provider is configured. The setting applies to REST only: `api://` and `apis://` connections never use a proxy.
 
+## Many resources of one kind
+
+At the start of a plan, Terraform reads every resource again, and the provider asks the router for each one on its own. RouterOS goes through the whole menu to find one item, so a plan with 1000 DNS records takes well over half a minute, and more records take longer each. With `bulk_read_refresh = true` (or `ROS_BULK_READ_REFRESH=true`) the provider reads such a menu once.
+
+```terraform
+provider "routeros" {
+  hosturl           = "https://router.local"
+  bulk_read_refresh = true
+}
+```
+
+Turn it on when a configuration has more than about ten resources of one kind, such as DNS records, firewall rules, address list entries, DHCP leases or routes. The plan is the same with and without it. What to know:
+
+- **It makes the refresh faster**, in `plan`, `refresh` and at the start of `apply` and `destroy`. The changes themselves take as long as before: from its first write on, the provider reads every item on its own again, so that no read gives an old value.
+- **The first five items of a menu are still read one by one.** A few resources in a huge menu, such as static routes on a router with a full BGP table, do not cost the read of the whole menu. A larger number costs at most about twice the time without the option, and that only just above five.
+- **Dynamic items are left out** of the read of the menu, so many of them do not slow it down. A resource that is dynamic on the router, such as an address list entry with a `timeout`, is read on its own, as is one that the menu does not show. So is every item of a menu that cannot be read as a whole, for example because that takes longer than `rest_timeout`; the log has a warning then.
+- **Values can be about a minute old.** A change that somebody else makes on the router during the plan may be missed, as without the option, where it depends on when its resource is read. Two provider configurations for the same router do not know of each other's writes.
+- **Not faster** are resources that are the settings of a menu, such as `routeros_ip_dns`, resources that are found by their name, such as `routeros_ip_service`, and data sources.
+
 {{ .SchemaMarkdown | trimspace }}

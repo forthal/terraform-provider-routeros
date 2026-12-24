@@ -129,6 +129,7 @@ func TestTimesFromLogs(t *testing.T) {
 	// Other routers: their times do not count.
 	log.WriteString("arm64 stable (7.25.3)\tmake check-arm64\t2026-12-23T19:20:57.3279170Z test-time 500.0 smoke\n" +
 		"x86 stable (7.25.3) container\tmake check-container\t2026-12-23T19:20:57.3279170Z test-time 500.0 TestAccX\n" +
+		"Selected x86 stable (7.25.3)\tmake check\t2026-12-23T19:20:57.3279170Z test-time 500.0 TestAccA\n" +
 		"something else\n")
 	if err := cmdTimes(&log, path); err != nil {
 		t.Fatal(err)
@@ -205,6 +206,13 @@ func TestPlanCheck(t *testing.T) {
 	for vars, want := range map[string]bool{"RUN=x": false, "RUN=x SMOKE=1": true, "RUN=x SMOKE=1 PART=2/2": false} {
 		if p, err := plan(tests, strings.Fields(vars)...); err != nil || p.smoke != want {
 			t.Errorf("%s: smoke test %v, error %v", vars, p.smoke, err)
+		}
+	}
+	// Only tests that someone chose are reported when skipped: a full run, with
+	// make check-arm64 and check-container, is not such a choice.
+	for vars, want := range map[string]bool{"": false, "RUN=x": true, "RUN=x SMOKE=1": false, "RUN=x MUST_RUN=1": false} {
+		if p, err := plan(tests, strings.Fields(vars)...); err != nil || p.chosen != want {
+			t.Errorf("%q: chosen %v, error %v", vars, p.chosen, err)
 		}
 	}
 	// One test is in the first of eight groups, so the second part has none.

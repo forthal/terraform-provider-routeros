@@ -30,8 +30,9 @@ type testOutput struct {
 	current string          // test or subtest that prints
 	missing map[string]bool // tests without a result yet
 	lines   map[string][]outputLine
-	quiet   map[string]bool // subtests that passed or were skipped
-	crash   []string        // from a panic to the end
+	quiet   map[string]bool   // subtests that passed or were skipped
+	last    map[string]string // last line of each subtest: of a skipped one, why
+	crash   []string          // from a panic to the end
 }
 
 type outputLine struct{ test, text string }
@@ -42,7 +43,7 @@ func newTestOutput(tests []string) *testOutput {
 	for _, t := range tests {
 		missing[t] = true
 	}
-	return &testOutput{missing: missing, lines: map[string][]outputLine{}, quiet: map[string]bool{}}
+	return &testOutput{missing: missing, lines: map[string][]outputLine{}, quiet: map[string]bool{}, last: map[string]string{}}
 }
 
 // add takes the next line of the log, and returns it without output that a
@@ -88,7 +89,10 @@ func (o *testOutput) addLine(line string) {
 }
 
 func (o *testOutput) keep(line string) {
-	top, _, _ := strings.Cut(o.current, "/")
+	top, _, sub := strings.Cut(o.current, "/")
+	if sub {
+		o.last[o.current] = line
+	}
 	o.lines[top] = append(o.lines[top], outputLine{o.current, line})
 }
 

@@ -83,7 +83,12 @@ func (c *ApiClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 		return err
 	}
 
-	debugBody(c.ctx, "response body: ", func() string { return maskReply(url.Path, resp) })
+	debugBody(c.ctx, "response body: ", func() string {
+		if url.quiet {
+			return fmt.Sprintf("%d items", len(resp.Re))
+		}
+		return maskReply(url.Path, resp)
+	})
 
 	if result == nil {
 		return nil

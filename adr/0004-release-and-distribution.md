@@ -3,6 +3,7 @@
 **Status:** Accepted
 **Date:** 2026-12-20
 **Deciders:** forthal
+**Amended:** 2026-12-24 — task branches for large tasks (decision 3).
 
 Records how 2.0.0 was released (pull request #3, merged through #2, and the
 release pull request #7) and the branch flow adopted afterwards (#8, #9).
@@ -53,6 +54,22 @@ Registry. Upstream's release setup did not fit:
    either would also stop the release job from pushing the release commit,
    and a personal repository cannot let GitHub Actions bypass a ruleset. That
    long-term and stable must pass before a merge is the maintainer's rule.
+   *Amended 2026-12-24:* a large task, such as a package of new menus, has a
+   task branch from `main`, so that its parts can be worked on in parallel,
+   each on a branch from the task branch. Such a branch is tested with
+   selected tests in CI (`selected_testing.yml`, ADR-0001, decision 10) and
+   reviewed, then goes into the task branch as one signed commit for each menu.
+   The squash is made locally with `git merge --squash`, since the repository
+   allows no squash merge, and only after the review, when the summary and the
+   `BREAKING CHANGE:` footer are known: semantic-release writes the release
+   notes from these commits, and the attempts before them would fill the notes
+   with changes that no release had. The rule against rewriting pushed branches
+   holds: the squash adds a commit to the task branch and leaves the other
+   branch as it is. The task branch has a normal pull request to `main`: all
+   acceptance tests, a review of the whole, a merge commit, one release. It
+   lives a day or two, one for each package, so that it stays close to `main`.
+   Small changes keep the flow above, and `devel` stays for risky changes that
+   should ship as a prerelease first.
 4. **Signing.** GoReleaser v2 builds a zip per platform and `SHA256SUMS`,
    signed with a GPG key used only for releases (`63AD5F00F0027A07`, not the
    maintainer's personal key). Its public key is registered in the Terraform

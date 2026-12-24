@@ -161,6 +161,18 @@ warnings, so `make check` runs the acceptance tests with
 release that adds a field therefore fails the tests until the schema has it.
 Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
 
+### Bulk reads
+
+`bulk_read_refresh` answers the reads of single items from one read of their
+menu, after the first five of a menu. `TestAccBulkReadSameItems` compares both
+reads for every menu of the provider the router has items in, and
+`TestAccBulkReadRefresh` runs Terraform with the option. To run any other test
+with it, and without the first five single reads:
+
+```sh
+ROS_BULK_READ_REFRESH=true ROS_TEST_BULK_READ=1 make testacc
+```
+
 ### Fields that hide other fields
 
 A read empties an attribute that RouterOS can unset and does not report. That
@@ -503,6 +515,67 @@ Actions cache, and from apt when it is not there
 (`.github/actions/install-qemu`). Any job can be repeated locally with the same
 command. The summary of each run has a table of the jobs with tests: channel,
 version, architecture and result, and the one without a router.
+
+### Selected tests in CI
+
+While you work on a change, CI can run only the tests you name, on several
+RouterOS versions, without a router of your own. Push the branch, then:
+
+```sh
+make ci-test RUN='^TestAccIpPoolTest'                          # long-term, stable and testing
+make ci-test RUN='^TestAccIpPoolTest' RELEASES=stable,7.24.8   # these channels or versions
+```
+
+This starts `.github/workflows/selected_testing.yml` ("Selected tests") on the
+pushed commit of the branch, with `gh workflow run`, and prints the address of
+the run. The number at its end is the `<run>` here:
+
+```sh
+gh run watch <run> --exit-status -R forthal/terraform-provider-routeros   # waits; fails when the run fails
+gh run view <run> -R forthal/terraform-provider-routeros                  # jobs, warnings and notices
+gh run view <run> --log-failed -R forthal/terraform-provider-routeros     # why it failed
+gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all logs, also of tests that passed
+```
+
+- **It does not replace the acceptance tests of the pull request.** The full
+  run and the review stay required before a merge to `main`. The run is named
+  "Selected tests: ...", it does not count for the README badge or the release
+  watch, and its times do not go into `times.txt`.
+- `RUN` is a regular expression for the names of the tests, as for
+  `go test -run`, but without subtests: letters, digits and
+  `_^$|()[]?:.*+\-`. When no test matches, the run fails.
+- Each version gets one x86 job with one to four routers, by the times of the
+  tests. Tests ending in `_arm64` get an arm64 job instead, and with a test
+  that has `Container` in its name the x86 routers have device-mode
+  `container=yes`. Unit tests, docs, the examples and the smoke test do not run.
+- Every failure fails the run, on testing too: it is there to show it.
+- The end of the log of each job lists the skipped tests and subtests with the
+  reason, and the run has a notice of them. When nothing but skipped tests is
+  left, the status is `nothing tested` and the run has a warning, but it is
+  green: **read the warnings of a green run**. A test for a newer RouterOS is
+  skipped on the older ones like that. A test that returns early without
+  `t.Skip` counts as passed; its log says so, if anything does.
+- `ROS_TEST_ALL_PAIRS=1` is set, so the long tests of "Fields that hide other
+  fields" run when they are selected.
+- Runs do not wait for each other or cancel each other, on one branch either.
+  But GitHub runs at most 20 jobs at a time for the account (Free plan), and the
+  others wait. The checks of one pull request take up to 16 of them with three
+  RouterOS versions, 18 when it changes `go.mod`. A run of selected tests takes one
+  for each version, three by default, and one more for each version only when the
+  selection has `_arm64` tests next to others. So name only the versions you need
+  while others work, and cancel a run you no longer need (`gh run cancel`).
+- The runs read the Actions cache of `main` and save nothing: it is limited to
+  10 GB for the repository, and each branch would have a copy of its own. What
+  `main` does not have is downloaded every time: the image of an older RouterOS,
+  and often the QEMU packages, whose cache is new with every runner image (about
+  weekly), while `main` runs once a week and for new releases. apt usually takes
+  less than half a minute for them, but many minutes when its mirror is slow.
+- The branch needs the workflow: merge `main` into one that is older. A pull
+  request that changes the workflow, `tools/testenv/select.go` or the actions
+  that prepare a router runs it with one test of each kind on stable.
+
+`go run ./tools/testenv select` makes the jobs; with `RUN` and `RELEASES` set
+it prints them locally and starts nothing.
 
 ### New RouterOS releases
 

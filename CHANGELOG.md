@@ -1,3 +1,16 @@
+## [2.16.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.15.0...v2.16.0) (2026-12-24)
+
+### Features
+
+* **ip_dhcp_server_leases:** add `lease_time`, `rate_limit`, `routes`, the relay agent IDs and 11 more fields ([fe3c6b9](https://github.com/forthal/terraform-provider-routeros/commit/fe3c6b91f6e70ea97e0b4fcb10b5c0e9912b7187))
+* **provider:** bulk_read_refresh reads many resources of one kind at once ([4809562](https://github.com/forthal/terraform-provider-routeros/commit/4809562672aac0bc773b229f4481cd5cfb9bb9a4))
+* **user_manager_settings:** add `radsec_certificate` ([e18011d](https://github.com/forthal/terraform-provider-routeros/commit/e18011d7b4b20b68f28e2294efb7236feb23439f))
+
+### Bug Fixes
+
+* **user_manager_user_profile:** replace the item when the user or the profile changes ([f132e38](https://github.com/forthal/terraform-provider-routeros/commit/f132e3891bcd85b1a86b2bededc8b0c5304a4ae9))
+* **wifi_security:** accept every text of 2 to 96 bytes in `ft_nas_identifier` ([fac1929](https://github.com/forthal/terraform-provider-routeros/commit/fac1929b62c354453d56d38ca7a46d6030a8b736))
+
 ## [2.15.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.14.0...v2.15.0) (2026-12-24)
 
 ### ⚠ BREAKING CHANGES

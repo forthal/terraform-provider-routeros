@@ -1000,8 +1000,8 @@ func (r *lifecycleRun) staysOnPlan(s resource.TestStep, names ...string) resourc
 	return s
 }
 
-// removals is a plan that removes these attributes of a resource, in this order,
-// and changes nothing else.
+// removals is a plan that updates a resource in place, removes these attributes
+// of it, in this order, and changes nothing else.
 type removals struct {
 	address string
 	names   []string
@@ -1014,6 +1014,11 @@ func (p removals) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, r
 	}
 	var got []string
 	for _, change := range req.Plan.ResourceChanges {
+		actions := change.Change.Actions
+		if own := change.Address == p.address; own && !actions.Update() || !own && !actions.NoOp() && !actions.Read() {
+			resp.Error = fmt.Errorf("the plan after the apply has %v for %s, want an update of %s and nothing else", actions, change.Address, p.address)
+			return
+		}
 		before, _ := change.Change.Before.(map[string]any)
 		after, _ := change.Change.After.(map[string]any)
 		for _, name := range slices.Sorted(maps.Keys(before)) {

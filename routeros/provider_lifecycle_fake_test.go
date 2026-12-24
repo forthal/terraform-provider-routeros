@@ -16,6 +16,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // fakeRouter is the REST service of a router that takes every argument of every
@@ -439,6 +441,43 @@ func ownOnlyComment(one bool) lifecycleOwn {
 	return lifecycleOwn{
 		refused:   why{"part of this": {"comment"}},
 		onlyValue: map[string]ownCondition{"comment": {why: "part of this", on: func(*testing.T) bool { return one }}},
+	}
+}
+
+// The plan with a removal that is expected has an update of the resource, and
+// nothing for the others.
+func TestLifecycleRemovals(t *testing.T) {
+	const (
+		own    = `{"address": "routeros_a.test", "change": {"actions": [%s], "before": {"comment": "a", "name": "n"}, "after": {"comment": %s, "name": "n"}}}`
+		other  = `{"address": "routeros_b.test", "change": {"actions": [%s], "before": {"name": "n"}, "after": {"name": "n"}}}`
+		update = `"update"`
+		noOp   = `"no-op"`
+	)
+	for name, tt := range map[string]struct {
+		own, comment, other string
+		want                string // in the error; "" for none
+	}{
+		"an update":                    {update, "null", noOp, ""},
+		"and a data source":            {update, "null", `"read"`, ""},
+		"replaced":                     {`"delete", "create"`, "null", noOp, `[delete create] for routeros_a.test`},
+		"replaced, created first":      {`"create", "delete"`, "null", noOp, `[create delete] for routeros_a.test`},
+		"nothing to do":                {noOp, `"a"`, noOp, `[no-op] for routeros_a.test`},
+		"destroyed":                    {`"delete"`, "null", noOp, `[delete] for routeros_a.test`},
+		"another value":                {update, `"b"`, noOp, `routeros_a.test.comment (changed)`},
+		"another resource is updated":  {update, "null", update, `[update] for routeros_b.test`},
+		"another resource is replaced": {update, "null", `"delete", "create"`, `[delete create] for routeros_b.test`},
+		"another resource is created":  {update, "null", `"create"`, `[create] for routeros_b.test`},
+	} {
+		plan := fmt.Sprintf(`{"format_version": "1.2", "resource_changes": [`+own+`, `+other+`]}`, tt.own, tt.comment, tt.other)
+		var req plancheck.CheckPlanRequest
+		if err := json.Unmarshal([]byte(plan), &req.Plan); err != nil {
+			t.Fatal(err)
+		}
+		var resp plancheck.CheckPlanResponse
+		removals{"routeros_a.test", []string{"comment"}}.CheckPlan(t.Context(), req, &resp)
+		if (resp.Error == nil) != (tt.want == "") || resp.Error != nil && !strings.Contains(resp.Error.Error(), tt.want) {
+			t.Errorf("%s: %v, want %q", name, resp.Error, tt.want)
+		}
 	}
 }
 

@@ -232,8 +232,33 @@ func fileIdByName(ctx context.Context, name string, c Client) (string, error) {
 	}
 }
 
-// fileLookupTimeout is how long fileIdByName tries again.
+// fileLookupTimeout is how long a lookup or a removal after a change on the
+// router is tried again when it fails (fileIdByName, retryUntilSettled).
 var fileLookupTimeout = 10 * time.Second
+
+// settleTime is how long retryUntilSettled looks for what a failed request may
+// still bring about.
+var settleTime = 5 * time.Second
+
+// retryUntilSettled calls f until it reports that it is done, or returns an
+// error that is not to be tried again. After a request that failed, RouterOS may
+// still carry it out, so then f has to report nothing for settleTime; otherwise
+// once is enough. An interrupted Terraform does not stop it.
+func retryUntilSettled(ctx context.Context, failed bool, f func() (done bool, err *retry.RetryError)) error {
+	var settled time.Time
+	timeout := fileLookupTimeout
+	if failed {
+		settled = time.Now().Add(settleTime)
+		timeout += settleTime
+	}
+	return retry.RetryContext(context.WithoutCancel(ctx), timeout, func() *retry.RetryError {
+		done, err := f()
+		if err == nil && !done && time.Now().Before(settled) {
+			return retry.RetryableError(errors.New("nothing yet"))
+		}
+		return err
+	})
+}
 
 // transportError is true for an error on the way to the router or back (a
 // connection refused, reset or timed out), and false for one the router
@@ -287,4 +312,29 @@ func fileDelete(ctx context.Context, id string, m interface{}) diag.Diagnostics 
 		return diag.FromErr(err)
 	}
 	return nil
+}
+
+// fileRemoveTemporary removes a file that the provider wrote for a command, if RouterOS has not removed it
+// itself. It looks for the file by name, so it also finds one whose creation failed on the way back; failed tells
+// that something did, and the file may still show up. A list or a removal that fails is tried again, also when
+// Terraform is interrupted: the file may be a private key.
+func fileRemoveTemporary(ctx context.Context, name string, failed bool, c Client) error {
+	seen := false
+	return retryUntilSettled(ctx, failed, func() (bool, *retry.RetryError) {
+		// Without .proplist the reply has the contents.
+		files, err := PrintItems("/file", []string{KeyName + "=" + name}, MikrotikItem{".proplist": ".id,name"}, c)
+		if err != nil {
+			return false, retry.RetryableError(err)
+		}
+		for _, f := range files {
+			if f[KeyName] != name {
+				continue
+			}
+			seen = true
+			if diags := fileDelete(ctx, f.GetID(Id), c); diags.HasError() {
+				return false, retry.RetryableError(errors.New(diags[0].Summary))
+			}
+		}
+		return seen, nil
+	})
 }

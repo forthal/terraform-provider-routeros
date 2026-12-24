@@ -96,6 +96,8 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 			want: MikrotikItem{"private-key": "none", "preshared-key": "none", "public-key": public}, unknown: "private_key preshared_key"},
 		"new, not known":    {config: attrs{"private_key": unknown}, unknown: "private_key preshared_key public_key"},
 		"new, auto and pub": {config: attrs{"private_key": "auto", "public_key": public}, err: "remove public_key"},
+		"new, auto and pub, version not known": {version: "none", config: attrs{"private_key": "auto", "public_key": public},
+			want: MikrotikItem{"private-key": "auto", "public-key": public}, unknown: "private_key preshared_key"},
 		"auto and pub, 7.24": {version: "7.24.8", config: attrs{"private_key": "auto", "public_key": public},
 			want: MikrotikItem{"private-key": "auto", "public-key": public}, unknown: "private_key preshared_key"},
 
@@ -236,7 +238,8 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 				t.Fatal(err)
 			}
 			if tt.err != "" {
-				if len(plan.Diagnostics) != 1 || !strings.Contains(plan.Diagnostics[0].Summary, tt.err) {
+				if len(plan.Diagnostics) != 1 || !strings.Contains(plan.Diagnostics[0].Summary, tt.err) ||
+					!strings.Contains(plan.Diagnostics[0].Summary, "destroy -refresh=false") {
 					t.Fatalf("got %v, want an error with %q", plan.Diagnostics, tt.err)
 				}
 				return

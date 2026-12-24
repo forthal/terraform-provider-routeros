@@ -206,15 +206,18 @@ func minVersionDiff(attrs map[string]string) schema.CustomizeDiffFunc {
 	}
 }
 
+// destroyRefused ends the error of a plan that refuses the configuration: a
+// destroy plans with it, too, unless it leaves out the refresh.
+const destroyRefused = "To destroy the resource without a change of the configuration, use terraform destroy -refresh=false"
+
 // minVersionError says what to change: first routeros_version, when that is
 // where the version comes from.
 func minVersionError(name, min string) error {
-	const destroy = "To destroy the resource without a change of the configuration, use terraform destroy -refresh=false"
 	if routerOSVersionSet {
 		return fmt.Errorf("%[1]s needs RouterOS %[2]s or later, and routeros_version (or ROS_VERSION) is %[3]s: "+
 			"correct or remove routeros_version if the router has a newer release, otherwise remove %[1]s from the "+
-			"configuration. %[4]s", name, min, RouterOSVersion, destroy)
+			"configuration. %[4]s", name, min, RouterOSVersion, destroyRefused)
 	}
 	return fmt.Errorf("%[1]s needs RouterOS %[2]s or later, and the router has %[3]s: remove %[1]s from the "+
-		"configuration. %[4]s", name, min, RouterOSVersion, destroy)
+		"configuration. %[4]s", name, min, RouterOSVersion, destroyRefused)
 }

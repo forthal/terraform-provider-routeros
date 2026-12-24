@@ -147,7 +147,7 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		return nil
 	}
 	return errors.New("public_key does not belong to the key that private_key = \"auto\" generates: remove public_key, and read " +
-		"it from this resource. For a peer that has its own private key, remove private_key, or set it to \"none\"")
+		"it from this resource. For a peer that has its own private key, remove private_key, or set it to \"none\". " + destroyRefused)
 }
 
 // nameHiddenKeys has the state say auto for a key that RouterOS generated and

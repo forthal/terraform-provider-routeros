@@ -29,13 +29,23 @@ func noWireguardKey(v string) bool {
 	return false
 }
 
-// trimmedKey is a public key without the white space around it, such as the end
-// of the line in a file. RouterOS reads the key back without it.
+// trimmedKey is a private or a public key without the white space around it, such
+// as the end of the line in a file. RouterOS reads the key back without it. It
+// keeps the one around a preshared key (measured on 7.25.3).
 func trimmedKey(v interface{}) string { return strings.TrimSpace(v.(string)) }
 
-// validatePublicKey refuses white space alone, such as a file with only a line break: trimmedKey
-// makes "" of it, which plans nothing. "" itself is an attribute that is not set.
-func validatePublicKey(v interface{}, k string) ([]string, []error) {
+// sameTrimmedKey compares the keys without the white space, which is in the state
+// of a release up to 2.14.0 where RouterOS hides the key from the login. Two
+// empty ones are no match: the plan of a new interface has to say that
+// RouterOS makes the key.
+func sameTrimmedKey(_, old, new string, _ *schema.ResourceData) bool {
+	return old != "" && trimmedKey(old) == trimmedKey(new)
+}
+
+// validateTrimmedKey refuses white space alone, such as a file with only a line
+// break: trimmedKey makes "" of it, which is no key. The message does not have
+// the value, which may be a secret.
+func validateTrimmedKey(v interface{}, k string) ([]string, []error) {
 	if v.(string) != "" && trimmedKey(v) == "" {
 		return nil, []error{fmt.Errorf("%s has only white space, want a base64 key", k)}
 	}
@@ -53,6 +63,14 @@ func wireguardKeyKept(_, old, new string, _ *schema.ResourceData) bool {
 	return old == new || new == wireguardKeyAuto && !noWireguardKey(old) && !isHidden(old) || noWireguardKey(old) && noWireguardKey(new)
 }
 
+// peerKeyValue is the value that the configuration has for a key of a peer.
+func peerKeyValue(attribute string, config cty.Value) string {
+	if attribute == "private_key" {
+		return trimmedKey(config.AsString())
+	}
+	return config.AsString()
+}
+
 // wireguardKeyMade tells whether RouterOS makes the key of the attribute, or
 // clears it, in the apply of this plan: wireguardPeerKeysDiff planned it as
 // not known.
@@ -67,15 +85,15 @@ func wireguardKeyMade(d *schema.ResourceData, attribute string) bool {
 // on the router since.
 func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
 	config := d.GetRawConfig()
-	if key, ok := item["public-key"]; ok {
-		item["public-key"] = trimmedKey(key) // d.Get has the value from before the StateFunc
-	}
 	private := false // a private key is sent that the router does not have
 	for attribute, field := range wireguardPeerKeys {
 		if !attributeConfigured(d, attribute) {
+			// Left out, it stays, or RouterOS changes it. d.Get has an empty value for a private key that
+			// wireguardPeerKeysDiff planned as not known, because of its StateFunc.
+			delete(item, field)
 			continue
 		}
-		v := config.GetAttr(attribute).AsString()
+		v := peerKeyValue(attribute, config.GetAttr(attribute))
 		if v != wireguardKeyAuto && !noWireguardKey(v) {
 			private = private || attribute == "private_key" && d.HasChange(attribute)
 			continue
@@ -122,11 +140,15 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		}
 		before, _ := d.GetChange(attribute)
 		old := before.(string)
+		if attribute == "private_key" {
+			old = trimmedKey(old)
+		}
 		changes, made := true, false
 		if v.IsKnown() {
-			auto, none := v.AsString() == wireguardKeyAuto, noWireguardKey(v.AsString())
+			value := peerKeyValue(attribute, v)
+			auto, none := value == wireguardKeyAuto, noWireguardKey(value)
 			made = auto && noWireguardKey(old) || none && !noWireguardKey(old)
-			changes = made || !auto && !none && v.AsString() != old
+			changes = made || !auto && !none && value != old
 			generated = generated || attribute == "private_key" && auto && made
 		}
 		if made {
@@ -136,7 +158,7 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		}
 		if attribute == "private_key" {
 			// Without a private key the public one stays.
-			privateChanges = changes && (!v.IsKnown() || !noWireguardKey(v.AsString()))
+			privateChanges = changes && (!v.IsKnown() || !noWireguardKey(peerKeyValue(attribute, v)))
 		}
 	}
 	private, public := config.GetAttr("private_key"), config.GetAttr("public_key")
@@ -153,7 +175,7 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		}
 		return nil
 	}
-	if !private.IsKnown() || private.IsNull() || private.AsString() != wireguardKeyAuto || !public.IsKnown() {
+	if !private.IsKnown() || private.IsNull() || peerKeyValue("private_key", private) != wireguardKeyAuto || !public.IsKnown() {
 		return nil
 	}
 	if !generated && samePublic {
@@ -177,7 +199,7 @@ func nameHiddenKeys(change crudFunc) crudFunc {
 			if !isHidden(d.Get(attribute)) {
 				continue
 			}
-			auto := attributeConfigured(d, attribute) && d.GetRawConfig().GetAttr(attribute).AsString() == wireguardKeyAuto
+			auto := attributeConfigured(d, attribute) && peerKeyValue(attribute, d.GetRawConfig().GetAttr(attribute)) == wireguardKeyAuto
 			warning := diag.Diagnostic{Severity: diag.Warning, AttributePath: cty.GetAttrPath(attribute)}
 			if !wireguardKeyMade(d, attribute) {
 				if state := d.GetRawState(); auto && !state.IsNull() && !state.GetAttr(attribute).IsNull() &&
@@ -213,6 +235,8 @@ const wireguardKeyWords = "Left out, the peer keeps the key it has on the router
 	"policy, or set a key. Such a login does not see a key that was set outside Terraform either, and `none` does not remove " +
 	"that one: use `terraform apply -replace`. After an import, or with the state of a release up to 2.13.0, it cannot tell " +
 	"whether the peer has a key: with `auto` the provider takes it for one, writes nothing and warns."
+
+const trimmedKeyWords = " White space around the key is dropped, such as the end of the line that `file()` reads."
 
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
 func ResourceInterfaceWireguardPeer() *schema.Resource {
@@ -354,8 +378,12 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Computed:  true,
 			Sensitive: true,
 			Description: "The base64 private key of the peer itself, for the configuration that RouterOS generates for " +
-				"it (for example a QR code). " + wireguardKeyWords,
-			DiffSuppressFunc: wireguardKeyKept,
+				"it (for example a QR code). " + wireguardKeyWords + trimmedKeyWords,
+			StateFunc:    trimmedKey,
+			ValidateFunc: validateTrimmedKey,
+			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
+				return wireguardKeyKept(k, trimmedKey(old), new, d)
+			},
 		},
 		"public_key": {
 			Type:     schema.TypeString,
@@ -365,10 +393,9 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 				"two is required. `private_key` wins: a `public_key` that does not belong to it " +
 				"shows a change in every plan, and next to `private_key = \"auto\"` the plan refuses it. A change of it removes " +
 				"a private key that the configuration leaves out. The plan does not show this with a login without the policy " +
-				"`sensitive`, if the key was set outside Terraform. White space around the key is dropped, such as the end of the " +
-				"line that `file()` reads.",
+				"`sensitive`, if the key was set outside Terraform." + trimmedKeyWords,
 			StateFunc:    trimmedKey,
-			ValidateFunc: validatePublicKey,
+			ValidateFunc: validateTrimmedKey,
 			AtLeastOneOf: []string{"private_key", "public_key"},
 		},
 		"rx": {

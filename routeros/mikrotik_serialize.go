@@ -183,6 +183,15 @@ func removedBlockUnsets(s map[string]*schema.Schema, blocks []string, current Mi
 	return unsets
 }
 
+// stateValue is a value of d.Get as the plan and the state have it. During an
+// apply, d.Get returns the value from before the StateFunc of the attribute.
+func stateValue(attr *schema.Schema, v interface{}) interface{} {
+	if attr.StateFunc == nil || v == nil {
+		return v
+	}
+	return attr.StateFunc(v)
+}
+
 // TerraformResourceDataToMikrotik Marshal Mikrotik resource from TF resource schema.
 func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.ResourceData) (MikrotikItem, *MikrotikItemMetadata) {
 	item := MikrotikItem{}
@@ -287,7 +296,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		// terraformSnakeName = fast_forward, schemaPropData = true
 		// NewMikrotikItem.Fields["fast-forward"] = "true"
 		mikrotikKebabName := SnakeToKebab(terraformSnakeName)
-		value := d.Get(terraformSnakeName)
+		value := stateValue(terraformMetadata, d.Get(terraformSnakeName))
 		if leaveHidden(d, terraformMetadata, terraformSnakeName, value, rawConfig) {
 			continue
 		}

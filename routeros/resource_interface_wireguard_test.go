@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -25,6 +26,15 @@ func TestAccInterfaceWireguardTest_basic(t *testing.T) {
 							testResourcePrimaryInstanceId(testInterfaceWireguardAddress),
 							resource.TestCheckResourceAttr(testInterfaceWireguardAddress, "listen_port", "13231"),
 						),
+					},
+					{
+						// The end of the line, as file() reads it, is no part of the key.
+						Config: strings.Replace(testAccInterfaceWireguardConfig(), "\tlisten_port", "\tprivate_key = \""+testKey256+"\\n\"\n\tlisten_port", 1),
+						Check:  testCheckRouterItemAttr(testInterfaceWireguardAddress, "/interface/wireguard", "private-key", testKey256),
+					},
+					{
+						Config:   strings.Replace(testAccInterfaceWireguardConfig(), "\tlisten_port", "\tprivate_key = \""+testKey256+"\"\n\tlisten_port", 1),
+						PlanOnly: true,
 					},
 					{
 						Config: testAccInterfaceWireguardVrfConfig("routeros_ip_vrf.test_wg_vrf.name"),

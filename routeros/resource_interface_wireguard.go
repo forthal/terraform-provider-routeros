@@ -43,7 +43,10 @@ func ResourceInterfaceWireguard() *schema.Resource {
 			Description: "A base64 private key. If not specified, it will be automatically " +
 				"generated upon interface creation. RouterOS hides that key from a user without the policy " +
 				"`sensitive`, and the attribute is then empty. A new peer whose `preshared_key` refers to it gets no " +
-				"key, without an error: to use the key elsewhere, set it in the configuration.",
+				"key, without an error: to use the key elsewhere, set it in the configuration." + trimmedKeyWords,
+			StateFunc:        trimmedKey,
+			ValidateFunc:     validateTrimmedKey,
+			DiffSuppressFunc: sameTrimmedKey,
 		},
 		"public_key": {
 			Type:        schema.TypeString,

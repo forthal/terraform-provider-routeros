@@ -70,7 +70,7 @@ func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
 		before := map[string]interface{}{}
 		for name, attr := range s {
 			if attr.Sensitive {
-				before[name] = d.Get(name)
+				before[name] = stateValue(attr, d.Get(name))
 			}
 		}
 		diags := f(ctx, d, m)
@@ -182,7 +182,7 @@ func hiddenSecretError(s map[string]*schema.Schema, d interface {
 		}
 		old, planned := d.GetChange(name)
 		before := hiddenIn(s[name], name, old)
-		for _, attribute := range hiddenIn(s[name], name, planned) {
+		for _, attribute := range hiddenIn(s[name], name, stateValue(s[name], planned)) {
 			if !slices.Contains(before, attribute) {
 				errs = append(errs, refusedSecret(attribute))
 			}

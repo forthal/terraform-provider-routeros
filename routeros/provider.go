@@ -88,6 +88,19 @@ func Provider() *schema.Provider {
 				),
 				Description: "Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).",
 			},
+			"tls_fingerprint": {
+				Type:     schema.TypeString,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_TLS_FINGERPRINT"},
+					nil,
+				),
+				Description: "SHA-256 fingerprint of the certificate of the router: 64 hexadecimal digits, with or without " +
+					"colons. The provider then connects only to a server with this certificate, and does not check its " +
+					"issuer, name and dates. Not together with `insecure` or `ca_certificate`, and only for `https://` " +
+					"and `apis://` (env: ROS_TLS_FINGERPRINT). See [The certificate of the router]" +
+					"(#the-certificate-of-the-router).",
+			},
 			"suppress_syso_del_warn": {
 				Type:     schema.TypeBool,
 				Optional: true,

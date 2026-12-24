@@ -75,7 +75,8 @@ var reBase64Key = regexp.MustCompile(`^[A-Za-z0-9+/]{43}=$`)
 // word, where it reads the word back as something else, too: as "the same
 // value", or as "a new key each time", as it does for auto. It returns "" if
 // RouterOS does something else for the word. set writes a value and returns what
-// RouterOS reads back.
+// RouterOS reads back, for a login with the policy sensitive: any other login
+// reads the same asterisks for every key, which would be "the same value".
 func takenForWord(got, v, word string, set func(string) (string, error)) string {
 	keys := []string{got}
 	for _, value := range []string{word, word, v} {
@@ -143,7 +144,14 @@ func TestTakenForWord(t *testing.T) {
 		"each a key of its own": {"none", func(v, before string) string {
 			return strings.Repeat("A", 43-len(v)) + v + "="
 		}, ""},
-		"another text": {"none", func(v, before string) string { return "0x" + v }, ""},
+		"a key of its own, and new ones for the abbreviation": {"auto", func(v, before string) string {
+			if v == "auto" {
+				return fixed
+			}
+			return newKey()
+		}, ""},
+		"another text":             {"none", func(v, before string) string { return "0x" + v }, ""},
+		"a counter that is no key": {"auto", func(v, before string) string { keys++; return fmt.Sprint(keys) }, ""},
 	} {
 		t.Run(name, func(t *testing.T) {
 			value := newKey()

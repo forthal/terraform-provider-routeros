@@ -1,0 +1,131 @@
+# Runs the acceptance tests whose names match a regular expression, on the
+# channels or versions given, while a change is being worked on:
+#
+#   make ci-test RUN='^TestAccIpPoolTest' RELEASES=stable,7.24.8
+#
+# TESTING.md, "Selected tests in CI", says how to follow it. It does not replace
+# the acceptance tests of a pull request (module_testing.yml), and must not look
+# like them: it is a workflow of its own, so that neither the README badge nor
+# routeros-release-watch.yml counts its runs, and its jobs have names of their
+# own, which tools/ci/main_test.go checks.
+#
+# `go run ./tools/testenv select` checks both inputs and makes the jobs: one x86
+# job for each version, and an arm64 one only for tests ending in _arm64. The
+# inputs reach it as environment variables, and no other step: the jobs get
+# the names of the tests found.
+#
+# There is no concurrency group: runs do not wait for each other, or cancel
+# each other, on one branch either.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Selected tests
+run-name: >-
+  Selected tests: ${{ github.event_name == 'pull_request' && 'check of the workflow'
+  || format('{0} on {1}', inputs.run, inputs.releases) }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      run:
+        description: Regular expression for the names of the tests, as for go test -run
+        type: string
+        required: true
+      releases:
+        description: Channels or RouterOS versions, separated by commas
+        type: string
+        default: long-term,stable,testing
+  # Checks a change to this file, to what plans its jobs, or to the actions,
+  # which only here restore caches without saving them.
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - '.github/workflows/selected_testing.yml'
+      - 'tools/testenv/select.go'
+      - '.github/actions/prepare-router/**'
+      - '.github/actions/install-qemu/**'
+
+permissions:
+  contents: read
+
+env:
+  # A test that needs it and is selected runs, as on main.
+  ROS_TEST_ALL_PAIRS: '1'
+
+jobs:
+  select:
+    name: Select the tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      matrix: ${{ steps.select.outputs.matrix }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      # Fails when no test matches. A pull request takes one test of each kind.
+      - name: go run ./tools/testenv select
+        id: select
+        run: go run ./tools/testenv select
+        env:
+          RUN: >-
+            ${{ github.event_name == 'pull_request'
+            && '^TestAcc(IpPoolTest_basic|ContainerTest_basic|IpCloudTest_arm64)$' || inputs.run }}
+          RELEASES: ${{ github.event_name == 'pull_request' && 'stable' || inputs.releases }}
+
+  check:
+    name: Selected ${{ matrix.arch_label }} ${{ matrix.label }}
+    needs: select
+    runs-on: ubuntu-latest
+    # As the jobs of module_testing.yml on main: most runs take a few minutes,
+    # but the longest tests can be selected, too.
+    timeout-minutes: 65
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.select.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: ./.github/actions/prepare-router
+        with:
+          version: ${{ matrix.version }}
+          arch: ${{ matrix.arch }}
+          container-image: ${{ matrix.device_mode == 'container' }}
+          releases: ${{ matrix.arch == 'x86_64' }}
+          # Each branch would have its own copy, and the cache of the
+          # repository (10 GB) is full: this reads what main has.
+          save-cache: 'false'
+
+      # A failure on testing fails the run here: it does not decide a merge.
+      - name: make check VERSION=${{ matrix.version }} RUN=...
+        run: make check OFFLINE=0 VERSION="$ROUTEROS" ARCH="$ROUTER_ARCH" DEVICE_MODE="$DEVICE_MODE" SHARDS="$SHARDS" RUN="$TESTS"
+        env:
+          ROUTEROS: ${{ matrix.version }}
+          ROUTER_ARCH: ${{ matrix.arch }}
+          DEVICE_MODE: ${{ matrix.device_mode }}
+          SHARDS: ${{ matrix.shards }}
+          TESTS: ${{ matrix.run }}
+          OUT: ${{ runner.temp }}/check
+          TESTACC_TIMEOUT: 45m
+
+      # Always: what a test that passed has logged is only in shard-<n>.log.
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: logs-selected-${{ matrix.arch_label }}-${{ matrix.version }}
+          path: |
+            ${{ runner.temp }}/check
+            !${{ runner.temp }}/check/**/routeros.test
+            !${{ runner.temp }}/check/**/bin/terraform-provider-routeros
+          if-no-files-found: ignore
+          retention-days: 7

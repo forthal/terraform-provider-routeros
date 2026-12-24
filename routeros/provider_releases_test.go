@@ -12,17 +12,17 @@ import (
 )
 
 // The acceptance tests in CI find only the releases of the provider that
-// module_testing.yml fetched before them. It takes them from the constants that
+// .github/actions/prepare-router fetched before them. It takes them from the constants that
 // match this pattern of sed, so every test names its release with one of them.
 const releaseConstants = `^const testAcc[A-Za-z]*Release = "\(.*\)"$`
 
 func TestReleasesOfUpgradeTests(t *testing.T) {
-	workflow, err := os.ReadFile("../.github/workflows/module_testing.yml")
+	action, err := os.ReadFile("../.github/actions/prepare-router/action.yml")
 	if err != nil {
 		t.Fatal(err)
 	}
-	if !strings.Contains(string(workflow), "sed -n 's/"+releaseConstants+`/\1/p' routeros/*_test.go`) {
-		t.Errorf("module_testing.yml does not look for %s in routeros/*_test.go", releaseConstants)
+	if !strings.Contains(string(action), "sed -n 's/"+releaseConstants+`/\1/p' routeros/*_test.go`) {
+		t.Errorf("prepare-router does not look for %s in routeros/*_test.go", releaseConstants)
 	}
 
 	files, err := filepath.Glob("*_test.go")

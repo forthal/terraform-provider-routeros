@@ -172,11 +172,14 @@ type checkPlan struct {
 	groups []testGroup // one for each router
 	tests  int         // in groups
 	smoke  bool        // the first router runs the smoke test, too
+	chosen bool        // someone chose the tests with RUN: say which were skipped, and why
 }
 
 // planCheck splits the tests over the routers and takes the groups of PART.
 // The smoke test runs with the whole suite, or with RUN when SMOKE=1, and only
-// in the first part. A part without tests is an error.
+// in the first part. A part without tests is an error. The RUN of make
+// check-arm64 (SMOKE=1) and check-container (MUST_RUN=1), which are parts of a
+// full run, is not a choice of tests.
 func planCheck(tests []string, times map[string]testTime, shards int, getenv func(string) string) (checkPlan, error) {
 	part, err := parsePart(getenv("PART"))
 	if err != nil {
@@ -187,6 +190,7 @@ func planCheck(tests []string, times map[string]testTime, shards int, getenv fun
 		part:   part,
 		groups: partGroups(splitTests(tests, times, shards*part.of, smoke), part),
 		smoke:  smoke && part.n == 1,
+		chosen: getenv("RUN") != "" && getenv("SMOKE") != "1" && getenv("MUST_RUN") != "1",
 	}
 	for _, g := range p.groups {
 		p.tests += len(g.tests)
@@ -301,7 +305,8 @@ func printTimes(out io.Writer, times map[string]testTime, took map[string]float6
 // test that is not there is gone, and so is its line. A test with a line for a
 // variable keeps both, as a run has only one of the two times. The jobs of gh run view --log whose times
 // are of other routers are left out: arm64 is emulated, and the container job
-// runs the tests that the others skip.
+// runs the tests that the others skip. So are those of a run of selected tests
+// (selected_testing.yml), which would remove the times of all other tests.
 func cmdTimes(in io.Reader, path string) error {
 	took := map[string][]float64{}
 	sc := bufio.NewScanner(in)
@@ -312,7 +317,8 @@ func cmdTimes(in io.Reader, path string) error {
 		if !ok {
 			continue
 		}
-		if job, _, ok := strings.Cut(front, "\t"); ok && (strings.HasPrefix(job, "arm64 ") || strings.HasSuffix(job, " container")) {
+		if job, _, ok := strings.Cut(front, "\t"); ok && (strings.HasPrefix(job, "arm64 ") ||
+			strings.HasSuffix(job, " container") || strings.HasPrefix(job, "Selected ")) {
 			continue
 		}
 		t, err := parseTimes(strings.TrimSpace(line))

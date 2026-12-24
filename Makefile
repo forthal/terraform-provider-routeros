@@ -92,6 +92,9 @@ clean:
 #       smoke test on one arm64 router, under TCG
 #   make check-container [CHANNEL=... | VERSION=...]
 #       the container tests on one router with device-mode container=yes
+#   make ci-test RUN=regex [RELEASES=stable,7.24.8]
+#       the tests that match, in CI, on the pushed commit of this branch: on long-term,
+#       stable and testing, or on these channels and versions. See TESTING.md.
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -106,9 +109,19 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 TESTACC_TIMEOUT ?= 120m
 TOOL_TESTS ?= 1
 OFFLINE ?= 1
+RELEASES ?= long-term,stable,testing
+CI_REPO := forthal/terraform-provider-routeros
+
+# RUN is a regular expression, so the targets take it with $(value). Expanded,
+# '^A$|^B$' would lose its first $ and the | (a variable of make), and make 3.81
+# of macOS also drops a $ at the end: '^TestAccX$' then matches TestAccXY too.
+# make would also expand what is given on its command line for the environment of
+# the recipes, hence unexport; the targets name RUN in their commands. unexport
+# defines a variable that is not set, so it comes after the default of RELEASES.
+unexport RUN RELEASES
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-offline check-plan check-arm64 check-container
+	schema-dump schema-probe check check-offline check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -129,8 +142,8 @@ testacc:
 	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
 	if [ -z "$$ROS_TEST_REST_PORT" ]; then echo "testacc: no test router, run make testenv-up first" >&2; exit 1; fi; \
 	echo "RouterOS $$ROS_VERSION at $$ROS_HOSTURL (api $$ROS_TEST_API_PORT, api-ssl $$ROS_TEST_APIS_PORT)"; \
-	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')"; \
-	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(RUN), -run '$(RUN)')
+	echo "TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(value RUN), -run '$(value RUN)')"; \
+	TF_ACC=1 go test ./routeros -v -count=1 -timeout $(TESTACC_TIMEOUT)$(if $(value RUN), -run '$(value RUN)')
 
 examples:
 	@$(TESTENV) examples
@@ -157,7 +170,18 @@ schema-dump schema-probe:
 	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
 
 check-plan:
-	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(RUN),RUN='$(RUN)') $(TESTENV) plan
+	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(value RUN),RUN='$(value RUN)') $(TESTENV) plan
+
+# CI tests what is on GitHub, so the branch has to be pushed. The quotes pass RUN
+# on as it is.
+ci-test:
+	@set -e; run='$(subst ','\'',$(value RUN))'; branch="$$(git branch --show-current)"; \
+	if [ -z "$$run" ]; then echo "ci-test: name the tests, for example RUN='^TestAccIpPoolTest'" >&2; exit 2; fi; \
+	pushed="$$(git ls-remote origin "refs/heads/$$branch" | cut -f1)"; \
+	if [ -z "$$branch" ] || [ "$$pushed" != "$$(git rev-parse HEAD)" ]; then \
+		echo "ci-test: the last commit of this branch is not on origin, push it first" >&2; exit 1; fi; \
+	if [ -n "$$(git status --porcelain)" ]; then echo "ci-test: uncommitted changes are not tested" >&2; fi; \
+	gh workflow run selected_testing.yml -R $(CI_REPO) --ref "$$branch" -f run="$$run" -f releases='$(subst ','\'',$(value RELEASES))'
 
 check-offline:
 	go build ./...
@@ -168,7 +192,7 @@ check-offline:
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 
 check: $(if $(filter 0,$(OFFLINE)),,check-offline)
-	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(RUN),RUN='$(RUN)') \
+	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(value RUN),RUN='$(value RUN)') \
 		$(TESTENV) check
 
 # --- Static analysis (TESTING.md, "Static analysis") -------------------------

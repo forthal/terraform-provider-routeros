@@ -373,8 +373,9 @@ func testPlainAPI(t *testing.T) {
 // a hAP ax3 has), routerboard-settings (RouterBOARD settings that the device
 // mode allows to change, routerboard=yes). A run against a real test router
 // sets it (see tools/schema_changes/README.md, -hardware), e.g.
-// switch,switch-vlan,wireless on a hAP ac3 and switch on a hAP ax3. Without
-// it the test is skipped.
+// switch,switch-vlan,wireless on a hAP ac3 and
+// switch,wps-button,routerboard-settings on a hAP ax3. Without it the test is
+// skipped.
 func testRequireHardware(t *testing.T, feature string) {
 	if !testHasHardware(feature) {
 		t.Skipf("needs a router with %s (ROS_HARDWARE=%q)", feature, os.Getenv("ROS_HARDWARE"))

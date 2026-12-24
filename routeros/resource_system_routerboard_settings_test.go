@@ -18,6 +18,7 @@ func TestAccRouterboardReformatHoldButton(t *testing.T) {
 	testRequireHardware(t, "routerboard-settings")
 	const path, hold, holdMax = "/system/routerboard/settings", "reformat-hold-button", "reformat-hold-button-max"
 	tooClose := regexp.MustCompile(`there must be at least 10s\s+between`)
+	outOfRange := regexp.MustCompile(`out of range`)
 	set := func(t *testing.T, c Client, item MikrotikItem) error {
 		t.Helper()
 		url := &URL{Path: path}
@@ -67,18 +68,19 @@ func TestAccRouterboardReformatHoldButton(t *testing.T) {
 			c := start(t)
 			for _, tt := range []struct {
 				field, value string
-				taken        bool
+				refused      *regexp.Regexp // nil: taken
 			}{
-				{hold, "5s", true}, {hold, "1m50s", true}, {hold, "1m51s", false}, {hold, "2m", false}, {hold, "5m", false},
-				{holdMax, "10m", true}, {holdMax, "1m10s", true}, {holdMax, "1m9s", false}, {holdMax, "1m", false},
-				{holdMax, "15s", false},
+				{hold, "5s", nil}, {hold, "1m50s", nil}, {hold, "1m51s", tooClose}, {hold, "2m", tooClose}, {hold, "5m", tooClose},
+				{hold, "4s", outOfRange}, {hold, "5m1s", outOfRange},
+				{holdMax, "10m", nil}, {holdMax, "1m10s", nil}, {holdMax, "1m9s", tooClose}, {holdMax, "1m", tooClose},
+				{holdMax, "15s", tooClose}, {holdMax, "14s", outOfRange}, {holdMax, "10m1s", outOfRange},
 			} {
 				both, other := MikrotikItem{hold: "1m", holdMax: "2m"}, holdMax
 				if tt.field == holdMax {
 					other = hold
 				}
 				want := MikrotikItem{hold: both[hold], holdMax: both[holdMax]}
-				if tt.taken {
+				if tt.refused == nil {
 					want[tt.field] = tt.value
 				}
 				for _, write := range []MikrotikItem{{tt.field: tt.value}, {tt.field: tt.value, other: both[other]}} {
@@ -86,8 +88,10 @@ func TestAccRouterboardReformatHoldButton(t *testing.T) {
 						t.Fatal(err)
 					}
 					err := set(t, c, write)
-					if tt.taken && err != nil || !tt.taken && (err == nil || !tooClose.MatchString(err.Error())) {
-						t.Errorf("a write of %v to %v: %v, want it taken: %v", write, both, err, tt.taken)
+					if tt.refused == nil && err != nil {
+						t.Errorf("a write of %v to %v: %v", write, both, err)
+					} else if tt.refused != nil && (err == nil || !tt.refused.MatchString(err.Error())) {
+						t.Errorf("a write of %v to %v: %v, want an error with %q", write, both, err, tt.refused)
 					}
 					if err := has(want[hold], want[holdMax]); err != nil {
 						t.Errorf("after a write of %v to %v: %v", write, both, err)

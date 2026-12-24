@@ -5,11 +5,15 @@ package routeros
 //
 //   - unset (some of the menus with settings take it, but do not list it), empty, or
 //     the value that means none or is the default;
-//   - action: nothing while the action (or type, or mode) needs the argument, and with
-//     another one RouterOS does not report it any more;
+//   - action: nothing while the action needs the argument, and with another one
+//     RouterOS does not report it any more;
 //   - required: the item, or one of this type or mode, cannot be without it: RouterOS
-//     refuses an empty value, or keeps the old one;
+//     refuses an empty value, or keeps the old one (neededWith, and
+//     TestAccClearNeededFields for the other types);
+//   - never: nothing, whatever the rest of the item is;
 //   - ?: not measured, or RouterOS never reports it. The test logs what it finds.
+//
+// clearingWays has the same for the provider: TestClearingRules compares them.
 var clearedMenus = []clearedMenu{
 	{path: "/ip/pool", item: MikrotikItem{"name": "t070", "ranges": "192.0.2.1-192.0.2.2"}, fields: `next-pool=dhcp | none`},
 	{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "ppp", "disabled": "yes"}, fields: `
@@ -134,6 +138,8 @@ var clearedMenus = []clearedMenu{
 		ntp-server=192.0.2.1 | empty
 		wins-server=192.0.2.1 | empty`},
 	{path: "/ip/dns", fields: `
+		allow-remote-requests=yes | no
+		verify-doh-cert=yes | no
 		servers=192.0.2.53 | empty
 		use-doh-server=https://192.0.2.53/dns-query | empty`},
 	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "address": "192.0.2.1", "disabled": "yes"}, fields: `
@@ -208,11 +214,12 @@ var clearedMenus = []clearedMenu{
 		{"/ip/ipsec/peer", MikrotikItem{"name": "t070", "address": "192.0.2.1/32", "exchange-mode": "ike2", "disabled": "yes"}},
 		{"/ip/ipsec/peer", MikrotikItem{"name": "t070b", "address": "192.0.2.2/32", "exchange-mode": "ike2", "disabled": "yes"}},
 	}, item: MikrotikItem{"peer": "t070", "src-address": "192.0.2.0/24", "dst-address": "198.51.100.0/24", "tunnel": "yes", "disabled": "yes"},
-		fields: `peer=t070b | required`},
+		fields: `peer=t070b | never`},
 	{path: "/ip/ipsec/profile", item: MikrotikItem{"name": "t070"}, fields: `
 		lifebytes=1000 | 0
 		prf-algorithm=sha256 | auto`},
 	{path: "/ip/traffic-flow", fields: `
+		packet-sampling=yes | no
 		sampling-interval=5 | 0
 		sampling-space=5 | 0`},
 	{path: "/ip/traffic-flow/target", item: MikrotikItem{"dst-address": "192.0.2.1", "disabled": "yes"}, fields: `version=5 | 9`},
@@ -278,6 +285,9 @@ var clearedMenus = []clearedMenu{
 		anon-identity=t070 | empty
 		password=t070 | empty`},
 	{path: "/interface/ethernet/switch/rule", item: MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"}, fields: `
+		copy-to-cpu=yes | no
+		mirror=yes | no
+		redirect-to-cpu=yes | no
 		dscp=5 | unset
 		dst-address=192.0.2.0/24 | unset
 		dst-address6=2001:db8::/32 | unset
@@ -320,6 +330,11 @@ var clearedMenus = []clearedMenu{
 		password=t070 authentication=simple version=2 | empty
 		remote-address=192.0.2.1 | ?
 		sync-connection-tracking=yes | no`},
+	{path: "/interface/wireguard/peers", needs: []unsettableNeed{{"/interface/wireguard", MikrotikItem{"name": "t070", "disabled": "yes"}}},
+		item: MikrotikItem{"interface": "t070", "public-key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHA=", "allowed-address": "192.0.2.1/32", "disabled": "yes"}, fields: `
+		client-address=192.0.2.2/32 | empty
+		client-allowed-address=192.0.2.0/24 | empty
+		client-dns=192.0.2.53 | empty`},
 	{path: "/interface/wifi/provisioning", item: MikrotikItem{"action": "none", "disabled": "yes"}, fields: `name-format=t070 | empty`},
 	{path: "/interface/wifi/configuration", note: "no profiles", item: MikrotikItem{"name": "t070", "disabled": "yes"}, fields: `
 		aaa= | ?
@@ -419,6 +434,18 @@ var clearedMenus = []clearedMenu{
 		password=t070 | empty
 		user=t070 | empty`},
 	{path: "/tool/sniffer", fields: `
+		filter-dst-ip-address=192.0.2.0/24 | empty
+		filter-dst-ipv6-address=2001:db8::/32 | empty
+		filter-dst-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF | empty
+		filter-dst-port=80 | empty
+		filter-interface=ether4 | empty
+		filter-ipv6-address=2001:db8::/32 | empty
+		filter-src-ip-address=192.0.2.0/24 | empty
+		filter-src-ipv6-address=2001:db8::/32 | empty
+		filter-src-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF | empty
+		filter-src-port=80 | empty
+		only-headers=yes | no
+		streaming-enabled=yes | no
 		file-name=t070 | empty
 		filter-cpu=1 | empty
 		filter-ip-address=192.0.2.0/24 | empty
@@ -458,39 +485,53 @@ var clearedMenus = []clearedMenu{
 		managed-address-configuration=yes | no
 		other-configuration=yes | no`},
 	{path: "/routing/id", item: MikrotikItem{"name": "t070", "id": "192.0.2.1", "disabled": "yes"}, fields: `disabled=no | yes`},
+	{path: "/ip/dns/adlist", item: MikrotikItem{"url": "https://192.0.2.1/a", "disabled": "yes"}, fields: `url=https://192.0.2.1/b | empty`},
+	{path: "/ip/firewall/connection/tracking", fields: `liberal-tcp-tracking=yes | no`},
+	{path: "/ip/firewall/layer7-protocol", item: MikrotikItem{"name": "t070", "regexp": "x"}, fields: `
+		name=t070b | empty
+		regexp=y | empty`},
+	{path: "/ip/settings", fields: `
+		accept-redirects=yes | no
+		accept-source-route=yes | no
+		icmp-errors-use-inbound-interface-address=yes | no`},
+	{path: "/ip/ssh", fields: `strong-crypto=yes | no`},
+	{path: "/ip/tftp", item: MikrotikItem{"real-filename": "t070", "req-filename": "t070", "disabled": "yes"}, fields: `allow-rollover=yes | no`},
+	{path: "/ip/upnp", fields: `
+		allow-disable-external-interface=yes | no
+		show-dummy-rule=no | yes`},
 	// Not on the test routers with a radio of their own: from a CHR with the package wireless.
 	{path: "/caps-man/datapath", item: MikrotikItem{"name": "t070"}, fields: `
-		arp=enabled | ?
-		l2mtu=1600 | ?
-		mtu=1500 | ?`},
-	{path: "/caps-man/manager", fields: `
-		package-path=/t070 | ?
-		require-peer-certificate=yes | ?`},
+		arp=enabled | never
+		l2mtu=1600 | never
+		mtu=1500 | never`},
+	{path: "/caps-man/manager", needs: []unsettableNeed{{"/certificate", MikrotikItem{"name": "t070", "common-name": "t070", "key-size": "prime256v1"}}}, fields: `
+		package-path=/t070 | empty
+		require-peer-certificate=yes certificate=t070 | no`},
 	{path: "/caps-man/provisioning", item: MikrotikItem{"disabled": "yes"}, fields: `
-		common-name-regexp=t070 | ?
-		hw-supported-modes=ac | ?
-		identity-regexp=t070 | ?
-		ip-address-ranges=192.0.2.1-192.0.2.2 | ?
-		name-prefix=t070 | ?`},
+		common-name-regexp=t070 | empty
+		hw-supported-modes=ac | empty
+		identity-regexp=t070 | empty
+		ip-address-ranges=192.0.2.1-192.0.2.2 | empty
+		name-prefix=t070 | empty`},
 	{path: "/caps-man/security", item: MikrotikItem{"name": "t070"}, fields: `
-		tls-certificate=ssl | ?
-		tls-mode=verify-certificate | ?`},
+		tls-certificate=ssl | never
+		tls-mode=verify-certificate | never`},
 	{path: "/interface/wireless/access-list", item: MikrotikItem{"disabled": "yes"}, fields: `
-		ap-tx-limit=1000 | ?
-		client-tx-limit=1000 | ?
-		management-protection-key=t070t070 | ?
-		private-pre-shared-key=t070t070 | ?`},
+		ap-tx-limit=1000 | 0
+		client-tx-limit=1000 | 0
+		management-protection-key=t070t070 | empty
+		private-pre-shared-key=t070t070 | empty`},
 	{path: "/interface/wireless/connect-list", item: MikrotikItem{"interface": "all", "disabled": "yes"}, fields: `
 		area-prefix=t070 | ?
 		ssid=t070 | ?`},
 	{path: "/interface/wireless/security-profiles", item: MikrotikItem{"name": "t070"}, fields: `
-		disable-pmkid=yes | ?
-		management-protection-key=t070t070 | ?
-		mschapv2-password=t070 | ?
-		mschapv2-username=t070 | ?
-		radius-eap-accounting=yes | ?
-		radius-mac-accounting=yes | ?
-		radius-mac-authentication=yes | ?
-		wpa-pre-shared-key=t070t070 | ?
-		wpa2-pre-shared-key=t070t070 | ?`},
+		disable-pmkid=yes | no
+		management-protection-key=t070t070 | empty
+		mschapv2-password=t070 | empty
+		mschapv2-username=t070 | empty
+		radius-eap-accounting=yes | no
+		radius-mac-accounting=yes | no
+		radius-mac-authentication=yes | no
+		wpa-pre-shared-key=t070t070 | empty
+		wpa2-pre-shared-key=t070t070 | empty`},
 }

@@ -83,6 +83,57 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 	}
 }
 
+// The reverse proxy shares the port 443 with www-ssl. The test writes the port
+// the service has: over REST it is connected through it.
+func TestAccIpServiceTest_reverseProxy(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	const address = "routeros_ip_service.proxy"
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testAccPreCheck(t)
+			testSetTransportEnv(t, name)
+			c, done, err := testRouterClient()
+			if err != nil {
+				t.Fatal(err)
+			}
+			item, err := findIpService("name", "reverse-proxy", c)
+			done()
+			if err != nil {
+				t.Fatal(err)
+			}
+			if item == nil {
+				t.Skipf("RouterOS %s has no service reverse-proxy", RouterOSVersion)
+			}
+			resource.Test(t, resource.TestCase{
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: fmt.Sprintf(`%v
+resource "routeros_ip_service" "proxy" {
+	numbers = "reverse-proxy"
+	port    = %v
+}
+`, providerConfig, item["port"]),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(address, "id", "reverse-proxy"),
+							resource.TestCheckResourceAttr(address, "name", "reverse-proxy"),
+							resource.TestCheckResourceAttr(address, "port", item["port"]),
+						),
+					},
+					{
+						ResourceName:      address,
+						ImportState:       true,
+						ImportStateId:     "reverse-proxy",
+						ImportStateVerify: true,
+					},
+				},
+			})
+		})
+	}
+}
+
 // Since RouterOS 7.20, every open connection to a service adds a dynamic row
 // with the service's name (upstream issue #905). An API session is held open
 // for the whole test, so /ip/service lists "api" twice.

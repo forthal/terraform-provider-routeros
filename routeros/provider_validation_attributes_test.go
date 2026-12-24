@@ -137,6 +137,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/firewall/mangle":         {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/mangle":       {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/nat":          {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/service":                 {"numbers": {"reverse-proxy|www-ssl", "proxy"}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},
 	"/ip/tftp":                    {"reading_window_size": {"none|pipelining", "4"}},

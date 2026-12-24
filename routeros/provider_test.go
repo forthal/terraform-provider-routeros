@@ -193,11 +193,15 @@ func checkResourceSchema(s map[string]*schema.Schema, t *testing.T) {
 
 func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		cApi, _ := testAccProvider.Meta().(*ApiClient)
-		cRest, _ := testAccProvider.Meta().(*RestClient)
+		meta := testAccProvider.Meta()
+		if bulk, ok := meta.(*bulkReadClient); ok {
+			meta = bulk.Client
+		}
+		cApi, _ := meta.(*ApiClient)
+		cRest, _ := meta.(*RestClient)
 		var testTransport TransportType
 
-		switch testAccProvider.Meta().(type) {
+		switch meta.(type) {
 		case *ApiClient:
 			testTransport = TransportAPI
 		case *RestClient:
@@ -421,6 +425,9 @@ func testRouterClient() (c Client, close func(), err error) {
 	c, ok := p.Meta().(Client)
 	if !ok {
 		return nil, nil, fmt.Errorf("connecting to the router of the test: a %T", p.Meta())
+	}
+	if bulk, ok := c.(*bulkReadClient); ok {
+		c = bulk.Client // a check asks the router
 	}
 	close = func() {}
 	if api, ok := c.(*ApiClient); ok {

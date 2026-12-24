@@ -35,6 +35,7 @@ func TestRestClientProxyFromEnvironment(t *testing.T) {
 	for _, c := range cases {
 		t.Run(c.name, func(t *testing.T) {
 			t.Setenv("ROS_PROXY_FROM_ENVIRONMENT", c.env)
+			t.Setenv("ROS_BULK_READ_REFRESH", "") // it puts another client around the one below
 			setProxyEnv(t, "http://proxy.example:3128")
 
 			// With routeros_version set, NewClient does not connect to the router.

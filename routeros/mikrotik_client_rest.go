@@ -117,7 +117,12 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 		}
 	}
 
-	debugBody(c.ctx, "response body: ", func() string { return maskJSON(url.Path, body) })
+	debugBody(c.ctx, "response body: ", func() string {
+		if url.quiet {
+			return fmt.Sprintf("%d bytes", len(body))
+		}
+		return maskJSON(url.Path, body)
+	})
 
 	// Cast single return values to an array.
 	if !isJsonArray(body) {

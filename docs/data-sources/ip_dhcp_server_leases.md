@@ -1,5 +1,5 @@
 # routeros_ip_dhcp_server_leases (Data Source)
-
+Reads the DHCP server leases. The `reconfigure_key` of a lease, which the resource has, is left out on purpose: it is a secret, and Terraform would show it here.
 
 ## Example Usage
 ```terraform
@@ -24,27 +24,47 @@ data "routeros_ip_dhcp_server_leases" "data" {}
 Read-Only:
 
 - `active_address` (String)
+- `active_agent_circuit_id` (String)
+- `active_agent_circuit_id_ascii` (String)
+- `active_agent_remote_id` (String)
+- `active_agent_remote_id_ascii` (String)
 - `active_client_id` (String)
+- `active_hostname` (String)
 - `active_mac_address` (String)
 - `active_server` (String)
 - `address` (String)
 - `address_lists` (String)
 - `age` (String)
+- `agent_circuit_id` (String)
+- `agent_remote_id` (String)
 - `allow_dual_stack_queue` (Boolean)
+- `always_broadcast` (Boolean)
+- `block_access` (Boolean)
 - `blocked` (Boolean)
 - `class_id` (String)
 - `client_id` (String)
 - `comment` (String)
 - `dhcp_option` (String)
+- `dhcp_option_set` (String)
 - `disabled` (Boolean)
 - `dynamic` (Boolean)
 - `expires_after` (String)
 - `host_name` (String)
 - `id` (String)
+- `insert_queue_before` (String)
 - `last_seen` (String)
+- `lease_time` (String)
 - `mac_address` (String)
+- `parent_queue` (String)
+- `queue_type` (String)
 - `radius` (Boolean)
+- `rate_limit` (String)
+- `reconfigure_last_sent` (String)
+- `reconfigure_status` (String)
+- `routes` (Set of String)
 - `server` (String)
+- `src_mac_address` (String)
 - `status` (String)
+- `use_src_mac` (Boolean)
 
 

@@ -2,7 +2,9 @@ package routeros
 
 import (
 	"cmp"
+	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -13,6 +15,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // fakeRouter is the REST service of a router that takes every argument of every
@@ -27,6 +30,48 @@ type fakeRouter struct {
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
+}
+
+// envFakeProcess is set in a process of testFakeProcess: the case of the test to
+// run, or "-".
+const envFakeProcess = "ROS_TEST_FAKE_PROCESS"
+
+// testFakeProcess runs the test t again in a process of its own. The provider,
+// the version of the router and the environment belong to the whole process, so
+// only that lets tests with a fake router run at the same time.
+func testFakeProcess(t *testing.T, name string) (string, error) {
+	t.Helper()
+	run := strings.Split(t.Name(), "/")
+	if name != "" {
+		run = run[:1] // The process has the case from the environment.
+	}
+	for i := range run {
+		run[i] = "^" + regexp.QuoteMeta(run[i]) + "$"
+	}
+	// go test keeps a result as long as the variables that this process read
+	// are the same: it does not see what the other one reads.
+	for _, env := range []string{"PATH", "HOME", "TMPDIR", "ROS_STRICT_SCHEMA", "ROS_LOG_COLOR", "TF_LOG", "TF_LOG_PROVIDER",
+		"TF_CLI_ARGS", "TF_CLI_CONFIG_FILE", "TF_ACC_TERRAFORM_PATH", "TF_ACC_TERRAFORM_VERSION"} {
+		_ = os.Getenv(env)
+	}
+	// The process ends before this one does, with what it wrote so far: by its
+	// own time limit, or else it is killed. WaitDelay is for a Terraform that
+	// it started and that still holds the output.
+	limit := 5 * time.Minute
+	if deadline, ok := t.Deadline(); ok {
+		limit = max(min(limit, time.Until(deadline)-15*time.Second), time.Second)
+	}
+	ctx, cancel := context.WithTimeout(t.Context(), limit+5*time.Second)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run="+strings.Join(run, "/"), "-test.v", "-test.timeout="+limit.String())
+	cmd.WaitDelay = 5 * time.Second
+	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"))
+	b, err := cmd.CombinedOutput()
+	out := string(b)
+	if err == nil && !strings.Contains(out, "--- PASS: "+strings.Split(t.Name(), "/")[0]+" ") {
+		err = errors.New("the process did not run the test")
+	}
+	return out, err
 }
 
 // testFakeRouter starts a router for the test r and points the provider at it.
@@ -302,8 +347,7 @@ var ignoreSet bool
 // The standard test fails when a step goes wrong. Each case runs in a process
 // of its own, because a test cannot expect another one to fail.
 func TestLifecycleFails(t *testing.T) {
-	const env = "ROS_TEST_BROKEN_LIFECYCLE"
-	if name := os.Getenv(env); name != "" {
+	if name := os.Getenv(envFakeProcess); name != "" {
 		b := brokenLifecycles[name]
 		r, err := newLifecycleRun(t, b.lifecycle, b.own)
 		if err != nil {
@@ -320,13 +364,11 @@ func TestLifecycleFails(t *testing.T) {
 	for name, b := range brokenLifecycles {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
-			cmd := exec.Command(os.Args[0], "-test.run=^TestLifecycleFails$")
-			cmd.Env = append(os.Environ(), env+"="+name)
-			out, err := cmd.CombinedOutput()
+			out, err := testFakeProcess(t, name)
 			if err == nil {
 				t.Fatalf("the test passed:\n%s", out)
 			}
-			if !regexp.MustCompile(`(?s)` + b.want).Match(out) {
+			if !regexp.MustCompile(`(?s)` + b.want).MatchString(out) {
 				t.Errorf("the test failed, and does not say %q:\n%s", b.want, out)
 			}
 		})

@@ -198,6 +198,13 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 		if testing.Short() {
 			t.Skip("runs Terraform against a fake router")
 		}
+		if os.Getenv(envFakeProcess) == "" {
+			t.Parallel()
+			if out, err := testFakeProcess(t, ""); err != nil {
+				t.Errorf("%v\n%s", err, out)
+			}
+			return
+		}
 		testFakeRouter(t, r)
 		r.run(t)
 		return

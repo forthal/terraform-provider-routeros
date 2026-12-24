@@ -299,7 +299,10 @@ without it skips the test, and an answer other than from RouterOS fails it.
 Without `TF_ACC`, `go test ./routeros` runs the same steps against a fake router
 that takes everything and reports it as it was sent. That checks the data and
 what the provider sends, not what RouterOS does with it. `go test -short` leaves
-it out, at about three seconds for a resource.
+it out, at about three seconds for a resource. Each of these tests runs in a
+process of its own (`testFakeProcess`), as many at a time as there are CPUs
+(`go test -parallel`): the provider, the RouterOS version and the environment
+belong to a whole process.
 
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
 `withoutLifecycle` has the exceptions: hardware that no test router has, and the

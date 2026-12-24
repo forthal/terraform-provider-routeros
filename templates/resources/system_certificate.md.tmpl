@@ -11,6 +11,15 @@ If you need to import the current state of the certificate resource, then do not
 
 Importing an external certificate is also done without specifying the `sign{}` block, because the certificate should have already been signed by the issuer at this step.
 
+The `import {}` block imports one certificate, under a `name` that no certificate on the router has yet:
+
+- RouterOS gives all certificates of a file the same name, so the file must not have more than one that the router does not have yet. The file of the key must not bring other certificates either.
+- RouterOS does not import a certificate that it already has, under any name. That is an error, too.
+- A key that RouterOS skips is an error: the passphrase is wrong, the key belongs to another certificate, or its PEM text is damaged or indented, for example in a `<<EOT` heredoc (`<<-EOT` removes the indentation).
+- The provider cannot look into the file of `cert_file_name`. If it has a chain, and the router has the certificate but not its issuer, RouterOS gives the `name` to the issuer, and a key goes to the certificate that was there before. Use a file with only the certificate, or `cert_file_content`, where this is an error before anything is sent.
+- The provider imports the certificate first, sets `trust_store` and `trusted`, and then imports the key. If something fails after the import of the certificate, the certificate stays on the router, tainted in the state, and the next apply replaces it.
+- If the connection breaks during the import and does not come back in time, or the provider cannot be certain that a certificate is the one of `cert_file_name`, the certificate stays on the router outside the state. The next apply then says that the name is taken: delete the certificate on the router, if nothing uses it.
+
 ---
 
 {{ if .HasExample -}}

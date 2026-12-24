@@ -1,11 +1,20 @@
 package routeros
 
 import (
+	"bytes"
 	"context"
+	"crypto/sha256"
+	"crypto/x509"
+	"encoding/pem"
+	"errors"
 	"fmt"
+	"slices"
+	"strings"
+	"sync"
 
 	"github.com/hashicorp/go-uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/retry"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -138,7 +147,8 @@ func ResourceSystemCertificate() *schema.Resource {
 						Sensitive: true,
 						ForceNew:  true,
 						Description: "Certificate in PEM format. Terraform hides it, as the text may also hold the " +
-							"private key.",
+							"private key. The provider writes it to a temporary file on the router, and removes the file " +
+							"after the import, also after one that failed. If it cannot, Terraform shows the name of the file.",
 					},
 					"cert_file_name": {
 						Type:     schema.TypeString,
@@ -146,14 +156,17 @@ func ResourceSystemCertificate() *schema.Resource {
 						ForceNew: true,
 						Description: "Certificate file name that will be imported. RouterOS deletes the file once it is " +
 							"imported, so a `routeros_file` that created it is planned for creation again; " +
-							"`cert_file_content` avoids that.",
+							"`cert_file_content` avoids that. After a failed import the file stays on the router. The file " +
+							"should have only the certificate, without its issuers: the provider cannot look into it.",
 					},
 					"key_file_content": {
-						Type:        schema.TypeString,
-						Optional:    true,
-						Sensitive:   true,
-						ForceNew:    true,
-						Description: "Key in PEM format.",
+						Type:      schema.TypeString,
+						Optional:  true,
+						Sensitive: true,
+						ForceNew:  true,
+						Description: "Key in PEM format. The provider writes it to a temporary file on the router, and " +
+							"removes the file after the import, also after one that failed. If it cannot, Terraform shows " +
+							"the name of the file.",
 					},
 					"key_file_name": {
 						Type:     schema.TypeString,
@@ -161,7 +174,7 @@ func ResourceSystemCertificate() *schema.Resource {
 						ForceNew: true,
 						Description: "Key file name that will be imported. RouterOS deletes the file once it is " +
 							"imported, so a `routeros_file` that created it is planned for creation again; " +
-							"`key_file_content` avoids that.",
+							"`key_file_content` avoids that. After a failed import the file stays on the router.",
 					},
 					"passphrase": {
 						Type:        schema.TypeString,
@@ -401,110 +414,189 @@ func ResourceSystemCertificate() *schema.Resource {
 		},
 	}
 
-	certImport := func(ctx context.Context, attrBlock any, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+	certImport := func(ctx context.Context, attrBlock any, d *schema.ResourceData, m interface{}) (diags diag.Diagnostics) {
 		certName := d.Get(KeyName).(string)
+		path := resSchema[MetaResourcePath].Default.(string)
 
 		bl := attrBlock.(*schema.Set).List()[0].(map[string]interface{})
-		var resUrl = &URL{Path: resSchema[MetaResourcePath].Default.(string)}
+		for _, file := range []string{"cert_file", "key_file"} {
+			if bl[file+"_content"].(string) != "" && bl[file+"_name"].(string) != "" {
+				return diag.Errorf("%q: conflicts with %s", file+"_content", file+"_name")
+			}
+		}
+
+		// Two resources with the same name: the second one finds the name taken, instead of the certificate of the
+		// first one among the new ones.
+		certImportMu.Lock()
+		defer certImportMu.Unlock()
+		// Interrupted while it waited: the key does not go to the router any more.
+		if err := ctx.Err(); err != nil {
+			return diag.FromErr(err)
+		}
+
+		var resUrl = &URL{Path: path}
 		if m.(Client).GetTransport() == TransportREST {
 			resUrl.Path += "/import"
 		}
 
-		if data := bl["cert_file_content"].(string); data != "" {
-			// Validation
-			if bl["cert_file_name"].(string) != "" {
-				return diag.Errorf("%q: conflicts with %s", "cert_file_content", "cert_file_name")
-			}
-
-			name, err := uuid.GenerateUUID()
-			if err != nil {
-				return diag.FromErr(err)
-			}
-
-			certFileId, diags := fileCreate(ctx, name, data, m)
-			if diags != nil {
-				return diags
-			}
-
-			ColorizedDebug(ctx, fmt.Sprintf("The certificate has been placed on file '%v'", name))
-
-			bl["cert_file_name"] = name
-
-			defer func() {
-				diags = fileDelete(ctx, certFileId, m)
-				if diags != nil {
-					ColorizedMessage(ctx, ERROR, "Certificate file deletion error", map[string]interface{}{"diags": diags})
+		// importFile imports the certificate or the key, from a temporary file if the configuration has the
+		// content. RouterOS deletes a file it has imported (upstream issue 660), and leaves it when the import
+		// fails. The content may be a private key, so the file is removed whatever happens. The result says how many
+		// certificates RouterOS took from the file, or "" without a reply that has the number.
+		importFile := func(file string) (imported string, diags diag.Diagnostics) {
+			name := bl[file+"_name"].(string)
+			if content := bl[file+"_content"].(string); content != "" {
+				var err error
+				if name, err = uuid.GenerateUUID(); err != nil {
+					return "", diag.FromErr(err)
 				}
-			}()
-		}
 
-		if data := bl["key_file_content"].(string); data != "" {
-			// Validation
-			if bl["key_file_name"].(string) != "" {
-				return diag.Errorf("%q: conflicts with %s", "key_file_content", "key_file_name")
+				// Before the file is created: a request that fails may have created it.
+				defer func() {
+					if err := fileRemoveTemporary(ctx, name, diags.HasError(), m.(Client)); err != nil {
+						diags = append(diags, temporaryFileLeft(name, file+"_content", err, diags.HasError()))
+					}
+				}()
+				if _, diags := fileCreate(ctx, name, content, m); diags.HasError() {
+					return "", diags
+				}
+				ColorizedDebug(ctx, fmt.Sprintf("%s_content has been placed on file '%v'", file, name))
 			}
 
-			name, err := uuid.GenerateUUID()
-			if err != nil {
-				return diag.FromErr(err)
-			}
-
-			bl["key_file_name"] = name
-
-			// File is deleted by the MT after import.
-			// https://github.com/terraform-routeros/terraform-provider-routeros/issues/660
-			_, diags := fileCreate(ctx, name, data, m)
-			if diags != nil {
-				return diags
-			}
-
-			ColorizedDebug(ctx, fmt.Sprintf("The private key has been placed on file '%v'", name))
-		}
-
-		params := MikrotikItem{KeyName: certName, "file-name": bl["cert_file_name"].(string)}
-		if passwd, ok := bl["passphrase"]; ok {
-			params["passphrase"] = passwd.(string)
-		}
-
-		// Import certificate
-		err := m.(Client).SendRequest(crudImport, resUrl, params, nil)
-		if err != nil {
-			return diag.FromErr(err)
-		}
-
-		if keyFile, ok := bl["key_file_name"]; ok && keyFile.(string) != "" {
-			params = MikrotikItem{KeyName: certName, "file-name": keyFile.(string)}
+			params := MikrotikItem{KeyName: certName, "file-name": name}
 			if passwd, ok := bl["passphrase"]; ok {
 				params["passphrase"] = passwd.(string)
 			}
-
-			// Import key
-			err := m.(Client).SendRequest(crudImport, resUrl, params, nil)
-			if err != nil {
-				return diag.FromErr(err)
+			reply := MikrotikItem{}
+			if err := m.(Client).SendRequest(crudImport, resUrl, params, &reply); err != nil {
+				return "", diag.FromErr(err)
 			}
+			return reply["certificates-imported"], nil
 		}
 
-		res, err := ReadItemsFiltered([]string{"name=" + certName},
-			resSchema[MetaResourcePath].Default.(string), m.(Client))
+		c := m.(Client)
+		before, err := certificates(c)
 		if err != nil {
 			return diag.FromErr(err)
 		}
-
-		switch len(*res) {
-		case 0:
-			return diag.Errorf("the router has no certificate with the name %q after the import", certName)
-		case 1:
-			retId, ok := (*res)[0][Id.String()]
-			if !ok {
-				return diag.Errorf("attribute %v not found in the response", Id.String())
+		// Another client, or another Terraform, can add a certificate with the name at the same time. The provider
+		// takes one into the state, or changes it, only if it is known to be the one of the file: a replacement or a
+		// destroy deletes what the state has. Of the content that is its fingerprint: if the reply gets lost, and
+		// another client has added the same certificate with the same name, the provider takes that one, which is no
+		// different. A file on the router can only be told by the reply to the import.
+		keyPEM := bl["key_file_content"].(string)
+		certPEM := bl["cert_file_content"].(string)
+		inFile, certHasKeyBlock := readPEM(certPEM)
+		// RouterOS skips a certificate that it has, such as the issuer in a chain.
+		fingerprints := notOnRouter(inFile, before)
+		if len(fingerprints) > 1 {
+			return diag.Errorf("cert_file_content has %d certificates that are not on the router, and RouterOS would give the "+
+				"name %q to all of them: import each one with its own resource", len(fingerprints), certName)
+		}
+		// If it has the certificate, and not the issuer, it gives the name to the issuer.
+		own, err := ownCertificates(certPEM)
+		if err != nil {
+			return diag.Errorf("cert_file_content has more than one certificate, and the provider cannot tell which one to "+
+				"import: leave only that one in it: %v", err)
+		}
+		fingerprint := ""
+		if len(fingerprints) == 1 && slices.Contains(own, fingerprints[0]) {
+			fingerprint = fingerprints[0]
+			if err := keyFileHasOnlyKey(keyPEM, fingerprint, before); err != nil {
+				return diag.FromErr(err)
 			}
-			d.SetId(retId)
-		default:
-			return diag.Errorf("the router has more than one certificate with the name %q after the import", certName)
+		} else if len(own) > 0 {
+			for id, cert := range before {
+				if cert.fingerprint == own[0] {
+					return diag.Errorf("the router already has this certificate, with the name %q (id %s), and RouterOS does "+
+						"not import it again, under any name: delete it on the router, if nothing uses it", cert.name, id)
+				}
+			}
+		}
+		for id, cert := range before {
+			if cert.name == certName {
+				return diag.Errorf("the router already has a certificate with the name %q (id %s): choose another name, or "+
+					"delete it on the router, if nothing uses it. If it is the same certificate, another name does not help: "+
+					"RouterOS does not import it again", certName, id)
+			}
 		}
 
-		return ResourceRead(ctx, resSchema, d, m)
+		// With its id in the state, the certificate is tainted if anything fails from here on, and the next apply
+		// replaces it. An import whose reply got lost can have worked, too.
+		imported, diags := importFile("cert_file")
+		ids, err := newCertificates(ctx, certName, fingerprint, before, diags.HasError(), c)
+		switch {
+		case err != nil:
+			return append(diags, diag.FromErr(err)...)
+		case imported == "0" || len(ids) == 0:
+			if diags.HasError() {
+				return diags
+			}
+			// RouterOS reports no error for either.
+			return append(diags, diag.Errorf("RouterOS imported no certificate for the name %q: check that the file has a "+
+				"certificate in PEM format, not damaged or indented, and that the router does not have the same certificate "+
+				"under another name",
+				certName)...)
+		case fingerprint == "" && imported == "" && !diags.HasError():
+			return append(diags, diag.Errorf("this release of RouterOS did not say how many certificates it took from the "+
+				"file, so it is not certain that a new certificate with the name %q (id %s) is the one of the file. It may "+
+				"have stayed on the router: delete it there, and use cert_file_content, which does not need the number",
+				certName, strings.Join(ids, ", "))...)
+		case fingerprint == "" && (imported != "1" || len(ids) > 1):
+			return append(diags, diag.Errorf("the router has new certificates with the name %q (id %s), and it is not certain "+
+				"that one of them is the certificate of this resource: the file has to have one certificate, and the import "+
+				"a reply. The provider leaves them as they are: delete those of the file on the router", certName,
+				strings.Join(ids, ", "))...)
+		}
+		d.SetId(ids[0])
+		if diags.HasError() {
+			return diags
+		}
+
+		// Before the key, so that a key that is refused does not leave a certificate that services trust.
+		if item := certImportSettings(resSchema, d); len(item) > 0 {
+			if _, err := UpdateItem(&ItemId{Id, d.Id()}, path, item, c); err != nil {
+				return append(diags, diag.FromErr(err)...)
+			}
+		}
+
+		hasKeyFile := keyPEM != "" || bl["key_file_name"].(string) != ""
+		if hasKeyFile {
+			if fingerprint == "" && keyPEM != "" { // now the router can tell
+				after, err := certificates(c)
+				if err == nil {
+					err = keyFileHasOnlyKey(keyPEM, after[d.Id()].fingerprint, before)
+				}
+				if err != nil {
+					return append(diags, diag.FromErr(err)...)
+				}
+			}
+
+			imported, keyDiags := importFile("key_file")
+			// RouterOS also imports certificates from the file, and gives them the name.
+			if imported != "0" {
+				before[d.Id()] = routerCertificate{name: certName}
+				ids, err := newCertificates(ctx, certName, "", before, keyDiags.HasError(), c)
+				if err != nil {
+					keyDiags = append(keyDiags, diag.FromErr(err)...)
+				} else if len(ids) > 0 {
+					keyDiags = append(keyDiags, diag.Errorf("the router has more new certificates with the name %q (id %s), "+
+						"probably of the file with the key, which has to have only the key. The provider leaves them as "+
+						"they are: delete those of the file on the router", certName, strings.Join(ids, ", "))...)
+				}
+			}
+			diags = append(diags, keyDiags...)
+			if diags.HasError() {
+				return diags
+			}
+		}
+		if hasKeyFile || certHasKeyBlock {
+			if err := certHasKey(d.Id(), certName, c); err != nil {
+				return append(diags, diag.FromErr(err)...)
+			}
+		}
+
+		return append(diags, ResourceRead(ctx, resSchema, d, m)...)
 	}
 
 	resCreate := func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
@@ -616,4 +708,184 @@ func ResourceSystemCertificate() *schema.Resource {
 
 		Schema: resSchema,
 	}, "subject_alt_name", "trust_store")
+}
+
+// certImportMu lets one import run at a time.
+var certImportMu sync.Mutex
+
+type routerCertificate struct{ name, fingerprint string }
+
+// certificates returns the certificates on the router by their id. A template has no fingerprint.
+func certificates(c Client) (map[string]routerCertificate, error) {
+	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint"}, c)
+	if err != nil {
+		return nil, err
+	}
+	certs := make(map[string]routerCertificate, len(items))
+	for _, item := range items {
+		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"]}
+	}
+	return certs, nil
+}
+
+// readPEM returns the fingerprints of the certificates in the text, as RouterOS shows them, and whether it has a
+// private key. RouterOS imports what encoding/pem finds: neither takes an indented text. A key counts also if it is
+// damaged or indented, so that one that RouterOS skips is noticed.
+func readPEM(text string) (fingerprints []string, hasKey bool) {
+	for block, rest := pem.Decode([]byte(text)); block != nil; block, rest = pem.Decode(rest) {
+		if block.Type == "CERTIFICATE" {
+			if f := fmt.Sprintf("%x", sha256.Sum256(block.Bytes)); !slices.Contains(fingerprints, f) {
+				fingerprints = append(fingerprints, f)
+			}
+		}
+	}
+	return fingerprints, strings.Contains(text, "PRIVATE KEY-----")
+}
+
+// ownCertificates returns the fingerprints of the certificates in the text that it can be meant for: of a chain in any
+// order the one at its end, and not the issuers. A CA is one only if the text has nothing but CAs.
+func ownCertificates(text string) ([]string, error) {
+	fingerprints, _ := readPEM(text)
+	if len(fingerprints) < 2 {
+		return fingerprints, nil
+	}
+	var certs []*x509.Certificate
+	for block, rest := pem.Decode([]byte(text)); block != nil; block, rest = pem.Decode(rest) {
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil {
+			return nil, err
+		}
+		certs = append(certs, cert)
+	}
+	var own, authorities []string
+	for _, cert := range certs {
+		if slices.ContainsFunc(certs, func(c *x509.Certificate) bool { return isIssuer(cert, c) }) {
+			continue
+		}
+		f := fmt.Sprintf("%x", sha256.Sum256(cert.Raw))
+		if cert.IsCA {
+			authorities = append(authorities, f)
+		} else {
+			own = append(own, f)
+		}
+	}
+	if len(own) == 0 {
+		own = authorities
+	}
+	if len(own) == 0 {
+		return nil, errors.New("they are the issuers of each other")
+	}
+	return own, nil
+}
+
+// isIssuer returns whether issuer is the one of cert, by the names and, if both have them, the key identifiers. A
+// self-signed certificate has no other issuer: the next one of a CA often has the same name.
+func isIssuer(issuer, cert *x509.Certificate) bool {
+	return bytes.Equal(cert.RawIssuer, issuer.RawSubject) && !bytes.Equal(cert.RawIssuer, cert.RawSubject) &&
+		(len(cert.AuthorityKeyId) == 0 || len(issuer.SubjectKeyId) == 0 || bytes.Equal(cert.AuthorityKeyId, issuer.SubjectKeyId))
+}
+
+// keyFileHasOnlyKey returns an error if the import of the key would bring certificates, too: ones that are neither the
+// certificate of the resource nor on the router. RouterOS would give them the name, and they would stay there, trusted,
+// outside the state.
+func keyFileHasOnlyKey(keyPEM, fingerprint string, before map[string]routerCertificate) error {
+	inFile, _ := readPEM(keyPEM)
+	for _, f := range notOnRouter(inFile, before) {
+		if f != fingerprint {
+			return errors.New("key_file_content also has a certificate, which RouterOS would import with the name of this one: " +
+				"leave only the key in it, and import the certificate with its own resource")
+		}
+	}
+	return nil
+}
+
+// notOnRouter returns the fingerprints that no certificate in before has.
+func notOnRouter(fingerprints []string, before map[string]routerCertificate) []string {
+	return slices.DeleteFunc(slices.Clone(fingerprints), func(f string) bool {
+		for _, cert := range before {
+			if cert.fingerprint == f {
+				return true
+			}
+		}
+		return false
+	})
+}
+
+// newCertificates returns the ids of the certificates with the name, and the fingerprint unless it is "", that are not
+// in before. After an import that failed it looks for a few seconds, as RouterOS may still be at it. A request that
+// fails on the way to the router is tried again, also when Terraform is interrupted: without its id the state loses the
+// certificate.
+func newCertificates(ctx context.Context, name, fingerprint string, before map[string]routerCertificate, failed bool, c Client) ([]string, error) {
+	var found []string
+	err := retryUntilSettled(ctx, failed, func() (bool, *retry.RetryError) {
+		after, err := certificates(c)
+		if err != nil {
+			if transportError(err) {
+				return false, retry.RetryableError(err)
+			}
+			return false, retry.NonRetryableError(err)
+		}
+		found = nil
+		for id, cert := range after {
+			if _, old := before[id]; !old && id != "" && cert.name == name && (fingerprint == "" || cert.fingerprint == fingerprint) {
+				found = append(found, id)
+			}
+		}
+		return len(found) > 0, nil
+	})
+	if err != nil {
+		return nil, fmt.Errorf("looking for the certificate %q after its import failed, so it may be on the router "+
+			"outside the state: %w", name, err)
+	}
+	slices.Sort(found)
+	return found, nil
+}
+
+// certHasKey returns an error if the certificate has no private key after the import of one: RouterOS may take the
+// file without an error and import nothing from it. A key on a smart card counts, too.
+func certHasKey(id, name string, c Client) error {
+	res, err := ReadItems(&ItemId{Id, id}, "/certificate", c)
+	if err != nil {
+		return err
+	}
+	for _, cert := range *res {
+		if BoolFromMikrotikJSON(cert["private-key"]) || BoolFromMikrotikJSON(cert["smart-card-key"]) {
+			return nil
+		}
+	}
+	return fmt.Errorf("RouterOS reported no error for the key, but the certificate %q has no private key: check that the "+
+		"key belongs to the certificate, the passphrase, and that the PEM text of the key is not damaged or indented", name)
+}
+
+// certImportSettings returns the settings of an imported certificate that the configuration has. The import
+// leaves them at the defaults of RouterOS, which let every service trust the certificate. They are the
+// attributes an update can change; the others, such as common_name, come with the file.
+func certImportSettings(s map[string]*schema.Schema, d *schema.ResourceData) MikrotikItem {
+	settings := make(map[string]*schema.Schema)
+	for name, attr := range s {
+		if reMetadataFields.MatchString(name) || attr.Optional && !attr.ForceNew {
+			settings[name] = attr
+		}
+	}
+	item, _ := TerraformResourceDataToMikrotik(settings, d)
+	return item
+}
+
+// temporaryFileLeft tells the user about a file with the content of an attribute that is still on the router. It
+// names the file only. After an import that worked it is a warning: with an error Terraform would replace the
+// certificate.
+func temporaryFileLeft(name, attribute string, err error, failed bool) diag.Diagnostic {
+	severity := diag.Warning
+	if failed {
+		severity = diag.Error
+	}
+	return diag.Diagnostic{
+		Severity: severity,
+		Summary:  fmt.Sprintf("The file %q with %s may still be on the router: delete it there", name, attribute),
+		Detail: fmt.Sprintf("The provider wrote %s to this temporary file for the import, and could not remove it: %v. "+
+			"It may hold the private key.", attribute, err),
+	}
 }

@@ -46,7 +46,7 @@ versions should work, but nobody checks them.
 
 | Command | Needs a router | What it checks |
 |---|---|---|
-| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers |
+| `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
 | `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, and the use of the shared helpers. See "Static analysis". |
 | `make vulncheck` | no | Known vulnerabilities in the dependencies and in Go's standard library that the code reaches. See "Static analysis". |
@@ -207,16 +207,107 @@ unless `ROS_ARCH` (set by the test environment) is `arm64`. `make check`
 lists them as skipped; `make check-arm64` runs them on an arm64 router.
 arm64 CHR always runs under TCG: its init is a 32-bit (AArch32) binary,
 which Apple Silicon cannot run, so it does not boot under HVF (ADR-0001), and
-GitHub's arm64 runners have no KVM. The arm64 menus of RouterBOARD buttons and USB exist in the schema but
-return an error on CHR, so they are not tested.
+GitHub's arm64 runners have no KVM. The arm64 menus of RouterBOARD buttons and USB
+return an error on CHR: their tests run on a real router only (below).
 
 ### Tests that cannot run on CHR
 
 A few tests need real hardware, so they skip on a virtual router:
 `TestAccInterfaceWirelessTest_basic` and
 `TestAccInterfaceWirelessBandAndWidth` (a wireless card, even with the
-`wireless` package installed), and the ethernet switch, w60g and
-RouterBOARD tests.
+`wireless` package installed), and the ethernet switch, wifi interface, LED,
+LTE and RouterBOARD tests.
+
+Some of them look at the router itself (`needs` of `testLifecycle`): they run
+where the menu has what they need, a radio or a LED, and say in the skip what
+was missing. The others run where `ROS_HARDWARE` names the feature
+(`tools/schema_changes/README.md`). The switch chip of the CRS1xx and CRS2xx
+and 60 GHz radios have no test at all, because no test router has them:
+`withoutLifecycle` lists them.
+
+### Tests of a whole resource
+
+Every resource has the same test, `testLifecycle`
+(`routeros/provider_lifecycle_test.go`), over the API and REST:
+
+1. created with only what is required (by the schema, or by RouterOS:
+   `required`), and removed
+2. created with the first value of every argument
+3. changed in place to the second values, or replaced where `replaced` says so
+4. the own steps of the menu
+5. imported, and compared with the state
+6. the optional attributes left out of the configuration: the router keeps
+   their values (ADR-0003, decision 8), unless there is a default or `cleared`
+   says why not. An argument in `refused` is left out alone before that, and
+   the update has to fail with an error that names it
+7. removed: the item is not on the router any more
+
+After each step the values on the router are compared, and Terraform plans
+again, which has to be empty. A menu with `set` only (`settings: true`) has
+nothing to remove: the test puts the values from before back, and compares them.
+
+A test has two parts, in two files:
+
+| File | What | Who writes it |
+|---|---|---|
+| `resource_<name>_lifecycle_test.go` | the standard part: the menu, and two different values for every argument | can be generated, and written again when RouterOS gets new arguments |
+| `resource_<name>_test.go` | the test function, with what is different in this menu (`lifecycleOwn`) | a person |
+
+```go
+// resource_ip_example_lifecycle_test.go
+var lifecycleIpExample = lifecycle{
+	resource: "routeros_ip_example",
+	path:     "/ip/example",
+	values: map[string]pair{
+		"comment": {"lifecycle", "lifecycle changed"},
+		"name":    {"lifecycle", "lifecycle-changed"},
+		"timeout": {"1m30s", "2m"}, // as RouterOS writes it
+	},
+}
+
+// resource_ip_example_test.go
+func TestAccIpExampleTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleIpExample, lifecycleOwn{
+		untested: why{"needs a certificate on the router": {"certificate"}},
+	})
+}
+```
+
+`lifecycleOwn` adds to the standard test and never replaces it. Every entry has
+a reason, and the test fails without one:
+
+| Entry | For |
+|---|---|
+| `values`, `config` | values the standard part cannot know: another resource (`ref`), or something of this router (`lookup`) |
+| `untested`, `fixed` | an argument without values, or with the same one in every step |
+| `required` | an argument that RouterOS wants in an add, and the schema has as optional |
+| `replaced`, `cleared` | a change that replaces the item; a value that goes away when it is left out |
+| `refused` | an argument that cannot be left out again: the provider sends an empty value, and RouterOS has none for it. A bug of the provider that is known; the entry fails once it is fixed. `refusedAs` has the error where it does not name the argument |
+| `notReported`, `notImported` | a value RouterOS does not show, or that an import lacks |
+| `skip` | a whole step; `update` only together with `left out`, which needs its values |
+| `before`, `beforeImport`, `after` | own steps and checks: before the first step, between the change and the import, after the removal |
+
+The schema tells which arguments go away when they are left out, and the test
+asks for them in `cleared` or `refused`: the router's `no` looks the same for a
+value that it kept. `lifecycleCertificates` and `lifecycleCertificate` are for
+an argument that takes a certificate.
+
+The same entry in several menus belongs into the standard. `needs` says what a
+router needs for the test (a release, a package, an item in the menu); one
+without it skips the test, and an answer other than from RouterOS fails it.
+
+Without `TF_ACC`, `go test ./routeros` runs the same steps against a fake router
+that takes everything and reports it as it was sent. That checks the data and
+what the provider sends, not what RouterOS does with it. `go test -short` leaves
+it out, at about three seconds for a resource.
+
+`TestLifecycleCoverage` fails for a resource without `testLifecycle`.
+`withoutLifecycle` has the exceptions: hardware that no test router has, and the
+resources with a test from before `testLifecycle`. That list only gets shorter,
+and `olderTests` has its length:
+move a test when you change its resource. What the shared tests check for every
+resource (`TestAccUnsettableFields`, `TestAccRefusedValues`,
+`TestAccUpdateKeepsOtherFields`, `TestAccListAttributes`) needs no own step.
 
 ### Tests of device-mode features
 

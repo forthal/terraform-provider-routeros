@@ -22,6 +22,7 @@ func TestAccDatasourceIpFirewallTest_basic(t *testing.T) {
 						Config: testAccDatasourceIpFirewallConfig(),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testDatasourceIpFirewall),
+							testResourcePrimaryInstanceId("data.routeros_firewall.fw"),
 						),
 					},
 				},
@@ -34,6 +35,14 @@ func TestAccDatasourceIpFirewallTest_basic(t *testing.T) {
 func testAccDatasourceIpFirewallConfig() string {
 	return providerConfig + `
 data "routeros_ip_firewall" "fw" {
+  address_list {}
+  mangle {}
+  nat {}
+  rules {}
+}
+
+# The name from before the rename.
+data "routeros_firewall" "fw" {
   address_list {}
   mangle {}
   nat {}

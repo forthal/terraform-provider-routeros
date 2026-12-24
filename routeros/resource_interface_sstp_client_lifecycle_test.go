@@ -1,0 +1,32 @@
+package routeros
+
+var lifecycleInterfaceSstpClient = lifecycle{
+	resource: "routeros_interface_sstp_client",
+	path:     "/interface/sstp-client",
+	values: map[string]pair{
+		"add_default_route":                      {true, false},
+		"add_sni":                                {true, false},
+		"authentication":                         {[]string{"mschap1", "mschap2"}, []string{"mschap2"}},
+		"ciphers":                                {[]string{"aes256-sha"}, []string{"aes256-sha", "aes256-gcm-sha384"}},
+		"comment":                                {"lifecycle", "lifecycle changed"},
+		"connect_to":                             {"192.0.2.44", "192.0.2.45"},
+		"default_route_distance":                 {"5", "6"},
+		"dial_on_demand":                         {true, false},
+		"disabled":                               {true, false},
+		"http_proxy":                             {"192.0.2.46", "192.0.2.47"},
+		"keepalive_timeout":                      {"30", "40"},
+		"max_mru":                                {1400, 1410},
+		"max_mtu":                                {1400, 1410},
+		"mrru":                                   {"1600", "1700"},
+		"name":                                   {"lifecycle", "lifecycle-changed"},
+		"password":                               {"lifecycle-Test-1", "lifecycle-Test-2"},
+		"pfs":                                    {"yes", "required"},
+		"port":                                   {"8443", "9443"},
+		"profile":                                {"default", "default-encryption"},
+		"proxy_port":                             {"8080", "8081"},
+		"tls_version":                            {"only-1.2", "any"},
+		"user":                                   {"lifecycle", "lifecycle-changed"},
+		"verify_server_address_from_certificate": {false, true},
+		"verify_server_certificate":              {true, false},
+	},
+}

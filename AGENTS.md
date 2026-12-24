@@ -117,8 +117,13 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   test that sets it (or, for a read-only field, checks that it is read), and
   every bug fix a test step that fails without the fix. Use the test router:
   `PACKAGES` and `DEVICE_MODE` of `make testenv-up` cover packages and
-  device-mode features. Only what CHR cannot have (switch chip, LEDs, radios)
+  device-mode features. What CHR cannot have (switch chip, LEDs, radios) is
+  tested on a real router and skips elsewhere. Only what no test router has
   goes untested; the pull request names it and says why.
+- A resource is tested with `testLifecycle`: its data in
+  `resource_<name>_lifecycle_test.go`, and only what is different in its menu,
+  with a reason, in `resource_<name>_test.go` (TESTING.md, "Tests of a whole
+  resource").
 - `make schema-check` compares the provider with the RouterOS schemas of
   every channel and of real devices, names and types: an attribute gets the
   type RouterOS gives the argument (bool for yes/no, a number in RouterOS's

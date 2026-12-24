@@ -55,7 +55,7 @@ The user the provider logs in as needs a group with these policies:
 - **`read`, `write` and `api`**, and for a `hosturl` of `https://` or `http://` also `rest-api`: RouterOS refuses REST to a login that has only one of the two. That is enough for most resources.
 - **`policy`** to manage users, groups and SSH keys.
 - **`sensitive`** to read passwords and keys, and to add rules of `routeros_ip_tftp`. Other resources work without it, but Terraform does not see all changes ([Secrets](#secrets)).
-- **`sniff` and `test`**, both, for `routeros_tool_sniffer`. Without them RouterOS takes the settings, but does not start or stop the sniffer, and every plan shows `enabled` again.
+- **`sniff` and `test`**, both, for `routeros_tool_sniffer`. Without them RouterOS does not start or stop the sniffer, and the apply ends with an error, and so does a destroy while the sniffer runs. A sniffer that is not running can still be set with `enabled = false`.
 
 ## Secrets
 

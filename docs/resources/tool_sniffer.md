@@ -21,7 +21,7 @@ resource "routeros_tool_sniffer" "test" {
 
 ### Optional
 
-- `enabled` (Boolean) Start packet capture.
+- `enabled` (Boolean) Start packet capture. A capture that runs is stopped before a change of the settings. To start or stop it, the login needs the policies `sniff` and `test`; without them the apply fails, and so does a destroy while the sniffer runs.
 - `file_limit` (Number) File size limit. Sniffer will stop when a limit is reached.
 - `file_name` (String) Name of the file where sniffed packets will be saved.
 - `filter_cpu` (Set of String) CPU cores used as a filter; `!0` leaves out core 0.

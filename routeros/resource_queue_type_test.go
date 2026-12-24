@@ -155,6 +155,11 @@ resource "routeros_queue_type" "%[1]s" {
 					// The scheme sets the overhead and the MPU.
 					{Config: config(map[string]string{"cake": `cake_overhead_scheme = "docsis"`}),
 						Check: testCheckRouterItemAttr("routeros_queue_type.cake", "/queue/type", "cake-mpu", "64")},
+					// RouterOS 7.24 has the word misspelled.
+					{Config: config(map[string]string{"cake": `cake_overhead_scheme = "conservative"`}),
+						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil }},
+					{Config: config(map[string]string{"cake": `cake_overhead_scheme = "convervative"`}),
+						SkipFunc: func() (bool, error) { return testCheckMinVersion(t, "7.25"), nil }},
 					{Config: config(nil)},
 				},
 			})

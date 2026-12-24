@@ -44,7 +44,7 @@ resource "routeros_queue_type" "test" {
 - `cake_mpu` (Number) Rounds each packet (including overhead) up to a minimum length BYTES. `cake_overhead_scheme` may set it, and wins over it.
 - `cake_nat` (Boolean) Instructs Cake to perform a NAT lookup before applying a flow-isolation rule.
 - `cake_overhead` (Number) Adds BYTES to the size of each packet. BYTES may be negative.
-- `cake_overhead_scheme` (String)
+- `cake_overhead_scheme` (String) Sets `cake_atm`, `cake_mpu` and `cake_overhead` for a kind of link: `bridged-llcsnap`, `bridged-ptm`, `bridged-vcmux`, `conservative` (`convervative` in RouterOS 7.24, which has the word with this misspelling), `docsis`, `ether-vlan`, `ethernet`, `ipoa-llcsnap`, `ipoa-vcmux`, `pppoa-llc`, `pppoa-vcmux`, `pppoe-llcsnap`, `pppoe-ptm`, `pppoe-vcmux`, `raw` or `via-ethernet`. `""` is the same as leaving it out: no scheme.
 - `cake_rtt` (String) Manually specify an RTT. Default 100ms is suitable for most Internet traffic. `cake_rtt_scheme` sets it, and wins over it. A number without a unit is seconds: `100` is 100 seconds; write 100 milliseconds as `100ms`.
 - `cake_rtt_scheme` (String) * `datacentre` - For extremely high-performance 10GigE+ networks only. Equivalent to `RTT 100us`.
   * `lan` - For pure Ethernet (not Wi-Fi) networks, at home or in the office. Don't use this when shaping for an Internet access link. Equivalent to `RTT 1ms`.

@@ -44,7 +44,6 @@ var keywordNeeds = map[string]MikrotikItem{
 	"/queue/type cake-ack-filter":                {"kind": "cake"},
 	"/queue/type cake-atm":                       {"kind": "cake"},
 	"/queue/type cake-diffserv":                  {"kind": "cake"},
-	"/queue/type cake-overhead-scheme":           {"kind": "cake"},
 }
 
 // wordWithNumber are the fields with a number after the word.

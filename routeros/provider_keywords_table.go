@@ -591,10 +591,6 @@ var keywordTable = []keywordSet{
 	{"besteffort|diffserv3|diffserv4|diffserv8|precedence", false, []string{
 		"/queue/type cake_diffserv",
 	}},
-	{"bridged-llcsnap|bridged-ptm|bridged-vcmux|conservative|convervative|docsis|ether-vlan|ethernet|" +
-		"ipoa-llcsnap|ipoa-vcmux|pppoa-llc|pppoa-vcmux|pppoe-llcsnap|pppoe-ptm|pppoe-vcmux|raw|via-ethernet", false, []string{
-		"/queue/type cake_overhead_scheme",
-	}},
 	{"bfifo|cake|codel|fq-codel|mq-pfifo|none|pcq|pfifo|red|sfq", false, []string{
 		"/queue/type kind",
 	}},

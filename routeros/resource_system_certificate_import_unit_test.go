@@ -48,6 +48,21 @@ func hasKeyBlock(text string) bool {
 	return false
 }
 
+// indentPEM is the text in a heredoc that keeps the indentation.
+func indentPEM(text string) string {
+	return "  " + strings.ReplaceAll(strings.TrimSuffix(text, "\n"), "\n", "\n  ") + "\n"
+}
+
+func withoutFirstLine(text string) string {
+	_, rest, _ := strings.Cut(text, "\n")
+	return rest
+}
+
+// pemHeader returns the certificate with another header.
+func pemHeader(text, header string) string {
+	return strings.ReplaceAll(text, " CERTIFICATE-", " "+header+"-")
+}
+
 func testPEM(blockType, data string) string {
 	return string(pem.EncodeToMemory(&pem.Block{Type: blockType, Bytes: []byte(data)}))
 }
@@ -649,6 +664,19 @@ func TestCertificateImportContents(t *testing.T) {
 			addTestCerts("ca", testOtherContent, "root", testRootContent), "*3", "", 3, 2},
 		{"chain with a certificate that cannot be read", map[string]interface{}{cert: testCertContent + testPEM("CERTIFICATE", "not one")},
 			addTestCert("old", testCertContent), "", "cannot tell which one to import", 1, 0},
+		// RouterOS takes the other certificate and says nothing.
+		{"chain with an indented certificate", map[string]interface{}{cert: indentPEM(testCertContent) + testOtherContent, key: testKeyContent},
+			nil, "", "certificates in the text: 2, certificates that can be read: 1", 0, 0},
+		{"chain with an indented issuer", map[string]interface{}{cert: testCertContent + indentPEM(testOtherContent), key: testKeyContent},
+			nil, "", "certificates in the text: 2, certificates that can be read: 1", 0, 0},
+		{"chain with an indented certificate that the router has", map[string]interface{}{cert: indentPEM(testCertContent) + testOtherContent},
+			addTestCert("old", testCertContent), "", "certificates in the text: 2, certificates that can be read: 1", 1, 0},
+		{"an indented certificate", map[string]interface{}{cert: indentPEM(testCertContent)}, nil, "", "certificates in the text: 1, certificates that can be read: 0", 0, 0},
+		{"chain with a certificate without its first line", map[string]interface{}{cert: withoutFirstLine(testCertContent) + testOtherContent, key: testKeyContent},
+			nil, "", "certificates in the text: 2, certificates that can be read: 1", 0, 0},
+		{"chain with a trusted certificate", map[string]interface{}{cert: pemHeader(testCertContent, "TRUSTED CERTIFICATE") + testOtherContent, key: testKeyContent},
+			nil, "", "certificates in the text: 2, certificates that can be read: 1", 0, 0},
+		{"a key with an indented certificate", map[string]interface{}{cert: testCertContent, key: testKeyContent + indentPEM(testOtherContent)}, nil, "*1", "", 1, 2},
 		{"the same certificate twice", map[string]interface{}{cert: testCertContent + testCertContent}, nil, "*1", "", 1, 1},
 		{"a certificate that the router has", map[string]interface{}{cert: testCertContent},
 			addTestCert("old", testCertContent), "", `already has this certificate, with the name "old" (id *1)`, 1, 0},
@@ -669,6 +697,64 @@ func TestCertificateImportContents(t *testing.T) {
 				d, diags := testCertImport(t, c, tt.block)
 				checkCertImport(t, c, d, diags, tt.id, tt.want, tt.certs, tt.imports)
 			})
+		}
+	}
+}
+
+// The error of a text with a certificate that is skipped has nothing of the text.
+func TestSkippedCertificates(t *testing.T) {
+	a, b, key := testCertContent, testOtherContent, testKeyContent
+	for name, tt := range map[string]struct {
+		text string
+		ok   bool
+	}{
+		"nothing":                     {"", true},
+		"two":                         {a + b, true},
+		"the same twice":              {a + a, true},
+		"with the key":                {key + a, true},
+		"with text":                   {"Bag Attributes\n    friendlyName: a\nsubject=CN=a\n" + a, true},
+		"with a request":              {testPEM("CERTIFICATE REQUEST", "a request") + a, true},
+		"CRLF":                        {strings.ReplaceAll(a+b, "\n", "\r\n"), true},
+		"text after it":               {a + b + "subject=CN=b\n", true},
+		"no final newline":            {a + strings.TrimSuffix(b, "\n"), true},
+		"blank lines":                 {"\n\n" + a + "\n\n" + b + "\n\n", true},
+		"the key between":             {a + key + b, true},
+		"CRLF and the key":            {strings.ReplaceAll(key+a+"\n"+b, "\n", "\r\n"), true},
+		"only the lines of it":        {strings.Replace(a, "\n", "\n  ", 3) + b, true}, // RouterOS takes that, too
+		"first indented":              {indentPEM(a) + b, false},
+		"second indented":             {a + indentPEM(b), false},
+		"both indented":               {indentPEM(a + b), false},
+		"last line indented":          {strings.Replace(a, "-----END", "  -----END", 1) + b, false},
+		"on one line":                 {strings.TrimSuffix(a, "\n") + b, false},
+		"cut":                         {a[:len(a)/2] + "\n" + b, false},
+		"a wrong character":           {a[:100] + "!" + a[101:] + b, false},
+		"a dash is missing":           {a[1:] + b, false},
+		"no first line":               {withoutFirstLine(a) + b, false},
+		"no first line, second":       {a + withoutFirstLine(b), false},
+		"no first line, alone":        {withoutFirstLine(a), false},
+		"no dashes in the first line": {strings.Replace(a, "-----BEGIN CERTIFICATE-----", "BEGIN CERTIFICATE", 1) + b, false},
+		"no dashes after BEGIN":       {strings.Replace(a, "BEGIN CERTIFICATE-----", "BEGIN CERTIFICATE", 1) + b, false},
+		"no last line":                {a[:strings.Index(a, "-----END")] + b, false},
+		"no dashes in the last line":  {strings.Replace(a, "-----END CERTIFICATE-----", "END CERTIFICATE", 1) + b, false},
+		"trusted":                     {pemHeader(a, "TRUSTED CERTIFICATE") + b, false},
+		"X509":                        {pemHeader(a, "X509 CERTIFICATE") + b, false},
+		"X509 issuer":                 {a + pemHeader(b, "X509 CERTIFICATE"), false},
+		"X509, alone":                 {pemHeader(a, "X509 CERTIFICATE"), false},
+		"a byte order mark":           {"\ufeff" + a + b, false},
+		"commented out":               {"# " + a + b, false},
+		"indented with the key":       {key + indentPEM(a) + b, false},
+	} {
+		err := skippedCertificates(tt.text)
+		if (err == nil) != tt.ok {
+			t.Errorf("%s: %v", name, err)
+		}
+		if err == nil {
+			continue
+		}
+		for _, line := range strings.Fields(tt.text) {
+			if len(line) > 12 && strings.Contains(err.Error(), line) {
+				t.Errorf("%s: the error has a line of the text: %v", name, err)
+			}
 		}
 	}
 }

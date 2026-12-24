@@ -95,10 +95,37 @@ resource "routeros_routing_bgp_connection" "t" {
     filter_chain = "t047"
   }
 }`, map[string]string{"output.filter-chain": "t047"}},
+		{"CAPsMAN access list", "routeros_capsman_access_list.t", "/caps-man/access-list", `
+resource "routeros_capsman_access_list" "t" {
+  action      = "accept"
+  interface   = "all"
+  ssid_regexp = "t047"
+  time        = "1h-2h,mon"
+  vlan_id     = 7
+  disabled    = true
+}`, map[string]string{"interface": "all", "ssid-regexp": "t047", "time": "1h-2h,mon", "vlan-id": "7"}},
+		{"CAPsMAN configuration, a map", "routeros_capsman_configuration.t", "/caps-man/configuration", `
+resource "routeros_capsman_channel" "t" {
+  name = "t047"
+  band = "2ghz-b/g/n"
+}
+resource "routeros_capsman_configuration" "t" {
+  name    = "t047"
+  ssid    = "t047"
+  channel = { config = routeros_capsman_channel.t.name }
+}`, map[string]string{"channel": "t047", "ssid": "t047"}},
+		{"access list of the old wireless package", "routeros_interface_wireless_access_list.t", "/interface/wireless/access-list", `
+resource "routeros_interface_wireless_access_list" "t" {
+  time     = "1h-2h,mon"
+  disabled = true
+}`, map[string]string{"time": "1h-2h,mon"}},
 	}
 	for _, tt := range tests {
 		for _, name := range testNames {
 			t.Run(tt.name+"/"+name, func(t *testing.T) {
+				if os.Getenv(resource.EnvTfAcc) != "" && wirelessMenu(tt.path) {
+					testSkipWithoutMenu(t, tt.path)
+				}
 				var steps []resource.TestStep
 				step := func(s resource.TestStep) {
 					s.Config = providerConfig + tt.config
@@ -251,18 +278,11 @@ var notCleared = map[string]struct {
 	why    string
 	fields []string
 }{
-	"/caps-man/access-list":           {"old menu, left for later", nil},
-	"/caps-man/channel":               {"old menu, left for later", nil},
-	"/caps-man/configuration":         {"old menu, left for later", nil},
-	"/caps-man/datapath":              {"old menu, left for later", nil},
-	"/caps-man/interface":             {"old menu, left for later", nil},
-	"/caps-man/rates":                 {"old menu, left for later", nil},
-	"/caps-man/security":              {"old menu, left for later", nil},
-	"/interface/wireless/access-list": {"old menu, left for later", nil},
-	"/container":                      {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
-	"/interface/ethernet":             {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
-	"/interface/wifi":                 {"RouterOS refuses the unset", []string{"master-interface"}},
-	"/routing/table":                  {"the resource reads this flag itself", []string{"fib"}},
+	"/caps-man/datapath":  {"no test router has an OpenFlow switch", []string{"openflow-switch"}},
+	"/container":          {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
+	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
+	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
+	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},
 	"/system/leds": {"new in 7.26rc4 and not measured: a CHR has no LEDs, and no router with LEDs runs that release",
 		[]string{"color"}},
 }
@@ -350,13 +370,44 @@ func unsetFileVersion(file string) string {
 	return numericRouterOSVersion(v)
 }
 
+// testSkipWithoutMenu skips a test on a router that does not have the menu.
+func testSkipWithoutMenu(t *testing.T, path string) {
+	t.Helper()
+	testRequireTestRouter(t)
+	c, closeClient, err := testRouterClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer closeClient()
+	if _, err := ReadItems(nil, path, c); err != nil {
+		if strings.Contains(err.Error(), "no such command") {
+			t.Skipf("no %s on this router", path)
+		}
+		t.Fatal(err)
+	}
+}
+
+// wirelessMenu tells whether a menu is of the package wireless, which a router
+// with WiFi 6 does not have.
+func wirelessMenu(path string) bool {
+	return strings.HasPrefix(path, "/caps-man/") || strings.HasPrefix(path, "/interface/wireless/")
+}
+
 // clearedNotOffered returns, for each menu, one line with the fields a read
 // clears and this release cannot unset: one of them may be missing from the
-// reply for another reason.
+// reply for another reason. The menus of the package wireless count only on a
+// router that has it.
 func clearedNotOffered(completions map[string][]string) []string {
 	var lines []string
+	wireless := false
+	for path, fields := range completions {
+		wireless = wireless || wirelessMenu(path) && len(fields) > 0
+	}
 	resources := unsettableByPath()
 	for _, path := range slices.Sorted(maps.Keys(resources)) {
+		if wirelessMenu(path) && !wireless {
+			continue
+		}
 		var fields []string
 		for name, field := range unsettableAttributes(resources[path].Schema) {
 			if name != KeyComment && clearedAnyway[path+" "+field] == "" && !slices.ContainsFunc(completions[path], func(f string) bool {
@@ -404,6 +455,15 @@ func TestCheckCompletions(t *testing.T) {
 	if got := strings.Join(checkCompletions(completions), "\n"); strings.Count(got, "\n") != 1 ||
 		!strings.Contains(got, "nor notCleared has it: /ip/route dst-address") || !strings.Contains(got, "offer to unset it: /ip/route distance") {
 		t.Errorf("distance gone and dst-address new: %q", got)
+	}
+	completions = readUnsetFile(t, unsetDir+"/7.25.3.txt")
+	delete(completions, "/caps-man/rates")
+	if got := checkCompletions(completions); len(got) != 1 || !strings.Contains(got[0], "offer to unset it: /caps-man/rates") {
+		t.Errorf("the package wireless without the rates of CAPsMAN: %q", got)
+	}
+	maps.DeleteFunc(completions, func(path string, _ []string) bool { return wirelessMenu(path) })
+	if got := checkCompletions(completions); len(got) != 0 {
+		t.Errorf("no package wireless: %q", got)
 	}
 }
 

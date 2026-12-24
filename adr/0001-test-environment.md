@@ -245,9 +245,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     the one hardware test router, by one person at a time, or by a full run.
     - It is a workflow of its own, `selected_testing.yml`, not an input of
       `module_testing.yml`: the badge and the release watch read the runs of
-      that file, and a run of a few tests must not count there. The price is
-      that `gh workflow run` finds it only once it is on `main`, so a pull
-      request that changes it runs it with a few tests.
+      that file, and a run of a few tests must not count there. A pull
+      request that changes it runs it with a few tests: `gh workflow run` finds
+      a workflow that is not on `main` yet only after it has run once.
     - `testenv select` checks the two inputs and turns them into jobs: one for
       each version, a second one only for arm64 tests. The jobs get the names
       of the tests it found, never the regular expression, so what is typed

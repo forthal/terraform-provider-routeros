@@ -449,10 +449,23 @@ func TestSnifferMacFilters(t *testing.T) {
 	}
 }
 
+func TestParseMac(t *testing.T) {
+	for v, want := range map[string]string{
+		"2:0:0:0:1:a": "02:00:00:00:01:0a", "02000000010a": "02:00:00:00:01:0a",
+		":::": "", "::::": "", "...": "", ":": "", "::": "", ":::::": "", "": "",
+	} {
+		if got, err := parseMac(v); (err == nil) != (want != "") || got.String() != want {
+			t.Errorf("%q is %q, error %v, want %q", v, got, err, want)
+		}
+	}
+}
+
 func TestValidateMacWithMask(t *testing.T) {
 	for v, ok := range map[string]bool{
 		"02:00:00:00:01:01": true, "02:00:00:00:01:01/FF:FF:FF:00:00:00": true, "02-00-00-00-01-01": true,
 		"02:00:00:00:01": false, "02:00:00:00:01:01/24": false, "02:00:00:00:01:01/": false, "": false,
+		"2:0:0:0:1:1": true, "020000-000101": true, "0200:0000:0101": true, "2:0:0:0:1:1/ff:ff:ff:0:0:0": true,
+		"200:0:101": false, "20000-101": false, "2:0:0:0:1:": false, "2:0:0:0:1:g": false, "2:0-0:0:1:1": false, "2:0:0:0:1": false,
 		"02:00:00:00:01:01:00:01": false, "02:00:00:00:01:01/FF:FF:FF:FF:FF:FF:FF:FF": false,
 	} {
 		if _, errs := validateMacWithMask(v, "attr"); (len(errs) == 0) != ok {

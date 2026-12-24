@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
-	"regexp"
 	"strings"
 	"time"
 
@@ -232,18 +231,29 @@ func normalizeMac(s string) string {
 	return s
 }
 
-// reMac is a MAC address with a dot after every byte, which RouterOS takes and
-// net.ParseMAC does not.
-var reMac = regexp.MustCompile(`^[[:xdigit:]]{2}(?:\.[[:xdigit:]]{2}){5}$`)
-
-// parseMac reads a MAC address with a colon, a dash or a dot after every byte,
-// a dot after every second byte, or no separator (net.ParseMAC of Go 1.27).
+// parseMac reads a MAC address in the forms RouterOS takes (measured on 7.25.3),
+// with a colon, a dash or a dot between its parts: six of one or two digits, three
+// of four, two of six, or all twelve digits without one. RouterOS also takes
+// shorter ones and fills them up (200:0:10a is 20:00:00:00:10:0A): those are more
+// likely a mistake, so they are none here.
 func parseMac(s string) (net.HardwareAddr, error) {
-	if reMac.MatchString(s) {
-		b, err := hex.DecodeString(strings.ReplaceAll(s, ".", ""))
-		return b, err
+	parts := []string{s}
+	if i := strings.IndexAny(s, ":-."); i >= 0 {
+		parts = strings.Split(s, s[i:i+1])
 	}
-	return net.ParseMAC(s)
+	digits, ok := map[int]int{1: 12, 2: 6, 3: 4, 6: 2}[len(parts)]
+	if !ok {
+		return net.ParseMAC(s) // not one of 6 bytes, or an error
+	}
+	for i, part := range parts {
+		if len(parts) == 6 && len(part) == 1 {
+			parts[i] = "0" + part
+		} else if len(part) != digits {
+			return net.ParseMAC(s) // not one of 6 bytes, or an error
+		}
+	}
+	b, err := hex.DecodeString(strings.Join(parts, ""))
+	return b, err
 }
 
 // validateMac takes a MAC address in the forms RouterOS takes, unlike

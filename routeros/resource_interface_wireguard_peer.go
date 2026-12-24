@@ -4,6 +4,15 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// writeWireguardPeerKeys changes what is sent of the keys of a peer.
+func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
+	update := d.Id() != "" && !d.IsNewResource()
+	// RouterOS drops the private key when it gets a public one alone, also the one it has (7.25.3).
+	if update && !d.HasChange("public_key") && !d.HasChange("private_key") {
+		delete(item, "public-key")
+	}
+}
+
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
 func ResourceInterfaceWireguardPeer() *schema.Resource {
 	resSchema := map[string]*schema.Schema{

@@ -119,6 +119,17 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
 		"auto next to the old": {state: attrs{"public_key": public}, config: attrs{"private_key": "auto", "public_key": public}, err: "remove public_key"},
 
+		// With the end of the line, as file() reads it.
+		"new, public of a file": {config: attrs{"public_key": public + "\n"}, reply: MikrotikItem{"public-key": public},
+			want: MikrotikItem{"public-key": public}, unknown: "private_key preshared_key", after: attrs{"public_key": public}},
+		"the same public of a file": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"public_key": " \t" + public + "\r\n", "comment": "a"}, want: MikrotikItem{"comment": "a"},
+			after: attrs{"public_key": public}},
+		"auto with its public of a file": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"private_key": "auto", "public_key": public + "\n", "comment": "a"}, want: MikrotikItem{"comment": "a"}},
+		"another public of a file": {state: attrs{"public_key": public}, config: attrs{"public_key": other + "\n"},
+			reply: MikrotikItem{"public-key": other}, want: MikrotikItem{"public-key": other}, after: attrs{"public_key": other}},
+
 		"another public": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"public_key": other},
 			reply: hidden, want: MikrotikItem{"public-key": other}, unknown: "private_key", after: attrs{"private_key": "", "public_key": other}},
 		"another private": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"private_key": otherKey},
@@ -275,6 +286,25 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 	}
 }
 
+// A public key that file() reads with the end of the line plans no change.
+func TestWireguardPeerPublicKeyOfFile(t *testing.T) {
+	staticTestSetVersion(t)
+	const name = "routeros_interface_wireguard_peer"
+	ty := Provider().ResourcesMap[name].CoreConfigSchema().ImpliedType()
+	for config, change := range map[string]bool{testKey256: false, testKey256 + "\n": false, "\t " + testKey256 + "\r\n": false,
+		otherKey + "\n": true, testKey256[:8] + " " + testKey256[8:]: true} {
+		attrs := map[string]string{"interface": "wg1", "allowed_address": "192.0.2.1/32", "public_key": testKey256}
+		plan := testPlan(t, name, with(attrs, "id", "*1"), with(attrs, "public_key", config), nil)
+		planned, err := msgpack.Unmarshal(plan.PlannedState.MsgPack, ty)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := planned.GetAttr("public_key").AsString(); (got != testKey256) != change {
+			t.Errorf("%q configured: %q planned, want a change: %v", config, got, change)
+		}
+	}
+}
+
 func TestWireguardPeerNeedsKey(t *testing.T) {
 	for _, tt := range []struct {
 		keys map[string]interface{}
@@ -284,6 +314,9 @@ func TestWireguardPeerNeedsKey(t *testing.T) {
 		{map[string]interface{}{"preshared_key": testKey256}, false},
 		{map[string]interface{}{"private_key": testKey256}, true},
 		{map[string]interface{}{"public_key": testKey256}, true},
+		{map[string]interface{}{"public_key": testKey256 + "\n"}, true},
+		{map[string]interface{}{"public_key": " \r\n"}, false},
+		{map[string]interface{}{"private_key": testKey256, "public_key": "\n"}, false},
 		{map[string]interface{}{"private_key": "auto", "public_key": testKey256}, true},
 	} {
 		config := map[string]interface{}{"interface": "wg1", "allowed_address": []interface{}{"192.0.2.1/32"}}

@@ -85,9 +85,10 @@ func ResourceCapsManDatapath() *schema.Resource {
 			Description: "MTU size.",
 		},
 		"openflow_switch": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "OpenFlow switch to add interface to, as port when enabled.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "OpenFlow switch to add interface to, as port when enabled. The plan does not show that " +
+				"it was removed on the router outside Terraform.",
 		},
 		KeyVlanId: PropVlanIdRw("VLAN ID to assign to interface if vlan-mode enables use of VLAN tagging.", false),
 		"vlan_mode": {

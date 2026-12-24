@@ -42,7 +42,7 @@ resource "routeros_capsman_datapath" "test_datapath" {
 - `l2mtu` (Number) Layer2 MTU size.
 - `local_forwarding` (Boolean) Controls forwarding mode. If disabled, all L2 and L3 data will be forwarded to CAPsMAN, and further forwarding decisions will be made only then. See [docs](https://wiki.mikrotik.com/wiki/Manual:CAPsMAN#Local_Forwarding_Mode) for info.
 - `mtu` (Number) MTU size.
-- `openflow_switch` (String) OpenFlow switch to add interface to, as port when enabled.
+- `openflow_switch` (String) OpenFlow switch to add interface to, as port when enabled. The plan does not show that it was removed on the router outside Terraform.
 - `vlan_id` (Number) VLAN ID to assign to interface if vlan-mode enables use of VLAN tagging.
 - `vlan_mode` (String) VLAN tagging mode specifies if VLAN tag should be assigned to interface (causes all received data to get tagged with VLAN tag and allows interface to only send out data tagged with given tag)
 

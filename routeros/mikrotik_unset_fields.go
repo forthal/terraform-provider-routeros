@@ -29,12 +29,39 @@ import (
 // configuration does not have it. A false of a bool or a 0 of a number cannot be
 // told from no value, so its removal shows nothing.
 //
-// Not listed: the old CAPsMAN and the access list of the old wireless package;
-// fib of a routing table, a flag that the resource reads itself;
+// Not listed: fib of a routing table, a flag that the resource reads itself;
+// openflow-switch of a CAPsMAN datapath, which no test router has;
 // master-interface of a WiFi interface, which RouterOS offers to unset and then
 // refuses to; the PoE and SFP settings of /interface/ethernet, which no test
 // router has.
 var unsettableFields = map[string][]string{
+	"/caps-man/access-list": {
+		"action", "allow-signal-out-of-range", "ap-tx-limit", "client-to-client-forwarding",
+		"client-tx-limit", "interface", "mac-address", "mac-address-mask", "private-passphrase",
+		"radius-accounting", "signal-range", "ssid-regexp", "time", "vlan-id", "vlan-mode",
+	},
+	"/caps-man/channel": {
+		"band", "control-channel-width", "extension-channel", "frequency", "reselect-interval",
+		"save-selected", "secondary-frequency", "skip-dfs-channels", "tx-power",
+	},
+	"/caps-man/configuration": {
+		"channel", "country", "datapath", "disconnect-timeout", "distance", "frame-lifetime",
+		"guard-interval", "hide-ssid", "hw-protection-mode", "hw-retries", "installation",
+		"keepalive-frames", "load-balancing-group", "max-sta-count", "mode", "multicast-helper", "rates",
+		"rx-chains", "security", "ssid", "tx-chains",
+	},
+	"/caps-man/datapath": {
+		"bridge", "bridge-cost", "bridge-horizon", "client-to-client-forwarding", "interface-list",
+		"local-forwarding", "vlan-id", "vlan-mode",
+	},
+	"/caps-man/interface": {"channel", "configuration", "datapath", "rates", "security"},
+	"/caps-man/rates": {
+		"basic", "ht-basic-mcs", "ht-supported-mcs", "supported", "vht-basic-mcs", "vht-supported-mcs",
+	},
+	"/caps-man/security": {
+		"authentication-types", "disable-pmkid", "eap-methods", "eap-radius-accounting", "encryption",
+		"group-encryption", "passphrase",
+	},
 	"/container": {
 		"cmd", "dns", "entrypoint", "healthcheck-cmd", "healthcheck-interval", "healthcheck-retries",
 		"healthcheck-start-interval", "healthcheck-start-period", "healthcheck-timeout", "shell",
@@ -103,6 +130,7 @@ var unsettableFields = map[string][]string{
 	"/interface/wifi/security/multi-passphrase": {"expires", "isolation", "vlan-id"},
 	"/interface/wifi/steering":                  {"neighbor-group", "rrm", "wnm"},
 	"/interface/wireguard/peers":                {"client-address", "client-allowed-address", "client-dns", "client-listen-port"},
+	"/interface/wireless/access-list":           {"time"},
 	"/ip/dhcp-client":                           {"dhcp-options"},
 	"/ip/dhcp-server/lease":                     {"allow-dual-stack-queue", "insert-queue-before"},
 	"/ip/dhcp-server/network":                   {"next-server"},

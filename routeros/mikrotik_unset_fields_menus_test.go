@@ -124,18 +124,102 @@ const firewall6Fields = `
 var unsettableMenus = map[string]unsettableMenu{
 	"/caps-man/access-list": {
 		item: MikrotikItem{},
+		fields: `
+			action=accept
+			allow-signal-out-of-range=always
+			ap-tx-limit=1
+			client-to-client-forwarding=yes
+			client-tx-limit=1
+			interface=all
+			mac-address=02:00:00:00:01:01
+			mac-address-mask=FF:FF:FF:00:00:00
+			private-passphrase=t047t047
+			radius-accounting=yes
+			signal-range=-100..100
+			ssid-regexp=t047
+			time=1h-2h,mon
+			vlan-id=1
+			vlan-mode=use-tag
+		`,
 	},
 	"/caps-man/channel": {
 		item: MikrotikItem{"name": "t047"},
+		fields: `
+			band=2ghz-b
+			control-channel-width=20mhz
+			extension-channel=Ce
+			frequency=2412
+			reselect-interval=1h
+			save-selected=yes
+			secondary-frequency=disabled
+			skip-dfs-channels=yes
+			tx-power=1
+		`,
 	},
 	"/caps-man/configuration": {
+		needs: []unsettableNeed{
+			{"/caps-man/channel", MikrotikItem{"name": "t047"}},
+			{"/caps-man/datapath", MikrotikItem{"name": "t047"}},
+			{"/caps-man/rates", MikrotikItem{"name": "t047"}},
+			{"/caps-man/security", MikrotikItem{"name": "t047"}},
+		},
 		item: MikrotikItem{"name": "t047"},
+		fields: `
+			channel=t047
+			country=no_country_set
+			datapath=t047
+			disconnect-timeout=3s
+			distance=indoors
+			frame-lifetime=1s
+			guard-interval=long
+			hide-ssid=yes
+			hw-protection-mode=rts-cts
+			hw-retries=1
+			installation=indoor
+			keepalive-frames=enabled
+			load-balancing-group=t047
+			max-sta-count=1
+			mode=ap
+			multicast-helper=full
+			rates=t047
+			rx-chains=1
+			security=t047
+			ssid=t047
+			tx-chains=1
+		`,
 	},
 	"/caps-man/datapath": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t047"}},
+		},
 		item: MikrotikItem{"name": "t047"},
+		fields: `
+			bridge=t047
+			bridge-cost=1
+			bridge-horizon=1
+			client-to-client-forwarding=yes
+			interface-list=all
+			local-forwarding=yes
+			vlan-id=1
+			vlan-mode=use-tag
+		`,
 	},
 	"/caps-man/interface": {
+		needs: []unsettableNeed{
+			{"/caps-man/channel", MikrotikItem{"name": "t047"}},
+			{"/caps-man/configuration", MikrotikItem{"name": "t047"}},
+			{"/caps-man/datapath", MikrotikItem{"name": "t047"}},
+			{"/caps-man/rates", MikrotikItem{"name": "t047"}},
+			{"/caps-man/security", MikrotikItem{"name": "t047"}},
+		},
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
+		fields: `
+			channel=t047
+			configuration=t047
+			datapath=t047
+			rates=t047
+			security=t047
+		`,
 	},
 	"/caps-man/manager/interface": {
 		item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
@@ -145,9 +229,26 @@ var unsettableMenus = map[string]unsettableMenu{
 	},
 	"/caps-man/rates": {
 		item: MikrotikItem{"name": "t047"},
+		fields: `
+			basic=6Mbps
+			ht-basic-mcs=mcs-0
+			ht-supported-mcs=mcs-0
+			supported=6Mbps
+			vht-basic-mcs=mcs0-7
+			vht-supported-mcs=mcs0-7
+		`,
 	},
 	"/caps-man/security": {
 		item: MikrotikItem{"name": "t047"},
+		fields: `
+			authentication-types=wpa2-psk
+			disable-pmkid=yes
+			eap-methods=eap-tls
+			eap-radius-accounting=yes
+			encryption=aes-ccm
+			group-encryption=aes-ccm
+			passphrase=t047t047
+		`,
 	},
 	"/container": {
 		needs: []unsettableNeed{
@@ -623,6 +724,9 @@ var unsettableMenus = map[string]unsettableMenu{
 	},
 	"/interface/wireless/access-list": {
 		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+			time=1h-2h,mon
+		`,
 	},
 	"/interface/wireless/security-profiles": {
 		item: MikrotikItem{"name": "t047"},

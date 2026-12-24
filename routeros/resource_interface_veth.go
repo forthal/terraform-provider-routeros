@@ -39,7 +39,7 @@ func ResourceInterfaceVeth() *schema.Resource {
 			Optional:     true,
 			Computed:     true,
 			Description:  "RouterOS `container-mac-address` setting of the interface.",
-			ValidateFunc: validation.IsMACAddress,
+			ValidateFunc: validateMac,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
@@ -71,7 +71,7 @@ func ResourceInterfaceVeth() *schema.Resource {
 			Description:  "MAC address.",
 			Optional:     true,
 			Computed:     true,
-			ValidateFunc: validation.IsMACAddress,
+			ValidateFunc: validateMac,
 			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 				if old != "" && d.GetRawConfig().GetAttr(k).IsNull() {
 					return true

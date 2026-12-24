@@ -32,6 +32,9 @@ type rosType struct {
 	Other   bool       // addresses, names of other items, parts of a compound value
 	Words   []string   // keywords: enum values, or words next to a number
 	List    bool       // the syntax says so: X[,X*] or (max N times)
+	Names   bool       // names of other items of the router, seen in the syntax or the completions
+	// The names that Names is about, as far as the dump shows them.
+	ItemNames []string
 	// No syntax, only completions: other values may be taken too.
 	Open bool
 	Top  string // the definition of the argument's own symbol, for reports
@@ -64,13 +67,28 @@ var (
 )
 
 // Items testenv adds to the test router (interfaces, the interface list
-// list, the pool dhcp, the certificate ssl), and the interfaces of the real
+// list, the certificate ssl), and the interfaces of the real
 // test routers of -hardware (ether5, wlan1, lte1): the console shows their
 // names, also in the syntax, but they are never keywords.
 var routerInterfaces = map[string]bool{
 	"lo": true, "ether1": true, "ether2": true, "ether3": true, "ether4": true, "bridge": true, "wg1": true,
-	"list": true, "dhcp": true, "ssl": true,
+	"list": true, "ssl": true,
 	"ether5": true, "wlan1": true, "wlan2": true, "wifi1": true, "wifi2": true, "lte1": true, "lte2": true,
+}
+
+// isTestItem is true for a value of arg that is the name of an item of a test
+// router. The pool dhcp is one only where a pool is named (address-pool,
+// next-pool, the address of a lease): elsewhere dhcp is a keyword
+// (multicast-helper, the redistribute of a routing protocol). bridge is a
+// keyword where a mode or the topics of a log are.
+func isTestItem(arg, value string) bool {
+	switch value {
+	case "dhcp":
+		return strings.HasSuffix(arg, "pool") || strings.HasSuffix(arg, "address")
+	case "bridge":
+		return arg != "mode" && arg != "topics"
+	}
+	return routerInterfaces[value]
 }
 
 // Names of items every router has (default profiles, groups, tables,
@@ -191,7 +209,11 @@ func classify(arg string, a argSyntax) rosType {
 	if empty || truncated {
 		// No syntax, or a list cut short: the completions show the rest.
 		for _, c := range a.Completion["none"] {
-			if routerObjects[c] || routerInterfaces[c] {
+			if test := isTestItem(arg, c); routerObjects[c] || test {
+				if test {
+					t.Names = true
+					t.ItemNames = append(t.ItemNames, c)
+				}
 				t.Other = true // a name of another item
 				continue
 			}
@@ -199,6 +221,8 @@ func classify(arg string, a argSyntax) rosType {
 		}
 		for style := range a.Completion {
 			if style != "arg" && style != "none" {
+				t.Names = true
+				t.ItemNames = append(t.ItemNames, a.Completion[style]...)
 				t.Other = true // obj-dynamic, dir: names of items or files
 			}
 		}
@@ -217,7 +241,9 @@ func classify(arg string, a argSyntax) rosType {
 	words := append(append([]string{}, t.Words...), keywords...)
 	t.Words = nil
 	for _, w := range words {
-		if routerInterfaces[w] {
+		if isTestItem(arg, w) {
+			t.Names = true
+			t.ItemNames = append(t.ItemNames, w)
 			t.Other = true // names an interface: a reference, not an enum
 			continue
 		}
@@ -331,6 +357,8 @@ var problemKinds = map[string]string{
 	"rejects":    "the provider rejects values RouterOS takes (b)",
 	"not-number": "RouterOS takes only numbers; the provider takes any text (b)",
 	"enum":       "RouterOS takes only keywords; the provider takes any text (b)",
+	"abbreviation": "the provider takes the start of a keyword, which RouterOS completes, so every plan shows a change: " +
+		"go run ./tools/schema_changes -keywords (b)",
 	// From what the probe saw when it wrote the argument or added an item.
 	"set-order": "a set, but RouterOS keeps the order given (list probe): a list if the order means " +
 		"something, which known_types.txt says (c)",
@@ -797,7 +825,7 @@ type knownType struct {
 // valueKinds are the kinds whose line lists the values: a change of them
 // (the validation refuses one more value, RouterOS has a new keyword) is a
 // new finding.
-var valueKinds = map[string]bool{"rejects": true, "enum": true}
+var valueKinds = map[string]bool{"rejects": true, "enum": true, "abbreviation": true}
 
 // values are the values of a finding of a valueKinds kind, of all versions.
 func (f typeFinding) values() []string {
@@ -909,7 +937,7 @@ func loadKnownTypes(path string) (map[string]knownType, error) {
 			return nil, fmt.Errorf("%s: kind %q is not one of %s", where, kind, strings.Join(sortedKinds(), ", "))
 		}
 		if hasValues != valueKinds[kind] {
-			return nil, fmt.Errorf("%s: a line of rejects or enum lists the values (kind=v1,v2), no other does", where)
+			return nil, fmt.Errorf("%s: a line of rejects, enum or abbreviation lists the values (kind=v1,v2), no other does", where)
 		}
 		reason = strings.TrimSpace(reason)
 		m := reReason.FindStringSubmatch(reason)

@@ -216,7 +216,10 @@ func ResourceInterfaceEthernet() *schema.Resource {
 		"power_cycle_ping_address": {
 			Type:        schema.TypeString,
 			Optional:    true,
-			Description: "An IP or MAC address to monitor.",
+			Description: "An IP or MAC address to monitor, a MAC address only as `AA:BB:CC:DD:EE:FF`.",
+			// The other forms of parseMac are not measured here: next to an IP
+			// address RouterOS may read them in another way, and only a PoE-out
+			// port has the argument.
 			ValidateFunc: validation.Any(validation.IsIPAddress, validation.StringMatch(
 				regexp.MustCompile(`^([0-9A-Fa-f]{2}:){5}[0-9A-Fa-f]{2}$`), "expected a MAC address as AA:BB:CC:DD:EE:FF")),
 			RequiredWith: []string{"power_cycle_ping_enabled"},

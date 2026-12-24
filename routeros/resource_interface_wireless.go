@@ -531,7 +531,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"are changed to unicast mac addresses prior to sending them outfull - all multicast packet mac address " +
 				"are changed to unicast mac addresses prior to sending them outdefault - default choice that currently " +
 				"is set to dhcp. Value can be changed in future releases.",
-			ValidateFunc:     validation.StringInSlice([]string{"default", "disabled", "full"}, false),
+			ValidateFunc:     validation.StringInSlice([]string{"default", "dhcp", "disabled", "full"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyName: PropName("Name of the interface."),
@@ -753,7 +753,7 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"when connection to AP. If this value is 00:00:00:00:00:00, station will initially use MAC address of " +
 				"the wireless interface.As soon as packet with MAC address of another device needs to be transmitted, " +
 				"station will reconnect to AP using that address.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"station_roaming": {

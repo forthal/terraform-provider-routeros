@@ -28,7 +28,7 @@ resource "routeros_tool_sniffer" "test" {
 - `filter_direction` (String) Specifies which direction filtering will be applied.
 - `filter_dst_ip_address` (Set of String) Up to 16 IP destination addresses used as a filter. Without a prefix length it is a `/32`.
 - `filter_dst_ipv6_address` (Set of String) Up to 16 IPv6 destination addresses used as a filter.
-- `filter_dst_mac_address` (Set of String) Up to 16 MAC destination addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).
+- `filter_dst_mac_address` (Set of String) Up to 16 MAC destination addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.
 - `filter_dst_port` (Set of String) Up to 16 destination ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_interface` (Set of String) Interface name on which sniffer will be running. all indicates that the sniffer will sniff packets on all interfaces.
 - `filter_ip_address` (Set of String) Up to 16 IP addresses used as a filter. Without a prefix length it is a `/32`.
@@ -61,7 +61,7 @@ resource "routeros_tool_sniffer" "test" {
   * xns-idp - xerox xns idp
   * xtp - xpress transfer protocol
 - `filter_ipv6_address` (Set of String) Up to 16 IPv6 addresses used as a filter.
-- `filter_mac_address` (Set of String) Up to 16 MAC addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).
+- `filter_mac_address` (Set of String) Up to 16 MAC addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.
 - `filter_mac_protocol` (Set of String) Up to 16 entries used as a filter. Mac protocols (instead of protocol names, protocol number can be used):
   * 802.2 - 802.2 Frames (0x0004)
   * arp - Address Resolution Protocol (0x0806)
@@ -85,7 +85,7 @@ resource "routeros_tool_sniffer" "test" {
 - `filter_size` (Set of String) Filters packets of the specified sizes or size ranges in bytes.
 - `filter_src_ip_address` (Set of String) Up to 16 IP source addresses used as a filter. Without a prefix length it is a `/32`.
 - `filter_src_ipv6_address` (Set of String) Up to 16 IPv6 source addresses used as a filter.
-- `filter_src_mac_address` (Set of String) Up to 16 MAC source addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`).
+- `filter_src_mac_address` (Set of String) Up to 16 MAC source addresses and MAC address masks used as a filter. Without a mask it is the full one (`/FF:FF:FF:FF:FF:FF`). `!` in front of an address negates it.
 - `filter_src_port` (Set of String) Up to 16 source ports used as a filter. A list of predefined port names is also available, like ssh and telnet.
 - `filter_stream` (Boolean) Sniffed packets that are devised for the sniffer server are ignored.
 - `filter_vlan` (Set of Number) Up to 16 VLAN IDs used as a filter.

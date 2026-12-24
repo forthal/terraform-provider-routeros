@@ -176,7 +176,7 @@ func ResourceDhcpServerLease() *schema.Resource {
 			Type:             schema.TypeString,
 			Required:         true,
 			Description:      "The MAC addreess of the DHCP lease to be created.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: MacAddressEqual,
 		},
 		"parent_queue": {

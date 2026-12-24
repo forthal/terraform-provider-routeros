@@ -81,7 +81,7 @@ func ResourceCapsManChannel() *schema.Resource {
 				Type: schema.TypeString,
 			},
 			Description: "Specifies the second frequency that will be used for 80+80MHz configuration. " +
-				"Set it to Disabled in order to disable 80+80MHz capability.",
+				"Set it to `disabled` in order to disable 80+80MHz capability.",
 		},
 		"skip_dfs_channels": {
 			Type:        schema.TypeBool,

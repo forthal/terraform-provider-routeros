@@ -402,7 +402,7 @@ func ResourceSystemCertificate() *schema.Resource {
 	}
 
 	certImport := func(ctx context.Context, attrBlock any, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-		var certName string
+		certName := d.Get(KeyName).(string)
 
 		bl := attrBlock.(*schema.Set).List()[0].(map[string]interface{})
 		var resUrl = &URL{Path: resSchema[MetaResourcePath].Default.(string)}
@@ -461,7 +461,7 @@ func ResourceSystemCertificate() *schema.Resource {
 			ColorizedDebug(ctx, fmt.Sprintf("The private key has been placed on file '%v'", name))
 		}
 
-		params := MikrotikItem{KeyName: d.Get(KeyName).(string), "file-name": bl["cert_file_name"].(string)}
+		params := MikrotikItem{KeyName: certName, "file-name": bl["cert_file_name"].(string)}
 		if passwd, ok := bl["passphrase"]; ok {
 			params["passphrase"] = passwd.(string)
 		}
@@ -473,7 +473,7 @@ func ResourceSystemCertificate() *schema.Resource {
 		}
 
 		if keyFile, ok := bl["key_file_name"]; ok && keyFile.(string) != "" {
-			params = MikrotikItem{KeyName: d.Get(KeyName).(string), "file-name": keyFile.(string)}
+			params = MikrotikItem{KeyName: certName, "file-name": keyFile.(string)}
 			if passwd, ok := bl["passphrase"]; ok {
 				params["passphrase"] = passwd.(string)
 			}
@@ -485,7 +485,7 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 		}
 
-		res, err := ReadItemsFiltered([]string{"name=" + d.Get(KeyName).(string)},
+		res, err := ReadItemsFiltered([]string{"name=" + certName},
 			resSchema[MetaResourcePath].Default.(string), m.(Client))
 		if err != nil {
 			return diag.FromErr(err)
@@ -493,7 +493,7 @@ func ResourceSystemCertificate() *schema.Resource {
 
 		switch len(*res) {
 		case 0:
-			return diag.Errorf("resource not found: name=%v", certName)
+			return diag.Errorf("the router has no certificate with the name %q after the import", certName)
 		case 1:
 			retId, ok := (*res)[0][Id.String()]
 			if !ok {
@@ -501,7 +501,7 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 			d.SetId(retId)
 		default:
-			return diag.Errorf("more than one resource found: name=%v", certName)
+			return diag.Errorf("the router has more than one certificate with the name %q after the import", certName)
 		}
 
 		return ResourceRead(ctx, resSchema, d, m)

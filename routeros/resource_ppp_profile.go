@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"fmt"
+
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -252,8 +254,7 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Specifies whether to use data encryption or not. yes - enable data encryption no - " +
 				"disable data encryption default - derive this value from the interface default profile; " +
 				"same as no if this is the interface default profile required - explicitly requires " +
-				"encryption This setting does not work on OVPN and SSTP tunnels. RouterOS stores `require` " +
-				"as `required`; `require` is still accepted.",
+				"encryption This setting does not work on OVPN and SSTP tunnels. " + pppRequireDeprecated,
 			ValidateFunc:     pppRequiredValidate,
 			DiffSuppressFunc: pppRequiredSuppress,
 		},
@@ -264,8 +265,7 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Specifies whether to allow IPv6. By default is enabled if IPv6 package is installed. yes " +
 				"- enable IPv6 support no - disable IPv6 support default - derive this value from the " +
 				"interface default profile; same as no if this is the interface default profile required - " +
-				"explicitly requires IPv6 support. RouterOS stores `require` as `required`; `require` is " +
-				"still accepted.",
+				"explicitly requires IPv6 support. " + pppRequireDeprecated,
 			ValidateFunc:     pppRequiredValidate,
 			DiffSuppressFunc: pppRequiredSuppress,
 		},
@@ -276,7 +276,7 @@ func ResourcePPPProfile() *schema.Resource {
 			Description: "Specifies whether to allow MPLS over PPP. yes - enable MPLS support no - disable MPLS " +
 				"support default - derive this value from the interface default profile; same as no if " +
 				"this is the interface default profile required - explicitly requires MPLS support. " +
-				"RouterOS stores `require` as `required`; `require` is still accepted.",
+				pppRequireDeprecated,
 			ValidateFunc:     pppRequiredValidate,
 			DiffSuppressFunc: pppRequiredSuppress,
 		},
@@ -313,9 +313,19 @@ func ResourcePPPProfile() *schema.Resource {
 	}, "address_list"), "bridge_port_priority")
 }
 
-// use_encryption, use_ipv6 and use_mpls take "required"; RouterOS stores the
-// older "require" as "required", so "require" stays valid without a diff.
-var pppRequiredValidate = validation.StringInSlice([]string{"yes", "no", "default", "required", "require"}, false)
+// use_encryption, use_ipv6 and use_mpls take "required". The upstream provider
+// knows only "require", which RouterOS stores as "required", so it stays valid
+// for now: with a warning, and without a diff.
+const pppRequireDeprecated = "`require`, the word of the upstream provider, is deprecated: RouterOS stores it as " +
+	"`required`. It shows a warning, and a later release will refuse it."
+
+func pppRequiredValidate(i interface{}, k string) (warnings []string, errs []error) {
+	if i == "require" {
+		return []string{fmt.Sprintf("%s: write \"required\" instead of \"require\", which a later release will refuse. "+
+			"Nothing changes on the router.", k)}, nil
+	}
+	return validation.StringInSlice([]string{"yes", "no", "default", "required"}, false)(i, k)
+}
 
 func pppRequiredSuppress(k, old, new string, d *schema.ResourceData) bool {
 	return old == new || old == "required" && new == "require"

@@ -465,6 +465,7 @@ func Provider() *schema.Provider {
 		},
 		ConfigureContextFunc: NewClient,
 	}
+	addKeywordChecks(p.ResourcesMap)
 	addMinVersionDiffs(p.ResourcesMap)
 	addMacForms(p.ResourcesMap)
 	keepHiddenSecrets(p.ResourcesMap)

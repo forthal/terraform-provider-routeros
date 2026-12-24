@@ -4,6 +4,7 @@ import (
 	"regexp"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
@@ -257,6 +258,105 @@ resource "routeros_interface_bridge_filter" "vlan" {
 					{Config: with("1", "4", "10", "3"), Check: onRouter("1", "4", "10", "3")},
 					{Config: with("0", "0", "0", "0"), Check: onRouter("0", "0", "0", "0")},
 					{Config: with("0", "0", "0", "0"), Taint: []string{arp, vlan}, Check: onRouter("0", "0", "0", "0")},
+					// As numbers, neither the removal of 0 nor 0 alone was a change.
+					{Config: config("", ""), Check: onRouter("", "", "", "")},
+					{Config: config("ingress_priority = 0", "vlan_priority = 0"), Check: onRouter("", "0", "", "0")},
+					{Config: config(`ingress_priority = "!0"`, `vlan_id = "!0"`), Check: onRouter("", "!0", "!0", "")},
+				},
+			})
+		})
+	}
+}
+
+// A 0 that was added to a rule never reached the router up to 2.13.0, and its
+// state has it: the plan adds the matcher now.
+func TestBridgeFilterZeroOfReleaseState(t *testing.T) {
+	const name = "routeros_interface_bridge_filter"
+	for _, attr := range []string{"arp_hardware_type", "ingress_priority", "vlan_id", "vlan_priority"} {
+		router := &widenedRouter{item: MikrotikItem{"chain": "forward", "action": "accept"}}
+		r := newWidenedRun(t, name, router)
+		res, err := r.server.UpgradeResourceState(t.Context(), &tfprotov5.UpgradeResourceStateRequest{TypeName: name,
+			Version:  int64(Provider().ResourcesMap[name].SchemaVersion - 1),
+			RawState: &tfprotov5.RawState{JSON: []byte(`{"id":"*1","chain":"forward","action":"accept","` + attr + `":0}`)}})
+		if err != nil || len(res.Diagnostics) > 0 {
+			t.Fatal(err, res.Diagnostics)
+		}
+		r.state = res.UpgradedState
+		if got := r.get(attr); got != "0" {
+			t.Errorf("%s: %q in the state", attr, got)
+		}
+		r.read()
+		config := map[string]string{"chain": "forward", "action": "accept", attr: "0"}
+		planned, apply := r.plan(attr, config)
+		if before := r.get(attr); before != "" || planned != "0" {
+			t.Errorf("%s: the plan shows %q -> %q", attr, before, planned)
+		}
+		apply()
+		if got := router.item[SnakeToKebab(attr)]; got != "0" {
+			t.Errorf("%s: %q on the router", attr, got)
+		}
+	}
+}
+
+// Up to 2.12.0 the removal of a number left a 0 on the router, and up to 2.13.0
+// a 0 added to a rule never got there. Both show now, and the apply does what
+// the configuration says.
+func TestAccBridgeFilterZeroOfRelease(t *testing.T) {
+	const path, address = "/interface/bridge/filter", testBridgeFilterRule
+	// As in testAccStateUpgradeFromRelease.
+	t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
+	config := func(matcher string) string {
+		return providerConfig + `
+resource "routeros_interface_bridge_filter" "rule" {
+  chain    = "forward"
+  action   = "accept"
+  disabled = true
+  ` + matcher + `
+}
+`
+	}
+	release := map[string]resource.ExternalProvider{
+		"routeros": {Source: "forthal/routeros", VersionConstraint: testAccLastRelease},
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				CheckDestroy: testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+				Steps: []resource.TestStep{
+					{ExternalProviders: release, Config: config("ingress_priority = 4")},
+					{ExternalProviders: release, Config: config(""), Check: testCheckRouterItemAttr(address, path, "ingress-priority", "0")},
+					{
+						ProviderFactories: testAccProviderFactories,
+						Config:            config(""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+						}},
+						Check: testCheckRouterItemAttr(address, path, "ingress-priority", ""),
+					},
+				},
+			})
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				CheckDestroy: testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+				Steps: []resource.TestStep{
+					{ExternalProviders: release, Config: config("")},
+					{ExternalProviders: release, Config: config("ingress_priority = 0"),
+						Check: testCheckRouterItemAttr(address, path, "ingress-priority", "")},
+					{
+						ProviderFactories: testAccProviderFactories,
+						Config:            config("ingress_priority = 0"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+							plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+						}},
+						Check: testCheckRouterItemAttr(address, path, "ingress-priority", "0"),
+					},
 				},
 			})
 		})

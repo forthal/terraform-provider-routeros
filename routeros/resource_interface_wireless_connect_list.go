@@ -107,7 +107,7 @@ func ResourceInterfaceWirelessConnectList() *schema.Resource {
 				"HESSID that is the same on all access points in this set. 6-byte value of HESSID is represented as MAC " +
 				"address. It should be globally unique, therefore it is advised to use one of the MAC address of access " +
 				"point in the service set.",
-			ValidateFunc:     validation.IsMACAddress,
+			ValidateFunc:     validateMac,
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"iw_hotspot20": {

@@ -159,8 +159,8 @@ func ResourceCapsManConfiguration() *schema.Resource {
 			Optional: true,
 			Description: "When set to full multicast packets will be sent with unicast destination MAC address, " +
 				"resolving multicast problem on a wireless link. This option should be enabled only on the access " +
-				"point, clients should be configured in station-bridge mode.",
-			ValidateFunc: validation.StringInSlice([]string{"default", "disabled", "full"}, false),
+				"point, clients should be configured in station-bridge mode. `dhcp` does that for DHCP packets only.",
+			ValidateFunc: validation.StringInSlice([]string{"default", "dhcp", "disabled", "full"}, false),
 		},
 		"rates": {
 			Type:        schema.TypeMap,

@@ -2,15 +2,16 @@ package routeros
 
 import (
 	"context"
+	"encoding/hex"
 	"fmt"
 	"net"
 	"net/netip"
+	"regexp"
 	"strings"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
 
 // Values that RouterOS reads back in another form than written. Each function
@@ -225,22 +226,46 @@ func normalizeMac(s string) string {
 	if address, mask, ok := strings.Cut(s, "/"); ok {
 		return normalizeMac(address) + "/" + normalizeMac(mask)
 	}
-	if m, err := net.ParseMAC(s); err == nil {
+	if m, err := parseMac(s); err == nil {
 		return strings.ToUpper(m.String())
 	}
 	return s
 }
 
-// validateMac takes a MAC address in the forms RouterOS takes. validation.IsMACAddress
-// alone also takes one of 8 or 20 bytes, which RouterOS refuses.
-func validateMac(i interface{}, k string) ([]string, []error) {
-	if _, errs := validation.IsMACAddress(i, k); len(errs) > 0 {
-		return nil, errs
+// reMac is a MAC address with a dot after every byte, which RouterOS takes and
+// net.ParseMAC does not.
+var reMac = regexp.MustCompile(`^[[:xdigit:]]{2}(?:\.[[:xdigit:]]{2}){5}$`)
+
+// parseMac reads a MAC address with a colon, a dash or a dot after every byte,
+// a dot after every second byte, or no separator (net.ParseMAC of Go 1.27).
+func parseMac(s string) (net.HardwareAddr, error) {
+	if reMac.MatchString(s) {
+		b, err := hex.DecodeString(strings.ReplaceAll(s, ".", ""))
+		return b, err
 	}
-	if mac, err := net.ParseMAC(i.(string)); err != nil || len(mac) != 6 {
+	return net.ParseMAC(s)
+}
+
+// validateMac takes a MAC address in the forms RouterOS takes, unlike
+// validation.IsMACAddress, which also takes one of 8 or 20 bytes.
+func validateMac(i interface{}, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %q to be string", k)}
+	}
+	if mac, err := parseMac(v); err != nil || len(mac) != 6 {
 		return nil, []error{fmt.Errorf("expected %q to be a MAC address of 6 bytes, got %v", k, i)}
 	}
 	return nil, nil
+}
+
+// validateMacFilter takes a MAC address, one with a mask, and either behind "!",
+// as the filters of the sniffer do.
+func validateMacFilter(i interface{}, k string) ([]string, []error) {
+	if v, ok := i.(string); ok {
+		i = strings.TrimPrefix(v, "!")
+	}
+	return validateMacWithMask(i, k)
 }
 
 // validateMacWithMask takes a MAC address, and one with a mask.

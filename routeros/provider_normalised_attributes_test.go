@@ -10,6 +10,7 @@ import (
 	"github.com/hashicorp/go-cty/cty/msgpack"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 // leftOut is what the plan does with an attribute removed from the
@@ -378,6 +379,8 @@ func TestNormalisedLists(t *testing.T) {
 		{"routeros_tool_sniffer", "filter_src_ip_address", []string{"192.0.2.1/32"}, []string{"192.0.2.1"}, false},
 		{"routeros_tool_sniffer", "filter_mac_address", []string{"02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"}, []string{"02:00:00:00:01:0a"}, false},
 		{"routeros_tool_sniffer", "filter_mac_address", []string{"02:00:00:00:01:0A/FF:FF:FF:00:00:00"}, []string{"02:00:00:00:01:0A"}, true},
+		{"routeros_tool_sniffer", "filter_mac_address", []string{"!02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"}, []string{"!02-00-00-00-01-0a"}, false},
+		{"routeros_tool_sniffer", "filter_mac_address", []string{"02:00:00:00:01:0A/FF:FF:FF:FF:FF:FF"}, []string{"!02:00:00:00:01:0A"}, true},
 		{"routeros_tool_sniffer", "filter_mac_address", []string{"02:00:00:00:01:0A/FF:FF:FF:00:00:00"}, []string{"02-00-00-00-01-0a/ff:ff:ff:00:00:00"}, false},
 		{"routeros_tool_sniffer", "filter_dst_mac_address", []string{"02:00:00:00:01:01/FF:FF:FF:FF:FF:FF"}, []string{"02:00:00:00:01:01"}, false},
 		{"routeros_tool_sniffer", "filter_src_mac_address", []string{"02:00:00:00:01:01/FF:FF:FF:FF:FF:FF"}, []string{"02:00:00:00:01:02"}, true},
@@ -418,6 +421,30 @@ func TestUserGroupPolicyPlan(t *testing.T) {
 		got := planAttribute(t, server, name, ty, cty.ObjectVal(state), "policy", c.config)
 		if got.RawEquals(c.router) == c.change {
 			t.Errorf("%#v on the router, configuration %#v: planned %#v, change %v", c.router, c.config, got, c.change)
+		}
+	}
+}
+
+func TestValidateMacFilter(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"02:00:00:00:01:01": true, "!02:00:00:00:01:01": true, "!02:00:00:00:01:01/FF:FF:FF:00:00:00": true,
+		"!!02:00:00:00:01:01": false, "!": false, "02:00:00:00:01:01/!FF:FF:FF:00:00:00": false,
+	} {
+		if _, errs := validateMacFilter(v, "attr"); (len(errs) == 0) != ok {
+			t.Errorf("%q: %v", v, errs)
+		}
+	}
+}
+
+// Each address of the filter takes one behind "!".
+func TestSnifferMacFilters(t *testing.T) {
+	r := Provider().ResourcesMap["routeros_tool_sniffer"]
+	for _, attr := range []string{"filter_mac_address", "filter_src_mac_address", "filter_dst_mac_address"} {
+		for v, ok := range map[string]bool{"!02:00:00:00:01:0A": true, "02:00:00:00:01:0A": true, "!abc": false} {
+			diags := r.Validate(terraform.NewResourceConfigRaw(map[string]any{attr: []any{v}}))
+			if diags.HasError() == ok {
+				t.Errorf("%s = [%q]: %v", attr, v, diags)
+			}
 		}
 	}
 }

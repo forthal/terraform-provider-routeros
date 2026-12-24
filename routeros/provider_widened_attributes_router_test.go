@@ -359,7 +359,8 @@ func TestWidenedMatchersRemoved(t *testing.T) {
 		attrs    []string
 	}{
 		{"routeros_interface_ethernet_switch_rule", rule, []string{"dst_port", "src_port"}},
-		{"routeros_interface_bridge_filter", stp, []string{"stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_port",
+		{"routeros_interface_bridge_filter", stp, []string{"arp_hardware_type", "ingress_priority", "vlan_id", "vlan_priority",
+			"stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_port",
 			"stp_root_cost", "stp_root_priority", "stp_sender_priority"}},
 	} {
 		for _, attr := range c.attrs {

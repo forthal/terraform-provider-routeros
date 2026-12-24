@@ -1,8 +1,11 @@
 package routeros
 
 import (
+	"strings"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -32,7 +35,7 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 						Check:  testCheckPPPProfileRequired(),
 					},
 					{
-						// The old value stays accepted, without a diff.
+						// The word of the upstream provider stays accepted, without a diff.
 						Config: testAccPPPProfileEncryptionConfig("require"),
 						Check:  testCheckPPPProfileRequired(),
 					},
@@ -44,6 +47,28 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 			})
 
 		})
+	}
+}
+
+// require, the word of the upstream provider, shows a warning and no change.
+func TestPPPProfileRequire(t *testing.T) {
+	r := Provider().ResourcesMap["routeros_ppp_profile"]
+	for _, attr := range []string{"use_encryption", "use_ipv6", "use_mpls"} {
+		for word, want := range map[string]string{"require": "warning", "required": "", "default": "", "req": "error"} {
+			got := ""
+			for _, d := range r.Validate(terraform.NewResourceConfigRaw(map[string]any{"name": "n", attr: word})) {
+				if got = "error"; d.Severity == diag.Warning && strings.Contains(d.Summary, `write "required"`) {
+					got = "warning"
+				}
+			}
+			if got != want {
+				t.Errorf("%s = %q: %q, want %q", attr, word, got, want)
+			}
+		}
+		suppress := r.Schema[attr].DiffSuppressFunc
+		if !suppress(attr, "required", "require", nil) || suppress(attr, "yes", "require", nil) || suppress(attr, "required", "no", nil) {
+			t.Errorf("%s: only require for required is no change", attr)
+		}
 	}
 }
 

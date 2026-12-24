@@ -10,17 +10,19 @@ import (
 var (
 	ranges = [][2]string{{"5", "5"}, {"5", "0x5"}, {"5-9", "5-9"}, {"5", "5-5"}}
 	// Not a pair for the ports of a switch rule, which take no "!".
-	negatedRanges      = append([][2]string{{"!5", "!5"}, {"!5-9", "!5-9"}}, ranges...)
-	otherRanges        = [][2]string{{"5", "6"}, {"5", "5-9"}, {"5-9", "5-10"}, {"0", "5"}, {"5", "0"}}
-	otherNegatedRanges = append([][2]string{{"5", "!5"}, {"!5-9", "5-9"}}, otherRanges...)
-	boolWords          = [][2]string{{"true", "true"}, {"false", "false"}, {"true", "yes"}, {"false", "no"}, {"yes", "true"}}
-	otherBoolWords     = [][2]string{{"true", "false"}, {"false", "true"}, {"true", "no"}}
-	netmasks           = [][2]string{{"24", "24"}, {"24", "255.255.255.0"}, {"0", "0"}, {"0", "0.0.0.0"}}
-	otherNetmasks      = [][2]string{{"24", "25"}, {"24", "255.255.0.0"}, {"0", "24"}, {"24", "0"}}
-	optionCodes        = [][2]string{{"43", "43"}, {"43", "vendor-specific"}, {"12", "0xc"}}
-	otherOptionCodes   = [][2]string{{"12", "vendor-specific"}, {"43", "44"}}
-	ceThresholds       = [][2]string{{"5ms", "5ms"}, {"5ms", "5000us"}, {"5s", "5"}, {"0ms", "0"}}
-	otherCeThresholds  = [][2]string{{"5ms", "5"}, {"5ms", "6ms"}, {"0ms", "1us"}}
+	negatedRanges       = append([][2]string{{"!5", "!5"}, {"!5-9", "!5-9"}}, ranges...)
+	otherRanges         = [][2]string{{"5", "6"}, {"5", "5-9"}, {"5-9", "5-10"}, {"0", "5"}, {"5", "0"}}
+	otherNegatedRanges  = append([][2]string{{"5", "!5"}, {"!5-9", "5-9"}}, otherRanges...)
+	negatedNumbers      = [][2]string{{"5", "5"}, {"5", "0x5"}, {"!5", "!5"}, {"!5", "!0x5"}, {"0", "0"}}
+	otherNegatedNumbers = [][2]string{{"5", "6"}, {"5", "!5"}, {"!5", "5"}, {"0", "5"}, {"5", "0"}, {"", "0"}}
+	boolWords           = [][2]string{{"true", "true"}, {"false", "false"}, {"true", "yes"}, {"false", "no"}, {"yes", "true"}}
+	otherBoolWords      = [][2]string{{"true", "false"}, {"false", "true"}, {"true", "no"}}
+	netmasks            = [][2]string{{"24", "24"}, {"24", "255.255.255.0"}, {"0", "0"}, {"0", "0.0.0.0"}}
+	otherNetmasks       = [][2]string{{"24", "25"}, {"24", "255.255.0.0"}, {"0", "24"}, {"24", "0"}}
+	optionCodes         = [][2]string{{"43", "43"}, {"43", "vendor-specific"}, {"12", "0xc"}}
+	otherOptionCodes    = [][2]string{{"12", "vendor-specific"}, {"43", "44"}}
+	ceThresholds        = [][2]string{{"5ms", "5ms"}, {"5ms", "5000us"}, {"5s", "5"}, {"0ms", "0"}}
+	otherCeThresholds   = [][2]string{{"5ms", "5"}, {"5ms", "6ms"}, {"0ms", "1us"}}
 )
 
 func withWord(word string, pairs ...[2]string) comparedValues {
@@ -44,6 +46,10 @@ func boolOr(word string) comparedValues {
 var widenedAttributes = map[string]map[string]comparedValues{
 	"/caps-man/datapath": {"bridge_horizon": withWord("none")},
 	"/interface/bridge/filter": {
+		"arp_hardware_type":   {same: negatedNumbers, other: otherNegatedNumbers},
+		"ingress_priority":    {same: negatedNumbers, other: otherNegatedNumbers},
+		"vlan_id":             {same: negatedNumbers, other: otherNegatedNumbers},
+		"vlan_priority":       {same: negatedNumbers, other: otherNegatedNumbers},
 		"new_priority":        {same: [][2]string{{"5", "5"}, {"5", "0x5"}, {"from-ingress", "from-ingress"}}, other: [][2]string{{"5", "from-ingress"}, {"0", "5"}, {"5", "0"}}, leftOut: keeps},
 		"stp_forward_delay":   {same: negatedRanges, other: otherNegatedRanges},
 		"stp_hello_time":      {same: negatedRanges, other: otherNegatedRanges},
@@ -101,7 +107,8 @@ func TestWidenedAttributes(t *testing.T) {
 // Each value of the table is one the provider takes, and those here are not.
 func TestWidenedAttributesValidation(t *testing.T) {
 	refused := map[string][]string{
-		"bridge_horizon": {"any", "!5", ""}, "new_priority": {"65536", "from-dscp", "!5", ""}, "stp_port": {"65536", "5-", "!", "!!5", "a", ""},
+		"bridge_horizon": {"any", "!5", ""}, "new_priority": {"65536", "from-dscp", "!5", ""}, "arp_hardware_type": {"65536", "5-9", "!", "ethernet", "-1", ""}, "ingress_priority": {"64", "5-9", "-1", ""}, "vlan_id": {"4096", "5-9", "-1", ""},
+		"vlan_priority": {"8", "!8", "-1", ""}, "stp_port": {"65536", "5-", "!", "!!5", "a", ""},
 		"dst_port": {"65536", "80,443", "!80", ""}, "src_port": {"65536", "80,443", "!80", ""}, "keepalive_timeout": {"30s", "off", "-2", "2147483648", "!5", ""},
 		"use_ipsec": {"require", "1"}, "use_peer_dns": {"required"}, "pfs": {"accounting"}, "use_radius": {"required"},
 		"advertise_dns": {"required"}, "netmask": {"33", "/24", "255.255.255.1", ""}, "tdma_period_size": {"0", "11", "none", "!5", ""},

@@ -133,7 +133,7 @@ resource "routeros_capsman_configuration" "test_configuration_2" {
 - `load_balancing_group` (String) Tags the interface to the load balancing group. For a client to connect to interface in this group, the interface should have the same number of already connected clients as all other interfaces in the group or smaller. Useful in setups where ranges of CAPs mostly overlap.
 - `max_sta_count` (Number) Maximum number of associated clients.
 - `mode` (String) Set operational mode. Only **ap** currently supported.
-- `multicast_helper` (String) When set to full multicast packets will be sent with unicast destination MAC address, resolving multicast problem on a wireless link. This option should be enabled only on the access point, clients should be configured in station-bridge mode.
+- `multicast_helper` (String) When set to full multicast packets will be sent with unicast destination MAC address, resolving multicast problem on a wireless link. This option should be enabled only on the access point, clients should be configured in station-bridge mode. `dhcp` does that for DHCP packets only.
 - `rates` (Map of String) Rates inline settings.
 - `rx_chains` (List of Number) Which antennas to use for receive.
 - `security` (Map of String, Sensitive) Security inline settings. Terraform hides the whole map, as it may hold a passphrase. To see the changes of the other settings in a plan, put them into a `routeros_capsman_security` and only its name here (`config`).

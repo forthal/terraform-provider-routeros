@@ -75,7 +75,7 @@ func hiddenSecretValues(r *schema.Resource, name string, attr *schema.Schema) (f
 // sensitive attribute the state then keeps the secret, a real other value on the
 // router still shows, an import does not take the asterisks for the secret, and
 // a refused update leaves a change to plan. The asterisks an older release saved
-// in the state are gone after a read, and no create or update sends them. A new
+// in the state are gone after a read (but for the keys of a WireGuard peer), and no create or update sends them. A new
 // attribute is in this test on its own.
 func TestHiddenSecretsOfAllResources(t *testing.T) {
 	staticTestSetVersion(t)
@@ -202,9 +202,14 @@ func TestHiddenSecretsOfAllResources(t *testing.T) {
 				}
 				return false
 			}
+			// The keys of a WireGuard peer keep the asterisks as the sign of a key that nobody has seen (keepUnseen).
+			unseen := ""
+			if r.Schema[MetaResourcePath].Default == "/interface/wireguard/peers" {
+				unseen = hiddenSecret
+			}
 			refreshed := read(stale(), hiddenSecret)
-			if got := secretIn(refreshed); got != "" {
-				t.Errorf("after a read the old state still has %q", got)
+			if got := secretIn(refreshed); got != unseen {
+				t.Errorf("after a read the old state has %q, want %q", got, unseen)
 			}
 			if got := secretIn(read(stale(), reply[1])); got != reply[1] {
 				t.Errorf("a secret on the router is %q in the old state, want %q", got, reply[1])
@@ -288,13 +293,17 @@ func TestHiddenSecretsOfAllResources(t *testing.T) {
 							t.Errorf("%s: the secret was sent: %v", what, w.item)
 						}
 					}
-					if got := secretIn(after); got != "" {
-						t.Errorf("%s: %q is in the state after the update", what, got)
+					if got := secretIn(after); got != unseen {
+						t.Errorf("%s: %q is in the state after the update, want %q", what, got, unseen)
 					}
 				}
-				// Only the old state without a refresh lets them pass.
+				// Only a state that has them lets them pass.
 				config[name] = ignored
-				if _, err := staticTestDiff(r, refreshed.DeepCopy(), config); err == nil || !strings.Contains(err.Error(), "set the secret itself") {
+				other := refreshed
+				if unseen != "" {
+					other = first
+				}
+				if _, err := staticTestDiff(r, other.DeepCopy(), config); err == nil || !strings.Contains(err.Error(), "set the secret itself") {
 					t.Errorf("the plan takes the asterisks for a secret: error %v", err)
 				}
 				delete(config, n)

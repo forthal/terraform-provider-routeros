@@ -12,10 +12,7 @@ import (
 // (a new release, another order) needs go run ./tools/schema_changes
 // -list-tests.
 func TestListTestsUpToDate(t *testing.T) {
-	if err := os.Chdir("../.."); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chdir("tools/schema_changes")
+	t.Chdir("../..")
 	probes, err := loadProbeDumps(listsDir, addedDir)
 	if err != nil {
 		t.Fatal(err)

@@ -86,10 +86,10 @@ func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
 // that it calculates from the private one. Another resource that refers to
 // them would otherwise fail in the apply.
 //
-// From 7.25 on the private key wins over a public key in the same write, so one
-// next to a key that RouterOS generates never takes effect. With every version
-// another public key next to a generated key is refused: written alone it drops
-// that key, which the plan would not show.
+// The private key wins over a public key in the same write, so one next to a key
+// that RouterOS generates never takes effect. Next to a key that is generated
+// already it is refused, too: written alone it drops that key, which the plan
+// would not show.
 func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
 	config := d.GetRawConfig()
 	if !config.IsKnown() || config.IsNull() {
@@ -138,9 +138,6 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 		return nil
 	}
 	if !generated && samePublic {
-		return nil
-	}
-	if atLeast, err := routerOSVersionAtLeast("7.25"); generated && (err != nil || !atLeast) {
 		return nil
 	}
 	return errors.New("public_key does not belong to the key that private_key = \"auto\" generates: remove public_key, and read " +
@@ -346,9 +343,8 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Optional: true,
 			Computed: true,
 			Description: "The public key of the peer. Left out, RouterOS calculates it from `private_key`, and one of the " +
-				"two is required. From RouterOS 7.25 on `private_key` wins: a `public_key` that does not belong to it " +
-				"shows a change in every plan, and next to `private_key = \"auto\"` the plan refuses it. Before 7.25 the " +
-				"plan refuses only a changed `public_key` next to a key that is generated already. A change of it removes " +
+				"two is required. `private_key` wins: a `public_key` that does not belong to it " +
+				"shows a change in every plan, and next to `private_key = \"auto\"` the plan refuses it. A change of it removes " +
 				"a private key that the configuration leaves out. The plan does not show this with a login without the policy " +
 				"`sensitive`, if the key was set outside Terraform.",
 			AtLeastOneOf: []string{"private_key", "public_key"},

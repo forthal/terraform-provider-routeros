@@ -65,13 +65,11 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 		zero2         = "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA="
 		unknown       = "?" // the plan does not know the value of the configuration yet
 	)
-	before := RouterOSVersion
-	t.Cleanup(func() { RouterOSVersion = before })
+	staticTestSetVersion(t)
 	type attrs = map[string]string
 	hidden := MikrotikItem{"private-key": hiddenSecret, "preshared-key": hiddenSecret, "public-key": other}
 	for name, tt := range map[string]struct {
-		version       string // 7.25.3 if empty
-		state, config attrs  // nil state: a new peer
+		state, config attrs // nil state: a new peer
 		reply         MikrotikItem
 		want          MikrotikItem // nil: the plan only
 		unknown       string       // what the plan does not know yet
@@ -94,10 +92,6 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 			after: attrs{"private_key": "", "preshared_key": ""}},
 		"new, not known":    {config: attrs{"private_key": unknown}, unknown: "private_key preshared_key public_key"},
 		"new, auto and pub": {config: attrs{"private_key": "auto", "public_key": public}, err: "remove public_key"},
-		"new, auto and pub, version not known": {version: "none", config: attrs{"private_key": "auto", "public_key": public},
-			want: MikrotikItem{"private-key": "auto", "public-key": public}, unknown: "private_key preshared_key"},
-		"auto and pub, 7.24": {version: "7.24.8", config: attrs{"private_key": "auto", "public_key": public},
-			want: MikrotikItem{"private-key": "auto", "public-key": public}, unknown: "private_key preshared_key"},
 
 		"comment": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"public_key": public, "comment": "a"},
 			want: MikrotikItem{"comment": "a"}},
@@ -121,11 +115,7 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 			config: attrs{"private_key": "auto", "public_key": public, "comment": "a"}, want: MikrotikItem{"comment": "a"}},
 		"auto with another pub": {state: attrs{"public_key": public, "private_key": testKey256},
 			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
-		"auto with another pub, 7.24": {version: "7.24.8", state: attrs{"public_key": public, "private_key": testKey256},
-			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
-		"hidden auto with another pub, 7.24": {version: "7.24.8", state: attrs{"public_key": public, "private_key": "auto"},
-			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
-		"auto with another pub, version not known": {version: "none", state: attrs{"public_key": public, "private_key": testKey256},
+		"hidden auto with another pub": {state: attrs{"public_key": public, "private_key": "auto"},
 			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
 		"auto next to the old": {state: attrs{"public_key": public}, config: attrs{"private_key": "auto", "public_key": public}, err: "remove public_key"},
 
@@ -183,10 +173,6 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 			config: attrs{"public_key": public, "comment": "a"}, want: MikrotikItem{"comment": "a"}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			RouterOSVersion = tt.version
-			if tt.version == "" {
-				RouterOSVersion = "7.25.3"
-			}
 			const resourceName = "routeros_interface_wireguard_peer"
 			provider := Provider()
 			client := &wireguardPeerTestClient{reply: tt.reply}
@@ -506,7 +492,7 @@ resource "terraform_data" "test" {
 						},
 						{Config: config(auto + `comment = "a"`), Taint: []string{peer}, Check: check("new", "new", "new")},
 						{
-							// Refused by every version, as a public key alone drops the private one.
+							// A public key alone drops the private one.
 							Config:      config(auto + `public_key = "` + public + `"`),
 							ExpectError: regexp.MustCompile(`remove\s+public_key`),
 						},

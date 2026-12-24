@@ -1,8 +1,6 @@
 package routeros
 
 import (
-	"regexp"
-
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -148,11 +146,10 @@ func ResourceWifiSecurity() *schema.Resource {
 			ValidateFunc:     ValidationNumber(0, 0xFFFF),
 		},
 		"ft_nas_identifier": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Fast BSS transition PMK-R0 key holder identifier.",
-			ValidateFunc: validation.StringMatch(regexp.MustCompile(`^[0-9a-zA-Z]{2,96}$`),
-				"Must be a string of 2 - 96 hex characters."),
+			Type:         schema.TypeString,
+			Optional:     true,
+			Description:  "Fast BSS transition PMK-R0 key holder identifier: any text of 2 to 96 bytes.",
+			ValidateFunc: validation.StringLenBetween(2, 96),
 		},
 		"ft_over_ds": {
 			Type:        schema.TypeBool,

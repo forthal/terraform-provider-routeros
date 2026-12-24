@@ -237,7 +237,9 @@ func findEFI(s *settings, qemu string) (code, vars string, err error) {
 // qemuArgs builds the QEMU command line. Only the first NIC (ether1) has
 // forwarded ports, all bound to 127.0.0.1 at base+5..base+9 (the internal
 // half of the port block, behind the proxy); ether2-ether4 exist for the
-// tests and are isolated.
+// tests and are isolated. On x86_64 ether3 is an Intel E1000, a copper port
+// with link modes: a virtio card has none, so RouterOS refuses advertise there
+// (the row routeros_interface_ethernet of TestAccListAttributes_2).
 func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 	var args []string
 	if arch == "x86_64" {
@@ -270,9 +272,13 @@ func qemuArgs(arch, accel string, base int, dir, efiCode string) []string {
 	// romfile= leaves out the network boot ROM, which CHR does not use and
 	// distributions package apart (Ubuntu's ipxe-qemu).
 	for i := 1; i <= 3; i++ {
+		card := "virtio-net-pci"
+		if arch == "x86_64" && i == 2 { // ether3
+			card = "e1000"
+		}
 		args = append(args,
 			"-netdev", fmt.Sprintf("user,id=n%d,restrict=on", i),
-			"-device", fmt.Sprintf("virtio-net-pci,netdev=n%d,romfile=", i))
+			"-device", fmt.Sprintf("%s,netdev=n%d,romfile=", card, i))
 	}
 	args = append(args, serialArgs(dir)...)
 	return append(args, "-display", "none", "-monitor", "none", "-daemonize", "-pidfile", filepath.Join(dir, "qemu.pid"))

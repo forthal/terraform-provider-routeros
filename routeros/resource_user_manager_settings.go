@@ -11,6 +11,7 @@ import (
     "authentication-port": "1812",
     "certificate": "*0",
     "enabled": "true",
+    "radsec-certificate": "none",
     "use-profiles": "false"
 }
 */
@@ -42,6 +43,12 @@ func ResourceUserManagerSettings() *schema.Resource {
 			Description: "Certificate for use in EAP TLS-type authentication methods.",
 		},
 		KeyEnabled: PropEnabled("An option whether the User Manager functionality is enabled."),
+		"radsec_certificate": {
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Certificate for RADIUS over TLS (RadSec), or `none`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"require_message_auth": {
 			Type:             schema.TypeString,
 			Optional:         true,

@@ -1,45 +1,24 @@
 package routeros
 
-import (
-	"testing"
-
-	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-)
-
-const testIpPoolAddress = "routeros_ip_pool.test_pool"
+import "testing"
 
 func TestAccIpPoolTest_basic(t *testing.T) {
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/pool", "routeros_ip_pool"),
-				Steps: []resource.TestStep{
-					{
-						Config: testAccIpPoolConfig(),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testIpPoolAddress),
-							resource.TestCheckResourceAttr(testIpPoolAddress, "name", "test_pool"),
-						),
-					},
-				},
-			})
-
-		})
-	}
+	testLifecycle(t, lifecycleIpPool, lifecycleOwn{
+		config: ownConfig{why: "pools for next_pool", hcl: `
+resource "routeros_ip_pool" "a" {
+  name   = "lifecycle-a"
+  ranges = ["198.51.100.1-198.51.100.9"]
 }
-
-func testAccIpPoolConfig() string {
-	return providerConfig + `
-
-resource "routeros_ip_pool" "test_pool" {
-	name   = "test_pool"
-	ranges = ["10.0.0.100-10.0.0.200"]
-  }
-
-`
+resource "routeros_ip_pool" "b" {
+  name   = "lifecycle-b"
+  ranges = ["198.51.100.11-198.51.100.19"]
+}
+`},
+		values: map[string]ownValue{"next_pool": {
+			pair{ref{"routeros_ip_pool.a.name", "lifecycle-a"}, ref{"routeros_ip_pool.b.name", "lifecycle-b"}},
+			"a pool that exists",
+		}},
+		refused:  why{refusesEmpty: {"next_pool"}},
+		replaced: why{"the schema has ForceNew, although RouterOS can rename a pool": {"name"}},
+	})
 }

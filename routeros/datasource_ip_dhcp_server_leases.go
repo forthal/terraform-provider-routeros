@@ -11,10 +11,14 @@ import (
 
 func DatasourceIpDhcpServerLeases() *schema.Resource {
 	return &schema.Resource{
+		Description: "Reads the DHCP server leases. The `reconfigure_key` of a lease, which the resource has, is left " +
+			"out on purpose: it is a secret, and Terraform would show it here.",
 		ReadContext: datasourceIpDhcpServerLeasesRead,
 		Schema: map[string]*schema.Schema{
 			MetaResourcePath: PropResourcePath("/ip/dhcp-server/lease"),
 			MetaId:           PropId(Id),
+			// A key of the client. Terraform would show it: an attribute inside a computed list cannot be sensitive.
+			MetaSkipFields: PropSkipFields("reconfigure_key"),
 
 			KeyFilter: PropFilterRw,
 			"data": {
@@ -26,7 +30,27 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"active_agent_circuit_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"active_agent_circuit_id_ascii": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"active_agent_remote_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"active_agent_remote_id_ascii": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"active_client_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"active_hostname": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -54,7 +78,23 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"agent_circuit_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"agent_remote_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"allow_dual_stack_queue": {
+							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"always_broadcast": {
+							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"block_access": {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
@@ -78,6 +118,10 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"dhcp_option_set": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"disabled": { // Sample = disabled: "true"
 							Type:     schema.TypeBool,
 							Computed: true,
@@ -94,7 +138,15 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"insert_queue_before": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"last_seen": { // Sample = last-seen: "never"
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"lease_time": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -102,16 +154,49 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"parent_queue": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"queue_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"radius": { // Sample = radius: "false"
 							Type:     schema.TypeBool,
 							Computed: true,
+						},
+						"rate_limit": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"reconfigure_last_sent": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"reconfigure_status": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"routes": {
+							Type:     schema.TypeSet,
+							Computed: true,
+							Elem:     &schema.Schema{Type: schema.TypeString},
 						},
 						"server": { // Sample = server: "bridge_dhcp_lan"
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"src_mac_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"status": { // Sample = status: "waiting"
 							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"use_src_mac": {
+							Type:     schema.TypeBool,
 							Computed: true,
 						},
 					},

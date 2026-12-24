@@ -1219,6 +1219,7 @@
 /tool/sniffer filter-vlan list order=kept dup=kept values=1,2
 /tool/sniffer streaming-server single values=192.0.2.1,192.0.2.2 read=192.0.2.1:37008,192.0.2.2:37008
 /user-manager certificate single values=none
+/user-manager radsec-certificate single values=none
 /user-manager require-message-auth single values=no,yes-access-request
 /user-manager/attribute packet-types list order=sorted dup=dropped values=access-accept,access-challenge
 /user-manager/attribute value-type single values=hex,ip-address
@@ -1228,6 +1229,7 @@
 /user-manager/profile starts-when single values=assigned,first-auth
 /user-manager/profile-limitation weekdays unknown # no item to probe (from RouterOS device: missing =validity=)
 /user-manager/router address single values=192.0.2.0/24,198.51.100.0/24
+/user-manager/router protocol single values=radsec,udp
 /user-manager/user attributes list order=kept dup=kept values=Framed-IP-Address:192.0.2.1,Framed-IP-Address:192.0.2.2
 /user-manager/user caller-id both dup=kept values=bind
 /user-manager/user group single values=default,default-anonymous

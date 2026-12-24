@@ -151,6 +151,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    version, about 10 MB), and the default set is `container`, `wireless`,
    `user-manager`, `zerotier`. A default package missing on an architecture
    is skipped. `PACKAGES=all` installs everything but hardware drivers.
+   *Amended 2026-12-24 (trial):* on x86_64 `ether3` is an Intel E1000 instead,
+   which has the link modes of a copper port, so that `advertise` of
+   `routeros_interface_ethernet` can be tested on CHR too. The cards are added
+   in the same order, so the names should stay the same. The first CI run with
+   it has to confirm both; if it does not, this is reverted.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,

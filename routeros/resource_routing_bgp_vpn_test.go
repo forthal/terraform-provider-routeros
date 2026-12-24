@@ -1,67 +1,28 @@
 package routeros
 
-import (
-	"fmt"
-	"testing"
-
-	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
-)
-
-const testRoutingBgpVpn = "routeros_routing_bgp_vpn.test"
+import "testing"
 
 func TestAccRoutingBgpVpnTest_basic(t *testing.T) {
-	t.Parallel()
-	for _, name := range testNames {
-		t.Run(name, func(t *testing.T) {
-			resource.Test(t, resource.TestCase{
-				PreCheck: func() {
-					testAccPreCheck(t)
-					testSetTransportEnv(t, name)
-				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/vpn", "routeros_routing_bgp_vpn"),
-				Steps: []resource.TestStep{
-					{
-						Config: testAccRoutingBgpVpnConfig(),
-						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testRoutingBgpVpn),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "disabled", "false"),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "comment", "t027"),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "label_allocation_policy", "per-vrf"),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "name", "bgp-mpls-vpn-test"),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "route_distinguisher", "1.2.3.4:1"),
-							resource.TestCheckResourceAttr(testRoutingBgpVpn, "vrf", "main")),
-					},
-				},
-			})
-
-		})
+	instance := pair{
+		ref{"routeros_routing_bgp_instance.test.name", "lifecycle"},
+		ref{"routeros_routing_bgp_instance.test.name", "lifecycle"},
 	}
-}
-
-func testAccRoutingBgpVpnConfig() string {
-	return fmt.Sprintf(`%v
-
+	testLifecycle(t, lifecycleRoutingBgpVpn, lifecycleOwn{
+		config: ownConfig{why: "a VPN belongs to an instance", hcl: `
 resource "routeros_routing_bgp_instance" "test" {
   as   = "65000"
-  name = "bgp-vpn-instance-test"
+  name = "lifecycle"
 }
-
-resource "routeros_routing_bgp_vpn" "test" {
-  comment = "t027"
-  instance = routeros_routing_bgp_instance.test.name
-  disabled = false
-  export {
-    redistribute  = ["connected"]
-    route_targets = ["1:1"]
-  }
-  import {
-    route_targets = ["1:2"]
-  }
-  label_allocation_policy = "per-vrf"
-  name                    = "bgp-mpls-vpn-test"
-  route_distinguisher     = "1.2.3.4:1"
-  vrf                     = "main"
-}
-`, providerConfig)
+`},
+		values: map[string]ownValue{
+			"instance": {instance, "an instance that exists"},
+			"vrf":      {pair{"main", "main"}, "see fixed"},
+		},
+		fixed: why{
+			"one instance is enough":                {"instance"},
+			"another VRF would have to exist first": {"vrf"},
+		},
+		untested: why{"needs a routing filter; TestAccUnsettableFields sets them": {
+			"export.filter_chain", "export.filter_select", "import.filter_chain"}},
+	})
 }

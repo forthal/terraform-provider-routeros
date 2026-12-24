@@ -13,6 +13,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"sync"
 	"testing"
@@ -63,8 +65,14 @@ func TestQemuArgs(t *testing.T) {
 		if strings.Contains(line, "hvf") || strings.Contains(line, "0.0.0.0") {
 			t.Errorf("%s/%s: forbidden option in %q", tc.arch, tc.accel, line)
 		}
-		if n := strings.Count(line, "-device virtio-net-pci"); n != 4 {
-			t.Errorf("%s/%s: %d NICs, want 4", tc.arch, tc.accel, n)
+		// RouterOS names the cards in their order: ether3 is the E1000.
+		ether3 := map[string]string{"x86_64": "e1000", "arm64": "virtio-net-pci"}[tc.arch]
+		var cards []string
+		for _, m := range regexp.MustCompile(`-device (\S+),netdev=n(\d)`).FindAllStringSubmatch(line, -1) {
+			cards = append(cards, m[2]+" "+m[1])
+		}
+		if want := []string{"0 virtio-net-pci", "1 virtio-net-pci", "2 " + ether3, "3 virtio-net-pci"}; !slices.Equal(cards, want) {
+			t.Errorf("%s/%s: NICs %q, want %q", tc.arch, tc.accel, cards, want)
 		}
 		for i, gp := range []string{"80", "443", "8728", "8729", "22"} {
 			fwd := "hostfwd=tcp:127.0.0.1:" + []string{"21005", "21006", "21007", "21008", "21009"}[i] + "-:" + gp

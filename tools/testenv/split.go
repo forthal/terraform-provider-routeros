@@ -172,12 +172,14 @@ type checkPlan struct {
 	groups []testGroup // one for each router
 	tests  int         // in groups
 	smoke  bool        // the first router runs the smoke test, too
-	chosen bool        // RUN names the tests: say which were skipped, and why
+	chosen bool        // someone chose the tests with RUN: say which were skipped, and why
 }
 
 // planCheck splits the tests over the routers and takes the groups of PART.
 // The smoke test runs with the whole suite, or with RUN when SMOKE=1, and only
-// in the first part. A part without tests is an error.
+// in the first part. A part without tests is an error. The RUN of make
+// check-arm64 (SMOKE=1) and check-container (MUST_RUN=1), which are parts of a
+// full run, is not a choice of tests.
 func planCheck(tests []string, times map[string]testTime, shards int, getenv func(string) string) (checkPlan, error) {
 	part, err := parsePart(getenv("PART"))
 	if err != nil {
@@ -188,7 +190,7 @@ func planCheck(tests []string, times map[string]testTime, shards int, getenv fun
 		part:   part,
 		groups: partGroups(splitTests(tests, times, shards*part.of, smoke), part),
 		smoke:  smoke && part.n == 1,
-		chosen: getenv("RUN") != "",
+		chosen: getenv("RUN") != "" && getenv("SMOKE") != "1" && getenv("MUST_RUN") != "1",
 	}
 	for _, g := range p.groups {
 		p.tests += len(g.tests)

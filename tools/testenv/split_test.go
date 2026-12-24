@@ -208,6 +208,13 @@ func TestPlanCheck(t *testing.T) {
 			t.Errorf("%s: smoke test %v, error %v", vars, p.smoke, err)
 		}
 	}
+	// Only tests that someone chose are reported when skipped: a full run, with
+	// make check-arm64 and check-container, is not such a choice.
+	for vars, want := range map[string]bool{"": false, "RUN=x": true, "RUN=x SMOKE=1": false, "RUN=x MUST_RUN=1": false} {
+		if p, err := plan(tests, strings.Fields(vars)...); err != nil || p.chosen != want {
+			t.Errorf("%q: chosen %v, error %v", vars, p.chosen, err)
+		}
+	}
 	// One test is in the first of eight groups, so the second part has none.
 	if _, err := plan(tests[:1], "RUN=x", "PART=1/2"); err != nil {
 		t.Error(err)

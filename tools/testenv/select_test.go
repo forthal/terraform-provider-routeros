@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"regexp"
 	"slices"
@@ -180,6 +181,47 @@ func TestSourceTests(t *testing.T) {
 	}
 	if _, err := sourceTests(t.TempDir()); err == nil {
 		t.Error("no error for a directory without tests")
+	}
+}
+
+// A regular expression reaches the tools through make as it is. The $ in the
+// middle is the one that every make would expand; 3.81 also drops the last one.
+func TestMakePassesRunOn(t *testing.T) {
+	t.Chdir("../..")
+	t.Setenv("MAKEFLAGS", "") // of a make that runs this test
+	const run = "^TestAccA$|^TestAccB$"
+	for target, want := range map[string]string{
+		"check":      "RUN='" + run + "'",
+		"check-plan": "RUN='" + run + "'",
+		"testacc":    "-run '" + run + "'",
+	} {
+		b, err := exec.Command("make", "-n", target, "VERSION=7.25.3", "OFFLINE=0", "RUN="+run).CombinedOutput()
+		if err != nil || !strings.Contains(string(b), want) {
+			t.Errorf("make %s: %v, no %q in:\n%s", target, err, want, b)
+		}
+	}
+}
+
+// make ci-test names the default channels, so that the name of the run has them.
+// make -n only prints the command.
+func TestMakeCITestReleases(t *testing.T) {
+	t.Chdir("../..")
+	t.Setenv("MAKEFLAGS", "")
+	t.Setenv("RELEASES", "")
+	if err := os.Unsetenv("RELEASES"); err != nil { // t.Setenv puts it back
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		args []string
+		want string
+	}{
+		{nil, defaultReleases},
+		{[]string{"RELEASES=stable,7.24.8"}, "stable,7.24.8"},
+	} {
+		b, err := exec.Command("make", append([]string{"-n", "ci-test", "RUN=x"}, tc.args...)...).CombinedOutput()
+		if want := "-f releases='" + tc.want + "'"; err != nil || !strings.Contains(string(b), want) {
+			t.Errorf("make ci-test %q: %v, no %q in:\n%s", tc.args, err, want, b)
+		}
 	}
 }
 

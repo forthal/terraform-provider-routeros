@@ -34,7 +34,8 @@ on:
         description: Channels or RouterOS versions, separated by commas
         type: string
         default: long-term,stable,testing
-  # Checks a change to this file or to what plans its jobs.
+  # Checks a change to this file, to what plans its jobs, or to the actions,
+  # which only here restore caches without saving them.
   pull_request:
     branches:
       - 'main'
@@ -42,6 +43,8 @@ on:
     paths:
       - '.github/workflows/selected_testing.yml'
       - 'tools/testenv/select.go'
+      - '.github/actions/prepare-router/**'
+      - '.github/actions/install-qemu/**'
 
 permissions:
   contents: read

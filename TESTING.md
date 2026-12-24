@@ -460,11 +460,13 @@ gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all 
   while others work, and cancel a run you no longer need (`gh run cancel`).
 - The runs read the Actions cache of `main` and save nothing: it is limited to
   10 GB for the repository, and each branch would have a copy of its own. What
-  `main` does not have, such as the image of an older RouterOS, is downloaded
-  every time.
+  `main` does not have is downloaded every time: the image of an older RouterOS,
+  and often the QEMU packages, whose cache is new with every runner image (about
+  weekly), while `main` runs once a week and for new releases. apt usually takes
+  less than half a minute for them, but many minutes when its mirror is slow.
 - The branch needs the workflow: merge `main` into one that is older. A pull
-  request that changes the workflow, or `tools/testenv/select.go`, runs it with
-  one test of each kind on stable.
+  request that changes the workflow, `tools/testenv/select.go` or the actions
+  that prepare a router runs it with one test of each kind on stable.
 
 `go run ./tools/testenv select` makes the jobs; with `RUN` and `RELEASES` set
 it prints them locally and starts nothing.

@@ -265,9 +265,43 @@ func TestSelectedRunsAreNotAcceptanceRuns(t *testing.T) {
 	if strings.Contains(selected, "\nconcurrency:") {
 		t.Error("runs of selected tests wait for each other")
 	}
-	for i, line := range strings.Split(selected, "\n") {
-		if strings.Contains(line, "run: ") && strings.Contains(line, "${{") {
-			t.Errorf("selected_testing.yml:%d: a value in a script: %s", i+1, line)
+	for _, line := range valuesInScripts(selected) {
+		t.Errorf("selected_testing.yml: a value in a script: %s", line)
+	}
+}
+
+// valuesInScripts returns the lines of the scripts (run:) of a workflow that
+// have a ${{ }} in them. A script is the line of its run: and the lines below
+// that are indented more, as in a block (run: |).
+func valuesInScripts(workflow string) (found []string) {
+	reRun := regexp.MustCompile(`^( *(?:- +)?)run:( |$)`)
+	script := -1 // the column of run:
+	for line := range strings.Lines(workflow) {
+		line = strings.TrimRight(line, "\n")
+		if m := reRun.FindStringSubmatch(line); m != nil {
+			script = len(m[1])
+		} else if text := strings.TrimLeft(line, " "); text != "" && len(line)-len(text) <= script {
+			script = -1
+		}
+		if script >= 0 && strings.Contains(line, "${{") {
+			found = append(found, strings.TrimSpace(line))
+		}
+	}
+	return found
+}
+
+func TestValuesInScripts(t *testing.T) {
+	for script, want := range map[string]int{
+		"        run: echo ${{ inputs.run }}\n":                                       1,
+		"      - run: echo ${{ inputs.run }}\n":                                       1,
+		"        run: |\n          a\n\n          b ${{ inputs.run }}\n":              1,
+		"      - run: >-\n          a\n          ${{ inputs.run }}\n":                 1,
+		"      - run: |\n          a\n        env:\n          X: ${{ inputs.run }}\n": 0,
+		"        run: a\n        env:\n          RUN: ${{ inputs.run }}\n":            0,
+		"    inputs:\n      run:\n        type: string\n    x: ${{ inputs.run }}\n":   0,
+	} {
+		if got := valuesInScripts("    steps:\n" + script); len(got) != want {
+			t.Errorf("%d lines %q, want %d, in:\n%s", len(got), got, want, script)
 		}
 	}
 }

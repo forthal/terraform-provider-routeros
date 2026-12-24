@@ -109,11 +109,14 @@ terraform {
 }
 
 provider "routeros" {
-  hosturl        = "https://router.local"        # env ROS_HOSTURL or MIKROTIK_HOST
-  username       = "admin"                       # env ROS_USERNAME or MIKROTIK_USER
-  password       = ""                            # env ROS_PASSWORD or MIKROTIK_PASSWORD
+  hosturl  = "https://router.local" # env ROS_HOSTURL or MIKROTIK_HOST
+  username = "admin"                # env ROS_USERNAME or MIKROTIK_USER
+  password = ""                     # env ROS_PASSWORD or MIKROTIK_PASSWORD
+
+  # How to check the certificate of the router; without any of the three, the system's authorities have to know it.
   ca_certificate = "/path/to/ca/certificate.pem" # env ROS_CA_CERTIFICATE or MIKROTIK_CA_CERTIFICATE
-  insecure       = true                          # env ROS_INSECURE or MIKROTIK_INSECURE
+  # tls_fingerprint = "9f86d081..."              # env ROS_TLS_FINGERPRINT
+  # insecure        = true                       # no check, env ROS_INSECURE or MIKROTIK_INSECURE
 }
 
 resource "routeros_interface_gre" "gre_hq" {
@@ -122,6 +125,26 @@ resource "routeros_interface_gre" "gre_hq" {
   disabled       = true
 }
 ```
+
+## The certificate of the router
+
+With `https://` and `apis://` the provider checks the certificate of the router before it sends the login. It has to come from an authority the system knows, unless one of these three is set:
+
+- **`ca_certificate`**: the file with the certificate of your own authority. It has to have at least one certificate in PEM format; a file without one is an error.
+- **`tls_fingerprint`**: the SHA-256 fingerprint of the certificate itself. This suits a self-signed certificate. The issuer, the name and the dates are not checked, so an expired certificate works, too. A new certificate on the router needs the new fingerprint here. While the value is not known, in a plan that creates what it comes from, the provider does not connect. An empty string is an error, also with `ROS_TLS_FINGERPRINT` set: leave the attribute out, or set `null`.
+- **`insecure = true`**: no check. Anybody between you and the router can read the login.
+
+Read the fingerprint on the router, in a terminal, with the name of the certificate that the service `www-ssl` (REST) or `api-ssl` (API) uses in `/ip service print detail`:
+
+```routeros
+:put [/certificate get [find name="webfig"] fingerprint]
+```
+
+With `proxy_from_environment`, a proxy that has an `https://` URL itself does not work together with `tls_fingerprint`: the provider would expect the certificate of the router from the proxy, too. A proxy with an `http://` or `socks5://` URL works.
+
+## Redirects
+
+Over REST, the provider follows no redirects. A redirect turns a write into a read, which changes nothing on the router, and may lead the login elsewhere. If a server answers with one, for example a reverse proxy that sends `http://` to `https://`, the request fails, and the error names the target. Set `hosturl` to the address at which the router itself answers.
 
 ## Proxy
 
@@ -142,6 +165,8 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 		* router.local
 		* 127.0.0.1
 
+	The address has to be the one at which the router itself answers: over REST a redirect, such as from http:// to https://, is an error.
+
 
 	export ROS_HOSTURL=router.local or export MIKROTIK_HOST=router.local
 - `username` (String) Username for the MikroTik WEB/Winbox.
@@ -151,10 +176,11 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 
 ### Optional
 
-- `ca_certificate` (String) Path to MikroTik's certificate authority file (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
-- `insecure` (Boolean) Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).
+- `ca_certificate` (String) Path to MikroTik's certificate authority file, with at least one certificate in PEM format (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
+- `insecure` (Boolean) `true` turns off the check of the router's certificate, so anybody between you and the router can read the login. `false`, the default, checks it (env: ROS_INSECURE | MIKROTIK_INSECURE).
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
 - `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored. With a version lower than the router's, the plan refuses new values for attributes that need a newer release, although the router has them (see Attributes of newer releases).
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).
+- `tls_fingerprint` (String) SHA-256 fingerprint of the certificate of the router: 64 hexadecimal digits, with or without colons. The provider then connects only to a server with this certificate, and does not check its issuer, name and dates. Not together with `insecure` or `ca_certificate`, and only for `https://` and `apis://` (env: ROS_TLS_FINGERPRINT). See [The certificate of the router](#the-certificate-of-the-router).

@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"crypto/sha256"
 	"crypto/tls"
 	"crypto/x509"
 	"encoding/hex"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -63,6 +65,20 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			"ca_certificate and insecure connection. Please check the ENV variables and TF files.")
 	}
 
+	fingerprint, pinned, err := tlsFingerprint(d)
+	if err != nil {
+		return nil, diag.FromErr(err)
+	}
+	if pinned {
+		if tlsConf.InsecureSkipVerify || caCertificate != "" {
+			return nil, diag.Errorf("You have selected mutually exclusive options: " +
+				"tls_fingerprint and ca_certificate or insecure. Please check the ENV variables and TF files.")
+		}
+		if err := pinCertificate(&tlsConf, fingerprint); err != nil {
+			return nil, diag.FromErr(err)
+		}
+	}
+
 	if caCertificate != "" {
 		if _, err := os.Stat(caCertificate); err != nil {
 			ColorizedDebug(ctx, "Failed to read CA file '"+caCertificate+"', error: "+err.Error())
@@ -75,7 +91,9 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			ColorizedDebug(ctx, "Failed to read CA file '"+caCertificate+"', error: "+err.Error())
 			return nil, diag.Errorf("Failed to read CA file '%s', %v", caCertificate, err)
 		}
-		certPool.AppendCertsFromPEM(file)
+		if !certPool.AppendCertsFromPEM(file) {
+			return nil, diag.Errorf("The CA file '%s' (ca_certificate) has no certificate in PEM format", caCertificate)
+		}
 		tlsConf.RootCAs = certPool
 	}
 
@@ -94,6 +112,11 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		}
 	}
 	routerUrl.Path = strings.TrimSuffix(routerUrl.Path, "/")
+
+	if pinned && (routerUrl.Scheme == "http" || routerUrl.Scheme == "api") {
+		return nil, diag.Errorf("tls_fingerprint needs a connection with TLS, and the hosturl has %s://: use %ss://",
+			routerUrl.Scheme, routerUrl.Scheme)
+	}
 
 	var useTLS = true
 	var transport = TransportREST
@@ -115,8 +138,6 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		}
 		useTLS = false
 		transport = TransportAPI
-	default:
-		panic("[NewClient] wrong transport type: " + routerUrl.Scheme)
 	}
 
 	RouterOSVersion, routerOSVersionSet = "", false
@@ -177,6 +198,9 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		// Make the timeout smaller so that the lifetime of the context is less than the lifetime of the session.
 		Timeout:   time.Duration(d.Get("rest_timeout").(int)) * time.Second,
 		Transport: restTransport(&tlsConf, d.Get("proxy_from_environment").(bool)),
+		// SendRequest makes an error of a redirect. Following one turns a write into a GET (301, 302, 303),
+		// and may send the login to another port or without TLS.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 
 	if RouterOSVersion == "" {
@@ -190,6 +214,56 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 	}
 
 	return rest, nil
+}
+
+// reTLSFingerprint matches a SHA-256 fingerprint as RouterOS shows it, and as openssl does, with colons.
+var reTLSFingerprint = regexp.MustCompile(`^([0-9A-Fa-f]{64}|[0-9A-Fa-f]{2}(:[0-9A-Fa-f]{2}){31})$`)
+
+// tlsFingerprint returns tls_fingerprint and whether it is set. The SDK gives "" for a value that is not known in the
+// plan yet, and for "" in the configuration, which hides ROS_TLS_FINGERPRINT: neither may turn the check off.
+func tlsFingerprint(d *schema.ResourceData) (fingerprint string, pinned bool, err error) {
+	fingerprint = d.Get("tls_fingerprint").(string)
+	if config := d.GetRawConfig(); fingerprint == "" && !config.IsNull() {
+		value := config.GetAttr("tls_fingerprint")
+		if !value.IsKnown() {
+			return "", true, nil
+		}
+		if !value.IsNull() {
+			return "", false, errors.New(`tls_fingerprint is "": set the fingerprint, or leave the attribute out (null)`)
+		}
+	}
+	return fingerprint, fingerprint != "", nil
+}
+
+// pinCertificate makes a connection fail unless the certificate of the server has the fingerprint. That takes the
+// place of the check of its issuer, name and dates. VerifyConnection also runs for a resumed session, unlike
+// VerifyPeerCertificate. With "", a fingerprint that is not known yet, every connection fails.
+func pinCertificate(conf *tls.Config, fingerprint string) error {
+	if fingerprint == "" {
+		conf.InsecureSkipVerify = true // for the error below instead of one about the issuer
+		conf.VerifyConnection = func(tls.ConnectionState) error {
+			return errors.New("tls_fingerprint is not known yet, so the provider does not connect: it depends on something " +
+				"that this run creates. Create that first (terraform apply -target), or write the fingerprint itself")
+		}
+		return nil
+	}
+	if !reTLSFingerprint.MatchString(fingerprint) {
+		return fmt.Errorf("tls_fingerprint is %q, which is not a SHA-256 fingerprint: it has 64 hexadecimal digits, "+
+			"with or without colons between the bytes", fingerprint)
+	}
+	want := strings.ToLower(strings.ReplaceAll(fingerprint, ":", ""))
+	conf.InsecureSkipVerify = true
+	conf.VerifyConnection = func(state tls.ConnectionState) error {
+		if len(state.PeerCertificates) == 0 {
+			return errors.New("the server has no certificate to compare with tls_fingerprint")
+		}
+		if got := fmt.Sprintf("%x", sha256.Sum256(state.PeerCertificates[0].Raw)); got != want {
+			return fmt.Errorf("the certificate of the server has the SHA-256 fingerprint %s, not the one of "+
+				"tls_fingerprint, %s: the router has a new certificate, or this is not the router", got, want)
+		}
+		return nil
+	}
+	return nil
 }
 
 // parseHostURL returns the URL of the router without the login in it, if any: the login is always the one of
@@ -209,6 +283,10 @@ func parseHostURL(hostURL string) (*url.URL, error) {
 		return nil, errors.New("invalid URL: leave the login out of it, username and password have it")
 	case err != nil:
 		return nil, err
+	// The scheme is not in the message: in admin://p4ss@router it is a part of a login.
+	case !slices.Contains([]string{"https", "http", "apis", "api"}, u.Scheme):
+		return nil, errors.New("invalid URL: it has to start with https:// or http:// (REST), or apis:// or api:// (API); " +
+			"without any of them it is https://")
 	// Empty is what the SDK gives for a value that is not known yet: the router is created in the same run,
 	// and with routeros_version the plan needs no connection.
 	case u.Host == "" && hostURL != "":

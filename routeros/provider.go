@@ -40,6 +40,8 @@ func Provider() *schema.Provider {
 		* router.local
 		* 127.0.0.1
 
+	The address has to be the one at which the router itself answers: over REST a redirect, such as from http:// to https://, is an error.
+
 
 	export ROS_HOSTURL=router.local or export MIKROTIK_HOST=router.local
 `,
@@ -74,7 +76,8 @@ func Provider() *schema.Provider {
 					[]string{"ROS_CA_CERTIFICATE", "MIKROTIK_CA_CERTIFICATE"},
 					nil,
 				),
-				Description: "Path to MikroTik's certificate authority file (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).",
+				Description: "Path to MikroTik's certificate authority file, with at least one certificate in PEM format " +
+					"(env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).",
 			},
 			"insecure": {
 				Type:     schema.TypeBool,
@@ -83,7 +86,21 @@ func Provider() *schema.Provider {
 					[]string{"ROS_INSECURE", "MIKROTIK_INSECURE"},
 					false,
 				),
-				Description: "Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).",
+				Description: "`true` turns off the check of the router's certificate, so anybody between you and the router " +
+					"can read the login. `false`, the default, checks it (env: ROS_INSECURE | MIKROTIK_INSECURE).",
+			},
+			"tls_fingerprint": {
+				Type:     schema.TypeString,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_TLS_FINGERPRINT"},
+					nil,
+				),
+				Description: "SHA-256 fingerprint of the certificate of the router: 64 hexadecimal digits, with or without " +
+					"colons. The provider then connects only to a server with this certificate, and does not check its " +
+					"issuer, name and dates. Not together with `insecure` or `ca_certificate`, and only for `https://` " +
+					"and `apis://` (env: ROS_TLS_FINGERPRINT). See [The certificate of the router]" +
+					"(#the-certificate-of-the-router).",
 			},
 			"suppress_syso_del_warn": {
 				Type:     schema.TypeBool,

@@ -1,10 +1,11 @@
 package routeros
 
 import (
+	"fmt"
+	"regexp"
 	"strings"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
@@ -30,18 +31,14 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 						),
 					},
 					{
-						// RouterOS stores both as "required".
+						// RouterOS completes the word of the upstream provider, and the provider refuses it.
+						Config:      testAccPPPProfileEncryptionConfig("require"),
+						PlanOnly:    true,
+						ExpectError: regexp.MustCompile(`(?s)use_encryption.*"required"`),
+					},
+					{
 						Config: testAccPPPProfileEncryptionConfig("required"),
 						Check:  testCheckPPPProfileRequired(),
-					},
-					{
-						// The word of the upstream provider stays accepted, without a diff.
-						Config: testAccPPPProfileEncryptionConfig("require"),
-						Check:  testCheckPPPProfileRequired(),
-					},
-					{
-						Config:   testAccPPPProfileEncryptionConfig("require"),
-						PlanOnly: true,
 					},
 				},
 			})
@@ -50,24 +47,19 @@ func TestAccPPPProfileTest_basic(t *testing.T) {
 	}
 }
 
-// require, the word of the upstream provider, shows a warning and no change.
+// RouterOS knows only required, which the error for the word of the upstream
+// provider names. No attribute without required takes it.
 func TestPPPProfileRequire(t *testing.T) {
 	r := Provider().ResourcesMap["routeros_ppp_profile"]
-	for _, attr := range []string{"use_encryption", "use_ipv6", "use_mpls"} {
-		for word, want := range map[string]string{"require": "warning", "required": "", "default": "", "req": "error"} {
-			got := ""
-			for _, d := range r.Validate(terraform.NewResourceConfigRaw(map[string]any{"name": "n", attr: word})) {
-				if got = "error"; d.Severity == diag.Warning && strings.Contains(d.Summary, `write "required"`) {
-					got = "warning"
-				}
+	for attr, required := range map[string]bool{"use_encryption": true, "use_ipv6": true, "use_mpls": true, "use_compression": false, "use_upnp": false} {
+		for word, ok := range map[string]bool{"required": required, "default": true, "yes": true, "no": true, "require": false, "req": false} {
+			diags := r.Validate(terraform.NewResourceConfigRaw(map[string]any{"name": "n", attr: word}))
+			if ok && len(diags) > 0 || !ok && !diags.HasError() {
+				t.Errorf("%s = %q: %v, want it taken: %v", attr, word, diags, ok)
 			}
-			if got != want {
-				t.Errorf("%s = %q: %q, want %q", attr, word, got, want)
+			if word == "require" && required && !strings.Contains(fmt.Sprint(diags), `"required"`) {
+				t.Errorf("%s: the error does not name the word: %v", attr, diags)
 			}
-		}
-		suppress := r.Schema[attr].DiffSuppressFunc
-		if !suppress(attr, "required", "require", nil) || suppress(attr, "yes", "require", nil) || suppress(attr, "required", "no", nil) {
-			t.Errorf("%s: only require for required is no change", attr)
 		}
 	}
 }

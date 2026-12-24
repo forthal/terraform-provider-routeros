@@ -58,6 +58,7 @@
 /interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
 /interface/wireguard/peers client_allowed_address set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /interface/wireguard/peers client_listen_port rejects=4294967295         # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535): a change in every plan (7.25.3)
+/interface/wireguard/peers private_key rejects=0,4294967295             # ok: a number is no key: RouterOS refuses a new peer with one ("no public-key or private-key set", 7.25.3)
 /interface/wireless master_interface required                          # ok: needed only to add a virtual interface; the resource takes a physical one over by its name, and that has no master
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/cap discovery_interfaces set-order                 # ok: the order means nothing (interfaces); a set fits
@@ -297,9 +298,6 @@
 /tool/graphing/queue simple_queue abbreviation=all                     # ok: also takes the name of a queue (7.25.3: a queue can be named bo or no)
 /ip/dhcp-server/lease queue_type abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /ppp/profile queue_type abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
-/ppp/profile use_encryption abbreviation=required                      # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
-/ppp/profile use_ipv6 abbreviation=required                            # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
-/ppp/profile use_mpls abbreviation=required                            # ok: require is the word of the upstream provider: it shows a warning, and no change next to required
 /queue/simple queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/simple total_queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/tree queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type

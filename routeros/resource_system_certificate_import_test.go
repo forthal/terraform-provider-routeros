@@ -434,7 +434,7 @@ func TestAccSystemCertificatesTest_importOwn(t *testing.T) {
 			files     bool     // the files are on the router already
 			has       string   // a certificate that the router has, with the name web-other
 			want      string   // in the error; "" for an import that works
-			inState   bool     // the certificate is
+			inState   bool     // the first certificate of web is
 			web       []string // the certificates with the name web after the import
 		}{
 			{"files", cert, key, true, "", "", true, []string{cert}},
@@ -448,6 +448,14 @@ func TestAccSystemCertificatesTest_importOwn(t *testing.T) {
 			{"certificate and key in one file", cert + key, "", false, "", "", true, []string{cert}},
 			{"indented key", cert, "\t" + strings.ReplaceAll(key, "\n", "\n\t"), false, "", "has no private key", true, []string{cert}},
 			{"certificate and an indented key in one file", cert + "\t" + strings.ReplaceAll(key, "\n", "\n\t"), "", false, "", "has no private key", true, []string{cert}},
+			{"chain with an indented certificate", indentPEM(cert) + other, key, false, "", "certificates in the text: 2", false, nil},
+			{"chain with an indented issuer", cert + indentPEM(other), key, false, "", "certificates in the text: 2", false, nil},
+			{"chain with a certificate without its first line", withoutFirstLine(cert) + other, key, false, "", "certificates in the text: 2", false, nil},
+			{"chain with a trusted certificate", pemHeader(cert, "TRUSTED CERTIFICATE") + other, key, false, "", "certificates in the text: 2", false, nil},
+			// Why the two before are errors: RouterOS takes the issuer, and says nothing.
+			{"chain with a certificate without its first line, files", withoutFirstLine(cert) + other, key, true, "", "has no private key", true, []string{other}},
+			{"chain with a trusted certificate, files", pemHeader(cert, "TRUSTED CERTIFICATE") + other, key, true, "", "has no private key", true, []string{other}},
+			{"chain with an X509 certificate, files", pemHeader(cert, "X509 CERTIFICATE") + other, key, true, "", "has no private key", true, []string{other}},
 			{"certificate and the key of another in one file", cert + otherKey, "", false, "", "has no private key", true, []string{cert}},
 		} {
 			t.Run(name+"/"+tt.name, func(t *testing.T) {
@@ -502,8 +510,8 @@ func TestAccSystemCertificatesTest_importOwn(t *testing.T) {
 					t.Errorf("fingerprints of the certificates %q, want %q", web, want)
 				}
 				if tt.inState {
-					if fingerprints, _ := readPEM(cert); certs[d.Id()].fingerprint != fingerprints[0] {
-						t.Errorf("the state has %q, not the certificate of the file: %v", d.Id(), certs)
+					if fingerprints, _ := readPEM(tt.web[0]); certs[d.Id()].fingerprint != fingerprints[0] {
+						t.Errorf("the state has %q, not the certificate that is expected: %v", d.Id(), certs)
 					}
 				} else if d.Id() != "" {
 					t.Errorf("id %q in the state", d.Id())

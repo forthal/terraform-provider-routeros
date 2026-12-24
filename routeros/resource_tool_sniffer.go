@@ -2,6 +2,8 @@ package routeros
 
 import (
 	"context"
+	"fmt"
+	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -47,15 +49,17 @@ import (
 // https://help.mikrotik.com/docs/display/ROS/Packet+Sniffer
 func ResourceToolSniffer() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
-		MetaResourcePath: PropResourcePath("/tool/sniffer"),
+		MetaResourcePath: PropResourcePath(snifferPath),
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("quick_rows", "quick_show_frame", "show_frame", "enabled"),
 
 		"enabled": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Default:     true,
-			Description: "Start packet capture.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Default:  true,
+			Description: "Start packet capture. A capture that runs is stopped before a change of the settings. To start or stop " +
+				"it, the login needs the policies `sniff` and `test`; without them the apply fails, and so does " +
+				"a destroy while the sniffer runs.",
 		},
 		"file_limit": {
 			Type:             schema.TypeInt,
@@ -363,16 +367,7 @@ func ResourceToolSniffer() *schema.Resource {
 	}
 
 	return upgradeStringsToLists(&schema.Resource{
-		CreateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
-			if diags.HasError() {
-				return diags
-			}
-
-			setSnifferState(ctx, resSchema, d, m)
-
-			return SystemResourceRead(ctx, resSchema, d, m)
-		}),
+		CreateContext: sendFull(forms, writeSniffer(resSchema)),
 
 		ReadContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 			if d := SystemResourceRead(ctx, resSchema, d, m); d.HasError() {
@@ -383,20 +378,12 @@ func ResourceToolSniffer() *schema.Resource {
 			return nil
 		},
 
-		UpdateContext: sendFull(forms, func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			stopSniffer(ctx, resSchema, d, m)
-
-			diags := SystemResourceCreateUpdate(ctx, resSchema, d, m)
-			if diags.HasError() {
-				return diags
-			}
-			setSnifferState(ctx, resSchema, d, m)
-
-			return SystemResourceRead(ctx, resSchema, d, m)
-		}),
+		UpdateContext: undoFailed(sendFull(forms, writeSniffer(resSchema))),
 
 		DeleteContext: func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-			stopSniffer(ctx, resSchema, d, m)
+			if err := stopSniffer(m.(Client)); err != nil {
+				return diag.FromErr(err)
+			}
 
 			return SystemResourceDelete(ctx, resSchema, d, m)
 		},
@@ -409,43 +396,58 @@ func ResourceToolSniffer() *schema.Resource {
 	}, "filter_cpu", "filter_size")
 }
 
-func setSnifferState(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	if d.Get("enabled").(bool) {
-		return startSniffer(ctx, s, d, m)
+const snifferPath = "/tool/sniffer"
+
+// writeSniffer stops the sniffer, writes the settings, and starts it if it is
+// enabled.
+func writeSniffer(s map[string]*schema.Schema) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		create := d.Id() == ""
+		if err := stopSniffer(m.(Client)); err != nil {
+			return diag.FromErr(err)
+		}
+		if diags := SystemResourceCreateUpdate(ctx, s, d, m); diags.HasError() {
+			return diags
+		}
+		if d.Get("enabled").(bool) {
+			if err := snifferCommand(m.(Client), crudStart, "start"); err != nil {
+				if create {
+					// Not a tainted resource, which prevent_destroy would block: the menu is always there,
+					// and the next apply writes it again.
+					d.SetId("")
+				}
+				return diag.Errorf("RouterOS has the settings of the sniffer, but did not start it: %v", err)
+			}
+		}
+		return SystemResourceRead(ctx, s, d, m)
 	}
-	return stopSniffer(ctx, s, d, m)
 }
 
-func startSniffer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	// Start sniffer.
-	var resUrl = &URL{
-		Path: s[MetaResourcePath].Default.(string),
+// stopSniffer stops the sniffer if it runs. RouterOS refuses the command to a
+// login without the policies sniff and test also when there is nothing to stop.
+func stopSniffer(c Client) error {
+	res := MikrotikItem{}
+	if err := c.SendRequest(crudRead, &URL{Path: snifferPath}, nil, &res); err != nil {
+		return err
 	}
-	if m.(Client).GetTransport() == TransportREST {
-		resUrl.Path += "/start"
+	if !BoolFromMikrotikJSON(res[KeyRunning]) {
+		return nil
 	}
-
-	err := m.(Client).SendRequest(crudStart, resUrl, MikrotikItem{}, nil)
-	if err != nil {
-		return diag.FromErr(err)
+	if err := snifferCommand(c, crudStop, "stop"); err != nil {
+		return fmt.Errorf("the sniffer runs, and RouterOS did not stop it: %w", err)
 	}
-
 	return nil
 }
 
-func stopSniffer(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
-	// Stop sniffer.
-	var resUrl = &URL{
-		Path: s[MetaResourcePath].Default.(string),
+// snifferCommand sends start or stop.
+func snifferCommand(c Client, method crudMethod, command string) error {
+	url := &URL{Path: snifferPath}
+	if c.GetTransport() == TransportREST {
+		url.Path += "/" + command
 	}
-	if m.(Client).GetTransport() == TransportREST {
-		resUrl.Path += "/stop"
+	err := c.SendRequest(method, url, MikrotikItem{}, nil)
+	if err != nil && strings.Contains(err.Error(), "not enough permissions") {
+		return fmt.Errorf("the login needs the policies sniff and test: %w", err)
 	}
-
-	err := m.(Client).SendRequest(crudStop, resUrl, MikrotikItem{}, nil)
-	if err != nil {
-		return diag.FromErr(err)
-	}
-
-	return nil
+	return err
 }

@@ -394,17 +394,37 @@ func TestWireguardInterfacePrivateKeyOfFile(t *testing.T) {
 	}
 }
 
-// White space alone is no key. The error does not have a key that is refused.
+// White space alone is no key. Of a private key of a peer, RouterOS takes
+// anything, so the provider refuses what is none. The error does not have it.
 func TestWireguardKeyValidation(t *testing.T) {
-	for v, ok := range map[string]bool{"": true, "auto": true, "none\n": true, testKey256: true, " " + testKey256 + "\r\n": true,
-		" ": false, "\n": false, "\t\r\n": false} {
-		for name, attr := range map[string]*schema.Schema{
-			"peer, private_key":      ResourceInterfaceWireguardPeer().Schema["private_key"],
-			"peer, public_key":       ResourceInterfaceWireguardPeer().Schema["public_key"],
-			"interface, private_key": ResourceInterfaceWireguard().Schema["private_key"],
-		} {
-			if _, errs := attr.ValidateFunc(v, "key"); (len(errs) == 0) != ok {
-				t.Errorf("%s: %q: %v", name, v, errs)
+	peer, wg := ResourceInterfaceWireguardPeer().Schema, ResourceInterfaceWireguard().Schema
+	const all, others = "all", "all but private_key of a peer"
+	for v, takenBy := range map[string]string{"": all, "auto": all, "none": all, "none\n": all, testKey256: all, " " + testKey256 + "\r\n": all,
+		wireguardZeroKey: all, " ": "", "\n": "", "\t\r\n": "",
+		hiddenSecret:                           all, // hiddenSecretError says why it is refused
+		"nokey":                                others,
+		"AUTO":                                 others,
+		"no":                                   others,
+		testKey256[:43]:                        others, // without the padding
+		testKey256[:40]:                        others, // 30 bytes
+		testKey256[:42] + "3=":                 others, // the last character has bits that are not of the key
+		testKey256 + "x":                       others,
+		testKey256[:43] + "==":                 others,
+		testKey256[:8] + " " + testKey256[8:]:  others,
+		testKey256[:8] + "\n" + testKey256[8:]: others,
+		"-" + testKey256[1:]:                   others, // base64 for URLs
+		strings.Repeat("0a", KeyLen):           others, // hexadecimal
+		base64.StdEncoding.EncodeToString(make([]byte, 31)): others,
+		base64.StdEncoding.EncodeToString(make([]byte, 33)): others,
+	} {
+		for name, attr := range map[string]*schema.Schema{"peer, private_key": peer["private_key"], "peer, public_key": peer["public_key"],
+			"interface, private_key": wg["private_key"]} {
+			_, errs := attr.ValidateFunc(v, "key")
+			if want := takenBy == all || takenBy == others && attr != peer["private_key"]; (len(errs) == 0) != want {
+				t.Errorf("%s: %q: %v, want it taken: %v", name, v, errs, want)
+			}
+			if value := strings.TrimSpace(v); len(errs) > 0 && value != "" && value != "no" && strings.Contains(errs[0].Error(), value) {
+				t.Errorf("%s: the error has the value: %v", name, errs)
 			}
 		}
 	}
@@ -671,6 +691,56 @@ resource "terraform_data" "test" {
 				})
 			})
 		}
+	}
+}
+
+// A private key that is none is refused in the plan, or before the write if the
+// plan did not know it.
+func TestAccWireguardPeerPrivateKeyRefused(t *testing.T) {
+	config := func(key, value string) string {
+		return fmt.Sprintf(`%s
+resource "routeros_interface_wireguard" "test" {
+  name     = "t035"
+  disabled = true
+}
+
+resource "terraform_data" "key" {
+  input = %q
+}
+
+resource "routeros_interface_wireguard_peer" "test" {
+  interface       = routeros_interface_wireguard.test.name
+  allowed_address = ["192.0.2.1/32"]
+  private_key     = %s
+}
+`, providerConfig, value, key)
+	}
+	refused := regexp.MustCompile(`private_key\s+is\s+not\s+a\s+WireGuard\s+key`)
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
+				Steps: []resource.TestStep{
+					{Config: config(`"nokey"`, ""), PlanOnly: true, ExpectError: refused},
+					{Config: config("terraform_data.key.output", "nokey"), ExpectError: refused},
+					{
+						PreConfig: func() {
+							if peers, err := testReadItem("/interface/wireguard/peers", []string{"interface=t035"}); err == nil {
+								t.Errorf("the peer is on the router: %v", peers["name"])
+							}
+						},
+						Config: config("terraform_data.key.output", testKey256),
+						Check: resource.TestCheckResourceAttr("routeros_interface_wireguard_peer.test", "public_key",
+							testPublicKey(t, testKey256)),
+					},
+				},
+			})
+		})
 	}
 }
 

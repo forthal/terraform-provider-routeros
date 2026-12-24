@@ -8,6 +8,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"regexp"
 	"slices"
 	"strings"
 	"sync"
@@ -486,6 +487,9 @@ func ResourceSystemCertificate() *schema.Resource {
 		// different. A file on the router can only be told by the reply to the import.
 		keyPEM := bl["key_file_content"].(string)
 		certPEM := bl["cert_file_content"].(string)
+		if err := skippedCertificates(certPEM); err != nil {
+			return diag.Errorf("cert_file_content %v", err)
+		}
 		inFile, certHasKeyBlock := readPEM(certPEM)
 		// RouterOS skips a certificate that it has, such as the issuer in a chain.
 		fingerprints := notOnRouter(inFile, before)
@@ -740,6 +744,33 @@ func readPEM(text string) (fingerprints []string, hasKey bool) {
 		}
 	}
 	return fingerprints, strings.Contains(text, "PRIVATE KEY-----")
+}
+
+// Headers of a certificate in PEM. RouterOS skips the older ones, TRUSTED and X509, without an error (measured on 7.25.3).
+var (
+	reCertificateBegin = regexp.MustCompile(`BEGIN (TRUSTED |X509 )?CERTIFICATE-`)
+	reCertificateEnd   = regexp.MustCompile(`END (TRUSTED |X509 )?CERTIFICATE-`)
+)
+
+// skippedCertificates returns an error if the text has a certificate that readPEM does not find, because it is indented
+// or damaged, or has another header. RouterOS skips most of those without an error, and imports the others: of a chain
+// only the issuer, with the name of the certificate. One of the two lines around a certificate may be damaged, so the
+// larger number of them counts. The error has nothing of the text, which may hold the private key.
+func skippedCertificates(text string) error {
+	marked := max(len(reCertificateBegin.FindAllString(text, -1)), len(reCertificateEnd.FindAllString(text, -1)))
+	found := 0
+	for block, rest := pem.Decode([]byte(text)); block != nil; block, rest = pem.Decode(rest) {
+		if block.Type == "CERTIFICATE" {
+			found++
+		}
+	}
+	if found < marked {
+		return fmt.Errorf("has a certificate that cannot be read (certificates in the text: %d, certificates that can be "+
+			"read: %d). RouterOS may skip it without an error. Its PEM text is indented or damaged, or starts with BEGIN TRUSTED "+
+			"CERTIFICATE or BEGIN X509 CERTIFICATE instead of BEGIN CERTIFICATE: correct it, or remove it. In a heredoc, <<-EOT "+
+			"removes the indentation", marked, found)
+	}
+	return nil
 }
 
 // ownCertificates returns the fingerprints of the certificates in the text that it can be meant for: of a chain in any

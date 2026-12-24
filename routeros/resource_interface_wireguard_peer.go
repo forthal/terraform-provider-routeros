@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"encoding/base64"
 	"errors"
 	"fmt"
 	"maps"
@@ -48,6 +49,29 @@ func sameTrimmedKey(_, old, new string, _ *schema.ResourceData) bool {
 func validateTrimmedKey(v interface{}, k string) ([]string, []error) {
 	if v.(string) != "" && trimmedKey(v) == "" {
 		return nil, []error{fmt.Errorf("%s has only white space, want a base64 key", k)}
+	}
+	return nil, nil
+}
+
+// validatePeerPrivateKey refuses a private key of a peer that is none. RouterOS
+// takes any text for it (measured on 7.25.3): it stores an empty key and
+// calculates the public one from zeros. A key that is not written as WireGuard
+// does, such as one with a blank in it or text after it, it reads back in
+// another form, and every plan would show a change. A text that is no key it
+// refuses itself for the key of an interface and for the other keys of a peer.
+// The message does not have the value, which may be a secret.
+func validatePeerPrivateKey(v interface{}, k string) ([]string, []error) {
+	if _, errs := validateTrimmedKey(v, k); len(errs) > 0 {
+		return nil, errs
+	}
+	key := trimmedKey(v)
+	if key == wireguardKeyAuto || noWireguardKey(key) || isHidden(key) { // hiddenSecretError refuses the asterisks
+		return nil, nil
+	}
+	// The decoder skips line breaks, which the length does not.
+	if b, err := base64.StdEncoding.Strict().DecodeString(key); err != nil || len(b) != KeyLen || len(key) != base64.StdEncoding.EncodedLen(KeyLen) {
+		return nil, []error{fmt.Errorf("%s is not a WireGuard key: want %d bytes in base64 (%d characters), as wg genkey writes them, "+
+			"or auto, none or an empty value", k, KeyLen, base64.StdEncoding.EncodedLen(KeyLen))}
 	}
 	return nil, nil
 }
@@ -378,9 +402,11 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Computed:  true,
 			Sensitive: true,
 			Description: "The base64 private key of the peer itself, for the configuration that RouterOS generates for " +
-				"it (for example a QR code). " + wireguardKeyWords + trimmedKeyWords,
+				"it (for example a QR code). The plan refuses a value that is not a key of 32 bytes in base64, `auto`, `none` or `\"\"`. " +
+				"RouterOS corrects a key whose bits are not set as WireGuard sets them (`wg genkey` does), so such a key shows a " +
+				"change in every plan. " + wireguardKeyWords + trimmedKeyWords,
 			StateFunc:    trimmedKey,
-			ValidateFunc: validateTrimmedKey,
+			ValidateFunc: validatePeerPrivateKey,
 			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
 				return wireguardKeyKept(k, trimmedKey(old), new, d)
 			},

@@ -156,6 +156,9 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
    `routeros_interface_ethernet` can be tested on CHR too. The cards are added
    in the same order, so the names should stay the same. The first CI run with
    it has to confirm both; if it does not, this is reverted.
+   *Amended 2026-12-24 (trial ended):* the E1000 stays. In the CI of pull
+   request #73 it kept the name `ether3`, and `TestAccListAttributes_2`, which
+   tests `advertise` there, passed on 7.24.8, 7.25.3 and 7.26rc4.
 8. **Provisioning over REST** with the port as a parameter, replacing the
    hard-coded port in `setup_routeros.go` (the commands stay the same).
 9. **Test harness accepts non-default ports**: optional `ROS_TEST_REST_PORT`,

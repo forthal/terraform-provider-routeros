@@ -135,6 +135,17 @@ func Provider() *schema.Provider {
 					"addresses. Applies to REST only, not to api:// or apis:// " +
 					"(env: ROS_PROXY_FROM_ENVIRONMENT).",
 			},
+			"bulk_read_refresh": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_BULK_READ_REFRESH"},
+					false,
+				),
+				Description: "`true` makes the refresh of many resources of one kind, such as hundreds of DNS records, " +
+					"much faster: the provider reads their menu once instead of every item on its own. `false` is the " +
+					"default (env: ROS_BULK_READ_REFRESH). See [Many resources of one kind](#many-resources-of-one-kind).",
+			},
 			"rest_timeout": {
 				Type:         schema.TypeInt,
 				Optional:     true,

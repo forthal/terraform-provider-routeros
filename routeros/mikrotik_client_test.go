@@ -17,7 +17,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
-// testNewClient configures the provider with the attributes, without the TLS settings of the environment.
+// testNewClient configures the provider with the attributes, without the settings of the environment that change the client.
 func testNewClient(t *testing.T, attrs map[string]interface{}) (Client, diag.Diagnostics) {
 	t.Helper()
 	// NewClient sets the global RouterOSVersion, which acceptance tests running at the same time read.
@@ -37,7 +37,7 @@ func testNewClient(t *testing.T, attrs map[string]interface{}) (Client, diag.Dia
 
 func testNoTLSEnv(t *testing.T) {
 	for _, name := range []string{"ROS_INSECURE", "MIKROTIK_INSECURE", "ROS_CA_CERTIFICATE", "MIKROTIK_CA_CERTIFICATE",
-		"ROS_TLS_FINGERPRINT", "ROS_VERSION"} {
+		"ROS_TLS_FINGERPRINT", "ROS_VERSION", "ROS_BULK_READ_REFRESH"} {
 		t.Setenv(name, "")
 	}
 }

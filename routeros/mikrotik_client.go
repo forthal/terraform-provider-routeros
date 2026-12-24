@@ -178,7 +178,7 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			ColorizedMessage(ctx, INFO, "RouterOS: "+RouterOSVersion)
 		}
 
-		return api, nil
+		return clientFor(ctx, d, api), nil
 	}
 
 	rest := &RestClient{
@@ -213,7 +213,15 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		ColorizedMessage(ctx, INFO, "RouterOS: "+RouterOSVersion)
 	}
 
-	return rest, nil
+	return clientFor(ctx, d, rest), nil
+}
+
+// clientFor returns the client the resources use: c itself unless bulk_read_refresh is set.
+func clientFor(ctx context.Context, d *schema.ResourceData, c Client) Client {
+	if d.Get("bulk_read_refresh").(bool) {
+		return newBulkReadClient(ctx, c)
+	}
+	return c
 }
 
 // reTLSFingerprint matches a SHA-256 fingerprint as RouterOS shows it, and as openssl does, with colons.
@@ -298,6 +306,7 @@ func parseHostURL(hostURL string) (*url.URL, error) {
 type URL struct {
 	Path  string   // URL path without '/rest'.
 	Query []string // Query values.
+	quiet bool     // Only the size of the reply is logged.
 }
 
 // GetApiCmd Returns the set of commands for the API client.

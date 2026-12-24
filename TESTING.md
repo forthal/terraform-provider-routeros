@@ -161,6 +161,18 @@ warnings, so `make check` runs the acceptance tests with
 release that adds a field therefore fails the tests until the schema has it.
 Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
 
+### Bulk reads
+
+`bulk_read_refresh` answers the reads of single items from one read of their
+menu, after the first five of a menu. `TestAccBulkReadSameItems` compares both
+reads for every menu of the provider the router has items in, and
+`TestAccBulkReadRefresh` runs Terraform with the option. To run any other test
+with it, and without the first five single reads:
+
+```sh
+ROS_BULK_READ_REFRESH=true ROS_TEST_BULK_READ=1 make testacc
+```
+
 ### Fields that hide other fields
 
 A read empties an attribute that RouterOS can unset and does not report. That

@@ -24,7 +24,7 @@ resource "routeros_interface_wireguard" "test_wg_interface" {
 - `disabled` (Boolean)
 - `listen_port` (Number) Port for WireGuard service to listen on for incoming sessions. Left out, RouterOS picks a free port.
 - `mtu` (String) Layer3 Maximum transmission unit ('auto', 0 .. 65535). Look for the exact minimum value in the MikroTik documentation
-- `private_key` (String, Sensitive) A base64 private key. If not specified, it will be automatically generated upon interface creation. RouterOS hides that key from a user without the policy `sensitive`, and the attribute is then empty. A new peer whose `preshared_key` refers to it gets no key, without an error: to use the key elsewhere, set it in the configuration.
+- `private_key` (String, Sensitive) A base64 private key. If not specified, it will be automatically generated upon interface creation. RouterOS hides that key from a user without the policy `sensitive`, and the attribute is then empty. A new peer whose `preshared_key` refers to it gets no key, without an error: to use the key elsewhere, set it in the configuration. White space around the key is dropped, such as the end of the line that `file()` reads.
 - `vrf` (String) VRF whose routing table the WireGuard UDP socket uses to send and receive encrypted packets. RouterOS reports it only when it is not `main`, so a change back to `main` made outside Terraform does not show up in the plan.
 
 ### Read-Only

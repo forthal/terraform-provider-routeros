@@ -26,11 +26,18 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 				CheckDestroy:      testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccInterfaceWireguardPeerConfig(),
+						// The end of the line, as file() reads it, is no part of the key.
+						Config: strings.Replace(testAccInterfaceWireguardPeerConfig(), `T0I="`, `T0I=\n"`, 1),
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(testInterfaceWireguardPeerAddress),
 							resource.TestCheckResourceAttr(testInterfaceWireguardPeerAddress, "interface", "wg1"),
+							testCheckRouterItemAttr(testInterfaceWireguardPeerAddress, "/interface/wireguard/peers", "public-key",
+								"QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I="),
 						),
+					},
+					{
+						Config:   testAccInterfaceWireguardPeerConfig(),
+						PlanOnly: true,
 					},
 					{
 						// RouterOS 7.25 takes client_mtu; earlier releases do not have it.

@@ -381,9 +381,16 @@ func ResourceQueueType() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"cake_overhead_scheme": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Sets `cake_atm`, `cake_mpu` and `cake_overhead` for a kind of link: `bridged-llcsnap`, `bridged-ptm`, " +
+				"`bridged-vcmux`, `conservative` (`convervative` in RouterOS 7.24, which has the word with this misspelling), " +
+				"`docsis`, `ether-vlan`, `ethernet`, `ipoa-llcsnap`, `ipoa-vcmux`, `pppoa-llc`, `pppoa-vcmux`, `pppoe-llcsnap`, " +
+				"`pppoe-ptm`, `pppoe-vcmux`, `raw` or `via-ethernet`. `\"\"` is the same as leaving it out: no scheme.",
+			// RouterOS has no word for no scheme: a variable of a module can only be empty.
+			ValidateFunc: validation.StringInSlice([]string{"", "bridged-llcsnap", "bridged-ptm", "bridged-vcmux", "conservative",
+				"convervative", "docsis", "ether-vlan", "ethernet", "ipoa-llcsnap", "ipoa-vcmux", "pppoa-llc", "pppoa-vcmux",
+				"pppoe-llcsnap", "pppoe-ptm", "pppoe-vcmux", "raw", "via-ethernet"}, false),
 		},
 		"cake_rtt": {
 			Type:     schema.TypeString,

@@ -77,8 +77,8 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	}
 
 	// https://mikrotik + /rest + /interface/vlan + ? + .id=*39
-	// GetRestURL escapes the query, this the spaces of the path. The '*' of an id in the path has to
-	// stay: RouterOS does not decode the path.
+	// GetRestURL escapes the query, this the spaces of the path. RouterOS decodes a name in the path, but
+	// the '*' of an id has to stay: it does not find %2A1 (measured on 7.25.3).
 	requestUrl := c.HostURL + "/rest" + strings.Replace(url.GetRestURL(), " ", "%20", -1)
 	maskedUrl := maskURL(url.Path, requestUrl)
 	ColorizedDebug(c.ctx, restMethodName[method]+" request URL:  "+maskedUrl)

@@ -137,6 +137,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ip/firewall/mangle":         {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/mangle":       {"src_mac_address": {macMatcher, noMacMatcher}},
 	"/ipv6/firewall/nat":          {"src_mac_address": {macMatcher, noMacMatcher}},
+	"/ip/service":                 {"numbers": {"reverse-proxy|www-ssl", "proxy"}},
 	"/ip/settings":                {"icmp_rate_mask": {numbers + "|0x1818|0xFFFFFFFF", noNumbers + "|0x100000000"}},
 	"/ip/ssh":                     {"ciphers": {"null|auto|aes-gcm", "none"}, "host_key_type": {"rsa|ed25519|secp256r1|secp384r1|secp521r1", "dsa"}},
 	"/ip/tftp":                    {"reading_window_size": {"none|pipelining", "4"}},
@@ -149,6 +150,10 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/ipv6/settings": {"stale_neighbor_detect_interval": {numbers + "|0|4294967295", noNumbers + "|60s"},
 		"stale_neighbor_timeout": {numbers + "|0|4294967295", noNumbers + "|60s"}},
 	"/ppp/profile": {"bridge_horizon": {"0|1|4294967295", "-1|4294967296"}, "bridge_port_priority": {"0|128|255|0xff|0x80|010", "256|abc|-1|1k|0.1k"}},
+	// conservative is misspelled in RouterOS 7.24.
+	"/queue/type": {"cake_overhead_scheme": {"|bridged-llcsnap|bridged-ptm|bridged-vcmux|conservative|convervative|docsis|" +
+		"ether-vlan|ethernet|ipoa-llcsnap|ipoa-vcmux|pppoa-llc|pppoa-vcmux|pppoe-llcsnap|pppoe-ptm|pppoe-vcmux|raw|via-ethernet",
+		"none|doc|pppoe"}},
 	"/queue/tree": {"burst_limit": {bits, noInt64s + "|20000P|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}, "burst_threshold": {bits, noInt64s + "|20000P|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"},
 		"limit_at": {bits, noInt64s + "|20000P|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}, "max_limit": {bits, noInt64s + "|20000P|+1.5M|08k|0XA|10m|10Mi|10Mbps|10Mbit|1E"}},
 	"/routing/bgp/connection": {"as": {asTaken, asRefused}, "remote.as": {asPairTaken, asPairRefused},

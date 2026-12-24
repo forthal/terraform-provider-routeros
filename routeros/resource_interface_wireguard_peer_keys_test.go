@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"context"
 	"encoding/base64"
 	"errors"
@@ -75,6 +76,7 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 		unknown       string       // what the plan does not know yet
 		after         attrs        // in the state after the apply
 		warn          string
+		warnings      int // 0: one for each key
 		err           string
 	}{
 		"new, auto": {config: attrs{"private_key": "auto", "preshared_key": "auto"},
@@ -118,6 +120,45 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 		"hidden auto with another pub": {state: attrs{"public_key": public, "private_key": "auto"},
 			config: attrs{"private_key": "auto", "public_key": other}, err: "remove public_key"},
 		"auto next to the old": {state: attrs{"public_key": public}, config: attrs{"private_key": "auto", "public_key": public}, err: "remove public_key"},
+
+		// With the end of the line, as file() reads it.
+		"new, public of a file": {config: attrs{"public_key": public + "\n"}, reply: MikrotikItem{"public-key": public},
+			want: MikrotikItem{"public-key": public}, unknown: "private_key preshared_key", after: attrs{"public_key": public}},
+		"the same public of a file": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"public_key": " \t" + public + "\r\n", "comment": "a"}, want: MikrotikItem{"comment": "a"},
+			after: attrs{"public_key": public}},
+		"auto with its public of a file": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"private_key": "auto", "public_key": public + "\n", "comment": "a"}, want: MikrotikItem{"comment": "a"}},
+		"another public of a file": {state: attrs{"public_key": public}, config: attrs{"public_key": other + "\n"},
+			reply: MikrotikItem{"public-key": other}, want: MikrotikItem{"public-key": other}, after: attrs{"public_key": other}},
+
+		"new, private of a file": {config: attrs{"private_key": testKey256 + "\n"},
+			reply: MikrotikItem{"private-key": testKey256, "public-key": public}, want: MikrotikItem{"private-key": testKey256},
+			unknown: "preshared_key public_key", after: attrs{"private_key": testKey256, "public_key": public}},
+		"new, private of a file, hidden": {config: attrs{"private_key": testKey256 + "\n"}, reply: hidden,
+			want: MikrotikItem{"private-key": testKey256}, unknown: "preshared_key public_key",
+			after: attrs{"private_key": testKey256, "preshared_key": ""}},
+		"the same private of a file": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"private_key": " \t" + testKey256 + "\r\n", "comment": "a"}, want: MikrotikItem{"private-key": testKey256, "comment": "a"},
+			after: attrs{"private_key": testKey256}},
+		"another private of a file": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"private_key": otherKey + "\n"},
+			reply: hidden, want: MikrotikItem{"private-key": otherKey}, unknown: "public_key", after: attrs{"private_key": otherKey}},
+		// The login does not see the key, so release 2.14.0 saved it as the configuration has it.
+		"private of a file in the state": {state: attrs{"public_key": other, "private_key": testKey256 + "\n"}, reply: hidden,
+			config: attrs{"private_key": testKey256 + "\n", "comment": "a"}, want: MikrotikItem{"private-key": testKey256, "comment": "a"},
+			after: attrs{"private_key": testKey256, "public_key": other}},
+		"new, auto of a file": {config: attrs{"private_key": "auto\n"}, reply: hidden, want: MikrotikItem{"private-key": "auto"},
+			unknown: "private_key preshared_key public_key", after: attrs{"private_key": "auto"}, warn: "RouterOS generated", warnings: 1},
+		"auto of a file, kept": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"private_key": "auto\n", "comment": "a"}, want: MikrotikItem{"comment": "a"}},
+		"auto of a file with another pub": {state: attrs{"public_key": public, "private_key": testKey256},
+			config: attrs{"private_key": "auto\n", "public_key": other}, err: "remove public_key"},
+		"private to none of a file": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"private_key": "none\n"},
+			want: MikrotikItem{"private-key": ""}, unknown: "private_key"},
+		// RouterOS keeps the white space of this one.
+		"preshared of a file": {state: attrs{"public_key": public}, config: attrs{"public_key": public, "preshared_key": testKey256 + "\n"},
+			reply: MikrotikItem{"preshared-key": testKey256 + "\n"}, want: MikrotikItem{"preshared-key": testKey256 + "\n"},
+			after: attrs{"preshared_key": testKey256 + "\n"}},
 
 		"another public": {state: attrs{"public_key": public, "private_key": testKey256}, config: attrs{"public_key": other},
 			reply: hidden, want: MikrotikItem{"public-key": other}, unknown: "private_key", after: attrs{"private_key": "", "public_key": other}},
@@ -268,10 +309,117 @@ func TestWireguardPeerKeysSent(t *testing.T) {
 				}
 				warnings++
 			}
-			if tt.warn != "" && warnings != 2 {
-				t.Errorf("%d warnings, want one for each key", warnings)
+			want := cmp.Or(tt.warnings, 2)
+			if tt.warn != "" && warnings != want {
+				t.Errorf("%d warnings, want %d", warnings, want)
+			}
+			// The SDK puts the value from before the StateFunc into the plan. The state must not get it.
+			if strings.Contains(string(applied.Private), testKey256) || strings.Contains(string(applied.Private), otherKey) {
+				t.Errorf("a key is in the private data of the state")
 			}
 		})
+	}
+}
+
+// A key that file() reads with the end of the line plans no change.
+func TestWireguardKeyOfFile(t *testing.T) {
+	staticTestSetVersion(t)
+	peer := map[string]string{"interface": "wg1", "allowed_address": "192.0.2.1/32"}
+	for _, tt := range []struct {
+		name, attribute string
+		attrs           map[string]string
+	}{
+		{"routeros_interface_wireguard_peer", "public_key", peer},
+		{"routeros_interface_wireguard_peer", "private_key", peer},
+		{"routeros_interface_wireguard", "private_key", map[string]string{"name": "wg1"}},
+	} {
+		ty := Provider().ResourcesMap[tt.name].CoreConfigSchema().ImpliedType()
+		for config, change := range map[string]bool{testKey256: false, testKey256 + "\n": false, "\t " + testKey256 + "\r\n": false,
+			otherKey + "\n": true, testKey256[:8] + " " + testKey256[8:]: true} {
+			// Release 2.14.0 saved the end of the line where RouterOS hides the key.
+			for _, state := range []string{testKey256, testKey256 + "\n"} {
+				plan := testPlan(t, tt.name, with(with(tt.attrs, tt.attribute, state), "id", "*1"), with(tt.attrs, tt.attribute, config), nil)
+				planned, err := msgpack.Unmarshal(plan.PlannedState.MsgPack, ty)
+				if err != nil {
+					t.Fatal(err)
+				}
+				if tt.attribute == "public_key" && state != testKey256 {
+					continue // RouterOS shows it
+				}
+				if got := planned.GetAttr(tt.attribute).AsString(); (got != state) != change {
+					t.Errorf("%s, %s: %q in the state, %q configured: %q planned, want a change: %v", tt.name, tt.attribute, state, config, got, change)
+				}
+			}
+		}
+	}
+}
+
+// RouterOS makes the key of a new interface also for an empty one, so the plan
+// does not know it.
+func TestWireguardInterfaceEmptyKey(t *testing.T) {
+	staticTestSetVersion(t)
+	const name = "routeros_interface_wireguard"
+	plan := testPlan(t, name, nil, map[string]string{"name": "wg1", "private_key": ""}, nil)
+	planned, err := msgpack.Unmarshal(plan.PlannedState.MsgPack, Provider().ResourcesMap[name].CoreConfigSchema().ImpliedType())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := planned.GetAttr("private_key"); got.IsKnown() {
+		t.Errorf("planned %#v", got)
+	}
+}
+
+// What is sent of the private key of an interface, and saved in the state.
+func TestWireguardInterfacePrivateKeyOfFile(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, reply := range []string{testKey256, hiddenSecret} {
+		for _, id := range []string{"", "*1"} {
+			state := &terraformsdk.InstanceState{ID: id}
+			if id != "" {
+				state.Attributes = map[string]string{"id": id, "name": "wg1", "private_key": otherKey}
+			}
+			c := &staticTestClient{transport: TransportREST, items: []MikrotikItem{{".id": "*1", "name": "wg1", "private-key": reply}}}
+			after, diags := staticTestApplyTo(t, Provider().ResourcesMap["routeros_interface_wireguard"], state,
+				map[string]cty.Value{"name": cty.StringVal("wg1"), "private_key": cty.StringVal(testKey256 + "\n")}, c)
+			if diags.HasError() || len(c.writes) == 0 {
+				t.Fatalf("%q: %v, %d writes", id, diags, len(c.writes))
+			}
+			if got := c.writes[0].item["private-key"]; got != testKey256 {
+				t.Errorf("%q: sent %q", id, got)
+			}
+			if got := after.Attributes["private_key"]; got != testKey256 {
+				t.Errorf("%q: %q is in the state", id, got)
+			}
+		}
+	}
+}
+
+// White space alone is no key. The error does not have a key that is refused.
+func TestWireguardKeyValidation(t *testing.T) {
+	for v, ok := range map[string]bool{"": true, "auto": true, "none\n": true, testKey256: true, " " + testKey256 + "\r\n": true,
+		" ": false, "\n": false, "\t\r\n": false} {
+		for name, attr := range map[string]*schema.Schema{
+			"peer, private_key":      ResourceInterfaceWireguardPeer().Schema["private_key"],
+			"peer, public_key":       ResourceInterfaceWireguardPeer().Schema["public_key"],
+			"interface, private_key": ResourceInterfaceWireguard().Schema["private_key"],
+		} {
+			if _, errs := attr.ValidateFunc(v, "key"); (len(errs) == 0) != ok {
+				t.Errorf("%s: %q: %v", name, v, errs)
+			}
+		}
+	}
+}
+
+// The asterisks of a hidden key are refused also from a file.
+func TestWireguardHiddenKeyOfFile(t *testing.T) {
+	staticTestSetVersion(t)
+	peer := map[string]string{"interface": "wg1", "allowed_address": "192.0.2.1/32", "private_key": hiddenSecret + "\n"}
+	for name, config := range map[string]map[string]string{"routeros_interface_wireguard_peer": peer,
+		"routeros_interface_wireguard": {"name": "wg1", "private_key": hiddenSecret + "\n"}} {
+		plan := testPlanValues(t, name, nil, config, nil)
+		if len(plan.Diagnostics) != 1 || !strings.Contains(plan.Diagnostics[0].Summary, "shows in place of a secret") {
+			t.Errorf("%s: %v", name, plan.Diagnostics)
+		}
 	}
 }
 
@@ -284,6 +432,9 @@ func TestWireguardPeerNeedsKey(t *testing.T) {
 		{map[string]interface{}{"preshared_key": testKey256}, false},
 		{map[string]interface{}{"private_key": testKey256}, true},
 		{map[string]interface{}{"public_key": testKey256}, true},
+		{map[string]interface{}{"public_key": testKey256 + "\n"}, true},
+		{map[string]interface{}{"public_key": " \r\n"}, false},
+		{map[string]interface{}{"private_key": testKey256, "public_key": "\n"}, false},
 		{map[string]interface{}{"private_key": "auto", "public_key": testKey256}, true},
 	} {
 		config := map[string]interface{}{"interface": "wg1", "allowed_address": []interface{}{"192.0.2.1/32"}}
@@ -498,7 +649,9 @@ resource "terraform_data" "test" {
 						},
 						{Config: config(auto + `comment = "a"`), ConfigPlanChecks: noop, Check: check("same", "same", "same")},
 						{Config: config("private_key = \"none\"\n  preshared_key = \"none\""), Check: check("none", "none", "same")},
-						{Config: config(`private_key = "` + testKey256 + `"`), Check: check(testKey256, "none", "new")},
+						// The end of the line, as file() reads it, is no part of the key.
+						{Config: config(`private_key = "` + testKey256 + `\n"`), Check: check(testKey256, "none", "new")},
+						{Config: config(`private_key = "` + testKey256 + `"`), ConfigPlanChecks: noop, Check: check(testKey256, "none", "same")},
 						{
 							// The private key that the configuration does not have stays on the router.
 							Config: config("comment = \"b\"\n  public_key = \"" + testPublicKey(t, testKey256) + `"`),

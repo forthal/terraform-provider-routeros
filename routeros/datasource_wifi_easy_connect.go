@@ -20,10 +20,10 @@ func DatasourceWiFiEasyConnect() *schema.Resource {
 			"type": {
 				Type:     schema.TypeString,
 				Optional: true,
-				Description: "Authentication type; can be WEP or WPA or WPA2-EAP, or nopass for no password. " +
-					"Or, omit for no password.",
+				Description: "Authentication type: `WPA` (the default, also for WPA2 and WPA3), `WPA2`, `WPA2-EAP`, `WEP`, or " +
+					"`nopass` for a network without a password.",
 				Default:      "WPA",
-				ValidateFunc: validation.StringInSlice([]string{"WEP", "WPA2", "WPA2-EAP", "nopass"}, false),
+				ValidateFunc: validation.StringInSlice([]string{"WEP", "WPA", "WPA2", "WPA2-EAP", "nopass"}, false),
 			},
 			"ssid": {
 				Type:     schema.TypeString,
@@ -35,7 +35,7 @@ func DatasourceWiFiEasyConnect() *schema.Resource {
 				Type:      schema.TypeString,
 				Required:  true,
 				Sensitive: true,
-				Description: "Password, ignored if T is nopass (in which case it may be omitted). Enclose in double " +
+				Description: "Password. With the type `nopass` it is ignored, and may be `\"\"`. Enclose in double " +
 					"quotes if it is an ASCII name, but could be interpreted as hex (i.e. \"ABCD\").",
 			},
 			"hidden": {

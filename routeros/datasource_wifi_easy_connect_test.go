@@ -17,10 +17,14 @@ func TestAccDatasourceWiFiEasyConnectTest_basic(t *testing.T) {
 			ProviderFactories: testAccProviderFactories,
 			Steps: []resource.TestStep{
 				{
-					Config: testAccDatasourceWiFiEasyConnectConfig(),
+					Config: testAccDatasourceWiFiEasyConnectConfig("WPA2"),
 					Check: resource.ComposeTestCheckFunc(
 						testResourcePrimaryInstanceId(testDatasourceWiFiEasyConnect),
 					),
+				},
+				{
+					Config: testAccDatasourceWiFiEasyConnectConfig("WPA"),
+					Check:  resource.TestCheckResourceAttr(testDatasourceWiFiEasyConnect, "type", "WPA"),
 				},
 			},
 		})
@@ -28,15 +32,26 @@ func TestAccDatasourceWiFiEasyConnectTest_basic(t *testing.T) {
 	})
 }
 
-func testAccDatasourceWiFiEasyConnectConfig() string {
+func testAccDatasourceWiFiEasyConnectConfig(authentication string) string {
 	return providerConfig + `
 
 data "routeros_wifi_easy_connect" "test" {
-  type     = "WPA2"
+  type     = "` + authentication + `"
   ssid     = "test"
   password = "password12345"
 }
 `
+}
+
+// Every value the description names passes, the default too.
+func TestWiFiEasyConnectTypes(t *testing.T) {
+	s := DatasourceWiFiEasyConnect().Schema["type"]
+	for v, ok := range map[string]bool{s.Default.(string): true, "WPA": true, "WPA2": true, "WPA2-EAP": true, "WEP": true,
+		"nopass": true, "wpa": false} {
+		if _, errs := s.ValidateFunc(v, "type"); (len(errs) == 0) != ok {
+			t.Errorf("%q: %v", v, errs)
+		}
+	}
 }
 
 // The ID, which Terraform shows, does not depend on the password. The QR code does.

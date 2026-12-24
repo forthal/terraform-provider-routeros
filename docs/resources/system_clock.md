@@ -4,7 +4,7 @@
 ## Example Usage
 ```terraform
 resource "routeros_system_clock" "set" {
-  date           = "2024-05-15"
+  date           = "2026-12-24"
   time           = "17:58:11"
   time_zone_name = "EST"
 }
@@ -15,8 +15,8 @@ resource "routeros_system_clock" "set" {
 
 ### Optional
 
-- `date` (String) Date.
-- `time` (String) Time.
+- `date` (String) Date, for example `2026-12-24`. RouterOS 7.25 refuses a date that is older than its own build. It is written when the resource is created and when the value changes in the configuration. The clock then runs on, and the attribute keeps the value: no plan shows the time that passes, or a clock that was set outside Terraform. To write the same value again use `terraform apply -replace`. Left out, nothing is written, and the attribute does not have the current value. After an import, and with the state of a release up to 2.14.0, the provider does not know what was written: the next plan shows the value as a change, and the apply only puts it into the state, with a warning.
+- `time` (String) Time, for example `17:58:11`, in the time zone of `time_zone_name`. It is written when the resource is created and when the value changes in the configuration. The clock then runs on, and the attribute keeps the value: no plan shows the time that passes, or a clock that was set outside Terraform. To write the same value again use `terraform apply -replace`. Left out, nothing is written, and the attribute does not have the current value. After an import, and with the state of a release up to 2.14.0, the provider does not know what was written: the next plan shows the value as a change, and the apply only puts it into the state, with a warning.
 - `time_zone_autodetect` (Boolean) Feature available from v6.27. If enabled, the time zone will be set automatically.
 - `time_zone_name` (String) Name of the time zone. As most of the text values in RouterOS, this value is case sensitive. Special value manual applies [manually configured GMT offset](https://wiki.mikrotik.com/wiki/Manual:System/Time#Manual_time_zone_configuration), which by default is 00:00 with no daylight saving time.
 

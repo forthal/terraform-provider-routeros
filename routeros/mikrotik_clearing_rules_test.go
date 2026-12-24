@@ -1,0 +1,219 @@
+package routeros
+
+import (
+	"maps"
+	"os"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+)
+
+// itemValues has the values of an item, as those a resource will have.
+func itemValues(item MikrotikItem) func(field string) (string, []string) {
+	return func(field string) (string, []string) { return field, strings.Split(item[field], ",") }
+}
+
+// fromExport are the entries of clearingWays without a line in clearedMenus: the
+// export of a router leaves the value out, so it is the default.
+var fromExport = map[string][]string{
+	"/ipv6/settings": {"disable-ipv6"}, // A yes takes the IPv6 addresses of the router away.
+}
+
+// clearingWays, neededWith and neverCleared say the same as what the routers did.
+func TestClearingRules(t *testing.T) {
+	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+	RouterOSVersion = "7.25.3" // 7.26 has an unset for more fields
+	measured := map[string][]string{}
+	for _, menu := range clearedMenus {
+		for line := range strings.Lines(menu.fields) {
+			args, way, ok := strings.Cut(strings.TrimSpace(line), " | ")
+			if !ok || way == "?" {
+				continue
+			}
+			field, _, _ := strings.Cut(args, "=")
+			measured[menu.path] = append(measured[menu.path], field)
+			item := maps.Clone(menu.item)
+			if item == nil {
+				item = MikrotikItem{}
+			}
+			maps.Copy(item, parseUnsettableFields(t, args)[field])
+			got := clearingOfField(menu.path, field, itemValues(item))
+			want := clearing{key: field, value: way}
+			switch way {
+			case "unset":
+				want = clearing{key: "!" + field}
+			case "empty":
+				want = clearing{key: field}
+			case "action", "required", "never":
+				if got.key != "" || got.refused == "" || strings.HasPrefix(got.refused, notMeasured) {
+					t.Errorf("%s %s: %+v, want an error: nothing clears it", menu.path, field, got)
+				}
+				continue
+			}
+			if got != want {
+				t.Errorf("%s %s: %+v, want %+v", menu.path, field, got, want)
+			}
+		}
+	}
+	for path, ways := range clearingWays {
+		seen := map[string]string{}
+		for way, fields := range ways {
+			for _, field := range fields {
+				if other, ok := seen[field]; ok {
+					t.Errorf("%s %s is there twice: %s and %s", path, field, other, way)
+				}
+				seen[field] = way
+				if !slices.Contains(measured[path], field) && !slices.Contains(fromExport[path], field) {
+					t.Errorf("%s %s: no line in clearedMenus", path, field)
+				}
+			}
+		}
+	}
+	for path, fields := range neededWith {
+		for field := range fields {
+			if !slices.ContainsFunc(neededCases, func(n neededCase) bool { return n.path == path && slices.Contains(n.fields, field) }) {
+				t.Errorf("%s %s: no line in neededCases", path, field)
+			}
+		}
+	}
+}
+
+// neededCase is an item with fields that it needs, and a change after which it
+// does not need them any more.
+type neededCase struct {
+	path   string
+	needs  []unsettableNeed
+	item   MikrotikItem
+	change MikrotikItem
+	fields []string
+}
+
+var neededCases = []neededCase{
+	{path: "/interface/l2tp-client", item: MikrotikItem{"name": "t070", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes",
+		"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t070"},
+		change: MikrotikItem{"l2tp-proto-version": "l2tpv2"}, fields: []string{"l2tpv3-circuit-id"}},
+	{path: "/ip/dns/forwarders", item: MikrotikItem{"name": "t070", "dns-servers": "192.0.2.1", "disabled": "yes"},
+		change: MikrotikItem{"doh-servers": "https://192.0.2.1/dns-query"}, fields: []string{"dns-servers"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "address": "192.0.2.1", "disabled": "yes"},
+		change: MikrotikItem{"type": "CNAME", "cname": "t070b.example"}, fields: []string{"address"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "type": "CNAME", "cname": "t070b.example", "disabled": "yes"},
+		change: MikrotikItem{"type": "A", "address": "192.0.2.1"}, fields: []string{"cname"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "type": "FWD", "forward-to": "192.0.2.3", "disabled": "yes"},
+		change: MikrotikItem{"type": "A", "address": "192.0.2.1"}, fields: []string{"forward-to"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "type": "MX", "mx-exchange": "t070b.example", "mx-preference": "1", "disabled": "yes"},
+		change: MikrotikItem{"type": "A", "address": "192.0.2.1"}, fields: []string{"mx-exchange"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "type": "NS", "ns": "t070b.example", "disabled": "yes"},
+		change: MikrotikItem{"type": "A", "address": "192.0.2.1"}, fields: []string{"ns"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "type": "SRV", "srv-target": "t070b.example", "disabled": "yes"},
+		change: MikrotikItem{"type": "A", "address": "192.0.2.1"}, fields: []string{"srv-target"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"name": "t070.example", "address": "192.0.2.1", "disabled": "yes"},
+		change: MikrotikItem{"regexp": "t070"}, fields: []string{"name"}},
+	{path: "/ip/dns/static", item: MikrotikItem{"regexp": "t070", "address": "192.0.2.1", "disabled": "yes"},
+		change: MikrotikItem{"name": "t070.example"}, fields: []string{"regexp"}},
+	{path: "/ip/firewall/filter", item: MikrotikItem{"chain": "t070", "action": "reject", "reject-with": "icmp-admin-prohibited", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"reject-with"}},
+	{path: "/ip/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "change-mss", "new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-mss"}},
+	{path: "/ip/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "set-priority", "new-priority": "1", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-priority"}},
+	{path: "/ip/firewall/mangle", needs: []unsettableNeed{{"/routing/table", MikrotikItem{"name": "t070", "fib": ""}}},
+		item:   MikrotikItem{"chain": "prerouting", "action": "mark-routing", "new-routing-mark": "t070", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-routing-mark"}},
+	{path: "/ip/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "change-ttl", "new-ttl": "set:5", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-ttl"}},
+	{path: "/ip/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "route", "route-dst": "192.0.2.1", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"route-dst"}},
+	{path: "/ip/firewall/nat", item: MikrotikItem{"chain": "t070", "action": "same", "to-addresses": "192.0.2.0/24", "same-not-by-dst": "yes", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"same-not-by-dst"}},
+	{path: "/ip/ipsec/identity", needs: ikev2Peer, item: MikrotikItem{"peer": "t070", "secret": "t070", "disabled": "yes"},
+		change: MikrotikItem{"auth-method": "eap", "eap-methods": "eap-mschapv2", "username": "t070", "password": "t070"}, fields: []string{"secret"}},
+	{path: "/ip/ipsec/identity", needs: append(slices.Clone(ikev2Peer), unsettableNeed{"/certificate", MikrotikItem{"name": "t070", "common-name": "t070", "key-size": "prime256v1"}}),
+		item:   MikrotikItem{"peer": "t070", "auth-method": "digital-signature", "certificate": "t070", "disabled": "yes"},
+		change: MikrotikItem{"auth-method": "pre-shared-key", "secret": "t070"}, fields: []string{"certificate"}},
+	{path: "/ip/ipsec/identity", needs: []unsettableNeed{{"/ip/ipsec/peer", MikrotikItem{"name": "t070", "address": "192.0.2.1/32", "exchange-mode": "main", "disabled": "yes"}}},
+		item:   MikrotikItem{"peer": "t070", "auth-method": "pre-shared-key-xauth", "secret": "t070", "username": "t070", "password": "t070", "disabled": "yes"},
+		change: MikrotikItem{"auth-method": "pre-shared-key"}, fields: []string{"username", "password"}},
+	{path: "/ipv6/dhcp-client", item: MikrotikItem{"interface": "ether4", "request": "address,prefix", "pool-name": "t070", "disabled": "yes"},
+		change: MikrotikItem{"request": "address"}, fields: []string{"pool-name"}},
+	{path: "/ipv6/firewall/filter", item: MikrotikItem{"chain": "t070", "action": "reject", "reject-with": "icmp-admin-prohibited", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"reject-with"}},
+	{path: "/ipv6/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "change-dscp", "new-dscp": "5", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-dscp"}},
+	{path: "/ipv6/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "change-hop-limit", "new-hop-limit": "set:5", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-hop-limit"}},
+	{path: "/ipv6/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "change-mss", "new-mss": "1300", "protocol": "tcp", "tcp-flags": "syn", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-mss"}},
+	{path: "/ipv6/firewall/mangle", item: MikrotikItem{"chain": "prerouting", "action": "set-priority", "new-priority": "1", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-priority"}},
+	{path: "/ipv6/firewall/mangle", needs: []unsettableNeed{{"/routing/table", MikrotikItem{"name": "t070", "fib": ""}}},
+		item:   MikrotikItem{"chain": "prerouting", "action": "mark-routing", "new-routing-mark": "t070", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-routing-mark"}},
+	{path: "/system/logging/action", needs: []unsettableNeed{{"/system/script", MikrotikItem{"name": "t070", "source": "#"}}},
+		item:   MikrotikItem{"name": "t070", "target": "script", "script": "t070"},
+		change: MikrotikItem{"target": "memory"}, fields: []string{"script"}},
+}
+
+var ikev2Peer = []unsettableNeed{{"/ip/ipsec/peer", MikrotikItem{"name": "t070", "address": "192.0.2.1/32", "exchange-mode": "ike2", "disabled": "yes"}}}
+
+// The fields of neededWith: an empty value does not clear them, or an update
+// fails, while they are needed. With the change, the rules clear them.
+func TestAccClearNeededFields(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	testWithClients(t, func(t *testing.T, c Client) {
+		for _, tt := range neededCases {
+			t.Run(strings.ReplaceAll(tt.path[1:], "/", ".")+", "+strings.Join(tt.fields, " and "), func(t *testing.T) {
+				for _, need := range tt.needs {
+					id := testAddItem(t, c, need.path, need.item)
+					if need.path == "/certificate" {
+						testSign(t, c, id)
+					}
+				}
+				id := &ItemId{Id, testAddItem(t, c, tt.path, tt.item)}
+				read := func(field string) string {
+					res, err := ReadItems(id, tt.path, c)
+					if err != nil || len(*res) != 1 {
+						t.Fatalf("reading %s: %v", tt.path, err)
+					}
+					return (*res)[0][field]
+				}
+				after, update := maps.Clone(tt.item), maps.Clone(tt.change)
+				maps.Copy(after, tt.change)
+				for _, field := range tt.fields {
+					if got := clearingOfField(tt.path, field, itemValues(tt.item)); got.refused == "" {
+						t.Errorf("%s: %+v, want an error while the item needs it", field, got)
+					}
+					_, err := UpdateItem(id, tt.path, MikrotikItem{field: ""}, c)
+					if now := read(field); err == nil && now == "" {
+						t.Errorf("an empty value clears %s: it is not needed", field)
+					}
+					if _, err := UpdateItem(id, tt.path, MikrotikItem{field: tt.item[field]}, c); err != nil {
+						t.Fatal(err)
+					}
+					delete(after, field)
+				}
+				for _, field := range tt.fields {
+					c := clearingOfField(tt.path, field, itemValues(after))
+					if c.refused != "" {
+						t.Fatalf("%s: %s", field, c.refused)
+					}
+					if c.key != "" {
+						update[c.key] = c.value
+					}
+				}
+				if _, err := UpdateItem(id, tt.path, update, c); err != nil {
+					t.Fatalf("%v: %v", update, err)
+				}
+				for _, field := range tt.fields {
+					if now := read(field); now != "" {
+						t.Errorf("%s is %q after %v", field, now, update)
+					}
+				}
+			})
+		}
+	})
+}

@@ -38,6 +38,7 @@ var listAttributes = []struct {
 	restore        []string // the arguments of RouterOS that base sets, of a settings menu
 	find           []string // picks the item of a settings menu that has several, as in testRestoreItem
 	hardware       string   // what the router must have (testRequireHardware)
+	x86CHR         bool     // an x86_64 CHR of testenv has it, too
 	attrs          []listAttribute
 }{
 	{resource: "routeros_interface_list", path: "/interface/list", base: `name = "t046"`, attrs: []listAttribute{
@@ -58,7 +59,8 @@ var listAttributes = []struct {
 			{name: "arp_ip_targets", arg: "arp-ip-targets", values: []string{"192.0.2.2", "192.0.2.1"}},
 		}},
 	{resource: "routeros_interface_ethernet", path: "/interface/ethernet", settings: true, hardware: "switch",
-		base: "name = \"ether3\"\nfactory_name = \"ether3\"", find: []string{"default-name=ether3"},
+		x86CHR: true, // its ether3 is an E1000 (qemuArgs of tools/testenv)
+		base:   "name = \"ether3\"\nfactory_name = \"ether3\"", find: []string{"default-name=ether3"},
 		restore: []string{"!comment"}, attrs: []listAttribute{
 			{name: "advertise", arg: "advertise", values: []string{"1G-baseT-full", "100M-baseT-full"}, noClear: true},
 		}},
@@ -274,7 +276,8 @@ func testAccListAttributes(t *testing.T, part int) {
 		}
 		t.Run(strings.TrimPrefix(r.resource, "routeros_"), func(t *testing.T) {
 			testAccPreCheck(t)
-			if r.hardware != "" {
+			onCHR := r.x86CHR && os.Getenv("ROS_ARCH") == "x86_64" && os.Getenv("ROS_HARDWARE") == ""
+			if r.hardware != "" && !onCHR {
 				testRequireHardware(t, r.hardware)
 			}
 			if r.settings {

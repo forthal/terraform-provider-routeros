@@ -194,9 +194,11 @@ func nameHiddenKeys(change crudFunc) crudFunc {
 
 const wireguardKeyWords = "Left out, the peer keeps the key it has on the router. `none` and `\"\"` remove it. With `auto` " +
 	"RouterOS generates a key once: it stays, and is in the state as a secret. For a new one use `terraform apply -replace`, or " +
-	"set a key. RouterOS hides the key from a login without the policy `sensitive`: the state then has the word `auto`, " +
-	"unless it knows the key already, and so has what refers to the attribute, so another peer with this value gets a key of its own. To use the key elsewhere, give the " +
-	"login the policy, or set a key. After an import, or with the state of a release up to 2.13.0, such a login cannot tell " +
+	"set a key. RouterOS hides the key from a login without the policy `sensitive`. The state then has the word `auto` for a key " +
+	"that RouterOS generated, or the key itself if the state had it before. A resource that refers to the attribute gets the " +
+	"same: another peer that gets the word `auto` has a key of its own generated. To use the key elsewhere, give the login the " +
+	"policy, or set a key. Such a login does not see a key that was set outside Terraform either, and `none` does not remove " +
+	"that one: use `terraform apply -replace`. After an import, or with the state of a release up to 2.13.0, it cannot tell " +
 	"whether the peer has a key: with `auto` the provider takes it for one, writes nothing and warns."
 
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
@@ -350,7 +352,8 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 				"two is required. From RouterOS 7.25 on `private_key` wins: a `public_key` that does not belong to it " +
 				"shows a change in every plan, and next to `private_key = \"auto\"` the plan refuses it. Before 7.25 the " +
 				"plan refuses only a changed `public_key` next to a key that is generated already. A change of it removes " +
-				"a private key that the configuration leaves out.",
+				"a private key that the configuration leaves out. The plan does not show this with a login without the policy " +
+				"`sensitive`, if the key was set outside Terraform.",
 			AtLeastOneOf: []string{"private_key", "public_key"},
 		},
 		"rx": {

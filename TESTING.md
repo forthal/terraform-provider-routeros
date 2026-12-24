@@ -73,7 +73,7 @@ Set `ROS_STRICT_SCHEMA=` (empty) to run without it.
 A read empties an attribute that RouterOS can unset and does not report. That
 is wrong for a field that RouterOS keeps and hides because of another one, such
 as `realm` of a routing rule with `action=drop`: every plan would put it back.
-`TestAccUnsettableFieldsDepending` looks for such fields. It writes about 33000
+`TestAccUnsettableFieldsDepending` looks for such fields. It tries about 41500
 pairs of values and takes ten minutes and more, so it runs only with
 `ROS_TEST_ALL_PAIRS=1`:
 

@@ -273,7 +273,7 @@ func TestUnsettableFieldsTables(t *testing.T) {
 }
 
 // notCleared are the settable fields RouterOS offers to unset that no read
-// clears, and why. No fields: none of the menu (a comment still goes).
+// clears, and why.
 var notCleared = map[string]struct {
 	why    string
 	fields []string
@@ -331,8 +331,7 @@ func missingUnsettable(completions map[string][]string) []string {
 		cleared := unsettableAttributes(r.Schema)
 		for name, field := range attributeFields(r.Schema) {
 			_, never := unreportedValues[path][field]
-			n, menu := notCleared[path]
-			if _, ok := cleared[name]; ok || never || menu && n.fields == nil || slices.Contains(n.fields, field) {
+			if _, ok := cleared[name]; ok || never || slices.Contains(notCleared[path].fields, field) {
 				continue
 			}
 			if slices.ContainsFunc(completions[path], func(f string) bool {
@@ -512,10 +511,8 @@ func TestUnsettableFieldsComplete(t *testing.T) {
 		}
 	}
 	for path, n := range notCleared {
-		if n.fields == nil && !slices.ContainsFunc(slices.Collect(maps.Keys(offered)), func(f string) bool {
-			return strings.HasPrefix(f, path+" ")
-		}) {
-			t.Errorf("%s of notCleared: no release offers to unset a field of it", path)
+		if len(n.fields) == 0 {
+			t.Errorf("%s of notCleared has no fields", path)
 		}
 		for _, f := range n.fields {
 			if !offered[path+" "+f] {

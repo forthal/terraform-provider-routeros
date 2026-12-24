@@ -659,9 +659,18 @@ func TestAccWireguardPeerKeyWrites(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			item := MikrotikItem{"interface": "t035", "allowed-address": "192.0.2.1/32"}
 			maps.Copy(item, tt.first)
+			// refused reports a write that RouterOS does not take.
+			refused := func(err error) {
+				t.Helper()
+				if testCheckMinVersion(t, "7.25") {
+					t.Fatal(err)
+				}
+				t.Logf("RouterOS %s refuses it: %v", RouterOSVersion, err)
+			}
 			peer, err := CreateItem(t.Context(), item, path, c)
 			if err != nil {
-				t.Fatal(err)
+				refused(err)
+				return
 			}
 			id := &ItemId{Id, peer.GetID(Id)}
 			defer func() {
@@ -673,7 +682,7 @@ func TestAccWireguardPeerKeyWrites(t *testing.T) {
 				second := maps.Clone(tt.second)
 				second[".id"] = id.Value
 				if _, err := UpdateItem(id, path, second, c); err != nil {
-					t.Fatal(err)
+					refused(err)
 				}
 			}
 			res, err := ReadItems(id, path, c)

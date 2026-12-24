@@ -21,7 +21,7 @@ output "qrcode" {
 
 ### Required
 
-- `password` (String, Sensitive) Password, ignored if T is nopass (in which case it may be omitted). Enclose in double quotes if it is an ASCII name, but could be interpreted as hex (i.e. "ABCD").
+- `password` (String, Sensitive) Password. With the type `nopass` it is ignored, and may be `""`. Enclose in double quotes if it is an ASCII name, but could be interpreted as hex (i.e. "ABCD").
 - `ssid` (String) Network SSID. Required. Enclose in double quotes if it is an ASCII name, but could be interpreted as hex (i.e. "ABCD").
 
 ### Optional
@@ -31,7 +31,7 @@ output "qrcode" {
 - `eap_method` (String) (WPA2-EAP only) EAP method, like TTLS or PWD.
 - `eap_phase2` (String) (WPA2-EAP only) Phase 2 method, like `MSCHAPV2`
 - `hidden` (Boolean) True if the network SSID is hidden.
-- `type` (String) Authentication type; can be WEP or WPA or WPA2-EAP, or nopass for no password. Or, omit for no password.
+- `type` (String) Authentication type: `WPA` (the default, also for WPA2 and WPA3), `WPA2`, `WPA2-EAP`, `WEP`, or `nopass` for a network without a password.
 
 ### Read-Only
 

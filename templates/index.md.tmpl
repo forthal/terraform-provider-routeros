@@ -101,6 +101,17 @@ To find out, in a terminal of the router:
 
 {{tffile "examples/provider/provider.tf"}}
 
+## The certificate of the router
+
+With `https://` and `apis://` the provider checks the certificate of the router before it sends the login. It has to come from an authority the system knows, unless one of these two is set:
+
+- **`ca_certificate`**: the file with the certificate of your own authority. It has to have at least one certificate in PEM format; a file without one is an error.
+- **`insecure = true`**: no check. Anybody between you and the router can read the login.
+
+## Redirects
+
+Over REST, the provider follows no redirects. A redirect turns a write into a read, which changes nothing on the router, and may lead the login elsewhere. If a server answers with one, for example a reverse proxy that sends `http://` to `https://`, the request fails, and the error names the target. Set `hosturl` to the address at which the router itself answers.
+
 ## Proxy
 
 Over REST, the provider connects to the router directly and ignores the proxy environment variables. Set `proxy_from_environment = true` (or `ROS_PROXY_FROM_ENVIRONMENT=true`) to send REST requests through a proxy: `HTTPS_PROXY` for an `https://` `hosturl`, `HTTP_PROXY` for an `http://` one, `socks5://` URLs included. Hosts in `NO_PROXY` and loopback addresses (`localhost`, `127.0.0.1`, `::1`) are still reached directly. The variables are read when the provider is configured. The setting applies to REST only: `api://` and `apis://` connections never use a proxy.

@@ -40,6 +40,8 @@ func Provider() *schema.Provider {
 		* router.local
 		* 127.0.0.1
 
+	The address has to be the one at which the router itself answers: over REST a redirect, such as from http:// to https://, is an error.
+
 
 	export ROS_HOSTURL=router.local or export MIKROTIK_HOST=router.local
 `,
@@ -74,7 +76,8 @@ func Provider() *schema.Provider {
 					[]string{"ROS_CA_CERTIFICATE", "MIKROTIK_CA_CERTIFICATE"},
 					nil,
 				),
-				Description: "Path to MikroTik's certificate authority file (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).",
+				Description: "Path to MikroTik's certificate authority file, with at least one certificate in PEM format " +
+					"(env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).",
 			},
 			"insecure": {
 				Type:     schema.TypeBool,

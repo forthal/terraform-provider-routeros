@@ -109,11 +109,13 @@ terraform {
 }
 
 provider "routeros" {
-  hosturl        = "https://router.local"        # env ROS_HOSTURL or MIKROTIK_HOST
-  username       = "admin"                       # env ROS_USERNAME or MIKROTIK_USER
-  password       = ""                            # env ROS_PASSWORD or MIKROTIK_PASSWORD
+  hosturl  = "https://router.local" # env ROS_HOSTURL or MIKROTIK_HOST
+  username = "admin"                # env ROS_USERNAME or MIKROTIK_USER
+  password = ""                     # env ROS_PASSWORD or MIKROTIK_PASSWORD
+
+  # How to check the certificate of the router; without either of the two, the system's authorities have to know it.
   ca_certificate = "/path/to/ca/certificate.pem" # env ROS_CA_CERTIFICATE or MIKROTIK_CA_CERTIFICATE
-  insecure       = true                          # env ROS_INSECURE or MIKROTIK_INSECURE
+  # insecure     = true                          # no check, env ROS_INSECURE or MIKROTIK_INSECURE
 }
 
 resource "routeros_interface_gre" "gre_hq" {
@@ -122,6 +124,17 @@ resource "routeros_interface_gre" "gre_hq" {
   disabled       = true
 }
 ```
+
+## The certificate of the router
+
+With `https://` and `apis://` the provider checks the certificate of the router before it sends the login. It has to come from an authority the system knows, unless one of these two is set:
+
+- **`ca_certificate`**: the file with the certificate of your own authority. It has to have at least one certificate in PEM format; a file without one is an error.
+- **`insecure = true`**: no check. Anybody between you and the router can read the login.
+
+## Redirects
+
+Over REST, the provider follows no redirects. A redirect turns a write into a read, which changes nothing on the router, and may lead the login elsewhere. If a server answers with one, for example a reverse proxy that sends `http://` to `https://`, the request fails, and the error names the target. Set `hosturl` to the address at which the router itself answers.
 
 ## Proxy
 
@@ -142,6 +155,8 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 		* router.local
 		* 127.0.0.1
 
+	The address has to be the one at which the router itself answers: over REST a redirect, such as from http:// to https://, is an error.
+
 
 	export ROS_HOSTURL=router.local or export MIKROTIK_HOST=router.local
 - `username` (String) Username for the MikroTik WEB/Winbox.
@@ -151,7 +166,7 @@ Over REST, the provider connects to the router directly and ignores the proxy en
 
 ### Optional
 
-- `ca_certificate` (String) Path to MikroTik's certificate authority file (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
+- `ca_certificate` (String) Path to MikroTik's certificate authority file, with at least one certificate in PEM format (env: ROS_CA_CERTIFICATE | MIKROTIK_CA_CERTIFICATE).
 - `insecure` (Boolean) Whether to verify the SSL certificate or not (env: ROS_INSECURE | MIKROTIK_INSECURE).
 - `password` (String, Sensitive) Password for the MikroTik user (env: ROS_PASSWORD | MIKROTIK_PASSWORD).
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).

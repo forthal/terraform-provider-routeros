@@ -10,6 +10,7 @@ import (
 	"net/http"
 	neturl "net/url"
 	"reflect"
+	"regexp"
 	"strings"
 )
 
@@ -97,6 +98,10 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 
 	defer func() { _ = res.Body.Close() }()
 
+	if res.StatusCode >= http.StatusMultipleChoices && res.StatusCode < http.StatusBadRequest {
+		return c.redirectError(restMethodName[method], url.Path, maskedUrl, res)
+	}
+
 	body, _ := io.ReadAll(res.Body)
 
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusBadRequest {
@@ -150,12 +155,48 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	return nil
 }
 
-// maskURLError hides the secrets in the query of the URL in an error of net/http: the one of the request, or
-// the one a redirect led to.
+const redirectAdvice = "set hosturl to the address at which the router itself answers"
+
+// redirectError returns the error for a response code 3xx. For a redirect it has the hosturl that leads to: the target
+// without the path of the request, if it ends with it. The query and a login of the target, which may be secrets, are
+// left out.
+func (c *RestClient) redirectError(method, path, maskedUrl string, res *http.Response) error {
+	msg := fmt.Sprintf("%s '%s' returned response code: %d", method, maskedUrl, res.StatusCode)
+	switch res.StatusCode {
+	case http.StatusMovedPermanently, http.StatusFound, http.StatusSeeOther, http.StatusTemporaryRedirect,
+		http.StatusPermanentRedirect:
+	default:
+		// 300 and 304 lead nowhere.
+		return fmt.Errorf("%s (%s), which is not an answer of the REST API: %s", msg, http.StatusText(res.StatusCode),
+			redirectAdvice)
+	}
+
+	msg += ", a redirect"
+	advice := "The provider follows no redirects, because a write would get lost: " + redirectAdvice
+	if target, err := res.Location(); err == nil {
+		msg += fmt.Sprintf(" to %q", target.Scheme+"://"+target.Host+target.Path)
+		base, found := strings.CutSuffix(target.Path, "/rest"+path)
+		hostURL := target.Scheme + "://" + target.Host + base
+		// Without TLS the login would be readable, so an http:// address is no advice.
+		if found && target.Scheme == "https" && hostURL != c.HostURL {
+			advice += fmt.Sprintf(". If this is your router: hosturl = %q", hostURL)
+		}
+	}
+	return fmt.Errorf("%s. %s", msg, advice)
+}
+
+// reInvalidLocation matches the errors of net/http that show the target of a redirect.
+var reInvalidLocation = regexp.MustCompile(`(?i)location header|header line: "location`)
+
+// maskURLError hides the secrets in an error of net/http: in the query of the URL of the request, and in the target
+// of a redirect that is no valid URL or no valid header, which net/http shows as it is.
 func maskURLError(path string, err error) error {
 	var urlErr *neturl.Error
 	if errors.As(err, &urlErr) {
 		urlErr.URL = maskURL(path, urlErr.URL)
+		if reInvalidLocation.MatchString(urlErr.Err.Error()) {
+			urlErr.Err = errors.New("the server answered with a redirect to an address that is not valid: " + redirectAdvice)
+		}
 	}
 	return err
 }

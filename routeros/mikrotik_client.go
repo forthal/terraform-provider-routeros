@@ -75,7 +75,9 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			ColorizedDebug(ctx, "Failed to read CA file '"+caCertificate+"', error: "+err.Error())
 			return nil, diag.Errorf("Failed to read CA file '%s', %v", caCertificate, err)
 		}
-		certPool.AppendCertsFromPEM(file)
+		if !certPool.AppendCertsFromPEM(file) {
+			return nil, diag.Errorf("The CA file '%s' (ca_certificate) has no certificate in PEM format", caCertificate)
+		}
 		tlsConf.RootCAs = certPool
 	}
 
@@ -177,6 +179,9 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		// Make the timeout smaller so that the lifetime of the context is less than the lifetime of the session.
 		Timeout:   time.Duration(d.Get("rest_timeout").(int)) * time.Second,
 		Transport: restTransport(&tlsConf, d.Get("proxy_from_environment").(bool)),
+		// SendRequest makes an error of a redirect. Following one turns a write into a GET (301, 302, 303),
+		// and may send the login to another port or without TLS.
+		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
 	}
 
 	if RouterOSVersion == "" {

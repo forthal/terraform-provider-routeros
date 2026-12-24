@@ -232,7 +232,7 @@ func ResourceContainer() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Interval between health checks.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 			ValidateFunc:     ValidationTime,
 		},
 		"healthcheck_retries": {
@@ -245,21 +245,21 @@ func ResourceContainer() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Interval between health checks during the start period.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 			ValidateFunc:     ValidationTime,
 		},
 		"healthcheck_start_period": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Time after the start during which failed health checks do not count.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 			ValidateFunc:     ValidationTime,
 		},
 		"healthcheck_timeout": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Time after which a health check counts as failed.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 			ValidateFunc:     ValidationTime,
 		},
 		"hostname": {
@@ -467,7 +467,7 @@ func ResourceContainer() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Time to wait after the stop signal before the container is killed.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			DiffSuppressFunc: TimeEqual,
 			ValidateFunc:     ValidationTime,
 		},
 		"swap_current": {

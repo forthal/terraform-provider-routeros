@@ -70,7 +70,8 @@ func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
 		item[field] = wireguardKeyAuto
 		if v != wireguardKeyAuto {
 			// What the word none does depends on the version (TestAccWireguardPeerKeyWrites): 7.24.8 keeps
-			// the private key, and 7.25.3 calculates the public key of zeros and refuses none for a preshared key.
+			// the private key, 7.25.3 calculates the public key of zeros and refuses none for a preshared key, and
+			// 7.26rc4 refuses it for both.
 			item[field] = ""
 		}
 	}

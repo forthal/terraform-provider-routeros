@@ -607,9 +607,9 @@ resource "terraform_data" "test" {
 }
 
 // What RouterOS does with the keys of a peer in one write, each on a new peer.
-// The provider relies on it. Where 7.24.8 does something else than 7.25.3, the
-// table has both. A version that does neither fails with the whole table, as CI does not show the log of a test that passes. The table has
-// no keys.
+// The provider relies on it. A version that does something else than expected
+// fails with the whole table, as CI does not show the log of a test that passes.
+// The table has no keys.
 func TestAccWireguardPeerKeyWrites(t *testing.T) {
 	const (
 		path     = "/interface/wireguard/peers"
@@ -631,40 +631,55 @@ func TestAccWireguardPeerKeyWrites(t *testing.T) {
 	type item = MikrotikItem
 	tests := []struct {
 		name          string
-		create, write item // a nil write: the create is the case
-		want          string
-		before725     string // if it is another one
+		create, write item   // a nil write: the create is the case
+		want          string // on 7.25.3
 	}{
-		{"private none", both, item{private: "none"}, "none | the same | of zeros", "the same | the same | the same"},
-		{"private empty", both, item{private: ""}, "none | the same | the same", ""},
-		{"private unset", both, item{unsetKey + private: ""}, "the same | the same | the same", ""},
-		{"private zeros", both, item{private: wireguardZeroKey}, "zeros | the same | of zeros", ""},
-		{"private another key", both, item{private: second}, "as written | the same | of the private key", ""},
-		{"private auto", both, item{private: "auto"}, "another key | the same | of the private key", ""},
-		{"preshared none", both, item{shared: "none"}, "refused", "the same | none | the same"},
-		{"preshared empty", both, item{shared: ""}, "the same | none | the same", ""},
-		{"preshared unset", both, item{unsetKey + shared: ""}, "the same | the same | the same", ""},
-		{"preshared zeros", both, item{shared: wireguardZeroKey}, "the same | zeros | the same", ""},
-		{"preshared another key", both, item{shared: first}, "the same | as written | the same", ""},
-		{"preshared auto", both, item{shared: "auto"}, "the same | another key | the same", ""},
-		{"both none", both, item{private: "none", shared: "none"}, "refused", "the same | none | the same"},
-		{"both empty", both, item{private: "", shared: ""}, "none | none | the same", ""},
-		{"another public", both, item{public: other}, "none | the same | as written", ""},
-		{"the same public", both, item{public: own}, "none | the same | the same", ""},
-		{"auto, another public", both, item{private: "auto", public: other}, "another key | the same | of the private key", ""},
-		{"none, another public", both, item{private: "none", public: other}, "none | the same | of zeros", "none | the same | as written"},
-		{"empty, another public", both, item{private: "", public: other}, "none | the same | as written", ""},
-		{"none, the same public", both, item{private: "none", public: own}, "none | the same | of zeros", "none | the same | the same"},
-		{"empty, the same public", both, item{private: "", public: own}, "none | the same | the same", ""},
-		{"a key, another public", both, item{private: second, public: other}, "as written | the same | of the private key", ""},
-		{"new: a private key", item{private: first}, nil, "as written | none | of the private key", ""},
-		{"new: a public key", item{public: other}, nil, "none | none | as written", ""},
-		{"new: auto and public", item{private: "auto", public: other}, nil, "another key | none | of the private key", ""},
-		{"new: none and public", item{private: "none", public: other}, nil, "none | none | of zeros", "none | none | as written"},
-		{"new: empty and public", item{private: "", public: other}, nil, "none | none | as written", ""},
-		{"new: a key and public", item{private: first, public: other}, nil, "as written | none | of the private key", ""},
-		{"new: preshared none", item{public: other, shared: "none"}, nil, "refused", "none | none | as written"},
-		{"new: preshared empty", item{public: other, shared: ""}, nil, "none | none | as written", ""},
+		{"private none", both, item{private: "none"}, "none | the same | of zeros"},
+		{"private empty", both, item{private: ""}, "none | the same | the same"},
+		{"private unset", both, item{unsetKey + private: ""}, "the same | the same | the same"},
+		{"private zeros", both, item{private: wireguardZeroKey}, "zeros | the same | of zeros"},
+		{"private another key", both, item{private: second}, "as written | the same | of the private key"},
+		{"private auto", both, item{private: "auto"}, "another key | the same | of the private key"},
+		{"preshared none", both, item{shared: "none"}, "refused"},
+		{"preshared empty", both, item{shared: ""}, "the same | none | the same"},
+		{"preshared unset", both, item{unsetKey + shared: ""}, "the same | the same | the same"},
+		{"preshared zeros", both, item{shared: wireguardZeroKey}, "the same | zeros | the same"},
+		{"preshared another key", both, item{shared: first}, "the same | as written | the same"},
+		{"preshared auto", both, item{shared: "auto"}, "the same | another key | the same"},
+		{"both none", both, item{private: "none", shared: "none"}, "refused"},
+		{"both empty", both, item{private: "", shared: ""}, "none | none | the same"},
+		{"another public", both, item{public: other}, "none | the same | as written"},
+		{"the same public", both, item{public: own}, "none | the same | the same"},
+		{"auto, another public", both, item{private: "auto", public: other}, "another key | the same | of the private key"},
+		{"none, another public", both, item{private: "none", public: other}, "none | the same | of zeros"},
+		{"empty, another public", both, item{private: "", public: other}, "none | the same | as written"},
+		{"none, the same public", both, item{private: "none", public: own}, "none | the same | of zeros"},
+		{"empty, the same public", both, item{private: "", public: own}, "none | the same | the same"},
+		{"a key, another public", both, item{private: second, public: other}, "as written | the same | of the private key"},
+		{"new: a private key", item{private: first}, nil, "as written | none | of the private key"},
+		{"new: a public key", item{public: other}, nil, "none | none | as written"},
+		{"new: auto and public", item{private: "auto", public: other}, nil, "another key | none | of the private key"},
+		{"new: none and public", item{private: "none", public: other}, nil, "none | none | of zeros"},
+		{"new: empty and public", item{private: "", public: other}, nil, "none | none | as written"},
+		{"new: a key and public", item{private: first, public: other}, nil, "as written | none | of the private key"},
+		{"new: preshared none", item{public: other, shared: "none"}, nil, "refused"},
+		{"new: preshared empty", item{public: other, shared: ""}, nil, "none | none | as written"},
+	}
+	// Where another version does something else than 7.25.3.
+	before725 := map[string]string{
+		"private none":          "the same | the same | the same",
+		"preshared none":        "the same | none | the same",
+		"both none":             "the same | none | the same",
+		"none, another public":  "none | the same | as written",
+		"none, the same public": "none | the same | the same",
+		"new: none and public":  "none | none | as written",
+		"new: preshared none":   "none | none | as written",
+	}
+	from726 := map[string]string{ // 7.26rc4, which is 7.26 here (testRouterClient)
+		"private none":          refused,
+		"none, another public":  refused,
+		"none, the same public": refused,
+		"new: none and public":  refused,
 	}
 	// describe tells what is in the three fields.
 	describe := func(now, before, written item) string {
@@ -750,8 +765,11 @@ func TestAccWireguardPeerKeyWrites(t *testing.T) {
 	table := fmt.Sprintf("RouterOS %s, after the write: private-key | preshared-key | public-key", RouterOSVersion)
 	for _, tt := range tests {
 		want := tt.want
-		if tt.before725 != "" && !testCheckMinVersion(t, "7.25") {
-			want = tt.before725
+		if v, ok := before725[tt.name]; ok && !testCheckMinVersion(t, "7.25") {
+			want = v
+		}
+		if v, ok := from726[tt.name]; ok && testCheckMinVersion(t, "7.26") {
+			want = v
 		}
 		for n, transport := range testNames {
 			if n > 0 && got[tt.name][n] == got[tt.name][0] {

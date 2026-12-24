@@ -1,3 +1,103 @@
+## [2.15.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.14.0...v2.15.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **system_certificate:** these imports worked with 2.14.0, and are now errors when
+routeros_system_certificate creates the certificate. Certificates in the
+state are not affected until they are replaced.
+- The router already has a certificate with the name, and RouterOS imports
+nothing: it has the same certificate already, under this or another name, or
+cannot use the file. 2.14.0 took the certificate with that name into the
+state, and a destroy deleted it. If the file is damaged or its PEM text is
+indented, correct it and choose a free name. If the router has the same
+certificate, another name does not help. If the resource is not in the state,
+remove it from the configuration and use the certificate by its name on the
+router. If it is in the state, keep it: removing it from the configuration
+deletes the certificate on the router. Before you delete a certificate on the
+router yourself, check that no service, such as www-ssl, api-ssl or a VPN,
+uses it.
+- cert_file_content has a chain, and the router has its certificate already,
+but not an issuer. 2.14.0 imported the issuer in its place, with the name of
+the resource. Do the same as for a certificate that the router has, and
+import the issuer with its own resource.
+- cert_file_content has several certificates, and the provider cannot read one
+of them. Leave only the certificate of the resource in it.
+- RouterOS skipped the private key, because the passphrase is wrong, the key
+belongs to another certificate, or its PEM text is damaged or indented.
+2.14.0 left the certificate without a key. Correct the passphrase or the key,
+or remove key_file_content or key_file_name if the certificate needs no key.
+The same goes for a private key in cert_file_content. For a certificate in the
+state, this replaces it.
+- RouterOS imported no certificate from the file of the certificate, because it
+cannot use the file or has that certificate already, but a new one from the
+file of the key, and 2.14.0 took that one. Put the certificate of the resource
+in cert_file_content or cert_file_name, and only the key in the file of the key.
+
+Co-authored-by: Anton Petryk <TohaUA@users.noreply.github.com>
+* **system_clock:** `date` and `time` of `routeros_system_clock` have the value that was applied, and no longer what the clock shows. The first plan after the upgrade from a release up to 2.14.0, or after an import, shows them once as a change if they are in the configuration; the apply puts them into the state with a warning and does not touch the clock. A value that is changed together with the upgrade is not written either: use `terraform apply -replace` to write it. An attribute that the configuration leaves out no longer has the current reading, so change outputs and references that use it as the current date or time. A release up to 2.14.0 cannot read the new state.
+
+Co-authored-by: Anton Petryk <TohaUA@users.noreply.github.com>
+* **client:** two configurations of the provider that did not work as written are now errors.
+
+`hosturl` has to be the address at which the router itself answers over REST. Until now the provider followed redirects, for example from a reverse proxy that sends `http://` to `https://`: reads worked, and most writes were lost without an error. If the error says that a request was redirected, set `hosturl` to the target:
+
+```terraform
+// before
+provider "routeros" {
+  hosturl = "http://router.example"
+}
+
+// after
+provider "routeros" {
+  hosturl = "https://router.example"
+}
+```
+
+Before the first apply with the new `hosturl`, read the plan. Every write that went through a redirect with 301, 302 or 303 was lost, and the state may be wrong (307 and 308 keep the write):
+
+- A resource that was created may have the `id` of another item of the router in the state, the first one of its menu. The plan then shows a change or a replacement of that other item, and an apply would overwrite or delete it. A destroy, or taking the resource out of the configuration, would delete it, too. Compare the `id` with the router. Remove such a resource from the state with `terraform state rm`, and then let Terraform create it, or import the right item.
+- An object that was destroyed, also for a replacement, is still on the router, and no plan shows it. Delete it by hand.
+- A change of an item or of a setting shows up in the plan again, and an apply makes it. A value that RouterOS does not return, such as the password of a `routeros_system_user`, or most passwords and keys for a login without the policy `sensitive`, does not show up: the router still has the old one. Set it on the router, or change it in the configuration once more.
+
+`ca_certificate` has to name a file with at least one certificate in PEM format, also where the connection does not use it, as with `http://` and `api://`. Convert a file in DER format with `openssl x509 -inform der -in ca.der -out ca.pem`, or remove the attribute if it is not needed.
+
+Co-authored-by: Anton Petryk <TohaUA@users.noreply.github.com>
+* **container:** `routeros_container` is replaced when `layer_dir` in the configuration is another directory than the container has. Before, RouterOS ignored or refused the new directory, and the container stayed. With the old container RouterOS deletes its `root_dir` and whatever the container wrote there. Review the first plan after the upgrade: if it replaces a container for `layer_dir`, remove `layer_dir` from the configuration to keep the container. A container that was added without `layer_dir` has none of its own: any directory, also the one of `/container/config`, replaces it. For one that was added with `layer_dir`, the directory it has works, too. Keep persistent data on a `mount`, and block a replacement with `prevent_destroy`:
+
+```terraform
+resource "routeros_container" "app" {
+  # ...
+  root_dir  = "usb1/app/root"
+  layer_dir = "usb1/layers"               # the directory the container was added with
+  mount     = ["/usb1/app/data:/data:rw"] # stays when the container is replaced
+
+  lifecycle {
+    prevent_destroy = true # a plan that replaces the container fails
+  }
+}
+```
+
+### Features
+
+* **provider:** add `tls_fingerprint` to pin the certificate of the router ([02e208e](https://github.com/forthal/terraform-provider-routeros/commit/02e208e36dabc54d9ac20896fb1b54b28f96f9c9))
+* **routing_bgp:** take the AS number of a connection from its template or instance when as is left out ([94dec16](https://github.com/forthal/terraform-provider-routeros/commit/94dec1609eab2180280fb1b06b4e72e74f56cd56))
+
+### Bug Fixes
+
+* **client:** refuse a redirect over REST and a `ca_certificate` file without a certificate ([aeecace](https://github.com/forthal/terraform-provider-routeros/commit/aeecace311ce13e72b81e9c0b7fb21c87c1972ed))
+* **client:** return an error for a `hosturl` with an unknown scheme ([ca468cc](https://github.com/forthal/terraform-provider-routeros/commit/ca468cc8d9d8b28e314df09f7730b05d454cb09f))
+* **container:** compare directories as RouterOS reads them, and replace a container for a new layer_dir ([27294cf](https://github.com/forthal/terraform-provider-routeros/commit/27294cf3f63af4c967c0cc3996c6066450ca68c5))
+* **container:** show no change for the same time written in another way ([1b5cb47](https://github.com/forthal/terraform-provider-routeros/commit/1b5cb47762ed3843b5c0616c738f2385bb0eecaa))
+* **ip_service:** accept the service `reverse-proxy` ([4e720bc](https://github.com/forthal/terraform-provider-routeros/commit/4e720bce80a58789485b454e55889b50319e31cd))
+* **queue_type:** check the words of `cake_overhead_scheme` ([ef9416b](https://github.com/forthal/terraform-provider-routeros/commit/ef9416bc33e4f2421c793ee12e413d66838a89da))
+* refuse a time a fraction of a second too long at plan ([9d20208](https://github.com/forthal/terraform-provider-routeros/commit/9d202082b3071602347d71cb76f40ce02ab68efd))
+* **system_certificate:** remove the key file of a failed import, and set trust_store and trusted ([719a22d](https://github.com/forthal/terraform-provider-routeros/commit/719a22d74cee44c789ce5b07e66048bcc4d0f69c))
+* **system_clock:** write date and time only when they change ([ab7acda](https://github.com/forthal/terraform-provider-routeros/commit/ab7acdae5dc1b2fb6d27babec7ddfc289479fd2c))
+* **system_routerboard_settings:** refuse reformat times out of range at plan ([c2d5ed6](https://github.com/forthal/terraform-provider-routeros/commit/c2d5ed616d2c3718e0802af969cf28db415e112d))
+* **wifi_easy_connect:** accept the type `WPA` ([6ec7bef](https://github.com/forthal/terraform-provider-routeros/commit/6ec7befabe740f30360cf4dd97c0d60bd88acf27))
+* **wireguard_peer:** drop white space around `public_key` ([1f19c29](https://github.com/forthal/terraform-provider-routeros/commit/1f19c29edbad398a4acee54128654152fe35c036))
+* **wireguard:** drop white space around `private_key` ([e4914ff](https://github.com/forthal/terraform-provider-routeros/commit/e4914ffffc54296e69e432d2a047f52f6d7a4d38))
+
 ## [2.14.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.13.0...v2.14.0) (2026-12-24)
 
 ### ⚠ BREAKING CHANGES

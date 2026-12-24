@@ -114,7 +114,7 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/interface/wifi/security/multi-passphrase": {"vlan_id": {vlanIds, "0|4096|1k"}},
 	"/interface/wireguard/peers": {
 		"endpoint_port":        {numbers + "|0|13231|4294967295", noNumbers + "|4294967296"},
-		"persistent_keepalive": {"0s|0|25|25s|18h12m15s", "18h12m16s|none"},
+		"persistent_keepalive": {"0s|0|25|25s|18h12m15s", "18h12m15s1ms|65535.5|18h12m16s|none"},
 	},
 	"/interface/wireless": {"arp": {"local-proxy-arp|enabled", "auto"}, "multicast_helper": {"default|dhcp|disabled|full", "dis"},
 		"vht_basic_mcs":     {"none|mcs0-8|`mcs0-8`|mcs0-9,none", "mcs0-6"},
@@ -167,8 +167,8 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/system/routerboard/settings": {"boot_device": {"compact-flash|try-ethernet-then-compact-flash|nand-only", "usb"},
 		"preboot_etherboot_server": {"any|192.0.2.1", "all|192.0.2"},
 		// A hAP ax3 refuses the same: TestAccRouterboardReformatHoldButton.
-		"reformat_hold_button":     {"5s|5|1m30s|00:00:05|5m|300", "4s|4|0|5m1s|301|6m|abc"},
-		"reformat_hold_button_max": {"15s|15|1m30s|00:10:00|10m|600", "14s|14|0|10m1s|601|11m|abc"}},
+		"reformat_hold_button":     {"5s|5|1m30s|00:00:05|5m|300", "4s|4|4s900ms|0|5m1ms|300.5|5m1s|301|6m|abc"},
+		"reformat_hold_button_max": {"15s|15|1m30s|00:10:00|10m|600", "14s|14|14s900ms|0|10m1ms|600.5|10m1s|601|11m|abc"}},
 	"/system/script": {"policy": {"romon|read", "api"}},
 	"/tool/e-mail":   {"port": {numbers + "|0|25|65535", noNumbers + "|65536"}},
 	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|2147483647", "ip|2147483648|-1"}},

@@ -691,7 +691,8 @@ var (
 	}
 
 	// ValidationDurationBetween returns a SchemaValidateFunc which tests if the provided value
-	// is a valid duration expected by RouterOS and is between minVal and maxVal (inclusive)
+	// is a valid duration expected by RouterOS and is between minVal and maxVal seconds (inclusive).
+	// RouterOS refuses a fraction of a second above the longest time, too (measured on 7.25.3).
 	ValidationDurationBetween = func(minVal, maxVal int) schema.SchemaValidateFunc {
 		return func(i interface{}, k string) (warnings []string, errors []error) {
 			value, ok := i.(string)
@@ -706,7 +707,10 @@ var (
 				return warnings, errors
 			}
 
-			return validation.IntBetween(minVal, maxVal)(int(duration.Seconds()), k)
+			if duration < time.Duration(minVal)*time.Second || duration > time.Duration(maxVal)*time.Second {
+				errors = append(errors, fmt.Errorf("expected %s to be in the range (%d - %d) seconds, got %s", k, minVal, maxVal, value))
+			}
+			return warnings, errors
 		}
 	}
 

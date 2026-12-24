@@ -71,9 +71,10 @@ func TestAccRouterboardReformatHoldButton(t *testing.T) {
 				refused      *regexp.Regexp // nil: taken
 			}{
 				{hold, "5s", nil}, {hold, "1m50s", nil}, {hold, "1m51s", tooClose}, {hold, "2m", tooClose}, {hold, "5m", tooClose},
-				{hold, "4s", outOfRange}, {hold, "5m1s", outOfRange},
+				{hold, "4s900ms", outOfRange}, {hold, "4s", outOfRange}, {hold, "5m1ms", outOfRange}, {hold, "5m1s", outOfRange},
 				{holdMax, "10m", nil}, {holdMax, "1m10s", nil}, {holdMax, "1m9s", tooClose}, {holdMax, "1m", tooClose},
-				{holdMax, "15s", tooClose}, {holdMax, "14s", outOfRange}, {holdMax, "10m1s", outOfRange},
+				{holdMax, "15s", tooClose}, {holdMax, "14s900ms", outOfRange}, {holdMax, "14s", outOfRange},
+				{holdMax, "10m1ms", outOfRange}, {holdMax, "10m1s", outOfRange},
 			} {
 				both, other := MikrotikItem{hold: "1m", holdMax: "2m"}, holdMax
 				if tt.field == holdMax {

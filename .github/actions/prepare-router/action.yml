@@ -1,0 +1,93 @@
+# What a job needs before it starts a RouterOS router with make check: Go,
+# Terraform, QEMU and the image of the version. The acceptance tests
+# (module_testing.yml) and a run of selected tests (selected_testing.yml) use
+# the same steps, so a test meets the same router in both.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Prepare a test router
+description: Go, Terraform, QEMU and the RouterOS image for make check
+inputs:
+  version:
+    description: The RouterOS version
+    required: true
+  arch:
+    description: The architecture of the router, x86_64 (with KVM) or arm64 (emulated)
+    required: true
+  container-image:
+    description: Whether to cache the image of the container tests, true or false
+    default: 'false'
+  releases:
+    description: Whether to fetch the releases that the upgrade tests start from, true or false
+    default: 'false'
+runs:
+  using: composite
+  steps:
+    - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        go-version-file: go.mod
+
+    # The wrapper rewrites terraform's output, which the smoke test parses.
+    - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+      with:
+        terraform_wrapper: false
+
+    - uses: ./.github/actions/install-qemu
+      with:
+        packages: ${{ inputs.arch == 'arm64' && 'qemu-system-arm qemu-efi-aarch64 qemu-utils' || 'qemu-system-x86 qemu-utils' }}
+
+    - name: Enable KVM
+      if: inputs.arch != 'arm64'
+      shell: bash
+      run: |
+        echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' |
+          sudo tee /etc/udev/rules.d/99-kvm4all.rules
+        sudo udevadm control --reload-rules
+        sudo udevadm trigger --name-match=kvm
+
+    # CHR image and all_packages zip, checked against MikroTik's sha256.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ~/.cache/routeros-chr/${{ inputs.version }}
+        key: routeros-chr-${{ inputs.arch == 'arm64' && 'arm64-guest' || runner.arch }}-${{ inputs.version }}
+
+    # The image of the container test, so that a limit of Docker Hub does
+    # not fail it. container.go pins the image and names the file.
+    - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.container-image == 'true'
+      with:
+        path: ~/.cache/routeros-chr/containers
+        key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
+
+    # Terraform installs them from this directory instead of the Registry and
+    # github.com, which did not always answer. With one release in it Terraform
+    # does not ask the Registry for another, so it gets all that the tests use
+    # (TestReleasesOfUpgradeTests) or none: after four failures, at most
+    # 7 minutes, the tests try it themselves.
+    - name: Fetch the release that the upgrade tests start from
+      if: inputs.releases == 'true'
+      shell: bash
+      run: |
+        releases=$(sed -n 's/^const testAcc[A-Za-z]*Release = "\(.*\)"$/\1/p' routeros/*_test.go | sort -u)
+        test -n "$releases"
+        set -- 10 30 60 # the pauses after a failure
+        for release in $releases; do
+          mkdir "$RUNNER_TEMP/release-$release"
+          echo "terraform {
+            required_providers {
+              routeros = {
+                source  = \"forthal/routeros\"
+                version = \"$release\"
+              }
+            }
+          }" > "$RUNNER_TEMP/release-$release/main.tf"
+          until timeout 60 terraform -chdir="$RUNNER_TEMP/release-$release" providers mirror "$RUNNER_TEMP/releases"; do
+            if [ $# -eq 0 ]; then
+              echo "::warning::release $release could not be fetched"
+              exit 0
+            fi
+            sleep "$1"
+            shift
+          done
+        done
+        mkdir -p "$HOME/.terraform.d/plugins"
+        cp -R "$RUNNER_TEMP/releases/." "$HOME/.terraform.d/plugins"

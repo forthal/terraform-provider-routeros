@@ -22,8 +22,8 @@ resource "routeros_user_manager_user_profile" "test" {
 
 ### Required
 
-- `profile` (String) Name of the profile to assign to the user.
-- `user` (String) Name of the user to use the specified profile.
+- `profile` (String) Name of the profile to assign to the user. Another profile replaces the item: RouterOS cannot change it.
+- `user` (String) Name of the user to use the specified profile. Another user replaces the item: RouterOS cannot change it.
 
 ### Optional
 

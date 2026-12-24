@@ -24,12 +24,14 @@ func ResourceUserManagerUserProfile() *schema.Resource {
 		"profile": {
 			Type:        schema.TypeString,
 			Required:    true,
-			Description: "Name of the profile to assign to the user.",
+			ForceNew:    true, // the menu has no set
+			Description: "Name of the profile to assign to the user. Another profile replaces the item: RouterOS cannot change it.",
 		},
 		"user": {
 			Type:        schema.TypeString,
 			Required:    true,
-			Description: "Name of the user to use the specified profile.",
+			ForceNew:    true,
+			Description: "Name of the user to use the specified profile. Another user replaces the item: RouterOS cannot change it.",
 		},
 	}
 

@@ -64,6 +64,7 @@ func hasSecret(s map[string]*schema.Schema) bool {
 // Without a value to keep, the attribute is empty: after an import, and where
 // the state has the asterisks itself, as older releases saved them. The plan
 // then sets the secret of the configuration once, and nothing if there is none.
+// keepUnseen has the exception.
 func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		before := map[string]interface{}{}
@@ -75,7 +76,7 @@ func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
 		diags := f(ctx, d, m)
 		for name, v := range before {
 			kept, hidden := unhide(d.Get(name), v)
-			if !hidden {
+			if !hidden || isHidden(d.Get(name)) && keepUnseen(s, d, name, v) {
 				continue
 			}
 			if err := d.Set(name, kept); err != nil {
@@ -84,6 +85,20 @@ func keepHidden(s map[string]*schema.Schema, f crudFunc) crudFunc {
 		}
 		return diags
 	}
+}
+
+// keepUnseen tells whether the state keeps the asterisks for a secret it never
+// had: after an import, and where an older release saved them. They mean that
+// the router may have one. That is for the keys of a WireGuard peer: with an
+// empty value, auto in the configuration would replace a key that is in use
+// (wireguardKeyKept).
+func keepUnseen(s map[string]*schema.Schema, d *schema.ResourceData, name string, before interface{}) bool {
+	if s[MetaResourcePath].Default != "/interface/wireguard/peers" || wireguardPeerKeys[name] == "" {
+		return false
+	}
+	state := d.GetRawState()
+	imported := state.IsKnown() && !state.IsNull() && state.GetAttr(KeyInterface).IsNull()
+	return isHidden(before) || imported && before == ""
 }
 
 // unhide returns the value of an attribute with what it had before in place of

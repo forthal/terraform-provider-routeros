@@ -6,7 +6,7 @@ import (
 
 // macAttributes are the attributes with a MAC address that do not compare it by
 // themselves, as PropMacAddressRw and MacAddressEqual do. RouterOS takes a MAC
-// address in several forms (02-00-00-00-01-0a, 02.00.00.00.01.0a) and reads it
+// address in several forms (02-00-00-00-01-0a, 2:0:0:0:1:a, see parseMac) and reads it
 // back as 02:00:00:00:01:0A, so the plan would show a change that never goes
 // away. TestMacAddressForms finds the ones that are missing here.
 var macAttributes = map[string][]string{

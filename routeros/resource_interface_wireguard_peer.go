@@ -1,8 +1,200 @@
 package routeros
 
 import (
+	"context"
+	"errors"
+	"maps"
+	"slices"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
+
+const (
+	wireguardKeyAuto = "auto" // RouterOS generates a key at each write of it
+	wireguardKeyNone = "none"
+)
+
+// noWireguardKey tells whether the value of a key of a peer means that it has
+// none. RouterOS calculates with a key of zeros where it does not take the
+// value for a key; the second one is what it makes of that.
+func noWireguardKey(v string) bool {
+	switch v {
+	case "", wireguardKeyNone, "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAEA=":
+		return true
+	}
+	return false
+}
+
+// wireguardPeerKeys are the attributes with a key that RouterOS generates for auto.
+var wireguardPeerKeys = map[string]string{"private_key": "private-key", "preshared_key": "preshared-key"}
+
+// wireguardKeyKept is for a key of a peer: auto takes the key that is there, so
+// RouterOS generates one once, and none is the same as no key. The asterisks in
+// the state are a key nobody has seen (keepUnseen): the plan shows that auto
+// takes it, and nothing is written.
+func wireguardKeyKept(_, old, new string, _ *schema.ResourceData) bool {
+	return old == new || new == wireguardKeyAuto && !noWireguardKey(old) && !isHidden(old) || noWireguardKey(old) && noWireguardKey(new)
+}
+
+// wireguardKeyMade tells whether RouterOS makes the key of the attribute, or
+// clears it, in the apply of this plan: wireguardPeerKeysDiff planned it as
+// not known.
+func wireguardKeyMade(d *schema.ResourceData, attribute string) bool {
+	plan := d.GetRawPlan()
+	return !plan.IsKnown() || !plan.IsNull() && !plan.GetAttr(attribute).IsKnown()
+}
+
+// writeWireguardPeerKeys changes what is sent of the keys of a peer. A key of
+// the configuration goes as it is. The words are sent only when the plan has a
+// change for them: the value of the state is a key that may have been changed
+// on the router since.
+func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
+	config := d.GetRawConfig()
+	private := false // a private key is sent that the router does not have
+	for attribute, field := range wireguardPeerKeys {
+		if !attributeConfigured(d, attribute) {
+			continue
+		}
+		v := config.GetAttr(attribute).AsString()
+		if v != wireguardKeyAuto && !noWireguardKey(v) {
+			private = private || attribute == "private_key" && d.HasChange(attribute)
+			continue
+		}
+		if !wireguardKeyMade(d, attribute) {
+			delete(item, field)
+			continue
+		}
+		private = private || attribute == "private_key"
+		item[field] = wireguardKeyAuto
+		if v != wireguardKeyAuto {
+			// What the word none does depends on the version (TestAccWireguardPeerKeyWrites): 7.24.8 keeps
+			// the private key, 7.25.3 calculates the public key of zeros and refuses none for a preshared key, and
+			// 7.26rc4 refuses it for both.
+			item[field] = ""
+		}
+	}
+	// RouterOS drops the private key when it gets a public one alone, also the one it has.
+	update := d.Id() != "" && !d.IsNewResource()
+	if update && !private && !d.HasChange("public_key") || !attributeConfigured(d, "public_key") {
+		delete(item, "public-key")
+	}
+}
+
+// wireguardPeerKeysDiff plans what the apply makes as not known yet: the key
+// that RouterOS generates for auto, the empty one for none, and the public key
+// that it calculates from the private one. Another resource that refers to
+// them would otherwise fail in the apply.
+//
+// The private key wins over a public key in the same write, so one next to a key
+// that RouterOS generates never takes effect. Next to a key that is generated
+// already it is refused, too: written alone it drops that key, which the plan
+// would not show.
+func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	config := d.GetRawConfig()
+	if !config.IsKnown() || config.IsNull() {
+		return nil
+	}
+	privateChanges, generated := false, false
+	for attribute := range wireguardPeerKeys {
+		v := config.GetAttr(attribute)
+		if v.IsKnown() && v.IsNull() {
+			continue
+		}
+		before, _ := d.GetChange(attribute)
+		old := before.(string)
+		changes, made := true, false
+		if v.IsKnown() {
+			auto, none := v.AsString() == wireguardKeyAuto, noWireguardKey(v.AsString())
+			made = auto && noWireguardKey(old) || none && !noWireguardKey(old)
+			changes = made || !auto && !none && v.AsString() != old
+			generated = generated || attribute == "private_key" && auto && made
+		}
+		if made {
+			if err := d.SetNewComputed(attribute); err != nil {
+				return err
+			}
+		}
+		if attribute == "private_key" {
+			// Without a private key the public one stays.
+			privateChanges = changes && (!v.IsKnown() || !noWireguardKey(v.AsString()))
+		}
+	}
+	private, public := config.GetAttr("private_key"), config.GetAttr("public_key")
+	oldPrivate, _ := d.GetChange("private_key")
+	oldPublic, _ := d.GetChange("public_key")
+	samePublic := public.IsKnown() && (public.IsNull() || public.AsString() == oldPublic)
+	if private.IsKnown() && private.IsNull() && !samePublic && !noWireguardKey(oldPrivate.(string)) {
+		// RouterOS drops the private key (writeWireguardPeerKeys).
+		return d.SetNewComputed("private_key")
+	}
+	if public.IsNull() {
+		if d.Id() != "" && privateChanges {
+			return d.SetNewComputed("public_key")
+		}
+		return nil
+	}
+	if !private.IsKnown() || private.IsNull() || private.AsString() != wireguardKeyAuto || !public.IsKnown() {
+		return nil
+	}
+	if !generated && samePublic {
+		return nil
+	}
+	return errors.New("public_key does not belong to the key that private_key = \"auto\" generates: remove public_key, and read " +
+		"it from this resource. For a peer that has its own private key, remove private_key, or set it to \"none\". " + destroyRefused)
+}
+
+// nameHiddenKeys has the state say auto for a key that RouterOS generated and
+// hides from this login, and nothing for one that is removed. Every other key
+// is the one of the plan (keepHidden). It warns about what Terraform does not
+// know.
+func nameHiddenKeys(change crudFunc) crudFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		diags := change(ctx, d, m)
+		if diags.HasError() || d.Id() == "" {
+			return diags
+		}
+		for _, attribute := range slices.Sorted(maps.Keys(wireguardPeerKeys)) {
+			if !isHidden(d.Get(attribute)) {
+				continue
+			}
+			auto := attributeConfigured(d, attribute) && d.GetRawConfig().GetAttr(attribute).AsString() == wireguardKeyAuto
+			warning := diag.Diagnostic{Severity: diag.Warning, AttributePath: cty.GetAttrPath(attribute)}
+			if !wireguardKeyMade(d, attribute) {
+				if state := d.GetRawState(); auto && !state.IsNull() && !state.GetAttr(attribute).IsNull() &&
+					isHidden(state.GetAttr(attribute).AsString()) {
+					warning.Summary = "RouterOS hides from this login whether the peer has a " + attribute
+					warning.Detail = "The provider wrote none, so a key that is on the router stays. If the peer has no key yet, " +
+						"replace it with terraform apply -replace, or give the login the policy sensitive."
+					diags = append(diags, warning)
+				}
+				continue
+			}
+			value := "" // RouterOS hides an empty key, too
+			if auto {
+				value = wireguardKeyAuto
+				warning.Summary = "RouterOS generated " + attribute + " and hides it from this login"
+				warning.Detail = "The state has the word auto in its place, and so has every resource that refers to it: another peer " +
+					"with this value gets a key of its own. To use the key elsewhere, give the login the policy sensitive, or set a key."
+				diags = append(diags, warning)
+			}
+			if err := d.Set(attribute, value); err != nil {
+				return append(diags, diag.FromErr(err)...)
+			}
+		}
+		return diags
+	}
+}
+
+const wireguardKeyWords = "Left out, the peer keeps the key it has on the router. `none` and `\"\"` remove it. With `auto` " +
+	"RouterOS generates a key once: it stays, and is in the state as a secret. For a new one use `terraform apply -replace`, or " +
+	"set a key. RouterOS hides the key from a login without the policy `sensitive`. The state then has the word `auto` for a key " +
+	"that RouterOS generated, or the key itself if the state had it before. A resource that refers to the attribute gets the " +
+	"same: another peer that gets the word `auto` has a key of its own generated. To use the key elsewhere, give the login the " +
+	"policy, or set a key. Such a login does not see a key that was set outside Terraform either, and `none` does not remove " +
+	"that one: use `terraform apply -replace`. After an import, or with the state of a release up to 2.13.0, it cannot tell " +
+	"whether the peer has a key: with `auto` the provider takes it for one, writes nothing and warns."
 
 // ResourceInterfaceWireguardPeer https://help.mikrotik.com/docs/display/ROS/WireGuard#WireGuard-Peers
 func ResourceInterfaceWireguardPeer() *schema.Resource {
@@ -131,22 +323,32 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 		"preshared_key": {
 			Type:      schema.TypeString,
 			Optional:  true,
+			Computed:  true,
 			Sensitive: true,
 			Description: "A **base64** preshared key. Optional, and may be omitted. This option adds an additional layer " +
 				"of symmetric-key cryptography to be mixed into the already existing public-key cryptography, for " +
-				"post-quantum resistance.",
+				"post-quantum resistance. " + wireguardKeyWords,
+			DiffSuppressFunc: wireguardKeyKept,
 		},
 		"private_key": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Sensitive:        true,
-			Description:      "A base64 private key. If not specified, it will be automatically generated upon interface creation.",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+			Type:      schema.TypeString,
+			Optional:  true,
+			Computed:  true,
+			Sensitive: true,
+			Description: "The base64 private key of the peer itself, for the configuration that RouterOS generates for " +
+				"it (for example a QR code). " + wireguardKeyWords,
+			DiffSuppressFunc: wireguardKeyKept,
 		},
 		"public_key": {
-			Type:        schema.TypeString,
-			Required:    true,
-			Description: "The remote peer's calculated public key.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "The public key of the peer. Left out, RouterOS calculates it from `private_key`, and one of the " +
+				"two is required. `private_key` wins: a `public_key` that does not belong to it " +
+				"shows a change in every plan, and next to `private_key = \"auto\"` the plan refuses it. A change of it removes " +
+				"a private key that the configuration leaves out. The plan does not show this with a login without the policy " +
+				"`sensitive`, if the key was set outside Terraform.",
+			AtLeastOneOf: []string{"private_key", "public_key"},
 		},
 		"rx": {
 			Type:        schema.TypeString,
@@ -160,10 +362,12 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 		},
 	}
 	return upgradeStringsToLists(&schema.Resource{
-		CreateContext: DefaultCreate(resSchema),
+		CreateContext: nameHiddenKeys(DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// The answer to an update over the API does not have the keys that RouterOS makes.
+		UpdateContext: nameHiddenKeys(thenRead(DefaultUpdate(resSchema), DefaultRead(resSchema))),
 		DeleteContext: DefaultDelete(resSchema),
+		CustomizeDiff: wireguardPeerKeysDiff,
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
 		},

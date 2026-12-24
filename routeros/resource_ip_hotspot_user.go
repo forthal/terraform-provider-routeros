@@ -88,6 +88,14 @@ func ResourceIpHotspotUser() *schema.Resource {
 		},
 		KeyName: PropName("HotSpot login page username, when MAC-address authentication is used name is configured as " +
 			"client's MAC-address."),
+		"otp_secret": {
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "The secret of the one-time password that the user gives in addition to the password, in base32 " +
+				"(capital letters and `2` to `7`). Left out, the user keeps the secret of the router. To remove it, set it to `\"\"`.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+		},
 		"password": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -126,5 +134,5 @@ func ResourceIpHotspotUser() *schema.Resource {
 
 		Schema: resSchema,
 	}, "address", "limit_uptime", "mac_address"), map[string]string{"address": "0.0.0.0", "limit_uptime": "0s",
-		"mac_address": "00:00:00:00:00:00"})
+		"mac_address": "00:00:00:00:00:00", "otp_secret": ""})
 }

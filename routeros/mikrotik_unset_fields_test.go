@@ -1365,7 +1365,7 @@ func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu)
 	u.read = func() MikrotikItem {
 		res, err := ReadItems(&ItemId{Id, u.id}, path, c)
 		if err != nil || len(*res) != 1 {
-			t.Fatalf("reading %s %s: %v (%v)", path, u.id, res, err)
+			t.Fatalf("reading %s %s: %d items (%v)", path, u.id, len(*res), err) // not the items: they can have keys
 		}
 		return (*res)[0]
 	}

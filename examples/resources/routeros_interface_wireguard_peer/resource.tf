@@ -12,3 +12,11 @@ resource "routeros_interface_wireguard_peer" "wg_peer" {
     "10.0.0.0/8",
   ]
 }
+
+# RouterOS generates the keys once, and the public key belongs to the private one.
+resource "routeros_interface_wireguard_peer" "phone" {
+  interface       = routeros_interface_wireguard.test_wg_interface.name
+  private_key     = "auto"
+  preshared_key   = "auto"
+  allowed_address = ["192.168.99.2/32"]
+}

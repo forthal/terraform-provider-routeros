@@ -47,6 +47,9 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 	}
 
 	switch path {
+	case "/interface/wireguard/peers":
+		writeWireguardPeerKeys(item, d)
+
 	case "/routing/bgp/connection", "/routing/bgp/template":
 		// Removed in 7.19-7.20; router-id moved to /routing/bgp/instance.
 		for _, k := range []string{"input.accept-unknown", "cluster-id", "router-id", "input.ignore-as-path-len"} {

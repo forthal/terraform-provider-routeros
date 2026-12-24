@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/customdiff"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -96,10 +97,14 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 		},
 		"as": {
 			Type:     schema.TypeString,
-			Required: true,
+			Optional: true,
+			Computed: true,
 			Description: "32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot " +
 				"formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of " +
-				"`routeros_routing_bgp_instance` and not here.",
+				"`routeros_routing_bgp_instance` and not here. Left out, a new connection takes the number of its " +
+				"template in `templates`, or without one that of its `instance`, and follows a change of it. " +
+				"When only that number changes, the state shows the new one after the next refresh. " +
+				"A connection that was given a number of its own keeps it when `as` is removed.",
 			ValidateFunc:     ValidationAsNumber,
 			DiffSuppressFunc: AsEqual,
 		},
@@ -643,9 +648,15 @@ func ResourceRoutingBgpConnection() *schema.Resource {
 			"may be possible to fix it. Use the resource at your own risk as it is!",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// The API answers an update with nothing: read the number of another instance or template.
+		UpdateContext: thenRead(DefaultUpdate(resSchema), DefaultRead(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
-		CustomizeDiff: bgpConnectionInstanceNeeded,
+		CustomizeDiff: customdiff.All(
+			bgpConnectionInstanceNeeded,
+			// Another instance or template can have another number, not known before the apply.
+			unknownWith("as", "instance"),
+			unknownWith("as", "templates"),
+		),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

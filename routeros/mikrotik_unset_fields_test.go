@@ -279,7 +279,7 @@ var notCleared = map[string]struct {
 	fields []string
 }{
 	"/caps-man/datapath":  {"no test router has an OpenFlow switch", []string{"openflow-switch"}},
-	"/container":          {"RouterOS refuses to change it and always reports it", []string{"layer-dir"}},
+	"/container":          {"RouterOS ignores a change or refuses it (the unset, and any for a container without one), and always reports it", []string{"layer-dir"}},
 	"/interface/ethernet": {"no test router has them", []string{"power-cycle-ping-address", "power-cycle-ping-timeout", "sfp-shutdown-temperature"}},
 	"/interface/wifi":     {"RouterOS refuses the unset", []string{"master-interface"}},
 	"/routing/table":      {"the resource reads this flag itself", []string{"fib"}},

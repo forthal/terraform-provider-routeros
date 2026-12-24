@@ -9,14 +9,16 @@ import (
 )
 
 // timeAttributes has the attributes that showed a change for the same time
-// written differently in release 2.9.0, by what leaving them out does.
+// written differently in a release (2.9.0, the ones of a container in 2.13.0), by what leaving them out does.
 var timeAttributes = map[string]struct {
 	kept     []string // the value of the router stays, without a change in the plan
 	removed  []string // the plan removes the value, or sets the Default
 	timeLeft []string // as removed, and RouterOS counts the time down
 }{
-	"/caps-man/aaa":                         {kept: []string{"interim_update", "mac_caching"}},
-	"/caps-man/interface":                   {kept: []string{"arp_timeout"}},
+	"/caps-man/aaa":       {kept: []string{"interim_update", "mac_caching"}},
+	"/caps-man/interface": {kept: []string{"arp_timeout"}},
+	"/container": {kept: []string{"healthcheck_interval", "healthcheck_start_interval", "healthcheck_start_period",
+		"healthcheck_timeout", "stop_time"}},
 	"/interface/bonding":                    {kept: []string{"arp_timeout"}},
 	"/interface/bridge":                     {kept: []string{"arp_timeout", "max_message_age", "mlag_heartbeat"}},
 	"/interface/detect-internet":            {kept: []string{"request_interval"}},

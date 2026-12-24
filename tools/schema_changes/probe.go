@@ -624,9 +624,8 @@ func safeToChange(it map[string]string) bool {
 
 var reSwitchCPU = regexp.MustCompile(`^switch\d*-cpu$`)
 
-// remove removes an item the probe added. A container leaves its root and
-// layer directories behind, which a new container cannot take again: they
-// go too.
+// remove removes an item the probe added. What a container leaves behind, such
+// as its layer directory (a new container can take it again), goes too.
 func (p *prober) remove(ctx context.Context, path, id string) {
 	var dirs []string
 	if path == "/container" {

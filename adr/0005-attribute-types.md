@@ -286,7 +286,8 @@ adds), which a CHR thrown away afterwards can live with.
    `dns_server`, `routeros_ip_pool` `ranges`, `routeros_ppp_profile`
    `dns_server`, `routeros_ip_ipsec_proposal` `auth_algorithms` and
    `enc_algorithms`); the rest to follow.
-4. [ ] Fixes of groups (a) and (b).
+4. [x] Fixes of groups (a) and (b) (2026-12-24: `known_types.txt` has no line
+   of these groups left).
 5. [x] The owner's decision on group (c): it does not wait for a major
    release; (c) fixes ship as minor releases, with a state upgrader where
    the type in the state changes (2026-12-21, ADR-0003 decision 7 amended).

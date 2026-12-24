@@ -35,6 +35,12 @@ type comparedValues struct {
 // router, configuration. The values of the router in same are what RouterOS
 // 7.24.8, 7.25.3 and 7.26rc2 read back (tools/schema_changes/lists).
 var normalisedAttributes = map[string]map[string]comparedValues{
+	"/container": {
+		"layer_dir": {same: containerDirs, other: otherContainerDirs, leftOut: keeps},
+		"root_dir":  {same: containerDirs, other: otherContainerDirs, leftOut: keeps}},
+	"/container/config": {
+		"layer_dir": {same: containerDirs, other: otherContainerDirs},
+		"tmpdir":    {same: containerDirs, other: otherContainerDirs}},
 	"/interface/ethernet": {"bandwidth": {
 		same:    [][2]string{{"10M/unlimited", "10M"}, {"10M/unlimited", "10M/unlimited"}, {"10M/5M", "10M/5M"}},
 		other:   [][2]string{{"10M/unlimited", "5M"}, {"10M/unlimited", "10M/5M"}, {"unlimited/unlimited", "10M"}, {"10M/5M", "10M"}},
@@ -111,6 +117,11 @@ var normalisedAttributes = map[string]map[string]comparedValues{
 }
 
 var (
+	// The probe has only the first form; the others were measured for root-dir and layer-dir.
+	containerDirs = [][2]string{{"/usb1/app", "usb1/app"}, {"/usb1/app", "/usb1/app"}, {"/usb1/app", "usb1/app/"},
+		{"/usb1/app", "//usb1//app"}}
+	otherContainerDirs = [][2]string{{"/usb1/app", "usb1/app2"}, {"/usb1/app", "usb1"}, {"/usb1/app", "/app"}, {"/usb1/app", "/"}}
+
 	flowAddresses = [][2]string{{"2001:db8::1", "2001:DB8:0:0:0:0:0:1"}, {"2001:db8::1", "2001:0db8::0001"},
 		{"::ffff:192.0.2.1", "::FFFF:c000:201"}, {"192.0.2.1", "192.0.2.1"}}
 	otherFlowAddresses = [][2]string{{"2001:db8::1", "2001:db8::2"}, {"::ffff:192.0.2.1", "192.0.2.1"}, {"192.0.2.1", "2001:db8::1"}}
@@ -295,6 +306,16 @@ func testPlanValues(t *testing.T, resource string, prior, config map[string]stri
 		t.Fatal(err)
 	}
 	return plan
+}
+
+// testPlanned returns the attributes of the planned state.
+func testPlanned(t *testing.T, resource string, plan *tfprotov5.PlanResourceChangeResponse) map[string]cty.Value {
+	t.Helper()
+	v, err := msgpack.Unmarshal(plan.PlannedState.MsgPack, Provider().ResourcesMap[resource].CoreConfigSchema().ImpliedType())
+	if err != nil {
+		t.Fatal(err)
+	}
+	return v.AsValueMap()
 }
 
 // testUnknown is a value that is not known in the plan.

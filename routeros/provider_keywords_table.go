@@ -446,7 +446,6 @@ var keywordTable = []keywordSet{
 	}},
 	{"auto|none", false, []string{
 		"/interface/wireguard/peers preshared_key",
-		"/interface/wireguard/peers private_key",
 	}},
 	{"10mhz|20/40/80/160mhz-Ceeeeeee|20/40/80/160mhz-XXXXXXXX|20/40/80/160mhz-eCeeeeee|" +
 		"20/40/80/160mhz-eeCeeeee|20/40/80/160mhz-eeeCeeee|20/40/80/160mhz-eeeeCeee|20/40/80/160mhz-eeeeeCee|" +

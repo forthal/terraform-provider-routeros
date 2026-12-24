@@ -58,6 +58,7 @@
 /interface/wireguard listen_port rejects=0,4294967295                    # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535), and picks a random port for 0: a change in every plan (7.25.3)
 /interface/wireguard/peers client_allowed_address set-order            # ok: the order means nothing (addresses or prefixes); a set fits
 /interface/wireguard/peers client_listen_port rejects=4294967295         # ok: RouterOS keeps the lowest 16 bits (4294967295 reads 65535): a change in every plan (7.25.3)
+/interface/wireguard/peers private_key rejects=0,4294967295             # ok: a number is no key: RouterOS refuses a new peer with one ("no public-key or private-key set", 7.25.3)
 /interface/wireless master_interface required                          # ok: needed only to add a virtual interface; the resource takes a physical one over by its name, and that has no master
 /interface/wireless/access-list signal_range not-number                # ok: a compound value (min..max); the syntax shows its first part
 /interface/wireless/cap discovery_interfaces set-order                 # ok: the order means nothing (interfaces); a set fits

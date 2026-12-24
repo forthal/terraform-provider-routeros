@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
 	"time"
 
@@ -137,8 +138,6 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		}
 		useTLS = false
 		transport = TransportAPI
-	default:
-		panic("[NewClient] wrong transport type: " + routerUrl.Scheme)
 	}
 
 	RouterOSVersion, routerOSVersionSet = "", false
@@ -284,6 +283,10 @@ func parseHostURL(hostURL string) (*url.URL, error) {
 		return nil, errors.New("invalid URL: leave the login out of it, username and password have it")
 	case err != nil:
 		return nil, err
+	// The scheme is not in the message: in admin://p4ss@router it is a part of a login.
+	case !slices.Contains([]string{"https", "http", "apis", "api"}, u.Scheme):
+		return nil, errors.New("invalid URL: it has to start with https:// or http:// (REST), or apis:// or api:// (API); " +
+			"without any of them it is https://")
 	// Empty is what the SDK gives for a value that is not known yet: the router is created in the same run,
 	// and with routeros_version the plan needs no connection.
 	case u.Host == "" && hostURL != "":

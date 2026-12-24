@@ -192,3 +192,33 @@ func TestCACertificateFile(t *testing.T) {
 		t.Errorf("connecting with the CA file: %v", diags)
 	}
 }
+
+// A hosturl with another scheme is an error with the ones there are. It ended the provider with a panic.
+func TestHostURLUnknownScheme(t *testing.T) {
+	for _, hosturl := range []string{"ftp://router", "ssh://router:22", "httpss://router", "rest://router/rest",
+		"ftp://admin:p4ss@router", "p4ss://admin@router"} {
+		c, diags := testNewClient(t, map[string]interface{}{"hosturl": hosturl, "routeros_version": "7.25.3"})
+		if c != nil || !diags.HasError() {
+			t.Errorf("%s: no error", hosturl)
+			continue
+		}
+		text := diags[0].Summary + diags[0].Detail
+		for _, scheme := range []string{"https://", "http://", "apis://", "api://"} {
+			if !strings.Contains(diags[0].Summary, " "+scheme) {
+				t.Errorf("%s: the error does not have %s: %s", hosturl, scheme, text)
+			}
+		}
+		if strings.Contains(hosturl, "@") {
+			if strings.Contains(text, "p4ss") || strings.Contains(text, "admin") {
+				t.Errorf("the error has the login: %s", text)
+			}
+		} else if !strings.Contains(text, "'"+hosturl+"'") {
+			t.Errorf("%s: the error does not have the address: %s", hosturl, text)
+		}
+	}
+	for _, hosturl := range []string{"router", "HTTPS://router", "http://router"} {
+		if _, diags := testNewClient(t, map[string]interface{}{"hosturl": hosturl, "routeros_version": "7.25.3"}); diags.HasError() {
+			t.Errorf("%s: %v", hosturl, diags)
+		}
+	}
+}

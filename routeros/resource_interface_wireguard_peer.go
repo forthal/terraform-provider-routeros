@@ -69,15 +69,12 @@ func writeWireguardPeerKeys(item MikrotikItem, d *schema.ResourceData) {
 		private = private || attribute == "private_key"
 		item[field] = wireguardKeyAuto
 		if v != wireguardKeyAuto {
-			// 7.25 takes an empty key for none, and none for a key that is not valid: it refuses a preshared
-			// one, and a private one changes the public key. Releases before it have the word (changelog of 7.25).
+			// What the word none does depends on the version (TestAccWireguardPeerKeyWrites): 7.24.8 keeps
+			// the private key, and 7.25.3 calculates the public key of zeros and refuses none for a preshared key.
 			item[field] = ""
-			if atLeast, err := routerOSVersionAtLeast("7.25"); err == nil && !atLeast {
-				item[field] = wireguardKeyNone
-			}
 		}
 	}
-	// RouterOS drops the private key when it gets a public one alone, also the one it has (7.25.3).
+	// RouterOS drops the private key when it gets a public one alone, also the one it has.
 	update := d.Id() != "" && !d.IsNewResource()
 	if update && !private && !d.HasChange("public_key") || !attributeConfigured(d, "public_key") {
 		delete(item, "public-key")

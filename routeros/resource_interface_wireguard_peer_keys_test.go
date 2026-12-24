@@ -622,79 +622,163 @@ resource "terraform_data" "test" {
 	}
 }
 
-// What RouterOS does with the keys of a peer in one write. The provider relies
-// on it from 7.25 on. Before, the log has what the router did.
+// What RouterOS does with the keys of a peer in one write, each on a new peer.
+// The provider relies on it. A version that does something else fails with the
+// whole table, as CI does not show the log of a test that passes. The table has
+// no keys.
 func TestAccWireguardPeerKeyWrites(t *testing.T) {
 	const (
-		path   = "/interface/wireguard/peers"
-		public = "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I="
+		path     = "/interface/wireguard/peers"
+		other    = "QxC+CTcrDdU5+ny0+2ChUH3NegTrwoVCv53TllI5T0I="
+		first    = testKey256
+		second   = otherKey
+		refused  = "refused"
+		private  = "private-key"
+		shared   = "preshared-key"
+		public   = "public-key"
+		unsetKey = "!"
 	)
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
 	}
 	testRequireTestRouter(t)
-	c, closeClient, err := testRouterClient()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(closeClient)
-	wg, err := CreateItem(t.Context(), MikrotikItem{"name": "t035", "disabled": "yes"}, "/interface/wireguard", c)
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Cleanup(func() {
-		if err := DeleteItem(&ItemId{Id, wg.GetID(Id)}, "/interface/wireguard", c); err != nil {
-			t.Error(err)
-		}
-	})
-	for name, tt := range map[string]struct {
-		first, second             MikrotikItem
-		noPrivate, publicReplaced bool // after the last write
+	own := testPublicKey(t, first)
+	both := MikrotikItem{private: first, shared: second}
+	type item = MikrotikItem
+	tests := []struct {
+		name          string
+		create, write item // a nil write: the create is the case
+		want          string
 	}{
-		"auto and public":      {MikrotikItem{"private-key": "auto", "public-key": public}, nil, false, true},
-		"auto, then public":    {MikrotikItem{"private-key": "auto"}, MikrotikItem{"public-key": public}, true, false},
-		"a key and public":     {MikrotikItem{"private-key": testKey256, "public-key": public}, nil, false, true},
-		"a key, then a public": {MikrotikItem{"private-key": testKey256}, MikrotikItem{"public-key": public}, true, false},
-	} {
-		t.Run(name, func(t *testing.T) {
-			item := MikrotikItem{"interface": "t035", "allowed-address": "192.0.2.1/32"}
-			maps.Copy(item, tt.first)
-			// refused reports a write that RouterOS does not take.
-			refused := func(err error) {
-				t.Helper()
-				if testCheckMinVersion(t, "7.25") {
-					t.Fatal(err)
-				}
-				t.Logf("RouterOS %s refuses it: %v", RouterOSVersion, err)
+		{"private none", both, item{private: "none"}, "none | the same | of zeros"},
+		{"private empty", both, item{private: ""}, "none | the same | the same"},
+		{"private unset", both, item{unsetKey + private: ""}, "the same | the same | the same"},
+		{"private zeros", both, item{private: wireguardZeroKey}, "zeros | the same | of zeros"},
+		{"private another key", both, item{private: second}, "as written | the same | of the private key"},
+		{"private auto", both, item{private: "auto"}, "another key | the same | of the private key"},
+		{"preshared none", both, item{shared: "none"}, "refused"},
+		{"preshared empty", both, item{shared: ""}, "the same | none | the same"},
+		{"preshared unset", both, item{unsetKey + shared: ""}, "the same | the same | the same"},
+		{"preshared zeros", both, item{shared: wireguardZeroKey}, "the same | zeros | the same"},
+		{"preshared another key", both, item{shared: first}, "the same | as written | the same"},
+		{"preshared auto", both, item{shared: "auto"}, "the same | another key | the same"},
+		{"both none", both, item{private: "none", shared: "none"}, "refused"},
+		{"both empty", both, item{private: "", shared: ""}, "none | none | the same"},
+		{"another public", both, item{public: other}, "none | the same | as written"},
+		{"the same public", both, item{public: own}, "none | the same | the same"},
+		{"auto, another public", both, item{private: "auto", public: other}, "another key | the same | of the private key"},
+		{"none, another public", both, item{private: "none", public: other}, "none | the same | of zeros"},
+		{"empty, another public", both, item{private: "", public: other}, "none | the same | as written"},
+		{"none, the same public", both, item{private: "none", public: own}, "none | the same | of zeros"},
+		{"empty, the same public", both, item{private: "", public: own}, "none | the same | the same"},
+		{"a key, another public", both, item{private: second, public: other}, "as written | the same | of the private key"},
+		{"new: a private key", item{private: first}, nil, "as written | none | of the private key"},
+		{"new: a public key", item{public: other}, nil, "none | none | as written"},
+		{"new: auto and public", item{private: "auto", public: other}, nil, "another key | none | of the private key"},
+		{"new: none and public", item{private: "none", public: other}, nil, "none | none | of zeros"},
+		{"new: empty and public", item{private: "", public: other}, nil, "none | none | as written"},
+		{"new: a key and public", item{private: first, public: other}, nil, "as written | none | of the private key"},
+		{"new: preshared none", item{public: other, shared: "none"}, nil, "refused"},
+		{"new: preshared empty", item{public: other, shared: ""}, nil, "none | none | as written"},
+	}
+	// describe tells what is in the three fields.
+	describe := func(now, before, written item) string {
+		var res []string
+		for _, field := range []string{private, shared, public} {
+			value, sent := written[field]
+			got := "another key"
+			switch v := now[field]; {
+			case v == "":
+				got = "none"
+			case v == "none":
+				got = "the word none"
+			case noWireguardKey(v):
+				got = "zeros"
+			case before != nil && v == before[field]:
+				got = "the same"
+			case sent && v == value:
+				got = "as written"
+			case field == public && reBase64Key.MatchString(now[private]) && !noWireguardKey(now[private]) && v == testPublicKey(t, now[private]):
+				got = "of the private key"
+			case field == public && v == testPublicKey(t, wireguardZeroKey):
+				got = "of zeros"
+			case !reBase64Key.MatchString(v):
+				got = "no valid key"
 			}
-			peer, err := CreateItem(t.Context(), item, path, c)
+			res = append(res, got)
+		}
+		return strings.Join(res, " | ")
+	}
+	got := map[string][]string{} // by the case, for each transport
+	for _, transport := range testNames {
+		testSetTransportEnv(t, transport)
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			t.Fatal(err)
+		}
+		func() {
+			defer closeClient()
+			wg, err := CreateItem(t.Context(), item{"name": "t035", "disabled": "yes"}, "/interface/wireguard", c)
 			if err != nil {
-				refused(err)
-				return
+				t.Fatal(err)
 			}
-			id := &ItemId{Id, peer.GetID(Id)}
 			defer func() {
-				if err := DeleteItem(id, path, c); err != nil {
+				if err := DeleteItem(&ItemId{Id, wg.GetID(Id)}, "/interface/wireguard", c); err != nil {
 					t.Error(err)
 				}
 			}()
-			if tt.second != nil {
-				second := maps.Clone(tt.second)
-				second[".id"] = id.Value
-				if _, err := UpdateItem(id, path, second, c); err != nil {
-					refused(err)
+			read := func(id *ItemId) item {
+				res, err := ReadItems(id, path, c)
+				if err != nil || len(*res) != 1 {
+					t.Fatalf("%v, %d items", err, len(*res))
 				}
+				return (*res)[0]
 			}
-			res, err := ReadItems(id, path, c)
-			if err != nil || len(*res) != 1 {
-				t.Fatalf("%v, %d items", err, len(*res))
+			measure := func(create, write item) string {
+				peer := item{"interface": "t035", "allowed-address": "192.0.2.1/32"}
+				maps.Copy(peer, create)
+				added, err := CreateItem(t.Context(), peer, path, c)
+				if err != nil {
+					return refused
+				}
+				id := &ItemId{Id, added.GetID(Id)}
+				defer func() {
+					if err := DeleteItem(id, path, c); err != nil {
+						t.Error(err)
+					}
+				}()
+				before := read(id)
+				if write == nil {
+					return describe(before, nil, create)
+				}
+				if _, err := UpdateItem(id, path, maps.Clone(write), c); err != nil {
+					return refused
+				}
+				return describe(read(id), before, write)
 			}
-			noPrivate, replaced := noWireguardKey((*res)[0]["private-key"]), (*res)[0]["public-key"] != public
-			t.Logf("RouterOS %s: no private key %v, another public key %v", RouterOSVersion, noPrivate, replaced)
-			if testCheckMinVersion(t, "7.25") && (noPrivate != tt.noPrivate || replaced != tt.publicReplaced) {
-				t.Errorf("want no private key %v, another public key %v", tt.noPrivate, tt.publicReplaced)
+			for _, tt := range tests {
+				got[tt.name] = append(got[tt.name], measure(tt.create, tt.write))
 			}
-		})
+		}()
+	}
+	failed := false
+	table := fmt.Sprintf("RouterOS %s, after the write: private-key | preshared-key | public-key", RouterOSVersion)
+	for _, tt := range tests {
+		for n, transport := range testNames {
+			if n > 0 && got[tt.name][n] == got[tt.name][0] {
+				continue // the line of the other transport is for both
+			}
+			table += fmt.Sprintf("\n%-24s %-5s %s", tt.name, transport, got[tt.name][n])
+			if got[tt.name][n] != tt.want {
+				table += "    <-- 7.25.3: " + tt.want
+				failed = true
+			}
+		}
+	}
+	if failed {
+		t.Error(table)
+	} else {
+		t.Log(table)
 	}
 }
 

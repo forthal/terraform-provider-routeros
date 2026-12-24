@@ -660,11 +660,12 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 			map[string]*terraform.ResourceAttrDiff{"band": {Old: "2ghz-b/g/n", New: "5ghz-a"}},
 			map[string]cty.Value{"name": cty.StringVal("w"), "band": cty.StringVal("5ghz-a")},
 			map[string]string{"band": "5ghz-a", "channel-width": "20mhz"}, []string{"country"}},
+		// RouterOS keeps the other end, and judges both together (TestAccRouterboardReformatHoldButton).
 		{"the other end of the time for a reformat", ResourceSystemRouterboardSettings(),
 			map[string]string{"reformat_hold_button": "20s", "reformat_hold_button_max": "10m", "boot_device": "nand"},
 			map[string]*terraform.ResourceAttrDiff{"reformat_hold_button": {Old: "20s", New: "30s"}},
 			map[string]cty.Value{"reformat_hold_button": cty.StringVal("30s")},
-			map[string]string{"reformat-hold-button": "30s", "reformat-hold-button-max": "10m"}, []string{"boot-device"}},
+			map[string]string{"reformat-hold-button": "30s"}, []string{"reformat-hold-button-max", "boot-device"}},
 	} {
 		t.Run(tt.name, func(t *testing.T) {
 			tt.state["id"] = "*1"

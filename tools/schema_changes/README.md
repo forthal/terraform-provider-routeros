@@ -241,7 +241,8 @@ services, users), so they refuse one that is not a CHR unless
 `ROS_HARDWARE` is set and it has the marker `routeros-testenv`: never point
 them at a router in use, whose factory address is 192.168.88.1 too. Tests of
 what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
-`switch-vlan` for a chip with a VLAN table, `wireless`):
+`switch-vlan` for a chip with a VLAN table, `wireless`, `wps-button`,
+`routerboard-settings` where the device mode has `routerboard=yes`):
 
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \

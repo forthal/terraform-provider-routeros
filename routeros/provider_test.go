@@ -370,7 +370,8 @@ func testPlainAPI(t *testing.T) {
 // what the router of the test has: switch (a switch chip), switch-vlan (one
 // with a VLAN table and VLAN modes of its ports, which an IPQ-PPE has not),
 // wireless (a card of the wireless package), wps-button (a WPS button, which
-// a hAP ax3 has). A run against a real test router
+// a hAP ax3 has), routerboard-settings (RouterBOARD settings that the device
+// mode allows to change, routerboard=yes). A run against a real test router
 // sets it (see tools/schema_changes/README.md, -hardware), e.g.
 // switch,switch-vlan,wireless on a hAP ac3 and switch on a hAP ax3. Without
 // it the test is skipped.

@@ -25,6 +25,8 @@ up to date (decision 10).
 **Amended:** 2026-12-23 — static analysis: golangci-lint and govulncheck in
 CI, a check that resources use the shared helpers, and an optional pre-commit
 hook (decision 14).
+**Amended:** 2026-12-24 — CI can run selected tests while a change is being
+worked on (decision 10).
 
 ## Context
 
@@ -238,6 +240,23 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       the others wait. So on Free one pull request fits with three versions.
       With four, one to three of its jobs wait until a short one is done, and
       the jobs of a second pull request at the same time wait for the first.
+    *Amended 2026-12-24:* CI can also run only the tests that a change needs,
+    started by hand on a branch (`make ci-test`). Before, a change was tested on
+    the one hardware test router, by one person at a time, or by a full run.
+    - It is a workflow of its own, `selected_testing.yml`, not an input of
+      `module_testing.yml`: the badge and the release watch read the runs of
+      that file, and a run of a few tests must not count there. The price is
+      that `gh workflow run` finds it only once it is on `main`, so a pull
+      request that changes it runs it with a few tests.
+    - `testenv select` checks the two inputs and turns them into jobs: one for
+      each version, a second one only for arm64 tests. The jobs get the names
+      of the tests it found, never the regular expression, so what is typed
+      into the input does not reach a shell or make.
+    - No matching test fails the run. When all tests are skipped, it is a
+      warning with the reasons and not a failure: a test for a newer RouterOS
+      is skipped on the older channels.
+    - The steps before `make check` are shared with `module_testing.yml`
+      (`.github/actions/prepare-router`).
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

@@ -129,6 +129,7 @@ func TestTimesFromLogs(t *testing.T) {
 	// Other routers: their times do not count.
 	log.WriteString("arm64 stable (7.25.3)\tmake check-arm64\t2026-12-23T19:20:57.3279170Z test-time 500.0 smoke\n" +
 		"x86 stable (7.25.3) container\tmake check-container\t2026-12-23T19:20:57.3279170Z test-time 500.0 TestAccX\n" +
+		"Selected x86 stable (7.25.3)\tmake check\t2026-12-23T19:20:57.3279170Z test-time 500.0 TestAccA\n" +
 		"something else\n")
 	if err := cmdTimes(&log, path); err != nil {
 		t.Fatal(err)

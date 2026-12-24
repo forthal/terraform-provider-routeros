@@ -92,6 +92,9 @@ clean:
 #       smoke test on one arm64 router, under TCG
 #   make check-container [CHANNEL=... | VERSION=...]
 #       the container tests on one router with device-mode container=yes
+#   make ci-test RUN=regex [RELEASES=stable,7.24.8]
+#       the tests that match, in CI, on the pushed commit of this branch: on long-term,
+#       stable and testing, or on these channels and versions. See TESTING.md.
 #
 # VERSION above also names the release of this repository, so it reaches the
 # tool only when given on the make command line.
@@ -106,9 +109,11 @@ TESTENV_VARS = $(if $(CHANNEL),CHANNEL='$(CHANNEL)') \
 TESTACC_TIMEOUT ?= 120m
 TOOL_TESTS ?= 1
 OFFLINE ?= 1
+RELEASES ?= long-term,stable,testing
+CI_REPO := forthal/terraform-provider-routeros
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-offline check-plan check-arm64 check-container
+	schema-dump schema-probe check check-offline check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -158,6 +163,17 @@ schema-dump schema-probe:
 
 check-plan:
 	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(RUN),RUN='$(RUN)') $(TESTENV) plan
+
+# CI tests what is on GitHub, so the branch has to be pushed. $(value) and the
+# quotes pass RUN on as it is: a $ in it is not a variable of make or the shell.
+ci-test:
+	@set -e; run='$(subst ','\'',$(value RUN))'; branch="$$(git branch --show-current)"; \
+	if [ -z "$$run" ]; then echo "ci-test: name the tests, for example RUN='^TestAccIpPoolTest'" >&2; exit 2; fi; \
+	pushed="$$(git ls-remote origin "refs/heads/$$branch" | cut -f1)"; \
+	if [ -z "$$branch" ] || [ "$$pushed" != "$$(git rev-parse HEAD)" ]; then \
+		echo "ci-test: the last commit of this branch is not on origin, push it first" >&2; exit 1; fi; \
+	if [ -n "$$(git status --porcelain)" ]; then echo "ci-test: uncommitted changes are not tested" >&2; fi; \
+	gh workflow run selected_testing.yml -R $(CI_REPO) --ref "$$branch" -f run="$$run" -f releases='$(subst ','\'',$(value RELEASES))'
 
 check-offline:
 	go build ./...

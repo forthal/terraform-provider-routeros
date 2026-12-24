@@ -14,6 +14,7 @@
 //	go run ./tools/testenv examples
 //	PARTS=2 go run ./tools/testenv plan
 //	gh run view <run> --log | go run ./tools/testenv times
+//	RUN=^TestAccIpPool RELEASES=stable,7.24.8 go run ./tools/testenv select
 //
 // Settings come from environment variables:
 //
@@ -65,6 +66,8 @@ commands:
              channel (or of CHANNEL/VERSION); see check.go for settings
   plan       print which router of check runs each test (SHARDS, PARTS, RUN),
              without starting one
+  select     plan a CI run of selected tests (RUN, a regular expression, and
+             RELEASES, channels or versions): its jobs, as a matrix
   times      update tools/testenv/times.txt, by which check splits the tests,
              from the output of check or logs of CI on stdin
   smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
@@ -195,6 +198,8 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 		return cmdCheck(ctx, s, out)
 	case "plan":
 		return cmdPlan(ctx, out)
+	case "select":
+		return cmdSelect(ctx, out)
 	case "times":
 		root, err := repoRoot()
 		if err != nil {

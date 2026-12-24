@@ -160,7 +160,8 @@ func firstBootTimeout(s *settings, given string) (time.Duration, error) {
 
 // reportRetries tells Actions about routers that needed a second start (a
 // warning on the run, and an output for the step that uploads the logs) and
-// about the notices of up.
+// about the notices of up. Of the tests that RUN chose it says which were
+// skipped.
 func reportRetries(a *githubactions.Action, targets []checkTarget, results []checkResult) {
 	if a.Getenv("GITHUB_ACTIONS") != "true" {
 		return
@@ -174,10 +175,25 @@ func reportRetries(a *githubactions.Action, targets []checkTarget, results []che
 		for _, n := range r.notices {
 			a.Noticef("RouterOS %s: %s", targets[i].version, n)
 		}
+		if r.untested() {
+			a.Warningf("RouterOS %s: nothing was tested, all %d selected tests were skipped: %s",
+				targets[i].version, r.plan.tests, strings.Join(firstOf(r.skipped, 5), "; "))
+		} else if r.plan.chosen && len(r.skipped) > 0 {
+			a.Noticef("RouterOS %s: some of the selected tests were skipped: %s",
+				targets[i].version, strings.Join(firstOf(r.skipped, 5), "; "))
+		}
 	}
 	if retried && a.Getenv("GITHUB_OUTPUT") != "" {
 		a.SetOutput("router_retried", "true")
 	}
+}
+
+// firstOf returns the first n lines, and says how many more there are.
+func firstOf(lines []string, n int) []string {
+	if len(lines) <= n {
+		return lines
+	}
+	return append(slices.Clone(lines[:n]), fmt.Sprintf("and %d more", len(lines)-n))
 }
 
 // checkTarget is one RouterOS version and the channels it stands for.
@@ -258,6 +274,8 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 type checkResult struct {
 	plan             checkPlan // what had to run
 	pass, fail, skip int
+	skipped          []string           // tests and subtests that were skipped, and why
+	hollow           int                // tests in pass of which every subtest was skipped
 	failures         []string           // top-level --- FAIL lines, with the reason below
 	reasonLines      int                // lines of reasons in failures
 	retried          []string           // routers that needed a second start, and why
@@ -270,6 +288,12 @@ type checkResult struct {
 
 func (r checkResult) failed() bool {
 	return r.err != nil || r.fail > 0 || r.smoke == "FAILED" || r.lost() != ""
+}
+
+// untested reports whether every selected test was skipped, or all its
+// subtests were, so that a green check says nothing about them.
+func (r checkResult) untested() bool {
+	return r.plan.chosen && !r.failed() && r.pass == r.hollow && len(r.skipped) > 0
 }
 
 // lost says what of the plan was lost on the way, "" when each test, and the
@@ -418,12 +442,16 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 		return
 	}
 	var failLines []string
-	end := map[string]bool{} // has the PASS or FAIL after the last test
+	results := map[string]string{} // PASS, FAIL or SKIP of each subtest, and PASS of tests
+	end := map[string]bool{}       // has the PASS or FAIL after the last test
 	readErr := eachLine(filepath.Join(dir, shard+".log"), func(line, last string) string {
 		line = output.add(line)
 		m := reTestResult.FindStringSubmatch(line)
 		switch {
 		case m == nil || m[1] != "":
+			if m != nil {
+				results[m[3]] = m[2]
+			}
 			for _, e := range []string{"PASS", "FAIL"} {
 				if strings.HasSuffix(line, e) {
 					end[e] = true
@@ -437,12 +465,14 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 		switch {
 		case m[2] == "PASS":
 			r.pass++
+			results[m[3]] = m[2]
 		case m[2] == "SKIP" && mustRun:
 			r.fail++ // go test prints the reason on the line before
 			r.failures = append(r.failures, mask.text(fmt.Sprintf("--- FAIL%s was skipped, but has to run: %s",
 				strings.TrimPrefix(line, "--- SKIP"), strings.TrimSpace(last))))
 		case m[2] == "SKIP":
 			r.skip++
+			r.skipped = append(r.skipped, mask.text(m[3]+": "+strings.TrimSpace(last)))
 		default:
 			failLines = append(failLines, line)
 		}
@@ -452,6 +482,7 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	for _, l := range failLines {
 		fail(l)
 	}
+	r.addSkippedSubtests(mask, results, output.last)
 
 	var why []string
 	if run.exit != "" && !end["FAIL"] {
@@ -473,6 +504,31 @@ func readShard(r *checkResult, dir, shard string, run shardRun, mustRun bool) {
 	}
 	if len(why) > 0 {
 		fail("--- FAIL: " + run.name + ": " + strings.Join(why, "; "))
+	}
+}
+
+// addSkippedSubtests lists the subtests that were skipped, by the result of
+// each, with the last line each one printed, and counts the tests that have no
+// others: go test reports such a test as passed.
+func (r *checkResult) addSkippedSubtests(mask *masker, results, last map[string]string) {
+	skips, others := map[string]bool{}, map[string]bool{} // by test
+	names := slices.Sorted(maps.Keys(results))
+	for _, name := range names {
+		if slices.ContainsFunc(names, func(n string) bool { return strings.HasPrefix(n, name+"/") }) {
+			continue // its own subtests say what ran
+		}
+		top, _, _ := strings.Cut(name, "/")
+		if results[name] != "SKIP" {
+			others[top] = true
+			continue
+		}
+		skips[top] = true
+		r.skipped = append(r.skipped, mask.text(name+": "+strings.TrimSpace(last[name])))
+	}
+	for top := range skips {
+		if !others[top] && results[top] == "PASS" {
+			r.hollow++
+		}
 	}
 }
 
@@ -666,6 +722,8 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 			} else {
 				mark = "fail (allowed)"
 			}
+		} else if r.untested() {
+			mark = "nothing tested"
 		}
 		tests := fmt.Sprintf("%d passed, %d failed, %d skipped in %s", r.pass, r.fail, r.skip,
 			r.elapsed.Round(time.Second))
@@ -687,6 +745,9 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 		}
 		if len(r.notices) > 0 {
 			fmt.Fprintf(out, "\n== notices of %s (%s)\n%s\n", t.version, t.label(), strings.Join(r.notices, "\n"))
+		}
+		if r.plan.chosen && len(r.skipped) > 0 {
+			_, _ = fmt.Fprintf(out, "\n== skipped tests of %s (%s)\n%s\n", t.version, t.label(), strings.Join(r.skipped, "\n"))
 		}
 		if !r.failed() {
 			continue

@@ -172,6 +172,7 @@ type checkPlan struct {
 	groups []testGroup // one for each router
 	tests  int         // in groups
 	smoke  bool        // the first router runs the smoke test, too
+	chosen bool        // RUN names the tests: say which were skipped, and why
 }
 
 // planCheck splits the tests over the routers and takes the groups of PART.
@@ -187,6 +188,7 @@ func planCheck(tests []string, times map[string]testTime, shards int, getenv fun
 		part:   part,
 		groups: partGroups(splitTests(tests, times, shards*part.of, smoke), part),
 		smoke:  smoke && part.n == 1,
+		chosen: getenv("RUN") != "",
 	}
 	for _, g := range p.groups {
 		p.tests += len(g.tests)
@@ -301,7 +303,8 @@ func printTimes(out io.Writer, times map[string]testTime, took map[string]float6
 // test that is not there is gone, and so is its line. A test with a line for a
 // variable keeps both, as a run has only one of the two times. The jobs of gh run view --log whose times
 // are of other routers are left out: arm64 is emulated, and the container job
-// runs the tests that the others skip.
+// runs the tests that the others skip. So are those of a run of selected tests
+// (selected_testing.yml), which would remove the times of all other tests.
 func cmdTimes(in io.Reader, path string) error {
 	took := map[string][]float64{}
 	sc := bufio.NewScanner(in)
@@ -312,7 +315,8 @@ func cmdTimes(in io.Reader, path string) error {
 		if !ok {
 			continue
 		}
-		if job, _, ok := strings.Cut(front, "\t"); ok && (strings.HasPrefix(job, "arm64 ") || strings.HasSuffix(job, " container")) {
+		if job, _, ok := strings.Cut(front, "\t"); ok && (strings.HasPrefix(job, "arm64 ") ||
+			strings.HasSuffix(job, " container") || strings.HasPrefix(job, "Selected ")) {
 			continue
 		}
 		t, err := parseTimes(strings.TrimSpace(line))

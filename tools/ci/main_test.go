@@ -8,6 +8,8 @@ import (
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -208,4 +210,60 @@ func TestSummary(t *testing.T) {
 			t.Errorf("got %q", got)
 		}
 	})
+}
+
+// A run of selected tests cannot be taken for a full one: not by the release
+// watch, which reads the names of the runs of module_testing.yml, not by the
+// badge, and not by what requires "Acceptance result" of a pull request, which has
+// the jobs of both workflows when it changes selected_testing.yml.
+func TestSelectedRunsAreNotAcceptanceRuns(t *testing.T) {
+	workflow := func(name string) string {
+		s := readFile(t, "../../.github/workflows/"+name)
+		if s == "" {
+			t.Fatalf("no %s", name)
+		}
+		return s
+	}
+	acceptance, selected := workflow("module_testing.yml"), workflow("selected_testing.yml")
+
+	// The name of the workflow, and those of its jobs up to the first value.
+	reName := regexp.MustCompile(`(?m)^(?:    )?name: ([^$\n#]*)`)
+	names := func(text string) (names []string) {
+		for _, m := range reName.FindAllStringSubmatch(text, -1) {
+			names = append(names, strings.TrimSpace(m[1]))
+		}
+		return names
+	}
+	full, part := names(acceptance), names(selected)
+	if !slices.Contains(full, "Acceptance result") || !slices.Contains(full, offlineJob) || len(part) != 3 {
+		t.Fatalf("names of module_testing.yml %q, of selected_testing.yml %q", full, part)
+	}
+	for _, p := range part {
+		if !strings.HasPrefix(p, "Select") {
+			t.Errorf("%q in selected_testing.yml does not say that only some tests run", p)
+		}
+		for _, f := range full {
+			if strings.HasPrefix(p, f) || strings.HasPrefix(f, p) {
+				t.Errorf("selected_testing.yml has %q, module_testing.yml %q", p, f)
+			}
+		}
+	}
+	_, title, _ := strings.Cut(selected, "\nrun-name: >-\n")
+	if !strings.HasPrefix(title, "  Selected tests: ") {
+		t.Error("the runs of selected_testing.yml are not named \"Selected tests: ...\"")
+	}
+	readme := readFile(t, "../../README.md")
+	if !strings.Contains(readme, "module_testing.yml/badge.svg") || strings.Contains(readme, "selected_testing.yml") {
+		t.Error("the badge in the README is not that of module_testing.yml alone")
+	}
+
+	// The inputs are only values of variables, never part of a script.
+	if strings.Contains(selected, "\nconcurrency:") {
+		t.Error("runs of selected tests wait for each other")
+	}
+	for i, line := range strings.Split(selected, "\n") {
+		if strings.Contains(line, "run: ") && strings.Contains(line, "${{") {
+			t.Errorf("selected_testing.yml:%d: a value in a script: %s", i+1, line)
+		}
+	}
 }

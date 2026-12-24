@@ -1,0 +1,46 @@
+# Known vulnerabilities (https://vuln.go.dev) in the dependencies and in the Go
+# standard library that the code reaches: on pull requests that change the
+# dependencies, and once a week on main, because new ones are published while
+# the code stays the same. It uses the Go version of go.mod, which release.yml
+# builds the provider with. Repeat it locally with `make vulncheck`.
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Vulnerabilities
+
+on:
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - 'go.mod'
+      - 'go.sum'
+      - '.github/workflows/govulncheck.yml'
+  schedule:
+    - cron: '41 5 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  govulncheck:
+    name: govulncheck
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: make vulncheck
+        run: make vulncheck

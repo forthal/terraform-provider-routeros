@@ -138,11 +138,45 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   Write custom code only for what is specific to this project (ADR-0001,
   decision 1).
 
+### Helpers
+
+Use the shared validators, comparisons and attributes of `routeros/` instead
+of writing them again. `make lint` checks it (`tools/helpers`) and names the
+helper to use.
+
+| You need | Use |
+|---|---|
+| A time | `ValidationTime`, `ValidationTimeOr(words...)`, `ValidationDurationBetween`, `ValidationDurationAtLeast`; compare with `TimeEqual`, or `TimeValueEqual` where an attribute left out goes back to its `Default` |
+| A MAC address | `PropMacAddressRw(description, required)`, or `validateMac` (`ValidationMacAddress` for a matcher that takes `!`) with `MacAddressEqual` |
+| A number in a string attribute | `ValidationNumber(min, max, words...)`, `ValidationWholeNumber` without units; compare with `HexEqual` |
+| 0 to 65535 | `Validation64k` |
+| A VLAN ID | `PropVlanIdRw(description, required)` |
+| The length of a secret | `ValidationSecretLen`: its message does not show the value |
+| To compare rates (`30M` is 30000000) and sizes (`64M` is 67108864) | `BitsEqual`, `BytesEqual` |
+| Left out, the router keeps its value | `AlwaysPresentNotUserProvided`; with a comparison `NotUserProvidedOr(compare)`; `leftOutOrUnset(word)` where RouterOS does not show the word |
+| The elements of a list of strings | `ListElem(words...)`, `ListElemFunc(validate)`, `TextListElem()`, `SecretListElem()` |
+| `comment`, `disabled`, `enabled`, `name` | `PropCommentRw`, `PropDisabledRw`, `PropEnabled(description)`, `PropName(description)` |
+| `dynamic`, `invalid`, `running`, `inactive` | `PropDynamicRo`, `PropInvalidRo`, `PropRunningRo`, `PropInactiveRo` |
+
+`validation.StringInSlice` is the right validator for a list of words. Where a
+helper does not fit, say why on the line above:
+`//helpers:allow <rule> <reason>`. `tools/helpers/known.txt` lists the places
+from before their rule. It only gets shorter: after replacing one, run
+`go run ./tools/helpers -update`. TESTING.md, "Static analysis", says how to
+add a rule.
+
 ## Before a pull request
 
 - `make check` (or at least `make testacc` for the resources you changed,
   `make smoke` and `make examples`) on a test router from `make testenv-up`.
 - `go test ./routeros` must pass without a router.
+- `make lint` must pass: CI fails on golangci-lint issues on lines the pull
+  request adds or changes, on changed Go files that are not formatted, and on
+  code that writes a shared helper again ("Helpers" above).
+  Fix the issue; a `//nolint:<linter> // <reason>` needs both parts. Leave older
+  issues to their own pull request. `pre-commit install` is optional
+  (TESTING.md, "Static analysis").
+- `make vulncheck` after a change of `go.mod`.
 - State in the pull request what you ran and on which RouterOS versions.
 - Review the whole pull request for bugs before asking for the merge, and
   again after a larger change to it. Fix what the review finds, or say in the

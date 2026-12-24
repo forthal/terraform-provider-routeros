@@ -272,7 +272,7 @@ func cmdPlan(ctx context.Context, out io.Writer) error {
 			}
 			logf("part %d/%d shard %d: %d tests, about %.0f s%s", n, parts, i+1, len(g.tests), g.seconds, with)
 			for _, name := range g.tests {
-				fmt.Fprintf(out, "%d/%d %d %s\n", n, parts, i+1, name)
+				_, _ = fmt.Fprintf(out, "%d/%d %d %s\n", n, parts, i+1, name)
 			}
 		}
 	}
@@ -292,7 +292,7 @@ const loggedTime = "test-time "
 // the variable of the line that counted.
 func printTimes(out io.Writer, times map[string]testTime, took map[string]float64) {
 	for _, name := range slices.Sorted(maps.Keys(took)) {
-		fmt.Fprintf(out, "%s%s\n", loggedTime, testTime{name, times[name].env, took[name]})
+		_, _ = fmt.Fprintf(out, "%s%s\n", loggedTime, testTime{name, times[name].env, took[name]})
 	}
 }
 

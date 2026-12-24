@@ -109,7 +109,7 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	if plan.part.of > 1 {
 		which = fmt.Sprintf(" (part %d/%d of %d)", plan.part.n, plan.part.of, len(tests))
 	}
-	fmt.Fprintf(out, "Acceptance tests: %d%s on %d version(s), %d routers each, logs in %s\n",
+	_, _ = fmt.Fprintf(out, "Acceptance tests: %d%s on %d version(s), %d routers each, logs in %s\n",
 		plan.tests, which, len(targets), shards, logDir)
 	results := make([]checkResult, len(targets))
 	var wg sync.WaitGroup
@@ -131,9 +131,9 @@ func cmdCheck(ctx context.Context, s *settings, out io.Writer) error {
 	reportRetries(githubactions.New(), targets, results)
 	if os.Getenv("GITHUB_ACTIONS") == "true" {
 		for i, t := range targets {
-			fmt.Fprintf(out, "::group::Time of each test on RouterOS %s\n", t.version)
+			_, _ = fmt.Fprintf(out, "::group::Time of each test on RouterOS %s\n", t.version)
 			printTimes(out, now, results[i].took)
-			fmt.Fprintln(out, "::endgroup::")
+			_, _ = fmt.Fprintln(out, "::endgroup::")
 		}
 	}
 	return printCheckSummary(out, targets, results)
@@ -317,7 +317,7 @@ func runShards(ctx context.Context, root, self, prefix string, t checkTarget, gr
 			start := time.Now()
 			runs[i] = runShard(ctx, root, self, t.version, name, group.tests, testBin, timeout,
 				filepath.Join(dir, fmt.Sprintf("shard-%d", n)), smoke && n == 1, filepath.Join(dir, "smoke"), firstBoot, out)
-			fmt.Fprintf(out, "%s shard %d: done, %d tests in %s with the start of the router (expected %s without)\n",
+			_, _ = fmt.Fprintf(out, "%s shard %d: done, %d tests in %s with the start of the router (expected %s without)\n",
 				t.version, n, len(group.tests), time.Since(start).Round(time.Second),
 				time.Duration(group.seconds*float64(time.Second)).Round(time.Second))
 		}()
@@ -696,7 +696,7 @@ func printCheckSummary(out io.Writer, targets []checkTarget, results []checkResu
 			fmt.Fprintln(out, f)
 		}
 		if lost := r.lost(); lost != "" {
-			fmt.Fprintln(out, "--- FAIL: "+lost)
+			_, _ = fmt.Fprintln(out, "--- FAIL: "+lost)
 		}
 		if r.smoke == "FAILED" {
 			fmt.Fprintln(out, "smoke test failed, see smoke.log")

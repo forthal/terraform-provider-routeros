@@ -1,0 +1,36 @@
+# golangci-lint, run by `make lint` (TESTING.md, "Static analysis"). The version
+# is in the Makefile.
+version: "2"
+
+run:
+  # A second run, as in another worktree, waits for the first one instead of
+  # failing.
+  allow-serial-runners: true
+
+linters:
+  default: none
+  enable:
+    - errcheck
+    - govet
+    - ineffassign
+    - nolintlint
+    - staticcheck
+    - unused
+  settings:
+    nolintlint:
+      # //nolint:<linter> // <reason>
+      require-explanation: true
+      require-specific: true
+
+formatters:
+  enable:
+    - gofmt
+  settings:
+    gofmt:
+      # Plain gofmt, as editors run it, not gofmt -s.
+      simplify: false
+
+issues:
+  # Report every issue, not the first 50 of a linter or 3 of the same text.
+  max-issues-per-linter: 0
+  max-same-issues: 0

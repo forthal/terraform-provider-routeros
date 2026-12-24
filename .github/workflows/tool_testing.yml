@@ -19,6 +19,8 @@ on:
       - 'tools/**'
       # The type check reads the provider's schemas.
       - 'routeros/**'
+      # tools/helpers compares its rules with the table of helpers there.
+      - 'AGENTS.md'
       - 'go.mod'
       - 'go.sum'
       - '.github/workflows/**'

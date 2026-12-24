@@ -250,10 +250,7 @@ func TestSyntaxDumpRoundTrip(t *testing.T) {
 // apart from known_types.txt: the same as make schema-check, without the
 // download of the name schemas.
 func TestTypesAgainstDumps(t *testing.T) {
-	if err := os.Chdir("../.."); err != nil {
-		t.Fatal(err)
-	}
-	defer os.Chdir("tools/schema_changes")
+	t.Chdir("../..")
 	dumps, err := loadSyntaxDumps(syntaxDir)
 	if err != nil || len(dumps) == 0 {
 		t.Fatalf("syntax dumps: %v (%d)", err, len(dumps))

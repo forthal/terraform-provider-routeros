@@ -229,11 +229,15 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       pairs out; its run is not measured yet.
     - A run has up to 13 jobs at the same time (four for each of three
       versions, and the one without a router), 17 when all four channels have
-      versions of their own, and a pull request starts a few short workflows
-      besides. GitHub runs 20 jobs at a time for an account on the Free plan
+      versions of their own. A pull request that changes the provider starts
+      four short jobs besides (generated docs, tool tests, lint, Go cache),
+      and one that changes `go.mod` six (also govulncheck and the check of the
+      release watch): 17 or 19 jobs with three versions, 21 or 23 with four.
+      GitHub runs 20 jobs at a time for an account on the Free plan
       and 40 on Pro (docs.github.com, "Actions limits", read 2026-12-24), and
-      the others wait. So on Free one pull request fits, and the jobs of a
-      second one at the same time wait for the first.
+      the others wait. So on Free one pull request fits with three versions.
+      With four, one to three of its jobs wait until a short one is done, and
+      the jobs of a second pull request at the same time wait for the first.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of
@@ -309,7 +313,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       forbids names, and these rules need the text of a regular expression,
       the attribute it is on and the other fields of its schema. So it is a
       small program on `go/ast`, without type information, which runs in under
-      a second. The 198 places from before are in `known.txt`, which only gets
+      a second. The 191 places from before are in `known.txt`, which only gets
       shorter; new code can have an exception with a reason. Few false alarms
       matter more than finding every copy: a rule reports only code that the
       helper can replace without another plan, or says how the plan changes.
@@ -319,10 +323,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       next pull request.
     - **govulncheck** in `govulncheck.yml`, on pull requests that change
       `go.mod` or `go.sum` and every Monday on `main`. It runs with the Go of
-      `go.mod`, as the release does. On 2026-12-23 it finds nothing in the
-      dependencies, but 20 vulnerabilities in the standard library of Go
-      1.27.0 that the code reaches, all fixed in 1.27.5, so it fails until
-      `go.mod` asks for a newer Go.
+      `go.mod`, as the release does. Its first run, on 2026-12-23, found
+      nothing in the dependencies, but 20 vulnerabilities in the standard
+      library of Go 1.27.0, which `go.mod` asked for then: 14 that the provider
+      reaches, and 6 that only the tools of this repository reach. With Go
+      1.27.5 it finds none.
     - Both are `make` targets that build a pinned version with `go run`, like
       `actionlint`: the Go checksum database verifies it, one version in the
       `Makefile` serves CI, a local run and the hook, and golangci-lint is

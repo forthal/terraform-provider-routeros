@@ -132,7 +132,7 @@ To add a rule:
 on a known vulnerability that the code reaches. Go's standard library counts
 too, in the version of Go that runs it: CI and the releases use exactly the
 one in `go.mod`, so a newer Go on your machine can pass where CI fails. Repeat
-CI with that version, for example `GOTOOLCHAIN=go1.27.0 make vulncheck`.
+CI with that version, for example `GOTOOLCHAIN=go1.27.5 make vulncheck`.
 
 #### Before a commit
 

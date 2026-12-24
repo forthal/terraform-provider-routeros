@@ -29,9 +29,6 @@ var sentWithEveryUpdate = map[string][]string{
 	// The remote end of a point-to-point link. 7.26rc4 replaces it with the address when a write of a new
 	// address lacks it (TestAccIPAddressNetworkFollows); 7.25.3 keeps it.
 	"/ip/address": {"network"},
-	// Not measured yet: a band limits the width, so RouterOS may refuse one alone. It takes a router with a
-	// card of the wireless package, such as a hAP ac3.
-	"/interface/wireless": {"band", "channel-width"},
 }
 
 func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {

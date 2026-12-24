@@ -34,14 +34,18 @@ func ResourceContainerConfig() *schema.Resource {
 			DiffSuppressFunc: BytesEqual,
 		},
 		"tmpdir": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Container extraction directory.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Container extraction directory. RouterOS reads it back as an absolute path (`usb1/tmp` as " +
+				"`/usb1/tmp`), which is the same value.",
+			DiffSuppressFunc: containerDirEqual,
 		},
 		"layer_dir": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Container layers directory.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Container layers directory. RouterOS reads it back as an absolute path (`usb1/layers` as " +
+				"`/usb1/layers`), which is the same value.",
+			DiffSuppressFunc: containerDirEqual,
 		},
 	}
 

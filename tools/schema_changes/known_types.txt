@@ -14,11 +14,8 @@
 /container devices set-order                                           # ok: the order means nothing (devices passed to the container); a set fits
 /container env set-order                                               # ok: the order matters only for a variable given twice (the last one wins); a set fits
 /container labels set-order                                            # ok: the order means nothing (labels); a set fits
-/container layer_dir fixed                                             # (b) RouterOS refuses a change after the add: mark it ForceNew
-/container layer_dir normalised                                        # (b) RouterOS reads the value back in another form (t012l1 as /t012l1): compare it as RouterOS writes it
+/container layer_dir fixed                                            # ok: replaced for a known, other directory in CustomizeDiff; ForceNew would delete the container for one not known yet, which may be the same
 /container mount set-order                                             # ok: RouterOS keeps the order given, but each mount has a destination of its own: a set fits
-/container/config layer_dir normalised                                 # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
-/container/config tmpdir normalised                                    # (b) RouterOS reads the value back in another form: compare it as RouterOS writes it
 /container/mounts src not-required                                     # ok: RouterOS fills a placeholder (/); the provider asks for a value that does something
 /file name fixed                                                       # ok: a rename gives the file another id (RouterOS makes the id from the name): the update finds the file again by its new name, and ForceNew would empty a file without contents
 /interface/bonding arp_ip_targets set-order                            # ok: the order means nothing (addresses to monitor); a set fits

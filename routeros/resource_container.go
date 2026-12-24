@@ -305,10 +305,21 @@ func ResourceContainer() *schema.Resource {
 			Description: "Labels of the container (RouterOS 7.26 and later).",
 		},
 		"layer_dir": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Computed:    true,
-			Description: "Directory of the image layers, instead of the one in `/container/config`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Computed: true,
+			Description: "Directory of the image layers, instead of the one in `/container/config`. RouterOS reads it back " +
+				"as an absolute path (`usb1/layers` as `/usb1/layers`), which is the same value. RouterOS cannot change it, so " +
+				"another directory replaces the container: RouterOS removes the old one and, with it, its `root_dir` and " +
+				"whatever the container wrote there. Keep persistent data on a `mount`, and use " +
+				"`lifecycle { prevent_destroy = true }` to block the replacement. Releases up to 2.14 did not replace the " +
+				"container, so review the first plan after an upgrade from them. A directory that is not known before the apply " +
+				"plans no replacement: if it turns out to be another one, the apply stops with an error (`inconsistent final " +
+				"plan`) that changes nothing on the container, and the next plan shows the replacement. RouterOS leaves the " +
+				"old layer directory behind. Leaving the attribute out, or empty, keeps the container and its directory. A " +
+				"container that was added without `layer_dir` has none of its own: any directory, also the one of " +
+				"`/container/config`, replaces it. Leave the attribute out to keep such a container.",
+			DiffSuppressFunc: containerDirEqual,
 		},
 		"layers": {
 			Type:        schema.TypeString,
@@ -418,7 +429,7 @@ func ResourceContainer() *schema.Resource {
 				"(`usb1/app/` as `/usb1/app`), which is the same value. A change replaces the container: RouterOS removes the " +
 				"old one and, with it, its root directory and whatever the container wrote there. Keep persistent data on a " +
 				"`mount`, and use `lifecycle { prevent_destroy = true }` to block the replacement.",
-			DiffSuppressFunc: containerRootDirEqual,
+			DiffSuppressFunc: NotUserProvidedOr(containerDirEqual),
 		},
 		"running": {
 			Type:        schema.TypeBool,
@@ -643,6 +654,7 @@ func ResourceContainer() *schema.Resource {
 		ReadContext:   resRead,
 		UpdateContext: resUpdate,
 		DeleteContext: resDelete,
+		CustomizeDiff: containerLayerDirReplaces,
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),
@@ -817,18 +829,29 @@ func containerStatus(item MikrotikItem) string {
 	return item["status"]
 }
 
-// containerRootDirEqual suppresses a diff of root_dir that is not
-// configured, and one between two forms of the same directory: RouterOS
-// reads usb1/app, /usb1/app/ and //usb1//app back as /usb1/app.
-func containerRootDirEqual(k, old, new string, d *schema.ResourceData) bool {
-	if AlwaysPresentNotUserProvided(k, old, new, d) {
-		return true
-	}
-	return containerRootDirForm(old) == containerRootDirForm(new)
+// containerDirEqual compares two forms of the same directory: RouterOS reads
+// usb1/app, /usb1/app/ and //usb1//app back as /usb1/app. An attribute that is
+// not in the configuration shows a change.
+func containerDirEqual(_, old, new string, _ *schema.ResourceData) bool {
+	return containerDirForm(old) == containerDirForm(new)
 }
 
-// containerRootDirForm is a root directory as RouterOS reads it back.
-func containerRootDirForm(dir string) string {
+// containerLayerDirReplaces replaces a container for another layer directory:
+// RouterOS ignores a new one on an existing container, or refuses it ("cannot
+// change layer-dir") if the container was added without one. The replacement
+// deletes the root directory, so a directory that is not known yet, and may be
+// the same, does not plan it, as ForceNew in the schema would.
+func containerLayerDirReplaces(_ context.Context, d *schema.ResourceDiff, _ interface{}) error {
+	// HasChange is true for a directory that is only written in another form (DiffSuppressFunc).
+	changed := len(d.GetChangedKeysPrefix("layer_dir")) > 0
+	if d.Id() == "" || !changed || !d.NewValueKnown("layer_dir") {
+		return nil
+	}
+	return d.ForceNew("layer_dir")
+}
+
+// containerDirForm is a directory as RouterOS reads it back.
+func containerDirForm(dir string) string {
 	if dir == "" {
 		return ""
 	}

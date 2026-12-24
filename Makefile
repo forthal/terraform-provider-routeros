@@ -146,7 +146,7 @@ check-arm64:
 # The container tests on a router with device-mode container=yes, which the
 # routers of check do not have. A skip, as without the image, is a failure.
 check-container:
-	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-container) DEVICE_MODE=container SHARDS=1 MUST_RUN=1 RUN='^TestAcc(ContainerTest_basic|UnsettableContainerFields)$$' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
+	@$(TESTENV_VARS) $(if $(NAME),,NAME=check-container) DEVICE_MODE=container SHARDS=1 MUST_RUN=1 RUN='^TestAcc(ContainerTest_(basic|forms)|ContainerConfigTest_directories|UnsettableContainerFields)$$' TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(TESTENV) check
 
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development

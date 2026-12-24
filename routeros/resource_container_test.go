@@ -17,6 +17,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	tfstate "github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 )
 
 const testContainer = "routeros_container.test"
@@ -70,6 +72,7 @@ func TestAccContainerTest_basic(t *testing.T) {
 							resource.TestCheckResourceAttr(testContainer, "restart_policy", "on-failure"),
 							resource.TestCheckResourceAttrSet(testContainer, "image_id"),
 							resource.TestCheckResourceAttrSet(testContainer, "memory_current"),
+							testCheckRouterItemAttr(testContainer, "/container", "layer-dir", ""), // left out
 						),
 					},
 					{
@@ -180,6 +183,225 @@ resource "routeros_container" "test" {
   restart_policy = "on-failure"
 }
 `, providerConfig, name, 10+n, env, file, mountMode, rootSuffix, labels)
+}
+
+// The times and the layer directory in another form than RouterOS reads them
+// back plan nothing, neither after the apply nor written differently again.
+// RouterOS cannot change the layer directory: another one is a new container.
+// The container does not run, as the times of a health check would need one.
+func TestAccContainerTest_forms(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	file := os.Getenv("ROS_TEST_CONTAINER_FILE")
+	if file == "" {
+		t.Skip("needs the image file on the router, ROS_TEST_CONTAINER_FILE")
+	}
+	if os.Getenv(resource.EnvTfAcc) != "" { // resource.Test skips without it
+		testRequireRouterFile(t, file)
+	}
+	for i, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			dir := "t034-" + name
+			testRemoveRouterFiles(t, dir+"-layers", dir+"-layers2")
+			config := func(layers, second, minute string) string {
+				return testAccContainerFormsConfig(name, i, file, layers, second, minute)
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
+				Steps: []resource.TestStep{
+					{
+						Config: config(dir+"-layers", "5", "90"),
+						Check: resource.ComposeTestCheckFunc(
+							testContainerUnpacked(testContainer),
+							testCheckRouterItemAttr(testContainer, "/container", "layer-dir", "/"+dir+"-layers"),
+							testCheckRouterItemAttr(testContainer, "/container", "stop-time", "5s"),
+							testCheckRouterItemAttr(testContainer, "/container", "healthcheck-interval", "1m30s"),
+							testCheckRouterItemAttr(testContainer, "/container", "healthcheck-start-interval", "5s"),
+							testCheckRouterItemAttr(testContainer, "/container", "healthcheck-start-period", "1m30s"),
+							testCheckRouterItemAttr(testContainer, "/container", "healthcheck-timeout", "5s"),
+						),
+					},
+					{
+						Config: config("/"+dir+"-layers/", "5000ms", "90000ms"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+					},
+					{
+						// An update of another attribute, with the same directory,
+						// which is not known before the apply.
+						Config: strings.Replace(config(dir+"-layers", "5s", "1m30s"), fmt.Sprintf("layer_dir = %q", dir+"-layers"),
+							"layer_dir = terraform_data.layers.output\n  comment   = \"two\"", 1) + fmt.Sprintf(`
+resource "terraform_data" "layers" {
+  input = %q
+}
+`, dir+"-layers"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectUnknownValue(testContainer, tfjsonpath.New("layer_dir")),
+								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: testCheckRouterItemAttr(testContainer, "/container", "layer-dir", "/"+dir+"-layers"),
+					},
+					{
+						// Another attribute alone.
+						Config: strings.Replace(config(dir+"-layers", "5s", "1m30s"), "  running ", "  comment   = \"three\"\n  running ", 1),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionUpdate),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							testCheckRouterItemAttr(testContainer, "/container", "comment", "three"),
+							testCheckRouterItemAttr(testContainer, "/container", "layer-dir", "/"+dir+"-layers"),
+						),
+					},
+					{
+						Config: config("//"+dir+"-layers2//a/", "5s", "1m30s"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{
+								plancheck.ExpectResourceAction(testContainer, plancheck.ResourceActionReplace),
+							},
+						},
+						Check: resource.ComposeTestCheckFunc(
+							testContainerUnpacked(testContainer),
+							testCheckRouterItemAttr(testContainer, "/container", "layer-dir", "/"+dir+"-layers2/a"),
+						),
+					},
+					{
+						// The directory the first container left behind.
+						Config: config(dir+"-layers", "5s", "1m30s"),
+						Check: resource.ComposeTestCheckFunc(
+							testContainerUnpacked(testContainer),
+							testCheckRouterItemAttr(testContainer, "/container", "layer-dir", "/"+dir+"-layers"),
+						),
+					},
+				},
+			})
+		})
+	}
+}
+
+func testAccContainerFormsConfig(name string, n int, file, layers, second, minute string) string {
+	return fmt.Sprintf(`%v
+
+resource "routeros_interface_veth" "test" {
+  name    = "veth-t034-%[2]v"
+  address = ["172.17.%[3]v.2/24"]
+  gateway = "172.17.%[3]v.1"
+}
+
+resource "routeros_container" "test" {
+  name      = "t034-%[2]v"
+  interface = [routeros_interface_veth.test.name]
+  file      = %[4]q
+  root_dir  = "t034-%[2]v-root"
+  layer_dir = %[5]q
+  running   = false
+
+  stop_time                  = %[6]q
+  healthcheck_interval       = %[7]q
+  healthcheck_start_interval = %[6]q
+  healthcheck_start_period   = %[7]q
+  healthcheck_timeout        = %[6]q
+}
+`, providerConfig, name, 30+n, file, layers, second, minute)
+}
+
+// testContainerUnpacked waits until the image is unpacked: RouterOS does not
+// change or remove the container before.
+func testContainerUnpacked(name string) resource.TestCheckFunc {
+	return func(s *tfstate.State) error {
+		var item MikrotikItem
+		for start := time.Now(); time.Since(start) < 2*time.Minute; time.Sleep(time.Second) {
+			if err := testCheckResourceExists(name, "/container", &item)(s); err != nil {
+				return err
+			}
+			if containerStatus(item) == "stopped" {
+				return nil
+			}
+		}
+		return fmt.Errorf("%s is not unpacked: %s", name, containerStatus(item))
+	}
+}
+
+// testRemoveRouterFiles removes the files when the test ends: RouterOS leaves
+// the layer directory of a removed container behind.
+func testRemoveRouterFiles(t *testing.T, names ...string) {
+	t.Helper()
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		return // resource.Test skips the test.
+	}
+	testRequireTestRouter(t)
+	t.Cleanup(func() {
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			t.Errorf("removing %v: %v", names, err)
+			return
+		}
+		defer closeClient()
+		for _, name := range names {
+			files, err := ReadItemsFiltered([]string{"name=" + name}, "/file", c)
+			if err != nil {
+				t.Errorf("looking up %s: %v", name, err)
+				continue
+			}
+			for _, f := range *files {
+				if err := DeleteItem(&ItemId{Id, f.GetID(Id)}, "/file", c); err != nil {
+					t.Errorf("removing %s: %v", name, err)
+				}
+			}
+		}
+	})
+}
+
+// The directories in another form than RouterOS reads them back.
+func TestAccContainerConfigTest_directories(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	// memory-max, swap-max and swap-current of the menu have no attribute yet.
+	t.Setenv("ROS_STRICT_SCHEMA", "")
+	const name = "routeros_container_config.test"
+	config := func(tmp, layers string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_container_config" "test" {
+  tmpdir    = %q
+  layer_dir = %q
+}
+`, tmp, layers)
+	}
+	testRestoreItem(t, "/container/config", nil, "tmpdir", "layer-dir")
+	for _, transport := range testNames {
+		t.Run(transport, func(t *testing.T) {
+			dir := "t034-" + transport
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, transport)
+				},
+				ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{
+						Config: config(dir+"/tmp", dir+"/layers"),
+						Check: resource.ComposeTestCheckFunc(
+							resource.TestCheckResourceAttr(name, "tmpdir", "/"+dir+"/tmp"),
+							resource.TestCheckResourceAttr(name, "layer_dir", "/"+dir+"/layers"),
+						),
+					},
+					{
+						Config: config("/"+dir+"/tmp", "/"+dir+"/layers"),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+					},
+				},
+			})
+		})
+	}
 }
 
 // Pulls busybox from Docker Hub with remote_image, so it needs internet on

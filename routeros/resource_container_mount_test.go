@@ -46,11 +46,11 @@ func TestContainerMountEqual(t *testing.T) {
 	}
 }
 
-func TestContainerRootDirForm(t *testing.T) {
-	// As RouterOS 7.24.8 and 7.26rc2 read them back.
+func TestContainerDirForm(t *testing.T) {
+	// As RouterOS 7.24.8 and 7.26rc2 read a root-dir back.
 	for in, want := range map[string]string{"t012y1/": "/t012y1", "t012y2//sub/": "/t012y2/sub", "//t012x2": "/t012x2",
 		"/t012x3": "/t012x3", "usb1/app": "/usb1/app", "": ""} {
-		if got := containerRootDirForm(in); got != want {
+		if got := containerDirForm(in); got != want {
 			t.Errorf("%q: %q, want %q", in, got, want)
 		}
 	}

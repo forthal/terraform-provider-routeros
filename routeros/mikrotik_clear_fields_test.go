@@ -160,6 +160,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 			}
 		}
 	}
+	open := []string{} // what clears the fields of which it is not known yet
 	for _, field := range slices.Sorted(maps.Keys(fields)) {
 		t.Run(field, func(t *testing.T) {
 			if menu.item != nil {
@@ -265,8 +266,27 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 				(want != "empty" || r != `-> ""`) && (!sameAsWritten(base, want) || !strings.HasPrefix(results["default"], "CLEARS")) {
 				t.Errorf("%s does not clear %s any more: %q", want, field, r)
 			}
+			if want == "?" && (strings.HasPrefix(menu.path, "/caps-man") || strings.HasPrefix(menu.path, "/interface/wireless")) {
+				by := []string{}
+				for _, way := range slices.Sorted(maps.Keys(results)) {
+					if strings.HasPrefix(results[way], "CLEARS") {
+						by = append(by, way)
+					}
+				}
+				found := strings.Join(by, ",")
+				if found == "" {
+					found = "nothing"
+					if len(results) == 0 && len(out) > 0 {
+						found = out[len(out)-1]
+					}
+				}
+				open = append(open, field+"("+base+")="+found)
+			}
 			t.Logf("MEASURED\t%s\t%s\t%s\t%s\tdefault=%s\t%s", menu.path, menu.note, field, state, shown, strings.Join(out, "\t"))
 		})
+	}
+	if len(open) > 0 {
+		t.Errorf("OPEN %s", strings.Join(open, "; "))
 	}
 }
 

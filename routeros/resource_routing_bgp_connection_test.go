@@ -6,6 +6,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
@@ -309,6 +310,120 @@ resource "routeros_routing_bgp_connection" "test" {
 					{Config: config("5m", "two"), Check: holds("5m")},
 					// A hold time written by the step before would stay.
 					{Config: config("4m", "two"), Check: holds("4m")},
+				},
+			})
+		})
+	}
+}
+
+// A connection without a number of its own takes the one of its instance, also
+// after an update of another attribute. One that has its own keeps it when the
+// attribute is removed from the configuration.
+func TestAccBGPConnectionInstanceAs(t *testing.T) {
+	config := func(instanceAs, comment, as string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_routing_bgp_instance" "test" {
+	as        = %q
+	name      = "t034-as"
+	router_id = "0.0.0.1"
+}
+resource "routeros_routing_bgp_connection" "test" {
+	name     = "t034-as"
+	comment  = %q
+	instance = routeros_routing_bgp_instance.test.name
+	disabled = true
+	%s
+	local {
+		role = "ebgp"
+	}
+	remote {
+		address = "192.0.2.12"
+	}
+}
+`, instanceAs, comment, as)
+	}
+	has := func(want string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(testBGPConnectionAddress, "as", want),
+			testCheckRouterItemAttr(testBGPConnectionAddress, "/routing/bgp/connection", "as", want))
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				Steps: []resource.TestStep{
+					{Config: config("65052", "one", ""), Check: has("65052")},
+					{Config: config("65052", "two", ""), Check: has("65052")},
+					// A number written by the step before would stay.
+					{Config: config("65053", "three", ""), Check: has("65053")},
+					{Config: config("65053", "three", `as = "65054"`), Check: has("65054")},
+					{
+						Config: config("65053", "three", ""),
+						ConfigPlanChecks: resource.ConfigPlanChecks{
+							PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
+						},
+						Check: has("65054"),
+					},
+				},
+			})
+		})
+	}
+}
+
+// A template has the number before the instance, for a connection without one of
+// its own.
+func TestAccBGPConnectionTemplateAs(t *testing.T) {
+	config := func(templateAs, extra string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_routing_bgp_instance" "test" {
+	as        = "65052"
+	name      = "t034-template-as"
+	router_id = "0.0.0.1"
+}
+resource "routeros_routing_bgp_template" "test" {
+	as   = %q
+	name = "t034-template-as"
+}
+resource "routeros_routing_bgp_connection" "test" {
+	name     = "t034-template-as"
+	instance = routeros_routing_bgp_instance.test.name
+	disabled = true
+	%s
+	local {
+		role = "ebgp"
+	}
+	remote {
+		address = "192.0.2.13"
+	}
+}
+`, templateAs, extra)
+	}
+	const template = "templates = [routeros_routing_bgp_template.test.name]\n"
+	has := func(want string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			resource.TestCheckResourceAttr(testBGPConnectionAddress, "as", want),
+			testCheckRouterItemAttr(testBGPConnectionAddress, "/routing/bgp/connection", "as", want))
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProviderFactories: testAccProviderFactories,
+				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				Steps: []resource.TestStep{
+					{Config: config("65055", ""), Check: has("65052")},
+					{Config: config("65055", template), Check: has("65055")},
+					// A number written by the step before would stay.
+					{Config: config("65056", template+`comment = "two"`), Check: has("65056")},
+					{Config: config("65056", template+`as = "65054"`), Check: has("65054")},
 				},
 			})
 		})

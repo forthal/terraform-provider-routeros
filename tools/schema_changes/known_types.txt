@@ -173,7 +173,6 @@
 /queue/tree packet_mark set-order                                      # ok: the order means nothing (packet marks); a set fits
 /routing/bfd/configuration addresses set-order                         # ok: the order means nothing (addresses or prefixes); a set fits
 /routing/bfd/configuration interfaces set-order                        # ok: the order means nothing (interfaces); a set fits
-/routing/bgp/connection as not-required                                # (b) RouterOS takes the AS of the BGP instance (65000 here): optional and Computed, once an update no longer writes a value that is left out (it would stay when the AS of the instance changes)
 /routing/bgp/connection instance required                              # ok: RouterOS 7.20 and later need it to add a connection, which the plan checks (bgpConnectionInstanceNeeded); a connection that exists can leave it out
 /routing/bgp/evpn export.route_targets set-order                       # ok: the order means nothing (route targets); a set fits
 /routing/bgp/evpn import.route_targets set-order                       # ok: the order means nothing (route targets); a set fits

@@ -32,13 +32,13 @@ resource "routeros_routing_bgp_connection" "test" {
 
 ### Required
 
-- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of `routeros_routing_bgp_instance` and not here.
 - `name` (String) Name of the BGP connection.
 
 ### Optional
 
 - `add_path_out` (String, Deprecated) Whether to advertise additional paths: `all` sends `output.add_path = "ip,ipv6"`, `none` an empty `output.add_path`. RouterOS 7.22 replaced it with `output.add_path`.
 - `address_families` (Set of String) Address families about which this peer will exchange routing information (RouterOS uses `ip` when none is set). The remote peer must support (they usually do) BGP capabilities optional parameter to negotiate any other families than IP. Leaving the attribute out does not change them on the router.
+- `as` (String) 32-bit BGP autonomous system number. Value can be entered in AS-Plain and AS-Dot formats (`65546` or `1.10`). RouterOS takes a confederation (`43/34`) for `as` of `routeros_routing_bgp_instance` and not here. Left out, a new connection takes the number of its template in `templates`, or without one that of its `instance`, and follows a change of it. When only that number changes, the state shows the new one after the next refresh. A connection that was given a number of its own keeps it when `as` is removed.
 - `cisco_vpls_nlri_len_fmt` (String) VPLS NLRI length format type. Used for compatibility with Cisco VPLS.
 - `cluster_id` (String, Deprecated) In case this instance is a route reflector: the cluster ID of the router reflector cluster to this instance belongs. This attribute helps to recognize routing updates that come from another route reflector in this cluster and avoid routing information looping. Note that normally there is only one route reflector in a cluster; in this case, 'cluster-id' does not need to be configured and BGP router ID is used instead.
 - `comment` (String)

@@ -341,7 +341,7 @@ var comparedNumbers = map[string]map[string]struct {
 		"cake_rtt":        {same: [][2]string{{"100ms", "0.1"}}, other: [][2]string{{"100ms", "100"}}, kept: true},
 		"cake_rtt_scheme": {same: [][2]string{{"lan", "lan"}, {"", "none"}}, other: [][2]string{{"lan", "metro"}, {"lan", "none"}}, kept: true},
 		"codel_interval":  {same: [][2]string{{"100ms", "0.1s"}}, other: [][2]string{{"100ms", "100"}}, kept: true}},
-	"/routing/bgp/connection": {"as": {same: asSame, other: asOther}},
+	"/routing/bgp/connection": {"as": {same: asSame, other: asOther, kept: true}},
 	"/routing/bgp/instance": {"as": {same: append([][2]string{{"43/34", "0x2b/34"}, {"4259840001/65000", "65000.1/65000"}}, asSame...),
 		other: append([][2]string{{"43/34", "43"}, {"43", "43/34"}}, asOther...)}},
 	"/routing/bgp/template": {"as": {same: asSame, other: asOther}},

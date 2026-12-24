@@ -1,3 +1,136 @@
+## [2.14.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.13.0...v2.14.0) (2026-12-24)
+
+### ⚠ BREAKING CHANGES
+
+* **wireguard_peer:** on RouterOS before 7.25 the plan refuses `private_key = "auto"` together with `public_key` in `routeros_interface_wireguard_peer` and `routeros_wireguard_peer` in the same cases as on 7.25 and later, so also for a new peer. The note on these resources that names fewer cases for releases before 7.25 no longer applies. Remove `public_key`; the keys on the router stay, and the attribute has the calculated key.
+* **wireguard_peer:** on RouterOS 7.25 and later the plan refuses `private_key = "auto"` together with `public_key` in `routeros_interface_wireguard_peer` and `routeros_wireguard_peer`. RouterOS ignored that `public_key` and calculated one from the key it generated, so every plan showed a change, and every apply made new keys. Remove `public_key`; the keys on the router stay, also with a login without the policy `sensitive`, and the attribute has the calculated key:
+
+```terraform
+// before
+resource "routeros_interface_wireguard_peer" "x" {
+  interface       = "wg1"
+  allowed_address = ["192.0.2.2/32"]
+  private_key     = "auto"
+  public_key      = "yGXQ7Y0p9ny/nrfx4z8dQ7S0mUHkV79+oF5yCkuGSQ4="
+}
+
+// after
+resource "routeros_interface_wireguard_peer" "x" {
+  interface       = "wg1"
+  allowed_address = ["192.0.2.2/32"]
+  private_key     = "auto"
+}
+```
+
+On releases before 7.25 the plan refuses only a `public_key` that differs from the one of the router, next to a key that is generated already. Remove `public_key` there, too.
+
+`private_key = "auto"` and `preshared_key = "auto"` no longer make a new key with each apply. To change a key, use `terraform apply -replace=ADDRESS` or set a key.
+
+A `preshared_key` that is removed from the configuration stays on the router, as `private_key` does. To remove it, set `preshared_key = "none"`.
+* **capsman:** the first plan after the upgrade can show values that somebody removed on the router long ago, in the `routeros_capsman_*` resources and in `time` of `routeros_interface_wireless_access_list`. An apply puts them back, so read the plan before an automatic apply. To leave the router as it is, remove the attribute from the configuration.
+
+Three attributes of `routeros_capsman_access_list` have a default of the provider: `allow_signal_out_of_range` (`10s`), `signal_range` (`-120..120`) and `time` (the whole week). When such a value was removed on the router, the plan shows the default even if the configuration does not have the attribute. To leave the router as it is, use `ignore_changes`:
+
+```terraform
+resource "routeros_capsman_access_list" "x" {
+  action = "accept"
+
+  lifecycle {
+    ignore_changes = [allow_signal_out_of_range, signal_range, time]
+  }
+}
+```
+* **interface_bridge_filter:** `arp_hardware_type`, `ingress_priority`, `vlan_id` and `vlan_priority` of `routeros_interface_bridge_filter` are text in the state now. A configuration with a number stays valid, and the state is converted on the first run. Three things to check, the first two of which **change what the rule matches**:
+
+  * Up to 2.13.0 a `0` that was added to an existing rule, such as `ingress_priority = 0`, never reached the router, and no plan showed it. The first plan shows it now, as `+ ingress_priority = "0"`, and the apply narrows the rule to priority 0 (or VLAN 0 for `vlan_id`). Remove the attribute to keep the rule as it is.
+  * Up to 2.12.0 the provider wrote `0` when one of them was removed from the configuration, and the rule then matched only `0`. The first plan shows it now, as `ingress_priority = "0" -> null`, and the apply removes the matcher, so the rule matches every value. Set the attribute to `0` to keep the rule as it is. The notes of 2.13.0 say that Terraform cannot show such a rule: that no longer holds.
+  * A comparison with a number is always false now, without an error. Compare with text:
+
+```terraform
+// before
+routeros_interface_bridge_filter.x.vlan_id == 10
+
+// after
+routeros_interface_bridge_filter.x.vlan_id == "10"
+```
+* the plan refuses an abbreviated RouterOS keyword, such as `no` for `none`, and the message lists the full words. RouterOS completed it, so the apply worked, but every later plan showed a change. Write the full word; nothing changes on the router:
+
+```terraform
+// before
+resource "routeros_interface_bridge_port" "x" {
+  bridge    = "bridge"
+  interface = "ether2"
+  horizon   = "no"
+}
+
+// after
+resource "routeros_interface_bridge_port" "x" {
+  bridge    = "bridge"
+  interface = "ether2"
+  horizon   = "none"
+}
+```
+
+The same holds for the values of maps, such as `security = { wps = "dis" }` of `routeros_wifi`, which has to be `"disable"`, for a number that is the start of a word, such as `stop_signal = "9"` of `routeros_container`, which has to be `"9-SIGKILL"`, or `channel_width = "5"` of `routeros_interface_wireless`, which has to be `"5mhz"`, and for a word before a number, such as `ttl = "eq:64"` of a firewall rule, which has to be `"equal:64"`. `terraform validate` reports every such value.
+* a password or key of exactly five asterisks (*****) is
+refused, as it cannot be told from one that RouterOS hides. If the
+configuration has the asterisks because an older release showed them, write
+the secret itself. A password that really is ***** has to be changed.
+
+If Terraform used a login without the policy sensitive, an older release
+may have changed secrets on the router that are not in the configuration.
+Up to 2.11.0, and with the upstream provider, any update of a resource
+replaced some of them with the asterisks, which are easy to guess, such as
+ipsec_secret of tunnels, and no plan showed it. 2.12.0 and 2.13.0 did where
+the asterisks were the value of the attribute, for example with
+ignore_changes. Up to 2.13.0, and with the upstream provider, most others,
+such as passwords of PPP secrets and secret of RADIUS, had "-> null" in the
+plan, and the apply sent an empty value, which removes the secret if
+RouterOS takes it. No plan shows either after the update of the provider,
+so:
+
+1. See whether the group of the login has the policy sensitive, with
+   "/user print" and "/user group print". If it always had it, as the group
+   full does, there is nothing to do.
+2. As a user with sensitive, run "/export terse show-sensitive" and search
+   for *****. Without the policy every secret looks like that. The output
+   has all passwords, so do not share it. Set each secret you find to a new
+   value.
+3. Set again every secret for which a plan with "-> null" was applied. The
+   export shows no asterisks for these; if you do not remember which, look
+   at these secrets on the router as a user with sensitive. The same goes
+   for private_key of a WireGuard peer, which RouterOS removes when it gets
+   the asterisks.
+
+The page of the provider has the commands and more of the attributes.
+Leaving an attribute out keeps what the router has.
+
+### Features
+
+* **ip_hotspot_user:** add `otp_secret`, the secret of the one-time password ([bee7c90](https://github.com/forthal/terraform-provider-routeros/commit/bee7c900a8e0cc06a638dde1996cee98bbd9dad3))
+* **ppp_profile:** warn about `require` in `use_encryption`, `use_ipv6` and `use_mpls`: write `required`, as a later release will refuse `require` ([56ff752](https://github.com/forthal/terraform-provider-routeros/commit/56ff75290cbdce7703b63f9ad09a0d3283e27630))
+* **tool_sniffer:** take a MAC address behind `!` in `filter_mac_address`, `filter_src_mac_address` and `filter_dst_mac_address` ([18ad6e9](https://github.com/forthal/terraform-provider-routeros/commit/18ad6e99128d81823a1cf25a50933d1de70d234b))
+* **wireguard_peer:** generate a key once with `auto`, take `none` as no key, and make `public_key` optional ([c0e254a](https://github.com/forthal/terraform-provider-routeros/commit/c0e254a0da181cb330f05bce58d120dffb0884a5))
+
+### Bug Fixes
+
+* **capsman_configuration, interface_wireless:** accept `multicast_helper = "dhcp"` ([6a906de](https://github.com/forthal/terraform-provider-routeros/commit/6a906de913fa5d74302766f3f49bd871c1b5323b))
+* **deps:** build with Go 1.27.5, which fixes 14 standard library vulnerabilities the provider can reach ([758c06f](https://github.com/forthal/terraform-provider-routeros/commit/758c06f227a645452552bca51c1dfb97c9c9918f))
+* **interface_bridge_filter:** show a change when only `0` is added to a number matcher, or removed ([a3029e6](https://github.com/forthal/terraform-provider-routeros/commit/a3029e6eb25704accaa6b037f99c138e7835f946))
+* **ip_routes:** show `blackhole = true` for a blackhole route in the data source ([486456d](https://github.com/forthal/terraform-provider-routeros/commit/486456dd66ad1b28df5eed0f205fc43c16926932))
+* keep secrets in the state when the login may not read them ([fb00131](https://github.com/forthal/terraform-provider-routeros/commit/fb001316497e2cbc0a0b707f8c3cac08940dff8e))
+* refuse the start of a RouterOS keyword at plan, and name the full words ([420db0a](https://github.com/forthal/terraform-provider-routeros/commit/420db0ab7806f0c281a8c406dd81cf5d2a0958dc))
+* show in the plan a value removed on the router outside Terraform for the old CAPsMAN, and `time` of the old wireless access list ([b66e688](https://github.com/forthal/terraform-provider-routeros/commit/b66e6886d2579f9415eadd3d6066f19c71764eb8))
+* **system_certificate:** name the certificate in the errors after an import ([fd33072](https://github.com/forthal/terraform-provider-routeros/commit/fd33072a24840516e6058f4b757db08e00e6acb7))
+* take a MAC address in three more forms of RouterOS, such as `2:0:0:0:1:a` ([1d7b95b](https://github.com/forthal/terraform-provider-routeros/commit/1d7b95bd64fd2852ad48f6009e16eb22cacfd23b))
+* take a MAC address with a dot after every byte, such as `02.00.00.00.01.0a`, as RouterOS does ([deb1ac9](https://github.com/forthal/terraform-provider-routeros/commit/deb1ac99928680fc69154828688fbfb95bafe71a))
+* **wireguard_peer:** an update keeps a private key that is on the router and not in the configuration ([6718abe](https://github.com/forthal/terraform-provider-routeros/commit/6718abe4a97abc2ca7521c7e0efe57f39b8c3932))
+* **wireguard_peer:** refuse `private_key = "auto"` next to `public_key` on RouterOS before 7.25, too ([d3a31b7](https://github.com/forthal/terraform-provider-routeros/commit/d3a31b762b3fe2b2ae453ad76f745f7a1cb42741))
+
+### Documentation
+
+* **capsman:** say what a plan shows after a value of the old CAPsMAN or wireless access list was removed on the router ([a15e03e](https://github.com/forthal/terraform-provider-routeros/commit/a15e03e416972e17ec0a52ad1a7c1842b4ff78cc))
+
 ## [2.13.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.12.0...v2.13.0) (2026-12-23)
 
 ### ⚠ BREAKING CHANGES

@@ -452,9 +452,16 @@ gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all 
 - `ROS_TEST_ALL_PAIRS=1` is set, so the long tests of "Fields that hide other
   fields" run when they are selected.
 - Runs do not wait for each other or cancel each other, on one branch either.
-  All workflows share the runners of the account, so name only the versions you
-  need while others work, and cancel a run you no longer need
-  (`gh run cancel`).
+  But GitHub runs at most 20 jobs at a time for the account (Free plan), and the
+  others wait. The checks of one pull request take up to 16 of them with three
+  RouterOS versions, 18 when it changes `go.mod`. A run of selected tests takes one
+  for each version, three by default, and one more for each version only when the
+  selection has `_arm64` tests next to others. So name only the versions you need
+  while others work, and cancel a run you no longer need (`gh run cancel`).
+- The runs read the Actions cache of `main` and save nothing: it is limited to
+  10 GB for the repository, and each branch would have a copy of its own. What
+  `main` does not have, such as the image of an older RouterOS, is downloaded
+  every time.
 - The branch needs the workflow: merge `main` into one that is older. A pull
   request that changes the workflow, or `tools/testenv/select.go`, runs it with
   one test of each kind on stable.

@@ -256,7 +256,11 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       warning with the reasons and not a failure: a test for a newer RouterOS
       is skipped on the older channels.
     - The steps before `make check` are shared with `module_testing.yml`
-      (`.github/actions/prepare-router`).
+      (`.github/actions/prepare-router`), but a run of selected tests only
+      restores caches. The cache of the repository was over its limit of 10 GB:
+      `go-mod-cache.yml` saved 1.1 GB for each pull request that no workflow
+      read. It is removed, so a pull request has one job less than counted
+      above: 16 or 18 with three versions, 20 or 22 with four.
 11. **Versions come from MikroTik's release channels, not from a hand-kept
     list.** MikroTik publishes the newest version of each RouterOS 7 channel at
     `https://upgrade.mikrotik.com/routeros/NEWESTa7.<channel>` (first field of

@@ -19,12 +19,40 @@ inputs:
   releases:
     description: Whether to fetch the releases that the upgrade tests start from, true or false
     default: 'false'
+  save-cache:
+    description: >-
+      Whether to save what the Actions cache does not have, true or false. With
+      false the job only reads what is there, such as the caches of main.
+    default: 'true'
 runs:
   using: composite
   steps:
     - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      id: go
       with:
         go-version-file: go.mod
+        cache: ${{ inputs.save-cache == 'true' }}
+
+    # setup-go cannot restore its cache without saving one. This takes the cache
+    # it saved on main: the same paths in the same order, and the same key
+    # (src/cache-restore.ts of the action). When a new version of the action
+    # changes them nothing is found, which costs a minute or two of building.
+    - name: Name the cache of setup-go
+      if: inputs.save-cache != 'true'
+      id: go-cache
+      shell: bash
+      env:
+        GO: ${{ steps.go.outputs.go-version }}
+        HASH: ${{ hashFiles('go.mod') }}
+      run: echo "key=setup-go-Linux-x64-$ImageOS-go-$GO-$HASH" >> "$GITHUB_OUTPUT"
+
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.save-cache != 'true'
+      with:
+        path: |
+          ${{ steps.go.outputs.GOMODCACHE }}
+          ${{ steps.go.outputs.GOCACHE }}
+        key: ${{ steps.go-cache.outputs.key }}
 
     # The wrapper rewrites terraform's output, which the smoke test parses.
     - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -34,6 +62,7 @@ runs:
     - uses: ./.github/actions/install-qemu
       with:
         packages: ${{ inputs.arch == 'arm64' && 'qemu-system-arm qemu-efi-aarch64 qemu-utils' || 'qemu-system-x86 qemu-utils' }}
+        save-cache: ${{ inputs.save-cache }}
 
     - name: Enable KVM
       if: inputs.arch != 'arm64'
@@ -46,6 +75,13 @@ runs:
 
     # CHR image and all_packages zip, checked against MikroTik's sha256.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.save-cache == 'true'
+      with:
+        path: ~/.cache/routeros-chr/${{ inputs.version }}
+        key: routeros-chr-${{ inputs.arch == 'arm64' && 'arm64-guest' || runner.arch }}-${{ inputs.version }}
+
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.save-cache != 'true'
       with:
         path: ~/.cache/routeros-chr/${{ inputs.version }}
         key: routeros-chr-${{ inputs.arch == 'arm64' && 'arm64-guest' || runner.arch }}-${{ inputs.version }}
@@ -53,7 +89,13 @@ runs:
     # The image of the container test, so that a limit of Docker Hub does
     # not fail it. container.go pins the image and names the file.
     - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-      if: inputs.container-image == 'true'
+      if: inputs.container-image == 'true' && inputs.save-cache == 'true'
+      with:
+        path: ~/.cache/routeros-chr/containers
+        key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}
+
+    - uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      if: inputs.container-image == 'true' && inputs.save-cache != 'true'
       with:
         path: ~/.cache/routeros-chr/containers
         key: routeros-chr-containers-${{ runner.arch }}-${{ hashFiles('tools/testenv/container.go') }}

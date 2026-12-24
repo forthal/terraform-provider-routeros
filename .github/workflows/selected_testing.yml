@@ -98,6 +98,9 @@ jobs:
           arch: ${{ matrix.arch }}
           container-image: ${{ matrix.device_mode == 'container' }}
           releases: ${{ matrix.arch == 'x86_64' }}
+          # Each branch would have its own copy, and the cache of the
+          # repository (10 GB) is full: this reads what main has.
+          save-cache: 'false'
 
       # A failure on testing fails the run here: it does not decide a merge.
       - name: make check VERSION=${{ matrix.version }} RUN=...

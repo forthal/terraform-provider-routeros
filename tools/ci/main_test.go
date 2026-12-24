@@ -257,6 +257,10 @@ func TestSelectedRunsAreNotAcceptanceRuns(t *testing.T) {
 		t.Error("the badge in the README is not that of module_testing.yml alone")
 	}
 
+	if !strings.Contains(selected, "save-cache: 'false'") || strings.Contains(selected, "actions/cache@") {
+		t.Error("runs of selected tests save caches of their own for each branch")
+	}
+
 	// The inputs are only values of variables, never part of a script.
 	if strings.Contains(selected, "\nconcurrency:") {
 		t.Error("runs of selected tests wait for each other")

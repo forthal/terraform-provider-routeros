@@ -147,7 +147,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 				"specified time but less than `reformat_hold_button_max`. From `5s` to `5m`, and at least 10 seconds less " +
 				"than `reformat_hold_button_max`. RouterOS checks the two together: a value too close to the other one is " +
 				"refused, also when the other one is not in the configuration and the router keeps its own.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationDurationBetween(5, 300),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"reformat_hold_button_max": {
@@ -155,7 +155,7 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			Optional: true,
 			Description: "The longest time to hold the button, see `reformat_hold_button`. From `15s` to `10m`, and at least " +
 				"10 seconds more than `reformat_hold_button`, also when that one is not in the configuration.",
-			ValidateFunc:     ValidationTime,
+			ValidateFunc:     ValidationDurationBetween(15, 600),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"regulatory_domain_ce": {

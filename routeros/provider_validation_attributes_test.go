@@ -165,7 +165,10 @@ var validatedAttributes = map[string]map[string][2]string{
 	"/system/logging":                  {"topics": {"acme-client|cmr|!poe-in|zerotier|info", "packets"}},
 	"/system/logging/action":           {"target": {"cmr|memory", "file"}},
 	"/system/routerboard/settings": {"boot_device": {"compact-flash|try-ethernet-then-compact-flash|nand-only", "usb"},
-		"preboot_etherboot_server": {"any|192.0.2.1", "all|192.0.2"}},
+		"preboot_etherboot_server": {"any|192.0.2.1", "all|192.0.2"},
+		// A hAP ax3 refuses the same: TestAccRouterboardReformatHoldButton.
+		"reformat_hold_button":     {"5s|5|1m30s|00:00:05|5m|300", "4s|4|0|5m1s|301|6m|abc"},
+		"reformat_hold_button_max": {"15s|15|1m30s|00:10:00|10m|600", "14s|14|0|10m1s|601|11m|abc"}},
 	"/system/script": {"policy": {"romon|read", "api"}},
 	"/tool/e-mail":   {"port": {numbers + "|0|25|65535", noNumbers + "|65536"}},
 	"/tool/sniffer":  {"filter_ip_protocol": {"tcp|!udp|0|6|ddp|xtp|ipv6-encap|2147483647", "ip|2147483648|-1"}},

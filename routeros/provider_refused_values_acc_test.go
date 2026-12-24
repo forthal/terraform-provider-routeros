@@ -16,7 +16,9 @@ import (
 // a value at plan that passed before, by menu. The refused values are the ones
 // of validatedAttributes; TestAccRefusedValues shows on every supported release
 // that RouterOS refuses them too, or stores another number for them, which shows
-// a change in every plan: nothing that worked is refused.
+// a change in every plan: nothing that worked is refused. The times of
+// /system/routerboard/settings need a real router:
+// TestAccRouterboardReformatHoldButton tries them.
 var refusedValues = []struct {
 	path  string
 	item  MikrotikItem // an item to set the values of; none for the settings of a menu
@@ -43,7 +45,7 @@ var refusedValues = []struct {
 		"disabled": "yes"}, []string{"vlan_id"}},
 	{"/interface/wireguard/peers", MikrotikItem{"interface": "t049r-wg", "disabled": "yes",
 		"public-key": "MTIzNDU2Nzg5MDEyMzQ1Njc4OTAxMjM0NTY3ODkwMTI=", "allowed-address": "192.0.2.49/32"},
-		[]string{"endpoint_port"}},
+		[]string{"endpoint_port", "persistent_keepalive"}},
 	{"/ip/dhcp-server", MikrotikItem{"name": "t049r", "interface": "t049r", "disabled": "yes"},
 		[]string{"dynamic_lease_identifiers"}},
 	{"/ip/dns/static", MikrotikItem{"name": "t049r.example", "type": "SRV", "srv-target": "a.example", "srv-port": "1",
@@ -77,6 +79,11 @@ var refusedValues = []struct {
 	{"/tool/e-mail", nil, []string{"port"}},
 	{"/tool/sniffer", nil, []string{"filter_ip_protocol"}},
 }
+
+// onlyLimitIsNew are attributes of refusedValues that refused the same forms of
+// a value in 2.9.0, and only have another limit since. RouterOS takes some of
+// those forms, such as " 5" and "-0" for a time, so valueForms are not tried.
+var onlyLimitIsNew = map[string]bool{"/interface/wireguard/peers persistent_keepalive": true}
 
 // reRefusedValue is how RouterOS refuses a value, not an unknown argument or a
 // missing item.
@@ -172,6 +179,9 @@ func TestAccRefusedValues(t *testing.T) {
 					case !reRefusedValue.MatchString(err.Error()):
 						t.Errorf("%s = %q: %v", attr, v, err)
 					}
+				}
+				if onlyLimitIsNew[r.path+" "+attr] {
+					continue
 				}
 				for _, v := range valueForms {
 					if neverTaken(r.path, attr, v) {

@@ -246,7 +246,8 @@ what no CHR has run only where `ROS_HARDWARE` lists it (`switch`,
 
 ```sh
 ROS_HOSTURL=https://192.168.88.1 ROS_INSECURE=true ROS_USERNAME=admin ROS_PASSWORD=... \
-ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container ROS_HARDWARE=switch \
+ROS_VERSION=7.25.3 ROS_ARCH=arm64 ROS_DEVICE_MODE=container \
+ROS_HARDWARE=switch,wps-button,routerboard-settings \
 ROS_TEST_CONTAINER_FILE=testenv-busybox-850f8d5ddea5-oci.tar \
 ROS_TEST_REST_PORT=443 ROS_TEST_APIS_PORT=8729 \
 TF_ACC=1 go test ./routeros -run TestAcc -timeout 150m

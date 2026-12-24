@@ -141,17 +141,23 @@ func ResourceSystemRouterboardSettings() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"reformat_hold_button": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "An option to enable resetting everything by pressing the button at power-on for longer than the specified time but less than `reformat_hold_button_max.`",
-			ValidateFunc:     ValidationTime,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "An option to enable resetting everything by pressing the button at power-on for longer than the " +
+				"specified time but less than `reformat_hold_button_max`. From `5s` to `5m` in whole seconds, and at " +
+				"least 10 seconds less than `reformat_hold_button_max`. RouterOS cuts off a fraction of a second, so " +
+				"every plan would show a change for one. It checks the two together: a value too close to the other one is " +
+				"refused, also when the other one is not in the configuration and the router keeps its own.",
+			ValidateFunc:     ValidationDurationBetween(5, 300),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"reformat_hold_button_max": {
-			Type:             schema.TypeString,
-			Optional:         true,
-			Description:      "See `reformat_hold_button`.",
-			ValidateFunc:     ValidationTime,
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The longest time to hold the button, see `reformat_hold_button`. From `15s` to `10m` in whole " +
+				"seconds (RouterOS cuts off a fraction, so every plan would show a change for one), and at least 10 seconds " +
+				"more than `reformat_hold_button`, also when that one is not in the configuration.",
+			ValidateFunc:     ValidationDurationBetween(15, 600),
 			DiffSuppressFunc: TimeEqual,
 		},
 		"regulatory_domain_ce": {

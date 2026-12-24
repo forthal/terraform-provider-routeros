@@ -655,11 +655,12 @@ func TestLeftOutValueIsNotSent(t *testing.T) {
 			map[string]*terraform.ResourceAttrDiff{"comment": {Old: "a", New: "b"}},
 			map[string]cty.Value{"interface": cty.StringVal("l"), "address": cty.StringVal("192.0.2.1/32"), "comment": cty.StringVal("b")},
 			map[string]string{"comment": "b", "network": "203.0.113.1"}, []string{"disabled"}},
+		// RouterOS keeps the width, and judges both together (TestAccInterfaceWirelessBandAndWidth).
 		{"the width of a wireless band", ResourceInterfaceWireless(),
 			map[string]string{"name": "w", "band": "2ghz-b/g/n", "channel_width": "20mhz", "country": "etsi"},
 			map[string]*terraform.ResourceAttrDiff{"band": {Old: "2ghz-b/g/n", New: "5ghz-a"}},
 			map[string]cty.Value{"name": cty.StringVal("w"), "band": cty.StringVal("5ghz-a")},
-			map[string]string{"band": "5ghz-a", "channel-width": "20mhz"}, []string{"country"}},
+			map[string]string{"band": "5ghz-a"}, []string{"channel-width", "country"}},
 		// RouterOS keeps the other end, and judges both together (TestAccRouterboardReformatHoldButton).
 		{"the other end of the time for a reformat", ResourceSystemRouterboardSettings(),
 			map[string]string{"reformat_hold_button": "20s", "reformat_hold_button_max": "10m", "boot_device": "nand"},

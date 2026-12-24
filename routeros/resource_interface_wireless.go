@@ -193,9 +193,11 @@ func ResourceInterfaceWireless() *schema.Resource {
 			DiffSuppressFunc: TimeEqual,
 		},
 		"band": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Defines set of used data rates, channel frequencies and widths.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Defines set of used data rates, channel frequencies and widths. RouterOS checks `band` and " +
+				"`channel_width` together: a band that does not have the width of the interface is refused, also when " +
+				"`channel_width` is not in the configuration and the router keeps its own. Set both to change both.",
 			ValidateFunc: validation.StringInSlice([]string{"2ghz-b", "2ghz-b/g", "2ghz-b/g/n", "2ghz-g/n", "2ghz-onlyg",
 				"2ghz-onlyn", "5ghz-a", "5ghz-a/n", "5ghz-onlyn", "5ghz-a/n/ac", "5ghz-onlyac", "5ghz-n/ac"}, false),
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
@@ -247,7 +249,8 @@ func ResourceInterfaceWireless() *schema.Resource {
 				"devices to use up to 40MHz (802.11ac up to 160MHz) of spectrum in total thus increasing max throughput. " +
 				"Channel widths with `XX` and `XXXX` extensions automatically scan for a less crowded control channel frequency " +
 				"based on the number of concurrent devices running in every frequency and chooses the `C` - Control channel " +
-				"frequency automatically.",
+				"frequency automatically. RouterOS refuses a width that the `band` does not have, also when `band` is not " +
+				"in the configuration.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		KeyComment: PropCommentRw,

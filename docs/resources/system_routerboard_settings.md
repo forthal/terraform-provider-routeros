@@ -53,8 +53,8 @@ resource "routeros_system_routerboard_settings" "settings" {
 - `preboot_etherboot` (String) An option to enable preboot `etherboot`, which runs before the regular boot device.
 - `preboot_etherboot_server` (String) An option to instruct `preboot-etherboot` to accept only from the specified Netinstall server.
 - `protected_routerboot` (String) An option to disable any access to the RouterBOOT configuration settings over a console cable and disables the operation of the reset button to change the boot mode (Netinstall will be disabled). Possible values: `disabled`, `enabled`.
-- `reformat_hold_button` (String) An option to enable resetting everything by pressing the button at power-on for longer than the specified time but less than `reformat_hold_button_max.`
-- `reformat_hold_button_max` (String) See `reformat_hold_button`.
+- `reformat_hold_button` (String) An option to enable resetting everything by pressing the button at power-on for longer than the specified time but less than `reformat_hold_button_max`. From `5s` to `5m` in whole seconds, and at least 10 seconds less than `reformat_hold_button_max`. RouterOS cuts off a fraction of a second, so every plan would show a change for one. It checks the two together: a value too close to the other one is refused, also when the other one is not in the configuration and the router keeps its own.
+- `reformat_hold_button_max` (String) The longest time to hold the button, see `reformat_hold_button`. From `15s` to `10m` in whole seconds (RouterOS cuts off a fraction, so every plan would show a change for one), and at least 10 seconds more than `reformat_hold_button`, also when that one is not in the configuration.
 - `regulatory_domain_ce` (Boolean) An option to enable extra-low TX power for high antenna gain devices.
 - `silent_boot` (Boolean) An option to turn off output on the serial console and beeping sounds during booting.
 

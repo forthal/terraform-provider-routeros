@@ -213,7 +213,8 @@ return an error on CHR, so they are not tested.
 ### Tests that cannot run on CHR
 
 A few tests need real hardware, so they skip on a virtual router:
-`TestAccInterfaceWirelessTest_basic` (a wireless card, even with the
+`TestAccInterfaceWirelessTest_basic` and
+`TestAccInterfaceWirelessBandAndWidth` (a wireless card, even with the
 `wireless` package installed), and the ethernet switch, w60g and
 RouterBOARD tests.
 

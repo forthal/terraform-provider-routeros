@@ -73,6 +73,11 @@ func TestDatasourceIpDhcpServerLeasesFields(t *testing.T) {
 			continue
 		}
 		item[SnakeToKebab(name)] = "true"
+		// These three are older than this test; another type would break configurations.
+		differs := name == "address_lists" || name == "dhcp_option" || name == "radius"
+		if s := list[name]; s != nil && differs != (s.Type != attr.Type) {
+			t.Errorf("%s is a %v, and a %v in the resource", name, s.Type, attr.Type)
+		}
 		switch s := list[name]; {
 		case name == "reconfigure_key":
 			if s != nil {

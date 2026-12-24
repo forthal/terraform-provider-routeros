@@ -243,7 +243,9 @@ Every resource has the same test, `testLifecycle`
 (`routeros/provider_lifecycle_test.go`), over the API and REST:
 
 1. created with only what is required (by the schema, or by RouterOS:
-   `required`), and removed
+   `required`), and removed. In a menu with `set` only, the test first sets the
+   arguments in `preset` on the router, so that the result does not depend on
+   what the router had
 2. created with the first value of every argument
 3. changed in place to the second values, or replaced where `replaced` says so
 4. the own steps of the menu
@@ -294,14 +296,15 @@ a reason, and the test fails without one:
 | `untested`, `fixed` | an argument without values, or with the same one in every step |
 | `required` | an argument that RouterOS wants in an add, and the schema has as optional |
 | `replaced`, `cleared` | a change that replaces the item; a value that goes away when it is left out |
-| `refused` | an argument that cannot be left out again: the provider sends an empty value, and RouterOS has none for it. A bug of the provider that is known; the entry fails once it is fixed. `refusedAs` has the error where it does not name the argument |
+| `refused` | an argument that cannot be left out again: the provider sends an empty value, and RouterOS has none for it. A bug of the provider that is known; the entry fails once it is fixed. `refusedAs` has the error where it does not name the argument, `onlyValue` tells on which routers the empty value is taken instead |
+| `preset` | an argument of a menu with `set` only whose value from the factory, or set by hand, stays on the plan as a removal. A bug of the provider that is known; the entry fails once it is fixed |
 | `notReported`, `notImported` | a value RouterOS does not show, or that an import lacks |
 | `skip` | a whole step; `update` only together with `left out`, which needs its values |
 | `before`, `beforeImport`, `after` | own steps and checks: before the first step, between the change and the import, after the removal |
 
 The schema tells which arguments go away when they are left out, and the test
-asks for them in `cleared` or `refused`: the router's `no` looks the same for a
-value that it kept. `lifecycleCertificates` and `lifecycleCertificate` are for
+asks for them in `cleared` or `refused`, and in `preset`: the router's `no`
+looks the same for a value that it kept. `lifecycleCertificates` and `lifecycleCertificate` are for
 an argument that takes a certificate.
 
 The same entry in several menus belongs into the standard. `needs` says what a

@@ -20,6 +20,8 @@ func TestAccUserManagerAdvancedTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleUserManagerAdvanced, lifecycleOwn{
 		cleared: why{planShowsIt: {"paypal_password", "paypal_signature", "paypal_user", "web_private_password",
 			"web_private_username"}},
+		preset: why{staysOnPlan: {"paypal_password", "paypal_signature", "paypal_user", "web_private_password",
+			"web_private_username"}},
 	})
 }
 

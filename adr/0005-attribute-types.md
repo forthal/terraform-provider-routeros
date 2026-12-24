@@ -139,6 +139,11 @@ Where the types can come from:
    rule for renamed attributes (ADR-0003): it is the only word the upstream
    provider knows, and the plan shows no change for it, but a warning. A
    later release will refuse it.
+
+   Amended 2026-12-24: the plan now refuses `require`, too, in all three
+   attributes that took it (`use_encryption`, `use_ipv6` and `use_mpls`). The
+   dumps of every release have only `required` there, and a hAP ax3 (7.25.3)
+   completes `require` to it.
 2. **Sources, in this order:**
    1. the syntax dump of a test CHR for every tested release
       (`tools/schema_changes/syntax/<version>.json`, `make schema-dump`);

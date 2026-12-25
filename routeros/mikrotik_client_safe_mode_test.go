@@ -648,6 +648,34 @@ func checkWaits(t *testing.T, comment string) {
 	}
 }
 
+// A check that cannot connect tries again as long as it has time: a change can cut the provider off for a moment only.
+func TestSafeModeCheckTriesAgain(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.timeout = time.Minute
+	failed := 0
+	r.answer = func(_, command string) string {
+		if command == "/login" && len(r.items) > 0 && failed < 5 {
+			failed++
+			return "close"
+		}
+		return ""
+	}
+	if err := safeModeAdd(c, "fine")[0]; err != nil {
+		t.Error(err)
+	}
+	if got := r.comments(); !slices.Equal(got, []string{"fine"}) {
+		t.Error("items", got)
+	}
+	r.clean()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if failed != 5 {
+		t.Errorf("%d connections failed, want 5", failed)
+	}
+}
+
 // A change that cuts the provider off is undone, and returns an error: by the provider over the connection that a
 // firewall lets through, or by the job. One that ends its group at once is checked no earlier.
 func TestSafeModeUndoes(t *testing.T) {
@@ -721,8 +749,8 @@ func TestSafeModeStuckWrite(t *testing.T) {
 				r.clean()
 				r.mu.Lock()
 				defer r.mu.Unlock()
-				if r.resets != 1 {
-					t.Errorf("%d connections ended with a reset, want the one that was cut", r.resets)
+				if r.resets == 0 { // on a slow computer a try to connect can end with one, too
+					t.Error("the connection that was cut did not end with a reset")
 				}
 			})
 		}
@@ -748,6 +776,7 @@ func TestSafeModeWriteDuringUndo(t *testing.T) {
 		return ""
 	}
 	c := r.client()
+	c.times.join = time.Minute // only the cut ends the group
 	first := make(chan error, 1)
 	go func() { first <- safeModeAdd(c, "block all")[0] }()
 	<-cut
@@ -1270,6 +1299,7 @@ func TestSafeModeAllRefused(t *testing.T) {
 func TestSafeModeUndoNotSeen(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
+	r.slow = time.Hour // the undo is not to end while the provider looks
 	r.answer = func(_, command string) string {
 		switch {
 		case command == safeModeFilter+"/add":

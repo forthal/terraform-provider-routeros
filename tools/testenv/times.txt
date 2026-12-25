@@ -71,7 +71,6 @@
 5.7 TestAccIPFirewallMangleTest_basic
 2.4 TestAccIPFirewallNatTest_basic
 4.2 TestAccIPFirewallRawTest_basic
-2.3 TestAccIPv6DhcpClientOptionTest_basic
 5.4 TestAccIPv6DhcpClient_basic
 1.4 TestAccIPv6FNeighborDiscoveryTest_basic
 2.5 TestAccIPv6FNeighborDiscoveryTest_full
@@ -149,9 +148,9 @@
 2.2 TestAccIpDhcpClientTest_basic
 1.4 TestAccIpDhcpRelayTest_basic
 8.7 TestAccIpDhcpServerLeaseTest_basic
-2.4 TestAccIpDhcpServerNetworkOption_basic
 2.3 TestAccIpDhcpServerNetworkTest_basic
 2.6 TestAccIpDhcpServerOptionSetsTest_basic
+2.4 TestAccIpDhcpServerOptionTest_basic
 7.1 TestAccIpDhcpServerTest_basic
 2.7 TestAccIpDnsForwardersTest_basic
 3.0 TestAccIpDnsRecordTest_basic
@@ -189,6 +188,7 @@
 5.0 TestAccIpTrafficFlowTest_basic
 4.1 TestAccIpUpnpTest_basic
 2.5 TestAccIpVrfTest_basic
+2.3 TestAccIpv6DhcpClientOptionTest_basic
 2.6 TestAccIpv6DhcpServerOptionSetsTest_basic
 2.4 TestAccIpv6DhcpServerOptionTest_basic
 5.7 TestAccIpv6DhcpServerTest_basic

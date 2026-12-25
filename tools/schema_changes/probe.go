@@ -1800,7 +1800,7 @@ func listProbeCmd(filter string) error {
 		}
 	}
 	slices.Sort(paths)
-	var unprobed, without []string
+	var unprobed, tried, without []string
 	written := 0
 	for _, path := range paths {
 		if ctx.Err() != nil || router.lost != nil {
@@ -1819,10 +1819,13 @@ func listProbeCmd(filter string) error {
 			p.guardedMenu(ctx, path, dump, cands[path], one.args, &unprobed)
 		}
 		if whole[path] && ctx.Err() == nil {
-			whys := p.clearInto(ctx, path, dump, one.cleared)
+			whys, try := p.clearInto(ctx, path, dump, one.cleared)
 			unprobed = append(unprobed, whys...)
-			if len(menus) > 0 && clearsIn(path) && len(whys) > 0 && !measured(one.cleared) {
-				without = append(without, path)
+			if len(menus) > 0 && try {
+				tried = append(tried, path)
+				if len(whys) > 0 && !measured(one.cleared) {
+					without = append(without, path)
+				}
 			}
 		}
 		if ctx.Err() != nil || router.lost != nil {
@@ -1842,7 +1845,7 @@ func listProbeCmd(filter string) error {
 	if stopped != nil {
 		return fmt.Errorf("stopped (%w), %d of %d menus written; %s", stopped, written, len(paths), restoreReport(p.failedRestores))
 	}
-	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(menus, without, existing))
+	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(tried, without, existing))
 }
 
 // guardedMenu probes a menu behind its guard (pathGuards), if it has one,

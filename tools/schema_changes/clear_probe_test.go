@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"fmt"
 	"maps"
@@ -473,6 +474,199 @@ func TestWithoutSettings(t *testing.T) {
 }
 
 // A run that has measured nothing in a menu is not a good one.
+// adoptedRouter has an item for each interface, and no add. Print leaves out hidden, and
+// an export has a line for each item that is not as RouterOS made it.
+type adoptedRouter struct {
+	menu     string
+	rows     []map[string]string
+	defaults map[string]string
+	hidden   string
+	line     string // of an export, with the interface for %s; "set %s"
+	refuse   func(k, v string) bool
+	wrote    []string // "interface argument"
+	mixed    []string // those of ether3 while another argument of it was not as before
+}
+
+func (r *adoptedRouter) run(_ context.Context, s ...string) ([]map[string]string, map[string]string, error) {
+	args, query := sentenceArgs(s)
+	switch s[0] {
+	case r.menu + "/print":
+		var rows []map[string]string
+		for _, it := range r.rows {
+			if id := query[".id"]; id == "" || id == it[".id"] {
+				row := maps.Clone(it)
+				delete(row, r.hidden)
+				rows = append(rows, row)
+			}
+		}
+		return rows, nil, nil
+	case r.menu + "/set", r.menu + "/unset":
+		if arg := args["value-name"]; arg != "" {
+			args = map[string]string{".id": args[".id"] + args["numbers"], "!" + arg: ""}
+		}
+		for _, it := range r.rows {
+			if it[".id"] != args[".id"] {
+				continue
+			}
+			for k, v := range args {
+				if k == ".id" {
+					continue
+				}
+				k, unset := strings.CutPrefix(k, "!")
+				if _, ok := r.defaults[k]; unset && ok || !unset && (v == "" || r.refuse != nil && r.refuse(k, v)) {
+					return nil, nil, refusal("input does not match any value of " + k)
+				}
+				r.wrote = append(r.wrote, it["interface"]+" "+k)
+				for other, v := range r.defaults {
+					if it["interface"] == "ether3" && other != k && it[other] != v {
+						r.mixed = append(r.mixed, k)
+					}
+				}
+				if it[k] = v; unset {
+					delete(it, k)
+				}
+			}
+			return nil, nil, nil
+		}
+		return nil, nil, refusal("no such item")
+	case "/execute":
+		text := "# software id = \r\n"
+		var lines []string
+		for _, it := range r.rows {
+			line := ""
+			for _, k := range slices.Sorted(maps.Keys(it)) {
+				if k != ".id" && k != "interface" && it[k] != r.defaults[k] {
+					line += " \\\r\n    " + k + "=" + it[k]
+				}
+			}
+			if line != "" {
+				lines = append(lines, fmt.Sprintf(cmp.Or(r.line, "set %s"), it["interface"])+line)
+			}
+		}
+		if len(lines) > 0 {
+			text += r.menu + "\r\n" + strings.Join(lines, "\r\n") + "\r\n"
+		}
+		return nil, map[string]string{"ret": text}, nil
+	}
+	return nil, nil, refusal("no such command")
+}
+
+// In a menu without add the probe measures on the items that the own part allows, and
+// changes nothing else.
+func TestClearAdopted(t *testing.T) {
+	dump := syntaxDump{"/m interface": words("ether1 | ether2 | ether3 | ether4"), "/m mode": words("a | b"),
+		"/m filter": words("a | b"), "/m on": words("yes | no")}
+	const alone = "the probe may change"
+	for name, tt := range map[string]struct {
+		line   string
+		only   []string
+		change func(rows []map[string]string)
+		want   map[string]string
+	}{
+		"two items": {only: []string{"ether2", "ether3"}, want: map[string]string{
+			"mode":   "cleared ways=a value=b items=as%20found,others%20changed,another%20item new=a,a,a",
+			"filter": "cleared ways=unset value=a items=as%20found,others%20changed,another%20item new=-,-,-"}},
+		"one item": {only: []string{"ether3"}, want: map[string]string{
+			"mode": "cleared ways=a value=b items=as%20found,others%20changed new=a,a"}},
+		"by find": {line: "set [ find interface=%s ]", only: []string{"ether2", "ether3"}, want: map[string]string{
+			"mode":   "cleared ways=a value=b items=as%20found,others%20changed,another%20item new=a,a,a",
+			"filter": "cleared ways=unset value=a items=as%20found,others%20changed,another%20item new=-,-,-"}},
+		// ether4 has a filter, and nobody knows whose line it is.
+		"by number": {line: "set 0%.0s", only: []string{"ether2"}, want: map[string]string{"filter": "unknown # " + whyHidden}},
+		"a hidden value": {only: []string{"ether2"}, change: func(rows []map[string]string) { rows[1]["filter"] = "b" },
+			want: map[string]string{"filter": "unknown # " + whyHidden}},
+		"no such item":  {only: []string{"ether7"}, want: map[string]string{"mode": alone, "filter": alone}},
+		"the port only": {only: []string{"ether1"}, want: map[string]string{"mode": alone}},
+		"no own part":   {want: map[string]string{"mode": alone}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := &adoptedRouter{menu: "/m", line: tt.line, hidden: "filter", defaults: map[string]string{"mode": "a", "on": "no"},
+				refuse: func(k, v string) bool {
+					takes := map[string]string{"mode": "a b", "filter": "a b", "on": "yes no", "interface": "ether3 ether4"}
+					return !slices.Contains(strings.Fields(takes[k]), v)
+				}}
+			for i := range 4 {
+				r.rows = append(r.rows, map[string]string{".id": fmt.Sprintf("*%d", i+1), "interface": fmt.Sprintf("ether%d", i+1), "mode": "a", "on": "no"})
+			}
+			r.rows[3]["filter"] = "b"
+			if tt.change != nil {
+				tt.change(r.rows)
+			}
+			var before []map[string]string
+			for _, it := range r.rows {
+				before = append(before, maps.Clone(it))
+			}
+			p := &prober{r: r, samples: []sampleLine{{path: "/m", arg: "interface", values: []string{"ether3", "ether4"}}}}
+			if tt.only != nil {
+				p.items = map[string]ownItems{"/m": {"interface", tt.only}}
+			}
+			got := map[string]clearBehavior{}
+			whys, tried := p.clearInto(context.Background(), "/m", dump, got)
+			for arg, want := range tt.want {
+				line := got["/m "+arg].line("/m " + arg)
+				if want == alone && (tried || !strings.HasPrefix(line, "/m "+arg+" unknown # the menu has no add, and ") || !strings.Contains(line, alone)) ||
+					want != alone && (!tried || line != "/m "+arg+" "+want) {
+					t.Errorf("tried %v, %s\nwant /m %s %s", tried, line, arg, want)
+				}
+			}
+			if _, ok := got["/m interface"]; ok && len(tt.only) > 0 {
+				t.Error("the interface says which item it is, and was measured")
+			}
+			if !tried && (len(r.wrote) > 0 || len(whys) != len(got)) {
+				t.Errorf("wrote %v, whys %v", r.wrote, whys)
+			}
+			for _, w := range r.wrote {
+				if name, arg, _ := strings.Cut(w, " "); !slices.Contains(tt.only, name) || arg == "interface" {
+					t.Errorf("it wrote %s", w)
+				}
+			}
+			if len(tt.only) == 2 && len(r.mixed) > 0 {
+				t.Errorf("the other item was not as found for %v", r.mixed)
+			}
+			if fmt.Sprint(r.rows) != fmt.Sprint(before) || len(p.failedRestores) != 0 {
+				t.Errorf("not as before: %v, %v", r.rows, p.failedRestores)
+			}
+		})
+	}
+}
+
+// What an argument needs first is a write like any other: a value of it that only an
+// export shows stays, and one that the probe gave it does not. An export with nothing but
+// the menu and a set shows no setting.
+func TestClearSettingsNeededFirst(t *testing.T) {
+	dump := syntaxDump{"/m mode": words("a | b"), "/m filter": words("a | b")}
+	for name, tt := range map[string]struct {
+		filter, noExport string
+		written          bool
+	}{
+		"no value":        {written: true},
+		"a hidden value":  {filter: "b"},
+		"an empty export": {noExport: "/m\r\nset\r\n"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &clearRouter{t: t, settings: map[string]string{"mode": "a", "speed": "2"}, hidden: []string{"filter"}, noExport: tt.noExport,
+				defaults: func(map[string]string) map[string]string { return map[string]string{"mode": "a", "speed": "1"} },
+				set:      map[string]func(map[string]string, string) (string, error){"filter": by("!")}}
+			if tt.filter != "" {
+				f.settings["filter"] = tt.filter
+			}
+			before := maps.Clone(f.settings)
+			p := f.probe()
+			p.samples = []sampleLine{{path: "/m", arg: "mode", values: []string{"a", "b"}, with: [][2]string{{"filter", "a"}}}}
+			got, err := p.clearMenu(context.Background(), "/m", dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if slices.Contains(f.written[""], "filter") != tt.written || (got["mode"].Obs == clearUnknown) == tt.written {
+				t.Errorf("written %v, %+v", f.written[""], got["mode"])
+			}
+			if !maps.Equal(f.settings, before) || len(p.failedRestores) != 0 {
+				t.Errorf("not as before: %v, %v", f.settings, p.failedRestores)
+			}
+		})
+	}
+}
+
 func TestNothingMeasured(t *testing.T) {
 	menus := []string{"/a", "/b"}
 	for name, tt := range map[string]struct {
@@ -484,17 +678,21 @@ func TestNothingMeasured(t *testing.T) {
 		"one not":                  {[]string{"/b"}, false, "arguments of /b;"},
 		"existing, one not":        {[]string{"/b"}, true, ""},
 		"existing, nothing at all": {menus, true, "arguments of /a, /b;"},
-		// The probe does not try what clears an LED.
-		"existing, and one behind a guard": {menus, true, "arguments of /a, /b;"},
 	} {
-		menus := menus
-		if strings.HasSuffix(name, "guard") {
-			menus = append(slices.Clone(menus), "/system/leds")
-		}
 		err := nothingMeasured(menus, tt.without, tt.existing)
 		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
 			t.Errorf("%s: want %q, got %v", name, tt.want, err)
 		}
+	}
+	// The probe does not try what clears an LED.
+	if _, tried := (&prober{}).clearInto(context.Background(), "/system/leds", syntaxDump{}, nil); tried {
+		t.Error("a menu behind a guard counts as tried")
+	}
+	// Settings with the port of the connection are left alone, and the file says why.
+	f, got := &clearRouter{t: t, settings: map[string]string{"interface": "ether1", "mode": "a"}}, map[string]clearBehavior{}
+	whys, tried := f.probe().clearInto(context.Background(), "/m", syntaxDump{"/m mode": words("a | b")}, got)
+	if tried || len(whys) != 1 || got["/m mode"].Obs != clearUnknown || got["/m mode"].Why == "" || len(f.written[""]) > 0 {
+		t.Errorf("tried %v, %v, %+v, wrote %v", tried, whys, got, f.written)
 	}
 	unknown := map[string]clearBehavior{"/a x": {Obs: clearUnknown, Why: "."}}
 	if measured(unknown) || measured(nil) || !measured(map[string]clearBehavior{"/a x": unknown["/a x"], "/a y": {Obs: clearNever}}) {

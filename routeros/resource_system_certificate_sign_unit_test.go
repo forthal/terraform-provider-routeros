@@ -89,7 +89,11 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 					cert["fingerprint"] = "f" + id[1:]
 				}
 			}
-			rows = append(rows, maps.Clone(cert))
+			row := maps.Clone(cert)
+			if args[".proplist"] != "" && row["revoked"] != "" {
+				row["revoked"] = "2026-12-25 09:56:52" // as RouterOS shows it then
+			}
+			rows = append(rows, row)
 		}
 		return rows, nil
 	case "add":
@@ -576,5 +580,36 @@ func TestCertificateSignWithoutConnection(t *testing.T) {
 	}
 	if dialError(&net.OpError{Op: "read", Err: io.EOF}) {
 		t.Error("an error of a connection taken for one without a connection")
+	}
+}
+
+// A certificate that was revoked keeps its name on the router. The error says what to do about it.
+func TestCertificateRevokedName(t *testing.T) {
+	const want = `the router has a revoked certificate with the name "web" (id *7). Rename it on the router, for example to ` +
+		`"web-revoked-5E7", or choose another name for the new one`
+	for name, transport := range testTransports {
+		for _, block := range []string{"sign", "import"} {
+			t.Run(block+"/"+name, func(t *testing.T) {
+				r := &signRouter{last: 7}
+				r.start(t, transport)
+				r.certs["*7"] = MikrotikItem{".id": "*7", "name": "web", "fingerprint": "f7", "serial-number": "5E7", "ca": "ca", "revoked": "true"}
+				config := `sign {}`
+				if block == "import" {
+					config = `import { cert_file_name = "web.crt" }`
+				}
+				space := regexp.MustCompile(` +`)
+				resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{{
+					Config: providerConfig + fmt.Sprintf(`
+resource "routeros_system_certificate" "web" {
+  name        = "web"
+  common_name = "web.example"
+  %s
+}
+`, config),
+					// Terraform breaks the lines of an error.
+					ExpectError: regexp.MustCompile(space.ReplaceAllString(regexp.QuoteMeta(want), `[\s│]+`)),
+				}}})
+			})
+		}
 	}
 }

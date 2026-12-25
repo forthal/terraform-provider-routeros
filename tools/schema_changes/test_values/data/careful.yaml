@@ -125,6 +125,10 @@
   disabled:
     only: ["yes"]
     why: Enabled, it drops or encrypts what it matches, also the connection of the test.
+/ip/route:
+  dst_address:
+    only: [192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24]
+    why: Another route can take the connection of the test; nobody has these addresses.
 /ip/settings:
   ip_forward:
     only: ["yes"]
@@ -158,6 +162,10 @@
   interface:
     only: [lifecycle-a, lifecycle-b]
     why: The router tells everybody on the interface to use it as their router.
+/ipv6/route:
+  dst_address:
+    only: ["2001:db8:1::/64", "2001:db8:2::/64", "2001:db8:47::/64", "2001:db8:48::/64"]
+    why: Another route can take the connection of the test; nobody has these addresses.
 /ipv6/settings:
   disable_ipv6:
     only: ["no"]
@@ -176,12 +184,6 @@
     only: ["yes"]
     why: Enabled, it can take the route of the connection of the test, or drop it.
 /system/routerboard/settings:
-  boot_device: &boot
-    only: [nand-if-fail-then-ethernet]
-    why: With another device the router can fail to start.
-  boot_os:
-    only: [router-os]
-    why: With another system the router starts without RouterOS.
   boot_protocol:
     only: [bootp]
     why: With another protocol the router can fail to start from the network, which is the last way to repair it.
@@ -197,12 +199,6 @@
   protected_routerboot:
     only: [disabled]
     why: Enabled, there is no way back into the router without its password, and a wrong press of the button erases it.
-  reformat_hold_button:
-    only: [20s]
-    why: It is how long the button has to be held to erase the router.
-  reformat_hold_button_max:
-    only: [10m]
-    why: It is how long the button may be held to erase the router.
 /system/scheduler:
   on_event:
     only: [":log info lifecycle", ":log info lifecycle-changed", "#"]

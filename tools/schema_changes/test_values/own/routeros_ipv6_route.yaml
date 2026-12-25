@@ -1,6 +1,10 @@
 # Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
 resource: routeros_ipv6_route
 menu: /ipv6/route
+careful:
+  dst_address:
+    only: ['2001:db8:1::/64', '2001:db8:2::/64', '2001:db8:47::/64', '2001:db8:48::/64']
+    why: Another route can take the connection of the test; nobody has these addresses.
 setup:
   needs:
     - {menu: /routing/table, set: {fib: "", name: lifecycle-a}}

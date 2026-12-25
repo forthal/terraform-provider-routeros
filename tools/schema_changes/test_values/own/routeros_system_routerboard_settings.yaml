@@ -3,12 +3,6 @@ resource: routeros_system_routerboard_settings
 menu: /system/routerboard/settings
 needs: {hardware: routerboard-settings}
 careful:
-  boot_device:
-    only: [nand-if-fail-then-ethernet]
-    why: With another device the router can fail to start.
-  boot_os:
-    only: [router-os]
-    why: With another system the router starts without RouterOS.
   boot_protocol:
     only: [bootp]
     why: With another protocol the router can fail to start from the network, which is the last way to repair it.
@@ -24,12 +18,6 @@ careful:
   protected_routerboot:
     only: [disabled]
     why: Enabled, there is no way back into the router without its password, and a wrong press of the button erases it.
-  reformat_hold_button:
-    only: [20s]
-    why: It is how long the button has to be held to erase the router.
-  reformat_hold_button_max:
-    only: [10m]
-    why: It is how long the button may be held to erase the router.
 test:
   values:
     auto_upgrade: [false, false]

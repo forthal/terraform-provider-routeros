@@ -1,3 +1,22 @@
+## [2.17.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.16.0...v2.17.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* **ppp_profile:** `use_encryption`, `use_ipv6` and `use_mpls` of `routeros_ppp_profile` no longer take `require`. Write `required` instead: RouterOS stores that word for both, so the plan shows no change.
+* **system_certificate:** an import with `cert_file_content` is an error if one of the certificates in it is indented, damaged or commented out, or starts with `BEGIN TRUSTED CERTIFICATE` or `BEGIN X509 CERTIFICATE`, also if another one is correct. RouterOS skips such a certificate. Correct its PEM text, or remove it from the file. `openssl x509` writes one with the right header. In a heredoc, `<<-EOT` removes the indentation. A certificate that is imported already is not affected until it is replaced.
+* **interface_wireguard_peer:** `private_key` of `routeros_interface_wireguard_peer` takes only a key of 32 bytes in base64 (44 characters, as `wg genkey` writes it), `auto`, `none` or an empty value. Any other value is an error in the plan. RouterOS did not use such a value as written, and every plan showed a change: set the correct key, or remove the attribute.
+* **tool_sniffer:** an apply or a destroy of `routeros_tool_sniffer` that has to start or stop the sniffer fails if the login of the provider does not have both policies `sniff` and `test`. Before, it ended without an error, and did not start or stop the sniffer. Add both policies to the group of the login, or set `enabled = false` if the sniffer is not running.
+
+### Features
+
+* **ppp_profile:** refuse `require`, for which RouterOS has the word `required` ([941ef73](https://github.com/forthal/terraform-provider-routeros/commit/941ef73a5f6369c196683ce573747143707cbe99))
+
+### Bug Fixes
+
+* **interface_wireguard_peer:** refuse a `private_key` that is not a key ([bbb41f6](https://github.com/forthal/terraform-provider-routeros/commit/bbb41f61cbd287187e8f8185ca96adbb477f2749))
+* **system_certificate:** refuse a `cert_file_content` with an indented or damaged certificate ([8ef3c5a](https://github.com/forthal/terraform-provider-routeros/commit/8ef3c5a14553eb1e9df826d8f85821667f87945a))
+* **tool_sniffer:** fail the apply when RouterOS does not start or stop the sniffer ([fbd53e2](https://github.com/forthal/terraform-provider-routeros/commit/fbd53e293fdd3708c86efb6315e74285e8c34d45))
+
 ## [2.16.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.15.0...v2.16.0) (2026-12-24)
 
 ### Features

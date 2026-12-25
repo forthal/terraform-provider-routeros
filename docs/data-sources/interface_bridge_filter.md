@@ -11,12 +11,22 @@ data "routeros_interface_bridge_filter" "rules" {}
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--match))
 
 ### Read-Only
 
 - `filters` (List of Object) (see [below for nested schema](#nestedatt--filters))
 - `id` (String) The ID of this resource.
+
+<a id="nestedblock--match"></a>
+### Nested Schema for `match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
 
 <a id="nestedatt--filters"></a>
 ### Nested Schema for `filters`
@@ -24,14 +34,64 @@ data "routeros_interface_bridge_filter" "rules" {}
 Read-Only:
 
 - `action` (String)
+- `arp_dst_address` (String)
+- `arp_dst_mac_address` (String)
+- `arp_gratuitous` (String)
+- `arp_hardware_type` (String)
+- `arp_opcode` (String)
+- `arp_packet_type` (String)
+- `arp_src_address` (String)
+- `arp_src_mac_address` (String)
 - `bytes` (Number)
 - `chain` (String)
 - `comment` (String)
+- `disabled` (Boolean)
+- `dst_address` (String)
+- `dst_address6` (String)
+- `dst_mac_address` (String)
+- `dst_port` (String)
 - `dynamic` (Boolean)
 - `id` (String)
+- `in_bridge` (String)
+- `in_bridge_list` (String)
 - `in_interface` (String)
+- `in_interface_list` (String)
+- `ingress_priority` (String)
 - `invalid` (Boolean)
+- `ip_protocol` (String)
+- `jump_target` (String)
+- `limit` (String)
+- `log` (Boolean)
+- `log_prefix` (String)
 - `mac_protocol` (String)
+- `new_packet_mark` (String)
+- `new_priority` (String)
+- `out_bridge` (String)
+- `out_bridge_list` (String)
+- `out_interface` (String)
+- `out_interface_list` (String)
+- `packet_mark` (String)
+- `packet_type` (String)
 - `packets` (Number)
+- `src_address` (String)
+- `src_address6` (String)
+- `src_mac_address` (String)
+- `src_port` (String)
+- `stp_flags` (String)
+- `stp_forward_delay` (String)
+- `stp_hello_time` (String)
+- `stp_max_age` (String)
+- `stp_msg_age` (String)
+- `stp_port` (String)
+- `stp_root_address` (String)
+- `stp_root_cost` (String)
+- `stp_root_priority` (String)
+- `stp_sender_address` (String)
+- `stp_sender_priority` (String)
+- `stp_type` (String)
+- `tls_host` (String)
+- `vlan_encap` (String)
+- `vlan_id` (String)
+- `vlan_priority` (String)
 
 

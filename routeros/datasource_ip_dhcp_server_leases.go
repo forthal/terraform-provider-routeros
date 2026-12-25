@@ -87,8 +87,9 @@ func DatasourceIpDhcpServerLeases() *schema.Resource {
 							Computed: true,
 						},
 						"allow_dual_stack_queue": {
-							Type:     schema.TypeBool,
-							Computed: true,
+							Type:        schema.TypeBool,
+							Computed:    true,
+							Description: notSetIsNotFalse,
 						},
 						"always_broadcast": {
 							Type:     schema.TypeBool,
@@ -210,7 +211,7 @@ func datasourceIpDhcpServerLeasesRead(ctx context.Context, d *schema.ResourceDat
 	s := DatasourceIpDhcpServerLeases().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := ReadItemsFiltered(buildReadFilter(d.Get(KeyFilter).(map[string]interface{})), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), s["data"], path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

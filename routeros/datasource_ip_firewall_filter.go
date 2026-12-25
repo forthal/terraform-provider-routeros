@@ -103,8 +103,9 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"fragment": {
-					Type:     schema.TypeBool,
-					Computed: true,
+					Type:        schema.TypeBool,
+					Computed:    true,
+					Description: notSetIsNotFalse,
 				},
 				"hotspot": {
 					Type:     schema.TypeString,
@@ -151,8 +152,9 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"hw_offload": {
-					Type:     schema.TypeBool,
-					Computed: true,
+					Type:        schema.TypeBool,
+					Computed:    true,
+					Description: notSetIsNotFalse,
 				},
 				"layer7_protocol": {
 					Type:     schema.TypeString,
@@ -190,6 +192,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"p2p": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"packet_mark": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -220,6 +226,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 				},
 				"random": {
 					Type:     schema.TypeInt,
+					Computed: true,
+				},
+				"realm": {
+					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"reject_with": {
@@ -267,6 +277,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

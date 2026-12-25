@@ -105,8 +105,9 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"fragment": {
-					Type:     schema.TypeBool,
-					Computed: true,
+					Type:        schema.TypeBool,
+					Computed:    true,
+					Description: notSetIsNotFalse,
 				},
 				"hotspot": {
 					Type:     schema.TypeString,
@@ -216,6 +217,10 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"p2p": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"packet_mark": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -236,6 +241,10 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"priority": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"protocol": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -248,12 +257,29 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Type:     schema.TypeInt,
 					Computed: true,
 				},
+				"realm": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"routing_mark": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"route_dst": {
 					Type:     schema.TypeString,
+					Computed: true,
+				},
+				// Up to 4294967295, more than an int of a 32-bit system.
+				"sniff_id": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"sniff_target": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"sniff_target_port": {
+					Type:     schema.TypeInt,
 					Computed: true,
 				},
 				"src_address": {
@@ -289,6 +315,10 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

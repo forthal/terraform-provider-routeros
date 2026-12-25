@@ -15,6 +15,8 @@ func DatasourceInterfaceBridgeFilter() *schema.Resource {
 		Schema: map[string]*schema.Schema{
 			MetaResourcePath: PropResourcePath("/interface/bridge/filter"),
 			MetaId:           PropId(Id),
+			// RouterOS reports it for set-priority, but not for mark-packet, whatever its value is there.
+			MetaSkipFields: PropSkipFields("passthrough"),
 
 			KeyFilter: PropFilterRw,
 			"filters": {
@@ -30,8 +32,68 @@ func DatasourceInterfaceBridgeFilter() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"arp_dst_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_dst_mac_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_gratuitous": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_hardware_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_opcode": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_packet_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_src_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"arp_src_mac_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"bytes": { // Sample = bytes: "0"
 							Type:     schema.TypeInt,
+							Computed: true,
+						},
+						"disabled": {
+							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"dst_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"dst_address6": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"dst_mac_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"dst_port": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"in_bridge": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"in_bridge_list": {
+							Type:     schema.TypeString,
 							Computed: true,
 						},
 						"in_interface": { // Sample = chain: "ether1"
@@ -50,8 +112,68 @@ func DatasourceInterfaceBridgeFilter() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"in_interface_list": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"ingress_priority": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"invalid": { // Sample = invalid: "false"
 							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"ip_protocol": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"jump_target": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"limit": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"log": {
+							Type:     schema.TypeBool,
+							Computed: true,
+						},
+						"log_prefix": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"new_packet_mark": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"new_priority": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"out_bridge": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"out_bridge_list": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"out_interface": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"out_interface_list": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"packet_mark": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"packet_type": {
+							Type:     schema.TypeString,
 							Computed: true,
 						},
 						"packets": { // Sample = packets: "0"
@@ -59,6 +181,86 @@ func DatasourceInterfaceBridgeFilter() *schema.Resource {
 							Computed: true,
 						},
 						"mac_protocol": { // Sample = mac_protocol: "0x890D"
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"src_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"src_address6": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"src_mac_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"src_port": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_flags": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_forward_delay": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_hello_time": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_max_age": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_msg_age": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_port": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_root_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_root_cost": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_root_priority": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_sender_address": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_sender_priority": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"stp_type": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"tls_host": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"vlan_encap": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"vlan_id": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
+						"vlan_priority": {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
@@ -73,7 +275,7 @@ func datasourceInterfaceBridgeFiltersRead(ctx context.Context, d *schema.Resourc
 	s := DatasourceInterfaceBridgeFilter().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := ReadItemsFiltered(buildReadFilter(d.Get(KeyFilter).(map[string]interface{})), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), s["filters"], path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

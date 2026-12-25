@@ -68,8 +68,27 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 					},
 					{
 						// One address less, then none.
-						Config: testAccIpServiceConfig(`address = ["192.0.2.0/24"]`),
-						Check:  testIpServiceAddresses("192.0.2.0/24"),
+						// filter and match of the data source have the name of the attribute as well.
+						Config: testAccIpServiceConfig(`address = ["192.0.2.0/24"]`) + `
+data "routeros_ip_services" "address" {
+	filter     = { address = "192.0.2.0/24" }
+	depends_on = [routeros_ip_service.telnet]
+}
+data "routeros_ip_services" "match" {
+	match {
+		property = "address"
+		values   = ["198.51.100.0/24", "192.0.2.0/24"]
+	}
+	depends_on = [routeros_ip_service.telnet]
+}
+`,
+						Check: resource.ComposeTestCheckFunc(
+							testIpServiceAddresses("192.0.2.0/24"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.address", "services.#", "1"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.address", "services.0.name", "telnet"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.match", "services.#", "1"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.match", "services.0.name", "telnet"),
+						),
 					},
 					{
 						Config: testAccIpServiceConfig(`address = []`),

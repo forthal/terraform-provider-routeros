@@ -104,7 +104,8 @@ apply:
 2. "BREAKING CHANGES" of 2.5.0, 2.6.0 and 2.7.0 in the
    [changelog](https://github.com/forthal/terraform-provider-routeros/blob/main/CHANGELOG.md):
    lists outside the firewall, and the values of data source filters and
-   import IDs.
+   import IDs. A comma in `filter` does not mean "or" any more: write several
+   values in a `match` block of the data source.
 3. [Upgrading to 2.8](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/upgrade_2_8):
    the lists of the firewall, bools and required attributes. It also says what
    `terraform validate` does not report.

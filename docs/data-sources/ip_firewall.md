@@ -24,6 +24,21 @@ data "routeros_ip_firewall" "fw" {
   nat {}
 }
 
+# The rules of the chain input with one of these connection states. The states of
+# a rule are one value, as RouterOS shows them.
+data "routeros_ip_firewall" "states" {
+  rules {
+    filter = {
+      chain = "input"
+    }
+
+    match {
+      property = "connection_state"
+      values   = ["established,related", "established,related,untracked"]
+    }
+  }
+}
+
 output "rules" {
   value = [for value in data.routeros_ip_firewall.fw.rules : [value.id, value.src_address]]
 }
@@ -60,7 +75,8 @@ resource "routeros_ip_firewall_filter" "rule_3" {
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--address_list--match))
 
 Read-Only:
 
@@ -73,13 +89,23 @@ Read-Only:
 - `list` (String)
 - `timeout` (String)
 
+<a id="nestedblock--address_list--match"></a>
+### Nested Schema for `address_list.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
+
 
 <a id="nestedblock--mangle"></a>
 ### Nested Schema for `mangle`
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--mangle--match))
 
 Read-Only:
 
@@ -105,7 +131,7 @@ Read-Only:
 - `dst_limit` (String)
 - `dst_port` (String)
 - `dynamic` (Boolean)
-- `fragment` (Boolean)
+- `fragment` (Boolean) It is `false` also where it is not set. `false` in `filter` and `match` finds only the items where it is set to `no`.
 - `hotspot` (String)
 - `icmp_options` (String)
 - `id` (String)
@@ -134,16 +160,22 @@ Read-Only:
 - `out_bridge_port_list` (String)
 - `out_interface` (String)
 - `out_interface_list` (String)
+- `p2p` (String)
 - `packet_mark` (String)
 - `packet_size` (String)
 - `passthrough` (Boolean)
 - `per_connection_classifier` (String)
 - `port` (String)
+- `priority` (String)
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
+- `realm` (String)
 - `route_dst` (String)
 - `routing_mark` (String)
+- `sniff_id` (String)
+- `sniff_target` (String)
+- `sniff_target_port` (Number)
 - `src_address` (String)
 - `src_address_list` (String)
 - `src_address_type` (String)
@@ -153,7 +185,17 @@ Read-Only:
 - `tcp_mss` (String)
 - `time` (String)
 - `tls_host` (String)
+- `tos` (String)
 - `ttl` (String)
+
+<a id="nestedblock--mangle--match"></a>
+### Nested Schema for `mangle.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
 
 
 <a id="nestedblock--nat"></a>
@@ -161,7 +203,8 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--nat--match))
 
 Read-Only:
 
@@ -185,7 +228,7 @@ Read-Only:
 - `dst_limit` (String)
 - `dst_port` (String)
 - `dynamic` (Boolean)
-- `fragment` (Boolean)
+- `fragment` (Boolean) It is `false` also where it is not set. `false` in `filter` and `match` finds only the items where it is set to `no`.
 - `hotspot` (String)
 - `icmp_options` (String)
 - `id` (String)
@@ -215,10 +258,13 @@ Read-Only:
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
+- `randomise_ports` (Boolean)
+- `realm` (String)
 - `routing_mark` (String)
 - `same_not_by_dst` (Boolean)
 - `socks5_port` (String)
 - `socks5_server` (String)
+- `socksify_service` (String)
 - `src_address` (String)
 - `src_address_list` (String)
 - `src_address_type` (String)
@@ -228,7 +274,17 @@ Read-Only:
 - `time` (String)
 - `to_addresses` (String)
 - `to_ports` (String)
+- `tos` (String)
 - `ttl` (String)
+
+<a id="nestedblock--nat--match"></a>
+### Nested Schema for `nat.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
 
 
 <a id="nestedblock--rules"></a>
@@ -236,7 +292,8 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--rules--match))
 
 Read-Only:
 
@@ -262,9 +319,9 @@ Read-Only:
 - `dst_limit` (String)
 - `dst_port` (String)
 - `dynamic` (Boolean)
-- `fragment` (Boolean)
+- `fragment` (Boolean) It is `false` also where it is not set. `false` in `filter` and `match` finds only the items where it is set to `no`.
 - `hotspot` (String)
-- `hw_offload` (Boolean)
+- `hw_offload` (Boolean) It is `false` also where it is not set. `false` in `filter` and `match` finds only the items where it is set to `no`.
 - `icmp_options` (String)
 - `id` (String)
 - `in_bridge_port` (String)
@@ -285,6 +342,7 @@ Read-Only:
 - `out_bridge_port_list` (String)
 - `out_interface` (String)
 - `out_interface_list` (String)
+- `p2p` (String)
 - `packet_mark` (String)
 - `packet_size` (String)
 - `per_connection_classifier` (String)
@@ -293,6 +351,7 @@ Read-Only:
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
+- `realm` (String)
 - `reject_with` (String)
 - `routing_mark` (String)
 - `routing_table` (String)
@@ -305,6 +364,15 @@ Read-Only:
 - `tcp_mss` (String)
 - `time` (String)
 - `tls_host` (String)
+- `tos` (String)
 - `ttl` (String)
+
+<a id="nestedblock--rules--match"></a>
+### Nested Schema for `rules.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 

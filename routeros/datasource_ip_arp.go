@@ -26,6 +26,10 @@ func DatasourceIpArp() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						KeyComment: {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"dhcp": { // Sample = DHCP: "false"
 							Type:     schema.TypeBool,
 							Computed: true,
@@ -83,7 +87,7 @@ func datasourceIpArpRead(ctx context.Context, d *schema.ResourceData, m interfac
 	s := DatasourceIpArp().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := ReadItemsFiltered(buildReadFilter(d.Get(KeyFilter).(map[string]interface{})), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), s["data"], path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

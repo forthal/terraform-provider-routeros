@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 )
 
@@ -73,13 +74,13 @@ func ReadItems(id *ItemId, resourcePath string, c Client) (*[]MikrotikItem, erro
 }
 
 // checkFoundItems returns an error if an item found by its id, name or comment
-// has another one. The caller may put the id of the item into the state, and
+// has none of the values asked for. The caller may put the id of the item into the state, and
 // a later destroy would then remove an item Terraform does not manage.
 //
 // RouterOS compares these three as text, with the case. Other fields it parses, and an item
 // it found rightly can show another value than the one asked for (1m30s for
 // 90s, false for no), so they are not checked.
-func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) error {
+func checkFoundItems(items []MikrotikItem, resourcePath, field string, values ...string) error {
 	switch field {
 	case Id.String(), Name.String(), "comment":
 	default:
@@ -93,9 +94,13 @@ func checkFoundItems(items []MikrotikItem, resourcePath, field, value string) er
 		if !ok && field != "comment" {
 			continue
 		}
-		if got != value {
-			return fmt.Errorf("looking for %v=%q in %v, the router returned an item with %v=%q",
-				field, maskValue(resourcePath, field, value), resourcePath, field, maskValue(resourcePath, field, got))
+		if !slices.Contains(values, got) {
+			masked := make([]string, len(values))
+			for i, value := range values {
+				masked[i] = fmt.Sprintf("%q", maskValue(resourcePath, field, value))
+			}
+			return fmt.Errorf("looking for %v=%v in %v, the router returned an item with %v=%q",
+				field, strings.Join(masked, " or "), resourcePath, field, maskValue(resourcePath, field, got))
 		}
 	}
 	return nil

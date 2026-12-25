@@ -47,6 +47,103 @@ type menuRouter struct {
 	before func(request string)
 }
 
+// queryFinds tells whether a query finds the item, as RouterOS works it out: name=value puts on a stack whether the item
+// has that value, and name whether it has the field, -name whether not. The operations of a word with # change the top of
+// the stack, and in the end all of it has to be true.
+//
+// A comparison with blackhole of a route, which RouterOS reports without a value, is odd: it finds the item, but only if
+// nothing else is on the stack (TestQueryFinds has what was measured).
+func queryFinds(item MikrotikItem, query []string) bool {
+	const no, yes, odd, notOdd = 0, 1, 2, 3
+	is := func(b bool) int {
+		if b {
+			return yes
+		}
+		return no
+	}
+	var stack []int
+	for _, word := range query {
+		operations, ok := strings.CutPrefix(word, "#")
+		if !ok {
+			// The API also takes ?=name=value.
+			field, value, compare := strings.Cut(strings.TrimPrefix(word, "="), "=")
+			got, set := item[field]
+			switch {
+			case !compare && strings.HasPrefix(field, "-"):
+				_, set = item[field[1:]]
+				stack = append(stack, is(!set))
+			case !compare:
+				stack = append(stack, is(set))
+			case set && got == "" && field == "blackhole":
+				stack = append(stack, odd)
+			default:
+				stack = append(stack, is(set && got == value))
+			}
+			continue
+		}
+		for _, operation := range operations {
+			top := len(stack) - 1
+			switch operation {
+			case '!':
+				stack[top] = []int{no: yes, yes: no, odd: notOdd, notOdd: odd}[stack[top]]
+			case '|':
+				a, b := stack[top-1], stack[top]
+				switch stack = stack[:top]; {
+				case a == yes || b == yes || a != b && a != no && b != no:
+					stack[top-1] = yes
+				default:
+					stack[top-1] = max(a, b)
+				}
+			case '&':
+				stack = append(stack[:top-1], is(stack[top-1] == yes && stack[top] == yes))
+			default:
+				panic(fmt.Sprintf("query %q", query))
+			}
+		}
+	}
+	for _, result := range stack {
+		if result != yes && (result != odd || len(stack) > 1) {
+			return false
+		}
+	}
+	return true
+}
+
+// What RouterOS 7.24.8, 7.25.3 and 7.26rc4 find, over the API and REST, for two blackhole routes and one that is none.
+func TestQueryFinds(t *testing.T) {
+	hole := MikrotikItem{"distance": "45", "blackhole": "", "static": "true", "active": "true"}
+	plain := MikrotikItem{"distance": "45", "static": "true"}
+	for _, tt := range []struct {
+		query       string
+		hole, plain bool
+	}{
+		{"blackhole=true", true, false},
+		{"blackhole=true #!", false, true},
+		{"blackhole=true #! #!", true, false},
+		{"distance=45", true, true},
+		{"distance=45 blackhole=true", false, false},
+		{"blackhole=true distance=45", false, false},
+		{"distance=45 blackhole=true #!", false, true},
+		{"distance=45 blackhole=true #! #!", false, false},
+		{"blackhole=true #! #! distance=45", false, false},
+		{"distance=45 blackhole=true #!!", false, false},
+		{"distance=45 blackhole=true #&", false, false},
+		{"distance=45 blackhole=true blackhole=true #|", false, false},
+		{"distance=45 blackhole=true #! blackhole=true #|", true, true},
+		{"distance=45 blackhole", true, false},
+		{"distance=45 blackhole=", false, false},
+		{"distance=45 -blackhole #!", true, false},
+		{"distance=45 static=true #! #!", true, true},
+		{"distance=45 active=true", true, false},
+		{"distance=45 active=true #! #!", true, false},
+	} {
+		query := strings.Fields(tt.query)
+		if h, p := queryFinds(hole, query), queryFinds(plain, query); h != tt.hole || p != tt.plain {
+			t.Errorf("%s: blackhole route %v, want %v; other route %v, want %v", tt.query, h, tt.hole, p, tt.plain)
+		}
+	}
+}
+
 // answer returns the items a request finds.
 func (r *menuRouter) answer(method, path string, query []string) (items []MikrotikItem, failed, part bool) {
 	request := method + " " + path
@@ -74,19 +171,8 @@ func (r *menuRouter) answer(method, path string, query []string) (items []Mikrot
 		return nil, failed, part
 	}
 	for _, item := range r.menus[path] {
-		switch {
-		case len(query) == 0:
-		case slices.Equal(query, []string{"dynamic=true", "#!"}):
-			if item["dynamic"] == "true" {
-				continue
-			}
-		case len(query) == 1:
-			field, value, _ := strings.Cut(query[0], "=")
-			if item[field] != value {
-				continue
-			}
-		default:
-			panic(fmt.Sprintf("query %q", query))
+		if !queryFinds(item, query) {
+			continue
 		}
 		items = append(items, item)
 	}

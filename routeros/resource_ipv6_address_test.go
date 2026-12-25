@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"fmt"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -112,4 +113,57 @@ resource "routeros_ipv6_address" "test_from_pool_policy" {
 	` + policy + `
 }
 `
+}
+
+// What clears advertise depends on the prefix length: RouterOS refuses a yes for any
+// other than 64.
+func TestAccIPv6AddressAdvertise(t *testing.T) {
+	const address, bridge = "routeros_ipv6_address.advertise", "t075-advertise"
+	config := func(ip, args string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_interface_bridge" "advertise" {
+  name = %q
+}
+
+resource "routeros_ipv6_address" "advertise" {
+  interface = routeros_interface_bridge.advertise.name
+  address   = %q
+  %s
+}
+`, bridge, ip, args)
+	}
+	const other, own = "2001:db8:75::1/128", "2001:db8:75::1/64"
+	step := func(ip, args, want string) resource.TestStep {
+		return resource.TestStep{Config: config(ip, args), Check: testCheckRouterItemAttr(address, "/ipv6/address", "advertise", want)}
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ipv6/address", "routeros_ipv6_address"),
+				Steps: []resource.TestStep{
+					step(own, "advertise = false", "false"),
+					step(own, "", "true"),
+					step(other, "", "false"), // Refused without an advertise=no.
+					step(own, "", "false"),   // Nobody asked for a yes.
+					step(own, "advertise = true", "true"),
+					step(own, "", "true"),
+					step("2001:db8:75::1/127", "", "false"),
+					step(own, "advertise = false", "false"),
+					step(other, "", "false"),
+					step(other, "advertise = false", "false"),
+					step(other, "", "false"),
+					step(other, "advertise = false", "false"),
+					step(own, "", "true"),
+					step(own, "advertise = true", "true"),
+					step(other, "", "false"),
+					{Config: config(other, "advertise = true"), ExpectError: regexp.MustCompile(`prefix\s+length`)},
+				},
+			})
+		})
+	}
 }

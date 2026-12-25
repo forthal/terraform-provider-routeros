@@ -80,7 +80,7 @@
     why: Enabled, it can take an address, a default route and DNS servers.
 /ip/dhcp-server:
   interface:
-    only: [lifecycle-a, lifecycle-b]
+    only: [lifecycle-a, lifecycle-b, lifecycle-dhcp-a, lifecycle-dhcp-b]
     why: A second DHCP server on a network with clients gives them wrong addresses.
 /ip/firewall/connection/tracking:
   enabled:
@@ -111,7 +111,7 @@
     only: ["yes"]
     why: Enabled, it stops everybody on the interface who has not logged in.
   interface:
-    only: [lifecycle-a, lifecycle-b]
+    only: [lifecycle-a, lifecycle-b, lifecycle-hotspot-a, lifecycle-hotspot-b]
     why: A hotspot stops everybody on its interface who has not logged in.
 /ip/ipsec/identity:
   disabled:
@@ -140,9 +140,12 @@
   host_key_size:
     only: ["2048"]
     why: Another size makes a new host key, and SSH clients refuse the router.
+  host_key_type:
+    only: [rsa]
+    why: Another type makes a new host key, and SSH clients refuse the router.
 /ip/vrf:
   interfaces:
-    only: [none, lifecycle-a, lifecycle-b]
+    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-a, lifecycle-vrf-b]
     why: An interface in a VRF leaves the main routing table, and the services of the router do not answer there.
 /ipv6/dhcp-client:
   disabled:
@@ -167,9 +170,21 @@
     only: ["2001:db8:1::/64", "2001:db8:2::/64", "2001:db8:47::/64", "2001:db8:48::/64"]
     why: Another route can take the connection of the test; nobody has these addresses.
 /ipv6/settings:
+  accept_router_advertisements:
+    only: ["no", yes-if-forwarding-disabled]
+    why: The router takes an address and a default route from whoever answers.
+  accept_router_advertisements_on:
+    only: [none, lifecycle-a, lifecycle-b]
+    why: The router takes an address and a default route from whoever answers on these interfaces.
   disable_ipv6:
     only: ["no"]
     why: It takes the IPv6 addresses of the router away, and with them a connection over IPv6.
+  disable_link_local_address:
+    only: ["no"]
+    why: Without these addresses the router finds no neighbor over IPv6, and routes to it stop.
+  forward:
+    only: ["yes"]
+    why: Without it the router passes no IPv6 on, also not to a test in another network.
   max_neighbor_entries: *neighbors
 /radius:
   disabled:

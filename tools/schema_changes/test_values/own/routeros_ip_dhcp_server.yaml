@@ -3,7 +3,7 @@ resource: routeros_ip_dhcp_server
 menu: /ip/dhcp-server
 careful:
   interface:
-    only: [lifecycle-a, lifecycle-b]
+    only: [lifecycle-a, lifecycle-b, lifecycle-dhcp-a, lifecycle-dhcp-b]
     why: A second DHCP server on a network with clients gives them wrong addresses.
 setup:
   needs:

@@ -1,3 +1,77 @@
+## [2.18.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.17.0...v2.18.0) (2026-12-25)
+
+### ⚠ BREAKING CHANGES
+
+* **bridge_filter:** check `passthrough` of `routeros_interface_bridge_filter` in the first plan after the update. A `false` that was added to an existing rule was never sent, and now it is: with `action = "set-priority"`, the rules after this one do not see the packet any more. Write `true` if they should. Removing the line now sets it to `true`; before, a `false` stayed on the router. The first apply after an import or an update from 2.17 or older does the same with a `false` that the state has and the configuration does not, and warns: write the line into the configuration to keep it. With `action = "mark-packet"` RouterOS ignores a `false`, so nothing changes for the traffic, but there is a warning until you remove the line. An import of such a rule does not show the value, and the first apply does not clear it: write `passthrough = true` before you change the action, or a `no` that was set by hand takes effect.
+* **datasource:** `dscp`, `ingress_priority` and `priority` of the rules in `routeros_ip_firewall`, `routeros_firewall` and `routeros_ipv6_firewall` are text. Only `priority` of the `mangle` rules in the first two already was. This matters for expressions that use them:
+
+- `rule.dscp == 3` is always false now, without an error. Write `rule.dscp == "3"`.
+- `rule.dscp != 3` is always true now, also without an error. Write `rule.dscp != "3"`.
+- A rule without a value has `""` and no longer `0`, so write `rule.dscp == ""` instead of `rule.dscp == 0`. A rule for the number 0 has `"0"`.
+- `rule.dscp > 10` and `tonumber(rule.dscp)` fail for `""` and for `"!3"`. Say with `try` what such a rule counts as.
+
+```terraform
+data "routeros_ip_firewall" "fw" {
+  rules {}
+}
+
+locals {
+  # Before: rule.dscp == 46
+  voice = [for rule in data.routeros_ip_firewall.fw.rules : rule.id if rule.dscp == "46"]
+
+  # Before: rule.dscp > 10
+  high = [for rule in data.routeros_ip_firewall.fw.rules : rule.id if try(tonumber(rule.dscp), 0) > 10]
+}
+```
+
+A `filter` with one of them does not change.
+* **provider:** the first plan after an import or an update from 2.17 or older
+can show `false -> null` or `0 -> null` for an attribute that is not in the
+configuration, and its apply clears it on the router: `conflict_detection` of a
+DHCP server goes back to `yes`, and so does `advertise` of an IPv6 address with a
+prefix length of 64. Write the line into the configuration before to keep the
+value.
+* **provider:** the first apply after the update of the provider, or after an import, clears on the router the values that only the router has and the configuration does not. This includes what protects the router or its clients, also where older releases kept it, such as `mac_address` and `type` of `routeros_ip_hotspot_ip_binding`, `remote_certificate` of `routeros_ip_ipsec_identity`, and `management_protection` of `routeros_wifi_security`. Check the first plan before you apply it: it shows them with `-> null`, and a warning names them, first those that protect something; an attribute with a default of the provider shows as a change to it, without a warning, such as `security` of `routeros_snmp_community` to `none`. Write every value that should stay into the configuration. The plan can also show a `false`, `0`, `""` or `[]` of the configuration as new, which 2.17.0 never sent: the apply writes it. `pin` and `band` of `routeros_interface_lte` are not cleared, as nobody measured how: the modem keeps them, but Terraform manages them only with a line in the configuration, so write them there, too.
+* **provider:** a reference to an attribute that is not in the configuration, such as `routeros_ip_pool.lan.comment`, is `null` after the first apply that changes the resource. Before, it was the value of the router. Write the value into the configuration, or read it with a data source. This is not so for attributes that always have a value, such as `igmp_snooping` of a bridge: they keep the value of the router. Nested blocks, and `blackhole` of a route, are cleared on the router when they are left out, as before, and an attribute with a default of the provider, such as `distance` of a route, is set to it.
+* **provider:** removing an attribute that RouterOS cannot clear, or that the provider does not clear, is an error in the plan, such as `mtu` of `routeros_capsman_datapath`, `leds` of `routeros_system_led` or `password` of `routeros_system_user`. Put the line back, or do what else the error says. A `terraform destroy` of a resource with such a removal needs `-refresh=false`.
+* **datasource:** a `filter` with `false` can return more items than before, and other ones for `blackhole = false` of `routeros_ip_routes`. Check the configurations that use the result, above all in `for_each`, `count` or an index such as `routes[0]`: the plan shows what they would add or change. This one returned no rule, and now returns every rule of the chain that is not disabled:
+
+```terraform
+data "routeros_ip_firewall" "input" {
+  rules {
+    filter = {
+      chain    = "input"
+      disabled = false
+    }
+  }
+}
+```
+
+To get fewer items, add another condition. In `routeros_ip_services`, `services` is now empty with `dynamic = true`, and `dynamic_services` with `dynamic = false`: remove `dynamic` from the `filter` to get both lists as before.
+
+### Features
+
+* **datasource:** look for one of several values with `match` ([dbab21f](https://github.com/forthal/terraform-provider-routeros/commit/dbab21f0adcc97a15423bb98d6eb89269228ea3c))
+
+### Bug Fixes
+
+* **bridge_filter:** send `passthrough` when it is added or removed ([5ff219a](https://github.com/forthal/terraform-provider-routeros/commit/5ff219a436a73f0f92981ee08990f592a1fb24aa))
+* **datasource:** `false` in `filter` finds items whose flag RouterOS leaves out ([5ecfd8b](https://github.com/forthal/terraform-provider-routeros/commit/5ecfd8b19bfd7597af444b6bbd740923b7b420fd))
+* **datasource:** find items by `id`, and services by `address`, in `filter` ([b91f603](https://github.com/forthal/terraform-provider-routeros/commit/b91f6039b9831c05ec7f6aa608607b24b49ef526))
+* **datasource:** read `mangle` and `nat` in `routeros_ipv6_firewall` ([ac6803a](https://github.com/forthal/terraform-provider-routeros/commit/ac6803a85ed4983705d553d2142f01efd6de6d49))
+* **datasource:** read a firewall rule with a negated DSCP or priority ([ad95eda](https://github.com/forthal/terraform-provider-routeros/commit/ad95eda087e17bb2df7b6685d0a1b0dd66c12f37))
+* **datasource:** show `comment` of an ARP entry, and the missing fields of bridge filter rules ([070a2f5](https://github.com/forthal/terraform-provider-routeros/commit/070a2f5eebf4eebfb4d7614c79713bb4be6f885b))
+* **provider:** clear a false or a 0 that only the router has, where it has another value without it ([4c0b68c](https://github.com/forthal/terraform-provider-routeros/commit/4c0b68cf6a2030c0271ba5af338554a8250ee917))
+* **provider:** clear advertise of an IPv6 address to the default for its prefix length ([cfa037e](https://github.com/forthal/terraform-provider-routeros/commit/cfa037e79108018615e646c26b95124b63724aa8))
+* **provider:** clear an attribute that is removed from the configuration, and leave alone one that never was in it ([abe2289](https://github.com/forthal/terraform-provider-routeros/commit/abe2289cba1397bb9791432299a53756c7f9222f))
+* **provider:** keep a resource in the state if the REST answer to its read is cut off ([bff5247](https://github.com/forthal/terraform-provider-routeros/commit/bff5247178b7dd3d909c7093b6bd766b826b44fe))
+* **provider:** leave a routing ID on when disabled is removed from the configuration ([f412f15](https://github.com/forthal/terraform-provider-routeros/commit/f412f158fa4972e90a25a103f35a4581be9e9d96))
+* **provider:** warn when the first apply sets an attribute to a default of the provider ([21a292c](https://github.com/forthal/terraform-provider-routeros/commit/21a292c047319750eab4d19099f7c24838242c7a))
+* **system_certificate:** replace a certificate of a CA under the same name ([eea3597](https://github.com/forthal/terraform-provider-routeros/commit/eea3597bc37aafab5149468c798ab85099ff1a7d))
+* **system_certificate:** say what to do if a revoked certificate has the name of a new one ([1695820](https://github.com/forthal/terraform-provider-routeros/commit/1695820e4fbd231cefa9d5f980b317d6ae536094))
+* **system_certificate:** wait for a signature that takes longer than a request may ([61c0c3f](https://github.com/forthal/terraform-provider-routeros/commit/61c0c3f84915b2203565b8df793bd514368ef939))
+* **system_certificate:** wait until the certificate is signed, with a `timeouts` block ([6ccb23d](https://github.com/forthal/terraform-provider-routeros/commit/6ccb23d09a9a1664623d85b036e2a4ca27f2f485))
+
 ## [2.17.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.16.0...v2.17.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES

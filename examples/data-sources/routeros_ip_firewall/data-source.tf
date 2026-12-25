@@ -15,6 +15,21 @@ data "routeros_ip_firewall" "fw" {
   nat {}
 }
 
+# The rules of the chain input with one of these connection states. The states of
+# a rule are one value, as RouterOS shows them.
+data "routeros_ip_firewall" "states" {
+  rules {
+    filter = {
+      chain = "input"
+    }
+
+    match {
+      property = "connection_state"
+      values   = ["established,related", "established,related,untracked"]
+    }
+  }
+}
+
 output "rules" {
   value = [for value in data.routeros_ip_firewall.fw.rules : [value.id, value.src_address]]
 }

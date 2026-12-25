@@ -11,12 +11,22 @@ data "routeros_files" "files" {}
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--match))
 
 ### Read-Only
 
 - `files` (List of Object, Sensitive) The files. Terraform hides the whole list, as `contents` may hold a secret such as a private key. Use `nonsensitive(data.routeros_files.example.files[*].name)` to show the names in an output or to use them in `for_each`. (see [below for nested schema](#nestedatt--files))
 - `id` (String) The ID of this resource.
+
+<a id="nestedblock--match"></a>
+### Nested Schema for `match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
 
 <a id="nestedatt--files"></a>
 ### Nested Schema for `files`

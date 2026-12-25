@@ -22,7 +22,8 @@ This datasource contains all supported firewall resources:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--mangle--match))
 
 Read-Only:
 
@@ -93,13 +94,23 @@ Read-Only:
 - `tls_host` (String)
 - `ttl` (String)
 
+<a id="nestedblock--mangle--match"></a>
+### Nested Schema for `mangle.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
+
 
 <a id="nestedblock--nat"></a>
 ### Nested Schema for `nat`
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--nat--match))
 
 Read-Only:
 
@@ -161,13 +172,23 @@ Read-Only:
 - `to_address` (String)
 - `to_ports` (String)
 
+<a id="nestedblock--nat--match"></a>
+### Nested Schema for `nat.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
+
 
 <a id="nestedblock--rules"></a>
 ### Nested Schema for `rules`
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--rules--match))
 
 Read-Only:
 
@@ -229,5 +250,13 @@ Read-Only:
 - `time` (String)
 - `tls_host` (String)
 - `ttl` (String)
+
+<a id="nestedblock--rules--match"></a>
+### Nested Schema for `rules.match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 

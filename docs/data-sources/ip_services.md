@@ -26,13 +26,23 @@ resource "routeros_ip_service" "router-disabled" {
 
 ### Optional
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `match`.
+- `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--match))
 
 ### Read-Only
 
 - `dynamic_services` (List of Object) (see [below for nested schema](#nestedatt--dynamic_services))
 - `id` (String) The ID of this resource.
 - `services` (List of Object) (see [below for nested schema](#nestedatt--services))
+
+<a id="nestedblock--match"></a>
+### Nested Schema for `match`
+
+Required:
+
+- `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+
 
 <a id="nestedatt--dynamic_services"></a>
 ### Nested Schema for `dynamic_services`

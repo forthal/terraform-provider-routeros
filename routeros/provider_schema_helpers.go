@@ -370,7 +370,7 @@ var (
 		Elem:     schema.TypeString,
 		Description: "Additional request filtering options: names of attributes of the returned items (RouterOS property " +
 			"names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs " +
-			"URL (percent) encoding: write `&`, not `%26`.",
+			"URL (percent) encoding: write `&`, not `%26`. To look for one of several values, use `" + KeyMatch + "`.",
 		ValidateDiagFunc: ValidationMapKeyNames,
 	}
 	PropHwOffloadedRo = &schema.Schema{

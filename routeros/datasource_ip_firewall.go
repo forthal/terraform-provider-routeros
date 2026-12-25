@@ -71,9 +71,9 @@ func datasourceIPFirewallFilterRead(ctx context.Context, d *schema.ResourceData,
 		var res []MikrotikItem
 
 		for _, sectionResourceData := range d.Get(section).([]interface{}) {
-			filter := sectionResourceData.(map[string]interface{})[KeyFilter].(map[string]interface{})
+			block := sectionResourceData.(map[string]interface{})
 
-			r, err := readDatasourceItems(filter, path, m.(Client))
+			r, err := readDatasourceItems(block[KeyFilter], block[KeyMatch], path, m.(Client))
 			if err != nil {
 				return diag.FromErr(err)
 			}

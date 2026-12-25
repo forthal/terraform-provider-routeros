@@ -19,7 +19,6 @@ package routeros
 //
 // clearingWays has the same for the provider: TestClearingRules compares them.
 var clearedMenus = append([]clearedMenu{
-	{path: "/ip/pool", item: MikrotikItem{"name": "t070", "ranges": "192.0.2.1-192.0.2.2"}, fields: `next-pool=dhcp | none`},
 	{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "ppp", "disabled": "yes"}, fields: `
 		src-address=192.0.2.2 | 0.0.0.0
 		called-id=t070 | empty
@@ -400,12 +399,6 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/ip/dhcp-client", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
 		dhcp-options=clientid | hostname,clientid
 		script=t070 | empty`},
-	{path: "/ip/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
-	{path: "/ipv6/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
-	{path: "/ipv6/dhcp-server/option/sets", needs: []unsettableNeed{
-		{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}},
-		{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t070b", "code": "61", "value": "'x'"}},
-	}, item: MikrotikItem{"name": "t070", "options": "t070"}, fields: `options=t070b | empty`},
 	{path: "/ppp/profile", needs: []unsettableNeed{
 		{"/ipv6/pool", MikrotikItem{"name": "t070", "prefix": "2001:db8:47::/48", "prefix-length": "64"}},
 	}, item: MikrotikItem{"name": "t070"}, fields: `
@@ -504,7 +497,6 @@ var clearedMenus = append([]clearedMenu{
 		routes=192.0.2.0/24 | empty`},
 	{path: "/interface/vlan", item: MikrotikItem{"name": "t070", "vlan-id": "70", "interface": "ether4", "disabled": "yes"}, fields: `use-service-tag=yes | no`},
 	{path: "/interface/vxlan", item: MikrotikItem{"name": "t070", "vni": "4770", "disabled": "yes"}, fields: `checksum=yes | no`},
-	{path: "/ip/dhcp-server/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `force=yes | no`},
 	{path: "/ipv6/nd", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
 		managed-address-configuration=yes | no
 		other-configuration=yes | no`},

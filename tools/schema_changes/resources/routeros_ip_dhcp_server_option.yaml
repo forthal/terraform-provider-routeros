@@ -1,0 +1,65 @@
+resource: routeros_ip_dhcp_server_option
+menu: /ip/dhcp-server/option
+function: ResourceDhcpServerOption
+docs: https://help.mikrotik.com/docs/display/ROS/DHCP#DHCP-DHCPServer
+description: Creates a DHCP lease on the mikrotik device.
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  no: [force]
+wrap:
+  to: upgradeNumbersToStrings(_, "code")
+  why: States of an older version, where the attributes had another type, are upgraded.
+example: |
+  resource "routeros_ip_dhcp_server_option" "jumbo_frame_opt" {
+    code  = 77
+    name  = "jumbo-mtu-opt"
+    value = "0x2336"
+  }
+
+  resource "routeros_ip_dhcp_server_option" "tftp_option" {
+    code  = 66
+    name  = "tftpserver-66"
+    value = "s'10.10.10.22'"
+  }
+setup:
+  set:
+    code: "77"
+    value: '''x'''
+  other:
+    code: "78"
+    value: "0x01"
+test:
+  values:
+    code:
+      - "77"
+      - "78"
+    comment:
+      - lifecycle
+      - lifecycle changed
+    force:
+      - false
+      - true
+    name:
+      - lifecycle
+      - lifecycle-changed
+    value:
+      - '''x'''
+      - s'10.10.10.22' # the text of an address
+attributes:
+  code:
+    description: The number of the DHCP option. A number from 1 to 254 or `vendor-specific`.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: dhcpOptionCodes.Equal, why: "RouterOS writes some numbers as a word, and both are the same option."}
+      - {kind: own, set: ValidateFunc, to: dhcpOptionCodes.Validate, why: "RouterOS writes some numbers as a word, and both are the same option."}
+  force:
+    description: Force the DHCP option from the server-side even if the DHCP-client does not request such parameter.
+  name:
+    description: The name of the DHCP option
+  raw_value:
+    description: 'The computed value of the option as an hex value. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.'
+    read_only: String
+  value:
+    description: The value with formatting using Mikrotik settings https://wiki.mikrotik.com/wiki/Manual:IP/DHCP_Server#DHCP_Options
+    habits: [required]

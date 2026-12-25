@@ -3,6 +3,12 @@
 package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/ip/dhcp-client/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ip/dhcp-server/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
 	"/ip/dhcp-server/option/sets": {
 		needs: []unsettableNeed{
 			{"/ip/dhcp-server/option", MikrotikItem{"code": "81", "name": "lifecycle-a", "value": "'a'"}},
@@ -13,8 +19,25 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ip/ipsec/policy/group": {
 		item: MikrotikItem{"name": "t012a"},
 	},
+	"/ip/pool": {
+		needs: []unsettableNeed{
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
+		},
+		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+	},
+	"/ipv6/dhcp-client/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
 	"/ipv6/dhcp-server/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ipv6/dhcp-server/option/sets": {
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "81", "name": "lifecycle-a", "value": "'a'"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "82", "name": "lifecycle-b", "value": "'b'"}},
+		},
+		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
 }
 

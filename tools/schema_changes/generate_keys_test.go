@@ -230,12 +230,21 @@ test:
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := f.outputs(root, []*generated{g}, true)
+	repository, err := loadFacts(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := repository.fromDir("resources") // They stay in the tables, or the tests miss them.
+	if err != nil {
+		t.Fatal(err)
+	}
+	all = slices.DeleteFunc(all, func(o *generated) bool { return o.own.Resource == g.own.Resource })
+	changes, err := f.changes(root, append(all, g))
 	if err != nil {
 		t.Fatal(err)
 	}
 	overlay := map[string]string{}
-	for path, src := range files {
+	for path, src := range changes {
 		overlay[filepath.Join(root, path)] = src
 	}
 	tests := []string{"TestAccQueueInterfaceTest_basic", "TestEveryRemovalHasARule"}

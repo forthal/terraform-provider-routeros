@@ -743,9 +743,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			dhcp-options=clientid
 		`,
 	},
-	"/ip/dhcp-client/option": {
-		item: MikrotikItem{"name": "t047", "code": "60", "value": "'x'"},
-	},
 	"/ip/dhcp-relay": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "dhcp-server": "192.0.2.1", "disabled": "yes"},
 	},
@@ -772,9 +769,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		fields: `
 			next-server=192.0.2.1
 		`,
-	},
-	"/ip/dhcp-server/option": {
-		item: MikrotikItem{"name": "t047", "code": "60", "value": "'x'"},
 	},
 	"/ip/dns/adlist": {
 		item: MikrotikItem{"url": "http://192.0.2.1/x", "ssl-verify": "no", "disabled": "yes"},
@@ -885,9 +879,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			forced-ip=192.0.2.1
 		`,
 	},
-	"/ip/pool": {
-		item: MikrotikItem{"name": "t047", "ranges": "192.0.2.1-192.0.2.2"},
-	},
 	"/ip/route": {
 		item: MikrotikItem{"dst-address": "198.51.100.0/24", "gateway": "192.0.2.1", "disabled": "yes"},
 		fields: `
@@ -924,17 +915,8 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			pool-prefix-length=64
 		`,
 	},
-	"/ipv6/dhcp-client/option": {
-		item: MikrotikItem{"name": "t047", "code": "60", "value": "'x'"},
-	},
 	"/ipv6/dhcp-server": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
-	},
-	"/ipv6/dhcp-server/option/sets": {
-		needs: []unsettableNeed{
-			{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t047o", "code": "60", "value": "'x'"}},
-		},
-		item: MikrotikItem{"name": "t047", "options": "t047o"},
 	},
 	"/ipv6/firewall/address-list": {
 		item: MikrotikItem{"list": "t047", "address": "2001:db8::1", "disabled": "yes"},

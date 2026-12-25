@@ -16,9 +16,9 @@ import (
 
 // The own parts in testdata/resources are three resources that the provider had by
 // hand and a menu that it lacks. testdata/generated has what the generator writes
-// for them: they are the proof that it could write the ones by hand. /ip/upnp has its
-// own part in resources/ now, too, and is compared with what comes from there. After a change
-// of the generator or of one of them:
+// for them: they are the proof that it could write the ones by hand. /ip/pool and /ip/upnp
+// have their own parts in resources/ now, too, and are compared with what comes from there.
+// After a change of the generator or of one of them:
 //
 //	go test ./tools/schema_changes -run TestGenerate -update
 var updateGenerated = flag.Bool("update", false, "write testdata/generated again")

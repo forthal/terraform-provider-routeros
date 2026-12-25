@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 212
+	olderTests = 207
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -138,14 +138,11 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_address",
 		"routeros_ip_arp",
 		"routeros_ip_cloud",
-		"routeros_ip_cloud_advanced",
 		"routeros_ip_dhcp_client",
-		"routeros_ip_dhcp_client_option",
 		"routeros_ip_dhcp_relay",
 		"routeros_ip_dhcp_server",
 		"routeros_ip_dhcp_server_lease",
 		"routeros_ip_dhcp_server_network",
-		"routeros_ip_dhcp_server_option",
 		"routeros_ip_dhcp_server_option_matcher",
 		"routeros_ip_dns",
 		"routeros_ip_dns_adlist",
@@ -192,9 +189,7 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_vrf",
 		"routeros_ipv6_address",
 		"routeros_ipv6_dhcp_client",
-		"routeros_ipv6_dhcp_client_option",
 		"routeros_ipv6_dhcp_server",
-		"routeros_ipv6_dhcp_server_option_sets",
 		"routeros_ipv6_firewall_addr_list",
 		"routeros_ipv6_firewall_filter",
 		"routeros_ipv6_firewall_mangle",

@@ -18,8 +18,8 @@ RouterOS 7.25.3 has 206 menus with `add` or `set` that the provider lacks, and
 test router has (121 items, 37 settings) with 1,668 arguments; 34 need hardware, and
 29 are states that the router makes.
 
-`tools/boilerplate` writes an empty file from a name. It is used once: the next
-RouterOS release, or a better pattern, needs an edit of every file by hand.
+`tools/boilerplate` wrote an empty file from a name. It was used once: the next
+RouterOS release, or a better pattern, needed an edit of every file by hand.
 
 What the dumps cannot say was where the mistakes were until now: whether a
 value is a secret, what `add` requires, whether a change replaces the item, what
@@ -28,19 +28,23 @@ clears a field, and whether an address argument takes several.
 ## Decision (proposed)
 
 1. **A resource has two parts.** The standard part comes from the dumps
-   (`syntax/`, `lists/`, `added/`, `menus/`, `samples.txt`). The own part is
+   (`syntax/`, `lists/`, `added/`, `cleared/`, `menus/`, `samples.txt`). The own part is
    `tools/schema_changes/resources/<resource>.yaml`: the descriptions, the
    answers to what no dump says, and the differences of this menu.
 2. **The generator writes the whole resource**, as an ordinary Go file in its
-   usual place, `routeros/resource_<name>.go`, and the data of its test. Both
-   are in the repository, with "DO NOT EDIT" on top. A reader, a debugger, a code
-   search and the review see the resource as before.
+   usual place, `routeros/resource_<name>.go`, with the data of its test, the
+   example and the import. They are in the repository, the Go files with "DO NOT
+   EDIT" on top. A reader, a debugger, a code search and the review see the
+   resource as before. The provider gets it from one more file,
+   `routeros/provider_generated.go`: the list in `provider.go` stays one by hand.
 3. **Own code stays in Go**, in `routeros/resource_<name>_own.go`: a state
    upgrader, a comparison, a `CustomizeDiff`. The own part names the function, and
    the compiler finds one that is missing.
 4. **A gap stops the generator.** An unanswered question, an argument without an
    entry, and an unknown name are errors with the attribute in them. CI runs the
-   generator and fails on a gap, and on a file that is not what it writes now.
+   generator and fails on a gap, and on a file that is not what it writes now. Nor
+   does it write what does not compile, as it has the provider in it and could not
+   start again.
 5. **Secret by default.** An argument whose name sounds like a secret, by the list
    the tests of the provider use, is `Sensitive`. `not_secrets` with a reason
    changes that.
@@ -54,6 +58,18 @@ clears a field, and whether an address argument takes several.
    of its own by the rules of ADR-0003.
 8. **New menus** use the generator from the first batch. Each is probed on a test
    router first, and the generator does not replace that, nor the review.
+9. **What clears a field is measured, or answered with a word that says it was
+   not.** The probe measures each argument on two items or more that differ in their
+   other arguments, each added without it, and with a value that a new item does not
+   have. So `disabled` is not measured on an item that was added disabled, and a
+   default that depends on another field gives no rule. The own part answers only
+   where there is no measurement, and an answer that repeats or contradicts one is
+   an error. These rules are in tables next to those of the resources by hand, which
+   stay as they are. The acceptance tests try the measured ones again on each
+   release.
+10. **A value that can cut off or restart the router is named in the own part**
+   (`careful`), and one place refuses to write it, for the probe as a whole. The
+   generated tests use the safe values, too.
 
 ## Prototype
 
@@ -62,10 +78,10 @@ Three resources that exist and one menu that is missing, in
 
 | Menu | Own part | Resource | Differences without own entries |
 |---|---|---|---|
-| `/ip/pool`, an item | 31 lines | 50 lines | 3: 2 `own`, 1 `old` |
-| `/ip/upnp`, settings | 26 lines | 50 lines | 0 |
-| `/radius`, a secret, defaults, a state upgrader | 75 lines | 149 lines | 17: 2 `own`, 15 `old` |
-| `/ip/dhcp-server/alert`, missing | 27 lines | 63 lines | - |
+| `/ip/pool`, an item | 36 lines | 50 lines | 3: 2 `own`, 1 `old` |
+| `/ip/upnp`, settings | 32 lines | 50 lines | 0 |
+| `/radius`, a secret, defaults, a state upgrader | 80 lines | 149 lines | 17: 2 `own`, 15 `old` |
+| `/ip/dhcp-server/alert`, missing | 32 lines | 63 lines | - |
 
 - With the own entries the schemas of the three are the same as by hand: types,
   flags, defaults, descriptions, functions, and the values that a validation
@@ -79,8 +95,10 @@ Three resources that exist and one menu that is missing, in
   pool's name, what clears each field, whether the order of `ranges` means
   something, which keywords are all there are, and for the missing menu, which
   has not been probed, what `add` requires and which arguments are lists.
-- The four pass the common test on the fake router. For the missing menu it
-  stopped at two arguments until the test said what a removal does.
+- The four pass the common test on the fake router. With a made-up measurement the
+  missing menu also passes the unit tests of the provider for its tables.
+- The probe of a missing menu has run on a fake router only, so far. The workflow
+  "Menu probe" runs it on the three releases in the pull request of this tool.
 
 ## Options considered
 
@@ -135,6 +153,49 @@ apart again.
   first two stop the generator. Such a resource stays by hand until the pattern is
   in the standard.
 
+## Later uses of the own part
+
+Not built. What each one needs from the format, and what stands in its way:
+
+- **A data source for a menu.** The menu, the names, the types, the descriptions and
+  what is a secret are all there. One key says that a menu gets one
+  (`data_source:`, with its name, as the plural is not a rule). In the way:
+  `resource` is required today, and a menu that the router alone fills would have
+  only a data source. It becomes one of the two, and the questions about writing
+  (`required`, `replaced`, `removal`, `example`) go with `resource`. Nothing in an own
+  part that exists has to change.
+- **A write-only twin of a secret (`*_wo`).** The generator knows every secret, so it can
+  write the twin, its version attribute and the `ConflictsWith` for all of them at
+  once: a part of the standard and no entry in the own parts, but for a secret that has
+  none, with why. In the way: a name in the own part has to be an argument in the
+  dumps, and a twin is none; the standard has to make the names, and the checks that
+  compare attributes with the dumps have to know them. A secret that `add` requires
+  can no longer be `Required`, as the twin can stand in for it: one more reason to
+  decide this before many secrets are generated, though the change is compatible.
+- **New fields of the Wi-Fi resources.** This is the one that the format does not
+  serve. These resources are by hand, with fields of other menus flattened into them
+  and as blocks, and the generator writes whole files or none. Either they move first,
+  which needs those blocks in the standard, or the fields are added by hand. A mode
+  that adds to a file by hand is option D again. The probe helps in both cases: `-menu`
+  measures lists, defaults and clearing of such a menu as well.
+- **`/app`, `/app/settings` and the LTE settings** are ordinary batches. `needs` says
+  what a router has to have (a device mode, hardware), and a menu that long-term lacks
+  says its first release by itself. `/app` has containers behind it: what adding an
+  item downloads and starts is to be looked at before the probe may run there. The
+  dumps of a CHR have the LTE settings; whether it takes them without a modem, the
+  probe tells.
+
+The own parts of the first 23 menus, written before the probe has run on them, show
+what the format has to take before those menus go in:
+
+- values, configuration and exceptions for the test (`test`), as the made-up values of
+  the standard do not fit a menu that refers to other items: needed by the first batch;
+- a reason to leave out an argument, not only a read-only field;
+- `!` in front of a value, a mask, a list of ports, a time with a range, the longest
+  text: rules of the standard instead of an own entry in each menu. Until then the
+  generator stops at a `!` and at a syntax cut short, and does not guess;
+- menus without `add` or without `set`, which it refuses, with the reason.
+
 ## Consequences
 
 - Easier: a new menu is an own part of some 30 lines and a probe. A new argument of
@@ -150,11 +211,11 @@ apart again.
 
 1. [x] The generator, `menus/`, and the prototype with its tests.
 2. [ ] The owner accepts or changes this proposal.
-3. [ ] The probe takes the path of a menu the provider does not have. Today it asks
-   only those of the provider, so that a person has to answer what it could measure.
-4. [ ] `make generate` writes into `routeros/`, adds the resource to
-   `provider.go`, and writes the example and the import; CI checks that nothing
-   differs. `tools/boilerplate` goes.
-5. [ ] The own part becomes the source of the rules for clearing a field.
+3. [x] The probe takes the path of a menu the provider does not have (`-menu`), and
+   measures what clears each field.
+4. [x] `make generate` writes the resource, its test, the example, the import and the
+   registration; CI checks that nothing differs. `tools/boilerplate` is gone.
+5. [x] The measurements and the own part are the source of the rules for clearing a
+   field of a generated resource.
 6. [ ] The first batch of menus.
 7. [ ] The resources that exist, in batches with the same schema before and after.

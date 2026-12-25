@@ -18,8 +18,6 @@ careful:
       - https://192.0.2.1/apps.yaml
       - https://192.0.2.2/apps.yaml
       - https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
-      - https://192.0.2.2/apps.yaml,https://192.0.2.1/apps.yaml
-      - https://192.0.2.1/apps.yaml,https://192.0.2.1/apps.yaml
     why: The router loads the list of apps from there. Nobody answers at these addresses.
   disk:
     only: [none]

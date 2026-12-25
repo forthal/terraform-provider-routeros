@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"maps"
 	"slices"
-	"strings"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
@@ -78,9 +77,10 @@ func propMatch(attributes []string) *schema.Schema {
 						ValidateFunc: validation.StringIsNotEmpty,
 					},
 					Description: "The values, of which the item has to have one. An empty list and an empty value are " +
-						"errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs " +
-						"URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall " +
-						"rule, a value is the whole list as RouterOS shows it: `established,related`.",
+						"errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL " +
+						"(percent) encoding, and `false` finds every item that the data source shows with `false`. " +
+						"Where RouterOS has a list, such as the connection states of a firewall rule, a value is the " +
+						"whole list as RouterOS shows it: `established,related`.",
 				},
 			},
 		},
@@ -88,24 +88,32 @@ func propMatch(attributes []string) *schema.Schema {
 }
 
 // readDatasourceItems reads the items of the menu at path that the 'filter' and
-// the blocks KeyMatch of a data source find.
-func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikItem, error) {
-	words := datasourceFilterWords(filter, path)
+// the blocks KeyMatch of a data source find. list is the attribute that the
+// items go into.
+func readDatasourceItems(filter, match any, list *schema.Schema, path string, c Client) (*[]MikrotikItem, error) {
+	attributes := list.Elem.(*schema.Resource).Schema
+	var query []string
+	found := map[string][][]string{} // the values an item may have, by property
+	plain := true                    // only name=value, which ReadItemsFiltered can send
+
+	m, _ := filter.(map[string]any)
+	for name, value := range m {
+		v := fmt.Sprint(value)
+		words := valueWords(attributes, path, name, v)
+		plain = plain && len(words) == 1
+		query = append(query, words...)
+		property := routerPropertyName(path, name)
+		found[property] = append(found[property], []string{v})
+	}
 	blocks, _ := match.([]any)
-	if len(blocks) == 0 {
-		return ReadItemsFiltered(words, path, c)
+	if len(blocks) == 0 && plain {
+		return ReadItemsFiltered(query, path, c)
 	}
 
 	// The same query on both transports. RouterOS puts the result of each
 	// comparison on a stack, '#|' joins the upper two with "or", and at the end
 	// all that is left has to be true. The '#|' comes after each further value,
 	// so the stack stays short however many values there are.
-	query := slices.Clone(words)
-	found := map[string][][]string{} // the values an item may have, by property
-	for _, word := range words {
-		name, value, _ := strings.Cut(word, "=")
-		found[name] = append(found[name], []string{value})
-	}
 	for _, block := range blocks {
 		b, _ := block.(map[string]any)
 		property, _ := b[keyMatchProperty].(string)
@@ -114,15 +122,15 @@ func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikI
 			// The schema refuses it. Without the block the query would find too much.
 			return &[]MikrotikItem{}, fmt.Errorf("a block %q needs a %s and %s", KeyMatch, keyMatchProperty, keyMatchValues)
 		}
-		name := routerPropertyName(path, property)
 		values := make([]string, len(elems))
 		for i, elem := range elems {
 			values[i] = fmt.Sprint(elem)
-			query = append(query, name+"="+values[i])
+			query = append(query, valueWords(attributes, path, property, values[i])...)
 			if i > 0 {
 				query = append(query, "#|")
 			}
 		}
+		name := routerPropertyName(path, property)
 		found[name] = append(found[name], values)
 	}
 
@@ -140,15 +148,25 @@ func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikI
 	return &items, nil
 }
 
-// datasourceFilterWords returns the 'filter' of a data source as name=value,
-// with the names that RouterOS has.
-func datasourceFilterWords(filter any, path string) []string {
-	var words []string
-	m, _ := filter.(map[string]any)
-	for name, value := range m {
-		words = append(words, fmt.Sprintf("%s=%v", routerPropertyName(path, name), value))
+// valueWords returns the query words for the items that have the value: one
+// result on the stack of RouterOS.
+//
+// A bool of the data source is false for all items where RouterOS does not
+// report true, so false is "not true". RouterOS leaves many flags out of its
+// reply while they are not set (disabled of a route, log of a firewall rule),
+// and name=false does not find these; blackhole=false even finds the blackhole
+// routes, as RouterOS reports that flag without a value.
+func valueWords(attributes map[string]*schema.Schema, path, name, value string) []string {
+	word := routerPropertyName(path, name) + "="
+	if attr, ok := attributes[name]; ok && attr.Type == schema.TypeBool {
+		switch value {
+		case "true", "yes":
+			return []string{word + "true"}
+		case "false", "no":
+			return []string{word + "true", "#!"}
+		}
 	}
-	return words
+	return []string{word + value}
 }
 
 // routerPropertyName returns the name that RouterOS has for an attribute of the

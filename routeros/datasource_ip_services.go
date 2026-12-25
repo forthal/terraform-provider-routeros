@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"slices"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -151,21 +152,18 @@ func datasourceIPServicesRead(ctx context.Context, d *schema.ResourceData, m int
 	s := DatasourceIPServices().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	var filter = d.Get(KeyFilter).(map[string]interface{})
-
-	filter["dynamic"] = "false"
-	var res, err = readDatasourceItems(filter, d.Get(KeyMatch), path, m.(Client))
-	if err != nil {
-		return diag.FromErr(err)
+	var diags diag.Diagnostics
+	for _, services := range []struct{ list, dynamic string }{{"services", "false"}, {"dynamic_services", "true"}} {
+		// A block of its own, so that 'dynamic' of the user still counts, too.
+		blocks := append(slices.Clone(d.Get(KeyMatch).([]interface{})), map[string]interface{}{
+			keyMatchProperty: "dynamic", keyMatchValues: []interface{}{services.dynamic},
+		})
+		res, err := readDatasourceItems(d.Get(KeyFilter), blocks, s[services.list], path, m.(Client))
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		diags = append(diags, MikrotikResourceDataToTerraformDatasource(res, services.list, s, d)...)
 	}
-	var diags = MikrotikResourceDataToTerraformDatasource(res, "services", s, d)
-
-	filter["dynamic"] = "true"
-	res, err = readDatasourceItems(filter, d.Get(KeyMatch), path, m.(Client))
-	if err != nil {
-		return diag.FromErr(err)
-	}
-	diags = append(diags, MikrotikResourceDataToTerraformDatasource(res, "dynamic_services", s, d)...)
 
 	return diags
 }

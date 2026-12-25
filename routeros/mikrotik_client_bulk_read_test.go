@@ -57,7 +57,8 @@ func queryFinds(item MikrotikItem, query []string) bool {
 			// The API also takes ?=name=value.
 			field, value, _ := strings.Cut(strings.TrimPrefix(word, "="), "=")
 			got, set := item[field]
-			stack = append(stack, set && got == value)
+			// Every value finds a flag that RouterOS reports without one (measured with blackhole of a route).
+			stack = append(stack, set && (got == value || got == "" && field == "blackhole"))
 			continue
 		}
 		for _, operation := range operations {

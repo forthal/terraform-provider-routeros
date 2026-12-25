@@ -69,8 +69,9 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"dscp": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"dst_address": {
 					Type:     schema.TypeString,
@@ -126,8 +127,9 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"ingress_priority": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"invalid": {
 					Type:     schema.TypeBool,
@@ -198,8 +200,9 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"priority": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"protocol": {
 					Type:     schema.TypeString,

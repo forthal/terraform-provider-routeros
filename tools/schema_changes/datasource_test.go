@@ -39,7 +39,7 @@ func TestDatasourceFields(t *testing.T) {
 	firewalls := map[string]string{"routeros_firewall": "/ip/firewall/", "routeros_ip_firewall": "/ip/firewall/",
 		"routeros_ipv6_firewall": "/ipv6/firewall/"}
 	leftOut := map[string]bool{}
-	compared := 0
+	compared, negatable := 0, 0
 	for name, ds := range routeros.Provider().DataSourcesMap {
 		for list, attr := range ds.Schema {
 			items, ok := attr.Elem.(*schema.Resource)
@@ -59,6 +59,7 @@ func TestDatasourceFields(t *testing.T) {
 				continue
 			}
 			missing := map[string]bool{}
+			negated := map[string]bool{}
 			skipped := ""
 			if skip := ds.Schema[routeros.MetaSkipFields]; skip != nil {
 				skipped = skip.Default.(string)
@@ -83,6 +84,10 @@ func TestDatasourceFields(t *testing.T) {
 				}
 				for _, arg := range dump.args(path) {
 					compared++
+					if attr := items.Schema[routeros.KebabToSnake(arg)]; attr != nil && takesNegation(dump[path+" "+arg]) {
+						negatable++
+						negated[arg] = attr.Type == schema.TypeInt || attr.Type == schema.TypeFloat || attr.Type == schema.TypeBool
+					}
 					switch key := path + " " + arg; {
 					case has[arg]:
 					case datasourceLeftOut[key] != "":
@@ -91,6 +96,11 @@ func TestDatasourceFields(t *testing.T) {
 						missing[arg] = true
 					}
 				}
+			}
+			maps.DeleteFunc(negated, func(_ string, fails bool) bool { return !fails })
+			if len(negated) > 0 {
+				t.Errorf("%s: %s: %s of %s can have a ! in front: make it a string, or one such item fails the read", name, list,
+					strings.Join(slices.Sorted(maps.Keys(negated)), ", "), path)
 			}
 			if len(missing) > 0 {
 				t.Errorf("%s: %s has no attribute for %s of %s", name, list,
@@ -103,8 +113,16 @@ func TestDatasourceFields(t *testing.T) {
 			t.Errorf("%s: remove it from datasourceLeftOut", key)
 		}
 	}
+	if negatable < 100 {
+		t.Errorf("only %d arguments that take a !: the comparison does not work", negatable)
+	}
 	// 14 lists with a menu, in six dumps.
 	if compared < 1000 {
 		t.Errorf("only %d arguments compared: the comparison does not work", compared)
 	}
+}
+
+// takesNegation tells whether the value of an argument can have a '!' in front.
+func takesNegation(a argSyntax) bool {
+	return len(a.Syntax) > 0 && strings.HasPrefix(strings.TrimSpace(a.Syntax[0].Text), "[!]")
 }

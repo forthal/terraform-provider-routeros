@@ -189,6 +189,11 @@ func exactFlag(name string) flagWords {
 const notSetIsNotFalse = "It is `false` also where it is not set. `false` in `filter` and `" + KeyMatch +
 	"` finds only the items where it is set to `no`."
 
+// negatableNumber is the description of a number that RouterOS also takes with a
+// '!' in front (tools/schema_changes compares these with the syntax dumps).
+const negatableNumber = "A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. " +
+	"It is empty where it is not set."
+
 // valueWords returns the query words for the items that have the value: one
 // result on the stack of RouterOS.
 //

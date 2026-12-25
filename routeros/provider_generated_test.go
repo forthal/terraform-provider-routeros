@@ -222,6 +222,11 @@ var generatedClearedMenus = []clearedMenu{
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty`,
 	},
+	{path: "/ipv6/nd/settings",
+		fields: `
+		router-advertisement-ignored-options=dns | empty
+		router-advertisement-route-distance=2 | 1`,
+	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},

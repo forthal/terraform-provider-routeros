@@ -47,6 +47,9 @@ import (
 const macWithMaskNote = " A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with " +
 	"a `!` in front."
 
+// singleIPv4Note: RouterOS 7.24.8, 7.25.3 and 7.26rc4 refuse 192.0.2.1 as an invalid value.
+const singleIPv4Note = " A single address needs its length, `192.0.2.1/32`."
+
 // ResourceIPFirewallFilter https://help.mikrotik.com/docs/spaces/ROS/pages/328068/Bridging+and+Switching#BridgingandSwitching-BridgeFirewall
 func ResourceInterfaceBridgeFilter() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
@@ -111,7 +114,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"arp_src_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "ARP source IP address.",
+			Description:  "ARP source IP address." + singleIPv4Note,
 			ValidateFunc: ValidationIpAddress,
 		},
 		"arp_src_mac_address": {
@@ -130,7 +133,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"dst_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Destination IP address (only if MAC protocol is set to IP).",
+			Description:  "Destination IP address (only if MAC protocol is set to IP)." + singleIPv4Note,
 			ValidateFunc: ValidationIpAddress,
 		},
 		"dst_mac_address": {
@@ -272,7 +275,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"src_address": {
 			Type:         schema.TypeString,
 			Optional:     true,
-			Description:  "Source port number or range (only for TCP or UDP protocols).",
+			Description:  "Source IP address (only if MAC protocol is set to IP)." + singleIPv4Note,
 			ValidateFunc: ValidationIpAddress,
 		},
 		"src_mac_address": {

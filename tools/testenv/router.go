@@ -547,10 +547,11 @@ export ROS_VERSION_FULL=%s
 export ROS_ARCH=%s
 export ROS_DEVICE_MODE=%s
 export ROS_TEST_CONTAINER_FILE=%s
+export ROS_TEST_HTTP_PORT=%d
 export ROS_TEST_REST_PORT=%d
 export ROS_TEST_API_PORT=%d
 export ROS_TEST_APIS_PORT=%d
-`, base+1, numericVersion(version), version, arch, deviceMode, containerFile, base+1, base+2, base+3)
+`, base+1, numericVersion(version), version, arch, deviceMode, containerFile, base, base+1, base+2, base+3)
 }
 
 func cmdEnv(s *settings, out io.Writer) error {

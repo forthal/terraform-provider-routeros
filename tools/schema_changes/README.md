@@ -258,6 +258,8 @@ transport tests, the dynamic row of `/ip/service`) skip where
 `ROS_HARDWARE` is set or `ROS_TEST_API_PORT` is not (`testPlainAPI`), and
 provisioning turns the plain API off; only a CHR of testenv has it, on
 127.0.0.1.
+No `ROS_TEST_HTTP_PORT` either: provisioning turns the web server off, and
+without it `TestAccSystemCertificateReplaceRevoked` does not check the CRL.
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles). The

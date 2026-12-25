@@ -1278,7 +1278,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		gap("removal: a yes or no has a value that clears it: measure it")
 	}
 	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
-	switch never := mustBe || replaced || name == "name"; {
+	// The probe never measures a name. A resource by hand can have an optional one, and clear it.
+	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
 	case never, name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw

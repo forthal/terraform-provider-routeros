@@ -35,9 +35,28 @@
 /caps-man/datapath bridge single values=bridge
 /caps-man/datapath interface-list single values=all,dynamic
 /caps-man/datapath vlan-mode single values=no-tag,use-service-tag
+/caps-man/interface channel unknown # no sample value
+/caps-man/interface channel.reselect-interval single values=10s,20s
+/caps-man/interface configuration unknown # no sample value
+/caps-man/interface configuration.multicast-helper single values=dhcp,disabled
+/caps-man/interface configuration.rx-chains unknown # no sample value
+/caps-man/interface configuration.tx-chains unknown # no sample value
+/caps-man/interface datapath unknown # no sample value
+/caps-man/interface datapath.bridge single values=bridge
+/caps-man/interface datapath.interface-list single values=all,dynamic
+/caps-man/interface datapath.openflow-switch unknown # no sample value
 /caps-man/interface mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /caps-man/interface master-interface single values=none
 /caps-man/interface radio-mac single values=02:00:00:00:01:01,02:00:00:00:01:02
+/caps-man/interface rates unknown # no sample value
+/caps-man/interface rates.basic unknown # no sample value
+/caps-man/interface rates.ht-basic-mcs list order=sorted dup=dropped values=mcs-0,mcs-1
+/caps-man/interface rates.ht-supported-mcs list order=sorted dup=dropped values=mcs-0,mcs-1
+/caps-man/interface rates.supported unknown # no sample value
+/caps-man/interface security unknown # no sample value
+/caps-man/interface security.authentication-types list order=sorted dup=dropped values=wpa-eap,wpa-psk
+/caps-man/interface security.encryption list order=sorted dup=dropped values=aes-ccm,tkip
+/caps-man/interface security.tls-certificate single values=none
 /caps-man/manager ca-certificate single values=auto,none
 /caps-man/manager certificate single values=none
 /caps-man/manager upgrade-policy single values=none,require-same-version
@@ -45,6 +64,7 @@
 /caps-man/provisioning action single values=create-disabled,create-dynamic-enabled
 /caps-man/provisioning hw-supported-modes list order=kept dup=kept values=a,a-turbo
 /caps-man/provisioning ip-address-ranges list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/caps-man/provisioning master-configuration unknown # no sample value
 /caps-man/provisioning name-format single values=cap,identity
 /caps-man/provisioning radio-mac single values=02:00:00:00:01:01,02:00:00:00:01:02
 /caps-man/provisioning slave-configurations unknown # no sample value
@@ -66,6 +86,9 @@
 /certificate trust-store single values=all,api
 /certificate/scep-server ca-cert single values=ssl
 /certificate/scep-server next-ca-cert single values=none
+/certificate/settings builtin-trust-store both order=sorted dup=dropped values=dns,fetch
+/certificate/settings crl-store single values=ram,system
+/certificate/settings current-defaults unknown ignored # api written, "fetch,mqtt,email,netwatch,container,lora,wiliot,dns,www,reverse-proxy" read back (as before)
 /container cpu-list list order=sorted dup=dropped values=cpu0,cpu1
 /container default-dns list values=192.0.2.53,192.0.2.54 read=10.0.2.3,10.0.2.3 ignored
 /container devices unknown # 0000:00:00.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input
@@ -107,6 +130,7 @@
 /interface/bonding forced-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/bonding lacp-mode single values=active,passive
 /interface/bonding lacp-rate single values=1sec,30secs
+/interface/bonding lacp-system-id single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/bonding link-monitoring single values=arp,mii
 /interface/bonding mode single values=802.3ad,active-backup
 /interface/bonding primary single values=ether3,ether4
@@ -124,33 +148,57 @@
 /interface/bridge priority single values=0x0000,0x1000
 /interface/bridge protocol-mode unknown # mstp refused: from RouterOS device: failure: mstp requires vlan-filtering
 /interface/bridge/filter action single values=accept,drop
+/interface/bridge/filter arp-dst-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/filter arp-dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter arp-hardware-type unknown # 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
 /interface/bridge/filter arp-opcode unknown # arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
+/interface/bridge/filter arp-packet-type unknown # 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
 /interface/bridge/filter arp-src-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/filter arp-src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter dst-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/filter dst-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
 /interface/bridge/filter dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter dst-port single values=80,443
 /interface/bridge/filter in-bridge single values=bridge
 /interface/bridge/filter in-bridge-list single values=all,dynamic
 /interface/bridge/filter in-interface single values=ether2,ether3
 /interface/bridge/filter in-interface-list single values=all,dynamic
+/interface/bridge/filter ingress-priority single values=1,2
 /interface/bridge/filter ip-protocol unknown # dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6
 /interface/bridge/filter limit single values=10%2C5,20%2C5
 /interface/bridge/filter mac-protocol single values=802.2,arp
 /interface/bridge/filter new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
+/interface/bridge/filter new-priority unknown values=from-ingress hidden # one sample value only, not shown when read back
 /interface/bridge/filter out-bridge single values=bridge
 /interface/bridge/filter out-bridge-list single values=all,dynamic
 /interface/bridge/filter out-interface single values=ether2,ether3
 /interface/bridge/filter out-interface-list single values=all,dynamic
 /interface/bridge/filter packet-type single values=broadcast,host
 /interface/bridge/filter src-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/filter src-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
 /interface/bridge/filter src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter src-port single values=80,443
 /interface/bridge/filter stp-flags unknown # topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-forward-delay single values=5,6
+/interface/bridge/filter stp-hello-time single values=5,6
+/interface/bridge/filter stp-max-age single values=5,6
+/interface/bridge/filter stp-msg-age single values=5,6
+/interface/bridge/filter stp-port single values=5,6
 /interface/bridge/filter stp-root-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-root-cost single values=5,6
+/interface/bridge/filter stp-root-priority single values=5,6
 /interface/bridge/filter stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-sender-priority single values=5,6
 /interface/bridge/filter stp-type unknown # config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter vlan-encap unknown # 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/filter vlan-id unknown # 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/filter vlan-priority unknown # 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/host bridge single values=bridge
+/interface/bridge/host interface single values=ether2,ether3
+/interface/bridge/host mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/msti bridge single values=t012-extra1,t012-extra2
+/interface/bridge/msti priority single values=0x1000,0x2000
+/interface/bridge/msti vlan-mapping list order=other dup=dropped values=200,201
 /interface/bridge/port bridge single values=bridge
 /interface/bridge/port edge single values=auto,no
 /interface/bridge/port frame-types single values=admit-all,admit-only-untagged-and-priority-tagged
@@ -163,6 +211,8 @@
 /interface/bridge/port path-cost single values=1,2
 /interface/bridge/port point-to-point single values=auto,no
 /interface/bridge/port priority single values=0x00,0x10
+/interface/bridge/port/mst-override interface single values=ether3,ether4
+/interface/bridge/port/mst-override priority single values=0x00,0x10
 /interface/bridge/vlan bridge single values=bridge
 /interface/bridge/vlan mvrp-forbidden list order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
 /interface/bridge/vlan tagged list order=kept dup=refused duperr=failure:%20each%20interface%20can%20appear%20only%20once values=all,dynamic
@@ -185,6 +235,7 @@
 /interface/eoip keepalive single values=10s,20s read=10s%2C10,20s%2C10
 /interface/eoip local-address single values=192.0.2.1,192.0.2.2
 /interface/eoip loop-protect single values=off,on
+/interface/eoip mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/eoip mtu single values=auto
 /interface/eoip remote-address single values=192.0.2.1,192.0.2.2
 /interface/ethernet advertise list order=sorted dup=dropped values=100G-baseCR2,100G-baseCR4
@@ -194,6 +245,7 @@
 /interface/ethernet fec-mode single values=auto,fec74 hidden
 /interface/ethernet loop-protect single values=off,on
 /interface/ethernet mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back (as before)
+/interface/ethernet orig-mac-address unknown ignored # 02:00:00:00:01:01 written, "redacted-mac" read back (as before)
 /interface/ethernet rx-flow-control single values=auto,off hidden
 /interface/ethernet sfp-rate-select single values=high,low hidden
 /interface/ethernet speed single values=100G-baseCR2,100G-baseCR4 hidden
@@ -216,14 +268,29 @@
 /interface/ipip local-address single values=192.0.2.1,192.0.2.2
 /interface/ipip mtu single values=auto
 /interface/ipip remote-address single values=192.0.2.1,192.0.2.2
+/interface/ipipv6 dont-fragment single values=inherit,no
+/interface/ipipv6 dscp single values=inherit
+/interface/ipipv6 keepalive single values=10s,20s read=10s%2C10,20s%2C10
+/interface/ipipv6 local-address single values=2001:db8::1,2001:db8::2
+/interface/ipipv6 mtu single values=auto
+/interface/ipipv6 remote-address single values=2001:db8::3,2001:db8::4
 /interface/l2tp-client allow list order=sorted dup=dropped values=chap,mschap1
 /interface/l2tp-client connect-to single values=2001:db8::1,2001:db8::2
+/interface/l2tp-client keepalive-timeout single values=disabled
 /interface/l2tp-client l2tp-proto-version unknown values=l2tpv2 # l2tpv3-ip refused: from RouterOS device: failure: circuit ID cannot be an empty value when using v3 protocol
+/interface/l2tp-client l2tpv3-cookie-length single values=4-bytes,8-bytes hidden
 /interface/l2tp-client l2tpv3-digest-hash single values=md5,none
 /interface/l2tp-client mrru single values=disabled
 /interface/l2tp-client profile single values=default,default-encryption
 /interface/l2tp-client src-address single values=192.0.2.1,192.0.2.2
 /interface/l2tp-client use-peer-dns single values=exclusively,no
+/interface/l2tp-ether connect-to single values=192.0.2.1,192.0.2.2
+/interface/l2tp-ether cookie-length single values=4-bytes,8-bytes
+/interface/l2tp-ether digest-hash single values=md5,none
+/interface/l2tp-ether l2tp-proto-version single values=l2tpv3-ip,l2tpv3-udp
+/interface/l2tp-ether local-address single values=192.0.2.3,192.0.2.4 hidden
+/interface/l2tp-ether mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/l2tp-ether mtu single values=auto
 /interface/l2tp-server/server accept-proto-version single values=all,l2tpv2
 /interface/l2tp-server/server accept-pseudowire-type single values=all,ether
 /interface/l2tp-server/server authentication list order=sorted dup=dropped values=chap,mschap1
@@ -235,6 +302,7 @@
 /interface/l2tp-server/server l2tpv3-ether-interface-list single values=all,dynamic
 /interface/l2tp-server/server max-sessions single values=unlimited
 /interface/l2tp-server/server mrru single values=disabled
+/interface/l2tp-server/server use-ipsec single values=no,required
 /interface/list exclude list order=kept dup=kept values=all,dynamic
 /interface/list include list order=kept dup=kept values=all,dynamic
 /interface/list/member interface single values=bridge,ether2
@@ -265,6 +333,7 @@
 /interface/ovpn-client profile single values=default,default-encryption
 /interface/ovpn-client protocol single values=tcp,udp
 /interface/ovpn-client tls-version single values=any,only-1.2
+/interface/ovpn-client use-peer-dns single values=exclusively,no
 /interface/ovpn-server/server auth list order=sorted dup=dropped values=md5,null
 /interface/ovpn-server/server certificate single values=ssl
 /interface/ovpn-server/server cipher list order=sorted dup=dropped values=aes128-cbc,aes128-gcm
@@ -272,6 +341,7 @@
 /interface/ovpn-server/server keepalive-timeout single values=disabled
 /interface/ovpn-server/server mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/ovpn-server/server mode single values=ethernet,ip
+/interface/ovpn-server/server netmask single values=1,2
 /interface/ovpn-server/server protocol single values=tcp,udp
 /interface/ovpn-server/server push-routes both order=kept dup=kept values=198.51.100.0%20255.255.255.0,203.0.113.0%20255.255.255.0
 /interface/ovpn-server/server push-routes-ipv6 both order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
@@ -305,6 +375,7 @@
 /interface/sstp-client http-proxy single values=192.0.2.1,192.0.2.2
 /interface/sstp-client keepalive-timeout single values=disabled
 /interface/sstp-client mrru single values=disabled
+/interface/sstp-client pfs single values=no,required
 /interface/sstp-client port single values=1,2
 /interface/sstp-client profile single values=default,default-encryption
 /interface/sstp-client proxy-port single values=1,2
@@ -315,6 +386,7 @@
 /interface/sstp-server/server default-profile single values=default,default-encryption
 /interface/sstp-server/server keepalive-timeout single values=disabled
 /interface/sstp-server/server mrru single values=disabled
+/interface/sstp-server/server pfs single values=no,required
 /interface/sstp-server/server port single values=1,2
 /interface/sstp-server/server tls-version single values=any,only-1.2
 /interface/veth address list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
@@ -353,20 +425,58 @@
 /interface/vxlan vteps-ip-version unknown values=ipv4 # ipv6 refused: from RouterOS device: failure: Group ip version must match vteps ip version
 /interface/vxlan/vteps interface single values=t012-extra1,t012-extra2
 /interface/vxlan/vteps remote-ip single values=192.0.2.1,192.0.2.2
+/interface/wifi aaa unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi arp unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi channel unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi channel.frequency unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi channel.reselect-interval unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi channel.reselect-time unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi configuration unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi configuration.chains unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi configuration.country unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi configuration.manager unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi configuration.tx-chains unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi datapath unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi datapath.bridge unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi datapath.interface-list unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi datapath.openflow-switch unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.3gpp-info unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.connection-capabilities unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.domain-names unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.hessid unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.operational-classes unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.operator-names unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.realms unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.realms-raw unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.roaming-ois unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi interworking.venue-names unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi mac-address unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi master-interface unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi mld-interface unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi radio-mac unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security.authentication-types unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security.connect-priority unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security.dh-groups unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security.eap-tls-certificate unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi security.encryption unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wifi steering unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wifi/access-list action single values=accept,query-radius
+/interface/wifi/access-list days list order=sorted dup=dropped values=fri,mon
 /interface/wifi/access-list interface single values=all,any
 /interface/wifi/access-list mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/access-list mac-address-mask single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/access-list signal-range single values=1,2
 /interface/wifi/access-list time single values=1h-2h,3h-4h
+/interface/wifi/access-list vlan-id single values=none
 /interface/wifi/cap caps-man-addresses list order=kept dup=kept values=bridge,ether2
 /interface/wifi/cap caps-man-certificate-common-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/cap caps-man-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/cap certificate single values=none,request
 /interface/wifi/cap discovery-interfaces list order=kept dup=kept values=all,dynamic
+/interface/wifi/cap mld-datapath unknown # no sample value
+/interface/wifi/cap slaves-datapath unknown # no sample value
 /interface/wifi/capsman ca-certificate single values=auto,none
 /interface/wifi/capsman certificate single values=auto
 /interface/wifi/capsman interfaces list order=kept dup=kept values=all,dynamic
@@ -378,18 +488,47 @@
 /interface/wifi/channel secondary-frequency list order=kept dup=kept values=1,2
 /interface/wifi/channel skip-dfs-channels single values=10min-cac,all
 /interface/wifi/channel width single values=1/2/4/8mhz,1/2/4mhz
+/interface/wifi/configuration aaa unknown # no sample value
 /interface/wifi/configuration chains unknown # no sample value
+/interface/wifi/configuration channel unknown # no sample value
+/interface/wifi/configuration channel.frequency unknown # no sample value
+/interface/wifi/configuration channel.reselect-interval single values=10s,20s
+/interface/wifi/configuration channel.reselect-time unknown # no sample value
 /interface/wifi/configuration country single values=Afghanistan,Aland%20Islands
+/interface/wifi/configuration datapath unknown # no sample value
+/interface/wifi/configuration datapath.bridge single values=none
+/interface/wifi/configuration datapath.interface-list single values=all,dynamic
+/interface/wifi/configuration datapath.openflow-switch unknown # no sample value
+/interface/wifi/configuration interworking unknown # no sample value
+/interface/wifi/configuration interworking.3gpp-info unknown # t012a refused: from RouterOS device: value of 3gpp-mcc should not be longer than 3
+/interface/wifi/configuration interworking.connection-capabilities list order=kept dup=kept values=1,2
+/interface/wifi/configuration interworking.domain-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/configuration interworking.hessid single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/wifi/configuration interworking.operational-classes list order=kept dup=kept values=1,2
+/interface/wifi/configuration interworking.operator-names list order=kept dup=kept values=t012a,t012b
+/interface/wifi/configuration interworking.realms list order=kept dup=kept values=t012a,t012b
+/interface/wifi/configuration interworking.realms-raw unknown # t012a refused: from RouterOS device: incorrectly formed hexadecimal value of realm-raw
+/interface/wifi/configuration interworking.roaming-ois list order=kept dup=kept values=t012a,t012b
+/interface/wifi/configuration interworking.venue-names list order=kept dup=kept values=t012a,t012b
 /interface/wifi/configuration manager single values=capsman,capsman-or-local
 /interface/wifi/configuration mode single values=ap,station
 /interface/wifi/configuration multicast-enhance single values=disabled,enabled
 /interface/wifi/configuration qos-classifier single values=dscp-high-3-bits,priority
+/interface/wifi/configuration security unknown # no sample value
+/interface/wifi/configuration security.authentication-types list order=sorted dup=dropped values=owe,wpa-eap
+/interface/wifi/configuration security.connect-priority single values=1,2
+/interface/wifi/configuration security.dh-groups unknown # no sample value
+/interface/wifi/configuration security.eap-tls-certificate single values=ssl
+/interface/wifi/configuration security.encryption list order=sorted dup=dropped values=ccmp,ccmp-256
+/interface/wifi/configuration steering unknown # no sample value
 /interface/wifi/configuration tx-chains unknown # no sample value
 /interface/wifi/datapath bridge single values=none
 /interface/wifi/datapath bridge-cost single values=1,2
 /interface/wifi/datapath bridge-horizon single values=none
 /interface/wifi/datapath interface-list single values=all,dynamic
+/interface/wifi/datapath openflow-switch unknown # no sample value
 /interface/wifi/datapath traffic-processing single values=on-cap,on-capsman
+/interface/wifi/datapath vlan-id single values=none
 /interface/wifi/interworking 3gpp-info list order=kept dup=kept values=260/01,260/02
 /interface/wifi/interworking authentication-types list order=kept dup=kept values=dns-redirection,https-redirection
 /interface/wifi/interworking connection-capabilities list order=kept dup=kept values=1,2
@@ -408,6 +547,7 @@
 /interface/wifi/interworking wan-status single values=down,reserved
 /interface/wifi/provisioning action single values=create-disabled,create-dynamic-enabled
 /interface/wifi/provisioning address-ranges list order=kept dup=kept values=192.0.2.1-192.0.2.10,192.0.2.20-192.0.2.30
+/interface/wifi/provisioning master-configuration unknown # no sample value
 /interface/wifi/provisioning radio-mac single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/wifi/provisioning slave-configurations unknown # no sample value
 /interface/wifi/provisioning supported-bands list order=kept dup=kept values=2ghz-ax,2ghz-be
@@ -428,6 +568,7 @@
 /interface/wifi/security sae-pwe single values=both,hash-to-element
 /interface/wifi/security wps single values=disable,push-button
 /interface/wifi/security/multi-passphrase expires single values=2030-01-01%2000:00:00,2030-01-02%2000:00:00
+/interface/wifi/security/multi-passphrase vlan-id single values=none
 /interface/wifi/steering neighbor-group list order=kept dup=kept values=t012a,t012b
 /interface/wireguard mtu single values=auto
 /interface/wireguard vrf single values=t012-extra1,t012-extra2
@@ -449,6 +590,7 @@
 /interface/wireless bridge-mode unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless burst-time unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless channel-width unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless country unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless distance unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless frequency unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless frequency-mode unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
@@ -484,6 +626,7 @@
 /interface/wireless station-roaming unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless supported-rates-a/g unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless supported-rates-b unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
+/interface/wireless tdma-period-size unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless tx-chains unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless tx-power-mode unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
 /interface/wireless vht-basic-mcs unknown # no item to probe (from RouterOS device: input does not match any value of master-interface)
@@ -547,8 +690,13 @@
 /interface/wireless/security-profiles tls-mode single values=dont-verify-certificate,no-certificates
 /interface/wireless/security-profiles unicast-ciphers list order=sorted dup=dropped values=aes-ccm,tkip
 /ip/address address single values=192.0.2.1,192.0.2.2 read=192.0.2.1/32,192.0.2.2/32
+/ip/address broadcast single values=192.0.2.1,192.0.2.2 hidden
 /ip/address interface single values=bridge,ether2
+/ip/address netmask single values=192.0.2.1,192.0.2.2 hidden
 /ip/address network single values=192.0.2.1,192.0.2.2
+/ip/arp address single values=192.0.2.1,192.0.2.2
+/ip/arp interface single values=bridge,ether2
+/ip/arp mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/cloud ddns-enabled single values=auto,yes
 /ip/dhcp-client add-default-route single values=no,special-classless
 /ip/dhcp-client check-gateway single values=arp,bfd
@@ -564,6 +712,7 @@
 /ip/dhcp-server address-pool single values=static-only
 /ip/dhcp-server authoritative single values=after-10sec-delay,after-2sec-delay
 /ip/dhcp-server bootp-support single values=dynamic,none
+/ip/dhcp-server client-mac-limit unknown values=unlimited hidden # one sample value only, not shown when read back
 /ip/dhcp-server dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server dynamic-lease-identifiers list order=sorted dup=dropped values=client-id,client-mac
 /ip/dhcp-server insert-queue-before single values=bottom,first hidden
@@ -574,6 +723,7 @@
 /ip/dhcp-server use-radius single values=accounting,no
 /ip/dhcp-server/lease address single values=dhcp
 /ip/dhcp-server/lease address-lists list order=kept dup=kept values=t012a,t012b
+/ip/dhcp-server/lease dhcp-option unknown # no sample value
 /ip/dhcp-server/lease dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/lease insert-queue-before single values=bottom,first
 /ip/dhcp-server/lease mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -582,6 +732,7 @@
 /ip/dhcp-server/lease routes list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /ip/dhcp-server/lease server unknown values=all hidden # one sample value only, not shown when read back
 /ip/dhcp-server/matcher address-pool single values=static-only
+/ip/dhcp-server/matcher code single values=1,2
 /ip/dhcp-server/matcher matching-type single values=exact,substring
 /ip/dhcp-server/matcher option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/matcher server unknown values=all hidden # one sample value only, not shown when read back
@@ -591,6 +742,7 @@
 /ip/dhcp-server/network dhcp-option-set unknown values=none hidden # one sample value only, not shown when read back
 /ip/dhcp-server/network dns-server both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network gateway list order=kept dup=kept values=192.0.2.1,192.0.2.2
+/ip/dhcp-server/network netmask single values=1,2
 /ip/dhcp-server/network next-server single values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network ntp-server both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /ip/dhcp-server/network wins-server list order=kept dup=kept values=192.0.2.1,192.0.2.2
@@ -650,6 +802,7 @@
 /ip/firewall/filter tcp-flags both order=sorted dup=dropped values=syn,ack
 /ip/firewall/filter tcp-mss single values=100-200,300-400
 /ip/firewall/filter time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ip/firewall/filter tos unknown # no sample value
 /ip/firewall/filter ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/mangle action single values=accept,add-dst-to-address-list
 /ip/firewall/mangle connection-bytes single values=1,2
@@ -675,6 +828,7 @@
 /ip/firewall/mangle layer7-protocol unknown # no sample value
 /ip/firewall/mangle limit single values=10%2C5:packet,20%2C5:packet
 /ip/firewall/mangle new-connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
+/ip/firewall/mangle new-dscp single values=from-priority,from-priority-to-high-3-bits hidden
 /ip/firewall/mangle new-mss single values=40,41 hidden
 /ip/firewall/mangle new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
 /ip/firewall/mangle new-priority single values=from-dscp,from-dscp-high-3-bits hidden
@@ -693,6 +847,7 @@
 /ip/firewall/mangle random single values=1,2
 /ip/firewall/mangle route-dst single values=192.0.2.1,192.0.2.2 hidden
 /ip/firewall/mangle routing-mark single values=main
+/ip/firewall/mangle sniff-target single values=192.0.2.1,192.0.2.2 hidden
 /ip/firewall/mangle src-address single values=192.0.2.1,192.0.2.2
 /ip/firewall/mangle src-address-type both order=sorted dup=dropped values=blackhole,broadcast
 /ip/firewall/mangle src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -700,6 +855,7 @@
 /ip/firewall/mangle tcp-flags both order=sorted dup=dropped values=syn,ack
 /ip/firewall/mangle tcp-mss single values=100-200,300-400
 /ip/firewall/mangle time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ip/firewall/mangle tos unknown # no sample value
 /ip/firewall/mangle ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/nat action single values=accept,add-dst-to-address-list
 /ip/firewall/nat connection-bytes single values=1,2
@@ -745,6 +901,7 @@
 /ip/firewall/nat time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ip/firewall/nat to-addresses single values=192.0.2.1,192.0.2.2
 /ip/firewall/nat to-ports single values=8080,8081
+/ip/firewall/nat tos unknown # no sample value
 /ip/firewall/nat ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
 /ip/firewall/raw action single values=accept,add-dst-to-address-list
 /ip/firewall/raw dscp single values=1,2
@@ -781,7 +938,9 @@
 /ip/firewall/raw tcp-flags both order=sorted dup=dropped values=syn,ack
 /ip/firewall/raw tcp-mss single values=100-200,300-400
 /ip/firewall/raw time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ip/firewall/raw tos unknown # no sample value
 /ip/firewall/raw ttl unknown # equal refused: from RouterOS device: invalid value for argument ttl
+/ip/firewall/service-port ports list order=kept dup=kept values=1,2
 /ip/hotspot address-pool single values=t012-extra1,t012-extra2
 /ip/hotspot addresses-per-mac single values=unlimited
 /ip/hotspot interface single values=bridge,ether2
@@ -802,8 +961,12 @@
 /ip/hotspot/profile smtp-server single values=192.0.2.1,192.0.2.2
 /ip/hotspot/profile ssl-certificate single values=t012-extra1,t012-extra2
 /ip/hotspot/profile trial-user-profile single values=t012-extra1,t012-extra2 hidden
+/ip/hotspot/service-port ports list order=kept dup=kept values=1,2
+/ip/hotspot/user address single values=192.0.2.1,192.0.2.2
+/ip/hotspot/user mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/hotspot/user profile single values=default
 /ip/hotspot/user server single values=all
+/ip/hotspot/user/profile address-list list order=kept dup=kept values=t012a,t012b
 /ip/hotspot/user/profile address-pool single values=t012-extra1,t012-extra2
 /ip/hotspot/user/profile advertise-interval list order=kept dup=kept values=10s,20s
 /ip/hotspot/user/profile insert-queue-before single values=bottom,first
@@ -828,12 +991,15 @@
 /ip/ipsec/identity certificate list order=kept dup=kept values=t012-extra1,t012-extra2
 /ip/ipsec/identity eap-methods list order=kept dup=kept values=eap-mschapv2,eap-peap
 /ip/ipsec/identity generate-policy single values=no,port-override
+/ip/ipsec/identity key unknown # no sample value
 /ip/ipsec/identity match-by unknown # certificate refused: from RouterOS device: failure: certificate mathing can only be used for RSA authentication
 /ip/ipsec/identity mode-config single values=none,request-only hidden
 /ip/ipsec/identity my-id both order=kept dup=kept values=fqdn:a.example,fqdn:b.example
+/ip/ipsec/identity peer unknown # no sample value
 /ip/ipsec/identity policy-template-group single values=t012-extra1,t012-extra2
 /ip/ipsec/identity remote-certificate single values=t012-extra1,t012-extra2
 /ip/ipsec/identity remote-id both order=kept dup=kept values=fqdn:a.example,fqdn:b.example
+/ip/ipsec/identity remote-key unknown # no sample value
 /ip/ipsec/mode-config address single values=192.0.2.1,192.0.2.2
 /ip/ipsec/mode-config address-pool single values=t012-extra1,t012-extra2
 /ip/ipsec/mode-config connection-mark unknown values=no-mark hidden # one sample value only, not shown when read back
@@ -851,8 +1017,11 @@
 /ip/ipsec/policy group single values=default
 /ip/ipsec/policy ipsec-protocols single values=ah,esp hidden
 /ip/ipsec/policy level single values=require,unique hidden
+/ip/ipsec/policy peer unknown # no sample value
 /ip/ipsec/policy proposal single values=t012-extra1,t012-extra2 hidden
 /ip/ipsec/policy protocol single values=all,dccp
+/ip/ipsec/policy sa-dst-address single values=192.0.2.1,192.0.2.2 hidden
+/ip/ipsec/policy sa-src-address single values=192.0.2.1,192.0.2.2 hidden
 /ip/ipsec/policy src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ip/ipsec/policy src-port single values=any
 /ip/ipsec/profile dh-group list order=sorted dup=dropped values=ecp256,ecp384
@@ -873,6 +1042,7 @@
 /ip/neighbor/discovery-settings protocol list order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool single values=t012-extra1,t012-extra2
 /ip/pool ranges list order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/ip/route blackhole unknown # no sample value
 /ip/route check-gateway single values=arp,bfd
 /ip/route dst-address single values=192.0.2.0/24,198.51.100.0/24
 /ip/route gateway single values=bridge,ether2
@@ -897,6 +1067,7 @@
 /ip/ssh publickey-authentication-options single values=none,touch-required
 /ip/tftp ip-addresses list order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /ip/tftp reading-window-size single values=none,pipelining
+/ip/tftp/settings vrf single values=main
 /ip/traffic-flow cache-entries single values=128k,16M
 /ip/traffic-flow interfaces list order=refused dup=refused duperr=failure:%20all%20cannot%20be%20set%20together%20with%20other%20interfaces values=all,dynamic
 /ip/traffic-flow/target dst-address single values=192.0.2.1,192.0.2.2
@@ -924,11 +1095,13 @@
 /ipv6/dhcp-server insert-queue-before single values=bottom,first hidden
 /ipv6/dhcp-server interface single values=bridge,ether2
 /ipv6/dhcp-server parent-queue unknown values=none hidden # one sample value only, not shown when read back
+/ipv6/dhcp-server use-radius single values=accounting,no
 /ipv6/dhcp-server/option/sets options unknown # no item to probe (from RouterOS device: missing =options= (no sample value for options))
 /ipv6/firewall/address-list address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/filter action single values=accept,add-dst-to-address-list
 /ipv6/firewall/filter connection-bytes single values=1,2
 /ipv6/firewall/filter connection-limit single values=100%2C64,200%2C48
+/ipv6/firewall/filter connection-nat-state both order=sorted dup=dropped values=dstnat,srcnat
 /ipv6/firewall/filter connection-rate single values=0-1000,1000-2000
 /ipv6/firewall/filter connection-state both order=sorted dup=dropped values=established,invalid
 /ipv6/firewall/filter connection-type single values=ftp,h323
@@ -967,6 +1140,7 @@
 /ipv6/firewall/filter tcp-flags both order=sorted dup=dropped values=syn,ack
 /ipv6/firewall/filter tcp-mss single values=100-200,300-400
 /ipv6/firewall/filter time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ipv6/firewall/filter tos unknown # no sample value
 /ipv6/firewall/mangle action single values=accept,add-dst-to-address-list
 /ipv6/firewall/mangle connection-bytes single values=1,2
 /ipv6/firewall/mangle connection-limit single values=100%2C64,200%2C48
@@ -979,6 +1153,8 @@
 /ipv6/firewall/mangle dst-address-type both order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/mangle dst-limit single values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
 /ipv6/firewall/mangle dst-port both order=kept dup=kept values=80,443
+/ipv6/firewall/mangle dst-prefix single values=2001:db8:1::/64,2001:db8:2::/64
+/ipv6/firewall/mangle headers unknown # no sample value
 /ipv6/firewall/mangle hop-limit unknown # equal refused: from RouterOS device: invalid value for argument hop-limit
 /ipv6/firewall/mangle icmp-options single values=128:0,129:0
 /ipv6/firewall/mangle in-bridge-port single values=all-ethernet,all-ppp
@@ -1006,23 +1182,28 @@
 /ipv6/firewall/mangle protocol single values=dccp,ddp
 /ipv6/firewall/mangle random single values=1,2
 /ipv6/firewall/mangle routing-mark single values=main
+/ipv6/firewall/mangle sniff-target single values=192.0.2.1,192.0.2.2 hidden
 /ipv6/firewall/mangle src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/mangle src-address-type both order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/mangle src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ipv6/firewall/mangle src-port both order=kept dup=kept values=80,443
+/ipv6/firewall/mangle src-prefix single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/mangle tcp-flags both order=sorted dup=dropped values=syn,ack
 /ipv6/firewall/mangle tcp-mss single values=100-200,300-400
 /ipv6/firewall/mangle time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ipv6/firewall/mangle tos unknown # no sample value
 /ipv6/firewall/nat action single values=accept,add-dst-to-address-list
 /ipv6/firewall/nat connection-bytes single values=1,2
 /ipv6/firewall/nat connection-limit single values=100%2C64,200%2C48
 /ipv6/firewall/nat connection-rate single values=0-1000,1000-2000
+/ipv6/firewall/nat connection-state both order=sorted dup=dropped values=established,invalid
 /ipv6/firewall/nat connection-type single values=ftp,h323
 /ipv6/firewall/nat dscp single values=1,2
 /ipv6/firewall/nat dst-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat dst-address-type both order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/nat dst-limit single values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
 /ipv6/firewall/nat dst-port both order=kept dup=kept values=80,443
+/ipv6/firewall/nat headers unknown # no sample value
 /ipv6/firewall/nat hop-limit unknown # equal refused: from RouterOS device: invalid value for argument hop-limit
 /ipv6/firewall/nat icmp-options single values=128:0,129:0
 /ipv6/firewall/nat in-bridge-port single values=all-ethernet,all-ppp
@@ -1038,6 +1219,7 @@
 /ipv6/firewall/nat out-interface single values=all-ethernet,all-ppp
 /ipv6/firewall/nat out-interface-list single values=all,dynamic
 /ipv6/firewall/nat packet-size single values=100-200,300-400
+/ipv6/firewall/nat per-connection-classifier single values=both-addresses:2/0,both-addresses:2/1
 /ipv6/firewall/nat port both order=kept dup=kept values=80,443
 /ipv6/firewall/nat priority single values=1,2
 /ipv6/firewall/nat protocol single values=dccp,ddp
@@ -1047,12 +1229,17 @@
 /ipv6/firewall/nat src-address-type both order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/nat src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /ipv6/firewall/nat src-port both order=kept dup=kept values=80,443
+/ipv6/firewall/nat tcp-flags both order=sorted dup=dropped values=syn,ack
 /ipv6/firewall/nat tcp-mss single values=100-200,300-400
 /ipv6/firewall/nat time unknown # 10s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/nat to-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat to-ports single values=8080,8081
+/ipv6/firewall/nat tos unknown # no sample value
+/ipv6/nd advertise-dns single values=no,self
 /ipv6/nd dns list order=kept dup=kept values=2001:db8::1,2001:db8::2
+/ipv6/nd hop-limit single values=1,2
 /ipv6/nd interface single values=ether2,ether3
+/ipv6/nd mtu unknown # 1 refused: from RouterOS device: failure: link mtu value out of bounds
 /ipv6/nd pref64 list order=kept dup=kept values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/nd ra-interval single values=20s-1m,30s-1m30s
 /ipv6/nd ra-preference single values=high,low
@@ -1060,6 +1247,7 @@
 /ipv6/nd/prefix interface single values=bridge,ether2
 /ipv6/nd/prefix prefix single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/pool prefix single values=2001:db8::/48,2001:db8:1::/48
+/ipv6/route blackhole unknown # no sample value
 /ipv6/route check-gateway single values=arp,bfd
 /ipv6/route dst-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/route gateway single values=bridge,ether2
@@ -1128,6 +1316,8 @@
 /queue/type cake-rtt-scheme single values=datacentre,internet hidden
 /queue/type kind single values=bfifo,cake
 /queue/type pcq-classifier unknown values=dst-address,dst-port hidden # taken, but not shown when read back
+/queue/type pcq-dst-address-mask single values=1,2 hidden
+/queue/type pcq-src-address-mask single values=1,2 hidden
 /radius address single values=2001:db8::1,2001:db8::2
 /radius certificate single values=none
 /radius protocol single values=radsec,udp
@@ -1144,6 +1334,7 @@
 /routing/bgp/connection input.add-path list order=sorted dup=dropped values=ip,ipv6
 /routing/bgp/connection input.affinity single values=afi,alone
 /routing/bgp/connection input.attr-error-handling single values=revised
+/routing/bgp/connection instance unknown # no sample value
 /routing/bgp/connection local.address single values=bridge,ether2
 /routing/bgp/connection local.role single values=ebgp,ebgp-customer
 /routing/bgp/connection nexthop-choice single values=force-self,propagate
@@ -1158,7 +1349,9 @@
 /routing/bgp/connection vrf single values=main
 /routing/bgp/evpn export.route-targets list order=kept dup=kept values=65000:1,65000:2
 /routing/bgp/evpn import.route-targets list order=kept dup=kept values=65000:1,65000:2
+/routing/bgp/evpn instance unknown # no sample value
 /routing/bgp/evpn rd single values=65000:1,65000:2
+/routing/bgp/evpn vni unknown # no sample value
 /routing/bgp/evpn vrf single values=main
 /routing/bgp/instance as single values=1,2
 /routing/bgp/instance cluster-id single values=192.0.2.1,192.0.2.2
@@ -1182,6 +1375,7 @@
 /routing/bgp/vpn export.redistribute list order=sorted dup=dropped values=bgp,connected
 /routing/bgp/vpn export.route-targets list order=kept dup=kept values=65000:1,65000:2
 /routing/bgp/vpn import.route-targets list order=kept dup=kept values=65000:1,65000:2
+/routing/bgp/vpn instance unknown # no sample value
 /routing/bgp/vpn label-allocation-policy single values=per-prefix,per-vrf
 /routing/bgp/vpn vrf single values=main
 /routing/filter/rule rule both order=kept dup=kept values=accept,reject
@@ -1191,8 +1385,11 @@
 /routing/igmp-proxy/interface alternative-subnets list order=kept dup=dropped values=192.0.2.0/24,198.51.100.0/24
 /routing/igmp-proxy/interface interface single values=ether2,ether3
 /routing/ospf/area area-id single values=192.0.2.1,192.0.2.2
+/routing/ospf/area instance unknown # no sample value
+/routing/ospf/area no-summaries unknown # no sample value
 /routing/ospf/area nssa-translator single values=candidate,no
 /routing/ospf/area type single values=nssa,stub
+/routing/ospf/area/range area unknown # no sample value
 /routing/ospf/area/range prefix single values=192.0.2.0/24,198.51.100.0/24
 /routing/ospf/instance domain-id single values=65000:1,65000:2
 /routing/ospf/instance mpls-te-address single values=2001:db8::1,2001:db8::2
@@ -1202,9 +1399,19 @@
 /routing/ospf/instance router-id single values=main
 /routing/ospf/instance routing-table single values=main
 /routing/ospf/instance vrf single values=main
+/routing/ospf/interface address single values=bridge,ether2
+/routing/ospf/interface area unknown # no sample value
+/routing/ospf/interface auth single values=md5,sha1
+/routing/ospf/interface interface single values=bridge,ether2
+/routing/ospf/interface passive unknown # no sample value
+/routing/ospf/interface type single values=broadcast,nbma
+/routing/ospf/interface vlink-neighbor-id single values=192.0.2.1,192.0.2.2
+/routing/ospf/interface vlink-transit-area unknown # no sample value
+/routing/ospf/interface-template area unknown # no sample value
 /routing/ospf/interface-template auth single values=md5,sha1
 /routing/ospf/interface-template interfaces list order=kept dup=kept values=all,dynamic
 /routing/ospf/interface-template networks list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
+/routing/ospf/interface-template passive unknown # no sample value
 /routing/ospf/interface-template type single values=broadcast,nbma
 /routing/rule action single values=drop,lookup
 /routing/rule chain both order=kept dup=kept values=mangle,user
@@ -1214,6 +1421,8 @@
 /routing/rule routing-mark single values=main
 /routing/rule src-address single values=bridge,ether2
 /routing/rule table single values=local,main
+/routing/rule vrf unknown # no sample value
+/routing/table fib unknown # no sample value
 /snmp src-address single values=192.0.2.1,192.0.2.2
 /snmp trap-community single values=public
 /snmp trap-generators list order=kept dup=dropped values=interfaces,start-trap
@@ -1228,6 +1437,9 @@
 /system/clock date single values=2027-01-01,2027-01-02
 /system/clock time single values=01:02:03,04:05:06
 /system/clock time-zone-name single values=Africa/Abidjan,Africa/Accra
+/system/keymat-provider hkdf-hash single values=sha256,sha512
+/system/keymat-provider qkd-certificate single values=none
+/system/keymat-provider type unknown values=hkdf # qkd refused: from RouterOS device: failure: QKD KME address is empty
 /system/leds color unknown # no item to probe (from RouterOS device: missing =leds= (no sample value for leds))
 /system/leds interface unknown # no item to probe (from RouterOS device: missing =leds= (no sample value for leds))
 /system/leds leds unknown # no item to probe (from RouterOS device: missing =leds= (no sample value for leds))
@@ -1238,6 +1450,7 @@
 /system/logging/action remote both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /system/logging/action remote-log-format single values=cef,syslog
 /system/logging/action remote-protocol single values=tcp,tls
+/system/logging/action script unknown # no sample value
 /system/logging/action src-address single values=192.0.2.5,192.0.2.6
 /system/logging/action syslog-facility single values=auth,authpriv hidden
 /system/logging/action syslog-severity single values=alert,auto hidden
@@ -1250,6 +1463,7 @@
 /system/ntp/server auth-key single values=none
 /system/ntp/server broadcast-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
 /system/ntp/server vrf single values=main
+/system/scheduler days single values=always,fri
 /system/scheduler on-event both order=kept dup=kept values=t012a,t012b
 /system/scheduler policy list order=sorted dup=dropped values=read,write
 /system/scheduler start-date single values=2030-01-01,2030-01-02
@@ -1275,7 +1489,12 @@
 /tool/netwatch http-codes list order=kept dup=kept values=200,301
 /tool/netwatch record-type single values=A,AAAA
 /tool/netwatch src-address single values=192.0.2.5,192.0.2.6
+/tool/netwatch thr-loss-percent unknown # no sample value
 /tool/netwatch type unknown # dns refused: from RouterOS device: failure: must use dns name when type is dns
+/tool/romon id single values=02:00:00:00:01:01,02:00:00:00:01:02
+/tool/romon secrets list order=kept dup=kept values=t012a,t012b
+/tool/romon/port interface single values=ether2,ether3
+/tool/romon/port secrets list order=kept dup=kept values=t012a,t012b
 /tool/sniffer file-name both order=kept dup=kept values=t012a,t012b
 /tool/sniffer filter-cpu list order=kept dup=kept values=1,2
 /tool/sniffer filter-direction single values=any,rx
@@ -1302,6 +1521,7 @@
 /user group single values=full,read
 /user inactivity-policy single values=lockscreen,logout
 /user-manager certificate single values=none
+/user-manager radsec-certificate single values=none
 /user-manager require-message-auth single values=no,yes-access-request
 /user-manager/attribute packet-types list order=sorted dup=dropped values=access-accept,access-challenge
 /user-manager/attribute value-type single values=hex,ip-address
@@ -1309,8 +1529,11 @@
 /user-manager/limitation reset-counters-start-time single values=2030-01-01%2000:00:00,2030-01-02%2000:00:00
 /user-manager/profile override-shared-users single values=off,unlimited
 /user-manager/profile starts-when single values=assigned,first-auth
+/user-manager/profile-limitation limitation unknown # no item to probe (from RouterOS device: missing =validity=)
+/user-manager/profile-limitation profile unknown # no item to probe (from RouterOS device: missing =validity=)
 /user-manager/profile-limitation weekdays unknown # no item to probe (from RouterOS device: missing =validity=)
 /user-manager/router address single values=192.0.2.0/24,198.51.100.0/24
+/user-manager/router protocol single values=radsec,udp
 /user-manager/user attributes list order=kept dup=kept values=Framed-IP-Address:192.0.2.1,Framed-IP-Address:192.0.2.2
 /user-manager/user caller-id both dup=kept values=bind
 /user-manager/user group single values=default,default-anonymous

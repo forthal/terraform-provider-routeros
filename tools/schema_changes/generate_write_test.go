@@ -63,11 +63,14 @@ func TestGenerateChanges(t *testing.T) {
 		}
 	})
 	t.Run("a test by hand", func(t *testing.T) {
-		root := repository(t, map[string]string{"routeros/provider.go": "", "routeros/resource_ip_dhcp_server_alert_test.go": "package routeros\n"})
-		files, err := f.changes(root, all)
-		if src := files["routeros/resource_ip_dhcp_server_alert_lifecycle_test.go"]; err != nil || strings.Contains(src, "func Test") ||
-			!strings.Contains(src, "var lifecycleIpDhcpServerAlert") {
-			t.Errorf("%v\n%s", err, src)
+		for src, want := range map[string]string{
+			"package routeros\n": "",
+			"package routeros\n\nfunc TestAccIpDhcpServerAlertTest_basic(t *testing.T) {}\n": "has its test by hand",
+		} {
+			root := repository(t, map[string]string{"routeros/provider.go": "", "routeros/resource_ip_dhcp_server_alert_test.go": src})
+			if _, err := f.changes(root, all); (err != nil) != (want != "") || err != nil && !strings.Contains(err.Error(), want) {
+				t.Errorf("%q: %v", src, err)
+			}
 		}
 	})
 }

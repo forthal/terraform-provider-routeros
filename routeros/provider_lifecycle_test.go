@@ -30,8 +30,9 @@ import (
 type lifecycle struct {
 	resource, path string
 	// values has two different values of every argument that can be set: the
-	// first creates the item, the second changes it. Write them as RouterOS does
-	// (1m30s, not 90s): the test compares them with what the router reports.
+	// first creates the item, the second changes it, and is removed again: not the
+	// default. Write them as RouterOS does (1m30s, not 90s): the test compares them
+	// with what the router reports.
 	values map[string]pair
 	// settings: the menu has set and no add. A destroy leaves it alone, and the
 	// test puts back the values from before.
@@ -41,7 +42,7 @@ type lifecycle struct {
 
 // pair is the value of an attribute at the creation and after the change: a
 // string, int, bool, []string, []int, or map[string]any for a map or a block.
-// Two more kinds are for lifecycleOwn: ref and lookup.
+// Two more kinds are what the standard part does not know: ref and lookup.
 type pair [2]any
 
 // needs is what a router needs for the test. One without it skips the test.
@@ -145,7 +146,7 @@ type lifecycleStep string
 
 const (
 	stepMinimal lifecycleStep = "minimal"  // only what is required, on its own
-	stepUpdate  lifecycleStep = "update"   // the second values
+	stepUpdate  lifecycleStep = "update"   // the second values, and back to them after a change by hand
 	stepImport  lifecycleStep = "import"   // compared with the state
 	stepLeftOut lifecycleStep = "left out" // optional attributes removed from the configuration
 )
@@ -157,13 +158,16 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepImport, stepLe
 //  1. only what is required, created and removed; in a settings menu with other
 //     values on the router, which have to stay
 //  2. created with the first values
-//  3. changed in place to the second values
+//  3. changed in place to the second values; against the fake router also put back
+//     to them after somebody else has changed the item
 //  4. replaced, where an attribute needs that
 //  5. the own steps
 //  6. imported and compared
 //  7. without the optional attributes: the router loses the values whose removal
 //     the plan shows, and keeps the others (ADR-0003, decision 8)
 //  8. removed
+//  9. with place_before in the schema: created before another item, and still
+//     there after a change
 //
 // One that RouterOS cannot clear is an error in the plan, before step 7.
 //
@@ -191,7 +195,7 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 			}
 			return
 		}
-		testFakeRouter(t, r)
+		r.fake = testFakeRouter(t, r)
 		r.run(t)
 		return
 	}
@@ -211,6 +215,7 @@ type lifecycleRun struct {
 	schema  map[string]*schema.Schema
 	field   func(attribute string) string
 	offline bool
+	fake    *fakeRouter // where offline
 	// Attributes by exception.
 	fixed, required, replaced, notReported, notImported map[string]bool
 }
@@ -312,6 +317,11 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		}
 		v, ok := r.values[name]
 		switch {
+		case name == KeyPlaceBefore && (ok || untested[name]):
+			wrong("%s has a step of its own: no values, and no reason", name)
+			continue
+		case name == KeyPlaceBefore:
+			continue
 		case ok && untested[name]:
 			wrong("%s has values and is untested", name)
 			continue
@@ -541,6 +551,7 @@ func (r *lifecycleRun) run(t *testing.T) {
 	} else {
 		update = create
 	}
+	steps = append(steps, r.driftStep(create, update)...)
 
 	for _, s := range r.own.beforeImport {
 		body := maps.Clone(update)
@@ -572,6 +583,9 @@ func (r *lifecycleRun) run(t *testing.T) {
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
+	if settable(r.schema, KeyPlaceBefore) {
+		test(r.orderSteps(create, update)...)
+	}
 
 	for _, f := range r.own.after {
 		f.run(t)
@@ -709,9 +723,11 @@ func (r *lifecycleRun) action(s resource.TestStep, action plancheck.ResourceActi
 }
 
 // hcl is the resource with the values.
-func (r *lifecycleRun) hcl(values map[string]any) string {
+func (r *lifecycleRun) hcl(values map[string]any) string { return r.hclOf("test", values) }
+
+func (r *lifecycleRun) hclOf(label string, values map[string]any) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "\nresource %q \"test\" {\n", r.resource)
+	fmt.Fprintf(&b, "\nresource %q %q {\n", r.resource, label)
 	for _, name := range slices.Sorted(maps.Keys(values)) {
 		block, isBlock := r.schema[name].Elem.(*schema.Resource)
 		if !isBlock {
@@ -984,6 +1000,75 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) (steps []reso
 		r.expectLeftOut(want, name, v, base)
 	}
 	return append(steps, r.step(base, want))
+}
+
+// driftStep changes the item behind the back of Terraform, back to the values of
+// the creation: the plan has to show that, and the apply to put it right. Only
+// against the fake router, where the item can be changed without its rules.
+func (r *lifecycleRun) driftStep(create, update map[string]any) []resource.TestStep {
+	before, after := map[string]any{}, map[string]any{}
+	for name, v := range create {
+		_, block := r.schema[name].Elem.(*schema.Resource)
+		if !block && !r.replaced[name] && !r.fixed[name] && r.schema[name].Type != schema.TypeMap {
+			before[name], after[name] = v, update[name]
+		}
+	}
+	if r.fake == nil || sameValues(before, after) {
+		return nil
+	}
+	step := r.action(r.step(update, r.expectSet(update)), plancheck.ResourceActionUpdate)
+	step.PreConfig = func() {
+		other := MikrotikItem{}
+		for field, e := range r.expectSet(before) {
+			other[field] = e.value
+		}
+		r.fake.drift(r.path, r.expectSet(after), other)
+	}
+	return []resource.TestStep{step}
+}
+
+// orderSteps create the item before another one, and then change it: the order has
+// to stay, and the update must not send place-before, which RouterOS refuses.
+func (r *lifecycleRun) orderSteps(create, update map[string]any) []resource.TestStep {
+	other := r.resource + ".other"
+	inOrder := func(s *terraform.State) error {
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			return err
+		}
+		defer closeClient()
+		items, err := ReadItems(nil, r.path, c)
+		if err != nil {
+			return err
+		}
+		at := func(address string) int {
+			return slices.IndexFunc(*items, func(i MikrotikItem) bool {
+				return s.RootModule().Resources[address].Primary.ID == i[".id"]
+			})
+		}
+		if one, two := at(r.address()), at(other); one < 0 || two < 0 || one > two {
+			return fmt.Errorf("%s is at %d on the router, not before %s at %d", r.address(), one, other, two)
+		}
+		return nil
+	}
+	step := func(values map[string]any) resource.TestStep {
+		values = maps.Clone(values)
+		want := r.expectSet(values)
+		values[KeyPlaceBefore] = ref{hcl: other + ".id"}
+		s := r.step(values, want)
+		s.Config += r.hclOf("other", update)
+		s.Check = resource.ComposeAggregateTestCheckFunc(s.Check, inOrder)
+		return s
+	}
+	steps := []resource.TestStep{step(create)}
+	for _, name := range slices.Sorted(maps.Keys(create)) {
+		if !r.fixed[name] && !r.replaced[name] {
+			changed := maps.Clone(create)
+			changed[name] = update[name]
+			return append(steps, r.action(step(changed), plancheck.ResourceActionUpdate))
+		}
+	}
+	return steps
 }
 
 // checkRouter reads the item from the router and compares it with want.

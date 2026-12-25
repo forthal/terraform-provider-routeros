@@ -110,6 +110,21 @@ func testFakeRouter(t *testing.T, r *lifecycleRun) *fakeRouter {
 	return f
 }
 
+// drift changes the items of a menu that have these values, as somebody else would.
+func (f *fakeRouter) drift(menu string, have map[string]expected, to MikrotikItem) {
+	f.mu.Lock()
+	defer f.mu.Unlock()
+	for _, item := range f.menus[menu] {
+		same := true
+		for field, e := range have {
+			same = same && e.matches(item, field)
+		}
+		if same {
+			item.set(to)
+		}
+	}
+}
+
 func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
@@ -173,11 +188,24 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.last++
 		item := MikrotikItem{".id": fmt.Sprintf("*%X", f.last)}
+		at := len(f.menus[menu])
+		if before, ok := sent["place-before"]; ok {
+			delete(sent, "place-before")
+			at = slices.IndexFunc(f.menus[menu], func(i MikrotikItem) bool { return i[".id"] == before })
+			if at < 0 {
+				reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "no such item (4)"})
+				return
+			}
+		}
 		item.set(sent)
-		f.menus[menu] = append(f.menus[menu], item)
+		f.menus[menu] = slices.Insert(f.menus[menu], at, item)
 		reply(http.StatusCreated, item)
 		return
 	case http.MethodPatch:
+		if _, ok := sent["place-before"]; ok {
+			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter place-before"})
+			return
+		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
 				item.set(sent)
@@ -344,7 +372,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 1/4.*RouterOS reports rrm = "" .*want "true": set to it`,
+		want: `Step 1/5.*RouterOS reports rrm = "" .*want "true": set to it`,
 	},
 	"changed without a value": {
 		lifecycle: lifecycleWifiSteering,
@@ -354,7 +382,17 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 2/4.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
+		want: `Step 2/5.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
+	},
+	"changed by hand, and not put back": {
+		lifecycle: lifecycleWifiSteering,
+		broken: func(method, _ string, _ MikrotikItem) bool {
+			if method == http.MethodPatch {
+				patches++
+			}
+			return method == http.MethodPatch && patches == 2
+		},
+		want: `Step 3/5.*RouterOS reports rrm = "true" .*want "false": set to it`,
 	},
 	"left out and overwritten": {
 		lifecycle: lifecycleWifiSteering,
@@ -364,7 +402,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 4/4.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
+		want: `Step 5/5.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
 	},
 	"left out and not cleared": {
 		lifecycle: lifecycleWifiSteering,
@@ -374,7 +412,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 4/4.*RouterOS reports comment = "lifecycle changed" .*want no value`,
+		want: `Step 5/5.*RouterOS reports comment = "lifecycle changed" .*want no value`,
 	},
 	"not sent, and not reported by RouterOS": {
 		lifecycle: lifecycleSystemRouterboardUsb,
@@ -414,6 +452,17 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `RouterOS reports leds = ".+" .*want no value`,
 	},
+	"not in order": {
+		lifecycle: orderedItems(),
+		own:       lifecycleOwn{untested: untestedBut("routeros_wifi_access_list", "action", "comment")},
+		broken: func(method, _ string, item MikrotikItem) bool {
+			if method == http.MethodPut {
+				delete(item, "place-before")
+			}
+			return false
+		},
+		want: `routeros_wifi_access_list.test is at 1 on the router, not before routeros_wifi_access_list.other at 0`,
+	},
 	"not removed": {
 		lifecycle: lifecycleWifiSteering,
 		broken:    func(method, _ string, _ MikrotikItem) bool { return method == http.MethodDelete },
@@ -424,7 +473,7 @@ var brokenLifecycles = map[string]struct {
 		own: lifecycleOwn{beforeImport: []ownStep{{
 			why: "the provider changes it in place", values: map[string]any{"rrm": true}, replaced: true,
 		}}},
-		want: `Step 3/6.*expected Replace, got action\(s\): \[update\]`,
+		want: `Step 4/7.*expected Replace, got action\(s\): \[update\]`,
 	},
 	"own check": {
 		lifecycle: lifecycleWifiSteering,
@@ -432,7 +481,7 @@ var brokenLifecycles = map[string]struct {
 			why:   "a check that fails",
 			check: testCheckRouterItemAttr("routeros_wifi_steering.test", "/interface/wifi/steering", "rrm", "own"),
 		}}},
-		want: `Step 3/6.*RouterOS reports rrm = "no", want "own"`,
+		want: `Step 4/7.*RouterOS reports rrm = "no", want "own"`,
 	},
 	"settings not put back": {
 		lifecycle: lifecycleRadiusIncoming,
@@ -445,7 +494,37 @@ var brokenLifecycles = map[string]struct {
 	},
 }
 
-var ignoreSet bool
+// orderedItems is as small as the test of an ordered menu can be. A function, as it
+// is not the test of that resource.
+func orderedItems() lifecycle {
+	return lifecycle{
+		resource: "routeros_wifi_access_list",
+		path:     "/interface/wifi/access-list",
+		values:   map[string]pair{"action": {"accept", "reject"}, "comment": {"lifecycle", "lifecycle changed"}},
+	}
+}
+
+// untestedBut leaves out all the other arguments of a resource.
+func untestedBut(resource string, names ...string) why {
+	var others []string
+	s := Provider().ResourcesMap[resource].Schema
+	for name := range s {
+		if settable(s, name) && name != KeyPlaceBefore && !slices.Contains(names, name) {
+			others = append(others, name)
+		}
+	}
+	return why{"not part of this": others}
+}
+
+// place_before needs no entry in the data.
+func TestLifecycleOrder(t *testing.T) {
+	testLifecycle(t, orderedItems(), lifecycleOwn{untested: untestedBut("routeros_wifi_access_list", "action", "comment")})
+}
+
+var (
+	ignoreSet bool
+	patches   int
+)
 
 // The standard test fails when a step goes wrong. Each case runs in a process
 // of its own, because a test cannot expect another one to fail.
@@ -460,7 +539,8 @@ func TestLifecycleFails(t *testing.T) {
 			t.Fatal(err)
 		}
 		r.offline = true
-		testFakeRouter(t, r).broken = b.broken
+		r.fake = testFakeRouter(t, r)
+		r.fake.broken = b.broken
 		r.run(t)
 		return
 	}

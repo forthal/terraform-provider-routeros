@@ -2,17 +2,20 @@
 
 package routeros
 
+import "testing"
+
 var lifecycleRadius = lifecycle{
 	resource: "routeros_radius",
 	path:     "/radius",
 	values: map[string]pair{
-		"accounting_backup":    {true, false},
+		"accounting_backup":    {false, true},
 		"accounting_port":      {1, 2},
 		"address":              {"2001:db8::1", "2001:db8::2"},
 		"authentication_port":  {1, 2},
 		"called_id":            {"lifecycle", "lifecycle-changed"},
+		"certificate":          {ref{"routeros_system_certificate.a.name", "lifecycle-a"}, ref{"routeros_system_certificate.b.name", "lifecycle-b"}},
 		"comment":              {"lifecycle", "lifecycle changed"},
-		"disabled":             {true, false},
+		"disabled":             {true, true},
 		"domain":               {"lifecycle", "lifecycle-changed"},
 		"protocol":             {"radsec", "udp"},
 		"radsec_timeout":       {"5s", "10s"},
@@ -23,4 +26,37 @@ var lifecycleRadius = lifecycle{
 		"src_address":          {"192.0.2.1", "192.0.2.2"},
 		"timeout":              {"5s", "10s"},
 	},
+}
+
+func TestAccRadiusTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleRadius, lifecycleOwn{
+		config: ownConfig{why: "Certificates that exist.", hcl: `
+resource "routeros_system_certificate" "a" {
+  name        = "lifecycle-a"
+  common_name = "lifecycle-a"
+  key_size    = "prime256v1"
+  trusted     = true
+  sign {}
+}
+resource "routeros_system_certificate" "b" {
+  name        = "lifecycle-b"
+  common_name = "lifecycle-b"
+  key_size    = "prime256v1"
+  trusted     = true
+  sign {}
+}
+`},
+		fixed: why{
+			"Enabled, the router would ask the server.": {"disabled"},
+		},
+		beforeImport: []ownStep{
+			{
+				why: "The addresses take IPv6, too, and only both of the same kind.",
+				values: map[string]any{
+					"address":     "2001:db8::44",
+					"src_address": "2001:db8::1",
+				},
+			},
+		},
+	})
 }

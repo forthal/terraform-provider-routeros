@@ -211,6 +211,10 @@ func (f *facts) overlayFiles(root string, all []*generated, tests bool) (map[str
 		if err := replace("var "+g.own.lifecycleName()+" ", "var byHand"+g.own.lifecycleName()+" "); err != nil {
 			return nil, err
 		}
+		test := "TestAcc" + strings.TrimPrefix(g.own.lifecycleName(), "lifecycle") + "Test_basic("
+		if err := replace("func "+test, "func byHand"+test); err != nil {
+			return nil, err
+		}
 	}
 	return out, nil
 }

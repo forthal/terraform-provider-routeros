@@ -440,8 +440,8 @@ func TestGenerateMisread(t *testing.T) {
 		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
 			t.Errorf("%s %q: want %q, got %v", tt.arg, tt.own, tt.want, err)
 		}
-		if tt.arg == "dst-limit" && tt.own != "" && !strings.HasPrefix(got.values, `{"`) {
-			t.Errorf("the values of a text: %s", got.values)
+		if tt.arg == "dst-limit" && tt.own != "" && !strings.HasPrefix(got.values[0], `"`) {
+			t.Errorf("the values of a text: %v", got.values)
 		}
 	}
 }
@@ -458,11 +458,11 @@ func TestGenerateCareful(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	b, err := g.testData(true)
+	b, err := f.testData(g)
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, want := range []string{`{"safe-a", "safe-b"}`, "{true, true}", `"disabled: It sends requests.": {"disabled"}`} {
+	for _, want := range []string{`{"safe-a", "safe-b"}`, "{true, true}", `"It sends requests.": {"disabled"}`} {
 		if !strings.Contains(string(b), want) {
 			t.Errorf("no %s in\n%s", want, b)
 		}

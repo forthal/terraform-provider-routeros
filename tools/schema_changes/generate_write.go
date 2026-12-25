@@ -126,6 +126,13 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 			return nil, readErr
 		}
 		path := "routeros/" + filepath.Base(file)
+		for _, g := range all {
+			name := "func TestAcc" + strings.TrimPrefix(g.own.lifecycleName(), "lifecycle") + "Test_basic("
+			if !strings.HasPrefix(string(b), generatedMark) && strings.Contains(string(b), name) {
+				err = errors.Join(err, fmt.Errorf("%s: %s has its test by hand: what is special in it goes into test in the own part",
+					g.own.Resource, path))
+			}
+		}
 		_, wanted := files[path]
 		switch byTool := strings.HasPrefix(string(b), generatedMark); {
 		case byTool && !wanted:
@@ -164,9 +171,7 @@ func (f *facts) outputs(root string, all []*generated) (map[string]string, error
 		name := "routeros/resource_" + strings.TrimPrefix(g.own.Resource, "routeros_")
 		src, err := g.source()
 		put(name+".go", src, err)
-		// A test function by hand has what only this menu needs (lifecycleOwn).
-		_, err = os.Stat(filepath.Join(root, name+"_test.go"))
-		src, err = g.testData(errors.Is(err, fs.ErrNotExist))
+		src, err = f.testData(g)
 		put(name+"_lifecycle_test.go", src, err)
 		example := "examples/resources/" + g.own.Resource + "/"
 		put(example+"resource.tf", []byte(g.own.Example), nil)

@@ -19,6 +19,22 @@ example: |
     name   = "my_ip_pool"
     ranges = ["10.0.0.100-10.0.0.200"]
   }
+test:
+  config:
+    why: Pools for next_pool.
+    hcl: |
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.1-198.51.100.9"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+  values:
+    next_pool: [{ref: routeros_ip_pool.a.name, is: lifecycle-a}, {ref: routeros_ip_pool.b.name, is: lifecycle-b}]
+  replaced:
+    name: The schema has ForceNew, although RouterOS can rename a pool.
 attributes:
   next_pool:
     description: >-

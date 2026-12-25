@@ -17,6 +17,32 @@ example: |
     address = "127.0.0.1"
     service = ["ppp", "login"]
   }
+test:
+  config:
+    why: Certificates that exist.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    disabled: [true, true]
+  fixed:
+    disabled: Enabled, the router would ask the server.
+  before_import:
+    - why: The addresses take IPv6, too, and only both of the same kind.
+      values: {address: "2001:db8::44", src_address: "2001:db8::1"}
 attributes:
   accounting_backup:
     description: An option whether the configuration is for the backup RADIUS server.

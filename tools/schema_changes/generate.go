@@ -68,6 +68,11 @@ type ownPart struct {
 	// Careful are the attributes that the probe and the tests write only some
 	// values of.
 	Careful map[string]ownCareful `yaml:"careful"`
+	// Test is what the tests need that the standard cannot know.
+	Test ownTest `yaml:"test"`
+	// Probe are open questions for a measurement, by attribute. They have no effect:
+	// once the answer is there, it is in the files of the probe, and the entry goes.
+	Probe map[string]string `yaml:"probe"`
 
 	Attributes map[string]ownAttribute `yaml:"attributes"`
 	// Extra are fields of schema.Resource, such as StateUpgraders: a call of a
@@ -82,6 +87,8 @@ type ownNeeds struct {
 	Arch       string `yaml:"arch"`
 	DeviceMode string `yaml:"device_mode"`
 	Hardware   string `yaml:"hardware"`
+	Item       string `yaml:"item"` // what a router without an item in the menu lacks
+	Menu       string `yaml:"menu"` // where to look for it, if not in the menu itself
 }
 
 // ownSetup has the names and values of RouterOS, not of Terraform.
@@ -185,11 +192,12 @@ type field struct{ name, value string }
 // genAttribute is one attribute of the resource to write.
 type genAttribute struct {
 	name, arg string
-	helper    string  // the whole schema: PropCommentRw
-	fields    []field // or its fields
-	values    string  // two values for the test, "" without
-	fixed     bool    // both are the same: careful has no other
-	since     string  // the first release with it, "" where long-term or the first release of the menu has it
+	helper    string    // the whole schema: PropCommentRw
+	fields    []field   // or its fields
+	kind      string    // the type: String, Int, Bool, List, Set, Map or Block; "" of a field that is only read
+	values    [2]string // two values for the test in Go, "" without
+	fixed     bool      // both are the same: careful has no other
+	since     string    // the first release with it, "" where long-term or the first release of the menu has it
 	clear     clearRule
 }
 
@@ -443,7 +451,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		gap("ordered: true or false where the menu has move, and only there")
 	}
 	if own.Ordered != nil && *own.Ordered {
-		g.attributes = append(g.attributes, genAttribute{name: "place_before", helper: "KeyPlaceBefore: PropPlaceBefore"})
+		g.attributes = append(g.attributes, genAttribute{name: "place_before", helper: "KeyPlaceBefore: PropPlaceBefore", kind: "String"})
 	}
 
 	required := map[string]bool{}
@@ -597,11 +605,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 
 	switch name { // the same in every menu
 	case "comment":
-		out.helper = "KeyComment: PropCommentRw"
-		out.values = `{"lifecycle", "lifecycle changed"}`
+		out.helper, out.kind = "KeyComment: PropCommentRw", "String"
+		out.values = [2]string{`"lifecycle"`, `"lifecycle changed"`}
 	case "disabled":
-		out.helper = "KeyDisabled: PropDisabledRw"
-		out.values = "{true, false}"
+		out.helper, out.kind = "KeyDisabled: PropDisabledRw", "Bool"
+		out.values = [2]string{"true", "false"}
 	}
 	safe, careful := own.Careful[name]
 	if out.helper != "" && len(a.Own) == 0 {
@@ -655,7 +663,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	switch {
 	case t.Bool:
 		kind = "Bool"
-		out.values = "{true, false}"
+		out.values = [2]string{"false", "true"}
 	case list:
 		switch {
 		case b.Order == "sorted" || b.Dup == "dropped":
@@ -692,6 +700,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		validate, compare, hides = "ValidationTime", "TimeEqual", true
 		if len(t.Words) > 0 {
 			validate = "ValidationTimeOr(" + quoted() + ")"
+		}
+		if lo, hi, ok := t.timeRange(); ok {
+			validate = fmt.Sprintf("ValidationDurationBetween(%d, %d)", lo, hi)
 		}
 	case len(t.Ints) > 0 && !t.Other && !t.String && !t.Open:
 		lo, hi := bounds(t.Ints)
@@ -758,7 +769,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		} else {
 			out.helper = "KeyName: PropName(" + goText(a.Description) + ")"
 		}
-		out.values = `{"lifecycle", "lifecycle-changed"}`
+		out.values = [2]string{`"lifecycle"`, `"lifecycle-changed"`}
 	case name == "enabled" && t.Bool && len(a.Own) == 0:
 		out.helper = "KeyEnabled: PropEnabled(" + goText(a.Description) + ")"
 	}
@@ -799,10 +810,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	if to, ok := sets("Type"); ok {
 		kind = strings.TrimPrefix(to, "schema.Type")
 	}
+	out.kind = kind
 	switch {
 	case careful:
 		out.values, out.fixed = safe.testValues(kind, secret)
-	case out.values == "":
+	case out.values == [2]string{}:
 		out.values = f.testValues(own.Menu, name, arg, kind, secret, t, syntax)
 	}
 	return out, errors.Join(errs...)
@@ -845,9 +857,9 @@ func bounds(ranges []intRange) (int64, int64) {
 
 // testValues are two values for the lifecycle test, or nothing: the test then
 // asks for them, or for a reason.
-func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType, syntax argSyntax) string {
+func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType, syntax argSyntax) [2]string {
 	if secret {
-		return `{"lifecycle-Test-1", "lifecycle-Test-2"}`
+		return [2]string{`"lifecycle-Test-1"`, `"lifecycle-Test-2"`}
 	}
 	var v []string
 	line, given := samplesFor(f.samples, menu, arg)
@@ -855,7 +867,7 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 	case given:
 		v = line.values
 	case t.Time:
-		v = []string{"5s", "10s"}
+		v = t.timesWithin("5s", "10s")
 	case t.String && !t.Other && !t.Part:
 		v = []string{"lifecycle", "lifecycle-changed"}
 	default:
@@ -865,35 +877,33 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 }
 
 // testValues are those that are safe, and whether there is only one.
-func (c ownCareful) testValues(kind string, secret bool) (pair string, fixed bool) {
+func (c ownCareful) testValues(kind string, secret bool) (pair [2]string, fixed bool) {
 	switch {
 	case len(c.Only) == 0 || secret:
-		return "", false
+		return pair, false
 	case kind == "Bool" && len(c.Only) == 1:
-		v := yesNo(c.Only[0]) == "yes"
-		return fmt.Sprintf("{%[1]t, %[1]t}", v), true
+		v := strconv.FormatBool(yesNo(c.Only[0]) == "yes")
+		return [2]string{v, v}, true
 	case kind == "Bool":
-		return "{true, false}", false
-	case len(c.Only) == 1:
-		return "", false // The test asks for a second one, or for a reason.
+		return [2]string{"false", "true"}, false
 	}
 	return valuePair(kind, c.Only), false
 }
 
-func valuePair(kind string, v []string) string {
+func valuePair(kind string, v []string) (pair [2]string) {
 	if len(v) < 2 || v[0] == v[1] {
-		return ""
+		return pair
 	}
 	switch kind {
 	case "Int":
 		if _, err := strconv.Atoi(v[0] + v[1]); err != nil {
-			return ""
+			return pair
 		}
-		return fmt.Sprintf("{%s, %s}", v[0], v[1])
+		return [2]string{v[0], v[1]}
 	case "List", "Set":
-		return fmt.Sprintf("{[]string{%q}, []string{%q, %q}}", v[0], v[0], v[1])
+		return [2]string{fmt.Sprintf("[]string{%q}", v[0]), fmt.Sprintf("[]string{%q, %q}", v[0], v[1])}
 	}
-	return fmt.Sprintf("{%q, %q}", v[0], v[1])
+	return [2]string{strconv.Quote(v[0]), strconv.Quote(v[1])}
 }
 
 func goWords(words []string) string {
@@ -993,52 +1003,6 @@ func (g *generated) body() string {
 	}
 	b.WriteString("}\n}\n")
 	return b.String()
-}
-
-// testData is the file of the lifecycle test. function: also the test itself.
-func (g *generated) testData(function bool) ([]byte, error) {
-	var b strings.Builder
-	o := g.own
-	fmt.Fprintf(&b, generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
-	if function {
-		b.WriteString("import \"testing\"\n\n")
-	}
-	fmt.Fprintf(&b, "var %s = lifecycle{\nresource: %q,\npath: %q,\n", o.lifecycleName(), o.Resource, o.Menu)
-	if !g.info.has("add") {
-		b.WriteString("settings: true,\n")
-	}
-	var needs []string
-	for _, n := range [][2]string{{"since", g.since}, {"pkg", o.Needs.Package}, {"arch", o.Needs.Arch},
-		{"deviceMode", o.Needs.DeviceMode}, {"hardware", o.Needs.Hardware}} {
-		if n[1] != "" {
-			needs = append(needs, fmt.Sprintf("%s: %q", n[0], n[1]))
-		}
-	}
-	if len(needs) > 0 {
-		b.WriteString("needs: needs{" + strings.Join(needs, ", ") + "},\n")
-	}
-	b.WriteString("values: map[string]pair{\n")
-	for _, a := range g.attributes {
-		if a.values != "" {
-			fmt.Fprintf(&b, "%q: %s,\n", a.name, a.values)
-		}
-	}
-	b.WriteString("},\n}\n")
-	if function {
-		var fixed strings.Builder
-		for _, a := range g.attributes {
-			if a.fixed {
-				fmt.Fprintf(&fixed, "%s: {%q},\n", goText(a.name+": "+o.Careful[a.name].Why), a.name)
-			}
-		}
-		own := ""
-		if fixed.Len() > 0 {
-			own = ", lifecycleOwn{fixed: why{\n" + fixed.String() + "}}"
-		}
-		fmt.Fprintf(&b, "\nfunc TestAcc%sTest_basic(t *testing.T) { testLifecycle(t, %s%s) }\n",
-			strings.TrimPrefix(o.lifecycleName(), "lifecycle"), o.lifecycleName(), own)
-	}
-	return format.Source([]byte(b.String()))
 }
 
 func (o *ownPart) lifecycleName() string {
@@ -1171,7 +1135,7 @@ func generateCmd(what string) error {
 	if err != nil {
 		return err
 	}
-	data := func() ([]byte, error) { return g.testData(true) }
+	data := func() ([]byte, error) { return f.testData(g) }
 	for _, part := range []func() ([]byte, error){g.source, data, g.importText} {
 		b, err := part()
 		if err != nil {

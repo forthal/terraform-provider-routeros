@@ -1,0 +1,486 @@
+package routeros
+
+import (
+	"bufio"
+	"cmp"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"maps"
+	"net"
+	"net/http"
+	"net/http/httptest"
+	"os"
+	"os/exec"
+	"regexp"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/go-routeros/routeros/v3/proto"
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	tfstate "github.com/hashicorp/terraform-plugin-testing/terraform"
+)
+
+// errCutOff makes signRouter close the connection instead of an answer.
+var errCutOff = errors.New("cut off")
+
+const neverSigned = 1 << 30
+
+// signRouter is /certificate of a router that answers a sign before the certificate is signed. As on RouterOS,
+// the certificate gets its fingerprint with the signature, and until then nothing takes it as a CA. It answers over
+// REST and over the API.
+type signRouter struct {
+	mu         sync.Mutex
+	certs      map[string]MikrotikItem
+	last       int
+	reads      map[string]int // of a certificate since its sign
+	signedAt   int            // the read that finds it signed, 0 for a sign that answers when it is done
+	readErrors map[int]error  // the answer to such a read
+	gone       bool           // no read after the sign gets an answer
+	signTakes  time.Duration  // before the answer to a sign
+	log        []string       // the writes
+}
+
+// run carries out a command as the API writes it, such as /certificate/print.
+func (r *signRouter) run(command string, args MikrotikItem, query map[string]string) (rows []MikrotikItem, err error) {
+	if strings.HasSuffix(command, "/sign") {
+		time.Sleep(r.signTakes)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	menu, command, _ := strings.Cut(strings.TrimPrefix(command, "/"), "/")
+	if menu == "system" {
+		return []MikrotikItem{{"version": "7.25.3 (stable)"}}, nil
+	}
+	if menu != "certificate" {
+		return nil, fmt.Errorf("no such command: %s", menu)
+	}
+	if command != "print" {
+		r.log = append(r.log, command)
+	}
+	switch command {
+	case "print":
+		for id, cert := range r.certs {
+			if q, ok := query[".id"]; ok && q != id {
+				continue
+			}
+			if q, ok := query["name"]; ok && q != cert["name"] {
+				continue
+			}
+			if n, ok := r.reads[id]; ok && cert["fingerprint"] == "" {
+				r.reads[id] = n + 1
+				if r.gone {
+					return nil, errCutOff
+				}
+				if err := r.readErrors[n+1]; err != nil {
+					return nil, err
+				}
+				if n+1 >= r.signedAt {
+					cert["fingerprint"] = "f" + id[1:]
+				}
+			}
+			rows = append(rows, maps.Clone(cert))
+		}
+		return rows, nil
+	case "add":
+		r.last++
+		id := fmt.Sprintf("*%d", r.last)
+		cert := maps.Clone(args)
+		cert[".id"] = id
+		r.certs[id] = cert
+		return []MikrotikItem{maps.Clone(cert)}, nil
+	case "sign":
+		cert, ok := r.certs[args["number"]]
+		if !ok {
+			return nil, errors.New("no such item")
+		}
+		if ca := args["ca"]; ca != "" {
+			found := false
+			for _, c := range r.certs {
+				found = found || c["name"] == ca && c["fingerprint"] != ""
+			}
+			if !found {
+				return nil, errors.New("input does not match any value of ca")
+			}
+			cert["ca"] = ca
+		}
+		r.reads[cert[".id"]] = 0
+		if r.signedAt == 0 {
+			cert["fingerprint"] = "f" + cert[".id"][1:]
+		}
+		return nil, nil
+	case "add-scep":
+		for _, cert := range r.certs {
+			if cert["name"] == args["template"] {
+				cert["scep-url"], cert["status"] = args["scep-url"], "requesting-ca-capabilities"
+				return nil, nil
+			}
+		}
+		return nil, errors.New("no such item")
+	case "remove", "issued-revoke":
+		if _, ok := r.certs[args["numbers"]]; !ok {
+			return nil, errors.New("no such item")
+		}
+		delete(r.certs, args["numbers"])
+		return nil, nil
+	}
+	return nil, fmt.Errorf("no such command: %s", command)
+}
+
+func (r *signRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
+	command, args, query := strings.TrimPrefix(req.URL.Path, "/rest"), MikrotikItem{}, map[string]string{}
+	switch req.Method {
+	case http.MethodGet:
+		command += "/print"
+		for k := range req.URL.Query() {
+			query[k] = req.URL.Query().Get(k)
+		}
+	case http.MethodPut:
+		command += "/add"
+	}
+	if req.Method != http.MethodGet {
+		if err := json.NewDecoder(req.Body).Decode(&args); err != nil {
+			http.Error(w, err.Error(), http.StatusBadRequest)
+			return
+		}
+	}
+	rows, err := r.run(command, args, query)
+	if errors.Is(err, errCutOff) {
+		panic(http.ErrAbortHandler)
+	}
+	w.Header().Set("Content-Type", "application/json")
+	var reply any = rows
+	switch {
+	case err != nil:
+		w.WriteHeader(http.StatusBadRequest)
+		reply = map[string]any{"error": http.StatusBadRequest, "message": "Bad Request", "detail": err.Error()}
+	case rows == nil:
+		reply = []MikrotikItem{}
+	case req.Method == http.MethodPut:
+		reply = rows[0]
+	}
+	_ = json.NewEncoder(w).Encode(reply)
+}
+
+func (r *signRouter) serveAPI(conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+	in, out := bufio.NewReader(conn), proto.NewWriter(conn)
+	send := func(word string, values MikrotikItem) {
+		out.BeginSentence()
+		out.WriteWord(word)
+		for k, v := range values {
+			out.WriteWord("=" + k + "=" + v)
+		}
+		_ = out.EndSentence()
+	}
+	for {
+		words, err := readAPISentence(in)
+		if err != nil {
+			return
+		}
+		if words[0] == "/login" {
+			send("!done", nil)
+			continue
+		}
+		args, query := MikrotikItem{}, map[string]string{}
+		for _, word := range words[1:] {
+			k, v, _ := strings.Cut(word[1:], "=")
+			if word[0] == '?' {
+				query[k] = v
+			} else {
+				args[k] = v
+			}
+		}
+		rows, err := r.run(words[0], args, query)
+		switch {
+		case errors.Is(err, errCutOff):
+			return
+		case err != nil:
+			send("!trap", MikrotikItem{"message": err.Error()})
+			send("!done", nil)
+		case strings.HasSuffix(words[0], "/add"):
+			send("!done", MikrotikItem{"ret": rows[0][".id"]})
+		default:
+			for _, row := range rows {
+				send("!re", row)
+			}
+			send("!done", nil)
+		}
+	}
+}
+
+// readAPISentence reads what a client sends. The reader of the library takes only what a router sends, without the
+// words of a query.
+func readAPISentence(in *bufio.Reader) (words []string, err error) {
+	for {
+		length, err := in.ReadByte()
+		if err != nil {
+			return nil, err
+		}
+		n := int(length)
+		if n >= 0x80 { // two bytes, enough for these tests
+			low, err := in.ReadByte()
+			if err != nil {
+				return nil, err
+			}
+			n = (n&0x3f)<<8 | int(low)
+		}
+		if n == 0 {
+			if len(words) == 0 {
+				continue
+			}
+			return words, nil
+		}
+		word := make([]byte, n)
+		if _, err := io.ReadFull(in, word); err != nil {
+			return nil, err
+		}
+		words = append(words, string(word))
+	}
+}
+
+// start serves the router over the transport and has the provider use it.
+func (r *signRouter) start(t *testing.T, transport TransportType) {
+	r.certs, r.reads = map[string]MikrotikItem{}, map[string]int{}
+	// The settings of a test router must not get to this one.
+	for _, v := range os.Environ() {
+		if name, _, _ := strings.Cut(v, "="); strings.HasPrefix(name, "ROS_") || strings.HasPrefix(name, "MIKROTIK_") {
+			t.Setenv(name, "") // restored after the test
+			_ = os.Unsetenv(name)
+		}
+	}
+	setTestRouterOSVersion(t, "7.25.3")
+	t.Setenv("ROS_USERNAME", "u")
+	t.Setenv("ROS_PASSWORD", "p")
+	t.Setenv("ROS_INSECURE", "true")
+	if transport == TransportREST {
+		server := httptest.NewTLSServer(r)
+		t.Cleanup(server.Close)
+		// On a connection that was used before, net/http sends a GET again by itself.
+		server.Config.SetKeepAlivesEnabled(false)
+		t.Setenv("ROS_HOSTURL", server.URL)
+		return
+	}
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	t.Setenv("ROS_HOSTURL", "api://"+l.Addr().String())
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go r.serveAPI(conn)
+		}
+	}()
+}
+
+func (r *signRouter) writes() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return strings.Join(r.log, " ")
+}
+
+// A certificate that another one uses, on a router that signs it a few reads after its answer.
+func TestCertificateSignTerraform(t *testing.T) {
+	if _, err := exec.LookPath("terraform"); err != nil {
+		t.Skip("needs terraform")
+	}
+	config := func(timeouts string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_system_certificate" "ca" {
+  name        = "ca"
+  common_name = "ca.example"
+  sign {}
+  %s
+}
+
+resource "routeros_system_certificate" "web" {
+  name        = "web"
+  common_name = "web.example"
+  sign {
+    ca = routeros_system_certificate.ca.name
+  }
+}
+`, timeouts)
+	}
+	signed := resource.ComposeTestCheckFunc(
+		resource.TestCheckResourceAttrSet("routeros_system_certificate.ca", "fingerprint"),
+		resource.TestCheckResourceAttrSet("routeros_system_certificate.web", "fingerprint"),
+	)
+	for name, transport := range testTransports {
+		t.Run("signed late/"+name, func(t *testing.T) {
+			r := &signRouter{signedAt: 2}
+			r.start(t, transport)
+			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+				{Config: config(""), Check: signed},
+			}})
+		})
+	}
+	// The certificate that was never signed stays in the state, and the next apply replaces it.
+	for name, transport := range testTransports {
+		t.Run("never signed/"+name, func(t *testing.T) {
+			r := &signRouter{signedAt: neverSigned}
+			r.start(t, transport)
+			short := config(`timeouts { create = "1s" }`)
+			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+				{Config: short, ExpectError: regexp.MustCompile(`"ca"\s+\(id\s+\*1\)\s+is\s+on\s+the\s+router`)},
+				{
+					PreConfig: func() { r.signedAt = 0 },
+					Config:    short,
+					Check: resource.ComposeTestCheckFunc(signed, func(*tfstate.State) error {
+						if got, want := r.writes(), "add sign remove add sign add sign"; got != want {
+							return fmt.Errorf("writes %q, want %q", got, want)
+						}
+						return nil
+					}),
+				},
+			}})
+		})
+	}
+	// A destroy removes it, too.
+	t.Run("never signed, destroy", func(t *testing.T) {
+		r := &signRouter{signedAt: neverSigned}
+		r.start(t, TransportREST)
+		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+			{Config: config(`timeouts { create = "1s" }`), ExpectError: regexp.MustCompile(`has\s+not\s+signed\s+it`)},
+		}})
+		if got, want := r.writes(), "add sign remove"; got != want {
+			t.Errorf("writes %q, want %q", got, want)
+		}
+	})
+}
+
+func TestCertificateSignWaits(t *testing.T) {
+	lost := signLostTime
+	t.Cleanup(func() { signLostTime = lost })
+	signLostTime = time.Second
+	for _, tt := range []struct {
+		name      string
+		router    *signRouter
+		scep      bool
+		interrupt bool
+		remove    bool          // another client removes the certificate during the wait
+		create    time.Duration // the create timeout, a minute if 0
+		want      string        // of the error, "" for none
+		noDetail  bool          // the error does not say what happens to the certificate
+	}{
+		{name: "signed at once", router: &signRouter{}},
+		{name: "signed after some reads", router: &signRouter{signedAt: 3}},
+		{name: "connection lost, then signed", router: &signRouter{signedAt: 3, readErrors: map[int]error{1: errCutOff, 2: errCutOff}}},
+		{name: "busy, then signed", router: &signRouter{signedAt: 2, readErrors: map[int]error{1: errors.New("Session closed")}}},
+		// Reads after 0, 0.5, 1.5 and 3.5 seconds: longer than the limit for lost ones, but not in a row.
+		{name: "lost reads between others, then signed", router: &signRouter{signedAt: 4, readErrors: map[int]error{1: errCutOff, 3: errCutOff}}},
+		// Signed in the pause after the second read, in which the wait ends.
+		{name: "signed before the interrupt", router: &signRouter{signedAt: 3}, interrupt: true},
+		{name: "signed before create ends", router: &signRouter{signedAt: 3}, create: time.Second},
+		// The context ends during the request to sign, which works. The certificate of a CA must not become tainted.
+		{name: "interrupted during a sign that works", router: &signRouter{signTakes: time.Second}, interrupt: true},
+		{name: "create ends during a sign that works", router: &signRouter{signTakes: time.Second}, create: 500 * time.Millisecond},
+		{name: "interrupted during a sign, not signed", router: &signRouter{signTakes: time.Second, signedAt: neverSigned},
+			interrupt: true, want: "when Terraform was interrupted"},
+		{name: "create ends during a sign, not signed", router: &signRouter{signTakes: time.Second, signedAt: neverSigned},
+			create: 500 * time.Millisecond, want: "has not signed it within the create timeout of 500ms"},
+		{name: "router gone", router: &signRouter{signedAt: neverSigned, gone: true},
+			want: `the router stopped answering after the command to sign the certificate "web" (id *1)`},
+		{name: "never signed", router: &signRouter{signedAt: neverSigned}, create: 2 * time.Second,
+			want: `the certificate "web" (id *1) is on the router, but RouterOS has not signed it within the create timeout of 2s`},
+		{name: "refused", router: &signRouter{signedAt: 3, readErrors: map[int]error{2: errors.New("not enough permissions (9)")}},
+			want: "not enough permissions (9)"},
+		{name: "interrupted", router: &signRouter{signedAt: neverSigned}, interrupt: true, want: "when Terraform was interrupted"},
+		{name: "removed meanwhile", router: &signRouter{signedAt: neverSigned}, remove: true, noDetail: true,
+			want: `the certificate "web" (id *1) was removed from the router before it was signed`},
+		// The server may never answer: the apply does not wait for it.
+		{name: "SCEP", router: &signRouter{signedAt: neverSigned}, scep: true},
+	} {
+		for transportName, transport := range testTransports {
+			t.Run(tt.name+"/"+transportName, func(t *testing.T) {
+				router := &signRouter{signedAt: tt.router.signedAt, readErrors: tt.router.readErrors, gone: tt.router.gone,
+					signTakes: tt.router.signTakes}
+				router.start(t, transport)
+				provider := Provider()
+				if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+					t.Fatal(diags)
+				}
+				ctx, cancel := context.WithCancel(t.Context())
+				defer cancel()
+				soon := time.AfterFunc(700*time.Millisecond, func() { // after the first reads
+					if tt.interrupt {
+						cancel()
+					}
+					if tt.remove {
+						router.mu.Lock()
+						defer router.mu.Unlock()
+						clear(router.certs)
+					}
+				})
+				defer soon.Stop()
+
+				r := ResourceSystemCertificate()
+				block, values := "sign", map[string]cty.Value{}
+				if tt.scep {
+					block, values = "sign_via_scep", map[string]cty.Value{"scep_url": cty.StringVal("http://scep.example/scep/test")}
+				}
+				ty := r.CoreConfigSchema().ImpliedType().AttributeType(block).ElementType()
+				object := map[string]cty.Value{}
+				for name, ty := range ty.AttributeTypes() {
+					object[name] = cty.NullVal(ty)
+					if v, ok := values[name]; ok {
+						object[name] = v
+					}
+				}
+				config := map[string]cty.Value{"name": cty.StringVal("web"), "common_name": cty.StringVal("web.example"),
+					block: cty.SetVal([]cty.Value{cty.ObjectVal(object)})}
+				state := &terraform.InstanceState{}
+				diff, err := staticTestDiff(r, state, config)
+				if err != nil {
+					t.Fatal(err)
+				}
+				timeouts := schema.ResourceTimeout{Create: schema.DefaultTimeout(cmp.Or(tt.create, time.Minute))}
+				if err := timeouts.DiffEncode(diff); err != nil {
+					t.Fatal(err)
+				}
+				diff.RawConfig = staticTestConfig(r, config)
+
+				start := time.Now()
+				state, diags := r.Apply(ctx, state, diff, provider.Meta())
+				if took := time.Since(start); tt.router.gone && (took < signLostTime || took > 10*time.Second) {
+					t.Errorf("gave up after %v, want soon after %v", took, signLostTime)
+				}
+				if state == nil || state.ID != "*1" {
+					t.Fatalf("state %v, want the certificate *1: %v", state, diags)
+				}
+				if tt.want == "" {
+					if diags.HasError() {
+						t.Fatal(diags)
+					}
+					if signed := state.Attributes["fingerprint"] != ""; signed == tt.scep {
+						t.Errorf("fingerprint %q in the state", state.Attributes["fingerprint"])
+					}
+					return
+				}
+				if len(diags) != 1 || diags[0].Severity != diag.Error || !strings.Contains(diags[0].Summary, tt.want) {
+					t.Fatalf("errors %v, want %q", diags, tt.want)
+				}
+				if (diags[0].Detail == "") != tt.noDetail {
+					t.Errorf("detail %q", diags[0].Detail)
+				}
+				// Only a certificate that takes too long needs more time or a smaller key.
+				if advice := strings.Contains(diags[0].Detail, "elliptic curve"); advice != (tt.create > 0) {
+					t.Errorf("detail %q", diags[0].Detail)
+				}
+			})
+		}
+	}
+}

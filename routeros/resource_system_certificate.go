@@ -8,6 +8,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net"
 	"regexp"
 	"slices"
 	"strings"
@@ -665,15 +666,18 @@ func ResourceSystemCertificate() *schema.Resource {
 			resUrl.Path += command
 		}
 
-		err := m.(Client).SendRequest(crudMethod, resUrl, params, nil)
-		if err != nil {
+		send := func() error { return m.(Client).SendRequest(crudMethod, resUrl, params, nil) }
+		err := send()
+		// RouterOS goes on signing after the request to sign is cut off (measured on 7.25.3), so then the provider
+		// waits, too. It never got a request without a connection, and an error that it reports is final.
+		if err != nil && (crudMethod != crudSign || !noAnswer(err) || dialError(err)) {
 			return diag.FromErr(err)
 		}
 
 		// Not after add-scep: its answer only means that the router asks the server, where somebody may have to
 		// approve the request. Without the server the certificate stays unsigned, and the apply works.
 		if crudMethod == crudSign {
-			if diags := waitForSignature(ctx, d, m.(Client)); diags.HasError() {
+			if diags := waitForSignature(ctx, d, send, err, m.(Client)); diags.HasError() {
 				return diags
 			}
 		}
@@ -741,40 +745,93 @@ var (
 // finalError ends the wait for a signature.
 type finalError struct{ error }
 
-// signLostTime is how long the router may not answer while the provider waits for a signature. It is more than a minute:
-// over REST, RouterOS answers nothing while it signs, and ends the requests after 60 seconds (measured on 7.25.3).
+// signRefusedError is the answer to a command to sign that was sent again.
+type signRefusedError struct{ error }
+
+// signLostTime is how long the router may be gone while the provider waits for a signature.
 var signLostTime = 3 * time.Minute
+
+// noAnswer is true for a request that ended without the answer of the router: it may have carried it out.
+func noAnswer(err error) bool { return transportError(err) || sessionEnded(err) }
+
+// dialError is true if there was no connection to the router, so that it did not get the request.
+func dialError(err error) bool {
+	var opErr *net.OpError
+	return errors.As(err, new(noConnectionError)) || errors.As(err, &opErr) && opErr.Op == "dial"
+}
+
+// busyError is true for a request that the router took and did not answer in time. While RouterOS signs, it answers no
+// request over REST, ends each after 60 seconds, and still accepts connections at once (measured on 7.25.3).
+func busyError(err error) bool {
+	var netErr net.Error
+	return !dialError(err) && (sessionEnded(err) || errors.As(err, &netErr) && netErr.Timeout())
+}
 
 // waitForSignature waits until the certificate has a fingerprint, which it gets with the signature. RouterOS mostly
 // answers a sign when it is done, but not always (seen on 7.26rc4), and until then no setting takes the certificate:
-// "input does not match any value". The certificate keeps its id in the state whatever happens.
+// "input does not match any value". The certificate keeps its id in the state whatever happens. The wait ends with the
+// create timeout, and before that only if the router is gone: one that is busy, see busyError, may still be signing.
 //
 // The first reads follow each other soon, as a signature mostly takes a second, and later ones after up to 10 seconds:
 // a router that makes a large key is busy, and may cut off a request.
-func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) diag.Diagnostics {
+//
+// signErr is the error of the command to sign, if it got no answer, or nil. Then the router may be signing, or not:
+// it never got the command, it restarted, or it dropped the command. RouterOS signs one certificate at a time over REST,
+// and drops a command that waits for its turn when its request ends (measured on 7.25.3). The provider sends it again
+// once the router is not signing.
+//
+// Reading the certificate does not tell whether it is being signed, but giving it the name that it has does: RouterOS
+// refuses every change while it signs, "Template being used!". Otherwise it takes this one, which changes nothing: the
+// name was just read from the router, it is the only setting in the request, and RouterOS writes nothing to its log
+// (measured on 7.25.3). Any refusal counts as signing.
+func waitForSignature(ctx context.Context, d *schema.ResourceData, sign func() error, signErr error, c Client) diag.Diagnostics {
 	timeout := d.Timeout(schema.TimeoutCreate)
-	noAnswer := func(err error) bool { return transportError(err) || sessionEnded(err) }
-	check := func() error {
+	// check returns the name on the router, too, which another client may have changed.
+	check := func() (name string, err error) {
 		certs, err := ReadItems(&ItemId{Id, d.Id()}, "/certificate", c)
 		switch {
 		case err != nil:
-			return err
+			return "", err
 		case len(*certs) == 0:
-			return errCertificateGone
+			return "", errCertificateGone
 		case (*certs)[0]["fingerprint"] == "":
-			return errNotSigned
+			return (*certs)[0][KeyName], errNotSigned
 		}
-		return nil
+		return "", nil
 	}
 
-	var lost time.Time // the start of the first request of those in a row that got no answer
+	var lost time.Time // the start of the first request of those in a row that did not get to the router
+	var idle time.Time // since when the router takes a change of the certificate, so it is not signing it
+	unanswered, refused := signErr != nil, false
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		start := time.Now()
-		err := check()
+		name, err := check()
 		switch {
 		case err == nil:
 			return nil
 		case errors.Is(err, errNotSigned):
+			lost = time.Time{}
+			if !unanswered {
+				return retry.RetryableError(err)
+			}
+			if _, err := UpdateItem(&ItemId{Id, d.Id()}, "/certificate", MikrotikItem{KeyName: name}, c); err != nil {
+				idle = time.Time{}
+			} else if idle.IsZero() {
+				idle = time.Now()
+			} else if time.Since(idle) >= settleTime && ctx.Err() == nil { // the first command can have been on its way
+				idle = time.Time{}
+				err := sign()
+				unanswered = err != nil
+				if err != nil && !noAnswer(err) {
+					// Once can be because the first command got there after all.
+					if refused {
+						return retry.NonRetryableError(finalError{signRefusedError{err}})
+					}
+					refused = true
+				}
+			}
+			return retry.RetryableError(err)
+		case busyError(err):
 			lost = time.Time{}
 			return retry.RetryableError(err)
 		case noAnswer(err):
@@ -793,7 +850,7 @@ func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) dia
 	if errors.As(err, &final) {
 		err = final.error
 	} else if err != nil {
-		err = check()
+		_, err = check()
 	}
 
 	cert := fmt.Sprintf("the certificate %q (id %s)", d.Get(KeyName), d.Id())
@@ -807,17 +864,22 @@ func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) dia
 		return nil
 	case errors.Is(err, errCertificateGone):
 		res.Summary, res.Detail = cert+" was removed from the router before it was signed", ""
-	case noAnswer(err):
-		res.Summary = fmt.Sprintf("the router stopped answering after the command to sign %s, so it is not known whether "+
-			"it is signed: %v", cert, err)
-	case !errors.Is(err, errNotSigned):
-		res.Summary = fmt.Sprintf("%s is on the router, and it may not be signed: reading it failed: %v", cert, err)
-	case errors.Is(ctx.Err(), context.Canceled):
-		res.Summary = cert + " is on the router, but it was not signed yet when Terraform was interrupted"
-	default:
+	case errors.As(err, new(signRefusedError)):
+		res.Summary = fmt.Sprintf("the router does not sign %s: %v", cert, err)
+		res.Detail = "The certificate stays in the state, tainted, and the next apply replaces it."
+	case busyError(err) || errors.Is(err, errNotSigned):
+		if errors.Is(ctx.Err(), context.Canceled) {
+			res.Summary = cert + " is on the router, but it was not signed yet when Terraform was interrupted"
+			break
+		}
 		res.Summary = fmt.Sprintf("%s is on the router, but RouterOS has not signed it within the create timeout of %s", cert, timeout)
 		res.Detail += " A large RSA key takes long on a slow router: raise `create` in the `timeouts` block of the " +
 			"resource, or use an elliptic curve."
+	case noAnswer(err):
+		res.Summary = fmt.Sprintf("the router stopped answering after the command to sign %s, so it is not known whether "+
+			"it is signed: %v", cert, err)
+	default:
+		res.Summary = fmt.Sprintf("%s is on the router, and it may not be signed: reading it failed: %v", cert, err)
 	}
 	return diag.Diagnostics{res}
 }

@@ -8,10 +8,12 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/http/httptrace"
 	neturl "net/url"
 	"reflect"
 	"regexp"
 	"strings"
+	"sync/atomic"
 )
 
 type RestClient struct {
@@ -23,6 +25,11 @@ type RestClient struct {
 	extra     *ExtraParams
 	*http.Client
 }
+
+// noConnectionError is the error of a request without a connection to the router, which therefore did not get it.
+type noConnectionError struct{ error }
+
+func (e noConnectionError) Unwrap() error { return e.error }
 
 type errorResponse struct {
 	Detail  string `json:"detail"`
@@ -91,9 +98,25 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	req.Header.Set("Content-Type", "application/json")
 	req.SetBasicAuth(c.Username, c.Password)
 
+	// The timeout of the client covers the connection, too, and its error is the same for both. After a timeout
+	// net/http closes the connection, so the next request shows whether the router is still there.
+	var connected atomic.Bool
+	req = req.WithContext(httptrace.WithClientTrace(req.Context(), &httptrace.ClientTrace{
+		ConnectDone: func(_, _ string, err error) {
+			if err == nil {
+				connected.Store(true)
+			}
+		},
+		GotConn: func(httptrace.GotConnInfo) { connected.Store(true) },
+	}))
+
 	res, err := c.Do(req)
 	if err != nil {
-		return maskURLError(url.Path, err)
+		err = maskURLError(url.Path, err)
+		if !connected.Load() {
+			return noConnectionError{err}
+		}
+		return err
 	}
 
 	defer func() { _ = res.Body.Close() }()

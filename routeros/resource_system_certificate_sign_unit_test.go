@@ -4,6 +4,7 @@ import (
 	"bufio"
 	"cmp"
 	"context"
+	"crypto/tls"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -15,8 +16,10 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"slices"
 	"strings"
 	"sync"
+	"syscall"
 	"testing"
 	"time"
 
@@ -41,18 +44,34 @@ type signRouter struct {
 	mu         sync.Mutex
 	certs      map[string]MikrotikItem
 	last       int
-	reads      map[string]int // of a certificate since its sign
-	signedAt   int            // the read that finds it signed, 0 for a sign that answers when it is done
-	readErrors map[int]error  // the answer to such a read
-	gone       bool           // no read after the sign gets an answer
-	signTakes  time.Duration  // before the answer to a sign
-	log        []string       // the writes
+	reads      map[string]int     // of a certificate since its sign
+	signedAt   int                // the read that finds it signed, 0 for a sign that answers when it is done
+	readErrors map[int]error      // the answer to such a read
+	gone       bool               // no read after the sign gets an answer
+	signTakes  time.Duration      // before the answer to a sign
+	signErr    error              // the answer to a sign that the router carries out all the same
+	signFor    time.Duration      // how long it signs after the answer
+	busy       error              // the answer to a read while it signs
+	hang       time.Duration      // before the answer to a read while it signs
+	vanish     bool               // the router is gone after the sign
+	stop       func()             // closes its port and connections
+	done       time.Time          // the end of signFor
+	refuse     map[string][]error // the answers to the next commands of a kind, which it does not carry out
+	log        []string           // the writes
 }
 
 // run carries out a command as the API writes it, such as /certificate/print.
 func (r *signRouter) run(command string, args MikrotikItem, query map[string]string) (rows []MikrotikItem, err error) {
 	if strings.HasSuffix(command, "/sign") {
 		time.Sleep(r.signTakes)
+	}
+	if r.hang > 0 && strings.HasSuffix(command, "/print") {
+		r.mu.Lock()
+		signing := time.Now().Before(r.done)
+		r.mu.Unlock()
+		if signing {
+			time.Sleep(r.hang)
+		}
 	}
 	r.mu.Lock()
 	defer r.mu.Unlock()
@@ -65,6 +84,12 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 	}
 	if command != "print" {
 		r.log = append(r.log, command)
+	}
+	if errs := r.refuse[command]; len(errs) > 0 {
+		r.refuse[command] = errs[1:]
+		if errs[0] != nil {
+			return nil, errs[0]
+		}
 	}
 	switch command {
 	case "print":
@@ -83,19 +108,46 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 				if err := r.readErrors[n+1]; err != nil {
 					return nil, err
 				}
-				if n+1 >= r.signedAt {
+				if signing := time.Now().Before(r.done); signing && r.busy != nil {
+					return nil, r.busy
+				} else if !signing && n+1 >= r.signedAt {
 					cert["fingerprint"] = "f" + id[1:]
 				}
 			}
-			rows = append(rows, maps.Clone(cert))
+			row := maps.Clone(cert)
+			if list := args[".proplist"]; list != "" { // only these fields
+				fields := strings.Split(list, ",")
+				maps.DeleteFunc(row, func(k, _ string) bool { return !slices.Contains(fields, k) })
+			}
+			rows = append(rows, row)
 		}
 		return rows, nil
 	case "add":
+		for _, cert := range r.certs {
+			if cert["name"] == args["name"] {
+				return nil, errors.New("failure: Name exists, please choose another!")
+			}
+		}
 		r.last++
 		id := fmt.Sprintf("*%d", r.last)
 		cert := maps.Clone(args)
 		cert[".id"] = id
 		r.certs[id] = cert
+		return []MikrotikItem{maps.Clone(cert)}, nil
+	case "set": // REST has the id in the path
+		cert, ok := r.certs[args[".id"]]
+		if !ok {
+			return nil, errors.New("no such item")
+		}
+		if _, signing := r.reads[args[".id"]]; signing && cert["fingerprint"] == "" {
+			return nil, errors.New("failure: Template being used!")
+		}
+		for id, other := range r.certs {
+			if id != args[".id"] && other["name"] == args["name"] {
+				return nil, errors.New("failure: Name exists, please choose another!")
+			}
+		}
+		maps.Copy(cert, args)
 		return []MikrotikItem{maps.Clone(cert)}, nil
 	case "sign":
 		cert, ok := r.certs[args["number"]]
@@ -113,10 +165,15 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 			cert["ca"] = ca
 		}
 		r.reads[cert[".id"]] = 0
-		if r.signedAt == 0 {
+		r.done = time.Now().Add(r.signFor)
+		if r.vanish {
+			go r.stop()
+		}
+		if r.signedAt == 0 && r.signFor == 0 {
 			cert["fingerprint"] = "f" + cert[".id"][1:]
 		}
-		return nil, nil
+		cert["serial-number"] = "5E" + cert[".id"][1:]
+		return nil, r.signErr
 	case "add-scep":
 		for _, cert := range r.certs {
 			if cert["name"] == args["template"] {
@@ -125,11 +182,23 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 			}
 		}
 		return nil, errors.New("no such item")
-	case "remove", "issued-revoke":
-		if _, ok := r.certs[args["numbers"]]; !ok {
+	case "issued-revoke": // it stays on the router
+		cert, ok := r.certs[args["numbers"]]
+		if !ok {
+			return nil, errors.New("no such item")
+		}
+		if cert["ca"] == "" {
+			return nil, errors.New("failure: Not an issued certificate!")
+		}
+		cert["revoked"] = "true"
+		return nil, nil
+	case "remove": // a CA with the certificates it issued
+		ca, ok := r.certs[args["numbers"]]
+		if !ok {
 			return nil, errors.New("no such item")
 		}
 		delete(r.certs, args["numbers"])
+		maps.DeleteFunc(r.certs, func(_ string, cert MikrotikItem) bool { return cert["ca"] != "" && cert["ca"] == ca["name"] })
 		return nil, nil
 	}
 	return nil, fmt.Errorf("no such command: %s", command)
@@ -145,6 +214,9 @@ func (r *signRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		}
 	case http.MethodPut:
 		command += "/add"
+	case http.MethodPatch: // /certificate/*1
+		menu, id, _ := strings.Cut(strings.TrimPrefix(command, "/"), "/")
+		command, args[".id"] = "/"+menu+"/set", id
 	}
 	if req.Method != http.MethodGet {
 		if err := json.NewDecoder(req.Body).Decode(&args); err != nil {
@@ -164,7 +236,7 @@ func (r *signRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 		reply = map[string]any{"error": http.StatusBadRequest, "message": "Bad Request", "detail": err.Error()}
 	case rows == nil:
 		reply = []MikrotikItem{}
-	case req.Method == http.MethodPut:
+	case req.Method == http.MethodPut, req.Method == http.MethodPatch:
 		reply = rows[0]
 	}
 	_ = json.NewEncoder(w).Encode(reply)
@@ -208,6 +280,8 @@ func (r *signRouter) serveAPI(conn net.Conn) {
 			send("!done", nil)
 		case strings.HasSuffix(words[0], "/add"):
 			send("!done", MikrotikItem{"ret": rows[0][".id"]})
+		case strings.HasSuffix(words[0], "/set"):
+			send("!done", nil)
 		default:
 			for _, row := range rows {
 				send("!re", row)
@@ -267,6 +341,7 @@ func (r *signRouter) start(t *testing.T, transport TransportType) {
 		// On a connection that was used before, net/http sends a GET again by itself.
 		server.Config.SetKeepAlivesEnabled(false)
 		t.Setenv("ROS_HOSTURL", server.URL)
+		r.stop = func() { _ = server.Listener.Close(); server.CloseClientConnections() }
 		return
 	}
 	l, err := net.Listen("tcp", "127.0.0.1:0")
@@ -275,12 +350,25 @@ func (r *signRouter) start(t *testing.T, transport TransportType) {
 	}
 	t.Cleanup(func() { _ = l.Close() })
 	t.Setenv("ROS_HOSTURL", "api://"+l.Addr().String())
+	var mu sync.Mutex
+	var conns []net.Conn
+	r.stop = func() {
+		_ = l.Close()
+		mu.Lock()
+		defer mu.Unlock()
+		for _, conn := range conns {
+			_ = conn.Close()
+		}
+	}
 	go func() {
 		for {
 			conn, err := l.Accept()
 			if err != nil {
 				return
 			}
+			mu.Lock()
+			conns = append(conns, conn)
+			mu.Unlock()
 			go r.serveAPI(conn)
 		}
 	}()
@@ -363,15 +451,19 @@ resource "routeros_system_certificate" "web" {
 }
 
 func TestCertificateSignWaits(t *testing.T) {
-	lost := signLostTime
-	t.Cleanup(func() { signLostTime = lost })
-	signLostTime = time.Second
+	lost, settle := signLostTime, settleTime
+	t.Cleanup(func() { signLostTime, settleTime = lost, settle })
+	signLostTime, settleTime = time.Second, time.Second
 	for _, tt := range []struct {
 		name      string
 		router    *signRouter
 		scep      bool
 		interrupt bool
 		remove    bool          // another client removes the certificate during the wait
+		gone      bool          // the wait ends soon after signLostTime
+		request   time.Duration // how long a request may take, the default of the provider if 0
+		atLeast   time.Duration // the wait takes
+		writes    string        // to the router, not checked if ""
 		create    time.Duration // the create timeout, a minute if 0
 		want      string        // of the error, "" for none
 		noDetail  bool          // the error does not say what happens to the certificate
@@ -401,17 +493,65 @@ func TestCertificateSignWaits(t *testing.T) {
 		{name: "interrupted", router: &signRouter{signedAt: neverSigned}, interrupt: true, want: "when Terraform was interrupted"},
 		{name: "removed meanwhile", router: &signRouter{signedAt: neverSigned}, remove: true, noDetail: true,
 			want: `the certificate "web" (id *1) was removed from the router before it was signed`},
+		// RouterOS goes on signing without the request.
+		{name: "sign cut off, then signed", router: &signRouter{signedAt: 4, signErr: errCutOff}},
+		{name: "sign ended by the router, then signed", router: &signRouter{signedAt: 4, signErr: errors.New("Session closed")}},
+		{name: "sign cut off, signed at once", router: &signRouter{signErr: errCutOff}},
+		{name: "sign cut off, reads lost, then signed",
+			router: &signRouter{signedAt: 4, signErr: errCutOff, readErrors: map[int]error{1: errCutOff, 3: errCutOff}}},
+		{name: "sign cut off, never signed", router: &signRouter{signedAt: neverSigned, signErr: errCutOff}, create: 2 * time.Second,
+			want: "has not signed it within the create timeout of 2s"},
+		{name: "sign cut off, interrupted", router: &signRouter{signedAt: neverSigned, signErr: errCutOff}, interrupt: true,
+			want: "when Terraform was interrupted"},
+		{name: "sign cut off, router gone", router: &signRouter{signedAt: neverSigned, signErr: errCutOff, gone: true},
+			want: "the router stopped answering after the command to sign"},
+		// The router does not carry out the command: it is lost, or dropped in the queue of others.
+		{name: "sign lost, sent again", router: &signRouter{refuse: map[string][]error{"sign": {errCutOff}}}, writes: "add sign set set set sign"},
+		{name: "sign lost twice, sent again", router: &signRouter{refuse: map[string][]error{"sign": {errCutOff, errCutOff}}}},
+		{name: "sign sent again, signed late", router: &signRouter{signFor: 2 * time.Second, refuse: map[string][]error{"sign": {errCutOff}}}},
+		// Reads after 0, 0.5, 1.5 and 3.5 seconds: it does not sign at the first one, nor at the last two.
+		{name: "sign sent again, only if idle in a row", atLeast: 3 * time.Second, writes: "add sign set set set set sign",
+			router: &signRouter{refuse: map[string][]error{"sign": {errCutOff}, "set": {nil, errors.New("failure: Template being used!")}}}},
+		{name: "sign always lost", router: &signRouter{refuse: map[string][]error{"sign": slices.Repeat([]error{errCutOff}, 9)}}, create: 4 * time.Second,
+			want: "has not signed it within the create timeout of 4s"},
+		{name: "sign sent again, refused", router: &signRouter{refuse: map[string][]error{"sign": {errCutOff, errors.New("CA not found"), errors.New("CA not found")}}},
+			want: `the router does not sign the certificate "web" (id *1): `},
+		{name: "sign sent again, refused once", router: &signRouter{refuse: map[string][]error{"sign": {errCutOff, errors.New("Template is already being used!")}}}},
+		// A router that signs is busy, not gone, however long it takes: longer than signLostTime.
+		{name: "busy for long", router: &signRouter{signFor: 3 * time.Second, busy: errors.New("Session closed")}},
+		{name: "busy for long, sign cut off", router: &signRouter{signFor: 3 * time.Second, busy: errors.New("Session closed"), signErr: errCutOff}},
+		{name: "busy for long, API", router: &signRouter{signFor: 3 * time.Second, busy: errors.New("action timed out - try again, if error continues")}},
+		{name: "reads time out for long", router: &signRouter{signFor: 3 * time.Second, hang: time.Second}, request: 300 * time.Millisecond},
+		{name: "busy until create ends", router: &signRouter{signFor: time.Minute, busy: errors.New("Session closed")}, create: 3 * time.Second,
+			want: "has not signed it within the create timeout of 3s"},
+		{name: "router disappears", router: &signRouter{signFor: time.Minute, vanish: true}, gone: true,
+			want: `the router stopped answering after the command to sign the certificate "web" (id *1)`},
+		{name: "router disappears, sign cut off", router: &signRouter{signFor: time.Minute, vanish: true, signErr: errCutOff}, gone: true,
+			want: `the router stopped answering after the command to sign the certificate "web" (id *1)`},
+		// An error that the router reports is the answer, whatever the certificate does.
+		{name: "sign refused", router: &signRouter{signedAt: 2, signErr: errors.New("CA not found")}, want: "CA not found", noDetail: true},
 		// The server may never answer: the apply does not wait for it.
 		{name: "SCEP", router: &signRouter{signedAt: neverSigned}, scep: true},
 	} {
 		for transportName, transport := range testTransports {
+			from := tt.router
+			router := &signRouter{signedAt: from.signedAt, readErrors: from.readErrors, gone: from.gone, signTakes: from.signTakes,
+				signErr: from.signErr, signFor: from.signFor, busy: from.busy, hang: from.hang, vanish: from.vanish,
+				refuse: maps.Clone(from.refuse)}
+			router.start(t, transport)
+			provider := Provider()
+			if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+				t.Fatal(diags)
+			}
 			t.Run(tt.name+"/"+transportName, func(t *testing.T) {
-				router := &signRouter{signedAt: tt.router.signedAt, readErrors: tt.router.readErrors, gone: tt.router.gone,
-					signTakes: tt.router.signTakes}
-				router.start(t, transport)
-				provider := Provider()
-				if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
-					t.Fatal(diags)
+				t.Parallel() // the settings of the provider are read
+				if tt.request > 0 {
+					switch c := provider.Meta().(type) {
+					case *RestClient:
+						c.Timeout = tt.request
+					case *ApiClient:
+						c.timeout = tt.request
+					}
 				}
 				ctx, cancel := context.WithCancel(t.Context())
 				defer cancel()
@@ -455,8 +595,14 @@ func TestCertificateSignWaits(t *testing.T) {
 
 				start := time.Now()
 				state, diags := r.Apply(ctx, state, diff, provider.Meta())
-				if took := time.Since(start); tt.router.gone && (took < signLostTime || took > 10*time.Second) {
+				if took := time.Since(start); (tt.router.gone || tt.gone) && (took < signLostTime || took > 10*time.Second) {
 					t.Errorf("gave up after %v, want soon after %v", took, signLostTime)
+				}
+				if took := time.Since(start); took < tt.atLeast {
+					t.Errorf("took %v, want at least %v", took, tt.atLeast)
+				}
+				if got := router.writes(); tt.writes != "" && got != tt.writes {
+					t.Errorf("writes %q, want %q", got, tt.writes)
 				}
 				if state == nil || state.ID != "*1" {
 					t.Fatalf("state %v, want the certificate *1: %v", state, diags)
@@ -481,6 +627,101 @@ func TestCertificateSignWaits(t *testing.T) {
 					t.Errorf("detail %q", diags[0].Detail)
 				}
 			})
+		}
+	}
+}
+
+// A request without a connection never got to the router, so the provider does not wait for its signature.
+func TestCertificateSignWithoutConnection(t *testing.T) {
+	for name, transport := range testTransports {
+		t.Run(name, func(t *testing.T) {
+			(&signRouter{}).start(t, transport)
+			provider := Provider()
+			if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+				t.Fatal(diags)
+			}
+			l, err := net.Listen("tcp", "127.0.0.1:0")
+			if err != nil {
+				t.Fatal(err)
+			}
+			free := l.Addr().String()
+			_ = l.Close()
+			switch c := provider.Meta().(type) {
+			case *RestClient:
+				c.HostURL = "https://" + free
+			case *ApiClient:
+				c.HostURL, c.broken = free, io.EOF
+			}
+			err = provider.Meta().(Client).SendRequest(crudSign, &URL{Path: "/certificate"}, MikrotikItem{"number": "*1"}, nil)
+			if err == nil || !dialError(err) || !noAnswer(err) {
+				t.Errorf("error %v, want one of a connection that failed", err)
+			}
+		})
+	}
+	if dialError(&net.OpError{Op: "read", Err: io.EOF}) {
+		t.Error("an error of a connection taken for one without a connection")
+	}
+}
+
+// A router that takes no connection for the command to sign did not get it: the apply fails at once. Over the API the
+// command goes over the connection that is there.
+func TestCertificateSignRefusedConnection(t *testing.T) {
+	r := &signRouter{}
+	r.start(t, TransportREST)
+	provider := Provider()
+	if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+		t.Fatal(diags)
+	}
+	client := provider.Meta().(*RestClient)
+	client.Transport = TransportREST
+	client.Client.Transport = signRefused{client.Client.Transport}
+	res := ResourceSystemCertificate()
+	config := map[string]cty.Value{"name": cty.StringVal("web"), "common_name": cty.StringVal("web.example"),
+		"sign": cty.SetVal([]cty.Value{cty.ObjectVal(map[string]cty.Value{"ca": cty.NullVal(cty.String), "ca_crl_host": cty.NullVal(cty.String)})})}
+	diff, err := staticTestDiff(res, &terraform.InstanceState{}, config)
+	if err != nil {
+		t.Fatal(err)
+	}
+	diff.RawConfig = staticTestConfig(res, config)
+	ctx, cancel := context.WithTimeout(t.Context(), 20*time.Second)
+	defer cancel()
+	state, diags := res.Apply(ctx, &terraform.InstanceState{}, diff, client)
+	if state == nil || state.ID != "*1" || len(diags) != 1 || !strings.Contains(diags[0].Summary, "connection refused") || diags[0].Detail != "" {
+		t.Errorf("state %v, %v, want the error of the connection alone", state, diags)
+	}
+	if got := r.writes(); got != "add" {
+		t.Errorf("writes %q, want no change of the certificate after the error", got)
+	}
+}
+
+// signRefused refuses the connection for a sign.
+type signRefused struct{ http.RoundTripper }
+
+func (r signRefused) RoundTrip(req *http.Request) (*http.Response, error) {
+	if strings.HasSuffix(req.URL.Path, "/sign") {
+		return nil, &net.OpError{Op: "dial", Net: "tcp", Err: syscall.ECONNREFUSED}
+	}
+	return r.RoundTripper.RoundTrip(req)
+}
+
+// The timeout of a request has the same text with and without a connection.
+func TestRESTTimeoutWithoutConnection(t *testing.T) {
+	r := &signRouter{hang: time.Second, done: time.Now().Add(time.Minute)}
+	r.start(t, TransportREST)
+	c := &RestClient{ctx: t.Context(), HostURL: os.Getenv("ROS_HOSTURL"), Transport: TransportREST}
+	for _, tt := range []struct {
+		name string
+		dial func(ctx context.Context, network, address string) (net.Conn, error)
+		busy bool
+	}{
+		{"connection, no answer", nil, true},
+		{"no connection", func(ctx context.Context, _, _ string) (net.Conn, error) { <-ctx.Done(); return nil, ctx.Err() }, false},
+	} {
+		c.Client = &http.Client{Timeout: 300 * time.Millisecond,
+			Transport: &http.Transport{DialContext: tt.dial, TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}}
+		_, err := ReadItems(nil, "/certificate", c)
+		if err == nil || !noAnswer(err) || busyError(err) != tt.busy || dialError(err) == tt.busy {
+			t.Errorf("%s: %v: busy %t, no connection %t", tt.name, err, busyError(err), dialError(err))
 		}
 	}
 }

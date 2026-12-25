@@ -117,14 +117,14 @@ func TestRiskyMenus(t *testing.T) {
 		"/ip/firewall/mangle disabled", "/ip/firewall/raw disabled", "/interface/bridge/filter disabled", "/interface/bridge/nat disabled",
 		"/interface/ethernet/switch/rule disabled", "/ip/ipsec/policy disabled", "/ip/route disabled", "/ipv6/route disabled",
 		"/ip/settings max_neighbor_entries", "/ipv6/settings max_neighbor_entries", "/ip/service/webserver rest_plain",
-		"/ip/service/webserver rest_secure", "/ip/cloud ddns_enabled", "/ip/cloud back_to_home_vpn", "/routing/rule disabled",
+		"/ip/service/webserver rest_secure", "/ip/cloud ddns_enabled", "/ip/cloud back_to_home_vpn", "/routing/rule disabled", "/ip/socks enabled",
 	} {
 		menu, attribute, _ := strings.Cut(key, " ")
 		if riskyOf(menu)[attribute].Why == "" {
 			t.Errorf("%s is not in riskyFields", key)
 		}
 	}
-	if len(riskyFields) != 28 {
+	if len(riskyFields) != 29 {
 		t.Errorf("riskyFields has %d entries: this test needs the new one, too", len(riskyFields))
 	}
 }

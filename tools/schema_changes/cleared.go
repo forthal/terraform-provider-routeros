@@ -32,8 +32,8 @@ type clearBehavior struct {
 	Items []string // the items it was measured on
 	New   []string // what each of them had without the argument, "-" when not reported
 	Why   string
-	// guarded: unknown because the probe does not write what the measurement takes. Only
-	// while it runs: the reason in the file says so.
+	// guarded: unknown for no other reason than that the probe does not write what the
+	// measurement takes. Only while it runs: the reason in the file says so.
 	guarded bool
 }
 

@@ -517,3 +517,40 @@ func TestDatasourceBridgeFilterPassthrough(t *testing.T) {
 		}
 	})
 }
+
+// One rule with a negated number does not break the read of the others, and is found by that value.
+func TestDatasourceNegatedNumbers(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		for _, tt := range []struct{ name, list, path string }{
+			{"routeros_ip_firewall", "rules", "/ip/firewall/filter"},
+			{"routeros_ip_firewall", "mangle", "/ip/firewall/mangle"},
+			{"routeros_ip_firewall", "nat", "/ip/firewall/nat"},
+			{"routeros_ipv6_firewall", "rules", "/ipv6/firewall/filter"},
+		} {
+			for _, field := range []string{"dscp", "priority", "ingress-priority"} {
+				r.set(func(r *menuRouter) {
+					r.menus[tt.path] = []MikrotikItem{{".id": "*1", field: "!3"}, {".id": "*2", field: "3"}, {".id": "*3"}}
+				})
+				attr := KebabToSnake(field)
+				ds := Provider().DataSourcesMap[tt.name]
+				d := schema.TestResourceDataRaw(t, ds.Schema, map[string]any{tt.list: []any{map[string]any{}}})
+				if diags := ds.ReadContext(t.Context(), d, c); len(diags) > 0 {
+					t.Errorf("%s %s with %s: %v", tt.name, tt.list, attr, diags)
+					continue
+				}
+				got := []string{}
+				for _, item := range d.Get(tt.list).([]any) {
+					got = append(got, fmt.Sprint(item.(map[string]any)[attr]))
+				}
+				if want := []string{"!3", "3", ""}; !slices.Equal(got, want) {
+					t.Errorf("%s %s: %s is %q, want %q", tt.name, tt.list, attr, got, want)
+				}
+				found := datasourceItems(t, c, tt.name, tt.list, map[string]any{tt.list: []any{
+					map[string]any{KeyFilter: map[string]any{attr: "!3"}}}})
+				if !slices.Equal(found, []string{"*1"}) {
+					t.Errorf("%s %s: %s = !3 finds %q", tt.name, tt.list, attr, found)
+				}
+			}
+		}
+	})
+}

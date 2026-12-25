@@ -1,0 +1,254 @@
+# ADR-0006: Safe Mode around writes, as an option
+
+**Status:** Proposed
+**Date:** 2026-12-25
+**Deciders:** forthal
+
+Nothing of this is built yet. The measurements are from one router, a
+hAP ax3 with RouterOS 7.25.3. What another release may do differently is
+under "Tests".
+
+## Context
+
+A firewall rule in the wrong place, a changed address or a VLAN on the wrong
+port can cut Terraform off from the router, and with it the person who runs
+it. The change stays, and somebody has to go to the router. The console and
+WinBox have Safe Mode against this: what was changed since it was taken is
+undone when the session ends without a release. The provider has nothing like
+it.
+
+RouterOS has Safe Mode over the API too: `/safe-mode/take`, `release` (keep
+the changes), `unroll` (undo them now) and `print`.
+
+Terraform sets a limit: it does not tell a provider when an apply starts or
+how it ended. When the resources of the provider are done, Terraform tells it
+to stop, waits two seconds, and shows no error from it any more.
+
+### Measurements (2026-12-25, hAP ax3, RouterOS 7.25.3)
+
+**What is undone, and by whom**
+
+| Question | Result |
+|---|---|
+| Whose changes are undone | Everybody's: of the session that holds Safe Mode, of another API session, of REST and of SSH |
+| When | 5 to 7 ms after the holder closed its connection (4 of 4), 1 to 2 ms after `unroll` (3 of 3) |
+| `take` while another session holds it, API or console | No error: the answer lacks `ret=true`. Nothing is taken over |
+| `release` and `unroll` from another session | Of the **same user**: they work, also on Safe Mode of the console. Of another user, also one of the group `full`: nothing happens, without an error |
+| More than 100 changes | The 101st turns Safe Mode off and all of them stay (4 of 4). The holder's `print` shows `enabled=false` with `current=true`; `unroll` answers `ret=false` after 5 s. Changes of other sessions count too |
+| Policies | `api` and `read` are enough for `take` and `unroll`; an account that can write needs nothing more |
+| Put back | 49 of 58 changes tried, in 25 menus, among them users, groups, SSH keys, WireGuard, bridges, routes, services and the order of firewall rules. A removed item comes back with its `.id` |
+| Not put back | Changing or removing a file, everything in `/certificate` (a removed private key is gone), **the password of a user**, the servers of the NTP client. `/system/history` tells: such a change has an empty `undo`, or no entry |
+| REST | `take` over REST **holds after the answer**: all REST connections of a user share one session on the router. Closing them undoes nothing (watched for 25 s). But the router ends that session **10 minutes after it began**, also while it is in use (600 s, 2 of 2), and undoes the change with it: 29 s after `take` in the measurement |
+| A restart of the router while Safe Mode is held | **The change stays** (2 of 2) |
+
+**Time**
+
+| Question | Result |
+|---|---|
+| A connection that is cut without being closed | The router ends the session, and undoes the change, after **16 minutes** (962 and 963 s, 5 of 5), and only if it has something to send. An idle session was still there when the measurement ended, after 21 and 26 minutes (6 of 6). TCP keepalive of the client changes neither |
+| A job on the router (`/execute`, script `:delay 5s; /safe-mode/unroll`), connection cut | Undone after 6.8 to 7.1 s (3 of 3). The job outlives the connection that started it (3 of 3), and works with the policies `api,read,write`. `/system/script/job/remove` cancels it |
+| The same job, looking first whether the session that started it is still there | Undoes after a cut (3 of 3), and leaves the Safe Mode of the next session alone after a closed connection (3 of 3) |
+| A write stuck in the cut connection | Reaches the router **after the undo** and stays (3 of 3), unless the provider drops the connection with a reset (3 of 3) |
+| When a new firewall rule starts to work | **Up to 1.0 s after the answer to the write.** RouterOS loads the rules at most once a second: at once if the last change was more than a second ago (4 of 4), else up to 1.0 s later. The same for raw rules and with 1000 more rules. An address in a list that a rule uses, and an address limit of the service, work at once |
+| `take` and `release` | 2.3 ms together |
+| New TLS connection, login and one read | 47 ms |
+| A write alone | 1.7 ms over the API, 3.7 ms over REST |
+| A write with Safe Mode and a check, without waiting | 51 ms over either |
+
+The delay of the rules decides the cost. A check right after the write passed
+in 5 of 6 tries although the rule blocked the provider a moment later. With
+1.5 s of waiting the check failed in 6 of 6.
+
+The sequence of decision 2 was tried with a rule that really blocks the API
+port, 3 times each. The job was started before `take` here; the order of
+decision 2 is in the table above.
+
+| The rule drops | Undone by | Router reachable again |
+|---|---|---|
+| New connections only | The provider: `unroll` over the open connection | 0.1 s after `unroll` |
+| Everything on the port | The job on the router (delay 9 s) | 9.1 to 9.2 s after the write |
+
+## Decision
+
+1. **An option of the provider, off by default.**
+
+   ```terraform
+   provider "routeros" {
+     hosturl           = "apis://router.example"
+     safe_mode         = true # or ROS_SAFE_MODE
+     safe_mode_timeout = 60   # seconds, or ROS_SAFE_MODE_TIMEOUT
+   }
+   ```
+
+   `safe_mode_timeout` is the time after which the router undoes the change
+   by itself unless the provider has confirmed it.
+2. **Safe Mode around the writes, not around the apply.** For a write the
+   provider
+
+   1. takes Safe Mode, and goes on only if the answer is `ret=true`,
+   2. starts a job on the router that runs `/safe-mode/unroll` after
+      `safe_mode_timeout`, but only if the session that started it is still
+      there. A job that outlives a killed provider must not undo the Safe Mode
+      of the next one,
+   3. sends the write,
+   4. waits 1.5 s, then checks with a **new** connection, login and one read,
+      and tries again until 10 s before the job acts (a port of a bridge may
+      need seconds to forward). An open connection proves nothing: a firewall
+      that accepts `established` keeps it,
+   5. if the check passes: removes the job, looks whether it still holds Safe
+      Mode, and releases it,
+   6. if not: sends `unroll` over the open connection. If that is cut too, it
+      drops the connection with what is not delivered yet, and waits for the
+      job. Then it connects again, and the write fails with an error that says
+      the change was undone.
+
+   The resource whose write was undone gets the error, so the state does not
+   list what the router does not have.
+3. **Writes that Terraform sends at the same time share one check.** The
+   provider takes Safe Mode once for the writes that are waiting, and none of
+   them returns before the check has passed. When it fails, all of them are
+   undone and all of them get the error, which names them; `-parallelism=1`
+   finds the one. A group has at most 50 writes, for the limit of 100 changes.
+4. **It never touches the Safe Mode of somebody else.** `take` cannot take it
+   over. Without `ret=true` the provider tries again for 30 s, then fails
+   before writing, and names the user and the kind of session that
+   `/safe-mode/print` shows. It sends `release` and `unroll` only after its
+   own `take` and after `print` said `current=true`, because they would end
+   the Safe Mode of the same user in another session. If its own was ended by
+   somebody, the write gets an error: the router may have kept the change or
+   not, and the next plan shows it.
+5. **Only with `api://` and `apis://`.** With an `http://` or `https://`
+   `hosturl` the provider refuses `safe_mode` when it starts, and says to use
+   `apis://`. Safe Mode does work over REST, but the router ends the session
+   every 10 minutes whatever the provider does, and undoes the writes that are
+   waiting for their check. A second connection to the API beside REST would
+   need another port, open and configured, that users of REST may not have.
+6. **What the router cannot undo is written without Safe Mode**: `/file` and
+   `/certificate`. They would only cost time, and an error that promises an
+   undo would be false. For other writes the provider reads in
+   `/system/history` whether there is an `undo`, and the error says when there
+   is none (the password of a user, the NTP servers).
+
+## Limits, for the documentation
+
+- A change of what the provider itself connects with is always undone: the
+  address in `hosturl`, the port, certificate or address limit of the
+  service, its own account. Make it without `safe_mode`. The password of its
+  own account is worse: the check fails and the router does not undo it.
+- What others change on the router while the provider holds Safe Mode is
+  undone together with a failed write, and nobody else can take Safe Mode
+  meanwhile. During a long apply that is most of the time.
+- It protects the connection of this provider, not that of other people, and
+  only against what shows within the check, not against a lease that expires
+  an hour later.
+- Earlier writes of the same apply stay: it is not a transaction.
+- Restarting the router while a change waits for its undo keeps the change.
+  Wait for `safe_mode_timeout` instead of pulling the plug.
+- Another program with the same user can end the Safe Mode of the provider.
+  Give Terraform its own user.
+
+## Cost
+
+One write takes about 1.6 s instead of 2 to 4 ms, nearly all of it waiting
+for the firewall rules. Calculated, not measured: 200 resources that do not
+depend on each other take about 32 s in groups of 10, Terraform's default
+parallelism, and 5 minutes and 20 seconds one by one. Reading, and so a plan
+without changes, costs nothing more.
+
+## Options considered
+
+### A. One Safe Mode for the whole apply
+
+Cheap: one check. But the end of the apply is the stop of the provider, two
+seconds without a way to report an error. After an undo the state lists
+resources the router does not have, a large apply passes 100 changes, which
+turns the protection off without an error, and one failure undoes what
+Terraform has recorded as done.
+
+### B. Safe Mode around every write, undone when the router notices the lost connection
+
+The state stays true. But when the write cuts off the open connection too,
+nobody can send `unroll`, and the router keeps the session: 16 minutes if it
+has something to send, and an idle one, as the provider's would be, for
+at least 26 minutes. And writes one by one cost 1.6 s each.
+
+### C. B with a job on the router and a shared check (chosen)
+
+The time until the undo is known and set by the user, the state stays true,
+and parallel writes share the waiting. The price is more code: a queue, a
+job, and more cases that can fail.
+
+### D. Guess from the configuration
+
+The provider could look at a rule before writing it and ask for a
+confirmation, as another fork does (`lockout_ack`). It costs no time, but it
+stops the usual last rule `drop` of a chain, and does not see a rule with a
+matcher that cuts the provider off anyway.
+
+### E. The router's own time limit only, without Safe Mode
+
+A scheduler entry that restores a backup would restart the router and undo
+everything since the backup, also what is right.
+
+### F. Only documentation
+
+Users can take Safe Mode in WinBox by hand. It then undoes changes that
+Terraform has in its state, and ends at 100 changes.
+
+## Trade-off analysis
+
+The measurements speak for the feature, but not for having it always on. A
+change that cuts the provider off is undone reliably and within a known time,
+and that is worth much on a router far away. But 1.6 s for each group of
+writes is a lot for an apply with hundreds of resources, and other people's
+changes can be undone with it. So it is off by default, for the applies that
+touch firewall, addresses, bridges, VLANs or routes.
+
+Waiting less would be cheaper and wrong: the check would pass before the rule
+works. Checking only "dangerous" menus would be cheaper too, but the list of
+them would be a guess, as in option D.
+
+## Tests
+
+On every release of the CI matrix (7.24.8, 7.25.3, 7.26rc2), over the API:
+
+1. A rule that blocks new connections: the resource fails, the rule is gone,
+   the state does not have it.
+2. A rule that blocks everything: the same, by the job, and a write that was
+   on its way does not arrive later.
+3. Several resources at once, one of which blocks: all fail and are undone.
+4. A write that does no harm stays, and the job and Safe Mode are gone.
+5. Another session holds Safe Mode, of the same and of another user: the
+   provider writes nothing, and that Safe Mode and its changes are still
+   there.
+6. Somebody ends the provider's Safe Mode: the write gets an error.
+7. The provider is killed after the write: undone, and its job does not touch
+   the Safe Mode of the next run. An `https://` `hosturl` with `safe_mode` is
+   refused.
+8. The 101st change turns Safe Mode off and `print` shows it.
+9. The delay of firewall rules is below 1.5 s. If a release needs longer, the
+   check would pass too early without anybody noticing.
+10. Which resources the router cannot undo: the lifecycle tests compare
+    `/system/history` with the list in the documentation.
+11. The existing acceptance tests of a few resources with `safe_mode = true`.
+
+The queue and the order of the commands are tested without a router, with a
+client that fails at each step.
+
+## Consequences
+
+- With the option off nothing changes: it is one more wrapper around the
+  client, as `bulk_read_refresh` is.
+- The provider depends on a job being able to `unroll` the Safe Mode of
+  another session of its user. That was measured, not found in the manual, so
+  test 2 has to run on every release.
+- Users of REST have to change `hosturl` to use the option.
+- Not measured: WinBox as the holder, a router with a slower CPU, and
+  releases other than 7.25.3.
+
+## Action items
+
+1. [ ] The owner decides on the option, its name and decisions 3 to 6.
+2. [ ] Build it with the tests above.
+3. [ ] Document it with its limits in the provider documentation and
+   TESTING.md.

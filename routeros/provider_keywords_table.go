@@ -165,6 +165,7 @@ var keywordTable = []keywordSet{
 		"/ip/hotspot/user/profile idle_timeout",
 		"/ip/hotspot/user/profile keepalive_timeout",
 		"/ip/hotspot/user/profile status_autorefresh",
+		"/ipv6/dhcp-server/binding parent_queue",
 		"/ipv6/nd ra_lifetime",
 		"/ipv6/nd/prefix prefix",
 		"/system/ntp/server auth_key",
@@ -580,6 +581,16 @@ var keywordTable = []keywordSet{
 	}},
 	{"128k|16M|16k|1M|1k|256k|2M|2k|32M|32k|4M|4k|512k|64k|8M|8k", false, []string{
 		"/ip/traffic-flow cache_entries",
+	}},
+	{"bottom|first", false, []string{
+		"/ipv6/dhcp-server/binding insert_queue_before",
+	}},
+	{"default|default-small|ethernet-default|hotspot-default|multi-queue-ethernet-default|" +
+		"only-hardware-queue|pcq-download-default|pcq-upload-default|synchronous-default|wireless-default", false, []string{
+		"/ipv6/dhcp-server/binding queue_type",
+	}},
+	{"all", false, []string{
+		"/ipv6/dhcp-server/binding server",
 	}},
 	{"output|prerouting", false, []string{
 		"/ipv6/firewall/raw chain",

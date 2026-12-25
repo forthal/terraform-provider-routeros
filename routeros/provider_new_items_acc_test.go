@@ -72,6 +72,8 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"request": "address", "pool-name": ""}, {"request": "info", "pool-name": ""}, {"request": "address,prefix"}, {"prefix-hint": "::/56"}}},
 	{"/ipv6/dhcp-server", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"address-pool": "static-only"}, {"prefix-pool": "static-only"}, {"use-radius": "yes"}}},
+	{"/ipv6/dhcp-server/binding", nil, MikrotikItem{"duid": "0x00030001020000000075", "iaid": "75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"ia-type": "na"}, {"rate-limit": "1M/1M"}}},
 	{"/ppp/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"use-ipv6": "no"}, {"use-ipv6": "required"}, {"local-address": "192.0.2.1"}}},
 	{"/queue/simple", nil, MikrotikItem{"name": "t075", "target": "192.0.2.1/32", "disabled": "yes"},
 		[]MikrotikItem{{}, {"max-limit": "1M/1M"}, {"total-max-limit": "1M"}, {"total-queue": "default"}}},

@@ -179,6 +179,7 @@ var secretsNotRead = map[string][]string{
 	},
 	"not measured: needs a DHCP client": {
 		"/ip/dhcp-server/lease reconfigure-key",
+		"/ipv6/dhcp-server/binding reconfigure-key",
 	},
 }
 

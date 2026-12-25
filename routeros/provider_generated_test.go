@@ -53,6 +53,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/ipv6/dhcp-server/binding": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+			{"/ipv6/pool", MikrotikItem{"name": "t012-extra1", "prefix": "2001:db8:a::/48", "prefix-length": "64"}},
+			{"/ipv6/pool", MikrotikItem{"name": "t012-extra2", "prefix": "2001:db8:b::/48", "prefix-length": "64"}},
+			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra2", "name": "t012-extra2"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "23", "name": "t012-extra1", "value": "'2001:db8::53'"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "24", "name": "t012-extra2", "value": "'example.org'"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "duid": "0x00030001020000000101", "iaid": "1"},
+		fields: `
+		allow-dual-stack-queue=yes
+		insert-queue-before=bottom
+		parent-queue=none
+		queue-type=default-small`,
+	},
 	"/ipv6/firewall/raw": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -106,6 +124,26 @@ var generatedClearedMenus = []clearedMenu{
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
 	},
+	{path: "/ipv6/dhcp-server/binding",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+			{"/ipv6/pool", MikrotikItem{"name": "t012-extra1", "prefix": "2001:db8:a::/48", "prefix-length": "64"}},
+			{"/ipv6/pool", MikrotikItem{"name": "t012-extra2", "prefix": "2001:db8:b::/48", "prefix-length": "64"}},
+			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra2", "name": "t012-extra2"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "23", "name": "t012-extra1", "value": "'2001:db8::53'"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "24", "name": "t012-extra2", "value": "'example.org'"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "duid": "0x00030001020000000101", "iaid": "1"},
+		fields: `
+		address-lists=t012a | empty
+		dhcp-option=t012-extra1 | empty
+		ia-type=na | pd
+		prefix-pool=t012-extra1 | empty
+		rate-limit=10M/20M | empty
+		server=t012-extra1 | all`,
+	},
 	{path: "/ipv6/firewall/raw",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -117,6 +155,7 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/interface/bridge/nat": "action new-priority to-arp-reply-mac-address to-dst-mac-address to-src-mac-address",
-	"/ipv6/firewall/raw":    "action",
+	"/interface/bridge/nat":     "action new-priority to-arp-reply-mac-address to-dst-mac-address to-src-mac-address",
+	"/ipv6/dhcp-server/binding": "address",
+	"/ipv6/firewall/raw":        "action",
 }

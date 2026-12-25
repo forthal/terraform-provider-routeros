@@ -56,6 +56,10 @@ func getIPv6FirewallNatSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"connection_state": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"connection_type": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -95,6 +99,14 @@ func getIPv6FirewallNatSchema() *schema.Schema {
 				},
 				KeyDynamic: {
 					Type:     schema.TypeBool,
+					Computed: true,
+				},
+				"headers": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"hop_limit": {
+					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"icmp_options": {
@@ -232,6 +244,10 @@ func getIPv6FirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

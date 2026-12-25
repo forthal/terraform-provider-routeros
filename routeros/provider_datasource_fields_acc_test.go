@@ -70,6 +70,24 @@ func TestAccDatasourceFields_firewall(t *testing.T) {
 		datasourceFieldsItem{name: "hops", args: MikrotikItem{"hop-limit": "equal:1"}, fields: "hop-limit"},
 		datasourceFieldsItem{name: "jump", args: MikrotikItem{"action": "jump", "jump-target": "t045b"}, fields: "jump-target"},
 		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"})
+	testDatasourceFields(t, "routeros_ipv6_firewall", "mangle", "/ipv6/firewall/mangle", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
+		datasourceFieldsItem{name: "headers", args: MikrotikItem{"headers": "frag:contains"}, fields: "headers"},
+		datasourceFieldsItem{name: "hops", args: MikrotikItem{"hop-limit": "equal:1"}, fields: "hop-limit"},
+		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"},
+		datasourceFieldsItem{name: "new-hops", args: MikrotikItem{"action": "change-hop-limit", "new-hop-limit": "set:5"}, fields: "new-hop-limit"},
+		datasourceFieldsItem{name: "dnpt", args: MikrotikItem{"chain": "prerouting", "action": "dnpt", "src-prefix": "2001:db8:45::/64",
+			"dst-prefix": "2001:db8:46::/64"}, fields: "src-prefix dst-prefix"},
+		datasourceFieldsItem{name: "tzsp", args: MikrotikItem{"action": "sniff-tzsp", "sniff-target": "192.0.2.9", "sniff-target-port": "37008"},
+			fields: "sniff-target sniff-target-port"},
+		datasourceFieldsItem{name: "pc", args: MikrotikItem{"action": "sniff-pc", "sniff-target": "192.0.2.9", "sniff-id": "7"},
+			fields: "sniff-target sniff-id"})
+	testDatasourceFields(t, "routeros_ipv6_firewall", "nat", "/ipv6/firewall/nat", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
+		datasourceFieldsItem{name: "headers", args: MikrotikItem{"headers": "frag:contains"}, fields: "headers"},
+		datasourceFieldsItem{name: "hops", args: MikrotikItem{"hop-limit": "equal:1"}, fields: "hop-limit"},
+		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"},
+		datasourceFieldsItem{name: "state", args: MikrotikItem{"connection-state": "new"}, fields: "connection-state"})
 }
 
 func TestAccDatasourceFields_bridgeFilter(t *testing.T) {

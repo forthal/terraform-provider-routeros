@@ -40,7 +40,6 @@ test:
     out_interface_list: [all, dynamic]
     packet_mark: [lifecycle, lifecycle-changed]
     packet_type: [broadcast, host]
-    passthrough: [false, true]
     src_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
   apart:
     - why: These need `action = jump` and `mac_protocol = arp`.
@@ -68,6 +67,7 @@ test:
       values:
         ip_protocol: [dccp, '!47']
         new_priority: [from-ingress, "5"]
+        passthrough: [true, false]
     - why: These need `dst_mac_address = 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF` and `mac_protocol = length`.
       with: {dst_mac_address: '01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF', mac_protocol: length}
       values:

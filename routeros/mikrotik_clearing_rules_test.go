@@ -39,6 +39,10 @@ func TestClearingRules(t *testing.T) {
 			if item == nil {
 				item = MikrotikItem{}
 			}
+			// The probe has seen the no of a new item (tools/schema_changes/added).
+			if v, ok := item[field]; ok && v == way && v != "no" {
+				t.Errorf("%s %s: the item has it as %s, so that this is no proof that a new item has it", menu.path, field, way)
+			}
 			maps.Copy(item, parseUnsettableFields(t, args)[field])
 			got := clearingOfField(menu.path, field, itemValues(item))
 			want := clearing{key: field, value: way}

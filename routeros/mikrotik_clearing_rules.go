@@ -201,7 +201,7 @@ var clearingWays = map[string]map[string][]string{
 		"0":     {"cake-memlimit"},
 	},
 	"/radius":                       {"empty": {"called-id", "domain", "realm", "secret", "service"}, "0.0.0.0": {"src-address"}},
-	"/routing/id":                   {"yes": {"disabled"}},
+	"/routing/id":                   {"no": {"disabled"}},
 	"/routing/igmp-proxy/interface": {"empty": {"alternative-subnets"}, "no": {"upstream"}},
 	"/snmp": {
 		"empty": {"contact", "engine-id-suffix", "location", "trap-interfaces", "trap-target"},

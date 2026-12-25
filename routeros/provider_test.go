@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"regexp"
@@ -44,6 +45,33 @@ func init() {
 	testAccProviderFactories = protoFactories{
 		"routeros": func() (tfprotov5.ProviderServer, error) { return testServer(testAccProvider), nil },
 	}
+}
+
+var reRouterOSType = regexp.MustCompile(`\brouteros_\w+`)
+
+// testUnitTest is resource.UnitTest with a provider that has only what the steps
+// name. Terraform reads the schema of the whole provider with each of its commands,
+// ten in a step, and that takes nearly half of the time.
+func testUnitTest(t *testing.T, c resource.TestCase) {
+	t.Helper()
+	whole := testAccProvider
+	defer func() { testAccProvider = whole }()
+	testAccProvider = testOnlyUsed(Provider(), c.Steps)
+	resource.UnitTest(t, c)
+}
+
+// testOnlyUsed removes from a provider what the steps do not name.
+func testOnlyUsed(p *schema.Provider, steps []resource.TestStep) *schema.Provider {
+	used := map[string]bool{}
+	for _, s := range steps {
+		for _, name := range reRouterOSType.FindAllString(s.Config, -1) {
+			used[name] = true
+		}
+	}
+	unused := func(name string, _ *schema.Resource) bool { return !used[name] }
+	maps.DeleteFunc(p.ResourcesMap, unused)
+	maps.DeleteFunc(p.DataSourcesMap, unused)
+	return p
 }
 
 func testCheckMinVersion(t *testing.T, version string) bool {

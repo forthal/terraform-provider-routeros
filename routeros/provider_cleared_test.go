@@ -101,7 +101,7 @@ func TestClearedServer(t *testing.T) {
 	config := func(args string) string {
 		return providerConfig + "resource \"routeros_radius\" \"test\" {\n  address = \"192.0.2.1\"\n" + args + "}\n"
 	}
-	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+	testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 		{Config: config("  domain = \"a\"\n")},
 		{Config: config(""), ExpectError: regexp.MustCompile(`routeros_radius.domain\s+is\s+not\s+in\s+the\s+configuration\s+any\s+more`)},
 		{Config: config("  domain = \"a\"\n"), PreConfig: func() { keeps = false }},

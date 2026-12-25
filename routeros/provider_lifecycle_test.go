@@ -590,18 +590,19 @@ func (r *lifecycleRun) run(t *testing.T) {
 
 	test := func(steps ...resource.TestStep) {
 		t.Helper()
-		run := resource.Test
-		if r.offline {
-			run = resource.UnitTest
-		}
-		run(t, resource.TestCase{
+		c := resource.TestCase{
 			// Without clearedServer: the steps check every attribute on the router themselves.
 			ProtoV5ProviderFactories: protoFactories{
 				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
 			},
 			Steps:        steps,
 			CheckDestroy: r.checkDestroyed,
-		})
+		}
+		if r.offline {
+			testUnitTest(t, c)
+		} else {
+			resource.Test(t, c)
+		}
 		if t.Failed() {
 			t.FailNow()
 		}

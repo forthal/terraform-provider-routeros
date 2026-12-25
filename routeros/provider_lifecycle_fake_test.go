@@ -77,13 +77,30 @@ func testFakeProcess(t *testing.T, name string) (string, error) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run="+strings.Join(run, "/"), "-test.v", "-test.timeout="+limit.String())
 	cmd.WaitDelay = 5 * time.Second
-	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"))
+	// Terraform and this process live for moments: they need not tidy up often.
+	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"), "GOGC="+cmp.Or(os.Getenv("GOGC"), "400"))
 	b, err := cmd.CombinedOutput()
 	out := string(b)
 	if err == nil && !strings.Contains(out, "--- PASS: "+strings.Split(t.Name(), "/")[0]+" ") {
 		err = errors.New("the process did not run the test")
 	}
 	return out, err
+}
+
+// testInOwnProcess tells whether to run the test here: in a process of its own, or
+// with TF_ACC or -short as any other. Otherwise it starts that process, next to
+// those of other tests. For a test that takes long and changes what belongs to the
+// whole process.
+func testInOwnProcess(t *testing.T) bool {
+	t.Helper()
+	if os.Getenv(envFakeProcess) != "" || os.Getenv("TF_ACC") != "" || testing.Short() {
+		return true
+	}
+	t.Parallel()
+	if out, err := testFakeProcess(t, ""); err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+	return false
 }
 
 // testFakeRouter starts a router for the test r and points the provider at it.
@@ -255,8 +272,13 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case "/certificate/remove", "/file/remove":
 			menu := strings.TrimSuffix(path, "/remove")
-			f.menus[menu] = slices.DeleteFunc(f.menus[menu],
-				func(item MikrotikItem) bool { return item[".id"] == sent["numbers"] || item["name"] == sent["numbers"] })
+			which := cmp.Or(sent[".id"], sent["numbers"])
+			left := slices.DeleteFunc(slices.Clone(f.menus[menu]),
+				func(item MikrotikItem) bool { return item[".id"] == which || item[KeyName] == which })
+			if len(left) == len(f.menus[menu]) {
+				break // No such item.
+			}
+			f.menus[menu] = left
 			reply(http.StatusOK, []MikrotikItem{})
 			return
 		}

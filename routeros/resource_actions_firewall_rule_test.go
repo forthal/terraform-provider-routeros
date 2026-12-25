@@ -104,6 +104,7 @@ provider "routeros" {
 }
 ` + steps[i].Config
 	}
+	p = testOnlyUsed(p, steps)
 	resource.UnitTest(t, resource.TestCase{
 		ProtoV5ProviderFactories: protoFactories{
 			"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(p), nil },

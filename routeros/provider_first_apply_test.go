@@ -57,18 +57,15 @@ func (tf testTerraform) run(server func() tfprotov5.ProviderServer, config, comm
 		tf.t.Fatal(err)
 	}
 	command, fails := strings.CutPrefix(command, "!")
-	for _, args := range [][]string{{"init", "-no-color"}, append(strings.Fields(command), "-no-color")} {
-		cmd := exec.CommandContext(ctx, "terraform", args...)
-		cmd.Dir = tf.dir
-		cmd.Env = append(os.Environ(), "TF_REATTACH_PROVIDERS="+string(reattach))
-		b, err := cmd.CombinedOutput()
-		if want := fails && args[0] != "init"; (err != nil) != want {
-			tf.t.Fatalf("terraform %s: %v\n%s", strings.Join(args, " "), err, b)
-		} else if args[0] != "init" {
-			return string(b)
-		}
+	// The provider runs already, so there is nothing to init.
+	cmd := exec.CommandContext(ctx, "terraform", append(strings.Fields(command), "-no-color")...)
+	cmd.Dir = tf.dir
+	cmd.Env = append(os.Environ(), "TF_REATTACH_PROVIDERS="+string(reattach))
+	b, err := cmd.CombinedOutput()
+	if (err != nil) != fails {
+		tf.t.Fatalf("terraform %s: %v\n%s", command, err, b)
 	}
-	return ""
+	return string(b)
 }
 
 // testInFakeProcess tells whether this is the process of testFakeProcess, and

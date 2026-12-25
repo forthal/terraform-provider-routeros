@@ -183,11 +183,13 @@ ci-test:
 	if [ -n "$$(git status --porcelain)" ]; then echo "ci-test: uncommitted changes are not tested" >&2; fi; \
 	gh workflow run selected_testing.yml -R $(CI_REPO) --ref "$$branch" -f run="$$run" -f releases='$(subst ','\'',$(value RELEASES))'
 
+# The unit tests of the provider run Terraform against a fake router. In CI they
+# came close to the limit that go test has by itself, 10 minutes.
 check-offline:
 	go build ./...
 	go vet ./...
 	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
-	env -u TF_ACC go test -count=1 ./routeros
+	env -u TF_ACC go test -count=1 -timeout 20m ./routeros
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 

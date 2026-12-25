@@ -244,16 +244,17 @@ Every resource has the same test, `testLifecycle`
 
 1. created with only what is required (by the schema, or by RouterOS:
    `required`), and removed. In a menu with `set` only, the test first sets the
-   arguments in `preset` on the router, so that the result does not depend on
-   what the router had
+   arguments by hand on the router: they are not in the configuration, so they
+   have to stay, with an empty plan
 2. created with the first value of every argument
 3. changed in place to the second values, or replaced where `replaced` says so
 4. the own steps of the menu
 5. imported, and compared with the state
-6. the optional attributes left out of the configuration: the router keeps
-   their values (ADR-0003, decision 8), unless there is a default or `cleared`
-   says why not. An argument in `refused` is left out alone before that, and
-   the update has to fail with an error that names it
+6. the optional attributes left out of the configuration (ADR-0003, decision 8):
+   the router clears those whose removal is on the plan, and keeps the others.
+   One that nothing clears is left out alone before that, and the plan has to
+   fail with an error that names it. The test takes both from the schema and the
+   rules (`mikrotik_clearing_rules.go`), so neither needs an entry
 7. removed: the item is not on the router any more
 
 After each step the values on the router are compared, and Terraform plans
@@ -295,21 +296,29 @@ a reason, and the test fails without one:
 | `values`, `config` | values the standard part cannot know: another resource (`ref`), or something of this router (`lookup`) |
 | `untested`, `fixed` | an argument without values, or with the same one in every step |
 | `required` | an argument that RouterOS wants in an add, and the schema has as optional |
-| `replaced`, `cleared` | a change that replaces the item; a value that goes away when it is left out |
-| `refused` | an argument that cannot be left out again: the provider sends an empty value, and RouterOS has none for it. A bug of the provider that is known; the entry fails once it is fixed. `refusedAs` has the error where it does not name the argument, `onlyValue` tells on which routers the empty value is taken instead |
-| `preset` | an argument of a menu with `set` only whose value from the factory, or set by hand, stays on the plan as a removal. A bug of the provider that is known; the entry fails once it is fixed |
+| `replaced` | a change that replaces the item |
 | `notReported`, `notImported` | a value RouterOS does not show, or that an import lacks |
 | `skip` | a whole step; `update` only together with `left out`, which needs its values |
 | `before`, `beforeImport`, `after` | own steps and checks: before the first step, between the change and the import, after the removal |
 
-The schema tells which arguments go away when they are left out, and the test
-asks for them in `cleared` or `refused`, and in `preset`: the router's `no`
-looks the same for a value that it kept. `lifecycleCertificates` and `lifecycleCertificate` are for
-an argument that takes a certificate.
+`lifecycleCertificates` and `lifecycleCertificate` are for an argument that
+takes a certificate.
 
 The same entry in several menus belongs into the standard. `needs` says what a
 router needs for the test (a release, a package, an item in the menu); one
 without it skips the test, and an answer other than from RouterOS fails it.
+
+A new argument whose removal shows on the plan needs to say what clears it:
+`TestEveryRemovalHasARule` fails for one that is neither in
+`routeros/mikrotik_clearing_rules.go` nor in the list `unmeasured`.
+`TestAccClearFields` measures the rules on a router: add the field there first.
+For hardware that no test router has, `assumedWays` takes a rule from another
+source, which its comment lists.
+
+The state does not show that the router still has a removed value, and nor does
+the plan after a step. So the provider of the tests reads the item again after
+each update (`clearedServer`), and the apply fails when a removed value is still
+there. Give an attribute that a test removes a value that is not the default.
 
 Without `TF_ACC`, `go test ./routeros` runs the same steps against a fake router
 that takes everything and reports it as it was sent. That checks the data and

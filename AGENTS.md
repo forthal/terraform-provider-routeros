@@ -108,9 +108,9 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   - A yes/no argument is a `TypeBool`. One that was a string in a release
     also goes into `upgradeStringsToBools` around the resource
     (`routeros/provider_bool_attributes.go`), and into the table
-    `upgradedBools` of the tests. A matcher where not set differs from no
-    (`fragment`) stays a string: the SDK hides the removal of `false`
-    (ADR-0005).
+    `upgradedBools` of the tests. The matchers where not set differs from no
+    (`fragment`, `arp_gratuitous`) are strings from before the provider planned
+    the removal of a `false`, and stay so (ADR-0005).
   - An attribute becomes `Required` only if it takes every value an item on a
     router can have, also an empty one, so that an imported item can be
     managed (`routeros/provider_required_attributes.go`).

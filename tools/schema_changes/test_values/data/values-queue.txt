@@ -6,7 +6,9 @@
 /queue/tree comment lifecycle lifecycle%20changed # text
 /queue/tree disabled no yes # yes or no
 /queue/tree limit-at 1M 1500k # taken by a router in the tests of the client
-/queue/tree packet-mark t012a t012b # measured, see lists/
-/queue/tree parent ether2 ether3 # measured, see lists/
+/queue/tree max-limit 1 2 # measured, see lists/
+/queue/tree name lifecycle lifecycle-changed # text
+/queue/tree packet-mark lifecycle lifecycle-changed # text
+/queue/tree parent lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /queue/tree priority 2 3 # chosen by hand from the syntax, not tried
 /queue/tree queue default-small ethernet-default # measured, see lists/

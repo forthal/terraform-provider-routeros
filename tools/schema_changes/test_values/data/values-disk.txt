@@ -2,5 +2,4 @@
 /disk/settings auto-media-interface ether2 ether3 # measured, see lists/
 /disk/settings auto-media-sharing no yes # yes or no
 /disk/settings auto-smb-sharing no yes # yes or no
-/disk/settings auto-smb-user lifecycle-a lifecycle-b needs=/ip/smb/users # names of the two items in setup.txt
 /disk/settings default-mount-point-template [slot] [model]-[slot] # chosen by hand from the syntax, not tried

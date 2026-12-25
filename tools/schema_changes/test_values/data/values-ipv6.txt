@@ -1,16 +1,20 @@
 # path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/ipv6/address address 2001:db8:1::1/64 2001:db8:2::1/64 # measured, see samples.txt
 /ipv6/address advertise yes no # yes or no
 /ipv6/address auto-link-local yes no # yes or no
 /ipv6/address comment lifecycle lifecycle%20changed # text
 /ipv6/address disabled no yes # yes or no
 /ipv6/address eui-64 no yes # yes or no
 /ipv6/address from-pool lifecycle-a lifecycle-b needs=/ipv6/pool # names of the two items in setup.txt
+/ipv6/address from-pool-policy recommended strict # measured, see lists/
+/ipv6/address interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /ipv6/address no-dad no yes # yes or no
 /ipv6/dhcp-client accept-prefix-without-address yes no # yes or no
 /ipv6/dhcp-client add-default-route no yes # yes or no
 /ipv6/dhcp-client allow-reconfigure no yes # yes or no
 /ipv6/dhcp-client check-gateway arp bfd # measured, see lists/
 /ipv6/dhcp-client comment lifecycle lifecycle%20changed # text
+/ipv6/dhcp-client custom-duid 0x0003000102aabbccddee 0x0003000102aabbccddef # chosen by hand from the syntax, not tried
 /ipv6/dhcp-client custom-iana-id 1 2 # measured, see lists/
 /ipv6/dhcp-client custom-iapd-id 1 2 # measured, see lists/
 /ipv6/dhcp-client default-route-distance 35 36 # chosen by hand from the syntax, not tried
@@ -23,6 +27,7 @@
 /ipv6/dhcp-client prefix-address-lists 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
 /ipv6/dhcp-client prefix-hint 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/dhcp-client rapid-commit no yes # yes or no
+/ipv6/dhcp-client request address info # measured, see lists/
 /ipv6/dhcp-client script lifecycle lifecycle-changed # text
 /ipv6/dhcp-client use-interface-duid no yes # yes or no
 /ipv6/dhcp-client use-peer-dns yes no # yes or no
@@ -31,69 +36,124 @@
 /ipv6/dhcp-client/option comment lifecycle lifecycle%20changed # text
 /ipv6/dhcp-client/option name lifecycle lifecycle-changed # text
 /ipv6/dhcp-client/option value 'y' 'z' # chosen by hand from the syntax, not tried
+/ipv6/dhcp-server add-dns-entries no yes # yes or no
 /ipv6/dhcp-server add-dns-entries-suffix lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
-/ipv6/dhcp-server address-lists t012a t012b # measured, see lists/
+/ipv6/dhcp-server address-lists lifecycle lifecycle-changed # text
+/ipv6/dhcp-server address-pool lifecycle-a lifecycle-b needs=/ipv6/pool # names of the two items in setup.txt
 /ipv6/dhcp-server allow-dual-stack-queue no yes # yes or no
 /ipv6/dhcp-server binding-script lifecycle lifecycle-changed # text
 /ipv6/dhcp-server comment lifecycle lifecycle%20changed # text
+/ipv6/dhcp-server dhcp-option lifecycle-a lifecycle-b needs=/ipv6/dhcp-server/option # names of the two items in setup.txt
 /ipv6/dhcp-server disabled no yes # yes or no
 /ipv6/dhcp-server dns-none no yes # yes or no
 /ipv6/dhcp-server ignore-ia-na-bindings no yes # yes or no
 /ipv6/dhcp-server insert-queue-before bottom first # measured, see lists/
+/ipv6/dhcp-server interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /ipv6/dhcp-server lease-time 1h 2h # chosen by hand from the syntax, not tried
+/ipv6/dhcp-server name lifecycle lifecycle-changed # text
 /ipv6/dhcp-server parent-queue lifecycle-a lifecycle-b needs=/queue/simple # names of the two items in setup.txt
 /ipv6/dhcp-server preference 128 64 # chosen by hand from the syntax, not tried
+/ipv6/dhcp-server prefix-pool lifecycle-a lifecycle-b needs=/ipv6/pool # names of the two items in setup.txt
 /ipv6/dhcp-server rapid-commit yes no # yes or no
 /ipv6/dhcp-server route-distance 2 3 # chosen by hand from the syntax, not tried
+/ipv6/dhcp-server use-radius yes accounting # from its own test, and from the syntax
 /ipv6/dhcp-server use-reconfigure no yes # yes or no
 /ipv6/dhcp-server/option code 24 25 # chosen by hand from the syntax, not tried
 /ipv6/dhcp-server/option comment lifecycle lifecycle%20changed # text
+/ipv6/dhcp-server/option name lifecycle lifecycle-changed # text
 /ipv6/dhcp-server/option value 'y' 'z' # chosen by hand from the syntax, not tried
 /ipv6/dhcp-server/option/sets comment lifecycle lifecycle%20changed # text
 /ipv6/dhcp-server/option/sets name lifecycle lifecycle-changed # text
 /ipv6/dhcp-server/option/sets options lifecycle-a lifecycle-b needs=/ipv6/dhcp-server/option # names of the two items in setup.txt
+/ipv6/firewall/address-list address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/address-list comment lifecycle lifecycle%20changed # text
 /ipv6/firewall/address-list disabled no yes # yes or no
+/ipv6/firewall/address-list list lifecycle lifecycle-changed # text
+/ipv6/firewall/address-list timeout 2h 1h # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter action passthrough return # chosen by hand from the syntax, not tried
 /ipv6/firewall/filter address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
 /ipv6/firewall/filter address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter comment lifecycle lifecycle%20changed # text
 /ipv6/firewall/filter connection-bytes 1 2 # measured, see lists/
+/ipv6/firewall/filter connection-limit 100%2C64 200%2C48 with=protocol=tcp # measured, see samples.txt
 /ipv6/firewall/filter connection-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/filter connection-rate 0-1000 1000-2000 # measured, see samples.txt
+/ipv6/firewall/filter connection-state established invalid # measured, see lists/
 /ipv6/firewall/filter connection-type ftp h323 # measured, see lists/
 /ipv6/firewall/filter content lifecycle lifecycle-changed # text
 /ipv6/firewall/filter disabled no yes # yes or no
+/ipv6/firewall/filter dscp 1 2 # measured, see lists/
 /ipv6/firewall/filter dst-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/filter dst-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/filter dst-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/filter dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ipv6/firewall/filter dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/filter headers ah hop%2Cdst:contains # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter hop-limit equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter icmp-options 128:0 129:0 with=protocol=icmpv6 # measured, see samples.txt
 /ipv6/firewall/filter in-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/filter in-bridge-port-list all dynamic # measured, see lists/
+/ipv6/firewall/filter in-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/filter in-interface-list all dynamic # measured, see lists/
+/ipv6/firewall/filter ingress-priority 1 2 # measured, see lists/
 /ipv6/firewall/filter ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
-/ipv6/firewall/filter jump-target lifecycle lifecycle-changed with=action=jump # text
+/ipv6/firewall/filter jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ipv6/firewall/filter limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
 /ipv6/firewall/filter log no yes # yes or no
 /ipv6/firewall/filter log-prefix lifecycle lifecycle-changed # text
+/ipv6/firewall/filter nth 2%2C1 3%2C1 # measured, see samples.txt
 /ipv6/firewall/filter out-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/filter out-bridge-port-list all dynamic # measured, see lists/
 /ipv6/firewall/filter out-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/filter out-interface-list all dynamic # measured, see lists/
 /ipv6/firewall/filter packet-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/filter packet-size 100-200 300-400 # measured, see samples.txt
+/ipv6/firewall/filter per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ipv6/firewall/filter port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/filter priority 1 2 # measured, see lists/
+/ipv6/firewall/filter protocol dccp ddp # measured, see lists/
 /ipv6/firewall/filter random 1 2 # measured, see lists/
 /ipv6/firewall/filter reject-with icmp-address-unreachable icmp-admin-prohibited with=action=reject # measured, see lists/
 /ipv6/firewall/filter routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ipv6/firewall/filter src-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/filter src-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/filter src-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/filter src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ipv6/firewall/filter src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/filter tcp-flags syn ack with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/filter tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/filter time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
 /ipv6/firewall/filter tls-host example.com example.org with=protocol=tcp # chosen by hand from the syntax, not tried
+/ipv6/firewall/mangle action passthrough return # chosen by hand from the syntax, not tried
 /ipv6/firewall/mangle address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
 /ipv6/firewall/mangle address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ipv6/firewall/mangle chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ipv6/firewall/mangle comment lifecycle lifecycle%20changed # text
 /ipv6/firewall/mangle connection-bytes 1 2 # measured, see lists/
+/ipv6/firewall/mangle connection-limit 100%2C64 200%2C48 with=protocol=tcp # measured, see samples.txt
 /ipv6/firewall/mangle connection-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/mangle connection-nat-state dstnat srcnat # measured, see lists/
+/ipv6/firewall/mangle connection-rate 0-1000 1000-2000 # measured, see samples.txt
+/ipv6/firewall/mangle connection-state established invalid # measured, see lists/
 /ipv6/firewall/mangle connection-type ftp h323 # measured, see lists/
 /ipv6/firewall/mangle content lifecycle lifecycle-changed # text
 /ipv6/firewall/mangle disabled no yes # yes or no
+/ipv6/firewall/mangle dscp 1 2 # measured, see lists/
 /ipv6/firewall/mangle dst-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/mangle dst-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/mangle dst-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/mangle dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ipv6/firewall/mangle dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/mangle hop-limit equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ipv6/firewall/mangle icmp-options 128:0 129:0 with=protocol=icmpv6 # measured, see samples.txt
 /ipv6/firewall/mangle in-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/mangle in-bridge-port-list all dynamic # measured, see lists/
 /ipv6/firewall/mangle in-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/mangle in-interface-list all dynamic # measured, see lists/
+/ipv6/firewall/mangle ingress-priority 1 2 # measured, see lists/
 /ipv6/firewall/mangle ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
+/ipv6/firewall/mangle limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
 /ipv6/firewall/mangle log no yes # yes or no
 /ipv6/firewall/mangle log-prefix lifecycle lifecycle-changed # text
 /ipv6/firewall/mangle new-connection-mark lifecycle lifecycle-changed with=action=mark-connection # chosen by hand from the syntax, not tried
@@ -102,51 +162,98 @@
 /ipv6/firewall/mangle new-mss 40 41 with=action=change-mss,protocol=tcp,tcp-flags=syn # measured, see lists/
 /ipv6/firewall/mangle new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
 /ipv6/firewall/mangle new-priority from-dscp from-dscp-high-3-bits with=action=set-priority # measured, see lists/
+/ipv6/firewall/mangle new-routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ipv6/firewall/mangle nth 2%2C1 3%2C1 # measured, see samples.txt
 /ipv6/firewall/mangle out-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/mangle out-bridge-port-list all dynamic # measured, see lists/
 /ipv6/firewall/mangle out-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/mangle out-interface-list all dynamic # measured, see lists/
 /ipv6/firewall/mangle packet-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/mangle packet-size 100-200 300-400 # measured, see samples.txt
 /ipv6/firewall/mangle passthrough no yes # yes or no
+/ipv6/firewall/mangle per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ipv6/firewall/mangle port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/mangle priority 1 2 # measured, see lists/
+/ipv6/firewall/mangle protocol dccp ddp # measured, see lists/
 /ipv6/firewall/mangle random 1 2 # measured, see lists/
 /ipv6/firewall/mangle routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /ipv6/firewall/mangle src-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/mangle src-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/mangle src-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/mangle src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ipv6/firewall/mangle src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/mangle tcp-flags syn ack with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/mangle tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/mangle time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
 /ipv6/firewall/mangle tls-host example.com example.org with=protocol=tcp # chosen by hand from the syntax, not tried
+/ipv6/firewall/nat action passthrough return # chosen by hand from the syntax, not tried
 /ipv6/firewall/nat address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
 /ipv6/firewall/nat address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ipv6/firewall/nat chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ipv6/firewall/nat comment lifecycle lifecycle%20changed # text
 /ipv6/firewall/nat connection-bytes 1 2 # measured, see lists/
+/ipv6/firewall/nat connection-limit 100%2C64 200%2C48 with=protocol=tcp # measured, see samples.txt
 /ipv6/firewall/nat connection-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/nat connection-rate 0-1000 1000-2000 # measured, see samples.txt
 /ipv6/firewall/nat connection-type ftp h323 # measured, see lists/
 /ipv6/firewall/nat content lifecycle lifecycle-changed # text
 /ipv6/firewall/nat disabled no yes # yes or no
+/ipv6/firewall/nat dscp 1 2 # measured, see lists/
 /ipv6/firewall/nat dst-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/nat dst-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/nat dst-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/nat dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ipv6/firewall/nat dst-port 80 443 with=protocol=tcp # measured, see samples.txt
 /ipv6/firewall/nat hop-limit equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ipv6/firewall/nat icmp-options 128:0 129:0 with=protocol=icmpv6 # measured, see samples.txt
 /ipv6/firewall/nat in-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/nat in-bridge-port-list all dynamic # measured, see lists/
 /ipv6/firewall/nat in-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/nat in-interface-list all dynamic # measured, see lists/
+/ipv6/firewall/nat ingress-priority 1 2 # measured, see lists/
 /ipv6/firewall/nat ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
-/ipv6/firewall/nat jump-target lifecycle lifecycle-changed with=action=jump # text
+/ipv6/firewall/nat jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ipv6/firewall/nat limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
 /ipv6/firewall/nat log no yes # yes or no
 /ipv6/firewall/nat log-prefix lifecycle lifecycle-changed # text
+/ipv6/firewall/nat nth 2%2C1 3%2C1 # measured, see samples.txt
 /ipv6/firewall/nat out-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/nat out-bridge-port-list all dynamic # measured, see lists/
 /ipv6/firewall/nat out-interface all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/nat out-interface-list all dynamic # measured, see lists/
 /ipv6/firewall/nat packet-mark lifecycle lifecycle-changed # text
+/ipv6/firewall/nat packet-size 100-200 300-400 # measured, see samples.txt
+/ipv6/firewall/nat port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/nat priority 1 2 # measured, see lists/
+/ipv6/firewall/nat protocol dccp ddp # measured, see lists/
 /ipv6/firewall/nat random 1 2 # measured, see lists/
 /ipv6/firewall/nat routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /ipv6/firewall/nat src-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/firewall/nat src-address-list lifecycle lifecycle-changed # text
+/ipv6/firewall/nat src-address-type anycast multicast # measured, see lists/
+/ipv6/firewall/nat src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ipv6/firewall/nat src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/nat tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ipv6/firewall/nat time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
 /ipv6/firewall/nat to-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ipv6/firewall/nat to-ports 8080 8081 with=protocol=tcp # measured, see samples.txt
+/ipv6/nd advertise-dns no self # from its own test, and from the syntax
 /ipv6/nd advertise-mac-address yes no # yes or no
+/ipv6/nd comment lifecycle lifecycle%20changed # text
+/ipv6/nd disabled no yes # yes or no
+/ipv6/nd dns 2001:db8::1 2001:db8::2 # measured, see lists/
+/ipv6/nd hop-limit unspecified 33 # from its own test, and from the syntax
+/ipv6/nd interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /ipv6/nd managed-address-configuration no yes # yes or no
+/ipv6/nd mtu unspecified 1400 # from its own test, and from the syntax
 /ipv6/nd other-configuration no yes # yes or no
 /ipv6/nd pref64 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/nd ra-delay 4s 5s # chosen by hand from the syntax, not tried
+/ipv6/nd ra-interval 20s-1m 30s-1m30s # measured, see samples.txt
+/ipv6/nd ra-lifetime 30m 0s # from its own test, and from the syntax
 /ipv6/nd ra-preference high low # measured, see lists/
+/ipv6/nd reachable-time 90s 2m # chosen by hand from the syntax, not tried
+/ipv6/nd retransmit-interval 90s 2m # chosen by hand from the syntax, not tried
 /ipv6/nd/prefix 6to4-interface ether2 ether3 # measured, see lists/
 /ipv6/nd/prefix autonomous yes no # yes or no
 /ipv6/nd/prefix comment lifecycle lifecycle%20changed # text
@@ -157,15 +264,25 @@
 /ipv6/nd/prefix preferred-lifetime 1d 2d # chosen by hand from the syntax, not tried
 /ipv6/nd/prefix prefix 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /ipv6/nd/prefix valid-lifetime 5d 6d # chosen by hand from the syntax, not tried
+/ipv6/pool address-lists lifecycle lifecycle-changed # text
+/ipv6/pool comment lifecycle lifecycle%20changed # text
 /ipv6/pool from-pool lifecycle-a lifecycle-b needs=/ipv6/pool # names of the two items in setup.txt
+/ipv6/pool name lifecycle lifecycle-changed # text
+/ipv6/pool prefix 2001:db8::/48 2001:db8:1::/48 # measured, see samples.txt
+/ipv6/pool prefix-length 128 64 # from its own test, and from the syntax
+/ipv6/route blackhole no yes # yes or no
 /ipv6/route check-gateway arp bfd # measured, see lists/
+/ipv6/route comment lifecycle lifecycle%20changed # text
 /ipv6/route disabled no yes # yes or no
 /ipv6/route distance 5 35 # chosen by hand from the syntax, not tried
+/ipv6/route dst-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see samples.txt
+/ipv6/route gateway 2001:db8::1 2001:db8::2 # chosen by hand from the syntax, not tried
 /ipv6/route pref-src 2001:db8::1 2001:db8::2 # measured, see lists/
 /ipv6/route routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /ipv6/route scope 20 25 # chosen by hand from the syntax, not tried
 /ipv6/route target-scope 11 12 # chosen by hand from the syntax, not tried
-/ipv6/route vrf-interface bridge ether2 # measured, see lists/
+/ipv6/route vrf-interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ipv6/settings accept-redirects no yes-if-forwarding-disabled # measured, see lists/
 /ipv6/settings accept-router-advertisements no yes # measured, see lists/
 /ipv6/settings accept-router-advertisements-on all dynamic # measured, see lists/
 /ipv6/settings allow-fast-path no yes # yes or no

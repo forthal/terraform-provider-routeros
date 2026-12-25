@@ -1,12 +1,24 @@
 # path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/snmp contact lifecycle lifecycle-changed # text
+/snmp enabled no yes # yes or no
+/snmp engine-id-suffix 8a3c 8a3d # chosen by hand from the syntax, not tried
+/snmp location lifecycle lifecycle-changed # text
 /snmp src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/snmp trap-community lifecycle-a lifecycle-b needs=/snmp/community # names of the two items in setup.txt
+/snmp trap-generators interfaces start-trap # measured, see lists/
+/snmp trap-interfaces ether2 ether3 # measured, see lists/
 /snmp trap-target 192.0.2.1 192.0.2.2 # measured, see lists/
+/snmp trap-version 3 1 # from its own test, and from the syntax
 /snmp vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /snmp/community addresses 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /snmp/community authentication-password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/snmp/community authentication-protocol MD5 SHA1 # measured, see lists/
+/snmp/community comment lifecycle lifecycle%20changed # text
+/snmp/community denied-oids 1.3.6.1.2.1.1 1.3.6.1.2.1.2 # measured, see samples.txt
 /snmp/community disabled no yes # yes or no
 /snmp/community encryption-password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /snmp/community encryption-protocol DES AES # measured, see lists/
+/snmp/community name lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /snmp/community read-access yes no # yes or no
 /snmp/community security private authorized # from its own test, and from the syntax
 /snmp/community write-access no yes # yes or no

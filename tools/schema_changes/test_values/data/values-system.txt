@@ -1,8 +1,19 @@
 # path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/system/identity name lifecycle lifecycle-changed # text
 /system/note note lifecycle lifecycle-changed # text
+/system/note show-at-cli-login no yes # yes or no
+/system/note show-at-login no yes # yes or no
 /system/ntp/client enabled no yes # yes or no
+/system/ntp/client mode broadcast manycast # measured, see lists/
+/system/ntp/client servers 2001:db8::1 2001:db8::2 # measured, see lists/
 /system/ntp/client vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
-/system/ntp/server auth-key 101 102 needs=/system/ntp/key # names of the two items in setup.txt
+/system/ntp/server broadcast no yes # yes or no
+/system/ntp/server broadcast-addresses 192.0.2.1 192.0.2.2 # measured, see lists/
+/system/ntp/server enabled no yes # yes or no
+/system/ntp/server local-clock-stratum 5 6 # from its own test, and from the syntax
+/system/ntp/server manycast no yes # yes or no
+/system/ntp/server multicast no yes # yes or no
+/system/ntp/server use-local-clock no yes # yes or no
 /system/ntp/server vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /system/routerboard/settings auto-upgrade no # fixed: on, the next restart writes the boot firmware
 /system/routerboard/settings baud-rate 9600 57600 # chosen by hand from the syntax, not tried
@@ -13,4 +24,9 @@
 /system/routerboard/settings silent-boot no yes # yes or no
 /system/scheduler comment lifecycle lifecycle%20changed # text
 /system/scheduler disabled no yes # yes or no
+/system/scheduler interval 1h 2h # taken by a router in the tests of the client
+/system/scheduler name lifecycle lifecycle-changed # text
+/system/scheduler on-event :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried
+/system/scheduler policy read write # measured, see samples.txt
+/system/scheduler start-date 2036-01-02 2036-01-03 # chosen by hand from the syntax, not tried
 /system/scheduler start-time 10:00:00 11:00:00 # chosen by hand from the syntax, not tried

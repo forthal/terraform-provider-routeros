@@ -4,6 +4,7 @@
 /caps-man/aaa mac-caching 1m 2m # chosen by hand from the syntax, not tried
 /caps-man/aaa mac-format XX:XX:XX:XX:XX:XX XX-XX-XX-XX-XX-XX # chosen by hand from the syntax, not tried
 /caps-man/aaa mac-mode as-username as-username-and-password # measured, see lists/
+/caps-man/access-list action accept query-radius # measured, see lists/
 /caps-man/access-list allow-signal-out-of-range 10s always # taken by a router in the tests of the client, and from the syntax
 /caps-man/access-list ap-tx-limit 1 2 # taken by a router in the tests of the client, and from the syntax
 /caps-man/access-list client-to-client-forwarding no yes # yes or no
@@ -17,17 +18,21 @@
 /caps-man/access-list radius-accounting no yes # yes or no
 /caps-man/access-list signal-range 1 2 # measured, see lists/
 /caps-man/access-list ssid-regexp lifecycle lifecycle-changed # text
+/caps-man/access-list time 1h-2h%2Cmon 3h-4h%2Ctue # measured, see samples.txt
 /caps-man/access-list vlan-id 1 7 # taken by a router in the tests of the client, and from the syntax
 /caps-man/access-list vlan-mode no-tag use-service-tag # measured, see lists/
 /caps-man/channel band 2ghz-b 2ghz-b/g # measured, see lists/
 /caps-man/channel comment lifecycle lifecycle%20changed # text
 /caps-man/channel control-channel-width 10mhz 20mhz # measured, see lists/
 /caps-man/channel extension-channel Ce Ceee # measured, see lists/
+/caps-man/channel frequency 2412 2437 # measured, see samples.txt
+/caps-man/channel name lifecycle lifecycle-changed # text
 /caps-man/channel reselect-interval 10s 20s # measured, see lists/
 /caps-man/channel save-selected no yes # yes or no
 /caps-man/channel secondary-frequency disabled 5500 # chosen by hand from the syntax, not tried
 /caps-man/channel skip-dfs-channels no yes # yes or no
 /caps-man/channel tx-power 1 20 # taken by a router in the tests of the client, and from the syntax
+/caps-man/configuration channel lifecycle-a lifecycle-b needs=/caps-man/channel # names of the two items in setup.txt
 /caps-man/configuration comment lifecycle lifecycle%20changed # text
 /caps-man/configuration country albania algeria # measured, see lists/
 /caps-man/configuration datapath lifecycle-a lifecycle-b needs=/caps-man/datapath # names of the two items in setup.txt
@@ -44,9 +49,11 @@
 /caps-man/configuration max-sta-count 1 2 # taken by a router in the tests of the client, and from the syntax
 /caps-man/configuration mode ap # fixed: the only word RouterOS has
 /caps-man/configuration multicast-helper disabled full # taken by a router in the tests of the client
+/caps-man/configuration name lifecycle lifecycle-changed # text
 /caps-man/configuration rates lifecycle-a lifecycle-b needs=/caps-man/rates # names of the two items in setup.txt
 /caps-man/configuration rx-chains 1 1%2C3 # taken by a router in the tests of the client, and from the syntax
 /caps-man/configuration security lifecycle-a lifecycle-b needs=/caps-man/security # names of the two items in setup.txt
+/caps-man/configuration ssid lifecycle lifecycle-changed # text
 /caps-man/configuration tx-chains 1 0%2C2 # taken by a router in the tests of the client, and from the syntax
 /caps-man/datapath arp disabled enabled # measured, see lists/
 /caps-man/datapath bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
@@ -58,6 +65,7 @@
 /caps-man/datapath l2mtu 1600 1450 # taken by a router in the tests of the client, and from the syntax
 /caps-man/datapath local-forwarding no yes # yes or no
 /caps-man/datapath mtu 1500 1400 # chosen by hand from the syntax, not tried
+/caps-man/datapath name lifecycle lifecycle-changed # text
 /caps-man/datapath vlan-id 1 101 # taken by a router in the tests of the client, and from the syntax
 /caps-man/datapath vlan-mode no-tag use-service-tag # measured, see lists/
 /caps-man/manager ca-certificate none auto # measured, see lists/
@@ -86,6 +94,7 @@
 /caps-man/rates comment lifecycle lifecycle%20changed # text
 /caps-man/rates ht-basic-mcs mcs-0 mcs-1 # measured, see lists/
 /caps-man/rates ht-supported-mcs mcs-0 mcs-1 # measured, see lists/
+/caps-man/rates name lifecycle lifecycle-changed # text
 /caps-man/rates supported 6Mbps 2Mbps%2C11Mbps%2C9Mbps%2C12Mbps%2C24Mbps%2C48Mbps # taken by a router in the tests of the client, and from the syntax
 /caps-man/rates vht-basic-mcs mcs0-7 mcs0-8 # measured, see lists/
 /caps-man/rates vht-supported-mcs mcs0-7 mcs0-8 # measured, see lists/
@@ -97,6 +106,7 @@
 /caps-man/security encryption aes-ccm tkip # measured, see lists/
 /caps-man/security group-encryption aes-ccm tkip # measured, see lists/
 /caps-man/security group-key-update 30m 1h # chosen by hand from the syntax, not tried
+/caps-man/security name lifecycle lifecycle-changed # text
 /caps-man/security passphrase lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /caps-man/security tls-certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
 /caps-man/security tls-mode dont-verify-certificate no-certificates # measured, see lists/

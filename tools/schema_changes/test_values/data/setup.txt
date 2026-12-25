@@ -99,3 +99,7 @@
 /zerotier /zerotier name=lifecycle-b port=9992 disabled=yes
 /file /file name=lifecycle-a.txt contents=0.0.0.0%20a.example
 /file /file name=lifecycle-b.txt contents=0.0.0.0%20b.example
+/ip/ipsec/proposal /ip/ipsec/proposal name=lifecycle-a
+/ip/ipsec/proposal /ip/ipsec/proposal name=lifecycle-b
+/snmp/community /snmp/community name=lifecycle-a addresses=192.0.2.1/32
+/snmp/community /snmp/community name=lifecycle-b addresses=192.0.2.2/32

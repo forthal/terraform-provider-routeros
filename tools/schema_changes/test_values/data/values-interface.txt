@@ -12,6 +12,7 @@
 /interface/6to4 remote-address 192.0.2.1 192.0.2.2 # measured, see lists/
 /interface/bonding arp enabled disabled # measured, see lists/
 /interface/bonding arp-interval 10s 20s # from the syntax, not tried
+/interface/bonding arp-ip-targets 192.0.2.1 192.0.2.2 # measured, see lists/
 /interface/bonding arp-timeout 1m 2m # chosen by hand from the syntax, not tried
 /interface/bonding comment lifecycle lifecycle%20changed # text
 /interface/bonding disabled no yes # yes or no
@@ -19,6 +20,7 @@
 /interface/bonding forced-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/bonding lacp-mode active passive # measured, see lists/
 /interface/bonding lacp-rate 30secs 1sec # measured, see lists/
+/interface/bonding lacp-strict no yes # yes or no
 /interface/bonding lacp-system-priority 1 2 # from the syntax, not tried
 /interface/bonding lacp-user-key 5 6 with=mode=802.3ad # chosen by hand from the syntax, not tried
 /interface/bonding link-monitoring mii arp # measured, see lists/
@@ -27,14 +29,20 @@
 /interface/bonding mlag-id 5 6 with=mode=802.3ad # chosen by hand from the syntax, not tried
 /interface/bonding mode 802.3ad active-backup # measured, see lists/
 /interface/bonding mtu 1400 1450 # chosen by hand from the syntax, not tried
+/interface/bonding name lifecycle lifecycle-changed # text
+/interface/bonding primary ether3 ether4 with=mode=active-backup # measured, see samples.txt
 /interface/bonding slaves ether2 ether3 # measured, see lists/
 /interface/bonding transmit-hash-policy encap-2-and-3 encap-3-and-4 # measured, see lists/
 /interface/bonding up-delay 10s 20s # from the syntax, not tried
+/interface/bridge admin-mac 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/bridge ageing-time 6m 7m # chosen by hand from the syntax, not tried
 /interface/bridge arp enabled disabled # measured, see lists/
 /interface/bridge arp-inspection no yes # yes or no
+/interface/bridge arp-timeout 1m 2m # chosen by hand from the syntax, not tried
 /interface/bridge auto-mac yes no # yes or no
+/interface/bridge comment lifecycle lifecycle%20changed # text
 /interface/bridge dhcp-agent-circuit-id circuit-1 circuit-2 # chosen by hand from the syntax, not tried
+/interface/bridge dhcp-agent-remote-id remote-1 remote-2 # chosen by hand from the syntax, not tried
 /interface/bridge dhcp-snooping no yes # yes or no
 /interface/bridge dhcp-snooping-option82-policy drop keep # measured, see lists/
 /interface/bridge dhcpv6-agent-circuit-id circuit-1 circuit-2 # chosen by hand from the syntax, not tried
@@ -54,6 +62,7 @@
 /interface/bridge last-member-query-interval 2s 3s # chosen by hand from the syntax, not tried
 /interface/bridge max-hops 10 11 # chosen by hand from the syntax, not tried
 /interface/bridge max-learned-entries auto unlimited # measured, see lists/
+/interface/bridge max-message-age 15s 18s # chosen by hand from the syntax, not tried
 /interface/bridge membership-interval 5m 6m # chosen by hand from the syntax, not tried
 /interface/bridge mlag-heartbeat 10s 20s # from the syntax, not tried
 /interface/bridge mlag-init-delay 10s 20s # from the syntax, not tried
@@ -62,11 +71,13 @@
 /interface/bridge mlag-priority 1 2 # from the syntax, not tried
 /interface/bridge mld-version 1 2 with=igmp-snooping=yes # chosen by hand from the syntax, not tried
 /interface/bridge mtu auto 1400 # taken by a router in the tests of the client
-/interface/bridge multicast-querier no yes with=igmp-snooping=yes # yes or no
+/interface/bridge multicast-querier no yes # yes or no
 /interface/bridge multicast-router disabled permanent # measured, see lists/
 /interface/bridge mvrp no yes # yes or no
+/interface/bridge name lifecycle lifecycle-changed # text
 /interface/bridge port-cost-mode long short # measured, see lists/
 /interface/bridge priority 0x0000 0x1000 # measured, see lists/
+/interface/bridge protocol-mode rstp stp # taken by a router in the tests of the client
 /interface/bridge pvid 35 36 # taken by a router in the tests of the client
 /interface/bridge querier-interval 5m 6m # chosen by hand from the syntax, not tried
 /interface/bridge querier-uses-bridge-address no yes # yes or no
@@ -79,16 +90,33 @@
 /interface/bridge startup-query-interval 20s 25s # chosen by hand from the syntax, not tried
 /interface/bridge transmit-hold-count 5 7 # chosen by hand from the syntax, not tried
 /interface/bridge vlan-filtering no yes # yes or no
+/interface/bridge/filter action passthrough return # chosen by hand from the syntax, not tried
+/interface/bridge/filter arp-dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=arp # measured, see samples.txt
+/interface/bridge/filter arp-gratuitous no yes with=mac-protocol=arp # yes or no
+/interface/bridge/filter arp-hardware-type 1 !1 with=mac-protocol=arp # taken by a router in the tests of the client, and from the syntax
 /interface/bridge/filter arp-opcode request reply with=mac-protocol=arp # chosen by hand from the syntax, not tried
+/interface/bridge/filter arp-packet-type 0x800 5 with=mac-protocol=arp # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter arp-src-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=arp # measured, see samples.txt
+/interface/bridge/filter arp-src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=arp # measured, see samples.txt
+/interface/bridge/filter chain lifecycle lifecycle-changed # text
+/interface/bridge/filter comment lifecycle lifecycle%20changed # text
 /interface/bridge/filter disabled no yes # yes or no
+/interface/bridge/filter dst-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=ip # measured, see samples.txt
+/interface/bridge/filter dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter dst-port 80 443 with=mac-protocol=ip,ip-protocol=tcp # measured, see samples.txt
 /interface/bridge/filter in-bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /interface/bridge/filter in-bridge-list all dynamic # measured, see lists/
 /interface/bridge/filter in-interface ether2 ether3 # measured, see lists/
 /interface/bridge/filter in-interface-list all dynamic # measured, see lists/
-/interface/bridge/filter jump-target lifecycle lifecycle-changed with=action=jump # text
+/interface/bridge/filter ingress-priority 1 4 # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter ip-protocol dccp !47 with=mac-protocol=ip # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/interface/bridge/filter limit 10%2C5 20%2C5 # measured, see samples.txt
 /interface/bridge/filter log no yes # yes or no
 /interface/bridge/filter log-prefix lifecycle lifecycle-changed # text
+/interface/bridge/filter mac-protocol 802.2 arp # measured, see lists/
 /interface/bridge/filter new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
+/interface/bridge/filter new-priority from-ingress 5 # taken by a router in the tests of the client, and from the syntax
 /interface/bridge/filter out-bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /interface/bridge/filter out-bridge-list all dynamic # measured, see lists/
 /interface/bridge/filter out-interface ether2 ether3 # measured, see lists/
@@ -96,17 +124,41 @@
 /interface/bridge/filter packet-mark lifecycle lifecycle-changed # text
 /interface/bridge/filter packet-type broadcast host # measured, see lists/
 /interface/bridge/filter passthrough no yes # yes or no
+/interface/bridge/filter src-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=ip # measured, see samples.txt
+/interface/bridge/filter src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter src-port 80 443 with=mac-protocol=ip,ip-protocol=tcp # measured, see samples.txt
 /interface/bridge/filter stp-flags topology-change topology-change-ack with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter stp-forward-delay 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-hello-time 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-max-age 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-port 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-root-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-root-cost 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-root-priority 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-sender-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/bridge/filter stp-sender-priority 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # measured, see samples.txt
 /interface/bridge/filter stp-type config tcn with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # taken by a router in the tests of the client, and from the syntax
 /interface/bridge/filter tls-host example.com example.org with=mac-protocol=ip,ip-protocol=tcp,dst-port=443 # chosen by hand from the syntax, not tried
+/interface/bridge/filter vlan-encap ip arp with=mac-protocol=vlan # chosen by hand from the syntax, not tried
+/interface/bridge/filter vlan-id 5 4095 with=mac-protocol=vlan # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter vlan-priority 1 3 with=mac-protocol=vlan # taken by a router in the tests of the client, and from the syntax
 /interface/bridge/settings allow-fast-path yes no # yes or no
 /interface/bridge/settings use-ip-firewall no yes # chosen by hand from the syntax, not tried
 /interface/bridge/settings use-ip-firewall-for-pppoe no yes # yes or no
 /interface/bridge/settings use-ip-firewall-for-vlan no yes # yes or no
+/interface/detect-internet detect-interface-list none dynamic # chosen by hand from the syntax, not tried
+/interface/detect-internet internet-interface-list none dynamic # chosen by hand from the syntax, not tried
+/interface/detect-internet lan-interface-list none dynamic # chosen by hand from the syntax, not tried
 /interface/detect-internet request-interval 1m 2m # chosen by hand from the syntax, not tried
+/interface/detect-internet wan-interface-list none dynamic # chosen by hand from the syntax, not tried
 /interface/dot1x/client anon-identity lifecycle lifecycle-changed # text
 /interface/dot1x/client certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
+/interface/dot1x/client check-certificate yes-without-crl no # from its own test, and from the syntax
+/interface/dot1x/client comment lifecycle lifecycle%20changed # text
 /interface/dot1x/client disabled yes # fixed: enabled, the port has to authenticate
+/interface/dot1x/client eap-methods eap-mschapv2 eap-peap # measured, see lists/
+/interface/dot1x/client identity lifecycle lifecycle-changed # text
+/interface/dot1x/client interface ether2 ether3 # measured, see lists/
 /interface/dot1x/client password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/dot1x/server accounting yes no # yes or no
 /interface/dot1x/server auth-timeout 30s 40s # chosen by hand from the syntax, not tried
@@ -118,6 +170,7 @@
 /interface/dot1x/server interim-update 1m 2m # chosen by hand from the syntax, not tried
 /interface/dot1x/server mac-auth-mode mac-as-username mac-as-username-and-password # measured, see lists/
 /interface/dot1x/server radius-mac-format XX:XX:XX:XX:XX:XX XX-XX-XX-XX-XX-XX # measured, see lists/
+/interface/dot1x/server reauth-period 1m 1h # taken by a router in the tests of the client, and from the syntax
 /interface/dot1x/server reject-vlan-id 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/dot1x/server retrans-timeout 20s 25s # chosen by hand from the syntax, not tried
 /interface/dot1x/server server-fail-vlan-id 1 2 # taken by a router in the tests of the client, and from the syntax
@@ -126,21 +179,33 @@
 /interface/ethernet/switch/host drop no yes # yes or no
 /interface/ethernet/switch/host mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/ethernet/switch/host mirror no yes # yes or no
+/interface/ethernet/switch/host ports ether2 ether3 # measured, see lists/
 /interface/ethernet/switch/host redirect-to-cpu no yes # yes or no
 /interface/ethernet/switch/host share-vlan-learned no yes # yes or no
 /interface/ethernet/switch/host switch switch1 # fixed: the test routers have one switch
+/interface/ethernet/switch/host vlan-id auto 100 # taken by a router in the tests of the client, and from the syntax
 /interface/ethernet/switch/rule comment lifecycle lifecycle%20changed # text
 /interface/ethernet/switch/rule copy-to-cpu no yes # yes or no
-/interface/ethernet/switch/rule disabled no yes # yes or no
+/interface/ethernet/switch/rule disabled yes # fixed: enabled, a rule without new ports drops what it matches
 /interface/ethernet/switch/rule dscp 5 6 # chosen by hand from the syntax, not tried
+/interface/ethernet/switch/rule dst-address 192.0.2.1/255.255.255.255 10.0.0.0/255.0.0.0 # measured, see samples.txt
+/interface/ethernet/switch/rule dst-address6 2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff # measured, see samples.txt
+/interface/ethernet/switch/rule dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/ethernet/switch/rule dst-port 80 443 with=mac-protocol=ip,protocol=tcp # measured, see samples.txt
 /interface/ethernet/switch/rule flow-label 5 6 # chosen by hand from the syntax, not tried
 /interface/ethernet/switch/rule mac-protocol 802.2 arp # measured, see lists/
 /interface/ethernet/switch/rule mirror no yes # yes or no
+/interface/ethernet/switch/rule new-dst-ports ether3 ether4 # measured, see samples.txt
 /interface/ethernet/switch/rule new-vlan-id 1 2 # from the syntax, not tried
 /interface/ethernet/switch/rule new-vlan-priority 1 2 # chosen by hand from the syntax, not tried
+/interface/ethernet/switch/rule ports ether2 ether3 # measured, see lists/
 /interface/ethernet/switch/rule protocol dccp ddp # measured, see lists/
 /interface/ethernet/switch/rule rate 1000000 2000000 # chosen by hand from the syntax, not tried
 /interface/ethernet/switch/rule redirect-to-cpu no yes # yes or no
+/interface/ethernet/switch/rule src-address 192.0.2.1/255.255.255.255 10.0.0.0/255.0.0.0 # measured, see samples.txt
+/interface/ethernet/switch/rule src-address6 2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff 2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff # measured, see samples.txt
+/interface/ethernet/switch/rule src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # measured, see samples.txt
+/interface/ethernet/switch/rule src-port 80 443 with=mac-protocol=ip,protocol=tcp # measured, see samples.txt
 /interface/ethernet/switch/rule switch switch1 # fixed: the test routers have one switch
 /interface/ethernet/switch/rule traffic-class 5 6 # chosen by hand from the syntax, not tried
 /interface/ethernet/switch/rule vlan-header not-present present # measured, see lists/
@@ -151,7 +216,7 @@
 /interface/ethernet/switch/vlan independent-learning no yes # yes or no
 /interface/ethernet/switch/vlan ports ether2 ether3 # measured, see lists/
 /interface/ethernet/switch/vlan switch switch1 # fixed: the test routers have one switch
-/interface/ethernet/switch/vlan vlan-id 1 2 # from the syntax, not tried
+/interface/ethernet/switch/vlan vlan-id 100 200 # from its own test, and from the syntax
 /interface/gre6 clamp-tcp-mss yes no # yes or no
 /interface/gre6 comment lifecycle lifecycle%20changed # text
 /interface/gre6 disabled no yes # yes or no
@@ -159,15 +224,20 @@
 /interface/gre6 dscp inherit 10 # chosen by hand from the syntax, not tried
 /interface/gre6 ipsec-secret lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/gre6 keepalive 10s 20s # measured, see lists/
+/interface/gre6 local-address 2001:db8::1 2001:db8::2 # measured, see samples.txt
 /interface/gre6 mtu auto 1400 # taken by a router in the tests of the client
+/interface/gre6 name lifecycle lifecycle-changed # text
+/interface/gre6 remote-address 2001:db8::1 2001:db8::2 # chosen by hand from the syntax, not tried
 /interface/l2tp-client add-default-route no yes # yes or no
 /interface/l2tp-client allow chap mschap1 # measured, see lists/
 /interface/l2tp-client allow-fast-path no yes # yes or no
 /interface/l2tp-client comment lifecycle lifecycle%20changed # text
+/interface/l2tp-client connect-to 2001:db8::1 2001:db8::2 # measured, see lists/
 /interface/l2tp-client default-route-distance 5 35 with=add-default-route=yes # taken by a router in the tests of the client
 /interface/l2tp-client dial-on-demand no yes # yes or no
 /interface/l2tp-client disabled yes # fixed: enabled, the router connects
 /interface/l2tp-client ipsec-secret lifecycle-Test-1 lifecycle-Test-2 with=use-ipsec=yes,allow-fast-path=no # a made-up secret
+/interface/l2tp-client keepalive-timeout 30 disabled # from its own test, and from the syntax
 /interface/l2tp-client l2tp-proto-version l2tpv3-ip l2tpv3-udp # chosen by hand from the syntax, not tried
 /interface/l2tp-client l2tpv3-circuit-id lifecycle lifecycle-changed with=l2tp-proto-version=l2tpv3-ip # chosen by hand from the syntax, not tried
 /interface/l2tp-client l2tpv3-cookie-length 4-bytes 8-bytes with=l2tp-proto-version=l2tpv3-ip # chosen by hand from the syntax, not tried
@@ -175,17 +245,21 @@
 /interface/l2tp-client max-mru 1400 1410 # chosen by hand from the syntax, not tried
 /interface/l2tp-client max-mtu 1400 1410 # chosen by hand from the syntax, not tried
 /interface/l2tp-client mrru 1600 1610 # chosen by hand from the syntax, not tried
+/interface/l2tp-client name lifecycle lifecycle-changed # text
+/interface/l2tp-client password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/l2tp-client profile default-encryption default # measured, see lists/
 /interface/l2tp-client random-source-port no yes # yes or no
 /interface/l2tp-client src-address 192.0.2.1 192.0.2.2 # measured, see lists/
 /interface/l2tp-client use-ipsec no yes with=allow-fast-path=no # yes or no
 /interface/l2tp-client use-peer-dns no exclusively # measured, see lists/
+/interface/l2tp-client user lifecycle lifecycle-changed # text
 /interface/l2tp-server/server accept-proto-version all l2tpv2 # measured, see lists/
 /interface/l2tp-server/server accept-pseudowire-type all ether # measured, see lists/
 /interface/l2tp-server/server allow-fast-path no yes # yes or no
 /interface/l2tp-server/server authentication chap mschap1 # measured, see lists/
 /interface/l2tp-server/server caller-id-type ip-address number # measured, see lists/
 /interface/l2tp-server/server default-profile default default-encryption # measured, see lists/
+/interface/l2tp-server/server enabled no yes # yes or no
 /interface/l2tp-server/server ipsec-secret lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/l2tp-server/server keepalive-timeout 45 60 # chosen by hand from the syntax, not tried
 /interface/l2tp-server/server l2tpv3-circuit-id lifecycle lifecycle-changed # text
@@ -197,16 +271,25 @@
 /interface/l2tp-server/server max-sessions 10 20 # chosen by hand from the syntax, not tried
 /interface/l2tp-server/server mrru 1600 1610 # chosen by hand from the syntax, not tried
 /interface/l2tp-server/server one-session-per-host no yes # yes or no
+/interface/l2tp-server/server use-ipsec yes required # from its own test, and from the syntax
 /interface/list comment lifecycle lifecycle%20changed # text
+/interface/list exclude all dynamic # measured, see lists/
+/interface/list include all dynamic # measured, see lists/
+/interface/list name lifecycle lifecycle-changed # text
 /interface/list/member comment lifecycle lifecycle%20changed # text
 /interface/list/member disabled no yes # yes or no
-/interface/list/member interface bridge ether2 # measured, see lists/
+/interface/list/member interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/interface/list/member list lifecycle-a lifecycle-b needs=/interface/list # names of the two items in setup.txt
 /interface/lte/apn add-default-route yes no # yes or no
+/interface/lte/apn apn lifecycle lifecycle-changed # text
 /interface/lte/apn authentication none chap # measured, see lists/
 /interface/lte/apn comment lifecycle lifecycle%20changed # text
 /interface/lte/apn default-route-distance 3 4 # chosen by hand from the syntax, not tried
 /interface/lte/apn ip-type auto ipv4 # measured, see lists/
 /interface/lte/apn ipv6-interface ether2 ether3 # measured, see lists/
+/interface/lte/apn name lifecycle lifecycle-changed # text
+/interface/lte/apn passthrough-interface ether2 ether3 with=!ipv6-interface # measured, see samples.txt
+/interface/lte/apn passthrough-mac 02:00:00:00:01:01 02:00:00:00:01:02 with=!ipv6-interface,passthrough-interface=ether2 # chosen by hand from the syntax, not tried
 /interface/lte/apn password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/lte/apn use-network-apn no yes # yes or no
 /interface/lte/apn use-peer-dns yes no # yes or no
@@ -229,33 +312,49 @@
 /interface/ovpn-client certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
 /interface/ovpn-client cipher aes128-cbc aes128-gcm # measured, see lists/
 /interface/ovpn-client comment lifecycle lifecycle%20changed # text
+/interface/ovpn-client connect-to 2001:db8::1 2001:db8::2 # measured, see lists/
 /interface/ovpn-client disabled yes # fixed: enabled, the router connects
 /interface/ovpn-client mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/ovpn-client max-mtu 1400 1410 # chosen by hand from the syntax, not tried
 /interface/ovpn-client mode ip ethernet # measured, see lists/
+/interface/ovpn-client name lifecycle lifecycle-changed # text
 /interface/ovpn-client password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/ovpn-client port 1195 1196 # chosen by hand from the syntax, not tried
 /interface/ovpn-client profile default default-encryption # chosen by hand from the syntax, not tried
 /interface/ovpn-client protocol tcp udp # measured, see lists/
 /interface/ovpn-client route-nopull no yes # yes or no
 /interface/ovpn-client tls-version any only-1.2 # measured, see lists/
+/interface/ovpn-client use-peer-dns no exclusively # from its own test, and from the syntax
+/interface/ovpn-client user lifecycle lifecycle-changed # text
 /interface/ovpn-client verify-server-certificate no yes # yes or no
 /interface/ovpn-server comment lifecycle lifecycle%20changed # text
 /interface/ovpn-server disabled no yes # yes or no
+/interface/ovpn-server name lifecycle lifecycle-changed # text
+/interface/ovpn-server user lifecycle lifecycle-changed # text
 /interface/pppoe-client ac-name lifecycle lifecycle-changed # text
 /interface/pppoe-client add-default-route no yes # yes or no
 /interface/pppoe-client allow chap mschap1 # measured, see lists/
 /interface/pppoe-client comment lifecycle lifecycle%20changed # text
 /interface/pppoe-client default-route-distance 35 36 # chosen by hand from the syntax, not tried
 /interface/pppoe-client dial-on-demand no yes # yes or no
+/interface/pppoe-client disabled yes # fixed: enabled, the router connects
+/interface/pppoe-client host-uniq 0x0a1b 0x0a1c # chosen by hand from the syntax, not tried
+/interface/pppoe-client interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/interface/pppoe-client keepalive-timeout disabled 20 # taken by a router in the tests of the client, and from the syntax
 /interface/pppoe-client max-mru 1400 1410 # chosen by hand from the syntax, not tried
 /interface/pppoe-client max-mtu 1400 1410 # chosen by hand from the syntax, not tried
 /interface/pppoe-client mrru 1600 1610 # chosen by hand from the syntax, not tried
+/interface/pppoe-client name lifecycle lifecycle-changed # text
+/interface/pppoe-client password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/pppoe-client profile default default-encryption # measured, see lists/
 /interface/pppoe-client service-name lifecycle lifecycle-changed # text
 /interface/pppoe-client use-peer-dns no yes # yes or no
+/interface/pppoe-client user lifecycle lifecycle-changed # text
+/interface/pppoe-server comment lifecycle lifecycle%20changed # text
 /interface/pppoe-server disabled no yes # yes or no
+/interface/pppoe-server name lifecycle lifecycle-changed # text
 /interface/pppoe-server service lifecycle lifecycle-changed # text
+/interface/pppoe-server user lifecycle lifecycle-changed # text
 /interface/pppoe-server/server accept-empty-service no yes # yes or no
 /interface/pppoe-server/server accept-untagged yes no # yes or no
 /interface/pppoe-server/server authentication chap mschap1 # measured, see lists/
@@ -263,36 +362,52 @@
 /interface/pppoe-server/server default-profile default default-encryption # measured, see lists/
 /interface/pppoe-server/server disabled no yes # yes or no
 /interface/pppoe-server/server interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/interface/pppoe-server/server keepalive-timeout disabled 30 # taken by a router in the tests of the client, and from the syntax
 /interface/pppoe-server/server max-mru 1400 1410 # chosen by hand from the syntax, not tried
 /interface/pppoe-server/server max-mtu 1400 1410 # chosen by hand from the syntax, not tried
+/interface/pppoe-server/server max-sessions unlimited 10 # taken by a router in the tests of the client, and from the syntax
 /interface/pppoe-server/server mrru 1600 1610 # chosen by hand from the syntax, not tried
 /interface/pppoe-server/server one-session-per-host no yes # yes or no
+/interface/pppoe-server/server pado-delay 1 2 # measured, see lists/
+/interface/pppoe-server/server pppoe-over-vlan-range 100 200 # measured, see samples.txt
+/interface/pppoe-server/server service-name lifecycle lifecycle-changed # text
 /interface/sstp-server/server authentication chap mschap1 # measured, see lists/
 /interface/sstp-server/server certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
+/interface/sstp-server/server ciphers aes256-gcm-sha384 aes256-sha # measured, see lists/
 /interface/sstp-server/server default-profile default default-encryption # measured, see lists/
 /interface/sstp-server/server enabled no yes # yes or no
 /interface/sstp-server/server keepalive-timeout 60 45 # chosen by hand from the syntax, not tried
+/interface/sstp-server/server max-mru 1400 1410 # chosen by hand from the syntax, not tried
 /interface/sstp-server/server max-mtu 1400 1410 # chosen by hand from the syntax, not tried
 /interface/sstp-server/server mrru 1600 1610 # chosen by hand from the syntax, not tried
+/interface/sstp-server/server pfs yes required # from its own test, and from the syntax
 /interface/sstp-server/server port 1 2 # measured, see lists/
 /interface/sstp-server/server tls-version any only-1.2 # measured, see lists/
 /interface/sstp-server/server verify-client-certificate no yes # yes or no
+/interface/veth address 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
 /interface/veth comment lifecycle lifecycle%20changed # text
 /interface/veth container-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/veth dhcp no yes # yes or no
 /interface/veth disabled no yes # yes or no
+/interface/veth gateway 192.0.2.1 192.0.2.2 with=address=192.0.2.10/24 # measured, see samples.txt
+/interface/veth gateway6 2001:db8::1 2001:db8::2 with=address=192.0.2.10/24%2C2001:db8::10/64 # measured, see samples.txt
 /interface/veth mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/interface/veth name lifecycle lifecycle-changed # text
 /interface/vlan arp enabled disabled # measured, see lists/
 /interface/vlan arp-accept no yes # yes or no
+/interface/vlan arp-timeout 1m 2m # chosen by hand from the syntax, not tried
 /interface/vlan comment lifecycle lifecycle%20changed # text
 /interface/vlan disabled no yes # yes or no
 /interface/vlan forced-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/interface/vlan interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /interface/vlan loop-protect off on # measured, see lists/
 /interface/vlan loop-protect-disable-time 1m 2m # chosen by hand from the syntax, not tried
 /interface/vlan loop-protect-send-interval 10s 20s # from the syntax, not tried
 /interface/vlan mtu 68 69 # measured, see lists/
 /interface/vlan mvrp no yes # yes or no
+/interface/vlan name lifecycle lifecycle-changed # text
 /interface/vlan use-service-tag no yes # yes or no
+/interface/vlan vlan-id 47 48 # taken by a router in the tests of the client, and from the syntax
 /interface/vxlan allow-fast-path yes no # yes or no
 /interface/vxlan arp enabled disabled # measured, see lists/
 /interface/vxlan arp-accept no yes # yes or no
@@ -304,53 +419,68 @@
 /interface/vxlan disabled no yes # yes or no
 /interface/vxlan dont-fragment auto disabled # measured, see lists/
 /interface/vxlan hw yes no # yes or no
-/interface/vxlan interface bridge ether2 with=group=239.0.0.1 # measured, see lists/
 /interface/vxlan learning yes no # yes or no
+/interface/vxlan local-address 192.0.2.1 192.0.2.2 # measured, see samples.txt
 /interface/vxlan loop-protect off on # measured, see lists/
 /interface/vxlan loop-protect-disable-time 1m 2m # chosen by hand from the syntax, not tried
 /interface/vxlan loop-protect-send-interval 10s 20s # from the syntax, not tried
 /interface/vxlan mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/vxlan max-fdb-size 1000 2000 # chosen by hand from the syntax, not tried
 /interface/vxlan mtu 68 69 # measured, see lists/
+/interface/vxlan name lifecycle lifecycle-changed # text
 /interface/vxlan port 4790 4791 # chosen by hand from the syntax, not tried
 /interface/vxlan rem-csum none both # measured, see lists/
+/interface/vxlan ttl auto 64 # taken by a router in the tests of the client, and from the syntax
+/interface/vxlan vni 4711 4712 # taken by a router in the tests of the client
 /interface/vxlan vtep-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /interface/vxlan vteps-ip-version ipv4 ipv6 # taken by a router in the tests of the client, and from the syntax
 /interface/vxlan/vteps comment lifecycle lifecycle%20changed # text
 /interface/vxlan/vteps disabled no yes # yes or no
+/interface/vxlan/vteps interface lifecycle-a lifecycle-b needs=/interface/vxlan # names of the two items in setup.txt
+/interface/vxlan/vteps remote-ip 192.0.2.1 192.0.2.2 # measured, see samples.txt
 /interface/wifi/aaa called-format AA-AA-AA-AA-AA-AA:S AA:AA:AA:AA:AA:AA:S # chosen by hand from the syntax, not tried
 /interface/wifi/aaa calling-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
 /interface/wifi/aaa comment lifecycle lifecycle%20changed # text
 /interface/wifi/aaa disabled no yes # yes or no
+/interface/wifi/aaa interim-update disabled 90 # taken by a router in the tests of the client, and from the syntax
+/interface/wifi/aaa mac-caching disabled 90 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/aaa name lifecycle lifecycle-changed # text
 /interface/wifi/aaa nas-identifier lifecycle lifecycle-changed # text
 /interface/wifi/aaa password-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
 /interface/wifi/aaa username-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
+/interface/wifi/access-list action accept query-radius # measured, see lists/
 /interface/wifi/access-list allow-signal-out-of-range always 10s # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/access-list client-isolation no yes # yes or no
+/interface/wifi/access-list comment lifecycle lifecycle%20changed # text
 /interface/wifi/access-list disabled no yes # yes or no
 /interface/wifi/access-list interface all any # measured, see lists/
+/interface/wifi/access-list mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wifi/access-list mac-address-mask 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wifi/access-list passphrase lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/wifi/access-list radius-accounting no yes # yes or no
 /interface/wifi/access-list signal-range 1 2 # measured, see lists/
 /interface/wifi/access-list ssid-regexp lifecycle lifecycle-changed # text
+/interface/wifi/access-list time 1h-2h 3h-4h # measured, see samples.txt
+/interface/wifi/access-list vlan-id 3 4 # chosen by hand from the syntax, not tried
 /interface/wifi/cap caps-man-addresses 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
-/interface/wifi/cap caps-man-certificate-common-names t012a t012b # measured, see lists/
-/interface/wifi/cap caps-man-names t012a t012b # measured, see lists/
+/interface/wifi/cap caps-man-certificate-common-names lifecycle lifecycle-changed # text
+/interface/wifi/cap caps-man-names lifecycle lifecycle-changed # text
 /interface/wifi/cap certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
 /interface/wifi/cap discovery-interfaces all dynamic # measured, see lists/
 /interface/wifi/cap enabled no # fixed: enabled, the router gives its radios to a CAPsMAN
 /interface/wifi/cap lock-to-caps-man no yes with=certificate=lifecycle-a needs=/certificate # yes or no
 /interface/wifi/cap mld-datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
+/interface/wifi/cap mld-static no yes # yes or no
 /interface/wifi/cap slaves-datapath lifecycle-a lifecycle-b needs=/interface/wifi/datapath # names of the two items in setup.txt
 /interface/wifi/cap slaves-static no yes # yes or no
 /interface/wifi/channel band 2ghz-ax 2ghz-be # measured, see lists/
 /interface/wifi/channel comment lifecycle lifecycle%20changed # text
 /interface/wifi/channel deprioritize-unii-3-4 no yes # yes or no
 /interface/wifi/channel disabled no yes # yes or no
+/interface/wifi/channel frequency 2412 2437 # measured, see samples.txt
 /interface/wifi/channel name lifecycle lifecycle-changed # text
 /interface/wifi/channel reselect-interval 10s 20s # measured, see lists/
+/interface/wifi/channel reselect-time 01:00:00..01:30:00 02:00:00..02:30:00 # measured, see samples.txt
 /interface/wifi/channel secondary-frequency 1 2 # measured, see lists/
 /interface/wifi/channel skip-dfs-channels 10min-cac all # measured, see lists/
 /interface/wifi/channel width 1/2/4/8mhz 1/2/4mhz # measured, see lists/
@@ -371,6 +501,8 @@
 /interface/wifi/configuration multicast-enhance disabled enabled # measured, see lists/
 /interface/wifi/configuration name lifecycle lifecycle-changed # text
 /interface/wifi/configuration qos-classifier dscp-high-3-bits priority # measured, see lists/
+/interface/wifi/configuration security lifecycle-a lifecycle-b needs=/interface/wifi/security # names of the two items in setup.txt
+/interface/wifi/configuration ssid lifecycle lifecycle-changed # text
 /interface/wifi/configuration steering lifecycle-a lifecycle-b needs=/interface/wifi/steering # names of the two items in setup.txt
 /interface/wifi/configuration tx-chains 0 0%2C1 # chosen by hand from the syntax, not tried
 /interface/wifi/configuration tx-power 10 12 # chosen by hand from the syntax, not tried
@@ -381,13 +513,16 @@
 /interface/wifi/datapath comment lifecycle lifecycle%20changed # text
 /interface/wifi/datapath disabled no yes # yes or no
 /interface/wifi/datapath interface-list all dynamic # measured, see lists/
+/interface/wifi/datapath name lifecycle lifecycle-changed # text
 /interface/wifi/datapath traffic-processing on-cap on-capsman # measured, see lists/
+/interface/wifi/datapath vlan-id 3 4 # chosen by hand from the syntax, not tried
+/interface/wifi/interworking 3gpp-info 260/01 260/02 # measured, see samples.txt
 /interface/wifi/interworking 3gpp-info-raw 0102030400 0102030401 # chosen by hand from the syntax, not tried
 /interface/wifi/interworking authentication-types dns-redirection https-redirection # measured, see lists/
 /interface/wifi/interworking comment lifecycle lifecycle%20changed # text
 /interface/wifi/interworking connection-capabilities 1 2 # measured, see lists/
 /interface/wifi/interworking disabled no yes # yes or no
-/interface/wifi/interworking domain-names t012a t012b # measured, see lists/
+/interface/wifi/interworking domain-names lifecycle lifecycle-changed # text
 /interface/wifi/interworking esr no yes # yes or no
 /interface/wifi/interworking hessid 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wifi/interworking hotspot20 no yes # yes or no
@@ -398,12 +533,13 @@
 /interface/wifi/interworking name lifecycle lifecycle-changed # text
 /interface/wifi/interworking network-type emergency-only personal-device # measured, see lists/
 /interface/wifi/interworking operational-classes 1 2 # measured, see lists/
-/interface/wifi/interworking operator-names t012a t012b # measured, see lists/
-/interface/wifi/interworking realms t012a t012b # measured, see lists/
-/interface/wifi/interworking roaming-ois t012a t012b # measured, see lists/
+/interface/wifi/interworking operator-names lifecycle lifecycle-changed # text
+/interface/wifi/interworking realms lifecycle lifecycle-changed # text
+/interface/wifi/interworking realms-raw 00045465737401020d00 00045465737501020d00 # measured, see samples.txt
+/interface/wifi/interworking roaming-ois lifecycle lifecycle-changed # text
 /interface/wifi/interworking uesa no yes # yes or no
 /interface/wifi/interworking venue assembly-amphitheater assembly-amusement-park # measured, see lists/
-/interface/wifi/interworking venue-names t012a t012b # measured, see lists/
+/interface/wifi/interworking venue-names lifecycle lifecycle-changed # text
 /interface/wifi/interworking wan-at-capacity no yes # yes or no
 /interface/wifi/interworking wan-downlink 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/interworking wan-downlink-load 1 2 # taken by a router in the tests of the client, and from the syntax
@@ -413,23 +549,31 @@
 /interface/wifi/interworking wan-uplink 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/interworking wan-uplink-load 1 2 # taken by a router in the tests of the client, and from the syntax
 /interface/wifi/provisioning action create-disabled create-dynamic-enabled # measured, see lists/
+/interface/wifi/provisioning address-ranges 192.0.2.1-192.0.2.10 192.0.2.20-192.0.2.30 # measured, see samples.txt
 /interface/wifi/provisioning comment lifecycle lifecycle%20changed # text
 /interface/wifi/provisioning common-name-regexp lifecycle lifecycle-changed # text
 /interface/wifi/provisioning disabled no yes # yes or no
 /interface/wifi/provisioning identity-regexp lifecycle lifecycle-changed # text
 /interface/wifi/provisioning master-configuration lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
 /interface/wifi/provisioning name-format lifecycle-%25I lifecycle-changed-%25I # chosen by hand from the syntax, not tried
+/interface/wifi/provisioning radio-mac 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wifi/provisioning slave-configurations lifecycle-a lifecycle-b needs=/interface/wifi/configuration # names of the two items in setup.txt
 /interface/wifi/provisioning slave-name-format lifecycle-%25I lifecycle-changed-%25I # chosen by hand from the syntax, not tried
 /interface/wifi/provisioning supported-bands 2ghz-ax 2ghz-be # measured, see lists/
 /interface/wifi/security/multi-passphrase comment lifecycle lifecycle%20changed # text
 /interface/wifi/security/multi-passphrase disabled no yes # yes or no
+/interface/wifi/security/multi-passphrase expires 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # measured, see samples.txt
 /interface/wifi/security/multi-passphrase group lifecycle lifecycle-changed # text
 /interface/wifi/security/multi-passphrase isolation no yes # yes or no
 /interface/wifi/security/multi-passphrase passphrase lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/wifi/security/multi-passphrase vlan-id 2 3 # chosen by hand from the syntax, not tried
+/interface/wireguard comment lifecycle lifecycle%20changed # text
 /interface/wireguard disabled no yes # yes or no
+/interface/wireguard listen-port 51849 51850 # chosen by hand from the syntax, not tried
 /interface/wireguard mtu 1400 1380 # chosen by hand from the syntax, not tried
+/interface/wireguard name lifecycle lifecycle-changed # text
+/interface/wireguard private-key aGlmZWN5Y2xlLVRlc3QtMWxpZmVjeWNsZS1UZXN0LXE= aGlmZWN5Y2xlLVRlc3QtMmxpZmVjeWNsZS1UZXN0LXI= # chosen by hand from the syntax, not tried
+/interface/wireguard vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /interface/wireless/access-list allow-signal-out-of-range 10s 20s # from the syntax, not tried
 /interface/wireless/access-list ap-tx-limit 1000 2000 # chosen by hand from the syntax, not tried
 /interface/wireless/access-list authentication yes no # yes or no
@@ -437,20 +581,24 @@
 /interface/wireless/access-list comment lifecycle lifecycle%20changed # text
 /interface/wireless/access-list disabled no yes # yes or no
 /interface/wireless/access-list forwarding yes no # yes or no
+/interface/wireless/access-list interface wlan1 wlan2 # measured, see samples.txt
 /interface/wireless/access-list mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wireless/access-list management-protection-key lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/wireless/access-list private-algo 40bit-wep 104bit-wep # chosen by hand from the syntax, not tried
 /interface/wireless/access-list private-key 0123456789 9876543210 with=private-algo=40bit-wep # chosen by hand from the syntax, not tried
 /interface/wireless/access-list private-pre-shared-key lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/wireless/access-list signal-range 1 2 # measured, see lists/
+/interface/wireless/access-list time 1h-2h%2Cmon 3h-4h%2Ctue # measured, see samples.txt
 /interface/wireless/access-list vlan-id 1 2 # from the syntax, not tried
 /interface/wireless/access-list vlan-mode no-tag use-service-tag # measured, see lists/
 /interface/wireless/cap bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
-/interface/wireless/cap caps-man-certificate-common-names t012a t012b # measured, see lists/
-/interface/wireless/cap caps-man-names t012a t012b # measured, see lists/
+/interface/wireless/cap caps-man-addresses 192.0.2.1 192.0.2.2 # measured, see samples.txt
+/interface/wireless/cap caps-man-certificate-common-names lifecycle lifecycle-changed # text
+/interface/wireless/cap caps-man-names lifecycle lifecycle-changed # text
 /interface/wireless/cap certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
 /interface/wireless/cap discovery-interfaces bridge ether2 # measured, see lists/
 /interface/wireless/cap enabled no yes # yes or no
+/interface/wireless/cap interfaces wlan1 wlan2 # measured, see samples.txt
 /interface/wireless/cap lock-to-caps-man no yes # yes or no
 /interface/wireless/cap static-virtual no yes # yes or no
 /interface/wireless/connect-list 3gpp 26001 26002 # chosen by hand from the syntax, not tried
@@ -459,9 +607,11 @@
 /interface/wireless/connect-list comment lifecycle lifecycle%20changed # text
 /interface/wireless/connect-list connect yes no # yes or no
 /interface/wireless/connect-list disabled no yes # yes or no
+/interface/wireless/connect-list interface wlan1 wlan2 # measured, see samples.txt
 /interface/wireless/connect-list interworking any no # measured, see lists/
 /interface/wireless/connect-list iw-asra any no # measured, see lists/
 /interface/wireless/connect-list iw-authentication-types dns-redirection https-redirection # measured, see lists/
+/interface/wireless/connect-list iw-connection-capabilities 6:80 17:500 # measured, see samples.txt
 /interface/wireless/connect-list iw-esr any no # measured, see lists/
 /interface/wireless/connect-list iw-hessid 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wireless/connect-list iw-hotspot20 any no # measured, see lists/
@@ -470,11 +620,13 @@
 /interface/wireless/connect-list iw-ipv4-availability any double-nated # measured, see lists/
 /interface/wireless/connect-list iw-ipv6-availability any available # measured, see lists/
 /interface/wireless/connect-list iw-network-type emergency-only personal-device # measured, see lists/
-/interface/wireless/connect-list iw-roaming-ois t012a t012b # measured, see lists/
+/interface/wireless/connect-list iw-realms lifecycle:not-specified lifecycle-changed:not-specified # chosen by hand from the syntax, not tried
+/interface/wireless/connect-list iw-roaming-ois lifecycle lifecycle-changed # text
 /interface/wireless/connect-list iw-uesa any no # measured, see lists/
 /interface/wireless/connect-list iw-venue any assembly # measured, see lists/
 /interface/wireless/connect-list mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
 /interface/wireless/connect-list security-profile lifecycle-a lifecycle-b needs=/interface/wireless/security-profiles # names of the two items in setup.txt
+/interface/wireless/connect-list signal-range 1 2 # measured, see lists/
 /interface/wireless/connect-list ssid lifecycle lifecycle-changed # text
 /interface/wireless/connect-list wireless-protocol any 802.11 # measured, see lists/
 /interface/wireless/security-profiles authentication-types wpa-eap wpa-psk # measured, see lists/
@@ -514,3 +666,78 @@
 /interface/wireless/security-profiles unicast-ciphers aes-ccm tkip # measured, see lists/
 /interface/wireless/security-profiles wpa-pre-shared-key lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /interface/wireless/security-profiles wpa2-pre-shared-key lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/interface/w60g/station arp disabled enabled # chosen by hand from the syntax, not tried
+/interface/w60g/station arp-timeout 1m 2m # chosen by hand from the syntax, not tried
+/interface/w60g/station disabled no yes # chosen by hand from the syntax, not tried
+/interface/w60g/station mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # chosen by hand from the syntax, not tried
+/interface/w60g/station mtu 1400 1450 # chosen by hand from the syntax, not tried
+/interface/w60g/station name lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/interface/w60g/station parent wlan60-1 # fixed: the name of the radio
+/interface/w60g/station put-in-bridge parent none # chosen by hand from the syntax, not tried
+/interface/w60g/station remote-address 02:00:00:00:02:01 02:00:00:00:02:02 # chosen by hand from the syntax, not tried
+/interface/ethernet/switch bridge-type customer-vid-used-as-lookup-vid service-vid-used-as-lookup-vid # chosen by hand from the documentation, not tried
+/interface/ethernet/switch bypass-ingress-port-policing-for arp dhcpv4 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch bypass-l2-security-check-filter-for arp dhcpv4 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch bypass-vlan-ingress-filter-for arp dhcpv4 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch drop-if-invalid-or-src-port-not-member-of-vlan-on-ports ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch drop-if-no-vlan-assignment-on-ports ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch egress-mirror-ratio 1/2 1/4 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch egress-mirror0 ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch egress-mirror1 ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch fdb-uses mirror0 mirror1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch forward-unknown-vlan yes no # chosen by hand from the documentation, not tried
+/interface/ethernet/switch ingress-mirror-ratio 1/2 1/4 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch ingress-mirror0 ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch ingress-mirror1 ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch mac-level-isolation yes no # chosen by hand from the documentation, not tried
+/interface/ethernet/switch mirror-egress-if-ingress-mirrored no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch mirror-tx-on-mirror-port no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch mirrored-packet-drop-precedence red yellow # chosen by hand from the documentation, not tried
+/interface/ethernet/switch mirrored-packet-qos-priority 1 2 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch multicast-lookup-mode dst-ip-and-vid-for-ipv4 dst-mac-and-vid-always # chosen by hand from the documentation, not tried
+/interface/ethernet/switch override-existing-when-ufdb-full no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch unicast-fdb-timeout 6m 7m # chosen by hand from the documentation, not tried
+/interface/ethernet/switch unknown-vlan-lookup-mode svl ivl # chosen by hand from the documentation, not tried
+/interface/ethernet/switch use-cvid-in-one2one-vlan-lookup yes no # chosen by hand from the documentation, not tried
+/interface/ethernet/switch use-svid-in-one2one-vlan-lookup no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch vlan-uses mirror0 mirror1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-tag comment lifecycle lifecycle%20changed # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-tag disabled no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-tag tagged-ports ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-tag vlan-id 11 12 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation comment lifecycle lifecycle%20changed # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation customer-dei 0 1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation customer-pcp 1 2 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation customer-vid 11 12 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation customer-vlan-format tagged untagged-or-tagged # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation disabled no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation new-customer-vid 13 14 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation new-service-vid 15 16 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation pcp-propagation no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation ports ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation service-dei 0 1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation service-pcp 1 2 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation service-vid 17 18 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation service-vlan-format tagged untagged-or-tagged # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/egress-vlan-translation swap-vids no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation comment lifecycle lifecycle%20changed # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation customer-dei 0 1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation customer-pcp 1 2 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation customer-vid 11 12 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation customer-vlan-format tagged untagged-or-tagged # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation disabled no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation new-customer-vid 13 14 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation new-service-vid 15 16 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation pcp-propagation no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation ports ether2 ether3 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation service-dei 0 1 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation service-pcp 1 2 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation service-vid 17 18 # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation service-vlan-format tagged untagged-or-tagged # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation swap-vids no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/ingress-vlan-translation sa-learning no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/vlan flood no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/vlan ingress-mirror no yes # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/vlan learn yes no # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/vlan qos-group none lifecycle # chosen by hand from the documentation, not tried
+/interface/ethernet/switch/vlan svl no yes # chosen by hand from the documentation, not tried

@@ -31,7 +31,11 @@ func run() error {
 	file := flag.String("captured", "", "file with the configurations: written with -capture, read without")
 	doCapture := flag.Bool("capture", false, "run the tests, and write the configurations to -captured")
 	format := flag.String("format", "resources", "resources (a table), fields (every field, separated by tabs), needs (other resources), missing (fields without values in data/)")
+	doConvert := flag.Bool("convert", false, "write own/<resource>.yaml, from data/ and the schema")
 	flag.Parse()
+	if *doConvert {
+		return writeOwn(*root)
+	}
 	if *file == "" {
 		return fmt.Errorf("-captured names no file")
 	}
@@ -89,4 +93,25 @@ func captureAll(root, versions, tests, file string) error {
 		return err
 	}
 	return os.WriteFile(file, b, 0o600)
+}
+
+// writeOwn writes the files of own/, and removes those of resources that are gone.
+func writeOwn(root string) error {
+	files, err := convertAll(root)
+	if err != nil {
+		return err
+	}
+	dir := filepath.Join(root, "tools", "schema_changes", "test_values", "own")
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	for name, b := range files {
+		if err := os.WriteFile(filepath.Join(dir, name+".yaml"), b, 0o644); err != nil {
+			return err
+		}
+	}
+	return nil
 }

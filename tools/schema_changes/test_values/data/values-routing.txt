@@ -4,7 +4,7 @@
 /routing/bfd/configuration comment lifecycle lifecycle%20changed # text
 /routing/bfd/configuration disabled no yes # yes or no
 /routing/bfd/configuration forbid-bfd no yes # yes or no
-/routing/bfd/configuration interfaces all dynamic # measured, see lists/
+/routing/bfd/configuration interfaces lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /routing/bfd/configuration min-rx 300ms 400ms # chosen by hand from the syntax, not tried
 /routing/bfd/configuration min-tx 300ms 400ms # chosen by hand from the syntax, not tried
 /routing/bfd/configuration multiplier 6 7 # chosen by hand from the syntax, not tried
@@ -13,51 +13,70 @@
 /routing/bgp/evpn disabled no yes # yes or no
 /routing/bgp/evpn instance lifecycle-a lifecycle-b needs=/routing/bgp/instance # names of the two items in setup.txt
 /routing/bgp/evpn name lifecycle lifecycle-changed # text
+/routing/bgp/evpn rd 65000:1 65000:2 # measured, see samples.txt
 /routing/bgp/evpn vni 1010 1011 # chosen by hand from the syntax, not tried
 /routing/bgp/evpn vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/bgp/instance always-compare-med no yes # yes or no
+/routing/bgp/instance as 1 2 # measured, see lists/
 /routing/bgp/instance cluster-id 192.0.2.1 192.0.2.2 # measured, see lists/
 /routing/bgp/instance comment lifecycle lifecycle%20changed # text
 /routing/bgp/instance disabled no yes # yes or no
 /routing/bgp/instance ignore-as-path-len no yes # yes or no
 /routing/bgp/instance multipath 2 4 # chosen by hand from the syntax, not tried
+/routing/bgp/instance name lifecycle lifecycle-changed # text
 /routing/bgp/instance router-id 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
 /routing/bgp/instance routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /routing/bgp/instance vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/filter/rule chain lifecycle lifecycle-changed # text
 /routing/filter/rule comment lifecycle lifecycle%20changed # text
 /routing/filter/rule disabled no yes # yes or no
+/routing/filter/rule rule accept reject # measured, see samples.txt
 /routing/id comment lifecycle lifecycle%20changed # text
 /routing/id disabled no yes # yes or no
+/routing/id id 192.0.2.1 192.0.2.2 # measured, see lists/
+/routing/id name lifecycle lifecycle-changed # text
+/routing/id select-dynamic-id any lowest # measured, see lists/
 /routing/id select-from-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/igmp-proxy/interface alternative-subnets 192.0.2.0/24 198.51.100.0/24 # measured, see samples.txt
 /routing/igmp-proxy/interface comment lifecycle lifecycle%20changed # text
 /routing/igmp-proxy/interface disabled yes # fixed: RouterOS 7.25 and 7.26 hang when an enabled one is removed
+/routing/igmp-proxy/interface interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /routing/igmp-proxy/interface last-member-query-interval 2s 3s # chosen by hand from the syntax, not tried
 /routing/igmp-proxy/interface query-interval 1m 2m # chosen by hand from the syntax, not tried
 /routing/igmp-proxy/interface query-response-interval 5s 6s # chosen by hand from the syntax, not tried
 /routing/igmp-proxy/interface robustness 3 4 # chosen by hand from the syntax, not tried
 /routing/igmp-proxy/interface threshold 5 6 # chosen by hand from the syntax, not tried
 /routing/igmp-proxy/interface upstream no yes # yes or no
+/routing/ospf/area area-id 192.0.2.1 192.0.2.2 # measured, see lists/
 /routing/ospf/area comment lifecycle lifecycle%20changed # text
 /routing/ospf/area default-cost 10 20 # chosen by hand from the syntax, not tried
+/routing/ospf/area disabled no yes # yes or no
+/routing/ospf/area instance lifecycle-a lifecycle-b needs=/routing/ospf/instance # names of the two items in setup.txt
+/routing/ospf/area name lifecycle lifecycle-changed # text
 /routing/ospf/area no-summaries no yes # yes or no in the provider, RouterOS takes the argument without a value
 /routing/ospf/area nssa-translator candidate no # measured, see lists/
 /routing/ospf/area type nssa stub # measured, see lists/
 /routing/ospf/area/range advertise yes no # yes or no
+/routing/ospf/area/range area lifecycle-a lifecycle-b needs=/routing/ospf/area # names of the two items in setup.txt
 /routing/ospf/area/range comment lifecycle lifecycle%20changed # text
 /routing/ospf/area/range cost 10 20 # chosen by hand from the syntax, not tried
 /routing/ospf/area/range disabled no yes # yes or no
+/routing/ospf/area/range prefix 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
 /routing/ospf/instance comment lifecycle lifecycle%20changed # text
+/routing/ospf/instance disabled no yes # yes or no
+/routing/ospf/instance domain-id 65000:1 65000:2 # measured, see samples.txt
 /routing/ospf/instance domain-tag 1 2 # taken by a router in the tests of the client, and from the syntax
 /routing/ospf/instance in-filter-chain lifecycle lifecycle-changed # text
 /routing/ospf/instance mpls-te-address 2001:db8::1 2001:db8::2 # measured, see lists/
 /routing/ospf/instance mpls-te-area 192.0.2.1 192.0.2.2 # measured, see lists/
+/routing/ospf/instance name lifecycle lifecycle-changed # text
 /routing/ospf/instance originate-default always if-installed # measured, see lists/
 /routing/ospf/instance out-filter-chain lifecycle lifecycle-changed # text
 /routing/ospf/instance out-filter-select lifecycle lifecycle-changed # text
 /routing/ospf/instance redistribute bgp bgp-mpls-vpn # measured, see lists/
 /routing/ospf/instance router-id 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
 /routing/ospf/instance routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/routing/ospf/instance use-dn no yes # yes or no
 /routing/ospf/instance version 2 3 # chosen by hand from the syntax, not tried
 /routing/ospf/instance vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/ospf/interface-template area lifecycle-a lifecycle-b needs=/routing/ospf/area # names of the two items in setup.txt
@@ -70,7 +89,7 @@
 /routing/ospf/interface-template disabled no yes # yes or no
 /routing/ospf/interface-template hello-interval 12s 15s # chosen by hand from the syntax, not tried
 /routing/ospf/interface-template instance-id 1 2 # from the syntax, not tried
-/routing/ospf/interface-template interfaces all dynamic # measured, see lists/
+/routing/ospf/interface-template interfaces lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /routing/ospf/interface-template networks 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
 /routing/ospf/interface-template passive no yes # yes or no in the provider, RouterOS takes the argument without a value
 /routing/ospf/interface-template prefix-list lifecycle lifecycle-changed # text
@@ -79,11 +98,14 @@
 /routing/ospf/interface-template transmit-delay 2s 3s # chosen by hand from the syntax, not tried
 /routing/ospf/interface-template type broadcast nbma # measured, see lists/
 /routing/ospf/interface-template use-bfd no yes # yes or no
+/routing/rule action drop lookup # measured, see lists/
 /routing/rule chain mangle user # measured, see lists/
 /routing/rule comment lifecycle lifecycle%20changed # text
 /routing/rule disabled yes # fixed: enabled, it can take the route of the test
-/routing/rule interface bridge ether2 # measured, see lists/
+/routing/rule dst-address 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
+/routing/rule interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /routing/rule min-prefix 1 2 # taken by a router in the tests of the client, and from the syntax
+/routing/rule realm 1 2 # measured, see lists/
 /routing/rule routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /routing/rule src-address 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
 /routing/rule table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt

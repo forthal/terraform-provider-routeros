@@ -1,85 +1,13 @@
 # path argument # why there is no value: see ../README.md
 /caps-man/access-list place-before # the order of items, not a value of one: a test with several items
 /caps-man/datapath openflow-switch # needs the package openflow
+/disk/settings auto-smb-user # needs the resource of /ip/smb/users, which the provider lacks
 /interface/bridge/filter place-before # the order of items, not a value of one: a test with several items
-/interface/ethernet/switch bridge-type # no test router has a CRS switch chip
-/interface/ethernet/switch bypass-ingress-port-policing-for # no test router has a CRS switch chip
-/interface/ethernet/switch bypass-l2-security-check-filter-for # no test router has a CRS switch chip
-/interface/ethernet/switch bypass-vlan-ingress-filter-for # no test router has a CRS switch chip
-/interface/ethernet/switch drop-if-invalid-or-src-port-not-member-of-vlan-on-ports # no test router has a CRS switch chip
-/interface/ethernet/switch drop-if-no-vlan-assignment-on-ports # no test router has a CRS switch chip
-/interface/ethernet/switch egress-mirror-ratio # no test router has a CRS switch chip
-/interface/ethernet/switch egress-mirror0 # no test router has a CRS switch chip
-/interface/ethernet/switch egress-mirror1 # no test router has a CRS switch chip
-/interface/ethernet/switch fdb-uses # no test router has a CRS switch chip
-/interface/ethernet/switch forward-unknown-vlan # no test router has a CRS switch chip
-/interface/ethernet/switch ingress-mirror-ratio # no test router has a CRS switch chip
-/interface/ethernet/switch ingress-mirror0 # no test router has a CRS switch chip
-/interface/ethernet/switch ingress-mirror1 # no test router has a CRS switch chip
-/interface/ethernet/switch mac-level-isolation # no test router has a CRS switch chip
-/interface/ethernet/switch mirror-egress-if-ingress-mirrored # no test router has a CRS switch chip
-/interface/ethernet/switch mirror-tx-on-mirror-port # no test router has a CRS switch chip
-/interface/ethernet/switch mirrored-packet-drop-precedence # no test router has a CRS switch chip
-/interface/ethernet/switch mirrored-packet-qos-priority # no test router has a CRS switch chip
-/interface/ethernet/switch multicast-lookup-mode # no test router has a CRS switch chip
-/interface/ethernet/switch override-existing-when-ufdb-full # no test router has a CRS switch chip
-/interface/ethernet/switch unicast-fdb-timeout # no test router has a CRS switch chip
-/interface/ethernet/switch unknown-vlan-lookup-mode # no test router has a CRS switch chip
-/interface/ethernet/switch use-cvid-in-one2one-vlan-lookup # no test router has a CRS switch chip
-/interface/ethernet/switch use-svid-in-one2one-vlan-lookup # no test router has a CRS switch chip
-/interface/ethernet/switch vlan-uses # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-tag comment # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-tag disabled # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-tag tagged-ports # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-tag vlan-id # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation comment # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation customer-dei # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation customer-pcp # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation customer-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation customer-vlan-format # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation disabled # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation new-customer-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation new-service-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation pcp-propagation # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation ports # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation service-dei # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation service-pcp # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation service-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation service-vlan-format # no test router has a CRS switch chip
-/interface/ethernet/switch/egress-vlan-translation swap-vids # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation comment # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation customer-dei # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation customer-pcp # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation customer-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation customer-vlan-format # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation disabled # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation new-customer-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation new-service-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation pcp-propagation # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation ports # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation protocol # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation sa-learning # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation service-dei # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation service-pcp # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation service-vid # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation service-vlan-format # no test router has a CRS switch chip
-/interface/ethernet/switch/ingress-vlan-translation swap-vids # no test router has a CRS switch chip
+/interface/ethernet/switch/ingress-vlan-translation protocol # the provider takes nothing but the word protocols, which is none
 /interface/ethernet/switch/rule mirror-ports # no router that was measured has it
-/interface/ethernet/switch/vlan flood # no router that was measured has it
-/interface/ethernet/switch/vlan ingress-mirror # no router that was measured has it
-/interface/ethernet/switch/vlan learn # no router that was measured has it
-/interface/ethernet/switch/vlan qos-group # no test router has a CRS switch chip
-/interface/ethernet/switch/vlan svl # no router that was measured has it
 /interface/vlan l3-hw-offloading # no router that was measured has it
-/interface/w60g/station arp # no test router has a 60 GHz radio
-/interface/w60g/station arp-timeout # no test router has a 60 GHz radio
-/interface/w60g/station disabled # no test router has a 60 GHz radio
-/interface/w60g/station mac-address # no test router has a 60 GHz radio
-/interface/w60g/station mtu # no test router has a 60 GHz radio
-/interface/w60g/station name # no test router has a 60 GHz radio
-/interface/w60g/station parent # no test router has a 60 GHz radio
-/interface/w60g/station put-in-bridge # no test router has a 60 GHz radio
-/interface/w60g/station remote-address # no test router has a 60 GHz radio
+/interface/vxlan group # the provider takes the words IPv4 and IPv6 only, and RouterOS an address
+/interface/vxlan interface # RouterOS takes it with a group only, and the provider refuses every address in group
 /interface/wifi/access-list place-before # the order of items, not a value of one: a test with several items
 /ip/firewall/filter hw-offload # no router that was measured has it
 /ip/firewall/filter place-before # the order of items, not a value of one: a test with several items
@@ -92,6 +20,7 @@
 /ipv6/firewall/mangle place-before # the order of items, not a value of one: a test with several items
 /ipv6/firewall/nat place-before # the order of items, not a value of one: a test with several items
 /ipv6/route suppress-hw-offload # no router that was measured has it
+/system/ntp/server auth-key # needs the resource of /system/ntp/key, which the provider lacks
 /system/routerboard/settings boot-device # a wrong value can leave the router without a boot
 /system/routerboard/settings boot-os # a wrong value can leave the router without a boot
 /system/routerboard/settings boot-protocol # a wrong value can leave the router without a boot
@@ -104,5 +33,7 @@
 /system/routerboard/settings preboot-etherboot # a wrong value can leave the router without a boot
 /system/routerboard/settings preboot-etherboot-server # a wrong value can leave the router without a boot
 /system/routerboard/settings protected-routerboot # a wrong value can leave the router without a boot
-/system/routerboard/settings regulatory-domain-ce # a setting of the region: not for a test to change
+/system/routerboard/settings reformat-hold-button # a wrong value can leave the router without a boot
+/system/routerboard/settings reformat-hold-button-max # a wrong value can leave the router without a boot
+/system/routerboard/settings regulatory-domain-ce # a wrong value can leave the router without a boot
 /zerotier identity # only the router can make one

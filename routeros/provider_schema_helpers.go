@@ -1067,18 +1067,18 @@ func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
 }
 
 // singleHostEqual compares addresses and networks where RouterOS adds the length of a single address (2001:db8::1
-// becomes 2001:db8::1/128) or leaves it out, also after a `!`. An IPv6 address can be written in any form.
+// becomes 2001:db8::1/128) or leaves it out, also after a `!`. An IPv6 address or network can be written in any form.
 func singleHostEqual(_, old, new string, _ *schema.ResourceData) bool {
-	host := func(s string) (address netip.Addr, negated bool) {
+	network := func(s string) (network netip.Prefix, negated bool) {
 		s, negated = strings.CutPrefix(s, "!")
-		if network, err := netip.ParsePrefix(s); err == nil && network.IsSingleIP() {
-			return network.Addr(), negated
+		if address, err := netip.ParseAddr(s); err == nil && address.Zone() == "" {
+			return netip.PrefixFrom(address, address.BitLen()), negated
 		}
-		address, _ = netip.ParseAddr(s)
-		return address, negated
+		network, _ = netip.ParsePrefix(s)
+		return network, negated
 	}
-	o, notOld := host(old)
-	n, notNew := host(new)
+	o, notOld := network(old)
+	n, notNew := network(new)
 	return o.IsValid() && o == n && notOld == notNew
 }
 

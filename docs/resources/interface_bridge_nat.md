@@ -18,7 +18,7 @@ resource "routeros_interface_bridge_nat" "wifi" {
 
 ### Required
 
-- `action` (String) What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply` are for `dstnat`.
+- `action` (String) What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply` are for `dstnat`. RouterOS keeps the argument of an action when the action changes, and uses it again when the action comes back, without a change in the plan. So write it then, or create the rule again with `terraform apply -replace`. This is so for `new_priority` (`set-priority`), `to_arp_reply_mac_address` (`arp-reply`), `to_dst_mac_address` (`dst-nat`), `to_src_mac_address` (`src-nat`).
 - `chain` (String) The chain of the rule: `srcnat`, `dstnat`, or another name, which makes a chain for `jump_target`.
 
 ### Optional

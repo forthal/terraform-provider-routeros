@@ -447,27 +447,29 @@ func stateTypeStringsTo(old schema.ValueType, t cty.Type, keys []string) cty.Typ
 	return cty.Object(attrs)
 }
 
-// ValidationIPv4Network takes an IPv4 network with its length, also with a `!` in front, or an empty text. RouterOS
-// 7.24.8, 7.25.3 and 7.26rc4 refuse a single address without /32 in the bridge firewall ("invalid value for argument"),
-// and an address that is not the first of its network ("bad source").
-func ValidationIPv4Network(i any, k string) ([]string, []error) {
-	v, ok := i.(string)
-	if !ok {
-		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+// ipv4Network validates an IPv4 network of the bridge firewall, also with a `!` in front, or an empty text. It refuses
+// only what RouterOS 7.24.8, 7.25.3 and 7.26rc4 refused in the same argument: configurations that work have to pass.
+type ipv4Network struct {
+	length bool // a single address without /32: "invalid value for argument"
+	first  bool // an address in the network that is not its first one: "bad source"
+}
+
+func (n ipv4Network) Validate(i any, k string) ([]string, []error) {
+	if warnings, errs := ValidationIpAddress(i, k); len(errs) > 0 {
+		return warnings, errs
 	}
-	text := strings.TrimPrefix(v, "!")
-	if v == "" {
-		return nil, nil
+	v := i.(string)
+	text, negated := strings.CutPrefix(v, "!")
+	not := ""
+	if negated {
+		not = "!"
 	}
-	if address, err := netip.ParseAddr(text); err == nil && address.Is4() {
+	if n.length && text != "" && !strings.Contains(text, "/") {
 		return nil, []error{fmt.Errorf("%s: RouterOS needs the length of the network here: write %s/32 for the address %s", k, v, text)}
 	}
-	network, err := netip.ParsePrefix(text)
-	if err != nil || !network.Addr().Is4() {
-		return nil, []error{fmt.Errorf("%s: %q is no IPv4 network such as 192.0.2.0/24", k, v)}
-	}
-	if first := network.Masked(); first != network {
-		return nil, []error{fmt.Errorf("%s: RouterOS refuses %s, as the network starts at %s: write that, or %s/32 for the address", k, text, first, network.Addr())}
+	if network, err := netip.ParsePrefix(text); n.first && err == nil && network != network.Masked() {
+		return nil, []error{fmt.Errorf("%s: RouterOS refuses %s, as the network starts at %s: write %s%s, or %s%s/32 for the address",
+			k, v, network.Masked().Addr(), not, network.Masked(), not, network.Addr())}
 	}
 	return nil, nil
 }

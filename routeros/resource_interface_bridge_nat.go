@@ -29,7 +29,7 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			Optional: true,
 			Description: "IPv4 address or network of the target in an ARP packet. A single address needs its length, " +
 				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ipv4Network{length: true}.Validate,
 		},
 		"arp_dst_mac_address": {
 			Type:     schema.TypeString,
@@ -72,13 +72,12 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     arpPacketTypes.Validate,
 			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
-		// ValidateFunc (own): RouterOS refuses an address without its length.
 		"arp_src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "IPv4 address or network of the sender in an ARP packet. A single address needs its length, " +
 				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ValidationIpAddress,
 		},
 		"arp_src_mac_address": {
 			Type:     schema.TypeString,
@@ -103,7 +102,7 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			Optional: true,
 			Description: "Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
 				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ipv4Network{length: true}.Validate,
 		},
 		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"dst_address6": {
@@ -254,13 +253,13 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 				"whether this menu does, too.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
-		// ValidateFunc (own): RouterOS refuses an address without its length.
+		// ValidateFunc (own): RouterOS refuses an address that is not the first of its network.
 		"src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
 				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ipv4Network{first: true}.Validate,
 		},
 		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"src_address6": {
@@ -422,7 +421,8 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	// The description of action, as in the other firewall menus.
+	return withKeptArguments(&schema.Resource{
 		Description: "A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the " +
 			"place of others. The matchers `802.3-sap` and `802.3-type` of RouterOS are not supported.",
 		CreateContext: DefaultCreate(resSchema),
@@ -435,5 +435,5 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	})
 }

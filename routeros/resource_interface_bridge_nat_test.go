@@ -16,6 +16,7 @@ func TestAccBridgeNatSingleHosts(t *testing.T) {
 			for _, hosts := range [][2]string{
 				{"2001:db8::1", "2001:db8::2"}, {"2001:DB8:0::1", "2001:db8::2/128"},
 				{"!2001:db8::1", "!2001:db8::2"}, {"!2001:DB8:0::1/128", "!2001:DB8:0::2"},
+				{"2001:DB8:1::/48", "!2001:DB8:2:0::/64"},
 			} {
 				steps = append(steps, resource.TestStep{Config: providerConfig + fmt.Sprintf(`
 resource "routeros_interface_bridge_nat" "test" {

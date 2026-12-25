@@ -85,6 +85,12 @@ func newFirewallRule(r *schema.Resource) *schema.Resource {
 	return validateTimeMatcher(NegatableLists(r))
 }
 
+// withKeptArguments is describeKeptArguments for a rule that is no newFirewallRule.
+func withKeptArguments(r *schema.Resource) *schema.Resource {
+	describeKeptArguments(r.Schema)
+	return r
+}
+
 // describeKeptArguments says in the description of action which arguments come
 // back with it: RouterOS hides them after a change of the action, but keeps them.
 func describeKeptArguments(s map[string]*schema.Schema) {

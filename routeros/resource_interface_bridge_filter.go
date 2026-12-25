@@ -115,7 +115,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "ARP source IP address." + singleIPv4Note,
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ValidationIpAddress,
 		},
 		"arp_src_mac_address": {
 			Type:         schema.TypeString,
@@ -134,7 +134,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Destination IP address (only if MAC protocol is set to IP)." + singleIPv4Note,
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ipv4Network{length: true}.Validate,
 		},
 		"dst_mac_address": {
 			Type:         schema.TypeString,
@@ -276,7 +276,7 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Type:         schema.TypeString,
 			Optional:     true,
 			Description:  "Source IP address (only if MAC protocol is set to IP)." + singleIPv4Note,
-			ValidateFunc: ValidationIPv4Network,
+			ValidateFunc: ipv4Network{first: true}.Validate,
 		},
 		"src_mac_address": {
 			Type:         schema.TypeString,

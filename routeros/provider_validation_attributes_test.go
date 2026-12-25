@@ -652,15 +652,25 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 	}
 }
 
-func TestValidationIPv4Network(t *testing.T) {
-	for v, want := range map[string]string{
-		"": "", "192.0.2.0/24": "", "!192.0.2.0/24": "", "192.0.2.1/32": "", "!192.0.2.1/32": "", "0.0.0.0/0": "",
-		"192.0.2.1": "write 192.0.2.1/32", "!192.0.2.1": "write !192.0.2.1/32", "192.0.2.77/24": "starts at 192.0.2.0/24",
-		"2001:db8::/32": "no IPv4 network", "2001:db8::1": "no IPv4 network", "192.0.2.0/33": "no IPv4 network", "lan": "no IPv4 network", "!": "no IPv4 network",
+func TestIPv4Network(t *testing.T) {
+	for v, want := range map[string]struct{ length, first string }{
+		"": {}, "192.0.2.0/24": {}, "!192.0.2.0/24": {}, "192.0.2.1/32": {}, "!192.0.2.1/32": {}, "0.0.0.0/0": {},
+		"192.0.2.1":      {length: "write 192.0.2.1/32 for"},
+		"!192.0.2.1":     {length: "write !192.0.2.1/32 for"},
+		"192.0.2.77/24":  {first: "write 192.0.2.0/24, or 192.0.2.77/32 for"},
+		"!192.0.2.77/24": {first: "write !192.0.2.0/24, or !192.0.2.77/32 for"},
+		"2001:db8::/32":  {"CIDR IP address", "CIDR IP address"},
+		"192.0.2.0/33":   {"CIDR IP address", "CIDR IP address"},
+		"lan":            {"CIDR IP address", "CIDR IP address"},
 	} {
-		_, errs := ValidationIPv4Network(v, "src_address")
-		if got := errors.Join(errs...); want == "" && got != nil || want != "" && (got == nil || !strings.Contains(got.Error(), want)) {
-			t.Errorf("%q: %v, want %q", v, got, want)
+		for kind, c := range map[string]struct {
+			validate func(any, string) ([]string, []error)
+			want     string
+		}{"length": {ipv4Network{length: true}.Validate, want.length}, "first": {ipv4Network{first: true}.Validate, want.first}} {
+			_, errs := c.validate(v, "src_address")
+			if got := errors.Join(errs...); c.want == "" && got != nil || c.want != "" && (got == nil || !strings.Contains(got.Error(), c.want)) {
+				t.Errorf("%s, %q: %v, want %q", kind, v, got, c.want)
+			}
 		}
 	}
 }

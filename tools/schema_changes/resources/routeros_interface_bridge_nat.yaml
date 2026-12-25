@@ -1,0 +1,402 @@
+resource: routeros_interface_bridge_nat
+menu: /interface/bridge/nat
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/bridge/nat/
+description: A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the place of others.
+replaced: {}
+ordered: true
+secrets: {}
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed]
+    disabled: [srcnat, dstnat]
+    why: >-
+      A rule in srcnat or dstnat that is on can drop the frames of the test, or give them another MAC address, on every
+      bridge of the router. Nothing jumps to a chain of one's own.
+left_out:
+  802_3_sap: >-
+    A name in Terraform cannot begin with a digit, and the dot stands for a nested attribute. The bridge filter lacks
+    it, too.
+  802_3_type: The same as for 802_3_sap.
+skipped:
+  bytes: A counter.
+  packets: A counter.
+removal:
+  "no": [log]
+  "yes": [passthrough]
+  unknown: [action, new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  keep: [disabled]
+example: |
+  # The access point does not pass on the MAC addresses behind it, so they get the one of the bridge.
+  resource "routeros_interface_bridge_nat" "wifi" {
+    chain              = "srcnat"
+    action             = "src-nat"
+    out_interface      = "wifi1"
+    src_mac_address    = "02:00:00:00:00:10/FF:FF:FF:FF:FF:FF"
+    to_src_mac_address = "02:00:00:00:00:01"
+  }
+setup:
+  set: {chain: lifecycle}
+  other: {chain: lifecycle-changed}
+attributes:
+  action:
+    words: closed
+    description: >-
+      What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply`
+      are for `dstnat`.
+  arp_dst_address:
+    list: false
+    description: >-
+      IPv4 address or network of the target in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
+      others.
+  arp_dst_mac_address:
+    list: false
+    description: >-
+      MAC address of the target in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs
+      `mac_protocol = "arp"`. With `!` in front, all others.
+  arp_gratuitous:
+    description: >-
+      `true` for gratuitous ARP packets, `false` for all other ARP packets. Without it, both. Needs `mac_protocol =
+      "arp"`.
+  arp_hardware_type:
+    description: >-
+      Hardware type in an ARP packet, `1` for Ethernet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+  arp_opcode:
+    words: open
+    description: >-
+      What an ARP packet is for, such as `request` or `reply`, or the number. Needs `mac_protocol = "arp"`. With `!` in
+      front, all others.
+  arp_packet_type:
+    description: >-
+      Protocol type in an ARP packet, a number, `2048` for IPv4. Needs `mac_protocol = "arp"`. With `!` in front, all
+      others.
+  arp_src_address:
+    list: false
+    description: >-
+      IPv4 address or network of the sender in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
+      others.
+  arp_src_mac_address:
+    list: false
+    description: >-
+      MAC address of the sender in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs
+      `mac_protocol = "arp"`. With `!` in front, all others.
+  chain:
+    description: >-
+      The chain of the rule: `srcnat`, `dstnat`, or another name, which makes a chain for `jump_target`.
+  dst_address:
+    list: false
+    description: Destination IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+  dst_address6:
+    list: false
+    description: Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
+  dst_mac_address:
+    list: false
+    description: >-
+      Destination MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all
+      others.
+  dst_port:
+    list: false
+    description: Destination port or a range, for TCP and UDP. With `!` in front, all others.
+  in_bridge:
+    list: false
+    description: The bridge that the frame comes in through. With `!` in front, all others.
+  in_bridge_list:
+    list: false
+    description: An interface list with the bridge that the frame comes in through. With `!` in front, all others.
+  in_interface:
+    list: false
+    description: The bridge port that the frame comes in through. With `!` in front, all others.
+  in_interface_list:
+    list: false
+    description: An interface list with the bridge port that the frame comes in through. With `!` in front, all others.
+  ingress_priority:
+    description: >-
+      The priority that the frame came with, 0 to 63, from VLAN, WMM, DSCP or MPLS. With `!` in front, all others.
+  ip_protocol:
+    words: open
+    description: IP protocol, by its name or number. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+  jump_target:
+    description: The chain to go on in, for `action = "jump"`.
+  limit:
+    list: false
+    description: Matches up to a rate, as `rate[/time],burst`, such as `10,5`.
+    own:
+      - {kind: own, set: Type, to: schema.TypeString, why: "The dumps have only the number in front."}  # until the standard has it: a syntax that the dump cuts off
+      - {kind: own, set: ValidateFunc, to: "", why: "The same."}  # until the standard has it: a syntax that the dump cuts off
+  log:
+    description: Write each frame that matches to the log.
+  log_prefix:
+    description: Text in front of each line in the log, up to 31 characters.
+  mac_protocol:
+    words: open
+    description: >-
+      What the frame carries, such as `ip`, `ipv6`, `arp` or `vlan`, or the number. With `!` in front, all others.
+  new_packet_mark:
+    words: open
+    description: The packet mark to set, for `action = "mark-packet"`.
+  new_priority:
+    words: open
+    description: >-
+      The priority to set, for `action = "set-priority"`: a number, or `from-ingress` for the one that the frame came
+      with.
+    own:
+      - {kind: own, set: ValidateFunc, to: newPriorities.Validate, why: "The dumps have only the word."}
+      - {kind: own, set: DiffSuppressFunc, to: newPriorities.Equal, why: "The same."}
+  out_bridge:
+    list: false
+    description: The bridge that the frame leaves through. With `!` in front, all others.
+  out_bridge_list:
+    list: false
+    description: An interface list with the bridge that the frame leaves through. With `!` in front, all others.
+  out_interface:
+    list: false
+    description: The bridge port that the frame leaves through. With `!` in front, all others.
+  out_interface_list:
+    list: false
+    description: An interface list with the bridge port that the frame leaves through. With `!` in front, all others.
+  packet_mark:
+    description: The packet mark, or `no-mark` for a frame without one. With `!` in front, all others.
+  packet_type:
+    words: open
+    description: >-
+      Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front,
+      all others.
+  passthrough:
+    description: >-
+      Go on with the next rule after a mark or a priority was set. RouterOS shows it only with an action that uses it,
+      so after an import with another action it is empty.
+  src_address:
+    list: false
+    description: Source IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+  src_address6:
+    list: false
+    description: Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
+  src_mac_address:
+    list: false
+    description: >-
+      Source MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
+  src_port:
+    list: false
+    description: Source port or a range, for TCP and UDP. With `!` in front, all others.
+  stp_flags:
+    words: open
+    description: >-
+      Flag of a BPDU, `topology-change` or `topology-change-ack`, or the number. With `!` in front, all others.
+  stp_forward_delay:
+    list: false
+    description: Forward delay in a BPDU, a number or a range. With `!` in front, all others.
+  stp_hello_time:
+    list: false
+    description: Hello time in a BPDU, a number or a range. With `!` in front, all others.
+  stp_max_age:
+    list: false
+    description: Maximum age in a BPDU, a number or a range. With `!` in front, all others.
+  stp_msg_age:
+    list: false
+    description: Age of a BPDU, a number or a range. With `!` in front, all others.
+  stp_port:
+    list: false
+    description: Port number in a BPDU, a number or a range. With `!` in front, all others.
+  stp_root_address:
+    list: false
+    description: MAC address of the root bridge in a BPDU, with a mask. With `!` in front, all others.
+  stp_root_cost:
+    list: false
+    description: Cost to the root bridge in a BPDU, a number or a range. With `!` in front, all others.
+  stp_root_priority:
+    list: false
+    description: Priority of the root bridge in a BPDU, a number or a range. With `!` in front, all others.
+  stp_sender_address:
+    list: false
+    description: MAC address of the sender of a BPDU, with a mask. With `!` in front, all others.
+  stp_sender_priority:
+    list: false
+    description: Priority of the sender of a BPDU, a number or a range. With `!` in front, all others.
+  stp_type:
+    words: open
+    description: Kind of a BPDU, `config` or `tcn`, or the number. With `!` in front, all others.
+  tls_host:
+    description: >-
+      The host name in the TLS handshake (SNI), also with `*`. A handshake in several packets does not match. With `!`
+      in front, all others.
+  to_arp_reply_mac_address:
+    list: false
+    description: The MAC address to answer with, for `action = "arp-reply"`.
+  to_dst_mac_address:
+    list: false
+    description: The new destination MAC address, for `action = "dst-nat"`.
+  to_src_mac_address:
+    list: false
+    description: The new source MAC address, for `action = "src-nat"`.
+  vlan_encap:
+    words: open
+    description: >-
+      What is in the VLAN frame, as in `mac_protocol`. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in
+      front, all others.
+  vlan_id:
+    description: The VLAN, 0 to 4095. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all others.
+  vlan_priority:
+    description: >-
+      The priority in the VLAN tag, 0 to 7. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all
+      others.
+test:
+  config:
+    why: Interfaces and interface lists to name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_list" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_list" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_vlan" "a" {
+        name      = "lifecycle-vlan-a"
+        interface = routeros_interface_bridge.a.name
+        vlan_id   = 101
+      }
+      resource "routeros_interface_vlan" "b" {
+        name      = "lifecycle-vlan-b"
+        interface = routeros_interface_bridge.a.name
+        vlan_id   = 102
+      }
+  fixed:
+    ip_protocol: The ports and tls_host need it.
+    mac_protocol: The addresses and the IP protocol need it.
+  # No frame gets into these chains, as nothing jumps there.
+  values:
+    action: ["accept", "drop"]
+    chain: ["lifecycle", "lifecycle-changed"]
+    comment: ["lifecycle", "lifecycle changed"]
+    disabled: [true, false]
+    dst_address: ["198.51.100.0/24", "!192.0.2.0/24"]
+    dst_mac_address: ["02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+    dst_port: ["443", "!1000-2000"]
+    in_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    in_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    in_interface: [{ref: routeros_interface_vlan.a.name, is: lifecycle-vlan-a}, {ref: routeros_interface_vlan.b.name, is: lifecycle-vlan-b}]
+    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    ingress_priority: ["1", "!0"]
+    ip_protocol: ["tcp", "tcp"]
+    limit: ["10,5", "20/1m,5"]
+    log: [false, true]
+    log_prefix: ["lifecycle", "lifecycle-changed"]
+    mac_protocol: ["ip", "ip"]
+    out_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    out_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    out_interface: [{ref: routeros_interface_vlan.a.name, is: lifecycle-vlan-a}, {ref: routeros_interface_vlan.b.name, is: lifecycle-vlan-b}]
+    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    packet_mark: ["lifecycle", "no-mark"]
+    packet_type: ["host", "!broadcast"]
+    src_address: ["192.0.2.0/24", "!198.51.100.0/24"]
+    src_mac_address: ["02:00:00:00:00:01/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+    src_port: ["1024-65535", "!1024"]
+    tls_host: ["a.example.com", "!*.example.com"]
+  # What cannot be in one rule with the values above: a test of its own for each.
+  apart:
+    - why: IPv6 addresses.
+      with: {mac_protocol: "ipv6"}
+      values:
+        dst_address6: ["2001:db8:3::/64", "!2001:db8:4::/64"]
+        src_address6: ["2001:db8:1::/64", "!2001:db8:2::/64"]
+    - why: Fields of an ARP packet.
+      with: {mac_protocol: "arp"}
+      values:
+        arp_dst_address: ["198.51.100.0/24", "!192.0.2.0/24"]
+        arp_dst_mac_address: ["02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+        arp_gratuitous: ["true", "false"]
+        arp_hardware_type: ["1", "!6"]
+        arp_opcode: ["request", "!reply"]
+        arp_packet_type: ["2048", "!0"]
+        arp_src_address: ["192.0.2.0/24", "!198.51.100.0/24"]
+        arp_src_mac_address: ["02:00:00:00:00:01/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+    - why: Fields of a VLAN tag.
+      with: {mac_protocol: "vlan"}
+      values:
+        vlan_encap: ["ip", "!ipv6"]
+        vlan_id: ["10", "!0"]
+        vlan_priority: ["1", "!0"]
+    - why: Fields of a BPDU.
+      with: {dst_mac_address: "01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF"}
+      values:
+        stp_flags: ["topology-change", "!topology-change-ack"]
+        stp_forward_delay: ["15", "!10-20"]
+        stp_hello_time: ["2", "!1-3"]
+        stp_max_age: ["20", "!10-30"]
+        stp_msg_age: ["1", "!2-5"]
+        stp_port: ["32769", "!1-9"]
+        stp_root_address: ["02:00:00:00:00:01/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+        stp_root_cost: ["10", "!0-20"]
+        stp_root_priority: ["32768", "!0-4096"]
+        stp_sender_address: ["02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
+        stp_sender_priority: ["32768", "!0-4096"]
+        stp_type: ["config", "!tcn"]
+    - why: The protocols alone, as the other matchers hold on to them.
+      values:
+        mac_protocol: ["ip", "!arp"]
+    - why: The same for the IP protocol.
+      with: {mac_protocol: "ip"}
+      values:
+        ip_protocol: ["tcp", "!udp"]
+    - why: Another action takes it.
+      with: {action: "jump"}
+      values:
+        jump_target: ["lifecycle-a", "lifecycle-b"]
+    - why: Another action takes them.
+      with: {action: "mark-packet"}
+      values:
+        new_packet_mark: ["lifecycle-a", "lifecycle-b"]
+    - why: Another action takes them. The bridge filter does not show passthrough with mark-packet.
+      with: {action: "set-priority"}
+      values:
+        new_priority: ["1", "from-ingress"]
+        passthrough: [true, false]
+    - why: Another action takes it, only in srcnat.
+      with: {action: "src-nat", chain: "srcnat", disabled: true}
+      values:
+        to_src_mac_address: ["02:00:00:00:00:01", "02:00:00:00:00:02"]
+    - why: Another action takes it, only in dstnat.
+      with: {action: "dst-nat", chain: "dstnat", disabled: true}
+      values:
+        to_dst_mac_address: ["02:00:00:00:00:01", "02:00:00:00:00:02"]
+    - why: Another action takes it, only in dstnat and for ARP.
+      with: {action: "arp-reply", chain: "dstnat", mac_protocol: "arp", disabled: true}
+      values:
+        to_arp_reply_mac_address: ["02:00:00:00:00:01", "02:00:00:00:00:02"]
+probe:
+  required: >-
+    The manual requires chain, and says that action is accept without one. The bridge filter resource has both as
+    required; it is best the same here.
+  action: >-
+    See required. Is src-nat refused in a chain of one's own? The test then has to use srcnat, with a rule that is
+    disabled.
+  802_3_sap: >-
+    Can a rule that somebody made with 802.3-sap be read? The dot in the name must not break the reading of the rest.
+    How is 0xAA read back?
+  arp_gratuitous: Is no kept apart from not set, as in the bridge filter?
+  src_address: >-
+    Is a single address read back with /32 or without? Is a netmask such as 255.255.255.0 read back as /24? If so, it
+    needs the comparison of the netmask.
+  src_address6: >-
+    Is /128 left out when read back? The bridge filter resource has neither of the two, although RouterOS has them
+    there.
+  src_mac_address: Is an address without a mask refused, as in the bridge filter?
+  in_interface: Is a VLAN interface that is no bridge port taken? If not, the test needs two ports.
+  limit: How is a rate without a time read back? The dumps have only the number in front.
+  jump_target: Does an empty value clear it, as measured in the bridge filter?
+  log_prefix: >-
+    Does an empty value clear it, as in the bridge filter? Is a text with more than 31 characters refused or cut?
+  new_packet_mark: Does an empty value clear it, as in the bridge filter? Is it hidden after a change of the action?
+  new_priority: What clears it, and which numbers does it take, to 7 or to 63? What does it show when it is not set?
+  passthrough: >-
+    The manual has no default; is it yes for mark-packet and set-priority? If so, what puts yes back when a `false` is
+    removed?
+  stp_type: Are the stp fields refused without the MAC address of STP in dst-mac-address, or do they only not match?
+  to_arp_reply_mac_address: What clears it? Is it wanted in add with action=arp-reply?
+  to_dst_mac_address: What clears it, 00:00:00:00:00:00? Is it wanted in add with action=dst-nat?
+  to_src_mac_address: The same, with action=src-nat.
+  vlan_id: Are the VLAN fields refused without mac-protocol vlan or service-vlan?

@@ -270,6 +270,15 @@ var keywordTable = []keywordSet{
 		"/interface/wireless frequency",
 		"/ip/neighbor/discovery-settings cdp_version",
 	}},
+	{"dstnat|srcnat", false, []string{
+		"/interface/bridge/nat chain",
+		"/interface/bridge/nat jump_target",
+	}},
+	{"no-mark", false, []string{
+		"/interface/bridge/nat new_packet_mark",
+		"/interface/bridge/nat packet_mark",
+		"/ipv6/firewall/raw packet_mark",
+	}},
 	{"100G-baseCR2|100G-baseCR4|100G-baseSR2-LR2|100G-baseSR4-LR4|100M-baseFX-full|100M-baseFX-half|" +
 		"100M-baseT-full|100M-baseT-half|10G-baseCR|10G-baseSR-LR|10G-baseT|10M-baseT-full|10M-baseT-half|" +
 		"1G-baseT-full|1G-baseT-half|1G-baseX|2.5G-baseT|2.5G-baseX|200G-baseCR4|200G-baseSR4-LR4|25G-baseCR|" +
@@ -575,9 +584,6 @@ var keywordTable = []keywordSet{
 	{"output|prerouting", false, []string{
 		"/ipv6/firewall/raw chain",
 		"/ipv6/firewall/raw jump_target",
-	}},
-	{"no-mark", false, []string{
-		"/ipv6/firewall/raw packet_mark",
 	}},
 	{"unspecified", false, []string{
 		"/ipv6/nd reachable_time",

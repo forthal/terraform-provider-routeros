@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -70,7 +71,29 @@ func firewallRule(r *schema.Resource) *schema.Resource {
 	if _, ok := r.Schema["headers"]; ok {
 		validateHeaders(r)
 	}
+	describeKeptArguments(r.Schema)
 	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(r, lists...)))
+}
+
+// describeKeptArguments says in the description of action which arguments come
+// back with it: RouterOS hides them after a change of the action, but keeps them.
+func describeKeptArguments(s map[string]*schema.Schema) {
+	var kept []string
+	fields := attributeFields(s)
+	for f, n := range neededWith[s[MetaResourcePath].Default.(string)] {
+		for name, field := range fields {
+			if field == f && n.field == "action" {
+				kept = append(kept, "`"+name+"` (`"+n.values[0]+"`)")
+			}
+		}
+	}
+	if len(kept) == 0 {
+		return
+	}
+	slices.Sort(kept)
+	s["action"].Description = strings.TrimSuffix(s["action"].Description, ".") + ". RouterOS keeps the argument of an action when " +
+		"the action changes, and uses it again when the action comes back, without a change in the plan. So write it then, or " +
+		"create the rule again with `terraform apply -replace`. This is so for " + strings.Join(kept, ", ") + "."
 }
 
 // firewallRuleIntBetween validates a number matcher kept as a string.

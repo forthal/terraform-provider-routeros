@@ -19,8 +19,8 @@ func main() {
 	flag.Parse()
 
 	plugin.Serve(&plugin.ServeOpts{
-		ProviderAddr: "forthal/routeros",
-		ProviderFunc: routeros.NewProvider,
-		Debug:        debug,
+		ProviderAddr:     "forthal/routeros",
+		GRPCProviderFunc: routeros.NewProviderServer,
+		Debug:            debug,
 	})
 }

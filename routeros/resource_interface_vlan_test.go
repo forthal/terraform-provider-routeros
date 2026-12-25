@@ -37,7 +37,7 @@ func TestAccInterfaceVlanTest(t *testing.T) {
 						// Removing it unsets it: RouterOS rejects an empty value.
 						SkipFunc: func() (bool, error) { return !testCheckMinVersion(t, "7.25"), nil },
 						Config:   testAccInterfaceVlanForcedMacConfig(""),
-						Check:    resource.TestCheckResourceAttr(testVlanAddress, "forced_mac_address", ""),
+						Check:    testCheckRouterItemAttr(testVlanAddress, "/interface/vlan", "forced-mac-address", ""),
 					},
 				},
 			})

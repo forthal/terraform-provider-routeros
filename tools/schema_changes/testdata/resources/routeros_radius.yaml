@@ -19,25 +19,8 @@ example: |
     service = ["ppp", "login"]
   }
 test:
-  config:
-    why: Certificates that exist.
-    hcl: |
-      resource "routeros_system_certificate" "a" {
-        name        = "lifecycle-a"
-        common_name = "lifecycle-a"
-        key_size    = "prime256v1"
-        trusted     = true
-        sign {}
-      }
-      resource "routeros_system_certificate" "b" {
-        name        = "lifecycle-b"
-        common_name = "lifecycle-b"
-        key_size    = "prime256v1"
-        trusted     = true
-        sign {}
-      }
   values:
-    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    certificate: {object: /certificate}
     disabled: [true, true]
   fixed:
     disabled: Enabled, the router would ask the server.

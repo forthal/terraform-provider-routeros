@@ -11,10 +11,21 @@ var lifecycleIpDhcpServerAlert = lifecycle{
 		"alert_timeout": {"5s", "10s"},
 		"comment":       {"lifecycle", "lifecycle changed"},
 		"disabled":      {true, false},
-		"interface":     {"bridge", "ether2"},
-		"on_alert":      {"t012a", "t012b"},
+		"interface":     {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
+		"on_alert":      {"lifecycle", "lifecycle-changed"},
 		"valid_server":  {[]string{"02:00:00:00:01:01"}, []string{"02:00:00:00:01:01", "02:00:00:00:01:02"}},
 	},
 }
 
-func TestAccIpDhcpServerAlertTest_basic(t *testing.T) { testLifecycle(t, lifecycleIpDhcpServerAlert) }
+func TestAccIpDhcpServerAlertTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleIpDhcpServerAlert, lifecycleOwn{
+		config: ownConfig{why: "Bridges, which the values refer to.", hcl: `
+resource "routeros_interface_bridge" "a" {
+  name = "lifecycle-a"
+}
+resource "routeros_interface_bridge" "b" {
+  name = "lifecycle-b"
+}
+`},
+	})
+}

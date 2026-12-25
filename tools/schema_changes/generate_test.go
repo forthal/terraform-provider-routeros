@@ -468,6 +468,10 @@ func TestGenerateCareful(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if _, err := f.testData(g); err == nil || !strings.Contains(err.Error(), "careful does not allow lifecycle-a") {
+		t.Errorf("another resource that is not safe: %v", err)
+	}
+	own.Test.Values = nil
 	b, err := f.testData(g)
 	if err != nil {
 		t.Fatal(err)

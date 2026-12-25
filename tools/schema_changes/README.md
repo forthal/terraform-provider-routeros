@@ -120,9 +120,9 @@ generator writes: change the own part, never the file.
 
 The tests are a part of it, and not an extra: the test creates the item, plans
 again, changes every attribute to a second value, changes the item behind the back
-of Terraform, imports it, and leaves out each attribute. Without a router it runs
-on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. An attribute
-without two values, and without a reason in `test`, is a gap.
+of Terraform, adds a second item, imports it, and leaves out each attribute. Without
+a router it runs on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. An
+attribute without two values, and without a reason in `test`, is a gap.
 
 ### A new menu
 
@@ -163,7 +163,9 @@ the one by hand and compares the two schemas; each difference becomes an entry, 
 there is none. Nothing in `routeros/` changes. The first line of the result says whether
 the schema is the same. What only a person knows is a `TODO`, which the generator
 refuses: why an entry is not the standard, why a field is not shown, two values for
-the test. Code from inside the function of the resource is printed as
+the test. If `test_values/own/<resource>.yaml` exists, `needs`, `careful`, `setup`
+and `test` come from there. What the generator refuses in the test is a line with
+`TODO` at the top. Code from inside the function of the resource is printed as
 `resource_<name>_own.go`.
 
 To move the resource, put the own part into `resources/`, answer the `TODO`s, delete
@@ -198,9 +200,42 @@ more than fill `resSchema` and return the resource.
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
 | `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. Only with `existing`: `habits` and `default` (`habits.go`) |
-| `test` | Values, configuration and exceptions for the test, as in TESTING.md |
+| `test` | Values, configuration and exceptions for the test: see below, and TESTING.md |
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
+
+### The values of the tests
+
+The generator makes up two values from the syntax and from `samples.txt`: words that
+every release has, and IPv4 where an argument takes both kinds. The rest is in `test`:
+
+```yaml
+test:
+  values:
+    vrf: {object: /ip/vrf}            # two items of another menu, see objects.yaml
+    server: [[none], [none, {object: /interface/bridge, item: b}]]
+    timeout: [10s, 1m30s]             # the second is not the default: the test removes it
+  spelled:
+    timeout: {as: 90s, why: RouterOS writes it in minutes.}
+  from:
+    - {release: "7.26", why: The word is new., values: {mode: [auto, fast]}}
+  apart:
+    - why: Only a jump has a target.
+      with: {action: jump}
+      values: {jump_target: [lifecycle-1, lifecycle-2]}
+```
+
+- `objects.yaml` has the ready items: bridges, certificates, VRFs, address pools and
+  so on. `{object: menu}` stands for the first and the second, and adds them to the
+  configuration. For a list it is the first alone, and then both. An item that is not
+  there goes into `config`, with `{ref: expression, is: value}`.
+- A value that RouterOS takes only next to another one (`with=` in `samples.txt`)
+  gets a test of its own when the generator made it up, and is an error in `values`:
+  move it to `apart`. Such a test keeps what `add` requires, and a fixed `disabled`.
+- `address` and `src_address`, and other pairs like it, take only two addresses of
+  the same kind: a mix is an error.
+
+The fake router takes everything: what else goes together only RouterOS knows.
 
 An entry in `own` of an attribute, or in `extra`, is a difference from the standard.
 It has a reason (`why`) and a `kind`:

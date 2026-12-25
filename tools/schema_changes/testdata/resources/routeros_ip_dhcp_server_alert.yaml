@@ -12,6 +12,9 @@ example: |
     interface    = "bridge"
     valid_server = ["02:00:00:00:00:01"]
   }
+test:
+  values:
+    interface: {object: /interface/bridge}
 attributes:
   alert_timeout:
     description: How long an unknown server stays on the list before it raises an alert again; `none` for no limit.

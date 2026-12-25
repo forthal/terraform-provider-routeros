@@ -265,11 +265,13 @@ type generated struct {
 
 // facts is what the dumps say.
 type facts struct {
+	dir     string // tools/schema_changes
 	syntax  map[string]syntaxDump
 	menus   map[string]map[string]menuInfo
 	probes  map[string]probeDump
 	cleared map[string]map[string]clearBehavior
 	samples []sampleLine
+	objects map[string]testObject
 	shared  map[string]string // the attributes that the resources share: name and type
 }
 
@@ -279,7 +281,7 @@ var syntaxOrder = []string{"7.25.3", "7.25.3-arm64", "7.25.3-hapax3", "7.25.3-ha
 
 // loadFacts reads the files below dir (tools/schema_changes).
 func loadFacts(dir string) (*facts, error) {
-	f := &facts{menus: map[string]map[string]menuInfo{}}
+	f := &facts{dir: dir, menus: map[string]map[string]menuInfo{}}
 	var err error
 	if f.syntax, err = loadSyntaxDumps(filepath.Join(dir, "syntax")); err != nil {
 		return nil, err
@@ -305,6 +307,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
+		return nil, err
+	}
+	if f.objects, err = loadObjects(dir); err != nil {
 		return nil, err
 	}
 	f.shared, err = loadShared(filepath.Join(dir, "..", "..", "routeros"))
@@ -784,6 +789,9 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name],
 			fields: changed(a.withHabits(append(fields, field{"Description", goText(a.Description)}), a.ReadOnly), a.Own)})
 	}
+	for i := range g.attributes {
+		g.attributes[i].whetherSettable(f.kindOf)
+	}
 	if err := g.intoBlocks(); err != nil {
 		errs = append(errs, err)
 	}
@@ -884,6 +892,41 @@ func (f *facts) absent(own *ownPart, name string) (*genAttribute, error) {
 	}
 	out.fields = changed(a.withHabits(append(fields, field{"Description", goText(a.Description)}), kind), a.Own)
 	return out, nil
+}
+
+// whetherSettable corrects the type after the own entries: an attribute that the
+// resource only shows has none (PropL2MtuRo, the habit read_only), and one of a
+// field that RouterOS only shows gets it when the resource takes a value.
+func (a *genAttribute) whetherSettable(kindOf func(expression string) string) {
+	if _, helper, ok := strings.Cut(a.helper, ": "); ok {
+		if name, _, _ := strings.Cut(helper, "("); strings.HasSuffix(name, "Ro") {
+			a.kind = ""
+		} else if a.kind == "" {
+			a.kind = kindOf(helper)
+		}
+		return
+	}
+	kind, takes := "", false
+	for _, f := range a.fields {
+		switch f.name {
+		case "Type":
+			kind = strings.TrimPrefix(f.value, "schema.Type")
+		case "Optional", "Required":
+			takes = true
+		}
+	}
+	switch {
+	case kind == "": // a whole schema in Go
+	case !takes:
+		a.kind = ""
+	case a.kind == "":
+		a.kind = kind
+	}
+}
+
+// replaces tells whether a change of the attribute needs a new item.
+func (a genAttribute) replaces() bool {
+	return strings.Contains(a.helper, "ForceNew") || slices.Contains(a.fields, field{"ForceNew", "true"})
 }
 
 // intoBlocks puts the attributes export.filter_chain into the block export.
@@ -1270,7 +1313,7 @@ func bounds(ranges []intRange) (int64, int64) {
 // asks for them, or for a reason.
 func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType, syntax argSyntax) [2]string {
 	if secret {
-		return [2]string{`"lifecycle-Test-1"`, `"lifecycle-Test-2"`}
+		return valuePair(kind, []string{"lifecycle-Test-1", "lifecycle-Test-2"})
 	}
 	var v []string
 	line, given := samplesFor(f.samples, menu, arg)
@@ -1282,9 +1325,9 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 	case t.String && !t.Other && !t.Part:
 		v = []string{"lifecycle", "lifecycle-changed"}
 	default:
-		v = sampleValues(arg, syntax)
+		v = f.madeUp(menu, arg, syntax)
 	}
-	return valuePair(kind, v)
+	return valuePair(kind, notOfTheProbe(v))
 }
 
 // testValues are those that are safe, and whether there is only one.

@@ -3,6 +3,7 @@ package main
 import (
 	"bytes"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"go/constant"
 	"go/token"
@@ -44,6 +45,45 @@ type moved struct {
 	left    []difference // what is still not the same
 	tried   map[string]int
 	fresh   map[string]bool // the habits of this round
+	open    []string        // what the tests lack
+}
+
+// preparedTests has a file for a resource whose test values are written already:
+// the keys needs, careful, setup and test of an own part.
+const preparedTests = "test_values/own"
+
+func (o *ownPart) takePrepared(dir string) error {
+	file := filepath.Join(dir, preparedTests, o.Resource+".yaml")
+	b, err := os.ReadFile(file)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	var p struct {
+		Resource string                `yaml:"resource"`
+		Menu     string                `yaml:"menu"`
+		Needs    ownNeeds              `yaml:"needs"`
+		Careful  map[string]ownCareful `yaml:"careful"`
+		Setup    ownSetup              `yaml:"setup"`
+		Test     ownTest               `yaml:"test"`
+	}
+	dec := yaml.NewDecoder(bytes.NewReader(b))
+	dec.KnownFields(true)
+	if err := dec.Decode(&p); err != nil {
+		return fmt.Errorf("%s: %w", file, err)
+	}
+	if p.Resource != o.Resource || p.Menu != o.Menu {
+		return fmt.Errorf("%s is of %s %s, not of %s %s", file, p.Resource, p.Menu, o.Resource, o.Menu)
+	}
+	for name, c := range p.Careful {
+		if _, err := withRisky(o.Menu, map[string]ownCareful{name: c}); err != nil {
+			delete(p.Careful, name) // riskyFields allows less.
+		}
+	}
+	o.Needs, o.Careful, o.Setup, o.Test = p.Needs, p.Careful, p.Setup, p.Test
+	return nil
 }
 
 const (
@@ -83,6 +123,9 @@ func (f *facts) newMoved(src *sources, name string, provider *schema.Provider, k
 		NotSecrets: map[string]string{}, Skipped: map[string]string{}, LeftOut: map[string]string{}, Rename: map[string]string{},
 		Blocks: map[string]ownBlock{}, Removal: map[string][]string{}}
 	m.own = o
+	if err := o.takePrepared(f.dir); err != nil {
+		return nil, err
+	}
 	if o.function() != m.hand.function {
 		o.Function = m.hand.function
 	}
@@ -883,7 +926,15 @@ func (f *facts) ownPartsOf(root string, src *sources, knownFile, names string) (
 		}
 		all = append(all, m)
 	}
-	return all, f.proveAll(root, all)
+	if err := f.proveAll(root, all); err != nil {
+		return nil, err
+	}
+	for _, m := range all {
+		if m.own != nil && m.made != nil {
+			f.openTests(m)
+		}
+	}
+	return all, nil
 }
 
 // text is the own part as YAML, with what is proven in front.
@@ -910,10 +961,8 @@ func (m *moved) text() (string, error) {
 	if m.own == nil {
 		return b.String(), nil
 	}
-	if m.made != nil {
-		if err := m.openTests(); err != nil {
-			return "", err
-		}
+	for _, line := range m.open {
+		fmt.Fprintf(&b, "# TODO %s\n", line)
 	}
 	enc := yaml.NewEncoder(&b)
 	enc.SetIndent(2)
@@ -923,18 +972,29 @@ func (m *moved) text() (string, error) {
 	return b.String(), enc.Close()
 }
 
-// openTests asks for the values that the standard does not have.
-func (m *moved) openTests() error {
-	open := map[string]string{}
+// openTests asks for the values that neither the standard nor the prepared ones
+// have, and says what the generator refuses.
+func (f *facts) openTests(m *moved) {
+	t := &m.own.Test
+	open := maps.Clone(t.Untested)
+	if open == nil {
+		open = map[string]string{}
+	}
 	for _, a := range m.made.attributes {
-		if a.settable() && a.values == [2]string{} && a.name != "place_before" {
+		_, given := t.Values[a.name]
+		apart := slices.ContainsFunc(t.Apart, func(p ownApart) bool { _, ok := p.Values[a.name]; return ok })
+		if a.settable() && a.values == [2]string{} && a.name != "place_before" && !given && !apart && open[a.name] == "" {
 			open[a.name] = todoTest
 		}
 	}
 	if len(open) > 0 {
-		m.own.Test.Untested = open
+		t.Untested = open
 	}
-	return nil
+	if _, err := f.testData(m.made); err != nil {
+		for _, line := range strings.Split(err.Error(), "\n") {
+			m.open = append(m.open, strings.TrimPrefix(line, m.name+": "))
+		}
+	}
 }
 
 // toNode is a value without its empty fields. A map or a list that is there and
@@ -1038,6 +1098,9 @@ func ownPartReport(all []*moved) string {
 			state = fmt.Sprintf("%d differences: %s", len(m.left), m.left[0])
 		default:
 			proven++
+		}
+		if len(m.open) > 0 {
+			state += fmt.Sprintf("; tests: %d open: %s", len(m.open), m.open[0])
 		}
 		entries, open := 0, 0
 		if m.own != nil {

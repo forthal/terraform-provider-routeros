@@ -10,7 +10,7 @@ var lifecycleRadius = lifecycle{
 	values: map[string]pair{
 		"accounting_backup":    {false, true},
 		"accounting_port":      {1, 2},
-		"address":              {"2001:db8::1", "2001:db8::2"},
+		"address":              {"192.0.2.1", "192.0.2.2"},
 		"authentication_port":  {1, 2},
 		"called_id":            {"lifecycle", "lifecycle-changed"},
 		"certificate":          {ref{"routeros_system_certificate.a.name", "lifecycle-a"}, ref{"routeros_system_certificate.b.name", "lifecycle-b"}},
@@ -30,7 +30,7 @@ var lifecycleRadius = lifecycle{
 
 func TestAccRadiusTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleRadius, lifecycleOwn{
-		config: ownConfig{why: "Certificates that exist.", hcl: `
+		config: ownConfig{why: "Certificates, which the values refer to.", hcl: `
 resource "routeros_system_certificate" "a" {
   name        = "lifecycle-a"
   common_name = "lifecycle-a"

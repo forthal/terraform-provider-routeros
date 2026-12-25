@@ -75,10 +75,10 @@ clears a field, and whether an address argument takes several.
    has to remember them.
 11. **The tests belong to what is generated.** One run of the generator gives the
    life cycle on a fake router (create, empty plan, change, a change behind the back of
-   Terraform, import, the removal of each attribute) and the same test for RouterOS,
-   with two different values for every attribute that has two. An attribute without
-   them, and without a reason, is a gap. What is special about a menu is an entry in
-   `test`, or a Go function that it names.
+   Terraform, a second item, import by ID and by name, the removal of each attribute)
+   and the same test for RouterOS, with two different values for every attribute that
+   has two. An attribute without them, and without a reason, is a gap. What is special
+   about a menu is an entry in `test`, or a Go function that it names.
 12. **The own part fits the resources that we have.** `existing: true` allows in it what a
    new resource may not have. What a hundred old resources have in common is a word
    (`habits`) with one reason in one place, and not a hundred `old` entries.

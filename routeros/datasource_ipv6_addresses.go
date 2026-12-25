@@ -65,6 +65,10 @@ func DatasourceIPv6Addresses() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						"from_pool_policy": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"interface": {
 							Type:     schema.TypeString,
 							Computed: true,

@@ -35,6 +35,7 @@ Read-Only:
 
 - `active` (Boolean)
 - `blackhole` (Boolean)
+- `check_gateway` (String)
 - `comment` (String)
 - `connect` (Boolean)
 - `dhcp` (Boolean)

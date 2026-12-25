@@ -34,6 +34,7 @@ Required:
 Read-Only:
 
 - `address` (String)
+- `comment` (String)
 - `complete` (Boolean)
 - `dhcp` (Boolean)
 - `disabled` (Boolean)

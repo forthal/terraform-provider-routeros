@@ -72,7 +72,8 @@ clears a field, and whether an address argument takes several.
    (`careful`), and one place refuses to write it, for the probe as a whole. The
    generated tests use the safe values, too. A list in the tool has the fields that
    can restart, reset or lock out a router in any menu (`risky.go`), so that nobody
-   has to remember them.
+   has to remember them. A second list has the menus where the probe may enable an item
+   at all. What is safe only on a disabled item is checked for each step of a test.
 11. **The tests belong to what is generated.** One run of the generator gives the
    life cycle on a fake router (create, empty plan, change, a change behind the back of
    Terraform, a second item, import by ID and by name, the removal of each attribute)
@@ -122,13 +123,18 @@ entries that are not the standard:
 | Entries | Resources |
 |---|---|
 | 0 | 13 |
-| 1 to 5 | 101 |
-| 6 to 15 | 89 |
-| 16 and more | 31 |
+| 1 to 5 | 90 |
+| 6 to 15 | 91 |
+| 16 and more | 40 |
 
-"The same" is the schema, the functions by their name, and what a removal does. What
-the functions do is not compared; the test of the resource has to show that. Each own part
-also has questions for a person, 10 on average: why an entry is there, two values for the
+"The same" is the schema with every field, what a removal does, the values that a
+validation takes from a set of samples, and the text of the functions: `ValidateFunc`,
+`ValidateDiagFunc`, `DiffSuppressFunc` and `Elem` as they are written, with their
+arguments. Formatting and the order of the words in a list do not count, and a shared
+attribute stands for its own text. Another text is an entry (`old`) that a person reads,
+also where the function may do the same. Not compared: what a shared function does inside,
+functions around the resource, and what a removal does inside a block. The test of the
+resource has to show that. Each own part also has questions for a person, 10 on average: why an entry is there, two values for the
 test, why a field is not shown.
 
 What made most of the difference is in the standard: blocks and maps, names that do not

@@ -19,6 +19,9 @@ minor release; a rename adds the new name and keeps the old one as a
 `Deprecated` alias until it is removed that way. A type change of group (c)
 stays as decision 7 says (a minor release, `feat`, with a `SchemaVersion`
 bump and a `StateUpgrader`).
+**Amended:** 2026-12-25 — decision 8: the state has only what the configuration
+has, and an attribute that is removed from the configuration is cleared on the
+router, or its removal is an error.
 
 Records the policy the fork has followed since 2.0.0 (commit `21dfa2a`,
 pull request #2).
@@ -135,6 +138,38 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    plan shows it (`true -> null`). The reason: it is a flag that RouterOS only
    has or does not have, so a route without it in the configuration is a normal
    route, as RouterOS exports it.
+   *Amended 2026-12-25 (the owner's decision):* the decision now holds for an
+   attribute that was never in the configuration. One that is removed from it
+   is cleared. Before, the plan showed `-> null` for both, and the apply sent an
+   empty value, which RouterOS refuses for many fields and completes to some
+   other value for a few.
+   - *The state* has `null` for an attribute that the configuration does not
+     have, if it is `Optional`, not `Computed`, has no `Default` and the provider
+     does not hide its removal. The private data of the resource has the names of
+     the configured ones, so that a state of an import or of an older release is
+     told apart. A server around the one of terraform-plugin-sdk/v2 does this
+     (`routeros/provider_left_out_attributes.go`).
+   - *A `false`, `0`, `""` or `[]`* in the configuration counts as a value, also
+     where the SDK takes it for none: it is written when it is new, and its
+     removal is planned.
+   - *What clears a field* was measured on routers and is in
+     `routeros/mikrotik_clearing_rules.go`. Where no test router has the
+     hardware, it is what RouterOS offers, the default in its manual or in what a
+     router reported, or an empty value for a text or a list, as before
+     (`assumedWays`). A field that RouterOS cannot clear, or for which there is
+     no such source, is an error in the plan, and nothing is sent. So is the
+     password of a RouterOS user: without one, anybody could log in.
+     The error shows the value on the router only for `true` and `false`,
+     numbers and words of a fixed list: any other can come from a sensitive
+     variable, and the provider does not learn that. The warning below has only
+     names.
+   - *The first apply* after an import or an update from an older release clears
+     what only the router has, and the plan warns and names it. What cannot be
+     cleared stays then, without an error, so that an update of the provider
+     never blocks a plan.
+   - *Not changed:* attributes whose removal the provider hides
+     (`AlwaysPresentNotUserProvided` and the like), those with a `Default` and
+     `Computed` ones keep the value of the router.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

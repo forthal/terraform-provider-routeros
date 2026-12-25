@@ -489,7 +489,8 @@ var clearedMenus = []clearedMenu{
 	{path: "/ipv6/nd", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
 		managed-address-configuration=yes | no
 		other-configuration=yes | no`},
-	{path: "/routing/id", item: MikrotikItem{"name": "t070", "id": "192.0.2.1"}, fields: `disabled=yes | no`},
+	// A new ID is on and does not report disabled. After a no it reports false.
+	{path: "/routing/id", item: MikrotikItem{"name": "t070", "id": "192.0.2.1"}, fields: `disabled=yes | no`, unreported: MikrotikItem{"disabled": "no"}},
 	{path: "/ip/dns/adlist", item: MikrotikItem{"url": "https://192.0.2.1/a", "disabled": "yes"}, fields: `
 		file=t070 | ?
 		url=https://192.0.2.1/b | empty`},

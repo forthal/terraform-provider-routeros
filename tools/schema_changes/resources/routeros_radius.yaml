@@ -1,0 +1,75 @@
+resource: routeros_radius
+menu: /radius
+docs: https://help.mikrotik.com/docs/display/ROS/RADIUS#RADIUS-RADIUSClient
+replaced: {}
+secrets: {}
+ordered: false # the provider has never had it
+removal:
+  empty: [called_id, domain, realm, secret, service]
+  "0.0.0.0": [src_address]
+  none: [certificate]
+  keep: [accounting_backup, accounting_port, authentication_port, disabled, protocol, radsec_timeout, require_message_auth, timeout]
+extra:
+  - {kind: own, set: SchemaVersion, to: "1", why: "Version 0 had one service, as a string."}
+  - {kind: own, set: StateUpgraders, to: upgradeRadius(), why: "service becomes a list."}
+attributes:
+  accounting_backup:
+    description: An option whether the configuration is for the backup RADIUS server.
+    own:
+      - {kind: old, set: Default, to: "false", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+  accounting_port:
+    description: RADIUS server port used for accounting.
+    own:
+      - {kind: old, set: Default, to: "1813", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+      - {kind: old, set: ValidateFunc, to: Validation64k, why: "The provider takes 0, which is not in the range of RouterOS."}
+  address:
+    description: IPv4 or IPv6 address of RADIUS server.
+  authentication_port:
+    description: RADIUS server port used for authentication.
+    own:
+      - {kind: old, set: Default, to: "1812", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+      - {kind: old, set: ValidateFunc, to: Validation64k, why: "The provider takes 0, which is not in the range of RouterOS."}
+  called_id:
+    description: RADIUS calling station identifier.
+  certificate:
+    description: Certificate to use for communication with RADIUS Server with RadSec enabled.
+    own:
+      - {kind: old, set: Default, to: '"none"', why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+  domain:
+    description: Microsoft Windows domain of client passed to RADIUS servers that require domain validation.
+  protocol:
+    words: closed
+    description: An option specifies the protocol to use when communicating with the RADIUS Server.
+    own:
+      - {kind: old, set: Default, to: '"udp"', why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+  radsec_timeout:
+    description: Timeout after which the request should be resent over RadSec protocol.
+    own:
+      - {kind: old, set: ValidateFunc, why: "The provider takes any text."}
+  realm:
+    description: Explicitly stated realm (user domain), so the users do not have to provide proper ISP domain name in the user name.
+  require_message_auth:
+    words: closed
+    description: An option whether to require `Message-Authenticator` in received Access-Accept/Challenge/Reject messages.
+  secret:
+    description: The shared secret to access the RADIUS server.
+  service:
+    description: >-
+      A set of router services that will use the RADIUS server. Possible values: `hotspot`, `login`, `ppp`, `wireless`,
+      `dhcp`, `ipsec`, `dot1x`.
+  src_address:
+    description: Source IPv4/IPv6 address of the packets sent to the RADIUS server.
+  status:
+    read_only: String
+    description: What the router says about the connection to the server.
+    own:
+      - {kind: old, set: Description, why: "The provider has none."}
+  timeout:
+    description: A timeout, after which the request should be resent.
+    own:
+      - {kind: old, set: Default, to: '"300ms"', why: "A default of the provider; routers with 7.24.8 and later have 1s100ms."}
+      - {kind: old, set: ValidateFunc, why: "The provider takes any text."}

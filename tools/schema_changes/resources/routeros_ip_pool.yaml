@@ -1,0 +1,31 @@
+resource: routeros_ip_pool
+menu: /ip/pool
+function: ResourceIPPool
+docs: https://help.mikrotik.com/docs/display/ROS/IP+Pools
+replaced:
+  name: RouterOS renames a pool in place, but the provider has always replaced it.
+secrets: {}
+skipped:
+  available: A counter.
+  total: A counter.
+  used: A counter.
+removal:
+  none: [next_pool]
+extra:
+  - {kind: own, set: SchemaVersion, to: "1", why: "Version 0 had the name as the ID."}
+  - {kind: own, set: StateUpgraders, to: upgradeIPPool(resSchema), why: "The ID becomes .id."}
+attributes:
+  next_pool:
+    description: >-
+      When address is acquired from pool that has no free addresses, and next-pool property is set to another pool,
+      then next IP address will be acquired from next-pool.
+  ranges:
+    order: matters
+    description: >-
+      IP address list of non-overlapping IP address ranges in form of: ["from1-to1", "from2-to2", ..., "fromN-toN"].
+      For example, ["10.0.0.1-10.0.0.27", "10.0.0.32-10.0.0.47"]
+    own:
+      - kind: old
+        set: Elem
+        to: "&schema.Schema{Type: schema.TypeString}"
+        why: The provider takes an element with a comma or a space, which comes back from the router as another list.

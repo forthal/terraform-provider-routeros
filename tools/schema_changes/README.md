@@ -87,6 +87,47 @@ release with a dump in `syntax/` needs a file here, too.
 A field that only newer releases can unset is not cleared on the older ones
 (`unsettableSince`).
 
+## Commands and read-only fields of a menu
+
+`menus/` has, for each release, the commands of every menu that `add` or `set`
+takes arguments in, the fields that only reading shows, and those that can be
+unset, also for menus the provider does not have. It comes from the command tree
+and needs no router; a release with a dump in `syntax/` needs a file here:
+
+```
+go run ./tools/schema_changes -menu-dump 7.25.3
+```
+
+## Generated resources (a proposal, ADR-0007)
+
+The generator writes a resource and its test data from the files above and from
+`resources/<resource>.yaml`, the part a person writes. Nothing in `routeros/`
+is generated yet: `testdata/generated` has what it writes for three resources
+that exist and for a menu that is missing.
+
+```
+go run ./tools/schema_changes -generate /ip/pool           # the start of an own part
+go run ./tools/schema_changes -generate routeros_ip_pool   # the resource, or its gaps
+```
+
+What the files do not say is a `TODO` in the start of an own part: a secret whose
+name does not tell, what `add` requires, what replaces the item, what clears a
+field, whether an argument takes several values and their order means something,
+a read-only field or a counter. The generator names each one that is left, and
+an argument without a description, and writes nothing. An entry in `own` is a
+difference from the standard and has a `kind`:
+
+- `dump`: the dumps do not have it, or have it wrong;
+- `own`: this menu needs it;
+- `old`: a habit or a mistake of the provider that configurations may rely on.
+
+`TestGenerateSameSchema` compiles the generated files in place of the ones in
+`routeros/` (`go build -overlay`) and compares the schemas: they are the same with
+the own entries, and `testdata/generated/differences.txt` has what differs without
+them. `TestGenerateLifecycle` runs the common test of the resources on them. After
+a change: `go test ./tools/schema_changes -run TestGenerate -update`, and read the
+difference.
+
 ## Attribute types
 
 `-check` (and `-types` alone, which needs no download) also compares the type

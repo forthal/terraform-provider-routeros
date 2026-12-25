@@ -1,0 +1,27 @@
+resource: routeros_ip_dhcp_server_alert
+menu: /ip/dhcp-server/alert
+docs: https://help.mikrotik.com/docs/display/ROS/DHCP#DHCP-Alerts
+required: [interface]
+replaced: {}
+secrets: {}
+removal:
+  unknown: [on_alert, valid_server]
+  keep: [alert_timeout, disabled]
+attributes:
+  alert_timeout:
+    description: How long an unknown server stays on the list before it raises an alert again; `none` for no limit.
+  interface:
+    list: false
+    description: The interface to look for unknown DHCP servers on.
+  on_alert:
+    list: false
+    description: A script to run when an unknown DHCP server appears.
+  valid_server:
+    list: true
+    order: nothing
+    description: MAC addresses of the DHCP servers that raise no alert.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: macListEqual, why: "RouterOS writes a MAC address in capitals."}
+  unknown_server:
+    read_only: String
+    description: The MAC addresses of the unknown DHCP servers found.

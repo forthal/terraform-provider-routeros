@@ -9,9 +9,9 @@ import (
 // The summary of check has the output of every failed test below its FAIL
 // line, so that the reason is in the job log. These are its limits.
 const (
-	maxReasonLines = 390 // for each test: the first and the last half
-	maxReasonTotal = 400 // for each RouterOS version
-	maxReasonWidth = 400 // characters of a line
+	maxReasonLines = 900  // for each test: the first and the last half
+	maxReasonTotal = 2000 // for each RouterOS version
+	maxReasonWidth = 400  // characters of a line
 )
 
 var (

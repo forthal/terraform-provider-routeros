@@ -63,7 +63,7 @@ func TestAccSystemClockTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccSystemClockConfig(fmt.Sprintf(`date = %q
@@ -137,9 +137,9 @@ func TestAccSystemClockTest_upgrade(t *testing.T) {
 						ExpectNonEmptyPlan: true,
 					},
 					{
-						PreConfig:         func() { time.Sleep(wait) },
-						ProviderFactories: testAccProviderFactories,
-						Config:            config,
+						PreConfig:                func() { time.Sleep(wait) },
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config,
 						Check: resource.ComposeTestCheckFunc(
 							resource.TestCheckResourceAttr(testSystemClockTask, "time", "17:58:11"),
 							testAccSystemClockSince("17:58:11", wait),

@@ -22,7 +22,7 @@ func TestAccIpServiceTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpServiceConfig(""),
@@ -107,7 +107,7 @@ func TestAccIpServiceTest_reverseProxy(t *testing.T) {
 				t.Skipf("RouterOS %s has no service reverse-proxy", RouterOSVersion)
 			}
 			resource.Test(t, resource.TestCase{
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: fmt.Sprintf(`%v
@@ -149,7 +149,7 @@ func TestAccIpServiceTest_dynamicRows(t *testing.T) {
 					session = testIpServiceApiSession(t)
 					testIpServiceWaitDynamicRow(t, session)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpServiceApiConfig(),

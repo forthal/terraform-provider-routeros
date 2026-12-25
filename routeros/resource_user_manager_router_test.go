@@ -25,8 +25,8 @@ resource "routeros_user_manager_router" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_user_manager_router"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_user_manager_router"),
 				Steps: []resource.TestStep{
 					{Config: config(""), Check: testCheckRouterItemAttr(address, path, "protocol", "udp")},
 					{Config: config(`protocol = "radsec"`), Check: testCheckRouterItemAttr(address, path, "protocol", "radsec")},

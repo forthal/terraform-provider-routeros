@@ -46,8 +46,8 @@ func TestAccContainerTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/container", "routeros_container"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccContainerConfig(t, name, i, file, "A=1", ":rw", ""),
@@ -210,8 +210,8 @@ func TestAccContainerTest_forms(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/container", "routeros_container"),
 				Steps: []resource.TestStep{
 					{
 						Config: config(dir+"-layers", "5", "90"),
@@ -383,7 +383,7 @@ resource "routeros_container_config" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, transport)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: config(dir+"/tmp", dir+"/layers"),
@@ -420,8 +420,8 @@ func TestAccContainerTest_remoteImage(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/container", "routeros_container"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/container", "routeros_container"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccContainerRemoteConfig(name, i, "library/busybox:latest"),

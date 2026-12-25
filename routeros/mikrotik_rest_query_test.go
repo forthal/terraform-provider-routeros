@@ -292,9 +292,9 @@ data "routeros_interfaces" "comma" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, transport)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/list", "routeros_interface_list"),
-				Steps:             steps,
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/list", "routeros_interface_list"),
+				Steps:                    steps,
 			})
 		})
 	}

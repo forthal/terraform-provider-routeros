@@ -20,8 +20,8 @@ func TestAccRoutingIgmpProxyInterfaceTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/igmp-proxy/interface", "routeros_routing_igmp_proxy_interface"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/igmp-proxy/interface", "routeros_routing_igmp_proxy_interface"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingIgmpProxyInterfaceConfig(),
@@ -86,8 +86,8 @@ func TestAccRoutingIgmpProxyInterfaceTest_active(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/igmp-proxy/interface", "routeros_routing_igmp_proxy_interface"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/igmp-proxy/interface", "routeros_routing_igmp_proxy_interface"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingIgmpProxyInterfaceActiveConfig(),

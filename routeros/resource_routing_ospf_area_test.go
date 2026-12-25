@@ -16,8 +16,8 @@ func TestAccRoutingOspfInstanceArea_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/ospf/area", "routeros_routing_ospf_area"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/ospf/area", "routeros_routing_ospf_area"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccCheckRoutingOspfAreaConfig(),

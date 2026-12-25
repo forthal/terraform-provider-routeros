@@ -14,8 +14,8 @@ func TestAccIpDnsRecordTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/dns/static", "routeros_dns_record"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/dns/static", "routeros_dns_record"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpDnsRecordConfig(),

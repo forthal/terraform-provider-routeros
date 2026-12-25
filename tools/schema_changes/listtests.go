@@ -154,7 +154,7 @@ func writeListTest(b *bytes.Buffer, c listCase) {
 	b.WriteString("for _, name := range testNames {\nt.Run(name, func(t *testing.T) {\n")
 	b.WriteString("resource.Test(t, resource.TestCase{\n")
 	b.WriteString("PreCheck: func() { testAccPreCheck(t); testSetTransportEnv(t, name) },\n")
-	b.WriteString("ProviderFactories: testAccProviderFactories,\nSteps: []resource.TestStep{\n")
+	b.WriteString("ProtoV5ProviderFactories: testAccProviderFactories,\nSteps: []resource.TestStep{\n")
 	// step applies v, checks the state and the router, and plans again:
 	// the plan must be empty.
 	step := func(v []string, router []string, extra string) {

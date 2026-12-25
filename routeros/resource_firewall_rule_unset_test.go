@@ -38,8 +38,8 @@ func TestAccFirewallRuleUnsetTest(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{
 						{
 							Config: config(tcp, `dst_port = ["443"]`, `src_port = ["1024-65535"]`,
@@ -109,8 +109,8 @@ func TestAccFirewallRuleUnsetTest_interfacesNatTargets(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(c.path, c.resource),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(c.path, c.resource),
 					Steps: []resource.TestStep{
 						{
 							Config: config(append(append([]string{}, c.base...), c.fields...)...),
@@ -141,8 +141,8 @@ func TestAccFirewallRuleUnsetTest_emptyOnCreate(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{
 						{
 							Config: testAccFirewallRuleUnsetConfig(r.resource, "forward", "accept")(
@@ -293,8 +293,8 @@ resource "routeros_ip_firewall_layer7_protocol" "test" {
 							testAccPreCheck(t)
 							testSetTransportEnv(t, name)
 						},
-						ProviderFactories: testAccProviderFactories,
-						CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
 						Steps: []resource.TestStep{
 							{
 								Config: config(append(append([]string{}, base...), fields...)...),

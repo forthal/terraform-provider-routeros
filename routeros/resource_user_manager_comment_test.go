@@ -58,8 +58,8 @@ resource "routeros_user_manager_user_group" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/user-manager/profile", "routeros_user_manager_profile"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/user-manager/profile", "routeros_user_manager_profile"),
 				Steps: []resource.TestStep{
 					{Config: config(`comment = "one"`), Check: check("one")},
 					{Config: config(`comment = "two"`), Check: check("two")},

@@ -18,8 +18,8 @@ func TestAccInterfaceL2tpEtherTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "192.0.2.1"
@@ -114,8 +114,8 @@ func TestAccInterfaceL2tpEtherTest_unmanaged(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceL2tpEtherConfig(`unmanaged_mode = true
@@ -168,8 +168,8 @@ func TestAccInterfaceL2tpEtherTest_incoming(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
 				Steps: []resource.TestStep{
 					{
 						Config:      testAccInterfaceL2tpEtherConfig(`connect_to = "0.0.0.0"`),
@@ -212,8 +212,8 @@ func TestAccInterfaceL2tpEtherTest_noCircuit(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_l2tp_ether"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceL2tpEtherConfig(`connect_to = "192.0.2.1"

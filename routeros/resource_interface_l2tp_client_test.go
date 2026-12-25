@@ -18,8 +18,8 @@ func TestAccInterfaceL2tpClientTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/l2tp-client", "routeros_interface_l2tp_client"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/l2tp-client", "routeros_interface_l2tp_client"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceL2tpClientConfig(),

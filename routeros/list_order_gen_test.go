@@ -20,8 +20,8 @@ resource "routeros_dns" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{
@@ -74,8 +74,8 @@ resource "routeros_ip_dhcp_server_network" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{
@@ -128,8 +128,8 @@ resource "routeros_ip_pool" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{
@@ -176,8 +176,8 @@ resource "routeros_ppp_profile" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{
@@ -230,8 +230,8 @@ resource "routeros_ip_ipsec_proposal" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{
@@ -283,8 +283,8 @@ resource "routeros_ip_ipsec_proposal" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Two values.
 					{

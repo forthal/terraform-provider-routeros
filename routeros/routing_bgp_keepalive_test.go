@@ -84,8 +84,8 @@ func TestAccBGPKeepalive(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
 				Steps: []resource.TestStep{
 					{Config: config("a", "", ""), Check: testCheckBGPKeepalive("", "")},
 					{Config: config("b", `keepalive_time = "50s"`, ""), Check: testCheckBGPKeepalive("50s", "50s")},
@@ -124,19 +124,19 @@ func TestAccBGPKeepaliveFromRelease(t *testing.T) {
 					},
 					noChange,
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config("b", "", ""),
-						Check:             testCheckBGPKeepalive("3m", "3m"),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config("b", "", ""),
+						Check:                    testCheckBGPKeepalive("3m", "3m"),
 					},
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config("b", `keepalive_time = ""`, `keepalive_time = ""`),
-						Check:             testCheckBGPKeepalive("", ""),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config("b", `keepalive_time = ""`, `keepalive_time = ""`),
+						Check:                    testCheckBGPKeepalive("", ""),
 					},
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config("b", `keepalive_time = "50s"`, ""),
-						Check:             testCheckBGPKeepalive("50s", "50s"),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config("b", `keepalive_time = "50s"`, ""),
+						Check:                    testCheckBGPKeepalive("50s", "50s"),
 					},
 				},
 			})

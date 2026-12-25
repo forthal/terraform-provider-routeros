@@ -135,7 +135,7 @@ func TestQueueTypeTerraform(t *testing.T) {
 	t.Run("steps on a router", func(t *testing.T) {
 		fake := testFakeQueueTypes(t)
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
-		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
+		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
 	})
 	// RouterOS does not report cake-mpu when it is 0: a value removed outside Terraform is set again.
 	t.Run("cake_mpu changed on the router", func(t *testing.T) {
@@ -154,7 +154,7 @@ resource "routeros_queue_type" "test" {
 			}
 			return nil
 		}
-		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 			{Config: config, Check: mpu},
 			{
 				PreConfig: func() {
@@ -170,7 +170,7 @@ resource "routeros_queue_type" "test" {
 	for attr, steps := range queueTypeHiddenSchemeSteps(t) {
 		t.Run("hidden scheme/"+attr, func(t *testing.T) {
 			testFakeQueueTypes(t)
-			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
+			resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 		})
 	}
 	for _, c := range []struct {
@@ -253,5 +253,5 @@ resource "routeros_queue_type" "test" {
 }
 %s`, providerConfig, a, other)})
 	}
-	resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
+	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 }

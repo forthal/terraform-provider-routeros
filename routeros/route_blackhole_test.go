@@ -48,8 +48,8 @@ func TestAccRouteBlackhole(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, transport)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{
 						{Config: config("a", "blackhole = true"), Check: is(true)},
 						{Config: config("b", "blackhole = true"), Check: is(true)},
@@ -101,8 +101,8 @@ func TestAccRouteBlackholeFromRelease(t *testing.T) {
 						noChange,
 						release(false),
 						{
-							ProviderFactories: testAccProviderFactories,
-							Config:            config(false),
+							ProtoV5ProviderFactories: testAccProviderFactories,
+							Config:                   config(false),
 							ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 								plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
 							}},

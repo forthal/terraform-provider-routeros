@@ -14,7 +14,7 @@ func TestAccResourceCertificateScepServer_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: resource.ComposeAggregateTestCheckFunc(
 					testCheckResourceDestroy("/certificate", "routeros_system_certificate"),
 					testCheckResourceDestroy("/certificate/scep-server", "routeros_certificate_scep_server"),

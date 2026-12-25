@@ -19,8 +19,8 @@ func TestAccBGPTemplateTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/template", "routeros_routing_bgp_template"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bgp/template", "routeros_routing_bgp_template"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccBGPTemplateConfig(),
@@ -122,9 +122,9 @@ resource "routeros_routing_bgp_template" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/template", "routeros_routing_bgp_template"),
-				Steps:             steps,
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bgp/template", "routeros_routing_bgp_template"),
+				Steps:                    steps,
 			})
 		})
 	}

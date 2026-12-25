@@ -19,8 +19,8 @@ func TestAccUserSshKeyTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/user/ssh-keys", "routeros_system_user_sshkeys"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/user/ssh-keys", "routeros_system_user_sshkeys"),
 				Steps: []resource.TestStep{
 					{
 						Config: testUserSshKeyConfig(),

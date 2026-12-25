@@ -19,8 +19,8 @@ func TestAccToolRomonPortTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/tool/romon/port", "routeros_tool_romon_port"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/tool/romon/port", "routeros_tool_romon_port"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolRomonPortConfig(`cost = 200
@@ -80,7 +80,7 @@ func TestAccToolRomonPortTest_all(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: func(*terraform.State) error {
 					_, err := testReadItem(path, []string{"interface=all"})
 					return err

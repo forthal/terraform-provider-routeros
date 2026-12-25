@@ -16,8 +16,8 @@ func TestAccIpDhcpRelayTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/dhcp-relay", "routeros_ip_dhcp_relay"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/dhcp-relay", "routeros_ip_dhcp_relay"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpDhcpRelayConfig(),

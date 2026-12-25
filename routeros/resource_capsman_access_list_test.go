@@ -18,8 +18,8 @@ func TestAccCapsManAccessListTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/caps-man/access-list", "routeros_capsman_access_list"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/caps-man/access-list", "routeros_capsman_access_list"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccCapsManAccessListConfig(name),

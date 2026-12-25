@@ -32,8 +32,8 @@ func TestAccFileTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/file", "routeros_file"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/file", "routeros_file"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccFileConfig("test"),
@@ -196,8 +196,8 @@ func TestAccFileTest_importWithoutContents(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/file", "routeros_file"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/file", "routeros_file"),
 				Steps: testFileImportSteps(providerConfig, func() {
 					c, closeClient, err := testRouterClient()
 					if err != nil {

@@ -25,7 +25,7 @@ func TestAccToolSnifferTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						// RouterOS refuses to start a sniffer that runs.
@@ -134,7 +134,7 @@ resource "routeros_tool_sniffer" "test" {
 				return regexp.MustCompile(`(?s)did\s+not\s+` + command + `\s+it.*policies\s+sniff\s+and\s+test`)
 			}
 			resource.Test(t, resource.TestCase{
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config(true, 100), ExpectError: refused("start")},
 					{Config: config(false, 100)}, // nothing to stop

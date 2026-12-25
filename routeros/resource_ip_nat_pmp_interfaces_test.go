@@ -18,7 +18,7 @@ func TestAccNatPmpInterfacesTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccNatPmpInterfacesConfig("ether1", "external", `forced_ip = "0.0.0.0"`),

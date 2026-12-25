@@ -19,8 +19,8 @@ func TestAccRoutingBfdConfigurationTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bfd/configuration", "routeros_routing_bfd_configuration"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bfd/configuration", "routeros_routing_bfd_configuration"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingBfdConfigurationConfig(),

@@ -556,9 +556,9 @@ func (r *lifecycleRun) run(t *testing.T) {
 			run = resource.UnitTest
 		}
 		run(t, resource.TestCase{
-			ProviderFactories: testAccProviderFactories,
-			Steps:             steps,
-			CheckDestroy:      r.checkDestroyed,
+			ProtoV5ProviderFactories: testAccProviderFactories,
+			Steps:                    steps,
+			CheckDestroy:             r.checkDestroyed,
 		})
 		if t.Failed() {
 			t.FailNow()

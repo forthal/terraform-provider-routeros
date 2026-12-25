@@ -118,7 +118,7 @@ resource "routeros_system_routerboard_settings" "test" {
 					testSetTransportEnv(t, name)
 					start(t)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config("reformat_hold_button", "30s"), Check: check("30s", "2m")},
 					{Config: config("reformat_hold_button", "40s"), Check: check("40s", "2m")},

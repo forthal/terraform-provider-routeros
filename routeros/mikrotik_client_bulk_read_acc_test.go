@@ -186,9 +186,9 @@ resource "routeros_ip_firewall_addr_list" "test" {
 			}
 			empty := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t) },
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(dns, "routeros_ip_dns_record"),
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(dns, "routeros_ip_dns_record"),
 				Steps: []resource.TestStep{
 					{Config: config(12, "t029 a"), Check: comments(12, "t029 a")},
 					{Config: config(12, "t029 a"), ConfigPlanChecks: empty},

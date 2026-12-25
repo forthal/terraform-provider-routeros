@@ -204,5 +204,5 @@ func TestUpgradeGuideConversions(t *testing.T) {
 			Check: resource.TestCheckOutput("result", c.want),
 		})
 	}
-	resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: steps})
+	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 }

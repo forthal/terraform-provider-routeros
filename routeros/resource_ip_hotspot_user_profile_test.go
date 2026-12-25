@@ -18,8 +18,8 @@ func TestAccIpHotspotUserProfileTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpHotspotUserProfileConfig(),
@@ -59,8 +59,8 @@ resource "routeros_ip_hotspot_user_profile" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/hotspot/user/profile", "routeros_ip_hotspot_user_profile"),
 				Steps: []resource.TestStep{
 					{Config: config("add_mac_cookie = true\n  mac_cookie_timeout = \"5d\"")},
 					{Config: config(`add_mac_cookie = true`)},

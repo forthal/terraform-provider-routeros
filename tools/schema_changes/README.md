@@ -980,7 +980,9 @@ manual.
   `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
   and `/ipv6/firewall/raw tos`.
 * A probe of a real router, whose interfaces have other names in the syntax. A
-  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  CHR takes a list for `/ipv6/dhcp-relay dhcp_server`, and one value for each of the
+  others: `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,
+  `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
   `/ipv6/firewall/raw out_interface`.

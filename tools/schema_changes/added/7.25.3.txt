@@ -585,6 +585,13 @@
 /ipv6/dhcp-client use-peer-dns default=true
 /ipv6/dhcp-client validate-server-duid default=true
 /ipv6/dhcp-client/option * required=code,name compared
+/ipv6/dhcp-relay * required=dhcp-server,interface,name compared
+/ipv6/dhcp-relay delay-threshold default=none
+/ipv6/dhcp-relay dhcp-options default=client_mac
+/ipv6/dhcp-relay link-address default=::
+/ipv6/dhcp-relay store-relayed-bindings default=false
+/ipv6/dhcp-relay/option * required=code,name compared
+/ipv6/dhcp-relay/option only-if-mac-available default=false
 /ipv6/dhcp-server * required=interface,name compared
 /ipv6/dhcp-server add-dns-entries-suffix default=lan
 /ipv6/dhcp-server address-pool default=static-only
@@ -726,6 +733,9 @@
 /routing/ospf/interface-template retransmit-interval default=5s
 /routing/ospf/interface-template transmit-delay default=1s
 /routing/ospf/interface-template type default=broadcast
+/routing/ospf/static-neighbor * required=address,area compared
+/routing/ospf/static-neighbor instance-id default=0
+/routing/ospf/static-neighbor poll-interval default=2m
 /routing/rule * required= compared
 /routing/table * required= compared
 /routing/table name picked=rtab-1

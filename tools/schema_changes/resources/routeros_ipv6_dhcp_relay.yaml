@@ -1,0 +1,86 @@
+resource: routeros_ipv6_dhcp_relay
+menu: /ipv6/dhcp-relay
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/
+description: Passes DHCPv6 messages between the clients on an interface and DHCPv6 servers elsewhere.
+replaced: {}
+secrets: {}
+setup:
+  needs:
+    - {menu: /ipv6/dhcp-relay/option, set: {name: t012-extra1, code: "65001"}}
+    - {menu: /ipv6/dhcp-relay/option, set: {name: t012-extra2, code: "65002"}}
+removal:
+  keep: [delay_threshold, disabled]
+example: |
+  resource "routeros_ipv6_dhcp_relay" "lan" {
+    name        = "lan"
+    interface   = "bridge"
+    dhcp_server = ["2001:db8::1"]
+  }
+attributes:
+  delay_threshold:
+    description: >-
+      Pass on only messages of clients that have been trying for at least this long, so that another server can answer
+      first; `none` for all.
+  dhcp_options:
+    list: true
+    order: nothing
+    description: >-
+      Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the servers. The router has
+      `client_mac`, the MAC address of the client. The Interface-ID option is always added.
+  dhcp_server:
+    list: true
+    order: nothing
+    description: >-
+      IPv6 addresses of the DHCPv6 servers. A link-local address needs the interface to reach it through:
+      `fe80::1%ether1`.
+  interface:
+    list: false
+    description: The interface with the clients.
+  link_address:
+    list: false
+    description: The address that tells the servers which network the client is on; `::` for none.
+    own:
+      - {kind: dump, set: ValidateFunc, to: validation.IsIPv6Address, why: "The manual has ip6Addr; the dumps have no type (see documentation)."}  # until the standard has it: an IP address or network
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
+  name:
+    description: Name of the relay.
+  store_relayed_bindings:
+    description: >-
+      Remember the prefixes that the servers assign and add routes to them through the client. Without it the router
+      does not know the way to a prefix behind the relay.
+test:
+  config:
+    why: Interfaces with clients, and options to add.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ipv6_dhcp_relay_option" "a" {
+        name  = "lifecycle-a"
+        code  = 65001
+        value = "0x0a"
+      }
+      resource "routeros_ipv6_dhcp_relay_option" "b" {
+        name  = "lifecycle-b"
+        code  = 65002
+        value = "0x0b"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    delay_threshold: [5s, 10s]
+    dhcp_options:
+      - [{ref: routeros_ipv6_dhcp_relay_option.a.name, is: lifecycle-a}]
+      - [{ref: routeros_ipv6_dhcp_relay_option.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_relay_option.b.name, is: lifecycle-b}]
+    dhcp_server: [["2001:db8::1"], ["2001:db8::1", "fe80::1%lifecycle-a"]]
+    disabled: [true, false]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    link_address: ["2001:db8::1", "2001:db8::2"]
+    name: [lifecycle, lifecycle-changed]
+    store_relayed_bindings: [false, true]
+probe:
+  dhcp_options: >-
+    A new relay has client_mac. Does an empty value leave the relay without options, or go back to client_mac?
+  link_address: How is an address in capitals or in its long form read back?

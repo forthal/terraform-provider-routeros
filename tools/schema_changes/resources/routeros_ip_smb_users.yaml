@@ -5,8 +5,19 @@ description: A user of the SMB server. The router comes with `guest`, which has 
 replaced: {}
 secrets: {}
 removal:
-  unknown: [password, read_only]
+  unknown: [password]
   keep: [disabled]
+example: |
+  variable "smb_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_smb_users" "backup" {
+    name      = "backup"
+    password  = var.smb_password
+    read_only = false
+  }
 attributes:
   name:
     description: Name to log in with.

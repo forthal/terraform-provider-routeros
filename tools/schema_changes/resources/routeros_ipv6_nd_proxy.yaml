@@ -9,6 +9,11 @@ secrets: {}
 removal:
   unknown: [address, interface]
   keep: [disabled]
+example: |
+  resource "routeros_ipv6_nd_proxy" "server" {
+    address   = "2001:db8::10"
+    interface = "ether1"
+  }
 attributes:
   address:
     list: false

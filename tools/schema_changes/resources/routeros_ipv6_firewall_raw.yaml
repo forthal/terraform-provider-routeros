@@ -19,8 +19,26 @@ skipped:
   bytes: A counter.
   packets: A counter.
 removal:
-  unknown: [action, address_list, jump_target, log, log_prefix]
+  unknown: [action, address_list, jump_target, log_prefix]
   keep: [address_list_timeout, disabled]
+example: |
+  resource "routeros_ipv6_firewall_raw" "bogons" {
+    chain            = "prerouting"
+    action           = "drop"
+    in_interface     = "ether1"
+    src_address_list = "bogons"
+  }
+
+  resource "routeros_ipv6_firewall_raw" "dns" {
+    chain    = "prerouting"
+    action   = "notrack"
+    protocol = "udp"
+    dst_port = ["53"]
+
+    depends_on = [routeros_ipv6_firewall_raw.bogons]
+  }
+setup:
+  set: {chain: lifecycle}
 attributes:
   action:
     words: closed

@@ -4,8 +4,12 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/prefix/default/
 description: What router advertisements say about the prefixes that the router adds to `/ipv6/nd/prefix` by itself.
 secrets: {}
 removal:
-  unknown: [autonomous, dhcp6_pd_preferred]
   keep: [preferred_lifetime, valid_lifetime]
+example: |
+  resource "routeros_ipv6_nd_prefix_default" "default" {
+    preferred_lifetime = "4h"
+    valid_lifetime     = "1d"
+  }
 attributes:
   autonomous:
     description: Let hosts make an address of their own from the prefix (SLAAC).

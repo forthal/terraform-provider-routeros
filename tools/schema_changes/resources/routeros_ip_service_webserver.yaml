@@ -13,8 +13,13 @@ careful:
   rest_secure:
     only: [true]
     why: With no the probe and the test lose the router when they connect with https://. Over the API it can be no, too.
-removal:
-  unknown: [acme_plain, crl_plain, graphs_plain, graphs_secure, index_plain, index_secure, rest_plain, rest_secure, scep_plain, webfig_plain, webfig_secure]
+example: |
+  # WebFig and the graphs over HTTPS only. A provider with an http:// address needs rest_plain.
+  resource "routeros_ip_service_webserver" "webserver" {
+    graphs_plain = false
+    index_plain  = false
+    webfig_plain = false
+  }
 attributes:
   acme_plain:
     description: Answers for a certificate from an ACME service such as Let's Encrypt (HTTP-01), over HTTP.

@@ -9,8 +9,18 @@ secrets: {}
 not_secrets:
   auth_key: The number of a key in /system/ntp/key and not the key.
 removal:
-  unknown: [auth_key, iburst, max_poll, min_poll]
+  unknown: [auth_key, max_poll, min_poll]
   keep: [disabled]
+example: |
+  resource "routeros_system_ntp_client_servers" "first" {
+    address = "0.pool.ntp.org"
+  }
+
+  resource "routeros_system_ntp_client_servers" "second" {
+    address  = "1.pool.ntp.org"
+    min_poll = 6
+    max_poll = 12
+  }
 attributes:
   address:
     list: false

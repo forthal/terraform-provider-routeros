@@ -15,6 +15,19 @@ careful:
 removal:
   unknown: [on_alert, valid_server]
   keep: [alert_timeout, disabled]
+example: |
+  # A new alert may be off: disabled = false turns it on.
+  resource "routeros_ip_dhcp_server_alert" "lan" {
+    interface    = "bridge"
+    valid_server = ["02:00:00:00:00:01"]
+    on_alert     = ":log error \"another DHCP server answers on the bridge\""
+    disabled     = false
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
 attributes:
   alert_timeout:
     description: How long the router remembers a server it found before it raises the alert again; `none` for ever.

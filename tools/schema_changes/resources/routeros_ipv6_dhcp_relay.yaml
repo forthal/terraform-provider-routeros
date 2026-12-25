@@ -5,8 +5,14 @@ description: Passes DHCPv6 messages between the clients on an interface and DHCP
 replaced: {}
 secrets: {}
 removal:
-  unknown: [dhcp_options, link_address, store_relayed_bindings]
+  unknown: [dhcp_options, link_address]
   keep: [delay_threshold, disabled]
+example: |
+  resource "routeros_ipv6_dhcp_relay" "lan" {
+    name        = "lan"
+    interface   = "bridge"
+    dhcp_server = ["2001:db8::1"]
+  }
 attributes:
   delay_threshold:
     description: >-

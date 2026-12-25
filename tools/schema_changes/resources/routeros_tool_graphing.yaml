@@ -7,6 +7,11 @@ description: >-
 secrets: {}
 removal:
   unknown: [page_refresh, store_every]
+example: |
+  resource "routeros_tool_graphing" "graphing" {
+    store_every  = "hour"
+    page_refresh = "60"
+  }
 attributes:
   page_refresh:
     words: open

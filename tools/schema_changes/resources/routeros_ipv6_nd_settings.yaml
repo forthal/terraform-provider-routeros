@@ -5,6 +5,11 @@ description: How the router treats the router advertisements it receives.
 secrets: {}
 removal:
   unknown: [router_advertisement_ignored_options, router_advertisement_route_distance]
+example: |
+  resource "routeros_ipv6_nd_settings" "settings" {
+    router_advertisement_ignored_options = ["dns"]
+    router_advertisement_route_distance  = 10
+  }
 attributes:
   router_advertisement_ignored_options:
     order: nothing

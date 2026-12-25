@@ -12,8 +12,19 @@ careful:
       The router restarts when an address does not answer for ping_timeout, at once on a router that has been up longer
       than ping_start_after_boot.
 removal:
-  unknown: [auto_send_supout, automatic_supout, send_email_from, send_email_to, send_smtp_server, watch_address, watchdog_timer]
+  unknown: [send_email_from, send_email_to, send_smtp_server, watch_address]
   keep: [ping_start_after_boot, ping_timeout]
+example: |
+  # The router restarts each time this address does not answer, so take one that always does.
+  variable "watch_address" {
+    type = string
+  }
+
+  resource "routeros_system_watchdog" "watchdog" {
+    watch_address         = var.watch_address
+    ping_start_after_boot = "10m"
+    ping_timeout          = "2m"
+  }
 attributes:
   auto_send_supout:
     description: Send the support file of `automatic_supout` to `send_email_to`.

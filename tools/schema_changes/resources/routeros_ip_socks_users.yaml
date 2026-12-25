@@ -5,8 +5,18 @@ description: A user of the SOCKS server, for `auth_method = "password"` of `rout
 replaced: {}
 secrets: {}
 removal:
-  unknown: [only_one, rate_limit]
+  unknown: [rate_limit]
   keep: [disabled]
+example: |
+  variable "socks_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_socks_users" "admin" {
+    name     = "admin"
+    password = var.socks_password
+  }
 attributes:
   name:
     description: Name to log in with, up to 255 characters.

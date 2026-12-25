@@ -5,7 +5,20 @@ description: An option that a DHCPv6 relay can add to the messages for the serve
 replaced: {}
 secrets: {}
 removal:
-  unknown: [only_if_mac_available, value]
+  unknown: [value]
+example: |
+  resource "routeros_ipv6_dhcp_relay_option" "site" {
+    name  = "site"
+    code  = 65001
+    value = "'building-1'"
+  }
+
+  resource "routeros_ipv6_dhcp_relay" "lan" {
+    name         = "lan"
+    interface    = "bridge"
+    dhcp_server  = ["2001:db8::1"]
+    dhcp_options = [routeros_ipv6_dhcp_relay_option.site.name]
+  }
 attributes:
   code:
     description: Number of the DHCPv6 option.

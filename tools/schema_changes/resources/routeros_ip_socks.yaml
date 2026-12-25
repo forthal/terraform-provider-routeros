@@ -6,8 +6,26 @@ description: >-
   everybody who reaches the port can use it.
 secrets: {}
 removal:
-  unknown: [auth_method, enabled, max_connections, port, version, vrf]
+  unknown: [auth_method, max_connections, port, version, vrf]
   keep: [connection_idle_timeout]
+example: |
+  variable "socks_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_socks_users" "admin" {
+    name     = "admin"
+    password = var.socks_password
+  }
+
+  resource "routeros_ip_socks" "socks" {
+    enabled     = true
+    version     = "5"
+    auth_method = "password"
+
+    depends_on = [routeros_ip_socks_users.admin]
+  }
 attributes:
   auth_method:
     words: closed

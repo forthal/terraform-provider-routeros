@@ -147,7 +147,10 @@ reason why nobody can.
    go run ./tools/schema_changes -generate routeros_ip_socks   # the gaps that are left, or the files
    ```
 
-3. `make generate`, then `make docs`. Where RouterOS offers to unset a field, the
+3. `make generate`, then `make docs`.
+4. The tables by hand, where a unit test asks for a line: a secret is in `secretItems`
+   or `secretsNotRead` (`TestSecretItems`, see above) and in `log_mask.go`; a name that
+   only sounds like a secret in `notSecret`. Where RouterOS offers to unset a field, the
    files in `unset/` need the line of the menu: `TestAccUnsetCompletions` prints it.
 
 If the probe cannot add an item, or wants another one next to it, write a first own

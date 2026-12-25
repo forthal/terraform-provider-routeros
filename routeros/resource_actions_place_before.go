@@ -63,15 +63,18 @@ func updateWithoutLeftOut(s map[string]*schema.Schema, read crudFunc) crudFunc {
 }
 
 // unchangedLeftOut returns the optional attributes that are not in the
-// configuration and that the plan does not change.
+// configuration and that the plan does not change. An empty text is a value for
+// those whose removal a plan shows: leftOutServer plans a new one.
 func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (names []string) {
 	config := d.GetRawConfig()
 	if config.IsNull() {
 		return nil
 	}
+	shown := shownWhenLeftOut(s)
 	for name, attr := range s {
 		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && isLeftOut(config.GetAttr(name)) &&
-			!d.HasChange(name) {
+			(config.GetAttr(name).IsNull() || !slices.Contains(shown, name)) &&
+			!d.HasChange(name) && !removedFromConfig(d, name) { // HasChange does not see the removal of a false or 0.
 			names = append(names, name)
 		}
 	}

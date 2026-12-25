@@ -26,8 +26,8 @@ import (
 //
 // For a user: an attribute with a default of the provider (distance of a
 // route) shows that default in the plan when the field was unset, even if the
-// configuration does not have it. A false of a bool or a 0 of a number cannot be
-// told from no value, so its removal shows nothing.
+// configuration does not have it. A false of a bool or a 0 of a number that was
+// unset on the router shows nothing: the read cannot tell it from no value.
 //
 // Not listed: fib of a routing table, a flag that the resource reads itself;
 // openflow-switch of a CAPsMAN datapath, which no test router has;

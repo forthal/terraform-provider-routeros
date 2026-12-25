@@ -440,11 +440,13 @@ resource "routeros_tool_romon_port" "test" {
 						Check:  secrets("t035-other", "t035-changed-too", "b"),
 					},
 					{
-						ResourceName:            secret,
-						ImportState:             true,
-						ImportStateId:           "t035",
-						ImportStateVerify:       true,
-						ImportStateVerifyIgnore: []string{"password"},
+						ResourceName:      secret,
+						ImportState:       true,
+						ImportStateId:     "t035",
+						ImportStateVerify: true,
+						// RouterOS reports the caller-id empty. An import has it, as every value that the
+						// router reports, and the record of the configuration has not (TestImportOfEmptyValues).
+						ImportStateVerifyIgnore: []string{"caller_id", "password"},
 						ImportStateCheck: func(states []*terraform.InstanceState) error {
 							if v := states[0].Attributes["password"]; v != "" {
 								return fmt.Errorf("the state has a password after the import (asterisks: %v)", v == hiddenSecret)

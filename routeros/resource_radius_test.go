@@ -8,10 +8,8 @@ func TestAccRadiusTest_basic(t *testing.T) {
 			"certificate": lifecycleCertificate,
 			"disabled":    {pair{true, true}, "see fixed"},
 		},
-		config:  lifecycleCertificates,
-		fixed:   why{"enabled, the router would ask the server": {"disabled"}},
-		cleared: why{planShowsIt: {"called_id", "domain", "realm", "secret", "service"}},
-		refused: why{refusesEmpty: {"src_address"}},
+		config: lifecycleCertificates,
+		fixed:  why{"enabled, the router would ask the server": {"disabled"}},
 		beforeImport: []ownStep{{
 			why:    "the addresses take IPv6, too, and only both of the same kind",
 			values: map[string]any{"address": "2001:db8::44", "src_address": "2001:db8::1"},

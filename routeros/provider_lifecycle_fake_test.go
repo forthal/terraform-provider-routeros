@@ -130,6 +130,9 @@ func (f *fakeRouter) drift(menu string, have map[string]expected, to MikrotikIte
 }
 
 func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodDelete {
+		time.Sleep(50 * time.Millisecond) // A change of another item at the same time comes first.
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	reply := func(code int, v any) {
@@ -162,6 +165,12 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	menu, id := path, ""
 	if i := strings.LastIndex(path, "/"); strings.HasPrefix(path[i+1:], "*") {
 		menu, id = path[:i], path[i+1:]
+	}
+	if name, ok := sent[KeyName]; ok && r.Method != http.MethodPost && slices.ContainsFunc(f.menus[menu], func(i MikrotikItem) bool {
+		return i[KeyName] == name && i[".id"] != id
+	}) {
+		reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "failure: must use unique name"})
+		return
 	}
 
 	switch r.Method {
@@ -390,7 +399,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 1/7.*RouterOS reports rrm = "" .*want "true": set to it`,
+		want: `Step 1/6.*RouterOS reports rrm = "" .*want "true": set to it`,
 	},
 	"changed without a value": {
 		lifecycle: lifecycleWifiSteering,
@@ -400,7 +409,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 2/7.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
+		want: `Step 2/6.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
 	},
 	"changed by hand, and not put back": {
 		lifecycle: lifecycleWifiSteering,
@@ -410,7 +419,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return method == http.MethodPatch && patches == 2
 		},
-		want: `Step 3/7.*RouterOS reports rrm = "true" .*want "false": set to it`,
+		want: `Step 3/6.*RouterOS reports rrm = "true" .*want "false": set to it`,
 	},
 	"changed by hand on RouterOS, and not put back": {
 		lifecycle: lifecycleWifiSteering,
@@ -421,7 +430,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return method == http.MethodPatch && patches == 2
 		},
-		want: `Step 3/7 error: Check failed: \S+ RouterOS reports comment = "lifecycle" .*want "lifecycle changed": set to it`,
+		want: `Step 3/6 error: .*steering.test: RouterOS reports comment = "lifecycle" .*want "lifecycle changed": set to it`,
 	},
 	"two items mixed up": {
 		lifecycle: lifecycleWifiSteering,
@@ -434,12 +443,12 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 4/7.*wifi_steering.other: RouterOS reports rrm = "no" .*want "true": set to it`,
+		want: `Step 3/6.*wifi_steering.other: RouterOS reports rrm = "no" .*want "true": set to it`,
 	},
 	"another spelling is a change": {
 		lifecycle: lifecycleWifiSteering,
 		own:       lifecycleOwn{spelled: map[string]ownSpelling{"comment": {"Lifecycle changed", "a test"}}},
-		want:      `Step 4/8.*plan was not empty.*will be updated in-place`,
+		want:      `Step 3/7.*plan was not empty.*will be updated in-place`,
 	},
 	"a value of a newer release": {
 		lifecycle: lifecycleWifiSteering,
@@ -451,7 +460,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 2/7.*RouterOS reports comment = "refused" .*want "newer": set to it`,
+		want: `Step 2/6.*RouterOS reports comment = "refused" .*want "newer": set to it`,
 	},
 	"left out and overwritten": {
 		lifecycle: lifecycleWifiSteering,
@@ -461,7 +470,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 7/7.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
+		want: `Step 6/6.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
 	},
 	"left out and not cleared": {
 		lifecycle: lifecycleWifiSteering,
@@ -471,7 +480,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 7/7.*RouterOS reports comment = "lifecycle changed" .*want no value`,
+		want: `Step 6/6.*RouterOS reports comment = "lifecycle changed" .*want no value`,
 	},
 	"not sent, and not reported by RouterOS": {
 		lifecycle: lifecycleSystemRouterboardUsb,
@@ -532,7 +541,7 @@ var brokenLifecycles = map[string]struct {
 		own: lifecycleOwn{beforeImport: []ownStep{{
 			why: "the provider changes it in place", values: map[string]any{"rrm": true}, replaced: true,
 		}}},
-		want: `Step 5/9.*expected Replace, got action\(s\): \[update\]`,
+		want: `Step 4/8.*expected Replace, got action\(s\): \[update\]`,
 	},
 	"own check": {
 		lifecycle: lifecycleWifiSteering,
@@ -540,7 +549,7 @@ var brokenLifecycles = map[string]struct {
 			why:   "a check that fails",
 			check: testCheckRouterItemAttr("routeros_wifi_steering.test", "/interface/wifi/steering", "rrm", "own"),
 		}}},
-		want: `Step 5/9.*RouterOS reports rrm = "no", want "own"`,
+		want: `Step 4/8.*RouterOS reports rrm = "no", want "own"`,
 	},
 	"settings not put back": {
 		lifecycle: lifecycleRadiusIncoming,
@@ -596,6 +605,9 @@ func TestLifecycleVariants(t *testing.T) {
 		"settings with a name": {"routeros_system_identity", "/system/identity", true, map[string]pair{"name": text}, lifecycleOwn{}},
 		"one of two arguments": {"routeros_ip_dns_adlist", "/ip/dns/adlist", false,
 			map[string]pair{"url": {"https://example.com/a", "https://example.com/b"}}, lifecycleOwn{}},
+		// The second item has the name that the first one gets back.
+		"a second item without a change by hand": {"routeros_wifi_steering", "/interface/wifi/steering", false,
+			map[string]pair{"name": text, "comment": text}, lifecycleOwn{skip: map[lifecycleStep]string{stepDrift: "a test"}}},
 		"another spelling, and a newer release": {"routeros_capsman_configuration", "/caps-man/configuration", false,
 			map[string]pair{"name": text, "comment": text, "disconnect_timeout": {"1s", "1m30s"}}, lifecycleOwn{
 				replaced: why{"a test": {"name"}},

@@ -249,11 +249,11 @@ Every resource has the same test, `testLifecycle`
    have to stay, with an empty plan
 2. created with the first value of every argument
 3. changed in place to the second values, or replaced where `replaced` says so
-4. changed on the router, behind the back of Terraform: the plan has to show it,
-   and the apply puts it right. The fake router gets all the first values, and
-   RouterOS one that needs no other: the comment, or else a yes or no. Then the
-   other spellings of a value, with an empty plan
-5. next to a second item of the menu, which has the first values
+4. in the other spellings of a value, with an empty plan
+5. changed on the router, behind the back of Terraform: the plan has to show it,
+   and the apply puts it back. On the fake router that is every argument, on
+   RouterOS one that needs no other: the comment, or else a yes or no. In the
+   same step comes a second item of the menu, which has the first values
 6. the own steps of the menu
 7. imported by the ID, and by the name or the comment, and compared with the state
 8. the optional attributes left out of the configuration (ADR-0003, decision 8):

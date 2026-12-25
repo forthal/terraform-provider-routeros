@@ -178,9 +178,9 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSev
 //  2. created with the first values
 //  3. changed in place to the second values, or replaced where an attribute needs
 //     that
-//  4. put back to them after somebody else has changed the item on the router, and
-//     in the other spellings
-//  5. next to a second item, which has the first values
+//  4. in the other spellings of a value, with an empty plan
+//  5. put back to the second values after somebody else has changed the item on the
+//     router, next to a second item, which has the first values
 //  6. the own steps
 //  7. imported by the ID and by the name, and compared
 //  8. without the optional attributes: the router loses the values whose removal
@@ -634,9 +634,6 @@ func (r *lifecycleRun) run(t *testing.T) {
 	} else {
 		update = create
 	}
-	if r.runs(t, stepDrift) {
-		steps = append(steps, r.driftStep(t, create, update)...)
-	}
 	if len(r.own.spelled) > 0 {
 		body := maps.Clone(update)
 		for name, s := range r.own.spelled {
@@ -646,10 +643,14 @@ func (r *lifecycleRun) run(t *testing.T) {
 		}
 		steps = append(steps, resource.TestStep{Config: providerConfig + r.own.config.hcl + r.hcl(body), PlanOnly: true})
 	}
-	if r.runs(t, stepSeveral) {
-		steps = append(steps, r.severalStep(create, update)...)
+	var drift []resource.TestStep
+	if r.runs(t, stepDrift) {
+		drift = r.driftStep(t, create, update)
 	}
-
+	if r.runs(t, stepSeveral) {
+		drift = r.withOther(drift, create, update)
+	}
+	steps = append(steps, drift...)
 	for _, s := range r.own.beforeImport {
 		body := maps.Clone(update)
 		maps.Copy(body, s.values)
@@ -1139,19 +1140,29 @@ func (r *lifecycleRun) importName(values map[string]any) string {
 	return ""
 }
 
-// severalStep adds a second item with the first values. The provider must not take
-// the one for the other. A menu whose items have an order has that in orderSteps.
-func (r *lifecycleRun) severalStep(create, update map[string]any) []resource.TestStep {
+// withOther adds a second item with the first values, to the step of the drift
+// where there is one: each step takes ten runs of Terraform. The provider must not
+// take the one item for the other. A menu whose items have an order has that in
+// orderSteps.
+//
+// The item of the test depends on the second one, so that Terraform removes that
+// before it changes this one: the next step can give it the name that the second
+// one has, and RouterOS takes no name twice.
+func (r *lifecycleRun) withOther(drift []resource.TestStep, create, update map[string]any) []resource.TestStep {
 	if r.settings || settable(r.schema, KeyPlaceBefore) || sameValues(create, update) {
-		return nil
+		return drift
 	}
 	if name, ok := create[KeyName]; ok && reflect.DeepEqual(name, update[KeyName]) {
-		return nil // Two items cannot have one name.
+		return drift // Two items cannot have one name.
 	}
-	step := r.step(update, r.expectSet(update))
-	step.Config += r.hclOf("other", create)
-	step.Check = resource.ComposeAggregateTestCheckFunc(step.Check, r.checkItem(r.resource+".other", r.expectSet(create)))
-	return []resource.TestStep{step}
+	if len(drift) == 0 {
+		drift = []resource.TestStep{r.step(update, r.expectSet(update))}
+	}
+	step := &drift[len(drift)-1]
+	other := r.resource + ".other"
+	step.Config = strings.TrimSuffix(step.Config, "}\n") + "  depends_on = [" + other + "]\n}\n" + r.hclOf("other", create)
+	step.Check = resource.ComposeAggregateTestCheckFunc(step.Check, r.checkItem(other, r.expectSet(create)))
+	return drift
 }
 
 // driftStep changes the item behind the back of Terraform, back to the values of

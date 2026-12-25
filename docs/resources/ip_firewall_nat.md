@@ -15,7 +15,7 @@ resource "routeros_ip_firewall_nat" "rule" {
 
 ### Required
 
-- `action` (String) Action to take if a packet is matched by the rule
+- `action` (String) Action to take if a packet is matched by the rule. RouterOS keeps the argument of an action when the action changes, and uses it again when the action comes back, without a change in the plan. So write it then, or create the rule again with `terraform apply -replace`. This is so for `same_not_by_dst` (`same`).
 - `chain` (String) Specifies to which chain rule will be added. If the input does not match the name of an already defined chain, a new chain will be created.
 
 ### Optional

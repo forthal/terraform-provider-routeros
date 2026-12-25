@@ -1,0 +1,518 @@
+package routeros
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+// What an update sends for an attribute that was removed from the configuration.
+//
+// An empty value is no answer for all of them: RouterOS completes it like the
+// start of a word, so that with one pool on the router it is that pool. Nor is
+// an unset ("!name"): where RouterOS does not know it for a field, it mostly
+// takes it without an error and keeps the value. And a no keeps a setting
+// changed whose default is yes, which RouterOS often does not report. So each
+// field has what was measured on routers with 7.24.8, 7.25.3 and 7.26rc4
+// (TestAccClearFields). No test router has the hardware for some: these have what
+// other sources say (assumedWays). A field that has nothing here is refused.
+
+// clearingWays has what clears a field, by menu: "unset" where RouterOS takes that
+// but does not offer it (the others are in unsettableFields), "empty", or the
+// value that means none or is the default. The default of the settings that are
+// not in clearedMenus is from an export, which leaves out the defaults.
+var clearingWays = map[string]map[string][]string{
+	"/caps-man/manager":           {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
+	"/caps-man/manager/interface": {"no": {"forbid"}},
+	"/caps-man/provisioning": {
+		"empty": {
+			"common-name-regexp", "hw-supported-modes", "identity-regexp", "ip-address-ranges", "name-prefix",
+			"slave-configurations",
+		},
+	},
+	"/container/config":  {"unset": {"registry-url"}, "empty": {"layer-dir", "password", "tmpdir", "username"}},
+	"/interface/bonding": {"empty": {"arp-ip-targets"}, "0": {"lacp-user-key", "min-links", "mlag-id"}},
+	"/interface/bridge": {
+		"empty": {"region-name"},
+		"no":    {"dhcp-snooping", "multicast-querier"},
+		"0":     {"region-revision"},
+	},
+	"/interface/bridge/filter": {"empty": {"jump-target", "log-prefix", "new-packet-mark"}},
+	"/interface/bridge/vlan":   {"empty": {"tagged", "untagged"}},
+	"/interface/dot1x/client":  {"empty": {"anon-identity", "password"}},
+	"/interface/ethernet/switch/rule": {
+		"unset": {
+			"dscp", "dst-address", "dst-address6", "dst-mac-address", "flow-label", "mac-protocol", "new-dst-ports",
+			"protocol", "src-address", "src-address6", "src-mac-address", "traffic-class", "vlan-header",
+			"vlan-priority",
+		},
+		"no": {"copy-to-cpu", "mirror", "redirect-to-cpu"},
+	},
+	"/interface/l2tp-client": {
+		"empty":   {"ipsec-secret", "password"},
+		"no":      {"add-default-route", "dial-on-demand", "use-ipsec"},
+		"0.0.0.0": {"src-address"},
+		"1":       {"default-route-distance"},
+	},
+	"/interface/list":                {"empty": {"exclude", "include"}},
+	"/interface/lte/apn":             {"none": {"ipv6-interface"}},
+	"/interface/ovpn-client":         {"empty": {"password"}},
+	"/interface/pppoe-server/server": {"empty": {"pppoe-over-vlan-range", "service-name"}},
+	"/interface/veth":                {"empty": {"address", "gateway", "gateway6"}},
+	"/interface/vlan":                {"no": {"use-service-tag"}},
+	"/interface/vrrp":                {"empty": {"on-backup", "on-fail", "on-master", "password"}, "no": {"sync-connection-tracking"}},
+	"/interface/vxlan":               {"no": {"checksum"}},
+	"/interface/wifi/cap": {
+		"unset": {
+			"caps-man-addresses", "caps-man-certificate-common-names", "caps-man-names", "certificate",
+			"discovery-interfaces", "lock-to-caps-man", "mld-datapath", "mld-static", "slaves-datapath",
+			"slaves-static",
+		},
+	},
+	"/interface/wifi/capsman": {
+		"unset": {
+			"ca-certificate", "certificate", "interfaces", "package-path", "require-peer-certificate", "upgrade-policy",
+		},
+	},
+	"/interface/wifi/provisioning": {"empty": {"name-format"}},
+	"/interface/wireguard/peers":   {"empty": {"client-address", "client-allowed-address", "client-dns"}},
+	"/interface/wireless/access-list": {
+		"empty": {"management-protection-key", "private-pre-shared-key"},
+		"0":     {"ap-tx-limit", "client-tx-limit"},
+	},
+	"/interface/wireless/cap": {
+		"empty": {"caps-man-addresses", "caps-man-certificate-common-names", "caps-man-names", "discovery-interfaces"},
+		"no":    {"static-virtual"},
+	},
+	"/interface/wireless/connect-list": {"empty": {"iw-authentication-types", "iw-realms"}},
+	"/interface/wireless/security-profiles": {
+		"empty": {
+			"management-protection-key", "mschapv2-password", "mschapv2-username", "wpa-pre-shared-key",
+			"wpa2-pre-shared-key",
+		},
+		"no": {"disable-pmkid", "radius-eap-accounting", "radius-mac-accounting", "radius-mac-authentication"},
+	},
+	"/ip/dhcp-client":        {"empty": {"script"}},
+	"/ip/dhcp-client/option": {"empty": {"value"}},
+	"/ip/dhcp-server": {
+		"empty":   {"delay-threshold", "lease-script"},
+		"no":      {"add-arp", "always-broadcast", "support-broadband-tr101", "use-reconfigure"},
+		"yes":     {"allow-dual-stack-queue", "conflict-detection", "use-framed-as-classless"},
+		"none":    {"dhcp-option-set", "parent-queue"},
+		"0.0.0.0": {"relay", "server-address"},
+		"first":   {"insert-queue-before"},
+	},
+	"/ip/dhcp-server/lease": {
+		"unset": {"dhcp-option-set"},
+		"empty": {"address-lists", "client-id", "dhcp-option", "rate-limit"},
+		"no":    {"always-broadcast", "use-src-mac"},
+		"all":   {"server"},
+	},
+	"/ip/dhcp-server/network": {
+		"empty": {"boot-file-name", "caps-manager", "dhcp-option", "dns-server", "domain", "ntp-server", "wins-server"},
+		"no":    {"dns-none", "ntp-none"},
+		"none":  {"dhcp-option-set"},
+	},
+	"/ip/dhcp-server/option":           {"no": {"force"}},
+	"/ip/dns":                          {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
+	"/ip/dns/adlist":                   {"empty": {"url"}},
+	"/ip/dns/forwarders":               {"empty": {"doh-servers"}, "yes": {"verify-doh-cert"}},
+	"/ip/dns/static":                   {"empty": {"address-list", "text"}, "no": {"match-subdomain"}},
+	"/ip/firewall/connection/tracking": {"no": {"liberal-tcp-tracking"}},
+	"/ip/firewall/filter":              {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ip/firewall/layer7-protocol":     {"empty": {"name", "regexp"}},
+	"/ip/firewall/mangle": {
+		"empty": {"address-list", "jump-target", "log-prefix", "new-connection-mark", "new-packet-mark"},
+	},
+	"/ip/firewall/nat": {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ip/firewall/raw": {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ip/hotspot":      {"none": {"address-pool"}},
+	"/ip/hotspot/ip-binding": {
+		"0.0.0.0":           {"address", "to-address"},
+		"00:00:00:00:00:00": {"mac-address"},
+		"regular":           {"type"},
+	},
+	"/ip/hotspot/profile": {
+		"empty": {
+			"dns-name", "html-directory-override", "mac-auth-password", "radius-default-domain", "radius-location-name",
+		},
+		"no": {"split-user-domain", "use-radius"},
+	},
+	"/ip/hotspot/user": {
+		"empty": {"email", "password", "routes"},
+		"0":     {"limit-bytes-in", "limit-bytes-out", "limit-bytes-total"},
+	},
+	"/ip/hotspot/user/profile": {
+		"empty": {
+			"address-list", "incoming-filter", "incoming-packet-mark", "on-login", "on-logout", "outgoing-filter",
+			"outgoing-packet-mark", "rate-limit",
+		},
+		"no":   {"advertise"},
+		"yes":  {"add-mac-cookie"},
+		"none": {"address-pool"},
+	},
+	"/ip/hotspot/walled-garden/ip": {"empty": {"dst-host"}},
+	"/ip/ipsec/identity":           {"empty": {"notrack-chain", "password"}, "none": {"remote-certificate"}},
+	"/ip/ipsec/mode-config": {
+		"empty":   {"split-dns", "split-include", "src-address-list", "static-dns"},
+		"none":    {"address-pool"},
+		"0.0.0.0": {"address"},
+	},
+	"/ip/ipsec/peer":           {"empty": {"address"}, "0.0.0.0": {"local-address"}},
+	"/ip/ipsec/profile":        {"0": {"lifebytes"}, "auto": {"prf-algorithm"}},
+	"/ip/pool":                 {"none": {"next-pool"}},
+	"/ip/settings":             {"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"}},
+	"/ip/ssh":                  {"no": {"strong-crypto"}},
+	"/ip/tftp":                 {"no": {"allow-rollover"}},
+	"/ip/traffic-flow":         {"no": {"packet-sampling"}, "0": {"sampling-interval", "sampling-space"}},
+	"/ip/traffic-flow/target":  {"9": {"version"}},
+	"/ip/upnp":                 {"no": {"allow-disable-external-interface"}, "yes": {"show-dummy-rule"}},
+	"/ipv6/address":            {"empty": {"from-pool"}, "no": {"eui-64", "no-dad"}, "yes": {"advertise"}},
+	"/ipv6/dhcp-client":        {"empty": {"script"}, "no": {"use-interface-duid"}, "yes": {"rapid-commit"}},
+	"/ipv6/dhcp-client/option": {"empty": {"value"}},
+	"/ipv6/dhcp-server": {
+		"empty": {"address-lists", "address-pool", "binding-script", "dhcp-option", "prefix-pool"},
+		"no":    {"ignore-ia-na-bindings", "use-reconfigure"},
+		"yes":   {"allow-dual-stack-queue"},
+		"none":  {"parent-queue"},
+	},
+	"/ipv6/dhcp-server/option":      {"empty": {"value"}},
+	"/ipv6/dhcp-server/option/sets": {"empty": {"options"}},
+	"/ipv6/firewall/filter":         {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ipv6/firewall/mangle":         {"empty": {"address-list", "log-prefix", "new-connection-mark", "new-packet-mark"}},
+	"/ipv6/firewall/nat":            {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ipv6/nd":                      {"no": {"managed-address-configuration", "other-configuration"}},
+	"/ipv6/pool":                    {"empty": {"from-pool"}},
+	"/ipv6/settings":                {"no": {"disable-ipv6"}},
+	"/ppp/profile":                  {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
+	"/ppp/secret":                   {"empty": {"caller-id", "ipv6-routes", "password", "routes"}},
+	"/queue/simple": {
+		"empty":         {"packet-marks"},
+		"0":             {"total-burst-limit", "total-burst-threshold", "total-limit-at", "total-max-limit"},
+		"8":             {"total-priority"},
+		"default-small": {"total-queue"},
+	},
+	"/queue/tree": {"empty": {"packet-mark"}},
+	"/queue/type": {
+		"empty": {"cake-overhead-scheme"},
+		"no":    {"cake-autorate-ingress", "cake-nat", "cake-wash", "codel-ecn"},
+		"0":     {"cake-memlimit"},
+	},
+	"/radius":                       {"empty": {"called-id", "domain", "realm", "secret", "service"}, "0.0.0.0": {"src-address"}},
+	"/routing/id":                   {"yes": {"disabled"}},
+	"/routing/igmp-proxy/interface": {"empty": {"alternative-subnets"}, "no": {"upstream"}},
+	"/snmp": {
+		"empty": {"contact", "engine-id-suffix", "location", "trap-interfaces", "trap-target"},
+		"::":    {"src-address"},
+	},
+	"/snmp/community": {"empty": {"authentication-password", "encryption-password", "name"}, "no": {"write-access"}},
+	"/system/logging": {"empty": {"regex", "topics"}},
+	"/system/logging/action": {
+		"empty": {"email-cc", "email-to"},
+		"no":    {"disk-stop-on-full", "email-start-tls", "memory-stop-on-full"},
+		"yes":   {"remember"},
+	},
+	"/system/ntp/server":     {"empty": {"broadcast-addresses"}},
+	"/system/script":         {"no": {"dont-require-permissions"}},
+	"/tool/bandwidth-server": {"empty": {"allowed-addresses4", "allowed-addresses6"}},
+	"/tool/e-mail":           {"empty": {"password", "user"}},
+	"/tool/sniffer": {
+		"empty": {
+			"file-name", "filter-cpu", "filter-dst-ip-address", "filter-dst-ipv6-address", "filter-dst-mac-address",
+			"filter-dst-port", "filter-interface", "filter-ip-address", "filter-ip-protocol", "filter-ipv6-address",
+			"filter-mac-address", "filter-mac-protocol", "filter-port", "filter-size", "filter-src-ip-address",
+			"filter-src-ipv6-address", "filter-src-mac-address", "filter-src-port", "filter-vlan",
+		},
+		"no": {"only-headers", "streaming-enabled"},
+	},
+	"/user":     {"empty": {"address"}},
+	"/user/aaa": {"empty": {"exclude-groups"}},
+	"/user-manager/advanced": {
+		"empty": {"paypal-password", "paypal-signature", "paypal-user", "web-private-password", "web-private-username"},
+	},
+	"/user-manager/router":     {"empty": {"shared-secret"}},
+	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
+	"/user-manager/user/group": {"empty": {"attributes"}},
+	"/zerotier/controller":     {"empty": {"ip-range", "ip6-range", "routes"}},
+}
+
+// assumedWays has the same for fields that were not measured, as no test router has
+// the hardware or reports the field. Most are what an update sent before there were rules:
+//
+//   - unset: RouterOS offers it;
+//   - empty: a text or a list. An empty value cleared nearly every one that was
+//     measured;
+//   - yes, no, 0 and 0.0.0.0: the default in the manual of RouterOS, or in what a router
+//     reported. Where neither has one it is no, which RouterOS takes for each yes or no.
+var assumedWays = map[string]map[string][]string{
+	"/caps-man/datapath": {"unset": {"openflow-switch"}},
+	"/container": {
+		"empty": {"domain-name", "envlists", "hostname", "labels", "mountlists"},
+		"no":    {"logging", "start-on-boot"},
+	},
+	"/interface/ethernet": {"unset": {"power-cycle-ping-address"}},
+	"/interface/ethernet/switch": {
+		"empty": {"bypass-ingress-port-policing-for", "bypass-vlan-ingress-filter-for", "drop-if-no-vlan-assignment-on-ports"},
+		"no": {
+			"l3-hw-offloading", "mirror-egress-if-ingress-mirrored", "mirror-tx-on-mirror-port", "override-existing-when-ufdb-full",
+			"qos-hw-offloading", "rspan", "use-svid-in-one2one-vlan-lookup",
+		},
+		"yes": {"cpu-flow-control"},
+	},
+	"/interface/ethernet/switch/egress-vlan-tag":          {"empty": {"tagged-ports"}},
+	"/interface/ethernet/switch/egress-vlan-translation":  {"empty": {"ports"}, "no": {"swap-vids"}},
+	"/interface/ethernet/switch/host":                     {"no": {"copy-to-cpu", "drop", "mirror", "redirect-to-cpu", "share-vlan-learned"}},
+	"/interface/ethernet/switch/ingress-vlan-translation": {"empty": {"ports"}, "no": {"swap-vids"}},
+	"/interface/ethernet/switch/port":                     {"no": {"mirror-egress", "mirror-ingress"}},
+	"/interface/ethernet/switch/rule":                     {"empty": {"mirror-ports"}},
+	"/interface/ethernet/switch/vlan":                     {"empty": {"ports"}, "no": {"flood", "ingress-mirror", "svl"}},
+	"/interface/lte":                                      {"unset": {"modem-init"}},
+	"/interface/vrrp":                                     {"0.0.0.0": {"remote-address"}}, // RouterOS refuses an empty value.
+	"/interface/w60g":                                     {"no": {"mdmg-fix"}},
+	"/interface/wireless": {
+		"empty": {"area", "nv2-preshared-key"},
+		"no":    {"allow-sharedkey", "compression", "disable-running-check", "hide-ssid", "wds-ignore-ssid"},
+		"0":     {"default-ap-tx-limit", "default-client-tx-limit", "frame-lifetime", "frequency-offset"},
+	},
+	"/interface/wireless/access-list":  {"empty": {"private-key"}},
+	"/interface/wireless/cap":          {"empty": {"interfaces"}, "no": {"lock-to-caps-man"}},
+	"/interface/wireless/connect-list": {"empty": {"3gpp", "area-prefix", "iw-connection-capabilities", "ssid"}},
+	"/interface/wireless/security-profiles": {
+		"empty": {"static-key-0", "static-key-1", "static-key-2", "static-key-3", "static-sta-private-key"},
+	},
+	"/ip/dns/adlist":               {"empty": {"file"}},
+	"/ip/firewall/filter":          {"no": {"hw-offload"}},
+	"/ip/hotspot/profile":          {"empty": {"rate-limit"}},
+	"/ipv6/route":                  {"no": {"suppress-hw-offload"}},
+	"/system/routerboard/settings": {"no": {"disable-pci"}},
+}
+
+// neededWith has the fields that RouterOS needs, or cannot clear, while another
+// field has one of the values. "" is no value. Otherwise an update clears the
+// field with what is in instead, or sends nothing: RouterOS does not report the
+// field any more, and refuses the whole update for an empty value.
+var neededWith = map[string]map[string]need{
+	"/interface/l2tp-client": {"l2tpv3-circuit-id": {"l2tp-proto-version", []string{"l2tpv3-ip", "l2tpv3-udp"}, "empty"}},
+	"/ip/dns/forwarders":     {"dns-servers": {"doh-servers", []string{""}, "empty"}},
+	"/ip/dns/static": {
+		"address":     {"type", []string{"", "A", "AAAA"}, ""},
+		"cname":       {"type", []string{"CNAME"}, "empty"},
+		"forward-to":  {"type", []string{"FWD"}, "empty"},
+		"mx-exchange": {"type", []string{"MX"}, "empty"},
+		"name":        {"regexp", []string{""}, "empty"},
+		"ns":          {"type", []string{"NS"}, "empty"},
+		"regexp":      {"name", []string{""}, "empty"},
+		"srv-target":  {"type", []string{"SRV"}, "empty"},
+	},
+	"/ip/firewall/filter": {"reject-with": {"action", []string{"reject"}, ""}},
+	"/ip/firewall/mangle": {
+		"new-mss":          {"action", []string{"change-mss"}, ""},
+		"new-priority":     {"action", []string{"set-priority"}, ""},
+		"new-routing-mark": {"action", []string{"mark-routing"}, ""},
+		"new-ttl":          {"action", []string{"change-ttl"}, ""},
+		"route-dst":        {"action", []string{"route"}, ""},
+	},
+	"/ip/firewall/nat": {"same-not-by-dst": {"action", []string{"same"}, ""}},
+	"/ip/ipsec/identity": {
+		"certificate": {"auth-method", []string{"digital-signature"}, "empty"},
+		"key":         {"auth-method", []string{"rsa-key"}, "empty"},
+		"password":    {"auth-method", []string{"pre-shared-key-xauth"}, "empty"},
+		"remote-key":  {"auth-method", []string{"rsa-key"}, "empty"},
+		"secret":      {"auth-method", []string{"", "pre-shared-key"}, "empty"},
+		"username":    {"auth-method", []string{"eap", "pre-shared-key-xauth"}, "empty"},
+	},
+	"/ipv6/dhcp-client":     {"pool-name": {"request", []string{"prefix"}, "empty"}},
+	"/ipv6/firewall/filter": {"reject-with": {"action", []string{"reject"}, ""}},
+	"/ipv6/firewall/mangle": {
+		"new-dscp":         {"action", []string{"change-dscp"}, ""},
+		"new-hop-limit":    {"action", []string{"change-hop-limit"}, ""},
+		"new-mss":          {"action", []string{"change-mss"}, ""},
+		"new-priority":     {"action", []string{"set-priority"}, ""},
+		"new-routing-mark": {"action", []string{"mark-routing"}, ""},
+	},
+	"/system/logging/action": {"script": {"target", []string{"script"}, "empty"}},
+}
+
+type need struct {
+	field   string
+	values  []string
+	instead string
+}
+
+// neverCleared has the fields that nothing clears, and what else a user can do
+// about each one.
+var neverCleared = map[string]map[string]string{
+	"/caps-man/datapath": {"arp": orReplace, "l2mtu": orReplace, "mtu": orReplace},
+	"/caps-man/security": {"tls-certificate": orReplace, "tls-mode": orReplace},
+	"/interface/wifi":    {"master-interface": ""},
+	"/ip/ipsec/policy":   {"peer": "Or name another peer.", "template": orReplace},
+	"/system/leds":       {"leds": "Or name other LEDs."},
+}
+
+// orReplace is for an item that can be created without the field. The option
+// -replace is no way: Terraform plans the change first, and that is refused.
+const orReplace = "Or have the resource deleted on the router and created without it: run terraform taint with the address of the resource, then terraform apply."
+
+// keptOnPurpose has the fields that the provider does not clear although RouterOS
+// can: why, and what else a user can do.
+var keptOnPurpose = map[string]map[string]clearing{
+	"/user": {"password": {
+		refused: "The provider does not clear it, as anybody could then log in as this user without a password.",
+		keep: "Put the line of password back into the resource, as it was before. If you do not have it any more, set a new password: " +
+			"RouterOS does not show the old one.",
+	}},
+}
+
+// noSettings are arguments of a command, which a router does not keep, and those
+// of routeros_move_items.
+var noSettings = []string{"copy-from", "place-before", "resource-name", "resource-path"}
+
+// clearing is what an update does about a removed attribute: it sends key and
+// value, or nothing without a key. With refused it cannot be done, and this is
+// the sentence that tells why. or is one with another way out, if there is one,
+// besides the value that the router has. keep replaces the text about that value.
+// undecided is for a plan that cannot tell yet, as the value of the other
+// attribute is not known.
+type clearing struct {
+	key, value, refused, or, keep string
+	undecided                     bool
+}
+
+// clearingOf returns how to clear an attribute of the schema. planned is the
+// value the resource will have.
+func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) clearing {
+	fields := attributeFields(s)
+	if meta, ok := s[MetaSetUnsetFields]; ok {
+		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+			return clearing{key: "!" + fields[name]}
+		}
+	}
+	if onlyInProvider(s, name) {
+		return clearing{}
+	}
+	if name == KeyComment {
+		return clearing{key: name}
+	}
+	return clearingOfField(s[MetaResourcePath].Default.(string), fields[name], func(field string) (string, []string) {
+		for other, f := range fields {
+			if f == field {
+				return other, plannedValues(planned, other)
+			}
+		}
+		return field, nil
+	})
+}
+
+// onlyInProvider tells whether the router does not keep an attribute: the provider
+// has it for itself, it is an argument of a command, or RouterOS has it no longer.
+func onlyInProvider(s map[string]*schema.Schema, name string) bool {
+	if meta, ok := s[MetaSkipFields]; ok {
+		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+			return true
+		}
+	}
+	field := attributeFields(s)[name]
+	return slices.Contains(noSettings, field) || slices.Contains(removedFields[s[MetaResourcePath].Default.(string)], field)
+}
+
+// clearingOfField is the same by the names of RouterOS. planned returns the name
+// of the attribute for a field, and the values the resource will have there.
+func clearingOfField(path, field string, planned func(field string) (attribute string, values []string)) clearing {
+	by := func(way string) clearing {
+		switch way {
+		case "":
+			return clearing{}
+		case "unset":
+			return clearing{key: "!" + field}
+		case "empty":
+			return clearing{key: field}
+		}
+		return clearing{key: field, value: way}
+	}
+	switch {
+	case slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field):
+		return by("unset")
+	}
+	if or, ok := neverCleared[path][field]; ok {
+		return clearing{refused: noWayToClear, or: or}
+	}
+	if c, ok := keptOnPurpose[path][field]; ok {
+		return c
+	}
+	if n, ok := neededWith[path][field]; ok {
+		attribute, values := planned(n.field)
+		for _, v := range values {
+			if !slices.Contains(n.values, v) {
+				continue
+			}
+			c := clearing{refused: fmt.Sprintf("RouterOS cannot clear it while %s is %q.", attribute, v), or: fmt.Sprintf("Or change %s, too.", attribute)}
+			switch {
+			case len(n.values) == 1 && v == "":
+				c = clearing{refused: fmt.Sprintf("RouterOS cannot clear it while %s is not set.", attribute), or: fmt.Sprintf("Or set %s instead.", attribute)}
+			case v == "":
+				c.refused = fmt.Sprintf("RouterOS cannot clear it while %s is not set.", attribute)
+			case len(values) > 1:
+				c.refused = fmt.Sprintf("RouterOS cannot clear it while %s has %q.", attribute, v)
+			}
+			return c
+		}
+		c := by(n.instead)
+		c.undecided = values == nil
+		return c
+	}
+	for _, ways := range []map[string]map[string][]string{clearingWays, assumedWays} {
+		for way, cleared := range ways[path] {
+			if slices.Contains(cleared, field) {
+				return by(way)
+			}
+		}
+	}
+	return clearing{refused: notMeasured}
+}
+
+const noWayToClear = "RouterOS has no way to clear it."
+
+// notMeasured says whose fault it is: not that of the configuration.
+const notMeasured = "This provider cannot clear it yet, as its authors have not tested how RouterOS does that. " +
+	"That is a gap in the provider, not a mistake in the configuration."
+
+// releaseUnsets tells whether the release can unset a field of unsettableFields.
+func releaseUnsets(path, field string) bool {
+	since := unsettableSince[path][field]
+	if since == "" {
+		return true
+	}
+	atLeast, err := routerOSVersionAtLeast(since)
+	return err == nil && atLeast
+}
+
+// plannedValues are the values of an attribute, "" for none. An unknown one has
+// no values: only the apply can tell.
+func plannedValues(planned cty.Value, name string) []string {
+	if planned.IsNull() || !planned.IsKnown() {
+		return nil
+	}
+	v := planned.GetAttr(name)
+	switch {
+	case !v.IsKnown():
+		return nil
+	case v.IsNull():
+		return []string{""}
+	case v.Type() == cty.String:
+		return []string{v.AsString()}
+	case !v.CanIterateElements():
+		return nil
+	}
+	values := []string{}
+	for _, e := range v.AsValueSlice() {
+		if e.IsKnown() && !e.IsNull() && e.Type() == cty.String {
+			values = append(values, e.AsString())
+		}
+	}
+	if len(values) == 0 && v.IsWhollyKnown() {
+		values = append(values, "")
+	}
+	return values
+}

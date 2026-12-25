@@ -30,11 +30,7 @@ func TestAccWifiCapsmanTest_basic(t *testing.T) {
 			"certificate":    lifecycleCertificate,
 			"enabled":        {pair{false, false}, "see fixed"},
 		},
-		fixed:   why{"enabled, the CAPsMAN would make certificates of its own": {"enabled"}},
-		cleared: why{planShowsIt: {"interfaces", "package_path", "require_peer_certificate"}},
-		refused: why{refusesEmpty: {"ca_certificate", "certificate", "upgrade_policy"}},
-		preset: why{staysOnPlan: {"ca_certificate", "certificate", "interfaces", "package_path", "require_peer_certificate",
-			"upgrade_policy"}},
+		fixed: why{"enabled, the CAPsMAN would make certificates of its own": {"enabled"}},
 	})
 }
 
@@ -47,12 +43,5 @@ func TestAccWifiSecurityTest_basic(t *testing.T) {
 		config: lifecycleCertificates,
 		values: map[string]ownValue{"eap_tls_certificate": lifecycleCertificate},
 		fixed:  why{"every other value is an interface": {"owe_transition_interface"}},
-		refused: why{refusesEmpty: {"connect_priority", "eap_certificate_mode", "eap_tls_certificate", "ft_nas_identifier", "group_encryption",
-			"management_encryption", "management_protection", "owe_transition_interface", "sae_anti_clogging_threshold", "sae_max_failure_rate",
-			"sae_pwe", "wps"}},
-		onlyValue: map[string]ownCondition{"owe_transition_interface": {
-			why: "RouterOS completes a value, also an empty one: with radios it is ambiguous, without one it is auto",
-			on:  func(t *testing.T) bool { return len(testItems(t, "/interface/wifi")) == 0 },
-		}},
 	})
 }

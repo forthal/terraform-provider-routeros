@@ -48,7 +48,7 @@ func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 						Config: testAccInterfaceVxlanBridgeConfig(vni, `
   ttl = "auto"`),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testInterfaceVxlan, "bridge", ""),
+							testCheckRouterItemAttr(testInterfaceVxlan, "/interface/vxlan", "bridge", ""),
 							resource.TestCheckResourceAttr(testInterfaceVxlan, "ttl", "auto"),
 						),
 					},

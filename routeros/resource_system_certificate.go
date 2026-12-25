@@ -517,6 +517,10 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 		} else if len(own) > 0 {
 			for id, cert := range before {
+				if cert.fingerprint == own[0] && cert.revoked {
+					return diag.Errorf("the router already has this certificate, with the name %q (id %s), and it is revoked: "+
+						"RouterOS does not import it again, under any name. Import a new one", cert.name, id)
+				}
 				if cert.fingerprint == own[0] {
 					return diag.Errorf("the router already has this certificate, with the name %q (id %s), and RouterOS does "+
 						"not import it again, under any name: delete it on the router, if nothing uses it", cert.name, id)
@@ -524,6 +528,9 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 		}
 		for id, cert := range before {
+			if cert.name == certName && cert.revoked {
+				return diag.Errorf("%s", revokedName(certName, id, cert.serial))
+			}
 			if cert.name == certName {
 				return diag.Errorf("the router already has a certificate with the name %q (id %s): choose another name, or "+
 					"delete it on the router, if nothing uses it. If it is the same certificate, another name does not help: "+
@@ -620,6 +627,9 @@ func ResourceSystemCertificate() *schema.Resource {
 			// Run DefaultCreate.
 			diags = ResourceCreate(ctx, resSchema, d, m)
 			if diags.HasError() {
+				if d.Id() == "" {
+					explainRevokedName(diags, d.Get(KeyName).(string), m.(Client))
+				}
 				return diags
 			}
 		}
@@ -947,19 +957,55 @@ func readWhenAnswered(ctx context.Context, s map[string]*schema.Schema, d *schem
 // certImportMu lets one import run at a time.
 var certImportMu sync.Mutex
 
-type routerCertificate struct{ name, fingerprint string }
+type routerCertificate struct {
+	name, fingerprint, serial string
+	revoked                   bool
+}
 
 // certificates returns the certificates on the router by their id. A template has no fingerprint.
 func certificates(c Client) (map[string]routerCertificate, error) {
-	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint"}, c)
+	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint,serial-number,revoked"}, c)
 	if err != nil {
 		return nil, err
 	}
 	certs := make(map[string]routerCertificate, len(items))
 	for _, item := range items {
-		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"]}
+		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"], item["serial-number"], isRevoked(item)}
 	}
 	return certs, nil
+}
+
+// isRevoked returns whether a certificate as the router shows it is revoked: it has "true", or with a .proplist the time of
+// the revocation (measured on 7.25.3), and nothing if it is not.
+func isRevoked(cert MikrotikItem) bool {
+	return !slices.Contains([]string{"", "false", "no"}, cert["revoked"])
+}
+
+// explainRevokedName says in the first error why a certificate was not created, if a revoked one has its name.
+func explainRevokedName(diags diag.Diagnostics, name string, c Client) {
+	certs, err := certificates(c)
+	if err != nil {
+		return // the router said what is wrong
+	}
+	for id, cert := range certs {
+		if cert.name == name && cert.revoked {
+			diags[0].Detail = revokedName(name, id, cert.serial)
+		}
+	}
+}
+
+// revokedName says what to do about a revoked certificate that has the name. The CRL is made from the revoked
+// certificates on the router, so the next one does not list a certificate that was removed. For a CA with a CRL host,
+// RouterOS refuses to remove it (measured on 7.25.3).
+func revokedName(name, id, serial string) string {
+	return fmt.Sprintf("the router has a revoked certificate with the name %q (id %s). Rename it on the router, for example to "+
+		"%q, or choose another name for the new one. Do not remove it: the CRL of its CA would no longer list it", name, id,
+		revokedCertificateName(name, serial))
+}
+
+// revokedCertificateName is the name for a revoked certificate that makes its old one free.
+func revokedCertificateName(name, serial string) string {
+	return strings.TrimSuffix(name+"-revoked-"+serial, "-")
 }
 
 // readPEM returns the fingerprints of the certificates in the text, as RouterOS shows them, and whether it has a

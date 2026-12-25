@@ -56,6 +56,7 @@ func (r leftOutResource) removalErrors(removed removedValues, refused map[string
 type firstApply struct {
 	path                  string
 	cleared, maybe, stays []string // maybe: a value that is not known yet decides
+	falses                []string // those of cleared and maybe that are false
 	defaults              []string // set to the default of the provider
 }
 
@@ -67,23 +68,29 @@ func (a firstApply) warning() []*tfprotov5.Diagnostic {
 	if len(a.cleared)+len(a.maybe)+len(a.stays)+len(a.defaults) == 0 {
 		return nil
 	}
+	protects := func(name string) bool {
+		if slices.Contains(a.falses, name) {
+			return slices.Contains(protectiveFalses[a.path], name)
+		}
+		return protects(a.path, name)
+	}
 	var protective, protectiveDefaults, cleared, maybe, defaults, summary, detail []string
 	for _, name := range slices.Sorted(slices.Values(a.cleared)) {
-		if protects(a.path, name) {
+		if protects(name) {
 			protective = append(protective, name)
 		} else {
 			cleared = append(cleared, name)
 		}
 	}
 	for _, name := range slices.Sorted(slices.Values(a.maybe)) {
-		if protects(a.path, name) {
+		if protects(name) {
 			protective = append(protective, name+" (maybe)")
 		} else {
 			maybe = append(maybe, name)
 		}
 	}
 	for _, name := range slices.Sorted(slices.Values(a.defaults)) {
-		if protects(a.path, name) {
+		if protects(name) {
 			protectiveDefaults = append(protectiveDefaults, name)
 		} else {
 			defaults = append(defaults, name)

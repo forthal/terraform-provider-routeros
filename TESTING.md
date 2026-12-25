@@ -316,7 +316,10 @@ a reason, and the test fails without one:
 | `before`, `beforeImport`, `after` | own steps and checks: before the first step, between the change and the import, after the removal |
 
 `skip` of `several` is for a menu where two items cannot be next to each other,
-because an argument is `fixed` and RouterOS takes it only once.
+because an argument is `fixed` and RouterOS takes it only once. The test leaves
+out by itself, and logs why: `several` where every argument has one value, or the
+name is `fixed`; `import by name` where the values have no name and no comment;
+and in `left out` an argument that the schema wants unless another one is there.
 
 `lifecycleCertificates` and `lifecycleCertificate` are for an argument that
 takes a certificate.

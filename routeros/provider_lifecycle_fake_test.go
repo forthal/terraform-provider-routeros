@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"github.com/go-routeros/routeros/v3/proto"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // fakeRouter is the REST service of a router that takes every argument of every
@@ -409,6 +411,7 @@ var brokenLifecycles = map[string]struct {
 	lifecycle lifecycle
 	own       lifecycleOwn
 	before    func()
+	provider  func(p *schema.Provider) // changes the provider
 	broken    func(method, path string, item MikrotikItem) (ignore bool)
 	byCommand bool // the change behind the back of Terraform is the one for RouterOS
 	want      string
@@ -553,6 +556,37 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `routeros_wifi_access_list.test is at 1 on the router, not before routeros_wifi_access_list.other at 0`,
 	},
+	"imported another item": {
+		lifecycle: lifecycleWifiSteering,
+		provider: func(p *schema.Provider) {
+			p.ResourcesMap["routeros_wifi_steering"].Importer = &schema.ResourceImporter{
+				StateContext: func(_ context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
+					id, err := lastItem("/interface/wifi/steering", m)
+					d.SetId(id)
+					return []*schema.ResourceData{d}, err
+				},
+			}
+		},
+		want: `the import has another item: comment is "lifecycle", and the one of the test has "lifecycle changed"`,
+	},
+	"changed another item": {
+		lifecycle: lifecycleWifiSteering,
+		provider: func(p *schema.Provider) {
+			res := p.ResourcesMap["routeros_wifi_steering"]
+			update := res.UpdateContext
+			res.UpdateContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+				id, err := lastItem("/interface/wifi/steering", m)
+				if err != nil {
+					return diag.FromErr(err)
+				}
+				own := d.Id()
+				defer d.SetId(own)
+				d.SetId(id)
+				return update(ctx, d, m)
+			}
+		},
+		want: `Step 3/`,
+	},
 	"not removed": {
 		lifecycle: lifecycleWifiSteering,
 		broken:    func(method, _ string, _ MikrotikItem) bool { return method == http.MethodDelete },
@@ -582,6 +616,15 @@ var brokenLifecycles = map[string]struct {
 		broken: func(method, _ string, _ MikrotikItem) bool { return method == http.MethodPost && ignoreSet },
 		want:   `/radius/incoming is not as it was before the test: \[accept port\]`,
 	},
+}
+
+// lastItem is the ID of the item that was added last.
+func lastItem(path string, m any) (string, error) {
+	items, err := ReadItems(nil, path, m.(Client))
+	if err != nil || len(*items) == 0 {
+		return "", err
+	}
+	return (*items)[len(*items)-1][".id"], nil
 }
 
 // orderedItems is as small as the test of an ordered menu can be. A function, as it
@@ -657,6 +700,7 @@ func TestLifecycleFails(t *testing.T) {
 		if b.before != nil {
 			b.before()
 		}
+		testBreakProvider = b.provider
 		r, err := newLifecycleRun(t, b.lifecycle, b.own)
 		if err != nil {
 			t.Fatal(err)

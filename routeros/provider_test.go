@@ -49,6 +49,10 @@ func init() {
 
 var reRouterOSType = regexp.MustCompile(`\brouteros_\w+`)
 
+// testBreakProvider changes the provider of testUnitTest: a test that has to fail
+// (brokenLifecycles) sets it, in a process of its own.
+var testBreakProvider func(p *schema.Provider)
+
 // testUnitTest is resource.UnitTest with a provider that has only what the steps
 // name. Terraform reads the schema of the whole provider with each of its commands,
 // ten in a step, and that takes nearly half of the time.
@@ -57,6 +61,9 @@ func testUnitTest(t *testing.T, c resource.TestCase) {
 	whole := testAccProvider
 	defer func() { testAccProvider = whole }()
 	testAccProvider = testOnlyUsed(Provider(), c.Steps)
+	if testBreakProvider != nil {
+		testBreakProvider(testAccProvider)
+	}
 	resource.UnitTest(t, c)
 }
 

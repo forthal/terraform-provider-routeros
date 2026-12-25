@@ -7,6 +7,15 @@ Certificate resource management consists of two independent processes:
 
 For a complete certificate creation cycle, both of the above steps must be performed. In this case the `sign {}` block must be specified in the configuration.
 
+RouterOS can answer the command to sign before the certificate is signed, and until then nothing on the router takes the certificate. With `sign {}` the provider therefore waits until the certificate has a `fingerprint`:
+
+- The apply fails if the certificate is not signed within `create` of the `timeouts` block, 20 minutes by default, or if the router does not answer for 3 minutes while the provider waits. The certificate stays on the router, tainted in the state.
+- If the router has signed it in the meantime, `terraform untaint` keeps it. If not, the next apply replaces it, and a destroy removes it. RouterOS refuses both while it still signs.
+- A signed certificate with `ca` in `sign {}` is not removed but revoked, also by any other replacement or destroy. It stays on the router under its name until its CA is removed, so a replacement with the same `name` fails with `Name exists`: choose another `name`, or remove the revoked certificate on the router.
+- A large RSA key takes long, on a slow router above all. The command to sign may take no longer than `rest_timeout` of the provider, whatever `create` is. If it does, the apply fails with the certificate tainted, although the router goes on signing. Over the API, raise `rest_timeout`. Over REST that does not help, as RouterOS ends a request after 60 seconds.
+
+With `sign_via_scep {}` the provider does not wait, as the server may need a manual approval. The apply also works if the server does not answer. Until the certificate is issued, `fingerprint` is not set, and a resource that uses the certificate can fail; `status` shows what the SCEP client does.
+
 If you need to import the current state of the certificate resource, then do not specify the `sign{}` block.
 
 Importing an external certificate is also done without specifying the `sign{}` block, because the certificate should have already been signed by the issuer at this step.
@@ -130,10 +139,11 @@ EOT
 - `key_usage` (Set of String) Detailed key usage descriptions can be found in RFC 5280.
 - `locality` (String) Locality Name (eg, city).
 - `organization` (String) Organizational Unit Name (eg, section)
-- `sign` (Block Set) (see [below for nested schema](#nestedblock--sign))
-- `sign_via_scep` (Block Set) (see [below for nested schema](#nestedblock--sign_via_scep))
+- `sign` (Block Set) Signs the certificate on the router. The provider waits until it is signed, up to `create` of the `timeouts` block. (see [below for nested schema](#nestedblock--sign))
+- `sign_via_scep` (Block Set) Requests the certificate from a SCEP server. The provider does not wait for it: the server may need a manual approval. (see [below for nested schema](#nestedblock--sign_via_scep))
 - `state` (String) State or Province Name (full name).
 - `subject_alt_name` (Set of String) SANs (subject alternative names), for example `DNS:router.example` or `IP:192.0.2.1`.
+- `timeouts` (Block, Optional) (see [below for nested schema](#nestedblock--timeouts))
 - `trust_store` (Set of String) Components that trust the certificate, or `all`.
 - `trusted` (Boolean) If set to yes certificate is included 'in trusted certificate chain'.
 - `unit` (String) Organizational Unit Name (eg, section).
@@ -201,6 +211,14 @@ Optional:
 - `challenge_password` (String, Sensitive) A challenge password.
 - `on_smart_card` (Boolean) Whether to store a private key on smart card if hardware supports it.
 - `refresh` (Boolean) Check certificate expiration and refresh it if expired.
+
+
+<a id="nestedblock--timeouts"></a>
+### Nested Schema for `timeouts`
+
+Optional:
+
+- `create` (String)
 
 ## Import
 Import is supported using the following syntax:

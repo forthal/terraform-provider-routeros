@@ -134,6 +134,9 @@ resource "routeros_system_certificate" "root_ca" {
 	trust_store = ["fetch", "api"]
 	sign {
 	}
+	timeouts {
+		create = "10m"
+	}
 }	  
 
 resource "routeros_system_certificate" "ca_crt" {
@@ -194,6 +197,9 @@ resource "routeros_system_certificate" "root_ca" {
   key_usage   = ["key-cert-sign", "crl-sign"]
   trusted     = true
   sign {
+  }
+  timeouts {
+    create = "10m"
   }
 }
 

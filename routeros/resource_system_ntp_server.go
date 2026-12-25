@@ -29,7 +29,8 @@ func ResourceSystemNtpServer() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "NTP symmetric key, used for authentication between the NTP client and server. Key Identifier " +
-				"(Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code.",
+				"(Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code. " +
+				"It is the `key_id` of a `routeros_system_ntp_key`, or `none`.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"broadcast": {
@@ -73,7 +74,7 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 	}
 
-	return upgradeStringsToLists(&schema.Resource{
+	return waitForNtpKey(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -84,5 +85,5 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "broadcast_addresses")
+	}, "broadcast_addresses"))
 }

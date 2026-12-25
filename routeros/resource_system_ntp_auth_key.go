@@ -17,7 +17,7 @@ import (
 const ntpKeyTimeout = 10 * time.Second
 
 // waitForNtpKey tries a create or an update again while RouterOS does not know the number in auth_key. A key that the
-// same apply has just added would fail it otherwise. The item is not on the router then: RouterOS refused all of it.
+// same apply has just added would fail it otherwise. RouterOS refused all of the command then, so nothing is there twice.
 func waitForNtpKey(r *schema.Resource) *schema.Resource {
 	return waitForNtpKeyUpTo(r, ntpKeyTimeout)
 }

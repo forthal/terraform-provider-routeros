@@ -11,13 +11,13 @@ attributes:
   name:
     description: Name to log in with, up to 255 characters.
     own:
-      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}
+      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}  # until the standard has it: the length of a text
   only_one:
     description: Allow one connection of the user at a time.
   password:
     description: Password to log in with, up to 255 characters.
     own:
-      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}  # until the standard has it: the length of a text
   rate_limit:
     description: Limit for the traffic of the user in bits per second, such as `64000`.
 test:

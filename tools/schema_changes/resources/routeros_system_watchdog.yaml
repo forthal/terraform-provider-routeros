@@ -5,6 +5,12 @@ description: >-
   Restarts the router when it hangs, or when an address does not answer any more. While `watch_address` stays out of
   reach the router restarts again and again, so choose one that always answers.
 secrets: {}
+careful:
+  watch_address:
+    only: [none, 127.0.0.1, "::1"]
+    why: >-
+      The router restarts when an address does not answer for ping_timeout, at once on a router that has been up longer
+      than ping_start_after_boot.
 removal:
   unknown: [auto_send_supout, automatic_supout, send_email_from, send_email_to, send_smtp_server, watch_address, watchdog_timer]
   keep: [ping_start_after_boot, ping_timeout]
@@ -22,7 +28,7 @@ attributes:
   ping_timeout:
     description: How long `watch_address` may stay silent, from 10 s to 10 min. The router sends six pings in this time.
     own:
-      - {kind: own, set: ValidateFunc, to: "ValidationDurationBetween(10, 600)", why: "The dumps have 10s..10m, a range of times, which the generator does not read."}
+      - {kind: own, set: ValidateFunc, to: "ValidationDurationBetween(10, 600)", why: "The dumps have 10s..10m, a range of times, which the generator does not read."}  # until the standard has it: a time with a range
   send_email_from:
     description: Sender of the email with the support file. Without it the one of `/tool/e-mail` is used.
   send_email_to:
@@ -38,7 +44,6 @@ attributes:
   watchdog_timer:
     description: Restart the router when it does not respond for a minute.
 test:
-  # Only addresses of the router itself: it restarts when watch_address does not answer.
   values:
     auto_send_supout: [false, true]
     automatic_supout: [true, false]
@@ -51,13 +56,12 @@ test:
     watchdog_timer: [true, false]
 probe:
   watch_address: >-
-    Write only 127.0.0.1 and ::1 here. Any other address restarts the router after ping-timeout, at once on a router
-    that has been up longer than ping-start-after-boot. Do both of these answer? Does none clear it?
+    Write only what `careful` allows. Do 127.0.0.1 and ::1 both answer? Does none clear it?
   auto_send_supout: Is yes refused without send-email-to? Is the default no?
-  automatic_supout: Is the default yes, and what puts it back?
+  automatic_supout: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
   ping_start_after_boot: Is the default 5m?
   ping_timeout: Is the default 1m? Is a time that six does not divide read back as written?
   send_email_from: Does an empty value clear it, and is the field shown then? The sample of a fork lacks it.
   send_email_to: The same question.
   send_smtp_server: The same question; an IPv4 address and a name are two kinds of value.
-  watchdog_timer: Is the default yes? Does a change need a restart?
+  watchdog_timer: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed? Does a change need a restart?

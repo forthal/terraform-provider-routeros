@@ -30,12 +30,17 @@ attributes:
       Names of DHCPv6 options, or of sets of options, for this client. One with the same code as an option of the
       server replaces it.
   duid:
-    description: DUID of the client, in hexadecimal, such as `0x00030001020000000101`.
+    description: >-
+      The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as
+      `0x00030001020000000101`.
   ia_type:
     words: closed
-    description: What the client gets, `na` an address or `pd` a prefix.
+    description: >-
+      Type of the identity association (IA), which is what the client gets: `na` an address (non-temporary address), `pd`
+      a prefix (prefix delegation).
   iaid:
-    description: The number (IAID) that the client gives this request.
+    description: >-
+      The IAID (Identity Association Identifier), the number that the client gives to one of its addresses or prefixes.
   insert_queue_before:
     description: Where the dynamic queue of `rate_limit` goes, `first`, `bottom` or the name of the queue to put it before.
     own:
@@ -74,7 +79,7 @@ attributes:
     read_only: String
     description: The key the client got to check Reconfigure messages with.
     own:
-      - {kind: own, set: Sensitive, to: "true", why: "A key; the generator checks the name only of arguments."}
+      - {kind: own, set: Sensitive, to: "true", why: "A key; the generator checks the name only of arguments."}  # until the standard has it: a secret that is only read
   reconfigure_status:
     read_only: String
     description: What the router says about the last Reconfigure message.
@@ -135,7 +140,7 @@ test:
   values:
     address: ["2001:db8:a:1::/64", "2001:db8:b::1/128"]
     address_lists: [[lifecycle-a], [lifecycle-a, lifecycle-b]]
-    allow_dual_stack_queue: [false, true]
+    allow_dual_stack_queue: [true, false]
     comment: [lifecycle, lifecycle changed]
     dhcp_option:
       - [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}]
@@ -166,5 +171,6 @@ probe:
   prefix_pool: Does an empty value clear it? The dumps have an empty word there, and one that a text completes.
   rate_limit: Is it read back as written (10M/20M), and does an empty value clear it?
   server: Is all the default, and does all clear it?
-  allow_dual_stack_queue: RouterOS can unset it. What does reading show then?
+  allow_dual_stack_queue: >-
+    The manual has yes as the default. Is it, and does unset put yes back? What does reading show then?
   reconfigure_status: Is it there on an item that no client uses, and which words has it?

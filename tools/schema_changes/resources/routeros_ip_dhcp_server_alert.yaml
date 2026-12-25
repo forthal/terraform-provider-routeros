@@ -6,6 +6,12 @@ description: >-
   not use it on an interface with a DHCP client.
 replaced: {}
 secrets: {}
+careful:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: >-
+      The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The
+      address of the router can come from there.
 removal:
   unknown: [on_alert, valid_server]
   keep: [alert_timeout, disabled]
@@ -23,12 +29,12 @@ attributes:
     order: nothing
     description: MAC addresses of the DHCP servers that are allowed and raise no alert.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: macListEqual, why: "RouterOS writes a MAC address in capitals."}
+      - {kind: own, set: DiffSuppressFunc, to: macListEqual, why: "RouterOS writes a MAC address in capitals."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   unknown_server:
     read_only: Set
     description: MAC addresses of the unknown DHCP servers found.
     own:
-      - {kind: dump, set: Elem, to: ListElem(), why: "The manual has several addresses (multi); the dumps have no type for a read-only field."}
+      - {kind: dump, set: Elem, to: ListElem(), why: "The manual has several addresses (multi); the dumps have no type for a read-only field."}  # until the standard has it: a list that is only read
 test:
   config:
     why: Interfaces to watch.

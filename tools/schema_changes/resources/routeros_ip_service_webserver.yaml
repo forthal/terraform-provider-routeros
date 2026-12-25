@@ -6,6 +6,13 @@ description: >-
   403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or
   `rest_secure = false` (`https://`).
 secrets: {}
+careful:
+  rest_plain:
+    only: [true]
+    why: With no the probe and the test lose the router when they connect with http://. Over the API it can be no, too.
+  rest_secure:
+    only: [true]
+    why: With no the probe and the test lose the router when they connect with https://. Over the API it can be no, too.
 removal:
   unknown: [acme_plain, crl_plain, graphs_plain, graphs_secure, index_plain, index_secure, rest_plain, rest_secure, scep_plain, webfig_plain, webfig_secure]
 attributes:
@@ -32,9 +39,9 @@ attributes:
   webfig_secure:
     description: WebFig, over HTTPS.
 test:
-  # The test routers are reached with https://. With http:// rest_plain is the one that must not change.
   untested:
-    rest_secure: With no the test loses the router over REST.
+    rest_plain: It can cut the connection of the test, see careful.
+    rest_secure: It can cut the connection of the test, see careful.
   values:
     acme_plain: [true, false]
     crl_plain: [true, false]
@@ -42,15 +49,26 @@ test:
     graphs_secure: [true, false]
     index_plain: [true, false]
     index_secure: [true, false]
-    rest_plain: [true, false]
     scep_plain: [true, false]
     webfig_plain: [true, false]
     webfig_secure: [true, false]
 probe:
+  acme_plain: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  crl_plain: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  graphs_plain: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  graphs_secure: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  index_plain: >-
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+    Is no kept while webfig-plain is yes?
+  index_secure: >-
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+    Is no kept while webfig-secure is yes?
   rest_plain: >-
-    Do not write no while connected with http://, it locks the probe out. Is the default yes?
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+    Write no only over the API.
   rest_secure: >-
-    Do not write no while connected with https://, as the test routers are. Over the API: is the default yes? The test
-    could have it in the API run only.
-  acme_plain: Is the default yes, as in the manual for all of them, and what puts it back? RouterOS has no unset here.
-  index_plain: Is no kept as written while webfig-plain is yes?
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+    Write no only over the API.
+  scep_plain: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  webfig_plain: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  webfig_secure: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?

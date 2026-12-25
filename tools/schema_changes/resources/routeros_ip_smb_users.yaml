@@ -24,4 +24,4 @@ test:
 probe:
   required: The manual requires name. Is that all, or does add want a password, too?
   password: Is it in what the API and REST return? If so, as it is or hidden? Does an empty value clear it, and may anybody log in then?
-  read_only: Is the default yes, and what puts it back?
+  read_only: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?

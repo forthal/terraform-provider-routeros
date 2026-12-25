@@ -55,7 +55,7 @@ probe:
     How is an IPv6 address in its long form read back? Is a second entry with the same address refused? What becomes
     of an entry when somebody sets servers in /system/ntp/client, and does servers then list what is added here?
   auth_key: Is the default none, and does none clear it? Is a number without a key refused? What happens when the key is removed?
-  iburst: Is the default yes, and what puts it back? A `false` that is removed from the configuration must not stay silently.
+  iburst: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
   max_poll: Is the default 10? Is a value that is not above min-poll refused, also when both change in one request?
   min_poll: Is the default 6?
   resolved_address: Is it there for an IP address, too, and is it missing while the name does not resolve?

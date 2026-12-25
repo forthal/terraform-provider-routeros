@@ -5,6 +5,13 @@ description: A rule that changes MAC addresses in frames that pass a bridge, or 
 replaced: {}
 ordered: true
 secrets: {}
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed]
+    disabled: [srcnat, dstnat]
+    why: >-
+      A rule in srcnat or dstnat that is on can drop the frames of the test, or give them another MAC address, on every
+      bridge of the router. Nothing jumps to a chain of one's own.
 # 802_3_sap and 802_3_type are arguments, for which the standard has no way to leave them out yet.
 skipped:
   802_3_sap: A name in Terraform cannot begin with a digit, and the dot stands for a nested attribute. The bridge filter lacks it, too.
@@ -26,61 +33,61 @@ attributes:
       IPv4 address or network of the target in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
       others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}
+      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}  # until the standard has it: an IP address or network
   arp_dst_mac_address:
     list: false
     description: >-
       MAC address of the target in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs
       `mac_protocol = "arp"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   arp_gratuitous:
     description: >-
       `true` for gratuitous ARP packets, `false` for all other ARP packets. Without it, both. Needs `mac_protocol =
       "arp"`.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "Three states: yes, no and not set."}
-      - {kind: own, set: ValidateFunc, to: firewallRuleBoolValidate, why: "The same."}
-      - {kind: own, set: DiffSuppressFunc, to: firewallRuleBoolSuppress, why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "Three states: yes, no and not set."}  # until the standard has it: yes, no and not set
+      - {kind: own, set: ValidateFunc, to: firewallRuleBoolValidate, why: "The same."}  # until the standard has it: yes, no and not set
+      - {kind: own, set: DiffSuppressFunc, to: firewallRuleBoolSuppress, why: "The same."}  # until the standard has it: yes, no and not set
   arp_hardware_type:
     description: >-
       Hardware type in an ARP packet, `1` for Ethernet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(65535).Validate, why: "The same."}
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(65535).Equal, why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(65535).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(65535).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   arp_opcode:
     words: open
     description: >-
       What an ARP packet is for, such as `request` or `reply`, or the number. Needs `mac_protocol = "arp"`. With `!` in
       front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: arpOpcodes.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: arpOpcodes.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: arpOpcodes.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: arpOpcodes.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   arp_packet_type:
     description: >-
       Protocol type in an ARP packet, a number, `2048` for IPv4. Needs `mac_protocol = "arp"`. With `!` in front, all
       others.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}
-      - {kind: own, set: ValidateFunc, to: arpPacketTypes.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: arpPacketTypes.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: ValidateFunc, to: arpPacketTypes.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: arpPacketTypes.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   arp_src_address:
     list: false
     description: >-
       IPv4 address or network of the sender in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
       others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}
+      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}  # until the standard has it: an IP address or network
   arp_src_mac_address:
     list: false
     description: >-
       MAC address of the sender in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs
       `mac_protocol = "arp"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   chain:
     description: >-
       The chain of the rule: `srcnat`, `dstnat`, or another name, which makes a chain for `jump_target`.
@@ -88,26 +95,26 @@ attributes:
     list: false
     description: Destination IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}
+      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}  # until the standard has it: an IP address or network
   dst_address6:
     list: false
     description: Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}
+      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}  # until the standard has it: an IP address or network
   dst_mac_address:
     list: false
     description: >-
       Destination MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all
       others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   dst_port:
     list: false
     description: Destination port or a range, for TCP and UDP. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   in_bridge:
     list: false
     description: The bridge that the frame comes in through. With `!` in front, all others.
@@ -124,36 +131,36 @@ attributes:
     description: >-
       The priority that the frame came with, 0 to 63, from VLAN, WMM, DSCP or MPLS. With `!` in front, all others.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(63).Validate, why: "The same."}
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(63).Equal, why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(63).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(63).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   ip_protocol:
     words: open
     description: IP protocol, by its name or number. Needs `mac_protocol = "ip"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ipProtocols.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: ipProtocols.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: ipProtocols.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: ipProtocols.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   jump_target:
     description: The chain to go on in, for `action = "jump"`.
   limit:
     list: false
     description: Matches up to a rate, as `rate[/time],burst`, such as `10,5`.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "The dumps have only the number in front."}
-      - {kind: own, set: ValidateFunc, to: "", why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "The dumps have only the number in front."}  # until the standard has it: a syntax that the dump cuts off
+      - {kind: own, set: ValidateFunc, to: "", why: "The same."}  # until the standard has it: a syntax that the dump cuts off
   log:
     description: Write each frame that matches to the log.
   log_prefix:
     description: Text in front of each line in the log, up to 31 characters.
     own:
-      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(0, 31)", why: "The dumps have the length, which the generator does not read."}
+      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(0, 31)", why: "The dumps have the length, which the generator does not read."}  # until the standard has it: the length of a text
   mac_protocol:
     words: open
     description: >-
       What the frame carries, such as `ip`, `ipv6`, `arp` or `vlan`, or the number. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: macProtocols.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: macProtocols.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: macProtocols.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: macProtocols.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   new_packet_mark:
     words: open
     description: The packet mark to set, for `action = "mark-packet"`.
@@ -185,105 +192,105 @@ attributes:
       Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front,
       all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "validation.StringInSlice([]string{\"host\", \"other-host\", \"broadcast\", \"multicast\", \"!host\", \"!other-host\", \"!broadcast\", \"!multicast\"}, false)", why: "The words can have a `!`."}
+      - {kind: own, set: ValidateFunc, to: "validation.StringInSlice([]string{\"host\", \"other-host\", \"broadcast\", \"multicast\", \"!host\", \"!other-host\", \"!broadcast\", \"!multicast\"}, false)", why: "The words can have a `!`."}  # until the standard has it: words and lists with a `!`
   passthrough:
     description: Go on with the next rule after a mark or a priority was set.
   src_address:
     list: false
     description: Source IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}
+      - {kind: own, set: ValidateFunc, to: ValidationIpAddress, why: "An address or a network, with or without a `!`."}  # until the standard has it: an IP address or network
   src_address6:
     list: false
     description: Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}
+      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}  # until the standard has it: an IP address or network
   src_mac_address:
     list: false
     description: >-
       Source MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   src_port:
     list: false
     description: Source port or a range, for TCP and UDP. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_flags:
     words: open
     description: >-
       Flag of a BPDU, `topology-change` or `topology-change-ack`, or the number. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: stpFlags.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: stpFlags.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: stpFlags.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: stpFlags.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   stp_forward_delay:
     list: false
     description: Forward delay in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_hello_time:
     list: false
     description: Hello time in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_max_age:
     list: false
     description: Maximum age in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_msg_age:
     list: false
     description: Age of a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_port:
     list: false
     description: Port number in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_root_address:
     list: false
     description: MAC address of the root bridge in a BPDU, with a mask. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   stp_root_cost:
     list: false
     description: Cost to the root bridge in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_root_priority:
     list: false
     description: Priority of the root bridge in a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_sender_address:
     list: false
     description: MAC address of the sender of a BPDU, with a mask. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}
-      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}
+      - {kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: "RouterOS takes no address without a mask here, as in the bridge filter."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+      - {kind: own, set: DiffSuppressFunc, to: macEqual, why: "RouterOS writes a MAC address in one form."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   stp_sender_priority:
     list: false
     description: Priority of the sender of a BPDU, a number or a range. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}
+      - {kind: own, set: ValidateFunc, to: "numberRange{negated: true}.Validate", why: "A number or a range, with or without a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: "numberRange{negated: true}.Equal", why: "80-80 is 80."}  # until the standard has it: a number or a range with a `!`
   stp_type:
     words: open
     description: Kind of a BPDU, `config` or `tcn`, or the number. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: stpTypes.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: stpTypes.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: stpTypes.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: stpTypes.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   tls_host:
     description: >-
       The host name in the TLS handshake (SNI), also with `*`. A handshake in several packets does not match. With `!`
@@ -303,22 +310,22 @@ attributes:
       What is in the VLAN frame, as in `mac_protocol`. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in
       front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: macProtocols.Validate, why: "A name or its number, with or without a `!`."}
-      - {kind: own, set: DiffSuppressFunc, to: macProtocols.Equal, why: "RouterOS reads a number back as its name."}
+      - {kind: own, set: ValidateFunc, to: macProtocols.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: macProtocols.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
   vlan_id:
     description: The VLAN, 0 to 4095. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all others.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(4095).Validate, why: "The same."}
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(4095).Equal, why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(4095).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(4095).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   vlan_priority:
     description: >-
       The priority in the VLAN tag, 0 to 7. Needs `mac_protocol` `vlan` or `service-vlan`. With `!` in front, all
       others.
     own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(7).Validate, why: "The same."}
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(7).Equal, why: "The same."}
+      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(7).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(7).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
 test:
   config:
     why: Interfaces and interface lists to name.
@@ -476,7 +483,9 @@ probe:
     Does an empty value clear it, as in the bridge filter? Is a text with more than 31 characters refused or cut?
   new_packet_mark: Does an empty value clear it, as in the bridge filter? Is it hidden after a change of the action?
   new_priority: What clears it, and which numbers does it take, to 7 or to 63? What does it show when it is not set?
-  passthrough: Is the default yes for mark-packet and set-priority? A `false` that is removed must not stay silently.
+  passthrough: >-
+    The manual has no default; is it yes for mark-packet and set-priority? If so, what puts yes back when a `false` is
+    removed?
   stp_type: Are the stp fields refused without the MAC address of STP in dst-mac-address, or do they only not match?
   to_arp_reply_mac_address: What clears it? Is it wanted in add with action=arp-reply?
   to_dst_mac_address: What clears it, 00:00:00:00:00:00? Is it wanted in add with action=dst-nat?

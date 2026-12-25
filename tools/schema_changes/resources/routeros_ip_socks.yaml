@@ -57,7 +57,9 @@ test:
 probe:
   auth_method: Is password refused with version=4? Is the default none, and does none clear it?
   connection_idle_timeout: Is the default 2m?
-  enabled: Is the default no, and does no clear it?
+  enabled: >-
+    Write yes only together with version=5 and auth-method=password, or anybody can use the router as a proxy. Is the
+    default no, and does no clear it?
   max_connections: Is the default 200?
   port: Is the default 1080?
   version: Is the default 4? Is a change to 4 refused while auth-method is password?

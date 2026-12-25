@@ -31,8 +31,8 @@ attributes:
     list: false
     description: The address that tells the servers which network the client is on; `::` for none.
     own:
-      - {kind: dump, set: ValidateFunc, to: validation.IsIPv6Address, why: "The manual has ip6Addr; the dumps have no type (see documentation)."}
-      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}
+      - {kind: dump, set: ValidateFunc, to: validation.IsIPv6Address, why: "The manual has ip6Addr; the dumps have no type (see documentation)."}  # until the standard has it: an IP address or network
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
   name:
     description: Name of the relay.
   store_relayed_bindings:

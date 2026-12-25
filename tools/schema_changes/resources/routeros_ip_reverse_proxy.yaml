@@ -6,6 +6,12 @@ description: >-
   `reverse-proxy` service in `/ip/service`, and only while a rule is enabled.
 replaced: {}
 secrets: {}
+careful:
+  disabled:
+    only: [true]
+    why: >-
+      The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl
+      does. One of the two then cannot listen, and REST over https:// may be the one.
 removal:
   unknown: [certificate, vrf]
   keep: [disabled]
@@ -19,7 +25,7 @@ attributes:
     list: false
     description: IP address of the web server.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
   port:
     description: TCP port of the web server. It has to speak plain HTTP there, also on 443.
   sni:
@@ -28,6 +34,8 @@ attributes:
     list: false
     description: The VRF to reach the web server through. The one for the clients is in the `reverse-proxy` service.
 test:
+  fixed:
+    disabled: It can cut the connection of the test, see careful. A rule without it is on.
   config:
     why: Certificates and VRFs to name.
     hcl: |
@@ -62,13 +70,16 @@ test:
   values:
     certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
     comment: [lifecycle, lifecycle changed]
-    disabled: [true, false]
+    disabled: [true, true]
     ip_address: [192.0.2.1, "2001:db8::1"]
     port: [8080, 8081]
     sni: [a.example.com, b.example.com]
     vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
 probe:
   required: The manual requires sni, ip-address and port. Is that so?
+  disabled: >-
+    With the reverse-proxy service on a port of its own: does REST go on with a rule that is on? Which of the two
+    services gets the port when both have 443? If the test can move the port first, disabled can have both values.
   certificate: Is the default none, and does none clear it?
   ip_address: How is an IPv6 address in its long form read back?
   port: The syntax takes 0. Does the router?

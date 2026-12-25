@@ -24,7 +24,7 @@ test:
     preferred_lifetime: [1w1d, 1w2d]
     valid_lifetime: [5w, 6w]
 probe:
-  autonomous: Is the default yes, and what puts it back?
+  autonomous: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
   dhcp6_pd_preferred: Is the default no, and what puts it back?
   preferred_lifetime: Is the default 1w? Is one above valid-lifetime refused, also when both change in one set?
   valid_lifetime: Is the default 4w2d?

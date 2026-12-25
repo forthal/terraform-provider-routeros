@@ -127,6 +127,17 @@ func ResourceCreate(ctx context.Context, s map[string]*schema.Schema, d *schema.
 	return MikrotikResourceDataToTerraform(res, s, d)
 }
 
+// sessionEnded is true for an error of a router that is too busy to answer a request in time:
+//
+//	context deadline exceeded (Client.Timeout exceeded while awaiting headers)
+//	{"detail":"Session closed","error":400,"message":"Bad Request"}
+//	from RouterOS device: action timed out - try again, if error continues contact MikroTik support and send a supout file (13)
+func sessionEnded(err error) bool {
+	msg := err.Error()
+	return strings.Contains(msg, context.DeadlineExceeded.Error()) || strings.Contains(msg, "Session closed") ||
+		strings.Contains(msg, "action timed out - try again")
+}
+
 func ResourceCreateAndWait(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}, timeout time.Duration) diag.Diagnostics {
 	item, metadata := TerraformResourceDataToMikrotik(s, d)
 	if item[KeyName] == "" {
@@ -137,11 +148,7 @@ func ResourceCreateAndWait(ctx context.Context, s map[string]*schema.Schema, d *
 	// The lifetime of a REST session is 60 seconds.
 	_, err := CreateItem(ctx, item, metadata.Path, m.(Client))
 	if err != nil {
-		// context deadline exceeded (Client.Timeout exceeded while awaiting headers)
-		// {"detail":"Session closed","error":400,"message":"Bad Request"}
-		// from RouterOS device: action timed out - try again, if error continues contact MikroTik support and send a supout file (13)
-		if !strings.Contains(err.Error(), context.DeadlineExceeded.Error()) && !strings.Contains(err.Error(), "Session closed") &&
-			!strings.Contains(err.Error(), "action timed out - try again") {
+		if !sessionEnded(err) {
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPut, err))
 			return diag.FromErr(err)
 		}

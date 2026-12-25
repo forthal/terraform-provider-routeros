@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
 	"github.com/hashicorp/go-uuid"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
@@ -292,6 +293,8 @@ func ResourceSystemCertificate() *schema.Resource {
 			Optional:      true,
 			ForceNew:      true,
 			ConflictsWith: []string{"sign_via_scep"},
+			Description: "Signs the certificate on the router. The provider waits until it is signed, up to `create` of " +
+				"the `timeouts` block.",
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"ca": {
@@ -325,6 +328,8 @@ func ResourceSystemCertificate() *schema.Resource {
 			Optional:      true,
 			ForceNew:      true,
 			ConflictsWith: []string{"sign"},
+			Description: "Requests the certificate from a SCEP server. The provider does not wait for it: the server may " +
+				"need a manual approval.",
 			Elem: &schema.Resource{
 				Schema: map[string]*schema.Schema{
 					"scep_url": {
@@ -665,6 +670,14 @@ func ResourceSystemCertificate() *schema.Resource {
 			return diag.FromErr(err)
 		}
 
+		// Not after add-scep: its answer only means that the router asks the server, where somebody may have to
+		// approve the request. Without the server the certificate stays unsigned, and the apply works.
+		if crudMethod == crudSign {
+			if diags := waitForSignature(ctx, d, m.(Client)); diags.HasError() {
+				return diags
+			}
+		}
+
 		return ResourceRead(ctx, resSchema, d, m)
 	}
 
@@ -711,7 +724,102 @@ func ResourceSystemCertificate() *schema.Resource {
 		},
 
 		Schema: resSchema,
+
+		Timeouts: &schema.ResourceTimeout{
+			// The default of the SDK, which applied before, too: a large RSA key can take long on a slow router, and
+			// only a certificate that is never signed waits for the end of it.
+			Create: schema.DefaultTimeout(20 * time.Minute),
+		},
 	}, "subject_alt_name", "trust_store")
+}
+
+var (
+	errNotSigned       = errors.New("not signed yet")
+	errCertificateGone = errors.New("no longer on the router")
+)
+
+// finalError ends the wait for a signature.
+type finalError struct{ error }
+
+// signLostTime is how long the router may not answer while the provider waits for a signature. It is more than a minute:
+// over REST, RouterOS answers nothing while it signs, and ends the requests after 60 seconds (measured on 7.25.3).
+var signLostTime = 3 * time.Minute
+
+// waitForSignature waits until the certificate has a fingerprint, which it gets with the signature. RouterOS mostly
+// answers a sign when it is done, but not always (seen on 7.26rc4), and until then no setting takes the certificate:
+// "input does not match any value". The certificate keeps its id in the state whatever happens.
+//
+// The first reads follow each other soon, as a signature mostly takes a second, and later ones after up to 10 seconds:
+// a router that makes a large key is busy, and may cut off a request.
+func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) diag.Diagnostics {
+	timeout := d.Timeout(schema.TimeoutCreate)
+	noAnswer := func(err error) bool { return transportError(err) || sessionEnded(err) }
+	check := func() error {
+		certs, err := ReadItems(&ItemId{Id, d.Id()}, "/certificate", c)
+		switch {
+		case err != nil:
+			return err
+		case len(*certs) == 0:
+			return errCertificateGone
+		case (*certs)[0]["fingerprint"] == "":
+			return errNotSigned
+		}
+		return nil
+	}
+
+	var lost time.Time // the start of the first request of those in a row that got no answer
+	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
+		start := time.Now()
+		err := check()
+		switch {
+		case err == nil:
+			return nil
+		case errors.Is(err, errNotSigned):
+			lost = time.Time{}
+			return retry.RetryableError(err)
+		case noAnswer(err):
+			if lost.IsZero() {
+				lost = start
+			}
+			if time.Since(lost) <= signLostTime {
+				return retry.RetryableError(err)
+			}
+		}
+		return retry.NonRetryableError(finalError{err})
+	})
+	// The time is up, or Terraform was interrupted, maybe already during the request to sign. The certificate may have
+	// been signed since the last read, and then it must not become tainted.
+	var final finalError
+	if errors.As(err, &final) {
+		err = final.error
+	} else if err != nil {
+		err = check()
+	}
+
+	cert := fmt.Sprintf("the certificate %q (id %s)", d.Get(KeyName), d.Id())
+	res := diag.Diagnostic{
+		Severity: diag.Error,
+		Detail: "The certificate stays in the state, tainted. If the router has signed it in the meantime, " +
+			"`terraform untaint` keeps it. If not, the next apply replaces it, which the router refuses while it still signs.",
+	}
+	switch {
+	case err == nil:
+		return nil
+	case errors.Is(err, errCertificateGone):
+		res.Summary, res.Detail = cert+" was removed from the router before it was signed", ""
+	case noAnswer(err):
+		res.Summary = fmt.Sprintf("the router stopped answering after the command to sign %s, so it is not known whether "+
+			"it is signed: %v", cert, err)
+	case !errors.Is(err, errNotSigned):
+		res.Summary = fmt.Sprintf("%s is on the router, and it may not be signed: reading it failed: %v", cert, err)
+	case errors.Is(ctx.Err(), context.Canceled):
+		res.Summary = cert + " is on the router, but it was not signed yet when Terraform was interrupted"
+	default:
+		res.Summary = fmt.Sprintf("%s is on the router, but RouterOS has not signed it within the create timeout of %s", cert, timeout)
+		res.Detail += " A large RSA key takes long on a slow router: raise `create` in the `timeouts` block of the " +
+			"resource, or use an elliptic curve."
+	}
+	return diag.Diagnostics{res}
 }
 
 // certImportMu lets one import run at a time.

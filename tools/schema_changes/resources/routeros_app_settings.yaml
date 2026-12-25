@@ -8,12 +8,18 @@ description: >-
 needs:
   package: container
 secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
 careful:
   app_store_urls:
     only:
       - https://192.0.2.1/apps.yaml
       - https://192.0.2.2/apps.yaml
       - https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+      - https://192.0.2.2/apps.yaml,https://192.0.2.1/apps.yaml
+      - https://192.0.2.1/apps.yaml,https://192.0.2.1/apps.yaml
     why: The router loads the list of apps from there. Nobody answers at these addresses.
   disk:
     only: [none]

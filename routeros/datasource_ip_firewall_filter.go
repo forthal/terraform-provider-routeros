@@ -192,6 +192,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"p2p": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"packet_mark": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -222,6 +226,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 				},
 				"random": {
 					Type:     schema.TypeInt,
+					Computed: true,
+				},
+				"realm": {
+					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"reject_with": {
@@ -269,6 +277,10 @@ func getIPFirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

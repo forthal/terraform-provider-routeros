@@ -171,6 +171,13 @@ var datasourceFlagWords = map[string]flagWords{
 	// Only a rule with action=fasttrack-connection has it.
 	"/ip/firewall/filter hw_offload": exactFlag("hw-offload"),
 
+	// The default is yes, and RouterOS leaves it out then. The data source shows
+	// true for the actions that have it (showBridgeFilterPassthrough).
+	"/interface/bridge/filter passthrough": {
+		[]string{"passthrough=false", "#!", "action=mark-packet", "action=set-priority", "#|", "#&"},
+		[]string{"passthrough=false", "#!", "action=mark-packet", "action=set-priority", "#|", "#&", "#!"},
+	},
+
 	// Always reported. Without '#!', a data source without conditions sends a
 	// plain GET.
 	"/ip/service dynamic": exactFlag("dynamic"),

@@ -194,6 +194,7 @@ Read-Only:
 
 - `action` (String)
 - `address_list` (String)
+- `address_list_timeout` (String)
 - `bytes` (Number)
 - `chain` (String)
 - `comment` (String)
@@ -213,6 +214,8 @@ Read-Only:
 - `dst_limit` (String)
 - `dst_port` (String)
 - `dynamic` (Boolean)
+- `headers` (String)
+- `hop_limit` (String)
 - `icmp_options` (String)
 - `id` (String)
 - `in_bridge_port` (String)
@@ -222,6 +225,7 @@ Read-Only:
 - `ingress_priority` (Number)
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
+- `jump_target` (String)
 - `limit` (String)
 - `log` (Boolean)
 - `log_prefix` (String)
@@ -249,6 +253,7 @@ Read-Only:
 - `tcp_mss` (String)
 - `time` (String)
 - `tls_host` (String)
+- `tos` (String)
 - `ttl` (String)
 
 <a id="nestedblock--rules--match"></a>

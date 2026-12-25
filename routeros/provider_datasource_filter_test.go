@@ -244,6 +244,13 @@ func TestDatasourceFalse(t *testing.T) {
 				{".id": "*3", "chain": "input", "disabled": "true"},
 				{".id": "*4", "chain": "output"},
 			}
+			r.menus["/interface/bridge/filter"] = []MikrotikItem{
+				{".id": "*1", "action": "accept"},
+				{".id": "*2", "action": "mark-packet"},
+				{".id": "*3", "action": "mark-packet", "passthrough": "false"},
+				{".id": "*4", "action": "set-priority", "comment": "a"},
+				{".id": "*5", "action": "set-priority", "comment": "a", "passthrough": "false"},
+			}
 			r.menus["/ip/dhcp-server/lease"] = []MikrotikItem{
 				{".id": "*1"}, {".id": "*2", "allow-dual-stack-queue": "false"}, {".id": "*3", "allow-dual-stack-queue": "true"},
 			}
@@ -276,7 +283,7 @@ func TestDatasourceFalse(t *testing.T) {
 			return got
 		}
 		routes, rules := []string{"routeros_ip_routes", "routes"}, []string{"routeros_ip_firewall", "rules"}
-		leases := []string{"routeros_ip_dhcp_server_leases", "data"}
+		filters, leases := []string{"routeros_interface_bridge_filter", "filters"}, []string{"routeros_ip_dhcp_server_leases", "data"}
 		services, dynamic := []string{"routeros_ip_services", "services"}, []string{"routeros_ip_services", "dynamic_services"}
 		for _, tt := range []struct {
 			source   []string
@@ -314,6 +321,12 @@ func TestDatasourceFalse(t *testing.T) {
 			{leases, nil, "allow_dual_stack_queue", []any{"false"}, []string{"*2"}},
 			{leases, nil, "allow_dual_stack_queue", []any{"true"}, []string{"*3"}},
 			{leases, nil, "block_access", []any{"false"}, []string{"*1", "*2", "*3"}},
+			// The default is yes, for the actions that have it.
+			{filters, nil, "passthrough", []any{"true"}, []string{"*2", "*4"}},
+			{filters, nil, "passthrough", []any{"false"}, []string{"*1", "*3", "*5"}},
+			{filters, nil, "passthrough", []any{"true", "false"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{filters, map[string]any{"comment": "a"}, "passthrough", []any{"true"}, []string{"*4"}},
+			{filters, map[string]any{"comment": "a"}, "passthrough", []any{"false"}, []string{"*5"}},
 			// The two lists of the services have a query for dynamic of their own.
 			{services, nil, "dynamic", []any{"false"}, []string{"*1", "*2"}},
 			{services, nil, "dynamic", []any{"true"}, []string{}},

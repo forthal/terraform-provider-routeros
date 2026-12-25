@@ -213,6 +213,14 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Type:     schema.TypeInt,
 					Computed: true,
 				},
+				"randomise_ports": {
+					Type:     schema.TypeBool,
+					Computed: true,
+				},
+				"realm": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"routing_mark": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -226,6 +234,10 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"socks5_server": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"socksify_service": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
@@ -262,6 +274,10 @@ func getIPFirewallNatSchema() *schema.Schema {
 					Computed: true,
 				},
 				"to_ports": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

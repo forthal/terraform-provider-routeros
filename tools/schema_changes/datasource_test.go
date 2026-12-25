@@ -1,0 +1,109 @@
+package main
+
+import (
+	"maps"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
+)
+
+// datasourceLeftOut are arguments of a menu that the data source of the menu
+// has no attribute for on purpose, with the reason.
+var datasourceLeftOut = map[string]string{
+	"/ip/address broadcast":               "only taken: an address is reported with its prefix length",
+	"/ip/address netmask":                 "only taken: an address is reported with its prefix length",
+	"/interface/bridge/filter 802.3-sap":  "no name of an attribute can have a dot; the resource does not have it either",
+	"/interface/bridge/filter 802.3-type": "no name of an attribute can have a dot; the resource does not have it either",
+}
+
+// datasourceNotRead are lists that the data source has and does not read.
+var datasourceNotRead = []string{"routeros_ipv6_firewall mangle", "routeros_ipv6_firewall nat"}
+
+// resourceOnly are attributes of resources that RouterOS does not report.
+var resourceOnly = []string{"numbers", "place_before"}
+
+// A data source has an attribute for everything that can be set in its menu.
+// What is set, RouterOS reports, and a field without an attribute is a warning
+// for the user, and lost. The dumps do not have fields that are only read: those
+// that the resource of the menu has are compared, too.
+func TestDatasourceFields(t *testing.T) {
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	firewalls := map[string]string{"routeros_firewall": "/ip/firewall/", "routeros_ip_firewall": "/ip/firewall/",
+		"routeros_ipv6_firewall": "/ipv6/firewall/"}
+	leftOut := map[string]bool{}
+	compared := 0
+	for name, ds := range routeros.Provider().DataSourcesMap {
+		for list, attr := range ds.Schema {
+			items, ok := attr.Elem.(*schema.Resource)
+			if !ok || list == routeros.KeyMatch || slices.Contains(datasourceNotRead, name+" "+list) {
+				continue
+			}
+			path, ok := firewalls[name]
+			switch p := ds.Schema[routeros.MetaResourcePath]; {
+			case ok && list == "rules":
+				path += "filter"
+			case ok:
+				path += routeros.SnakeToKebab(list)
+			case p != nil:
+				path = p.Default.(string)
+			default:
+				t.Errorf("%s: no menu for %s", name, list)
+				continue
+			}
+			missing := map[string]bool{}
+			skipped := ""
+			if skip := ds.Schema[routeros.MetaSkipFields]; skip != nil {
+				skipped = skip.Default.(string)
+			}
+			for _, res := range routeros.Provider().ResourcesMap {
+				if p := res.Schema[routeros.MetaResourcePath]; p == nil || p.Default != path {
+					continue
+				}
+				for a := range res.Schema {
+					if items.Schema[a] == nil && !strings.HasPrefix(a, "___") && !slices.Contains(resourceOnly, a) &&
+						!strings.Contains(skipped, `"`+a+`"`) {
+						missing[a] = true
+					}
+				}
+			}
+			for version, dump := range dumps {
+				renamed := routeros.AttributeDrift(reNumeric.FindString(version), path)
+				has := map[string]bool{}
+				for a := range items.Schema {
+					has[routeros.SnakeToKebab(a)] = true
+					has[renamed[a]] = true
+				}
+				for _, arg := range dump.args(path) {
+					compared++
+					switch key := path + " " + arg; {
+					case has[arg]:
+					case datasourceLeftOut[key] != "":
+						leftOut[key] = true
+					default:
+						missing[arg] = true
+					}
+				}
+			}
+			if len(missing) > 0 {
+				t.Errorf("%s: %s has no attribute for %s of %s", name, list,
+					strings.Join(slices.Sorted(maps.Keys(missing)), ", "), path)
+			}
+		}
+	}
+	for key := range datasourceLeftOut {
+		if !leftOut[key] {
+			t.Errorf("%s: remove it from datasourceLeftOut", key)
+		}
+	}
+	// 14 lists with a menu, in six dumps.
+	if compared < 1000 {
+		t.Errorf("only %d arguments compared: the comparison does not work", compared)
+	}
+}

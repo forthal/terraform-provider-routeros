@@ -26,6 +26,10 @@ func DatasourceIpArp() *schema.Resource {
 							Type:     schema.TypeString,
 							Computed: true,
 						},
+						KeyComment: {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						"dhcp": { // Sample = DHCP: "false"
 							Type:     schema.TypeBool,
 							Computed: true,

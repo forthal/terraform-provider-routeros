@@ -331,7 +331,8 @@ The probe also reads each argument of such an item before and after, for `lists/
 more, and what still differs is in the report and fails the run: RouterOS can take the
 old value and ignore it, or have changed another argument, too. An argument that neither
 print nor `get` shows is not compared. The log lists these, and for `lists/` the probe
-does not write them.
+does not write them. The two forms in which RouterOS shows a private key of
+WireGuard count as one key (`sameAsBefore`); every other secret has to be the same text.
 
 A secret of such an item the probe never writes, not even the value it has read, as that
 can be a mask or another form of it. Where it can add an item it leaves alone the ones of

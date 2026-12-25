@@ -32,7 +32,8 @@ func TestSecretArg(t *testing.T) {
 }
 
 // The probe of 7.24.8, 7.25.3 and 7.26rc4 wrote mtu of a WireGuard interface of the
-// router, and its key read differently afterwards. It adds an item of its own now.
+// router, and its key read differently afterwards: in another form (sameAsBefore). It adds
+// an item of its own now.
 func TestTargetWithSecret(t *testing.T) {
 	const path = "/m"
 	for name, tt := range map[string]struct {
@@ -111,23 +112,65 @@ func TestNoWriteOfSecrets(t *testing.T) {
 	}
 }
 
-// The report says what became of a secret, and has neither the old nor the new one.
-func TestChangedSecret(t *testing.T) {
+// testKeys are a private key as RouterOS makes it, the form in which it shows the same one
+// after a change of the interface, and another key.
+func testKeys() (made, shown, other string) {
 	key := make([]byte, 32)
 	for i := range key {
 		key[i] = byte(i*7 + 3)
 	}
-	clamped, other := slices.Clone(key), slices.Clone(key)
-	clamped[0] &= 248
-	clamped[31] = clamped[31]&127 | 64
-	other[5]++
+	key[31] |= 128
 	text := base64.StdEncoding.EncodeToString
-	for now, want := range map[string]string{
-		"": "has none any more", "*****": "only a mask", text(clamped): "the same key in another form", text(other): "another one now", "x": "another one now",
-	} {
-		got := changedSecret(text(key), now).Error()
-		if !strings.Contains(got, want) || strings.Contains(got, text(key)) || now != "" && now != "x" && now != "*****" && strings.Contains(got, now) {
+	made = text(key)
+	key[0] &= 248
+	key[31] = key[31]&127 | 64
+	shown = text(key)
+	key[5]++
+	return made, shown, text(key)
+}
+
+// The report says what became of a secret, and has neither the old nor the new one.
+func TestChangedSecret(t *testing.T) {
+	key, _, other := testKeys()
+	for now, want := range map[string]string{"": "has none any more", "*****": "only a mask", other: "another one now"} {
+		got := changedSecret(key, now).Error()
+		if !strings.Contains(got, want) || strings.Contains(got, key) || now == other && strings.Contains(got, now) {
 			t.Errorf("%q: %s", now, got)
+		}
+	}
+}
+
+// The two forms of a WireGuard key are one key, there and in no other secret.
+func TestAsBeforeWireguardKey(t *testing.T) {
+	made, shown, other := testKeys()
+	for name, tt := range map[string]struct {
+		path, arg, now string
+		failure        bool
+	}{
+		"as it was":                {"/interface/wireguard", "private-key", made, false},
+		"the other form":           {"/interface/wireguard", "private-key", shown, false},
+		"the other form, a peer":   {"/interface/wireguard/peers", "private-key", shown, false},
+		"another key":              {"/interface/wireguard", "private-key", other, true},
+		"no key":                   {"/interface/wireguard", "private-key", "", true},
+		"another secret of a peer": {"/interface/wireguard/peers", "preshared-key", shown, true},
+		"another menu":             {"/m", "private-key", shown, true},
+	} {
+		value := made
+		p := &prober{r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+			if s[0] != tt.path+"/print" {
+				t.Errorf("%s: sent %v", name, s[0])
+				return nil, nil, refusal("no such command")
+			}
+			return []map[string]string{{".id": "*7", tt.arg: value}}, nil, nil
+		})}
+		compare, err := p.asBefore(context.Background(), &probeTarget{path: tt.path, id: "*7"}, syntaxDump{tt.path + " " + tt.arg: words("x")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		value = tt.now
+		compare(context.Background())
+		if tt.failure != (len(p.failedRestores) == 1) || strings.Contains(strings.Join(p.failedRestores, ""), made) {
+			t.Errorf("%s: %d failure(s)", name, len(p.failedRestores))
 		}
 	}
 }

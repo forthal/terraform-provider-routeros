@@ -72,14 +72,21 @@ func changedSecret(old, now string) error {
 		return errors.New("a secret, and the item has none any more; the probe does not write it")
 	case reMasked.MatchString(now) || reMasked.MatchString(old):
 		return errors.New("a secret of which RouterOS shows only a mask; the probe does not write it")
-	case sameKey(old, now):
-		return errors.New("a secret, the same key in another form: only bits differ that X25519 ignores; the probe does not write it")
 	}
 	return errors.New("a secret, and it is another one now; the probe does not write it")
 }
 
-// sameKey tells whether two private keys of WireGuard are the same number: X25519 sets
-// five of the bits itself (RFC 7748, 5).
+// sameAsBefore tells whether an argument has the value that it had. RouterOS makes the
+// private key of a WireGuard interface with any bits, and from the first change of the
+// interface on, also of its mtu, shows it with five of them as X25519 sets them (measured on
+// 7.24.8, 7.25.3 and 7.26rc4): the same number, with the same public key.
+func sameAsBefore(path, arg, before, now string) bool {
+	wireguard := (path == "/interface/wireguard" || path == "/interface/wireguard/peers") && arg == "private-key"
+	return before == now || wireguard && sameKey(before, now)
+}
+
+// sameKey tells whether two private keys of X25519 are the same number: it sets five of
+// the bits itself (RFC 7748, 5).
 func sameKey(a, b string) bool {
 	clamp := func(s string) string {
 		k, err := base64.StdEncoding.DecodeString(s)

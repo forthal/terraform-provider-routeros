@@ -135,7 +135,7 @@ func (p *prober) asBefore(ctx context.Context, t *probeTarget, dump syntaxDump) 
 				return nil, err
 			}
 			return slices.DeleteFunc(slices.Clone(args), func(arg string) bool {
-				return notRead[arg] || !lost[arg] && now[arg] == before[arg]
+				return notRead[arg] || !lost[arg] && sameAsBefore(t.path, arg, before[arg], now[arg])
 			}), nil
 		}
 		refused := map[string]error{}

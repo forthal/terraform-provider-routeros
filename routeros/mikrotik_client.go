@@ -197,7 +197,7 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 		// but MT REST API timeout is in 60 seconds for any operation.
 		// Make the timeout smaller so that the lifetime of the context is less than the lifetime of the session.
 		Timeout:   time.Duration(d.Get("rest_timeout").(int)) * time.Second,
-		Transport: restTransport(&tlsConf, d.Get("proxy_from_environment").(bool)),
+		Transport: restHangLogged(restTransport(&tlsConf, d.Get("proxy_from_environment").(bool))),
 		// SendRequest makes an error of a redirect. Following one turns a write into a GET (301, 302, 303),
 		// and may send the login to another port or without TLS.
 		CheckRedirect: func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse },
@@ -433,7 +433,7 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 // once per process. Loopback addresses never go through the proxy.
 func restTransport(tlsConf *tls.Config, proxyFromEnvironment bool) *http.Transport {
 	tr := &http.Transport{TLSClientConfig: tlsConf}
-	if os.Getenv("ROS_TEST_CLOSE_IDLE") != "" { // for TestAccRestHangClosed only
+	if os.Getenv("ROS_TEST_CLOSE_IDLE") != "" { // for the question about the hang only
 		tr.DisableKeepAlives = true
 	}
 	if proxyFromEnvironment {

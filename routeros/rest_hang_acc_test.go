@@ -1,286 +1,432 @@
 package routeros
 
 import (
+	"bytes"
 	"context"
 	"crypto/tls"
 	"fmt"
 	"io"
+	"maps"
 	"net/http"
 	"os"
 	"os/exec"
+	"path/filepath"
 	"regexp"
 	"slices"
-	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// What hangs REST in TestAccIpv6DhcpServerBindingTest_basic (run 51845461897, 7.24.8 and 7.26rc4): the limit of
-// sessions of the service, as each provider keeps its idle connections open, or something else. The tests fail on
-// purpose, so that the log of the job has the answers. Not to be merged.
+// What hangs REST in TestAccIpv6DhcpServerBindingTest_basic (runs 51845461897 and 51854168134, all three releases): for
+// 60 s no request gets an answer, and then those that are open get "Session closed". The tests fail on purpose, so that
+// the log of the job has the answers. Not to be merged.
 
-// restHangNeighbours are the tests that ran on the same router, in one process, in the run that hung.
-var restHangNeighbours = []string{
-	"TestAccUnsetCompletions", "TestAccHiddenSecretsFromRelease", "TestAccNewItems", "TestAccInterfaceBridgeNatTest_apart3",
-	"TestAccInterfaceBridgeNatTest_apart6", "TestAccInterfaceBridgeNatTest_apart9", "TestAccInterfaceBridgeNatTest_apart11",
-	"TestAccIpv6DhcpServerBindingTest_basic", "TestAccIpv6FirewallRawTest_apart3",
+const (
+	restHangTest = "^TestAccIpv6DhcpServerBindingTest_basic$"
+	envRestHang  = "ROS_TEST_REST_HANG"
+)
+
+// The test as it is, again and again, each time in a process of its own.
+func TestAccRestHangAlone(t *testing.T) {
+	restHangAsk(t, []restHangCase{{name: "API and then REST", run: restHangTest}}, 30, 18*time.Minute, 3)
 }
 
-const restHangBinding = "TestAccIpv6DhcpServerBindingTest_basic"
+// The same without the part over the API that uses the same names just before.
+func TestAccRestHangRestOnly(t *testing.T) {
+	restHangAsk(t, []restHangCase{{name: "REST only", run: restHangTest + "/^REST$"}}, 30, 18*time.Minute, 3)
+}
 
-var (
-	restHangRounds = 40
-	restHangTime   = 20 * time.Minute
-)
-
-func TestAccRestHangNeighbours(t *testing.T) { restHangLoop(t, restHangNeighbours) }
-
-func TestAccRestHangAlone(t *testing.T) { restHangLoop(t, []string{restHangBinding}) }
-
+// The same with a new connection for each request.
 func TestAccRestHangClosed(t *testing.T) {
-	restHangLoop(t, restHangNeighbours, "ROS_TEST_CLOSE_IDLE=1")
+	restHangAsk(t, []restHangCase{{name: "API and then REST, no connection used again", run: restHangTest, env: []string{"ROS_TEST_CLOSE_IDLE=1"}}}, 30, 18*time.Minute, 3)
 }
 
-// rows are the items of a menu, over the API.
-func (q *questions) rows(menu string, words ...string) []map[string]string {
-	reply, err := q.api.run(append([]string{menu + "/print"}, words...))
-	if err != nil {
-		return []map[string]string{{"error": err.Error()}}
-	}
-	res := []map[string]string{}
-	for _, re := range reply.Re {
-		res = append(res, re.Map)
-	}
-	return res
-}
-
-// sessions counts the connections to www-ssl that RouterOS lists, and its users by the way they came.
-func (q *questions) sessions() (services int, users string) {
-	for _, s := range q.rows("/ip/service") {
-		if s["name"] == "www-ssl" && (s["remote"] != "" || s["connection"] == "true") {
-			services++
+// The configuration of the test, with less and less in it.
+func TestAccRestHangParts(t *testing.T) {
+	var cases []restHangCase
+	for _, without := range []string{"", "queue", "option", "server", "pool", "queue option server pool bridge", "binding", "first", "changes"} {
+		name := "everything"
+		if without != "" {
+			name = "without " + without
 		}
+		cases = append(cases, restHangCase{name: name, run: "^TestAccRestHangPart$", env: []string{envRestHang + "=" + cmpOr(without, "-")}})
 	}
-	via := map[string]int{}
-	for _, u := range q.rows("/user/active") {
-		via[u["via"]]++
-	}
-	return services, strings.TrimPrefix(fmt.Sprint(via), "map")
+	restHangAsk(t, cases, 8, 30*time.Minute, 1)
 }
 
-func (q *questions) service() {
-	for _, s := range q.rows("/ip/service") {
-		if s["name"] == "www-ssl" && s["remote"] == "" && s["connection"] != "true" {
-			q.note("  www-ssl: %v", s)
-		}
+func cmpOr(a, b string) string {
+	if a == "" {
+		return b
 	}
+	return a
 }
 
-// restHangLoop runs the tests again and again, each round in one process, as the job did.
-func restHangLoop(t *testing.T, tests []string, env ...string) {
+type restHangCase struct {
+	name, run string
+	env       []string
+}
+
+// restHangAsk runs each case until it hung so many times, and says what the router does during a hang.
+func restHangAsk(t *testing.T, cases []restHangCase, rounds int, limit time.Duration, hangs int) {
 	host := os.Getenv("ROS_HOSTURL") // askRouter changes it
 	q := askRouter(t)
-	q.service()
-	began := time.Now()
-	hangs, rounds, other := 0, 0, 0
-	for rounds < restHangRounds && time.Since(began) < restHangTime && hangs < 3 {
-		rounds++
-		from := time.Now()
-		most, users := 0, ""
-		stop, watched := make(chan struct{}), make(chan struct{})
-		go func() {
-			defer close(watched)
-			for {
-				select {
-				case <-stop:
-					return
-				case <-time.After(500 * time.Millisecond):
+	q.t.Cleanup(q.leftovers)
+	end := time.Now().Add(limit)
+	for i, c := range cases {
+		// Each case gets its part of the time that is left.
+		stop := time.Now().Add(time.Until(end) / time.Duration(len(cases)-i))
+		began, done, hung, other := time.Now(), 0, 0, 0
+		for done < rounds && hung < hangs && (done == 0 || time.Now().Before(stop)) {
+			done++
+			log := filepath.Join(t.TempDir(), "rest.log")
+			ctx, cancel := context.WithTimeout(t.Context(), 6*time.Minute)
+			cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.count=1", "-test.timeout=5m", "-test.run="+c.run)
+			cmd.WaitDelay = 5 * time.Second
+			cmd.Env = append(append(os.Environ(), "ROS_HOSTURL="+host, "ROS_TEST_REST_LOG="+log), c.env...)
+			finished, watched := make(chan struct{}), make(chan struct{})
+			go func() {
+				defer close(watched)
+				for {
+					select {
+					case <-finished:
+						return
+					case <-time.After(300 * time.Millisecond):
+					}
+					if b, _ := os.ReadFile(log); bytes.Contains(b, []byte(restHangUnanswered)) {
+						q.during(c.name, host)
+						return
+					}
 				}
-				if n, u := q.sessions(); n >= most {
-					most, users = n, u
+			}()
+			out, err := cmd.CombinedOutput()
+			cancel()
+			close(finished)
+			<-watched
+			b, _ := os.ReadFile(log)
+			switch requests := strings.Split(strings.TrimSpace(string(b)), "\n"); {
+			case bytes.Contains(b, []byte(restHangUnanswered)):
+				hung++
+				q.note("  round %d of %q hung. The requests until then:\n%s", done, c.name, restHangRequests(requests))
+				q.note("%s", restHangLines(string(out), regexp.MustCompile(`Error: |^\s*--- FAIL: `), 14))
+				q.note("  after it, over the API: %s", q.count("/ipv6/dhcp-server/binding"))
+			case err != nil:
+				if other++; other == 1 {
+					q.note("  round %d of %q failed for another reason:\n%s", done, c.name, restHangLines(string(out), regexp.MustCompile(`Error|panic|FAIL|step`), 12))
 				}
 			}
-		}()
-		ctx, cancel := context.WithTimeout(t.Context(), 8*time.Minute)
-		cmd := exec.CommandContext(ctx, os.Args[0], "-test.v", "-test.count=1", "-test.timeout=7m",
-			"-test.run=^("+strings.Join(tests, "|")+")$")
-		cmd.WaitDelay = 5 * time.Second
-		cmd.Env = append(append(os.Environ(), "ROS_HOSTURL="+host), env...)
-		b, _ := cmd.CombinedOutput()
-		cancel()
-		close(stop)
-		<-watched
-		out := string(b)
-		hung := strings.Contains(out, "awaiting headers") || strings.Contains(out, "Session closed")
-		green := regexp.MustCompile(`(?m)^--- PASS: ` + restHangBinding + ` `).MatchString(out)
-		if rounds == 1 || hung || !green {
-			q.note("  round %d: %s, hung: %v, the binding passed: %v, most sessions: %d, users %s", rounds, time.Since(from).Round(time.Second), hung, green, most, users)
-		}
-		if !hung && !green {
-			if other++; other == 1 {
-				q.note("%s", restHangLines(out, regexp.MustCompile(`Error|panic|FAIL: `+restHangBinding), 12))
+			if err != nil {
+				q.leftovers()
 			}
 		}
-		if hung {
-			hangs++
-			q.note("%s", restHangLines(out, regexp.MustCompile(`awaiting headers|Session closed|^\s*--- FAIL: `+restHangBinding), 14))
-			for _, r := range q.rows("/system/resource") {
-				q.note("  uptime %s, cpu-load %s, free-memory %s", r["uptime"], r["cpu-load"], r["free-memory"])
-			}
-			n, u := q.sessions()
-			q.note("  now %d sessions, users %s", n, u)
-			log := q.rows("/log")
-			for _, l := range log[max(0, len(log)-12):] {
-				q.note("  log: %s %s %s", l["time"], l["topics"], l["message"])
-			}
-		}
-		if hung || !green {
-			q.leftovers()
-		}
+		q.note("== %s: %d rounds in %s, %d hung, %d failed for another reason", c.name, done, time.Since(began).Round(time.Second), hung, other)
 	}
-	q.note("-- %d rounds in %s: %d hung, %d failed for another reason", rounds, time.Since(began).Round(time.Second), hangs, other)
 }
 
-// leftovers removes what a round that failed has left: the next one uses the same names.
-func (q *questions) leftovers() {
-	for _, menu := range []string{
-		"/ipv6/dhcp-server/binding", "/ipv6/dhcp-server", "/ipv6/dhcp-server/option", "/queue/simple", "/ipv6/pool", "/interface/bridge/nat",
-		"/ipv6/firewall/raw", "/interface/list/member", "/interface/vlan", "/interface/bridge", "/interface/list", "/ppp/secret", "/interface/gre",
-		"/interface/wifi/configuration", "/interface/wireguard", "/user", "/user/group",
-	} {
-		for _, item := range q.rows(menu) {
-			for _, field := range []string{"name", "comment", "chain", "duid"} {
-				if regexp.MustCompile(`^(lifecycle|t035|t075|0x000300010200000)`).MatchString(item[field]) {
-					q.remove(menu, item[".id"])
-					break
-				}
-			}
+// restHangRequests are the last requests before the first one without an answer, and all that is after it.
+func restHangRequests(lines []string) string {
+	first := slices.IndexFunc(lines, func(l string) bool { return strings.Contains(l, restHangUnanswered) })
+	from := max(0, first-70)
+	res := lines[from:min(len(lines), first+40)]
+	for i, l := range res {
+		if len(l) > 420 {
+			l = l[:420] + "…"
 		}
+		res[i] = "    " + l
 	}
+	return strings.Join(res, "\n")
 }
 
 func restHangLines(out string, re *regexp.Regexp, most int) string {
 	res := []string{}
 	for line := range strings.Lines(out) {
-		if line = strings.TrimSpace(line); re.MatchString(line) && !slices.Contains(res, "    "+line) && len(res) < most {
-			res = append(res, "    "+line)
+		if line = "    " + strings.TrimSpace(line); re.MatchString(line) && !slices.Contains(res, line) && len(res) < most {
+			res = append(res, line)
 		}
 	}
 	return strings.Join(res, "\n")
 }
 
-// Idle connections, more and more of them, and one request next to them. Then the same with a higher limit.
-func TestAccRestSessionLimit(t *testing.T) {
-	q := askRouter(t)
-	testSetTransportEnv(t, "REST")
-	url := os.Getenv("ROS_HOSTURL") + "/rest/system/identity"
-	get := func(c *http.Client) string {
-		began := time.Now()
-		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, url, nil)
+// ask reads a menu over a connection of its own, as the API may hang, too.
+func (q *questions) ask(menu string) (rows []map[string]string, problem string) {
+	type answer struct {
+		rows []map[string]string
+		err  error
+	}
+	began, got := time.Now(), make(chan answer, 1)
+	go func() {
+		c, closeClient, err := testRouterClient()
 		if err != nil {
-			t.Fatal(err)
+			got <- answer{nil, err}
+			return
 		}
-		req.SetBasicAuth(os.Getenv("ROS_USERNAME"), os.Getenv("ROS_PASSWORD"))
-		res, err := c.Do(req)
-		took := func() string { return time.Since(began).Round(10 * time.Millisecond).String() }
+		defer closeClient()
+		reply, err := c.(*ApiClient).run([]string{menu + "/print"})
 		if err != nil {
-			return took() + " " + err.Error()
+			got <- answer{nil, err}
+			return
 		}
-		defer res.Body.Close()
-		body, err := io.ReadAll(res.Body)
-		if err != nil || res.StatusCode != http.StatusOK {
-			return fmt.Sprintf("%s %s %s %v", took(), res.Status, strings.TrimSpace(string(body)), err)
+		a := answer{}
+		for _, re := range reply.Re {
+			a.rows = append(a.rows, re.Map)
 		}
-		return took()
-	}
-	client := func(timeout time.Duration) *http.Client {
-		return &http.Client{Timeout: timeout, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // a test router
-	}
-	var idle []*http.Client
-	closeAll := func() {
-		for _, c := range idle {
-			c.CloseIdleConnections()
+		got <- a
+	}()
+	select {
+	case a := <-got:
+		if a.err != nil {
+			problem = a.err.Error()
 		}
-		idle = nil
-		time.Sleep(3 * time.Second)
+		return a.rows, problem
+	case <-time.After(6 * time.Second):
+		return nil, fmt.Sprintf("no answer over the API after %s", time.Since(began).Round(time.Second))
 	}
-	defer closeAll()
-	fill := func(counts ...int) {
-		for _, n := range counts {
-			for len(idle) < n {
-				c := client(10 * time.Second)
-				if answer := get(c); strings.Contains(answer, " ") {
-					q.note("  connection %d: %s", len(idle)+1, answer)
-					idle = append(idle, c)
-					break
-				}
-				idle = append(idle, c)
-			}
-			one := client(75 * time.Second)
-			answer := get(one)
-			one.CloseIdleConnections()
-			sessions, users := q.sessions()
-			q.note("  %d idle connections: one more request took %s; RouterOS lists %d, users %s", len(idle), answer, sessions, users)
-		}
-	}
-	q.service()
-	q.note("-- idle connections")
-	fill(1, 10, 18, 19, 20, 21, 30)
-	q.note("-- how long RouterOS keeps an idle one")
-	began := time.Now()
-	for time.Since(began) < 90*time.Second {
-		n, _ := q.sessions()
-		if n == 0 {
-			break
-		}
-		time.Sleep(5 * time.Second)
-	}
-	n, users := q.sessions()
-	q.note("  after %s RouterOS lists %d, users %s", time.Since(began).Round(time.Second), n, users)
-	closeAll()
+}
 
-	q.note("-- requests at the same time, each on a connection of its own")
-	for _, n := range []int{10, 19, 20, 21, 30, 40} {
+func (q *questions) count(menu string) string {
+	rows, problem := q.ask(menu)
+	return fmt.Sprintf("%s has %d items %s", menu, len(rows), problem)
+}
+
+// during says what the router does while REST does not answer: at once, and 20 s later.
+func (q *questions) during(name, host string) {
+	for i := range 2 {
+		if i > 0 {
+			time.Sleep(20 * time.Second)
+		}
+		menus := []string{
+			"/system/resource", "/system/resource/cpu", "/ip/service", "/user/active", "/system/script/job", "/ipv6/dhcp-server/binding",
+			"/ipv6/dhcp-server", "/ipv6/pool", "/interface/bridge", "/queue/simple", "/log",
+		}
+		res := make([]string, len(menus)+2)
 		var wait sync.WaitGroup
-		var mu sync.Mutex
-		slow, longest := map[string]int{}, time.Duration(0)
-		for range n {
+		for i, menu := range menus {
 			wait.Go(func() {
-				c, from := client(75*time.Second), time.Now()
-				answer := get(c)
-				c.CloseIdleConnections()
-				mu.Lock()
-				defer mu.Unlock()
-				longest = max(longest, time.Since(from))
-				if _, problem, bad := strings.Cut(answer, " "); bad {
-					slow[problem]++
+				rows, problem := q.ask(menu)
+				if problem != "" {
+					res[i] = fmt.Sprintf("    %s: %s", menu, problem)
 				}
+				if menu == "/log" {
+					rows = rows[max(0, len(rows)-15):]
+				}
+				for _, row := range rows {
+					if menu == "/ip/service" && !strings.HasPrefix(row["name"], "www") {
+						continue
+					}
+					var words []string
+					for _, k := range slices.Sorted(maps.Keys(row)) {
+						if row[k] != "" && !strings.Contains(k, "password") {
+							words = append(words, k+"="+row[k])
+						}
+					}
+					res[i] += fmt.Sprintf("    %s: %.300s\n", menu, strings.Join(words, " "))
+				}
+				res[i] = strings.TrimSuffix(res[i], "\n")
+			})
+		}
+		for i, path := range []string{"/system/identity", "/ipv6/dhcp-server/binding"} {
+			wait.Go(func() {
+				res[len(menus)+i] = "    a new REST client, " + path + ": " + restHangGet(host, path, 10*time.Second)
 			})
 		}
 		wait.Wait()
-		q.note("  %d requests: the longest %s, problems %v", n, longest.Round(10*time.Millisecond), slow)
+		q.note("  %s: the router while %q hangs (%d):\n%s", time.Now().UTC().Format("15:04:05"), name, i+1, strings.Join(slices.DeleteFunc(res, func(s string) bool { return s == "" }), "\n"))
 	}
+}
 
-	limit := ""
-	for _, s := range q.rows("/ip/service") {
-		if s["name"] == "www-ssl" && s["max-sessions"] != "" {
-			limit = s["max-sessions"]
+func restHangRequest(host, method, path, body string, c *http.Client) (string, error) {
+	req, err := http.NewRequest(method, "https://"+reHost.FindStringSubmatch(host)[1]+":"+cmpOr(os.Getenv("ROS_TEST_REST_PORT"), "443")+"/rest"+path, strings.NewReader(body))
+	if err != nil {
+		return "", err
+	}
+	req.SetBasicAuth(os.Getenv("ROS_USERNAME"), os.Getenv("ROS_PASSWORD"))
+	if body != "" {
+		req.Header.Set("Content-Type", "application/json")
+	}
+	res, err := c.Do(req)
+	if err != nil {
+		return "", err
+	}
+	defer func() { _ = res.Body.Close() }()
+	b, err := io.ReadAll(res.Body)
+	return fmt.Sprintf("%d %.120s", res.StatusCode, b), err
+}
+
+func restHangClient(timeout time.Duration) *http.Client {
+	return &http.Client{Timeout: timeout, Transport: &http.Transport{TLSClientConfig: &tls.Config{InsecureSkipVerify: true}}} //nolint:gosec // a test router
+}
+
+func restHangGet(host, path string, timeout time.Duration) string {
+	c, began := restHangClient(timeout), time.Now()
+	defer c.CloseIdleConnections()
+	answer, err := restHangRequest(host, http.MethodGet, path, "", c)
+	if err != nil {
+		answer = err.Error()
+	}
+	return fmt.Sprintf("%s after %s", answer, time.Since(began).Round(10*time.Millisecond))
+}
+
+// leftovers removes what a round that failed has left: the next one uses the same names.
+func (q *questions) leftovers() {
+	time.Sleep(time.Second)
+	for _, menu := range []string{
+		"/ipv6/dhcp-server/binding", "/ipv6/dhcp-server", "/ipv6/dhcp-server/option", "/queue/simple", "/ipv6/pool", "/interface/bridge",
+	} {
+		rows, _ := q.ask(menu)
+		for _, item := range rows {
+			if strings.HasPrefix(item["name"], "lifecycle") || strings.HasPrefix(item["duid"], "0x000300010200000001") {
+				q.remove(menu, item[".id"])
+			}
 		}
 	}
-	if _, err := strconv.Atoi(limit); err != nil {
-		q.note("-- no max-sessions to change: %q", limit)
-		return
+}
+
+// TestAccRestHangPart is one round of TestAccRestHangParts: over the API and then REST, a binding with what it needs
+// only, created and removed, and then one with all fields, created and changed.
+func TestAccRestHangPart(t *testing.T) {
+	without := strings.Fields(os.Getenv(envRestHang))
+	if len(without) == 0 {
+		t.Skip("a part of TestAccRestHangParts")
 	}
-	set := func(v string) {
-		if _, err := q.api.run([]string{"/ip/service/set", "=numbers=www-ssl", "=max-sessions=" + v}); err != nil {
-			q.note("  max-sessions=%s: %v", v, err)
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testAccPreCheck(t)
+			testSetTransportEnv(t, name)
+			has := func(part string) bool { return !slices.Contains(without, part) }
+			run := func(bindings ...string) {
+				var steps []resource.TestStep
+				for _, binding := range bindings {
+					steps = append(steps, resource.TestStep{Config: restHangConfig(has, binding)})
+				}
+				resource.Test(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+			}
+			if has("first") {
+				run("least")
+			}
+			if has("changes") {
+				run("one", "two")
+			}
+		})
+	}
+}
+
+func restHangConfig(has func(string) bool, binding string) string {
+	config := "provider \"routeros\" {\n  insecure = true\n}\n"
+	add := func(needs, hcl string) {
+		for _, part := range strings.Fields(needs) {
+			if !has(part) {
+				return
+			}
+		}
+		config += hcl + "\n"
+	}
+	for i, n := range []string{"a", "b"} {
+		add("bridge", fmt.Sprintf("resource \"routeros_interface_bridge\" %q {\n  name = \"lifecycle-%s\"\n}", n, n))
+		add("pool", fmt.Sprintf("resource \"routeros_ipv6_pool\" %q {\n  name = \"lifecycle-%s\"\n  prefix = \"2001:db8:%s::/48\"\n  prefix_length = %d\n}", n, n, n, []int{64, 128}[i]))
+		pool := fmt.Sprintf("  %s = \"static-only\"\n", []string{"prefix_pool", "address_pool"}[i])
+		if has("pool") {
+			pool = fmt.Sprintf("  %s = routeros_ipv6_pool.%s.name\n", []string{"prefix_pool", "address_pool"}[i], n)
+		}
+		add("bridge server", fmt.Sprintf("resource \"routeros_ipv6_dhcp_server\" %q {\n  name = \"lifecycle-%s\"\n  interface = routeros_interface_bridge.%s.name\n%s}", n, n, n, pool))
+		add("option", fmt.Sprintf("resource \"routeros_ipv6_dhcp_server_option\" %q {\n  name = \"lifecycle-%s\"\n  code = %d\n  value = \"0x0%s\"\n}", n, n, 65001+i, n))
+		add("queue", fmt.Sprintf("resource \"routeros_queue_simple\" %q {\n  name = \"lifecycle-%s\"\n  target = [\"2001:db8:%s::/48\"]\n}", n, n, n))
+	}
+	if !has("binding") {
+		return config
+	}
+	if binding == "least" {
+		return config + "resource \"routeros_ipv6_dhcp_server_binding\" \"test\" {\n  duid = \"0x00030001020000000101\"\n  iaid = 1\n}\n"
+	}
+	second := binding == "two"
+	pick := func(a, b string) string {
+		if second {
+			return b
+		}
+		return a
+	}
+	n := pick("a", "b")
+	config += "resource \"routeros_ipv6_dhcp_server_binding\" \"test\" {\n" +
+		"  duid = " + pick(`"0x00030001020000000101"`, `"0x00030001020000000102"`) + "\n" +
+		"  iaid = " + pick("1", "4294967295") + "\n" +
+		"  address = " + pick(`"2001:db8:a:1::/64"`, `"2001:db8:b::1/128"`) + "\n" +
+		"  ia_type = " + pick(`"pd"`, `"na"`) + "\n" +
+		"  address_lists = " + pick(`["lifecycle-a"]`, `["lifecycle-a", "lifecycle-b"]`) + "\n" +
+		"  allow_dual_stack_queue = " + pick("true", "false") + "\n" +
+		"  comment = " + pick(`"lifecycle"`, `"lifecycle changed"`) + "\n" +
+		"  disabled = " + pick("true", "false") + "\n" +
+		"  insert_queue_before = " + pick(`"bottom"`, `"first"`) + "\n" +
+		"  life_time = " + pick(`"1d"`, `"2d"`) + "\n" +
+		"  queue_type = " + pick(`"pcq-upload-default"`, `"pcq-download-default"`) + "\n" +
+		"  rate_limit = " + pick(`"10M/20M"`, `"20M/40M"`) + "\n"
+	if has("option") {
+		config += "  dhcp_option = " + pick("[routeros_ipv6_dhcp_server_option.a.name]", "[routeros_ipv6_dhcp_server_option.a.name, routeros_ipv6_dhcp_server_option.b.name]") + "\n"
+	}
+	if has("queue") {
+		config += "  parent_queue = routeros_queue_simple." + n + ".name\n"
+	}
+	if has("pool") {
+		config += "  prefix_pool = routeros_ipv6_pool." + n + ".name\n"
+	}
+	if has("server") && has("bridge") {
+		config += "  server = routeros_ipv6_dhcp_server." + n + ".name\n"
+	}
+	return config + "}\n"
+}
+
+// Does one request that takes long hold up the others, and how many idle connections does RouterOS take?
+func TestAccRestHangSession(t *testing.T) {
+	host := os.Getenv("ROS_HOSTURL")
+	q := askRouter(t)
+	rows, problem := q.ask("/ip/service")
+	for _, s := range rows {
+		if s["name"] == "www-ssl" {
+			q.note("  %v", s)
 		}
 	}
-	defer set(limit)
-	q.note("-- idle connections with max-sessions=100")
-	set("100")
+	q.note("-- one request that takes 20 s, and others next to it %s", problem)
+	slow := make(chan string, 1)
+	go func() {
+		began := time.Now()
+		answer, err := restHangRequest(host, http.MethodPost, "/execute", `{"script":":delay 20s; :put done","as-string":"yes"}`, restHangClient(50*time.Second))
+		slow <- fmt.Sprintf("%s %v after %s", answer, err, time.Since(began).Round(time.Millisecond))
+	}()
 	time.Sleep(2 * time.Second)
-	fill(19, 21, 40)
+	q.note("  a new client: %s", restHangGet(host, "/system/identity", 30*time.Second))
+	q.note("  another one, after it: %s", restHangGet(host, "/ipv6/dhcp-server/binding", 30*time.Second))
+	q.note("  the slow one: %s", <-slow)
+
+	q.note("-- a request that takes more than 60 s, and what the others get when it ends")
+	go func() {
+		began := time.Now()
+		answer, err := restHangRequest(host, http.MethodPost, "/execute", `{"script":":delay 80s; :put done","as-string":"yes"}`, restHangClient(100*time.Second))
+		slow <- fmt.Sprintf("%s %v after %s", answer, err, time.Since(began).Round(time.Millisecond))
+	}()
+	for _, wait := range []time.Duration{time.Second, 57 * time.Second, 500 * time.Millisecond, 500 * time.Millisecond, time.Second} {
+		time.Sleep(wait)
+		q.note("  %s a new client: %s", time.Now().UTC().Format("15:04:05.0"), restHangGet(host, "/system/identity", 30*time.Second))
+	}
+	q.note("  %s the slow one: %s", time.Now().UTC().Format("15:04:05.0"), <-slow)
+
+	q.note("-- idle connections")
+	var idle []*http.Client
+	defer func() {
+		for _, c := range idle {
+			c.CloseIdleConnections()
+		}
+	}()
+	for _, n := range []int{10, 19, 20, 21, 30, 50} {
+		for len(idle) < n {
+			c := restHangClient(15 * time.Second)
+			idle = append(idle, c)
+			if answer, err := restHangRequest(host, http.MethodGet, "/system/identity", "", c); err != nil || !strings.HasPrefix(answer, "200") {
+				q.note("  connection %d: %s %v", len(idle), answer, err)
+				break
+			}
+		}
+		active, _ := q.ask("/user/active")
+		q.note("  %d idle connections, %d users that RouterOS lists: one more request %s", len(idle), len(active), restHangGet(host, "/system/identity", 65*time.Second))
+	}
 }

@@ -1,0 +1,56 @@
+resource: routeros_routing_ospf_static_neighbor
+menu: /routing/ospf/static-neighbor
+docs: https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/
+description: An OSPF neighbor that the router cannot find by itself, as its network has no multicast.
+replaced: {}
+secrets: {}
+removal:
+  unknown: [instance_id]
+  keep: [disabled, poll_interval]
+attributes:
+  address:
+    list: false
+    description: >-
+      Address of the neighbor and the interface to reach it through, such as `192.0.2.1%ether1`. For OSPFv3 it is the
+      link-local IPv6 address.
+  area:
+    list: false
+    description: Name of the OSPF area that the neighbor is in.
+  instance_id:
+    description: The instance ID, the number that keeps several OSPF instances on one link apart.
+  poll_interval:
+    description: How often to send a hello packet while the neighbor does not answer.
+test:
+  config:
+    why: Areas and an interface to name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_routing_ospf_instance" "a" {
+        name    = "lifecycle-a"
+        version = "2"
+      }
+      resource "routeros_routing_ospf_area" "a" {
+        name     = "lifecycle-a"
+        instance = routeros_routing_ospf_instance.a.name
+        area_id  = "0.0.0.1"
+      }
+      resource "routeros_routing_ospf_area" "b" {
+        name     = "lifecycle-b"
+        instance = routeros_routing_ospf_instance.a.name
+        area_id  = "0.0.0.2"
+      }
+  # The bridge is part of a text here. If a reference cannot be that, the test needs depends_on.
+  values:
+    address: ["192.0.2.1%lifecycle-a", "192.0.2.2%lifecycle-a"]
+    area: [{ref: routeros_routing_ospf_area.a.name, is: lifecycle-a}, {ref: routeros_routing_ospf_area.b.name, is: lifecycle-b}]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    instance_id: [1, 2]
+    poll_interval: [1m, 3m]
+probe:
+  required: The manual requires area and address. Is that so?
+  address: Is one without %interface taken? If so, how is it read back? What does it show after the interface is gone?
+  instance_id: Is the default 0, and does 0 clear it? Is it refused with OSPFv2? If 0 is what a new item shows, removing it needs a look.
+  poll_interval: Is the default 2m?

@@ -1,0 +1,25 @@
+resource: routeros_tool_graphing
+menu: /tool/graphing
+docs: https://manual.mikrotik.com/docs/cli-reference/tool/graphing/
+description: >-
+  Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`,
+  `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`.
+secrets: {}
+removal:
+  unknown: [page_refresh, store_every]
+attributes:
+  page_refresh:
+    words: open
+    description: After how many seconds a page with graphs loads again, or `never`.
+  store_every:
+    words: closed
+    description: How often to write the data of the graphs to the disk. A crash loses what is newer.
+test:
+  values:
+    page_refresh: ["600", never]
+    store_every: [hour, 24hours]
+probe:
+  page_refresh: >-
+    Which numbers does it take? The dumps have only never. How is a number read back, as 600 or as 10m? Is the default
+    300, and what puts it back? If it is a plain number, the attribute gets a check of its own.
+  store_every: Is the default 5min, and what puts it back?

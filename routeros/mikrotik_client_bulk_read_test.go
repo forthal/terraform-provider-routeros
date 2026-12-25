@@ -47,6 +47,36 @@ type menuRouter struct {
 	before func(request string)
 }
 
+// queryFinds tells whether a query finds the item, as RouterOS works it out: name=value puts on a stack whether the item
+// has that value, the operations of a word with # change the top of the stack, and in the end all of it has to be true.
+func queryFinds(item MikrotikItem, query []string) bool {
+	var stack []bool
+	for _, word := range query {
+		operations, ok := strings.CutPrefix(word, "#")
+		if !ok {
+			// The API also takes ?=name=value.
+			field, value, _ := strings.Cut(strings.TrimPrefix(word, "="), "=")
+			got, set := item[field]
+			stack = append(stack, set && got == value)
+			continue
+		}
+		for _, operation := range operations {
+			top := len(stack) - 1
+			switch operation {
+			case '!':
+				stack[top] = !stack[top]
+			case '|':
+				stack = append(stack[:top-1], stack[top-1] || stack[top])
+			case '&':
+				stack = append(stack[:top-1], stack[top-1] && stack[top])
+			default:
+				panic(fmt.Sprintf("query %q", query))
+			}
+		}
+	}
+	return !slices.Contains(stack, false)
+}
+
 // answer returns the items a request finds.
 func (r *menuRouter) answer(method, path string, query []string) (items []MikrotikItem, failed, part bool) {
 	request := method + " " + path
@@ -74,19 +104,8 @@ func (r *menuRouter) answer(method, path string, query []string) (items []Mikrot
 		return nil, failed, part
 	}
 	for _, item := range r.menus[path] {
-		switch {
-		case len(query) == 0:
-		case slices.Equal(query, []string{"dynamic=true", "#!"}):
-			if item["dynamic"] == "true" {
-				continue
-			}
-		case len(query) == 1:
-			field, value, _ := strings.Cut(query[0], "=")
-			if item[field] != value {
-				continue
-			}
-		default:
-			panic(fmt.Sprintf("query %q", query))
+		if !queryFinds(item, query) {
+			continue
 		}
 		items = append(items, item)
 	}

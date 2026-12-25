@@ -28,6 +28,11 @@ data "routeros_ip_services" "one" {
     name = "www-ssl"
   }
 }
+data "routeros_ip_services" "id" {
+  filter = {
+    id = data.routeros_ip_services.one.services[0].id
+  }
+}
 `,
 						Check: resource.ComposeAggregateTestCheckFunc(
 							resource.TestCheckResourceAttrWith(all, "services.#", func(v string) error {
@@ -43,6 +48,8 @@ data "routeros_ip_services" "one" {
 							resource.TestCheckResourceAttr(one, "services.0.proto", "tcp"),
 							resource.TestCheckResourceAttr(one, "services.0.disabled", "false"),
 							resource.TestCheckResourceAttr(one, "services.0.dynamic", "false"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.id", "services.#", "1"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.id", "services.0.name", "www-ssl"),
 						),
 					},
 				},

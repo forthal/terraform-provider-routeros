@@ -83,7 +83,7 @@ func datasourceIpArpRead(ctx context.Context, d *schema.ResourceData, m interfac
 	s := DatasourceIpArp().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := ReadItemsFiltered(buildReadFilter(d.Get(KeyFilter).(map[string]interface{})), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

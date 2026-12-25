@@ -73,7 +73,7 @@ func datasourceIPFirewallFilterRead(ctx context.Context, d *schema.ResourceData,
 		for _, sectionResourceData := range d.Get(section).([]interface{}) {
 			filter := sectionResourceData.(map[string]interface{})[KeyFilter].(map[string]interface{})
 
-			r, err := ReadItemsFiltered(buildReadFilter(filter), path, m.(Client))
+			r, err := readDatasourceItems(filter, path, m.(Client))
 			if err != nil {
 				return diag.FromErr(err)
 			}

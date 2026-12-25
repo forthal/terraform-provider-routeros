@@ -22,7 +22,7 @@ This datasource contains all supported firewall resources:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
 
 Read-Only:
 
@@ -99,7 +99,7 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
 
 Read-Only:
 
@@ -167,7 +167,7 @@ Read-Only:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: RouterOS property names, with `_` for `-`, and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`.
 
 Read-Only:
 

@@ -1,0 +1,39 @@
+name: Feature request
+description: A missing resource, attribute or data source, or another idea
+labels: ["enhancement"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not paste passwords, keys or a whole `/export` of your router.
+  - type: textarea
+    id: what
+    attributes:
+      label: What is missing?
+      description: For a resource or an attribute, the RouterOS menu and the names of its settings, for example `/ip/pool` `next-pool`.
+    validations:
+      required: true
+  - type: textarea
+    id: why
+    attributes:
+      label: What do you want to do with it?
+      description: A few commands of the RouterOS terminal or a sketch of the configuration help, without secrets.
+    validations:
+      required: true
+  - type: input
+    id: routeros-version
+    attributes:
+      label: RouterOS version
+      description: The one you use, if it is about a menu or a setting of RouterOS.
+      placeholder: 7.25.3 (stable)
+  - type: input
+    id: documentation
+    attributes:
+      label: MikroTik documentation
+      description: A link to the page that describes it, if there is one.
+  - type: checkboxes
+    id: test
+    attributes:
+      label: Testing
+      options:
+        - label: It needs hardware that a virtual router does not have, and I can test it on mine.

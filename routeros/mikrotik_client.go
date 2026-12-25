@@ -433,6 +433,9 @@ func dialAPI(address, username, password string, useTLS bool, tlsConf *tls.Confi
 // once per process. Loopback addresses never go through the proxy.
 func restTransport(tlsConf *tls.Config, proxyFromEnvironment bool) *http.Transport {
 	tr := &http.Transport{TLSClientConfig: tlsConf}
+	if os.Getenv("ROS_TEST_CLOSE_IDLE") != "" { // for TestAccRestHangClosed only
+		tr.DisableKeepAlives = true
+	}
 	if proxyFromEnvironment {
 		proxy := httpproxy.FromEnvironment().ProxyFunc()
 		tr.Proxy = func(r *http.Request) (*url.URL, error) {

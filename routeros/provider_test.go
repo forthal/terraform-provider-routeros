@@ -23,6 +23,8 @@ var testAccProvider *schema.Provider
 
 type protoFactories = map[string]func() (tfprotov5.ProviderServer, error)
 
+// testAccProviderFactories is testAccProvider as Terraform gets it, with the layer of
+// provider_left_out_attributes.go.
 var testAccProviderFactories protoFactories
 var testNames = []string{"API", "REST"}
 
@@ -40,7 +42,7 @@ provider "routeros" {
 func init() {
 	testAccProvider = Provider()
 	testAccProviderFactories = protoFactories{
-		"routeros": func() (tfprotov5.ProviderServer, error) { return schema.NewGRPCProviderServer(testAccProvider), nil },
+		"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
 	}
 }
 

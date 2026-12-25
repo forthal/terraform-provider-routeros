@@ -321,6 +321,8 @@ func isZeroValue(v interface{}) bool {
 		return v == 0
 	case []interface{}:
 		return len(v) == 0
+	case map[string]interface{}:
+		return len(v) == 0
 	case *schema.Set:
 		return v.Len() == 0
 	}

@@ -71,7 +71,7 @@ func unchangedLeftOut(s map[string]*schema.Schema, d *schema.ResourceData) (name
 	}
 	for name, attr := range s {
 		if !reMetadataFields.MatchString(name) && attr.Optional && attr.Default == nil && isLeftOut(config.GetAttr(name)) &&
-			!d.HasChange(name) {
+			!d.HasChange(name) && !removedFromConfig(d, name) { // HasChange does not see the removal of a false or 0.
 			names = append(names, name)
 		}
 	}

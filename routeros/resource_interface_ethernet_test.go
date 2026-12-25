@@ -8,6 +8,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -247,8 +248,8 @@ resource "routeros_interface_ethernet" "test" {
 	}
 
 	resource.UnitTest(t, resource.TestCase{
-		ProviderFactories: map[string]func() (*schema.Provider, error){
-			"routeros": func() (*schema.Provider, error) { return p, nil },
+		ProtoV5ProviderFactories: protoFactories{
+			"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(p), nil },
 		},
 		Steps: []resource.TestStep{
 			{

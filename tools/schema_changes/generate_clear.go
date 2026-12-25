@@ -170,6 +170,9 @@ func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, erro
 		if c, ok := own.safe()[snake(arg)]; ok && !c.allows(item[arg], item["disabled"] == "yes") {
 			return nil, fmt.Errorf("setup.set: careful does not allow %s=%s: %s", arg, item[arg], c.Why)
 		}
+		if item["disabled"] != "yes" && takesEveryInterface(arg, item[arg]) {
+			return nil, fmt.Errorf("gap: setup.set: another value of %s than %s: %s", arg, item[arg], whyNotEvery)
+		}
 	}
 	return item, nil
 }

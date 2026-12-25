@@ -359,6 +359,13 @@ func TestProbeNewMenu(t *testing.T) {
 	if want := []string{"interface", "on-alert", "valid-server"}; !slices.Equal(args, want) {
 		t.Errorf("candidates %v, want %v", args, want)
 	}
+	// Of the RouterBOARD settings only those of onlyArgs, also where the provider lacks them.
+	const board = "/system/routerboard/settings"
+	list := syntaxOf(t, synTrustStore)
+	dump := syntaxDump{board + " boot-device": list, board + " boot-protocol": list}
+	if c := menuCandidates(dump, board, nil); len(c) != 1 || c[0].arg != "boot-protocol" {
+		t.Errorf("candidates of %s: %v", board, c)
+	}
 
 	dir := t.TempDir()
 	part := "menu: /ip/dhcp-server/alert\nrequired: TODO\nsetup:\n  needs: [{menu: /interface/bridge, set: {name: t012-probe}}]\n  set: {interface: t012-probe}\n"

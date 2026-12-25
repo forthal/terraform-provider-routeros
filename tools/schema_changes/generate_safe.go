@@ -15,7 +15,7 @@ import (
 )
 
 // Nothing that is careful reaches a generated test: neither what the own part calls
-// so nor the risky fields. It is checked on what the test gets in the end, for each
+// so nor the risky fields, and no item that is enabled takes in every interface. It is checked on what the test gets in the end, for each
 // step, so that it does not matter where a value is from: the syntax, samples.txt,
 // test.values, apart, from, spelled or before_import.
 
@@ -55,12 +55,15 @@ func (o *ownPart) safeValues(where string, steps stepValues) error {
 		for _, text := range steps[name] {
 			values, err := writtenValues(name, text)
 			if err != nil {
-				if rulesOf(rules, name) {
+				if rulesOf(rules, name) || !disabled && strings.Contains(o.argOf(name), "interface") {
 					fail(name, "%w", err)
 				}
 				continue
 			}
 			for _, v := range values {
+				if !disabled && takesEveryInterface(o.argOf(v.name), v.value) {
+					fail(name, "%s is only for an item that every step has disabled: %s", v.value, whyNotEvery)
+				}
 				rule, ok := rules[v.name]
 				if !ok {
 					rule, ok = rules[name]

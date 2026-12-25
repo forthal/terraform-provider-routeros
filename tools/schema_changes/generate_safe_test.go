@@ -116,6 +116,53 @@ func TestRiskyInTests(t *testing.T) {
 	if err := rule.safeSteps("a", stepValues{"action": {`"drop"`}}); err == nil || !strings.Contains(err.Error(), "nothing disables it") {
 		t.Errorf("%v", err)
 	}
+	testEveryInterface(t, f)
+}
+
+// An item that a step has enabled never takes in every interface: neither from the
+// syntax, where all and dynamic are the only words, nor from a person.
+func testEveryInterface(t *testing.T, f *facts) {
+	for menu, arg := range map[string]string{"/ip/vrf": "interfaces", "/interface/dot1x/server": "interface"} {
+		own := &ownPart{Resource: "routeros_x", Menu: menu, Existing: true, Attributes: map[string]ownAttribute{arg: {Description: "A test."}}}
+		info, ok := f.info(menu)
+		if !ok {
+			t.Fatal(menu)
+		}
+		a, _ := f.argument(own, info, arg, arg, "", true)
+		if a == nil || a.values != [2]string{} {
+			t.Fatalf("%s: values that are not safe: %+v", menu, a)
+		}
+		g := &generated{own: own, info: info, attributes: []genAttribute{*a}}
+		if _, err := f.testData(g); err == nil || !strings.Contains(err.Error(), "gap: test.values: two values for "+arg) {
+			t.Errorf("%s: no gap: %v", menu, err)
+		}
+		for name, tt := range map[string]struct {
+			steps stepValues
+			ok    bool
+		}{
+			"enabled":                 {stepValues{arg: {`"lifecycle"`, `"all"`}}, false},
+			"in a list":               {stepValues{arg: {`[]string{"lifecycle", "dynamic"}`}}, false},
+			"all but one":             {stepValues{arg: {`"!lifecycle"`}}, false},
+			"an object with the name": {stepValues{arg: {`ref{"[routeros_interface_list.a.name]", "all"}`}}, false},
+			"from the router":         {stepValues{arg: {`lookup{offline: "ether2"}`}}, false},
+			"enabled in one step":     {stepValues{arg: {`"all"`}, "disabled": {"true", "false"}}, false},
+			"disabled in every step":  {stepValues{arg: {`"all"`}, "disabled": {"true", "true"}}, true},
+			"another interface":       {stepValues{arg: {`"lifecycle"`, `ref{"routeros_interface_bridge.a.name", "lifecycle-a"}`}}, true},
+			"another argument":        {stepValues{"protocol": {`"all"`}}, true},
+		} {
+			if err := own.safeSteps("a", tt.steps); (err == nil) != tt.ok {
+				t.Errorf("%s, %s: %v", menu, name, err)
+			}
+		}
+	}
+	renamed := &ownPart{Resource: "routeros_x", Menu: "/ip/vrf", Rename: map[string]string{"ports": "interfaces"}}
+	if err := renamed.safeSteps("a", stepValues{"ports": {`"all"`}}); err == nil {
+		t.Error("another name hides that it is about interfaces")
+	}
+	item := &ownPart{Resource: "routeros_x", Menu: "/ppp/profile", Setup: ownSetup{Set: map[string]string{"name": "x", "interface-list": "all"}}}
+	if _, err := f.sampleItem(item, menuInfo{Commands: []string{"add"}}); err == nil || !strings.Contains(err.Error(), "another value of interface-list") {
+		t.Error("an item of the tests takes in every interface")
+	}
 }
 
 // A word of removal that says nothing is an error, not a value for the router.

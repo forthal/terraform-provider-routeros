@@ -1713,16 +1713,10 @@ func listProbeCmd(filter string) error {
 	if err := checkCareful(own.careful, dumps); err != nil {
 		return err
 	}
-	var dumped []string
-	for key := range dump {
-		path, _, _ := strings.Cut(key, " ")
-		dumped = append(dumped, path)
-	}
-	careful, err := allCareful(own.careful, dumped)
-	if err != nil {
+	if p.r, err = newCarefulRouter(router, own.careful, dump); err != nil {
 		return err
 	}
-	p.r, p.setups = &carefulRouter{probeRouter: router, careful: careful, switched: switchedMenus(dump)}, own.setups
+	p.setups = own.setups
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })

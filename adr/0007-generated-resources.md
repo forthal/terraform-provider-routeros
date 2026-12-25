@@ -73,7 +73,10 @@ clears a field, and whether an address argument takes several.
    generated tests use the safe values, too. A list in the tool has the fields that
    can restart, reset or lock out a router in any menu (`risky.go`), so that nobody
    has to remember them. A second list has the menus where the probe may enable an item
-   at all. What is safe only on a disabled item is checked for each step of a test.
+   at all. What is safe only on a disabled item is checked for each step of a test. So
+   are interfaces: an item gets `all`, `dynamic`, `static`, `ether1` or "all but one"
+   only while it is disabled, from the probe and from a test, and where the syntax
+   offers nothing else, a person names an interface.
 11. **The tests belong to what is generated.** One run of the generator gives the
    life cycle on a fake router (create, empty plan, change, a change behind the back of
    Terraform, a second item, import by ID and by name, the removal of each attribute)

@@ -7,17 +7,59 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // The generated resources, and what they add to the tables of those by hand
 // (withGenerated).
 
-var generatedResources = map[string]func() *schema.Resource{}
+var generatedResources = map[string]func() *schema.Resource{
+	"routeros_interface_bridge_nat":      ResourceInterfaceBridgeNat,
+	"routeros_ip_dhcp_server_alert":      ResourceIpDhcpServerAlert,
+	"routeros_ipv6_dhcp_server_binding":  ResourceIpv6DhcpServerBinding,
+	"routeros_ipv6_firewall_raw":         ResourceIpv6FirewallRaw,
+	"routeros_system_ntp_client_servers": ResourceSystemNtpClientServers,
+	"routeros_system_ntp_key":            ResourceSystemNtpKey,
+}
 
-var generatedUnsettableFields = map[string][]string{}
+var generatedUnsettableFields = map[string][]string{
+	"/interface/bridge/nat":     {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/ipv6/dhcp-server/binding": {"allow-dual-stack-queue", "insert-queue-before", "parent-queue", "queue-type"},
+	"/ipv6/firewall/raw":        {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
 // What the probe measured (tools/schema_changes/cleared).
-var generatedClearingWays = map[string]map[string][]string{}
+var generatedClearingWays = map[string]map[string][]string{
+	"/interface/bridge/nat": {
+		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/ip/dhcp-server/alert": {
+		"empty": {"on-alert", "valid-server"},
+	},
+	"/ipv6/dhcp-server/binding": {
+		"all":   {"server"},
+		"empty": {"address-lists", "dhcp-option", "prefix-pool", "rate-limit"},
+		"pd":    {"ia-type"},
+	},
+	"/ipv6/firewall/raw": {
+		"empty": {"address-list", "jump-target", "log-prefix"},
+	},
+	"/system/ntp/client/servers": {
+		"10":  {"max-poll"},
+		"6":   {"min-poll"},
+		"yes": {"iburst"},
+	},
+}
 
 // What the own part says.
-var generatedAssumedWays = map[string]map[string][]string{}
+var generatedAssumedWays = map[string]map[string][]string{
+	"/interface/bridge/nat": {
+		"no":  {"log"},
+		"yes": {"passthrough"},
+	},
+	"/ipv6/firewall/raw": {
+		"no": {"log"},
+	},
+	"/system/ntp/client/servers": {
+		"none": {"auth-key"},
+	},
+}
 
 var generatedNeverCleared = map[string]map[string]string{}
 

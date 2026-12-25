@@ -3,7 +3,7 @@ menu: /ipv6/firewall/raw
 docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/
 description: >-
   A rule of the IPv6 firewall that works before connection tracking, to drop packets cheaply or to leave them untracked.
-wrap: {to: firewallRule, why: "One `!` for a whole list, and the checks of time and headers, as in the other firewall menus."}
+wrap: {to: newFirewallRule, why: "One `!` for a whole list, and the checks of time and headers, as in the other firewall menus."}
 replaced: {}
 ordered: true
 secrets: {}
@@ -18,7 +18,8 @@ skipped:
   bytes: A counter.
   packets: A counter.
 removal:
-  unknown: [action, address_list, jump_target, log_prefix]
+  "no": [log]
+  unknown: [action]
   keep: [address_list_timeout, disabled]
 example: |
   resource "routeros_ipv6_firewall_raw" "bogons" {
@@ -38,6 +39,7 @@ example: |
   }
 setup:
   set: {chain: lifecycle}
+  other: {chain: lifecycle-changed}
 attributes:
   action:
     words: closed
@@ -48,7 +50,7 @@ attributes:
   address_list_timeout:
     description: >-
       How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody
-      removes it.
+      removes it. RouterOS shows it only with the actions that add to a list.
   chain:
     description: >-
       The chain of the rule: `prerouting`, `output`, or another name, which makes a chain for `jump_target`.
@@ -74,11 +76,12 @@ attributes:
     order: nothing
     description: Destination ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
   headers:
-    order: matters
     description: >-
-      The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. With `!`
-      in front of every value, all others.
+      The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. Always
+      write it: without it a rule keeps the one it has on the router, and that shows no change. With `!` in front of
+      every value, all others.
     own:
+      - {kind: own, set: Type, to: schema.TypeList, why: "The probe wrote two values with a mode each, and only the last one can have it."}
       - {kind: own, set: Elem, to: NegatableListElem(), why: "The last value can end in a mode."}  # until the standard has it: words and lists with a `!`
       - {kind: own, set: DiffSuppressFunc, to: HeadersEqual, why: "RouterOS sorts the names, and keeps the mode at the end."}
   hop_limit:
@@ -205,6 +208,8 @@ attributes:
   tos:
     list: false
     description: The traffic class byte, also with a mask, such as `0x10/0xf0`. With `!` in front, all others.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: maskedNumberEqual, why: "RouterOS reads 16 back as 0x10."}
 test:
   config:
     why: Interfaces and interface lists to name.
@@ -238,7 +243,7 @@ test:
     dst_address_type: [["unicast", "local"], ["!local"]]
     dst_limit: ["10,5,dst-address", "20/1m,5,src-address/1m"]
     dst_port: [["443", "1000-2000"], ["!80"]]
-    headers: [["hop"], ["dst", "frag:exact"]]
+    headers: [["hop:exact"], ["dst", "frag:exact"]]
     hop_limit: ["equal:64", "less-than:10"]
     in_bridge_port: ["all-ethernet", "!all-vlan"]
     in_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
@@ -296,7 +301,6 @@ probe:
     Does an empty value clear it, as measured in /ipv6/firewall/filter and /ip/firewall/raw? Is it kept and hidden
     after a change of the action?
   jump_target: The same as for address_list, with action=jump.
-  log: Is the default no, and does no clear it?
   log_prefix: Does an empty value clear it, as in the filter? Is a text with more than 31 characters refused or cut?
   address_list_timeout: >-
     What does a rule show that was added without one: nothing or none-dynamic?
@@ -310,9 +314,7 @@ probe:
     and the other not for prerouting.
   protocol: Is 58 read back as icmpv6?
   tcp_flags: In which order are several flags read back?
-  tos: >-
-    Is it written in decimal or in hexadecimal when read back (the syntax has 0..FF)? Is a mask of 0xff left out? If
-    so, it needs a comparison of its own. The other firewall resources do not have it.
+  tos: Is a mask of 0xff left out when read back?
   src_address: >-
     Is /128 left out when read back, also after a `!`? ImplicitSingleHostCIDR6 covers both only if the rest is the
     same.

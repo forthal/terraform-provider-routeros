@@ -19,7 +19,7 @@ setup:
     - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra1, code: "23", value: "'2001:db8::53'"}}
     - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra2, code: "24", value: "'example.org'"}}
 removal:
-  unknown: [address, address_lists, dhcp_option, ia_type, prefix_pool, rate_limit, server]
+  unknown: [address]
   keep: [disabled, life_time]
 example: |
   resource "routeros_ipv6_pool" "lan" {

@@ -72,6 +72,8 @@ var newItems = []struct {
 		[]MikrotikItem{{}, {"request": "address", "pool-name": ""}, {"request": "info", "pool-name": ""}, {"request": "address,prefix"}, {"prefix-hint": "::/56"}}},
 	{"/ipv6/dhcp-server", nil, MikrotikItem{"name": "t075", "interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"address-pool": "static-only"}, {"prefix-pool": "static-only"}, {"use-radius": "yes"}}},
+	{"/ipv6/dhcp-server/binding", nil, MikrotikItem{"duid": "0x00030001020000000075", "iaid": "75", "disabled": "yes"},
+		[]MikrotikItem{{}, {"ia-type": "na"}, {"rate-limit": "1M/1M"}}},
 	{"/ppp/profile", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"use-ipv6": "no"}, {"use-ipv6": "required"}, {"local-address": "192.0.2.1"}}},
 	{"/queue/simple", nil, MikrotikItem{"name": "t075", "target": "192.0.2.1/32", "disabled": "yes"},
 		[]MikrotikItem{{}, {"max-limit": "1M/1M"}, {"total-max-limit": "1M"}, {"total-queue": "default"}}},
@@ -102,6 +104,7 @@ var newItems = []struct {
 	{"/system/logging/action", []unsettableNeed{{"/system/script", MikrotikItem{"name": "t075", "source": "#"}}}, MikrotikItem{"name": "t075", "target": "memory"},
 		[]MikrotikItem{{}, {"target": "disk", "disk-file-name": "t075"}, {"target": "echo"}, {"target": "email", "email-to": "t075@example.com"}, {"target": "remote", "remote": "192.0.2.1"},
 			{"target": "script", "script": "t075"}}},
+	{"/system/ntp/client/servers", nil, MikrotikItem{"address": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"address": "2001:db8:75::1"}}},
 	{"/tool/netwatch", nil, MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
 		[]MikrotikItem{{}, {"type": "icmp"}, {"type": "tcp-conn", "port": "80"}, {"type": "http-get"}, {"type": "https-get"}, {"type": "dns", "host": "t075.example"}}},
 }

@@ -93,7 +93,7 @@ func TestGuardIsNoVerdictOfClearing(t *testing.T) {
 		"one that does not":        {[]string{"1", "2"}, nil, "/m a unknown", notWritten + "a="},
 		"another way clears it":    {[]string{"1", "2"}, []string{"!"}, "/m a cleared ways=unset", ""},
 		"every value of the probe": {[]string{"7"}, []string{"!"}, "/m a unknown", "1 not written: " + notWritten + "a=1: a test"},
-		"no guard":                 {nil, nil, "/m a never", ""},
+		"no guard":                 {nil, nil, "/m a unknown # a new item does not report it", `needed: taken no (then "false")`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"a": by(tt.ways...)}}
@@ -117,13 +117,14 @@ func TestGuardIsNoVerdictOfClearing(t *testing.T) {
 // Two items that differ in what clears them can still have a way in common that the probe
 // does not write.
 func TestGuardIsNoDifference(t *testing.T) {
-	for guarded, want := range map[bool]clearObservation{false: clearDiffers, true: clearUnknown} {
-		b := clearVerdict([]string{"needed", "full"}, []clearResult{{ways: []string{"none"}, value: "1", fresh: "-"}, {ways: []string{"0"}, value: "1", fresh: "-", guarded: guarded}})
-		if b.Obs != want || b.guarded != guarded || !strings.Contains(b.Why, "needed none, full 0") {
-			t.Errorf("guarded %v: %+v", guarded, b)
+	for untried, want := range map[bool]clearObservation{false: clearDiffers, true: clearUnknown} {
+		b := clearVerdict([]string{"needed", "full"}, []clearResult{{ways: []string{"none"}, value: "1", fresh: "-"}, {ways: []string{"0"}, value: "1", fresh: "-", untried: untried}})
+		// Not guarded: a way of the one did not clear the other, and that was RouterOS.
+		if b.Obs != want || b.guarded || !strings.Contains(b.Why, "needed none, full 0") {
+			t.Errorf("untried %v: %+v", untried, b)
 		}
 	}
-	b := clearVerdict([]string{"needed", "full"}, []clearResult{{ways: []string{"none"}, fresh: "-", guarded: true}, {ways: []string{"none"}, fresh: "-", guarded: true}})
+	b := clearVerdict([]string{"needed", "full"}, []clearResult{{ways: []string{"none"}, fresh: "-", untried: true}, {ways: []string{"none"}, fresh: "-", untried: true}})
 	if b.Obs != clearDone {
 		t.Errorf("one way for both: %+v", b)
 	}
@@ -131,7 +132,7 @@ func TestGuardIsNoDifference(t *testing.T) {
 	f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"a": by("!")}}
 	p := f.probe()
 	p.r = guarded(f, "1", "2")
-	if r := p.clearOnItem(context.Background(), "/m", syntaxDump{"/m a": words("1..10")}, clearItem{name: "needed"}, "a"); !r.guarded || !slices.Equal(r.ways, []string{"unset"}) {
+	if r := p.clearOnItem(context.Background(), "/m", syntaxDump{"/m a": words("1..10")}, clearItem{name: "needed"}, "a"); !r.untried || r.guarded || !slices.Equal(r.ways, []string{"unset"}) {
 		t.Errorf("%+v", r)
 	}
 }
@@ -187,6 +188,7 @@ func TestTriedMenus(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &clearRouter{t: t, required: "address", set: map[string]func(map[string]string, string) (string, error){
+				"mode": by("!"),
 				"address": func(_ map[string]string, v string) (string, error) {
 					if tt.refuse != "" {
 						return "", refusal(tt.refuse)
@@ -208,6 +210,95 @@ func TestTriedMenus(t *testing.T) {
 				t.Errorf("disabled: %+v, measured %v", b, measured(got))
 			}
 		})
+	}
+}
+
+// An argument counts as guarded only when nothing else was in the way: one refusal of
+// RouterOS among them, and the run should have measured it.
+func TestGuardedAlone(t *testing.T) {
+	byGuard, byRouter := clearResult{why: "x", guarded: true}, clearResult{why: "y"}
+	for name, tt := range map[string]struct {
+		results []clearResult
+		want    bool
+	}{
+		"the guard on both":            {[]clearResult{byGuard, byGuard}, true},
+		"RouterOS on both":             {[]clearResult{byRouter, byRouter}, false},
+		"one of each":                  {[]clearResult{byGuard, byRouter}, false},
+		"the guard, and no other item": {[]clearResult{byGuard, {why: "z", alone: true}}, true},
+		"measured on one item":         {[]clearResult{{ways: []string{"!"}, fresh: "-"}, byGuard}, true},
+	} {
+		if b := clearVerdict([]string{"needed", "full"}, tt.results); b.Obs != clearUnknown || b.guarded != tt.want {
+			t.Errorf("%s: %+v", name, b)
+		}
+	}
+	// On one item: the values to begin with, and then the ways to clear one.
+	for name, tt := range map[string]struct {
+		only []string
+		set  func(item map[string]string, v string) (string, error)
+		want bool
+	}{
+		"no value, by the guard": {[]string{"7"}, by(), true},
+		"no value, by both": {[]string{"1"}, func(_ map[string]string, v string) (string, error) {
+			return "", refusal("failure: bad value " + v)
+		}, false},
+		"no way, by both": {[]string{"1", "2"}, by(), false},
+	} {
+		f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"a": tt.set}}
+		p := f.probe()
+		p.r = guarded(f, tt.only...)
+		r := p.clearOnItem(context.Background(), "/m", syntaxDump{"/m a": words("1..10")}, clearItem{name: "needed"}, "a")
+		if r.why == "" || !strings.Contains(r.why, notWritten) || r.guarded != tt.want {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+	// The other arguments of an item.
+	for name, tt := range map[string]struct {
+		only []string
+		want bool
+	}{"others, by the guard": {[]string{"7"}, true}, "others, by both": {[]string{"2"}, false}} { // the guard first, then RouterOS
+		f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){
+			"a": func(map[string]string, string) (string, error) { return "", refusal("failure: no") }}}
+		p := f.probe()
+		p.r = guarded(f, tt.only...)
+		dump := syntaxDump{"/m a": words("1..10"), "/m mode": words("x | y")}
+		if r := p.clearOnItem(context.Background(), "/m", dump, clearItem{name: "full", full: true}, "mode"); r.why == "" || r.guarded != tt.want {
+			t.Errorf("%s: %+v", name, r)
+		}
+	}
+}
+
+// A person has written the setup: when the guard refuses it, the run has failed, and is
+// not a menu that nobody may measure.
+func TestGuardedSetup(t *testing.T) {
+	for name, setup := range map[string]ownSetup{
+		"an item it needs": {Needs: []setupItem{{Menu: "/m", Set: map[string]string{"a": "9"}}}},
+		"its own argument": {Set: map[string]string{"a": "9"}},
+	} {
+		f := &clearRouter{t: t, required: "a", set: map[string]func(map[string]string, string) (string, error){}}
+		p := f.probe()
+		p.r, p.setups = guarded(f, "1", "2"), map[string]ownSetup{"/m": setup}
+		got := map[string]clearBehavior{}
+		_, tried := p.clearInto(context.Background(), "/m", syntaxDump{"/m a": words("1..10"), "/m mode": words("x | y")}, got)
+		if b := got["/m mode"]; !tried || b.Obs != clearUnknown || !strings.Contains(b.Why, "setup") || !strings.Contains(b.Why, notWritten+"a=9") {
+			t.Errorf("%s: tried %v, %+v", name, tried, got)
+		}
+		if len(f.items) != 0 {
+			t.Errorf("%s: left %v", name, f.items)
+		}
+	}
+}
+
+// The reason of the guard can sound like RouterOS that never changes an argument.
+func TestGuardIsNotFixed(t *testing.T) {
+	const why = "nobody can change it back: it is read only then"
+	if err := (&guardRefusal{"/m", "a", "s2", why}); !reFixed.MatchString(err.Error()) || routerSays(reFixed, err) {
+		t.Fatalf("this test needs a reason that matches reFixed, and routerSays not to take it: %v", err)
+	}
+	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{"a": "text"}}
+	p := &prober{r: &carefulRouter{probeRouter: f, careful: map[string]map[string]ownCareful{"/m": {"a": {Only: []string{"s1"}, Why: why}}}}}
+	b := p.probeArg(context.Background(), &probeTarget{path: "/m", id: "*1", values: maps.Clone(f.values)}, "a", []string{"s1", "s2"})
+	if b.Fixed || b.Obs != obsUnknown || !strings.Contains(b.Why, why) {
+		t.Errorf("got %+v", b)
 	}
 }
 

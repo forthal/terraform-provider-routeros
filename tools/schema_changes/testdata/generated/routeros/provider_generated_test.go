@@ -14,7 +14,23 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	},
 }
 
-var generatedClearedMenus = []clearedMenu{}
+var generatedClearedMenus = []clearedMenu{
+	{path: "/ip/upnp",
+		fields: `
+		allow-disable-external-interface=yes | no
+		show-dummy-rule=no | yes`,
+	},
+	{path: "/radius",
+		item: MikrotikItem{"address": "2001:db8::1", "disabled": "yes"},
+		fields: `
+		called-id=t012a | empty
+		domain=t012a | empty
+		realm=t012a | empty
+		secret=t012a | empty
+		service=dhcp | empty
+		src-address=192.0.2.1 | 0.0.0.0`,
+	},
+}
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{}

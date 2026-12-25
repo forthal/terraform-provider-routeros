@@ -646,7 +646,7 @@ func checkTypes(dumps map[string]syntaxDump, lists map[string]probeDump, manual 
 				problems = append(problems, behaviorProblems(res, tf, attr, b)...)
 				problems = append(problems, addProblems(res, tf, mt, attr, pd.Menus[path])...)
 				if hasProbe && needsProbe(attr, t) && (!probed || obs == obsUnknown) && !fromManual &&
-					!hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) {
+					!hardwareVerdict(lists, path, mt) && !chrVerdict(lists, dumps, v, path, mt) && !newMenuVerdict(lists, dumps, v, path, mt) {
 					detail := "not probed"
 					if probed {
 						detail = "no verdict"
@@ -714,6 +714,34 @@ func chrVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path
 			continue
 		}
 		if b, ok := lists[chr].argOf(path, arg); ok && b.verdict() != obsUnknown {
+			return true
+		}
+	}
+	return false
+}
+
+// newMenuVerdict tells whether, for a release whose probe never saw the menu, that of
+// another release has a verdict for the argument, whose syntax is the same on both. The
+// workflow "Menu probe" measures a new menu on the three channels of the day only.
+func newMenuVerdict(lists map[string]probeDump, dumps map[string]syntaxDump, v, path, arg string) bool {
+	if _, ok := lists[v].Menus[path]; ok {
+		return false
+	}
+	for key := range lists[v].Args {
+		if menu, _, _ := strings.Cut(key, " "); menu == path {
+			return false
+		}
+	}
+	mine, ok := dumps[v].get(path, arg)
+	if !ok {
+		return false
+	}
+	for other, pd := range lists {
+		theirs, ok := dumps[other].get(path, arg)
+		if !ok || theirs.Cmd != mine.Cmd || !reflect.DeepEqual(theirs.Syntax, mine.Syntax) {
+			continue
+		}
+		if b, ok := pd.argOf(path, arg); ok && b.verdict() != obsUnknown {
 			return true
 		}
 	}

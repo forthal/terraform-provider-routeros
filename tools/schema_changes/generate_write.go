@@ -212,6 +212,30 @@ func (o *ownPart) exampleLabel() (string, error) {
 	return "", fmt.Errorf("example: no resource %q in it", o.Resource)
 }
 
+// exampleValue is what an attribute of the resource has in the example, "" where that is
+// no plain text.
+func (o *ownPart) exampleValue(name string) string {
+	file, diags := hclsyntax.ParseConfig([]byte(o.Example), "example", hcl.InitialPos)
+	if diags.HasErrors() {
+		return ""
+	}
+	for _, b := range file.Body.(*hclsyntax.Body).Blocks {
+		if b.Type != "resource" || len(b.Labels) != 2 || b.Labels[0] != o.Resource {
+			continue
+		}
+		if a := b.Body.Attributes[name]; a != nil {
+			// What is in quotation marks is copied into a command of a shell.
+			if v, diags := a.Expr.Value(nil); !diags.HasErrors() && v.Type().FriendlyName() == "string" && reShellWord.MatchString(v.AsString()) {
+				return v.AsString()
+			}
+		}
+		return ""
+	}
+	return ""
+}
+
+var reShellWord = regexp.MustCompile(`^[\w./:@ -]+$`)
+
 // importText is import.sh, as the documentation of the other resources has it.
 func (g *generated) importText() ([]byte, error) {
 	label, err := g.own.exampleLabel()
@@ -227,7 +251,7 @@ func (g *generated) importText() ([]byte, error) {
 		"terraform import " + address + " \"*1\"\n"
 	by := cmp.Or(g.own.Adopted.By, "name")
 	if slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == by }) {
-		text += "#Or you can import a resource using one of its attributes\nterraform import " + address + " \"" + by + "=xxx\"\n"
+		text += "#Or you can import a resource using one of its attributes\nterraform import " + address + " \"" + by + "=" + cmp.Or(g.own.exampleValue(by), "xxx") + "\"\n"
 	}
 	return []byte(text), nil
 }

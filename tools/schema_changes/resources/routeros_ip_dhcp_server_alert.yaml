@@ -13,7 +13,6 @@ careful:
       The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The
       address of the router can come from there.
 removal:
-  unknown: [on_alert, valid_server]
   keep: [alert_timeout, disabled]
 example: |
   # A new alert may be off: disabled = false turns it on.

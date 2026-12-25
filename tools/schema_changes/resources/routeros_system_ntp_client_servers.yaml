@@ -13,7 +13,7 @@ setup:
     - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
     - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
 removal:
-  unknown: [auth_key, max_poll, min_poll]
+  none: [auth_key]
   keep: [disabled]
 example: |
   resource "routeros_system_ntp_client_servers" "first" {
@@ -57,12 +57,15 @@ test:
       }
   values:
     address: [192.0.2.1, "2001:db8::1"]
-    auth_key: [{ref: routeros_system_ntp_key.a.key_id, is: "101"}, {ref: routeros_system_ntp_key.b.key_id, is: "102"}]
     comment: [lifecycle, lifecycle changed]
     disabled: [true, false]
     iburst: [true, false]
     max_poll: [11, 12]
     min_poll: [4, 5]
+  apart:
+    - why: The probe could not set it, although the keys were there.
+      values:
+        auth_key: [{ref: routeros_system_ntp_key.a.key_id, is: "101"}, {ref: routeros_system_ntp_key.b.key_id, is: "102"}]
 probe:
   required: The manual requires address. Is that so?
   address: >-

@@ -121,6 +121,15 @@ func unsetCommand(path, id, arg string) string {
 	return cmd + " value-name=" + arg
 }
 
+// clearCommand is the same for a menu without the command unset.
+func clearCommand(path, id, arg string) string {
+	cmd := "/" + strings.ReplaceAll(path, "/", " ")[1:] + " set"
+	if id != "" {
+		cmd += " " + id
+	}
+	return cmd + " !" + arg
+}
+
 var reLED = regexp.MustCompile(`^led\d+$`)
 
 // freeLEDs frees two LEDs of a real router for the probe of /system/leds.

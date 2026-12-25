@@ -176,9 +176,24 @@ and `test` come from there. What the generator refuses in the test is a line wit
 `TODO` at the top. Code from inside the function of the resource is printed as
 `resource_<name>_own.go`.
 
-To move the resource, put the own part into `resources/`, answer the `TODO`s, delete
-`routeros/resource_<name>.go` and its line in `provider.go`, and run
-`make generate`. In the file the command writes, `existing: true` allows what a new
+Probe the menu before the move (`-menu existing`): a rule of the own part (`removal`)
+is not the same as a measured one. The first apply after an update treats a yes, no or
+number differently (`zeroIsSet`), and `TestAccClearFields` tries only what was measured.
+
+To move the resource:
+
+1. put the own part into `resources/`, and answer the `TODO`s;
+2. delete `routeros/resource_<name>.go`, its line in `provider.go`, and its test by hand:
+   what that one checks, and the common test does not, goes into `test`;
+3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
+   and `test_values/own/<resource>.yaml`;
+4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
+   `mikrotik_clear_fields_menus_test.go` and `mikrotik_unset_fields_menus_test.go`. A
+   resource by hand of the same menu needs them: then both move together;
+5. run `make generate`, `make docs` and `go test ./routeros ./tools/...`. In the
+   documentation only the import may change.
+
+In the file the command writes, `existing: true` allows what a new
 resource may not have: `old` entries, `habits` and `default`. The resources of
 certificates keep their own functions.
 
@@ -285,6 +300,18 @@ gives each item what it had without the argument (`new=`). `differs` is a defaul
 that depends on another argument, `never` one that nothing clears, and `unknown` has
 the reason why there is no verdict. In a menu with settings the export tells what is
 a default.
+
+`never` has what RouterOS said to each way. Where a new item does not report the
+argument, and RouterOS took a value and reports that, it is `unknown`: `no` may be the
+default all the same, as for `log` of a firewall rule, and a person has to say so. The
+date and the time of the add (`start-time` of a scheduler) are no default either.
+
+An item that was there before the probe, or a menu with settings, has to be as before
+afterwards. So the probe first writes the value that an argument has once more, which
+changes nothing, and leaves it alone where RouterOS refuses that. One without a value it
+writes only when it is known to lose it again: the menu can unset it (`menus/`), or a
+measurement has cleared it with an unset or an empty value (`cleared/`). All others are
+`unknown` with that reason, such as `speed` of an Ethernet port.
 
 A menu without `add`, such as `/queue/interface`, is measured like settings, on two of
 the items that the router has: those that the own part allows (`adopted`, and `careful`
@@ -690,9 +717,11 @@ the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
 the probe set up less (a container, ZeroTier), where the syntax of the
 argument is the same on both: where it differs, it may be another argument
-on the router. Where no probe can have a verdict, `manual_verdicts.txt`
-gives one from the MikroTik manual, never taken for a probe's (see
-"Verdicts from the manual").
+on the router. A release whose probe never saw a menu takes the verdict of
+another release, where the syntax of the argument is the same on both: "Menu
+probe" measures a new menu on the channels of the day only. Where no probe
+can have a verdict, `manual_verdicts.txt` gives one from the MikroTik manual,
+never taken for a probe's (see "Verdicts from the manual").
 
 ### Menus behind a guard
 
@@ -857,8 +886,22 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. There are none now: every attribute has a verdict of a probe
-or, below, of the manual.
+settles each. Every other attribute has a verdict of a probe or, below, of the
+manual.
+
+* The next run of "Menu probe", with the samples that `samples.txt` has now:
+  `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
+  and `/ipv6/firewall/raw tos`.
+* The next run of "Menu probe" for that menu: `/ipv6/dhcp-server/binding dhcp_option`.
+  The first one, before the provider had the menu, did not try two values; now
+  that the attribute is a list, the probe does.
+* A probe of a real router, whose interfaces have other names in the syntax. A
+  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
+  `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
+  `/ipv6/firewall/raw out_interface`.
+* None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
+  its own there, one at a time.
 
 ### Verdicts from the manual
 

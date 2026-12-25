@@ -50,6 +50,7 @@ var riskyFields = []struct {
 	{`^/ip/ipsec/policy$`, "disabled", []string{"yes"}, "a policy can take the connection into a tunnel"},
 	{`^/(ip|ipv6)/route$`, "disabled", []string{"yes"}, "a route can take the way back from the connection"},
 	{`^/(ip|ipv6)/settings$`, "max_neighbor_entries", []string{"8000", "9000"}, "with too few the router no longer finds the other end of the connection"},
+	{`^/ip/socks$`, "enabled", []string{"no"}, "without a password everybody can go through the router"},
 	{`^/ip/service/webserver$`, "rest_plain", []string{"yes"}, "the tests connect over REST"},
 	{`^/ip/service/webserver$`, "rest_secure", []string{"yes"}, "the tests connect over REST"},
 	{`^/ip/cloud$`, "ddns_enabled", []string{"no", "auto"}, "it gives the address of the router a public name"},

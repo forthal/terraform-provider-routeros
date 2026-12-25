@@ -20,7 +20,7 @@
 /ipv6/firewall/mangle place-before # the order of items, not a value of one: a test with several items
 /ipv6/firewall/nat place-before # the order of items, not a value of one: a test with several items
 /ipv6/route suppress-hw-offload # no router that was measured has it
-/system/ntp/server auth-key # needs the resource of /system/ntp/key, which the provider lacks
+/system/ntp/server auth-key # RouterOS refused the numbers of two keys in /system/ntp/client/servers (7.24 to 7.26); not tried here
 /system/routerboard/settings boot-device # a wrong value can leave the router without a boot
 /system/routerboard/settings boot-os # a wrong value can leave the router without a boot
 /system/routerboard/settings boot-protocol # a wrong value can leave the router without a boot

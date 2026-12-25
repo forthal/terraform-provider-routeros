@@ -21,7 +21,9 @@ skipped:
   bytes: A counter.
   packets: A counter.
 removal:
-  unknown: [action, jump_target, log_prefix, new_packet_mark, new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  "no": [log]
+  "yes": [passthrough]
+  unknown: [action, new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
   keep: [disabled]
 example: |
   # The access point does not pass on the MAC addresses behind it, so they get the one of the bridge.
@@ -34,6 +36,7 @@ example: |
   }
 setup:
   set: {chain: lifecycle}
+  other: {chain: lifecycle-changed}
 attributes:
   action:
     words: closed
@@ -158,7 +161,9 @@ attributes:
       Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front,
       all others.
   passthrough:
-    description: Go on with the next rule after a mark or a priority was set.
+    description: >-
+      Go on with the next rule after a mark or a priority was set. RouterOS shows it only with an action that uses it,
+      so after an import with another action it is empty.
   src_address:
     list: false
     description: Source IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
@@ -345,11 +350,11 @@ test:
       with: {action: "mark-packet"}
       values:
         new_packet_mark: ["lifecycle-a", "lifecycle-b"]
-        passthrough: [true, false]
-    - why: Another action takes it.
+    - why: Another action takes them. The bridge filter does not show passthrough with mark-packet.
       with: {action: "set-priority"}
       values:
         new_priority: ["1", "from-ingress"]
+        passthrough: [true, false]
     - why: Another action takes it, only in srcnat.
       with: {action: "src-nat", chain: "srcnat", disabled: true}
       values:
@@ -383,7 +388,6 @@ probe:
   in_interface: Is a VLAN interface that is no bridge port taken? If not, the test needs two ports.
   limit: How is a rate without a time read back? The dumps have only the number in front.
   jump_target: Does an empty value clear it, as measured in the bridge filter?
-  log: Is the default no, and does no clear it?
   log_prefix: >-
     Does an empty value clear it, as in the bridge filter? Is a text with more than 31 characters refused or cut?
   new_packet_mark: Does an empty value clear it, as in the bridge filter? Is it hidden after a change of the action?

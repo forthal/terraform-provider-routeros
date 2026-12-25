@@ -402,6 +402,9 @@ func (f *facts) answers(o *ownPart, info menuInfo, name, arg, since string, a *s
 		}
 	}
 	// What a removal does. The first comparison corrects it.
+	if name == "name" && s[name] != nil && a.Optional && !a.ForceNew && routeros.RemovalOf(s, name) == "empty" {
+		o.setRemoval(name, "empty")
+	}
 	if s[name] == nil || a.Required || name == "comment" || a.ForceNew || name == "name" || name == "disabled" || name == "enabled" && t.Bool {
 		return entry
 	}

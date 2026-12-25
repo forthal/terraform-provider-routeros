@@ -234,7 +234,30 @@
 /ip/socks/access dst-port 80 443 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/, not tried
 /ip/socks/access src-port 1024 2048 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/, not tried
 /ipv6/firewall/raw headers hop:exact frag:contains # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
-/ipv6/firewall/raw tos 16 32 # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
+# What RouterOS refused of the values that the syntax alone gives, or read back in another form.
+/ip*/firewall/* time 8h-16h,mon 9h-17h,tue # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/, not tried
+/ip*/firewall/* ipsec-policy in,ipsec in,none # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/, not tried
+/ip*/firewall/* tls-host a.example.com b.example.com with=protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/, not tried
+/ip/firewall/* ttl equal:64 equal:65 # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/, not tried
+/ipv6/firewall/* hop-limit equal:64 equal:65 # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/filter/, not tried
+/ip*/firewall/* address-list-timeout 10m 20m with=action=add-src-to-address-list,address-list=t012a # https://manual.mikrotik.com/docs/cli-reference/ip/firewall/filter/, not tried
+/ipv6/firewall/raw tos 0x10 0x20 # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
+/interface/bridge/* src-address6 2001:db8:1::/64 2001:db8:2::/64 with=mac-protocol=ipv6 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* dst-address6 2001:db8:1::/64 2001:db8:2::/64 with=mac-protocol=ipv6 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* 802.3-sap 0x5 0x6 with=mac-protocol=length # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* 802.3-type 0x809b 0x809c with=mac-protocol=length,802.3-sap=0xaa # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* arp-gratuitous yes no with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* arp-hardware-type 1 2 with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* arp-opcode request reply with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* arp-packet-type 0x5 0x6 with=mac-protocol=arp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* ip-protocol tcp udp with=mac-protocol=ip # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* tls-host a.example.com b.example.com with=mac-protocol=ip,ip-protocol=tcp # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* vlan-encap ip arp with=mac-protocol=vlan # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* vlan-id 10 20 with=mac-protocol=vlan # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* vlan-priority 1 2 with=mac-protocol=vlan # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* stp-flags topology-change topology-change-ack with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* stp-type config tcn with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/interface/bridge/* passthrough yes no with=action=set-priority,new-priority=1 # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
 
 # For the first probe of new menus. The own part of a menu adds the lifecycle-* and
 # t012-extra* items that it needs.

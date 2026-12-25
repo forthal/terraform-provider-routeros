@@ -165,8 +165,10 @@ var keywordTable = []keywordSet{
 		"/ip/hotspot/user/profile idle_timeout",
 		"/ip/hotspot/user/profile keepalive_timeout",
 		"/ip/hotspot/user/profile status_autorefresh",
+		"/ipv6/dhcp-server/binding parent_queue",
 		"/ipv6/nd ra_lifetime",
 		"/ipv6/nd/prefix prefix",
+		"/system/ntp/client/servers auth_key",
 		"/system/ntp/server auth_key",
 	}},
 	{"no-tag|use-service-tag|use-tag", false, []string{
@@ -269,6 +271,15 @@ var keywordTable = []keywordSet{
 		"/interface/wireless arp_timeout",
 		"/interface/wireless frequency",
 		"/ip/neighbor/discovery-settings cdp_version",
+	}},
+	{"dstnat|srcnat", false, []string{
+		"/interface/bridge/nat chain",
+		"/interface/bridge/nat jump_target",
+	}},
+	{"no-mark", false, []string{
+		"/interface/bridge/nat new_packet_mark",
+		"/interface/bridge/nat packet_mark",
+		"/ipv6/firewall/raw packet_mark",
 	}},
 	{"100G-baseCR2|100G-baseCR4|100G-baseSR2-LR2|100G-baseSR4-LR4|100M-baseFX-full|100M-baseFX-half|" +
 		"100M-baseT-full|100M-baseT-half|10G-baseCR|10G-baseSR-LR|10G-baseT|10M-baseT-full|10M-baseT-half|" +
@@ -528,6 +539,7 @@ var keywordTable = []keywordSet{
 		"/ipv6/firewall/filter hop_limit",
 		"/ipv6/firewall/mangle hop_limit",
 		"/ipv6/firewall/nat hop_limit",
+		"/ipv6/firewall/raw hop_limit",
 	}},
 	{"from-dscp|from-dscp-high-3-bits|from-ingress", false, []string{
 		"/ip/firewall/mangle new_priority",
@@ -570,6 +582,20 @@ var keywordTable = []keywordSet{
 	}},
 	{"128k|16M|16k|1M|1k|256k|2M|2k|32M|32k|4M|4k|512k|64k|8M|8k", false, []string{
 		"/ip/traffic-flow cache_entries",
+	}},
+	{"bottom|first", false, []string{
+		"/ipv6/dhcp-server/binding insert_queue_before",
+	}},
+	{"default|default-small|ethernet-default|hotspot-default|multi-queue-ethernet-default|" +
+		"only-hardware-queue|pcq-download-default|pcq-upload-default|synchronous-default|wireless-default", false, []string{
+		"/ipv6/dhcp-server/binding queue_type",
+	}},
+	{"all", false, []string{
+		"/ipv6/dhcp-server/binding server",
+	}},
+	{"output|prerouting", false, []string{
+		"/ipv6/firewall/raw chain",
+		"/ipv6/firewall/raw jump_target",
 	}},
 	{"unspecified", false, []string{
 		"/ipv6/nd reachable_time",

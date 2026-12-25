@@ -249,6 +249,7 @@ type prober struct {
 	leaveAlone map[string]string
 	setups     map[string]ownSetup // what the own part of a menu says it needs
 	items      map[string]ownItems // and which items of the router it allows
+	undo       map[string]bool     // "path argument" that has no value again after an unset or an empty one (undoes)
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -529,6 +530,13 @@ func (p *prober) add(ctx context.Context, path string, args map[string]string) (
 // RouterOS refuses next to an address, which it cannot unset).
 var argTargets = map[string]map[string]string{
 	"/ip/ipsec/mode-config address-pool": {"name": "t012-probe-arg", "address-pool": "t012-extra2"},
+	// Nothing takes these back from an item of the router (noWayBack).
+	"/interface/bridge admin-mac":                     {"name": "t012-probe-arg"},
+	"/interface/bridge dhcp-snooping-option82-policy": {"name": "t012-probe-arg"},
+	"/interface/bridge ether-type":                    {"name": "t012-probe-arg"},
+	"/interface/bridge frame-types":                   {"name": "t012-probe-arg"},
+	"/interface/bridge multicast-router":              {"name": "t012-probe-arg"},
+	"/interface/wireguard vrf":                        {"name": "t012-probe-arg"},
 	// A virtual AP of its own: the radio itself (wifi1, wlan1) has none.
 	"/interface/wifi master-interface":     {"name": "t012-probe-arg", "master-interface": "wifi1", "disabled": "yes"},
 	"/interface/wireless master-interface": {"name": "t012-probe-arg", "master-interface": "wlan1", "mode": "ap-bridge", "disabled": "yes"},
@@ -894,31 +902,55 @@ func (p *prober) get(ctx context.Context, t *probeTarget, arg string) (string, e
 	return strings.TrimSpace(done["ret"]), err
 }
 
-// restore puts an argument back as it was before the probe: its old value,
-// or unset (or empty, where the menu has no unset) when it had none. One it
-// cannot put back is reported at the end of the probe; an unset is no
-// restore of a value, it would leave the default in its place.
+// restore puts an argument back as it was before the probe. One it cannot put back
+// is reported at the end.
 func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
-	old, had := t.values[arg]
-	if had && old != "" {
-		err := p.set(ctx, t, arg, old)
-		// An item the probe added is removed after it anyway.
-		if err != nil && !t.created {
-			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored (%v); by hand: %s",
-				t.path, t.id, arg, err, restoreCommand(t.path, t.id, map[string]string{arg: old})))
-		}
-		return
+	p.restoreAll(ctx, t, []string{arg})
+}
+
+// putArgBack writes the old value of an argument, or takes the new one away when it had
+// none; an unset is no restore of a value, it would leave the default in its place.
+func (p *prober) putArgBack(ctx context.Context, t *probeTarget, arg string) error {
+	if old := t.values[arg]; old != "" {
+		return p.set(ctx, t, arg, old)
 	}
 	q := []string{t.path + "/unset", "=value-name=" + arg}
 	if t.id != "" {
 		q = append(q, "=numbers="+t.id)
 	}
-	_, _, err := p.r.run(ctx, q...)
-	if err == nil || t.created || p.clear(ctx, t, arg) == nil {
-		return
+	_, _, first := p.r.run(ctx, q...)
+	// A menu without the command can take !argument in a set (the CAPsMAN of WiFi), and
+	// one with neither an empty value (an LTE APN). RouterOS also takes some and ignores
+	// them, so each is read back.
+	for i, way := range []func() error{
+		func() error { return first },
+		func() error { return p.clearBy(ctx, t, arg, "unset") },
+		func() error { return p.clear(ctx, t, arg) },
+	} {
+		if way() != nil {
+			continue
+		}
+		now, err := p.value(ctx, t, arg)
+		if err == nil && now == "" {
+			return nil
+		}
+		if first == nil && i == 0 {
+			first = errors.New("taken, and print still shows a value")
+		}
 	}
-	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset (%v); by hand: %s",
-		t.path, t.id, arg, err, unsetCommand(t.path, t.id, arg)))
+	return first
+}
+
+// notPutBack is the line of the report for an argument that could not be put back.
+func notPutBack(t *probeTarget, arg string, err error) string {
+	what, by := "not restored", restoreCommand(t.path, t.id, map[string]string{arg: t.values[arg]})
+	if t.values[arg] == "" {
+		what, by = "not unset", unsetCommand(t.path, t.id, arg)
+		if routerSays(reNoCommand, err) {
+			by = clearCommand(t.path, t.id, arg)
+		}
+	}
+	return fmt.Sprintf("%s %s %s: %s (%v); by hand: %s", t.path, t.id, arg, what, err, by)
 }
 
 // clear empties an argument of a menu without unset (an LTE APN): an empty
@@ -954,6 +986,13 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 			t.values = maps.Clone(t.values)
 			t.values[arg] = strings.ReplaceAll(v, ";", ",") // an array: a;b
 		}
+	}
+	if why, err := p.noWayBack(ctx, t, arg); why != "" {
+		b := argBehavior{Obs: obsUnknown, Why: why, Fixed: routerSays(reFixed, err)}
+		if v, ok := t.json[arg]; ok {
+			b.JSON = jsonType(v)
+		}
+		return b
 	}
 	defer p.restore(context.WithoutCancel(ctx), t, arg)
 	var b argBehavior
@@ -1501,7 +1540,8 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 		if inJSON {
 			fv.JSON = jsonType(jv)
 		}
-		fv.Picked = m.Compared && it2[arg] != v
+		// Two items added in one second have the same time.
+		fv.Picked = m.Compared && it2[arg] != v || p.isNow(ctx, v)
 		m.Values[arg] = fv
 	}
 	return m, true
@@ -1791,6 +1831,9 @@ func listProbeCmd(filter string) error {
 		return err
 	}
 	p.setups, p.items = own.setups, own.items
+	if p.undo, err = loadUndo(version); err != nil {
+		return err
+	}
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })

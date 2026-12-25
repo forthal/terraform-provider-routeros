@@ -132,6 +132,14 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 			written = append(written, k+"="+kv[1])
 		}
 	}
+	for i, k := range keys {
+		if strings.HasPrefix(with[i][0], "!") && t.values[k] == "" {
+			continue // Nothing changes.
+		}
+		if why, _ := p.noWayBack(ctx, t, k); why != "" {
+			return argBehavior{Obs: obsUnknown, Why: k + ", needed first: " + why}
+		}
+	}
 	restore := func() { p.restoreAll(context.WithoutCancel(ctx), t, keys) }
 	refused := func(err error) argBehavior {
 		restore()
@@ -165,24 +173,51 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 
 // restoreAll puts arguments back as they were before the probe: those that
 // had a value in one set (RouterOS may take them only together), then each
-// on its own where that set is refused, and those without a value unset.
+// on its own where that set is refused, and those without a value unset. One can
+// keep RouterOS from taking another (no certificate for a CAP that is locked to its
+// CAPsMAN), so what was refused is tried again as long as others go back.
 func (p *prober) restoreAll(ctx context.Context, t *probeTarget, keys []string) {
+	for {
+		var left []string
+		var errs []error
+		together := p.setTogether(ctx, t, keys)
+		for _, k := range slices.Backward(keys) {
+			if together && t.values[k] != "" {
+				continue
+			}
+			if err := p.putArgBack(ctx, t, k); err != nil {
+				left, errs = append(left, k), append(errs, err)
+			}
+		}
+		// An item the probe added is removed after it anyway.
+		if len(left) == 0 || t.created {
+			return
+		}
+		if len(left) == len(keys) {
+			for i, k := range left {
+				p.failedRestores = append(p.failedRestores, notPutBack(t, k, errs[i]))
+			}
+			return
+		}
+		slices.Reverse(left)
+		keys = left
+	}
+}
+
+// setTogether writes the old values of the arguments that had one in one set, where
+// there are two or more.
+func (p *prober) setTogether(ctx context.Context, t *probeTarget, keys []string) bool {
 	q := append([]string{t.path + "/set"}, t.idArgs()...)
-	var withValue []string
+	n := 0
 	for _, k := range keys {
 		if v := t.values[k]; v != "" {
 			q = append(q, "="+k+"="+v)
-			withValue = append(withValue, k)
+			n++
 		}
 	}
-	together := false
-	if len(withValue) > 1 {
-		_, _, err := p.r.run(ctx, q...)
-		together = err == nil
+	if n < 2 {
+		return false
 	}
-	for i := len(keys) - 1; i >= 0; i-- {
-		if !together || t.values[keys[i]] == "" {
-			p.restore(ctx, t, keys[i])
-		}
-	}
+	_, _, err := p.r.run(ctx, q...)
+	return err == nil
 }

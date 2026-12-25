@@ -25,6 +25,7 @@ var updateGenerated = flag.Bool("update", false, "write testdata/generated again
 const (
 	examplesOfParts = "testdata/resources"
 	generatedDir    = "testdata/generated"
+	measuredDir     = "testdata/measured"
 )
 
 // ownParts reads all of testdata/resources.
@@ -40,7 +41,10 @@ func ownParts(t *testing.T, f *facts) []*generated {
 // TestGenerated is the check of CI: the provider has what the generator writes for
 // the own parts in resources/, and no part has a gap.
 func TestGenerated(t *testing.T) {
-	f := testFacts(t)
+	f, err := loadFacts(".")
+	if err != nil {
+		t.Fatal(err)
+	}
 	all, err := f.fromDir("resources")
 	if err != nil {
 		t.Fatal(err)
@@ -54,13 +58,43 @@ func TestGenerated(t *testing.T) {
 	}
 }
 
+// testFacts are the facts of the repository. Only what the menus of the examples have
+// measured is from testdata/measured, so that a run of the probe changes no test: nothing
+// for the alert and the queues of the interfaces, which stand for a menu that nobody has
+// measured.
 func testFacts(t *testing.T) *facts {
 	t.Helper()
 	f, err := loadFacts(".")
 	if err != nil {
 		t.Fatal(err)
 	}
+	probes, err := loadProbeDumps(filepath.Join(measuredDir, "lists"), filepath.Join(measuredDir, "added"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	cleared, err := loadClearedDumps(filepath.Join(measuredDir, "cleared"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, probes, cleared)
 	return f
+}
+
+// measuredAs takes other measurements for some menus.
+func (f *facts) measuredAs(menus []string, probes map[string]probeDump, cleared map[string]map[string]clearBehavior) {
+	of := func(key string) bool { path, _, _ := strings.Cut(key, " "); return slices.Contains(menus, path) }
+	for v, p := range f.probes {
+		maps.DeleteFunc(p.Args, func(k string, _ argBehavior) bool { return of(k) })
+		maps.DeleteFunc(p.Menus, func(k string, _ menuFresh) bool { return of(k) })
+		maps.Copy(p.Args, probes[v].Args)
+		if p.Menus != nil {
+			maps.Copy(p.Menus, probes[v].Menus)
+		}
+	}
+	for v, c := range f.cleared {
+		maps.DeleteFunc(c, func(k string, _ clearBehavior) bool { return of(k) })
+		maps.Copy(c, cleared[v])
+	}
 }
 
 func golden(t *testing.T, name string, got []byte) {
@@ -272,7 +306,7 @@ func TestGenerateNewMenu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := f.changes(root, []*generated{g})
+	files, err := f.outputs(root, []*generated{g}, true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -294,8 +328,21 @@ func TestGenerateNewMenu(t *testing.T) {
 	if testing.Short() {
 		t.Skip("compiles the tests of the provider")
 	}
+	repository, err := loadFacts(".")
+	if err != nil {
+		t.Fatal(err)
+	}
+	all, err := repository.fromDir("resources") // They stay in the tables, or the tests miss them.
+	if err != nil {
+		t.Fatal(err)
+	}
+	all = slices.DeleteFunc(all, func(o *generated) bool { return o.own.Resource == own.Resource })
+	changes, err := f.changes(root, append(all, g))
+	if err != nil {
+		t.Fatal(err)
+	}
 	overlay := map[string]string{}
-	for path, src := range files {
+	for path, src := range changes {
 		overlay[filepath.Join(root, path)] = src
 	}
 	// Those that read the tables and the resources, and the test of the menu. (All
@@ -309,6 +356,23 @@ func TestGenerateNewMenu(t *testing.T) {
 	for _, name := range tests {
 		if !strings.Contains(string(out), "--- PASS: "+name+" ") {
 			t.Errorf("%s has not passed:\n%s", name, out)
+		}
+	}
+}
+
+// The import takes the name from the example, where that is a plain text.
+func TestExampleValue(t *testing.T) {
+	for name, tt := range map[string]struct{ example, want string }{
+		"a text":           {`name = "domain-search"`, "domain-search"},
+		"a reference":      {"name = routeros_interface_bridge.a.name", ""},
+		"a part of it is":  {`name = "a-${var.b}"`, ""},
+		"a number":         {"name = 5", ""},
+		"not for a shell":  {`name = "a$(b)"`, ""},
+		"not there at all": {"code = 5", ""},
+	} {
+		o := ownPart{Resource: "routeros_x", Example: "resource \"routeros_y\" \"y\" {\n  name = \"other\"\n}\nresource \"routeros_x\" \"x\" {\n  " + tt.example + "\n}\n"}
+		if got := o.exampleValue("name"); got != tt.want {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
 		}
 	}
 }
@@ -346,10 +410,11 @@ func TestGenerateGaps(t *testing.T) {
 		{"ordered", radius, "ordered: false # the provider has never had it\n", "", "gap: ordered"},
 		{"ordered without move", alert, "secrets: {}\n", "secrets: {}\nordered: true\n", "gap: ordered"},
 		{"secrets", alert, "secrets: {}\n", "", "gap: secrets"},
-		{"removal", radius, "domain, realm", "realm", "gap: domain: removal"},
-		{"removal in two ways", radius, "none: [certificate]", "none: [certificate, realm]", "gap: realm: removal: one of empty, none"},
+		{"removal", alert, "[on_alert, valid_server]", "[valid_server]", "gap: on_alert: removal"},
+		{"removal in two ways", alert, "  keep: [alert_timeout, disabled]", "  none: [on_alert]\n  keep: [alert_timeout, disabled]", "gap: on_alert: removal: one of empty, none"},
 		{"removal that a comparison hides", radius, "require_message_auth, timeout]", "require_message_auth]\n  empty2: [timeout]", "TimeEqual hides"},
-		{"removal of a bool, not measured", upnp, `"yes": [show_dummy_rule]`, "unknown: [show_dummy_rule]", "gap: show_dummy_rule: removal"},
+		{"removal of a bool, not measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {unknown: [show_dummy_rule]}\n", "gap: show_dummy_rule: removal"},
+		{"removal, and measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {empty: [show_dummy_rule]}\n", "the probe has measured it (yes): leave it out"},
 		{"one or several", alert, "    list: false\n    description: The interface", "    description: The interface", "gap: interface: list"},
 		{"order", pool, "    order: matters\n", "", "gap: ranges: order"},
 		{"words", radius, "  protocol:\n    words: closed\n", "  protocol:\n", "gap: protocol: words"},

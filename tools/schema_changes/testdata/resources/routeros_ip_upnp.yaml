@@ -7,9 +7,6 @@ description: >-
   *<span style="color:red">If you do not disable the `allow-disable-external-interface`, any user from the local
   network will be able (without any authentication procedures) to disable the router's external interface.</span>*
 secrets: {}
-removal:
-  "no": [allow_disable_external_interface, enabled]
-  "yes": [show_dummy_rule]
 example: |
   resource "routeros_ip_upnp" "test" {
     allow_disable_external_interface = true

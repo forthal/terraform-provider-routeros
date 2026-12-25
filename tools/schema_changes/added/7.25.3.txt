@@ -83,6 +83,10 @@
 /interface/bridge transmit-hold-count default=6
 /interface/bridge vlan-filtering default=false
 /interface/bridge/filter * required=chain compared
+/interface/bridge/host * required=bridge,interface,mac-address
+/interface/bridge/msti * required=bridge,identifier,vlan-mapping
+/interface/bridge/msti priority default=0x8000
+/interface/bridge/nat * required=chain compared
 /interface/bridge/port * required=bridge,interface compared
 /interface/bridge/port auto-isolate default=false
 /interface/bridge/port bpdu-guard default=false
@@ -108,6 +112,8 @@
 /interface/bridge/port trusted-ra default=false
 /interface/bridge/port unknown-multicast-flood default=true
 /interface/bridge/port unknown-unicast-flood default=true
+/interface/bridge/port/mst-override * required=identifier,interface
+/interface/bridge/port/mst-override priority default=0x80
 /interface/bridge/vlan * required=bridge,vlan-ids
 /interface/dot1x/client * required=eap-methods,identity,interface compared
 /interface/dot1x/client certificate default=none
@@ -159,6 +165,14 @@
 /interface/ipip local-address default=0.0.0.0
 /interface/ipip mtu default=auto
 /interface/ipip name picked=ipip-tunnel1
+/interface/ipipv6 * required=remote-address compared
+/interface/ipipv6 clamp-tcp-mss default=true
+/interface/ipipv6 dont-fragment default=no
+/interface/ipipv6 dscp default=inherit
+/interface/ipipv6 keepalive default=10s%2C10
+/interface/ipipv6 local-address default=::
+/interface/ipipv6 mtu default=auto
+/interface/ipipv6 name picked=ipipv6-tunnel1
 /interface/l2tp-client * required=connect-to,user compared
 /interface/l2tp-client add-default-route default=false
 /interface/l2tp-client allow default=pap%2Cchap%2Cmschap1%2Cmschap2
@@ -175,6 +189,16 @@
 /interface/l2tp-client random-source-port default=false
 /interface/l2tp-client use-ipsec default=false
 /interface/l2tp-client use-peer-dns default=no
+/interface/l2tp-ether * required= filled=circuit-id,connect-to compared
+/interface/l2tp-ether allow-fast-path default=false
+/interface/l2tp-ether cookie-length default=0
+/interface/l2tp-ether digest-hash default=md5
+/interface/l2tp-ether l2tp-proto-version default=l2tpv3-udp
+/interface/l2tp-ether mac-address picked=redacted-mac
+/interface/l2tp-ether mtu default=auto
+/interface/l2tp-ether name picked=l2tp-ether2
+/interface/l2tp-ether use-ipsec default=false
+/interface/l2tp-ether use-l2-specific-sublayer default=false
 /interface/list * required=name compared
 /interface/list/member * required=interface,list compared
 /interface/lte * unknown # from RouterOS device: no such command
@@ -394,6 +418,10 @@
 /interface/wireless/security-profiles unicast-ciphers default=aes-ccm
 /ip/address * required=address,interface compared
 /ip/address network picked=192.0.2.1
+/ip/arp * required=interface compared
+/ip/arp address default=0.0.0.0
+/ip/arp mac-address default=00:00:00:00:00:00
+/ip/arp published default=false
 /ip/dhcp-client * required=interface compared
 /ip/dhcp-client add-default-route default=yes
 /ip/dhcp-client allow-reconfigure default=false
@@ -422,6 +450,8 @@
 /ip/dhcp-server support-broadband-tr101 default=false
 /ip/dhcp-server use-radius default=no
 /ip/dhcp-server use-reconfigure default=false
+/ip/dhcp-server/alert * required=interface compared
+/ip/dhcp-server/alert alert-timeout default=1h
 /ip/dhcp-server/lease * required= compared
 /ip/dhcp-server/matcher * required=code,matching-type,name,server,value compared
 /ip/dhcp-server/matcher address-pool default=static-only
@@ -440,6 +470,7 @@
 /ip/firewall/mangle * required=chain compared
 /ip/firewall/nat * required=chain compared
 /ip/firewall/raw * required=chain compared
+/ip/firewall/service-port * unknown # from RouterOS device: no such command
 /ip/hotspot * required=interface compared
 /ip/hotspot addresses-per-mac default=2
 /ip/hotspot idle-timeout default=5m
@@ -565,6 +596,11 @@
 /ipv6/dhcp-server route-distance default=1
 /ipv6/dhcp-server use-radius default=no
 /ipv6/dhcp-server use-reconfigure default=false
+/ipv6/dhcp-server/binding * required=duid,iaid compared
+/ipv6/dhcp-server/binding address default=::/0
+/ipv6/dhcp-server/binding ia-type default=pd
+/ipv6/dhcp-server/binding life-time default=1w
+/ipv6/dhcp-server/binding server default=all
 /ipv6/dhcp-server/option * required=code,name compared
 /ipv6/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
 /ipv6/firewall/address-list * required=list compared
@@ -573,6 +609,7 @@
 /ipv6/firewall/filter * required=chain compared
 /ipv6/firewall/mangle * required=chain compared
 /ipv6/firewall/nat * required=chain compared
+/ipv6/firewall/raw * required=chain compared
 /ipv6/nd * required= filled=interface compared
 /ipv6/nd advertise-dns default=no
 /ipv6/nd advertise-mac-address default=true
@@ -657,6 +694,7 @@
 /routing/id * required= compared
 /routing/id name picked=id-1
 /routing/igmp-proxy/interface * required=
+/routing/igmp-proxy/interface interface default=all
 /routing/igmp-proxy/interface threshold default=1
 /routing/igmp-proxy/interface upstream default=false
 /routing/ospf/area * required=instance compared
@@ -670,6 +708,15 @@
 /routing/ospf/instance router-id default=main
 /routing/ospf/instance version default=2
 /routing/ospf/instance vrf default=main
+/routing/ospf/interface * required= compared
+/routing/ospf/interface cost default=1
+/routing/ospf/interface dead-interval default=40s
+/routing/ospf/interface hello-interval default=10s
+/routing/ospf/interface instance-id default=0
+/routing/ospf/interface priority default=128
+/routing/ospf/interface retransmit-interval default=5s
+/routing/ospf/interface transmit-delay default=1s
+/routing/ospf/interface type default=broadcast
 /routing/ospf/interface-template * required=area compared
 /routing/ospf/interface-template cost default=1
 /routing/ospf/interface-template dead-interval default=40s
@@ -689,6 +736,11 @@
 /snmp/community read-access default=true
 /snmp/community security default=none
 /snmp/community write-access default=false
+/system/keymat-provider * required= filled=hkdf-secret,name,type compared
+/system/keymat-provider hkdf-hash default=sha256
+/system/keymat-provider key-size default=128
+/system/keymat-provider qkd-cache-size default=2
+/system/keymat-provider qkd-certificate default=none
 /system/leds * unknown # from RouterOS device: missing =leds= (no sample value for leds)
 /system/logging * required= compared
 /system/logging action default=memory
@@ -699,11 +751,17 @@
 /system/logging/action remote-protocol default=udp
 /system/logging/action src-address default=0.0.0.0
 /system/logging/action vrf default=main
+/system/ntp/client/servers * required=address compared
+/system/ntp/client/servers auth-key default=none
+/system/ntp/client/servers iburst default=true
+/system/ntp/client/servers max-poll default=10
+/system/ntp/client/servers min-poll default=6
+/system/ntp/key * required=key-id,key-val compared
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
-/system/scheduler start-date default=2026-12-21
-/system/scheduler start-time default=23:26:45
+/system/scheduler start-date picked=2026-12-21
+/system/scheduler start-time picked=23:26:45
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1
@@ -711,6 +769,7 @@
 /system/script policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
 /tool/graphing/interface * required=
 /tool/graphing/interface allow-address default=0.0.0.0/0
+/tool/graphing/interface interface default=all
 /tool/graphing/interface store-on-disk default=true
 /tool/graphing/queue * required=
 /tool/graphing/queue allow-address default=0.0.0.0/0
@@ -722,6 +781,9 @@
 /tool/graphing/resource store-on-disk default=true
 /tool/netwatch * required=host compared
 /tool/netwatch type default=simple
+/tool/romon/port * required=interface compared
+/tool/romon/port cost default=100
+/tool/romon/port forbid default=false
 /user-manager/attribute * required=name,type-id,value-type compared
 /user-manager/attribute packet-types default=access-accept
 /user-manager/attribute vendor-id default=standard

@@ -102,7 +102,12 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 		return c.redirectError(restMethodName[method], url.Path, maskedUrl, res)
 	}
 
-	body, _ := io.ReadAll(res.Body)
+	// Without its end, an answer looks like one without items, and the resource as if it was removed.
+	body, err := io.ReadAll(res.Body)
+	if err != nil {
+		return fmt.Errorf("%s '%s' returned response code: %d, but the answer was cut off: %w",
+			restMethodName[method], maskedUrl, res.StatusCode, err)
+	}
 
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusBadRequest {
 		var errRes errorResponse

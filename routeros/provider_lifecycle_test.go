@@ -266,6 +266,12 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 	if len(own) == 1 {
 		r.own = own[0]
 	}
+	if skip := os.Getenv("ROS_TEST_BINDING_SKIP"); skip != "" { // for TestAccBindingHangSteps only
+		r.own.skip = map[lifecycleStep]string{}
+		for _, step := range strings.Split(skip, ",") {
+			r.own.skip[lifecycleStep(step)] = "the question about the hang"
+		}
+	}
 	var errs []error
 	wrong := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
 

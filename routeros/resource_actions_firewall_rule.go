@@ -74,6 +74,10 @@ func newFirewallRule(r *schema.Resource) *schema.Resource {
 		}
 	}
 	r.Schema[MetaNegatedFields] = PropNegatedFields(negated...)
+	// An empty list in a new rule sends no matcher: RouterOS keeps an empty one that it is sent.
+	if _, ok := r.Schema[MetaSetUnsetFields]; !ok {
+		r.Schema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(r.Schema)
+	}
 	if _, ok := r.Schema["headers"]; ok {
 		validateHeaders(r)
 	}

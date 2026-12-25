@@ -25,11 +25,11 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 
 ### Required
 
+- `action` (String) What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of connection tracking.
 - `chain` (String) The chain of the rule: `prerouting`, `output`, or another name, which makes a chain for `jump_target`.
 
 ### Optional
 
-- `action` (String) What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of connection tracking.
 - `address_list` (String) The address list for the actions `add-src-to-address-list` and `add-dst-to-address-list`.
 - `address_list_timeout` (String) How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody removes it. RouterOS shows it only with the actions that add to a list.
 - `comment` (String)

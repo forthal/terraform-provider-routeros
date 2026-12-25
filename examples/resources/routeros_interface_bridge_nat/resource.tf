@@ -1,4 +1,4 @@
-# The access point does not pass on the MAC addresses behind it, so they get the one of the bridge.
+# The access point accepts one MAC address only, so the device behind the bridge sends with that one.
 resource "routeros_interface_bridge_nat" "wifi" {
   chain              = "srcnat"
   action             = "src-nat"

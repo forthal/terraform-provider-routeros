@@ -12,13 +12,13 @@ var lifecycleInterfaceBridgeNat = lifecycle{
 		"chain":              {"lifecycle", "lifecycle-changed"},
 		"comment":            {"lifecycle", "lifecycle changed"},
 		"disabled":           {true, false},
-		"dst_address":        {"198.51.100.0/24", "!192.0.2.0/24"},
+		"dst_address":        {"198.51.100.0/24", "!192.0.2.1/32"},
 		"dst_mac_address":    {"02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"},
 		"dst_port":           {"443", "!1000-2000"},
 		"in_bridge":          {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
-		"in_bridge_list":     {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"in_bridge_list":     {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"in_interface":       {ref{"routeros_interface_vlan.a.name", "lifecycle-vlan-a"}, ref{"routeros_interface_vlan.b.name", "lifecycle-vlan-b"}},
-		"in_interface_list":  {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"in_interface_list":  {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"ingress_priority":   {"1", "!0"},
 		"ip_protocol":        {"tcp", "tcp"},
 		"limit":              {"10,5", "20/1m,5"},
@@ -26,12 +26,12 @@ var lifecycleInterfaceBridgeNat = lifecycle{
 		"log_prefix":         {"lifecycle", "lifecycle-changed"},
 		"mac_protocol":       {"ip", "ip"},
 		"out_bridge":         {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
-		"out_bridge_list":    {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"out_bridge_list":    {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"out_interface":      {ref{"routeros_interface_vlan.a.name", "lifecycle-vlan-a"}, ref{"routeros_interface_vlan.b.name", "lifecycle-vlan-b"}},
-		"out_interface_list": {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"out_interface_list": {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"packet_mark":        {"lifecycle", "no-mark"},
 		"packet_type":        {"host", "!broadcast"},
-		"src_address":        {"192.0.2.0/24", "!198.51.100.0/24"},
+		"src_address":        {"192.0.2.0/24", "198.51.100.1/32"},
 		"src_mac_address":    {"02:00:00:00:00:01/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"},
 		"src_port":           {"1024-65535", "!1024"},
 		"tls_host":           {"a.example.com", "!*.example.com"},
@@ -48,10 +48,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -79,6 +79,7 @@ var lifecycleInterfaceBridgeNatApart1 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":       {"accept", "accept"},
 		"chain":        {"lifecycle", "lifecycle"},
 		"dst_address6": {"2001:db8:3::/64", "!2001:db8:4::/64"},
 		"mac_protocol": {"ipv6", "ipv6"},
@@ -96,10 +97,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -113,11 +114,11 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
+			"in the other tests of the resource": {"arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
 		},
 		fixed: why{
 			"IPv6 addresses.": {"mac_protocol"},
-			"add requires it": {"chain"},
+			"add requires it": {"action", "chain"},
 		},
 	})
 }
@@ -127,6 +128,7 @@ var lifecycleInterfaceBridgeNatApart2 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":              {"accept", "accept"},
 		"arp_dst_address":     {"198.51.100.0/24", "!192.0.2.0/24"},
 		"arp_dst_mac_address": {"02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"},
 		"arp_gratuitous":      {"true", "false"},
@@ -150,10 +152,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -167,11 +169,11 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
+			"in the other tests of the resource": {"comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
 		},
 		fixed: why{
 			"Fields of an ARP packet.": {"mac_protocol"},
-			"add requires it":          {"chain"},
+			"add requires it":          {"action", "chain"},
 		},
 	})
 }
@@ -181,6 +183,7 @@ var lifecycleInterfaceBridgeNatApart3 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":        {"accept", "accept"},
 		"chain":         {"lifecycle", "lifecycle"},
 		"mac_protocol":  {"vlan", "vlan"},
 		"vlan_encap":    {"ip", "!ipv6"},
@@ -199,10 +202,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -216,11 +219,11 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address"},
+			"in the other tests of the resource": {"arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address"},
 		},
 		fixed: why{
 			"Fields of a VLAN tag.": {"mac_protocol"},
-			"add requires it":       {"chain"},
+			"add requires it":       {"action", "chain"},
 		},
 	})
 }
@@ -230,6 +233,7 @@ var lifecycleInterfaceBridgeNatApart4 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":              {"accept", "accept"},
 		"chain":               {"lifecycle", "lifecycle"},
 		"dst_mac_address":     {"01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF", "01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF"},
 		"stp_flags":           {"topology-change", "!topology-change-ack"},
@@ -257,10 +261,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -274,11 +278,11 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "mac_protocol", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
+			"in the other tests of the resource": {"arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "mac_protocol", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
 		},
 		fixed: why{
 			"Fields of a BPDU.": {"dst_mac_address"},
-			"add requires it":   {"chain"},
+			"add requires it":   {"action", "chain"},
 		},
 	})
 }
@@ -288,6 +292,7 @@ var lifecycleInterfaceBridgeNatApart5 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":       {"accept", "accept"},
 		"chain":        {"lifecycle", "lifecycle"},
 		"mac_protocol": {"ip", "!arp"},
 	},
@@ -303,10 +308,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -320,10 +325,10 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
+			"in the other tests of the resource": {"arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "ip_protocol", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
 		},
 		fixed: why{
-			"add requires it": {"chain"},
+			"add requires it": {"action", "chain"},
 		},
 	})
 }
@@ -333,6 +338,7 @@ var lifecycleInterfaceBridgeNatApart6 = lifecycle{
 	resource: "routeros_interface_bridge_nat",
 	path:     "/interface/bridge/nat",
 	values: map[string]pair{
+		"action":       {"accept", "accept"},
 		"chain":        {"lifecycle", "lifecycle"},
 		"ip_protocol":  {"tcp", "!udp"},
 		"mac_protocol": {"ip", "ip"},
@@ -349,10 +355,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -366,11 +372,11 @@ resource "routeros_interface_vlan" "b" {
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
+			"in the other tests of the resource": {"arp_dst_address", "arp_dst_mac_address", "arp_gratuitous", "arp_hardware_type", "arp_opcode", "arp_packet_type", "arp_src_address", "arp_src_mac_address", "comment", "disabled", "dst_address", "dst_address6", "dst_mac_address", "dst_port", "in_bridge", "in_bridge_list", "in_interface", "in_interface_list", "ingress_priority", "jump_target", "limit", "log", "log_prefix", "new_packet_mark", "new_priority", "out_bridge", "out_bridge_list", "out_interface", "out_interface_list", "packet_mark", "packet_type", "passthrough", "src_address", "src_address6", "src_mac_address", "src_port", "stp_flags", "stp_forward_delay", "stp_hello_time", "stp_max_age", "stp_msg_age", "stp_port", "stp_root_address", "stp_root_cost", "stp_root_priority", "stp_sender_address", "stp_sender_priority", "stp_type", "tls_host", "to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address", "vlan_encap", "vlan_id", "vlan_priority"},
 		},
 		fixed: why{
 			"The same for the IP protocol.": {"mac_protocol"},
-			"add requires it":               {"chain"},
+			"add requires it":               {"action", "chain"},
 		},
 	})
 }
@@ -396,10 +402,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -418,6 +424,9 @@ resource "routeros_interface_vlan" "b" {
 		fixed: why{
 			"Another action takes it.": {"action"},
 			"add requires it":          {"chain"},
+		},
+		required: why{
+			"RouterOS refuses action = jump without it": {"jump_target"},
 		},
 	})
 }
@@ -443,10 +452,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -491,10 +500,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -539,10 +548,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -586,10 +595,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"
@@ -634,10 +643,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 resource "routeros_interface_vlan" "a" {
   name      = "lifecycle-vlan-a"

@@ -14,18 +14,20 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("802_3_sap", "802_3_type", "bytes", "packets"),
 
+		// Required (own): A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value.
+		// Optional (own): The same.
 		"action": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type: schema.TypeString,
 			Description: "What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, " +
 				"`redirect` and `arp-reply` are for `dstnat`.",
 			ValidateFunc: validation.StringInSlice([]string{"accept", "arp-reply", "drop", "dst-nat", "jump", "log", "mark-packet", "passthrough", "redirect", "return", "set-priority", "src-nat"}, false),
+			Required:     true,
 		},
 		"arp_dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "IPv4 address or network of the target in an ARP packet. Needs `mac_protocol = \"arp\"`. With `!` " +
-				"in front, all others.",
+			Description: "IPv4 address or network of the target in an ARP packet. A single address needs its length, " +
+				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
 			ValidateFunc: ValidationIpAddress,
 		},
 		"arp_dst_mac_address": {
@@ -72,8 +74,8 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		"arp_src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "IPv4 address or network of the sender in an ARP packet. Needs `mac_protocol = \"arp\"`. With `!` " +
-				"in front, all others.",
+			Description: "IPv4 address or network of the sender in an ARP packet. A single address needs its length, " +
+				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
 			ValidateFunc: ValidationIpAddress,
 		},
 		"arp_src_mac_address": {
@@ -96,16 +98,17 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		"dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Destination IPv4 address or network. Needs `mac_protocol = \"ip\"`. With `!` in front, all " +
-				"others.",
+			Description: "Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
+				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
 			ValidateFunc: ValidationIpAddress,
 		},
+		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"dst_address6": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Destination IPv6 address or network. Needs `mac_protocol = \"ipv6\"`. With `!` in front, all " +
 				"others.",
-			DiffSuppressFunc: ImplicitSingleHostCIDR6,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"dst_mac_address": {
 			Type:     schema.TypeString,
@@ -243,21 +246,25 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		"passthrough": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "Go on with the next rule after a mark or a priority was set. RouterOS shows it only with an " +
-				"action that uses it, so after an import with another action it is empty.",
+			Description: "Go on with the next rule after a priority was set. RouterOS shows it only with `action = " +
+				"\"set-priority\"`, so after an import with another action it is empty. With `mark-packet` it " +
+				"takes a `false` and does not show it: the bridge filter ignores it then, and nobody has tested " +
+				"whether this menu does, too.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"src_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Source IPv4 address or network. Needs `mac_protocol = \"ip\"`. With `!` in front, all others.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
+				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
 			ValidateFunc: ValidationIpAddress,
 		},
+		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"src_address6": {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Source IPv6 address or network. Needs `mac_protocol = \"ipv6\"`. With `!` in front, all others.",
-			DiffSuppressFunc: ImplicitSingleHostCIDR6,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"src_mac_address": {
 			Type:     schema.TypeString,
@@ -414,7 +421,7 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the " +
-			"place of others.",
+			"place of others. The matchers `802.3-sap` and `802.3-type` of RouterOS are not supported.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdateSkipPlaceBefore(resSchema),

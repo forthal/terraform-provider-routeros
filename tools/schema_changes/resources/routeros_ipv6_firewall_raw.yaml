@@ -45,6 +45,9 @@ attributes:
     words: closed
     description: >-
       What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of connection tracking.
+    own:
+      - {kind: own, set: Required, to: "true", why: "A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
   address_list:
     description: The address list for the actions `add-src-to-address-list` and `add-dst-to-address-list`.
   address_list_timeout:
@@ -221,10 +224,10 @@ test:
         name = "lifecycle-b"
       }
       resource "routeros_interface_list" "a" {
-        name = "lifecycle-a"
+        name = "lifecycle-list-a"
       }
       resource "routeros_interface_list" "b" {
-        name = "lifecycle-b"
+        name = "lifecycle-list-b"
       }
   fixed:
     protocol: The ports, the TCP matchers and tls_host need it.
@@ -246,9 +249,9 @@ test:
     headers: [["hop:exact"], ["dst", "frag:exact"]]
     hop_limit: ["equal:64", "less-than:10"]
     in_bridge_port: ["all-ethernet", "!all-vlan"]
-    in_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    in_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     in_interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
-    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     ingress_priority: ["1", "!0"]
     ipsec_policy: ["in,ipsec", "in,none"]
     limit: ["10,5:packet", "!20/1m,5:packet"]
@@ -256,9 +259,9 @@ test:
     log_prefix: ["lifecycle", "lifecycle-changed"]
     nth: ["2,1", "3,2"]
     out_bridge_port: ["all-ethernet", "!all-vlan"]
-    out_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    out_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     out_interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
-    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     packet_mark: ["lifecycle", "no-mark"]
     packet_size: ["100-200", "!1500"]
     per_connection_classifier: ["src-address:2/0", "both-addresses:3/1"]

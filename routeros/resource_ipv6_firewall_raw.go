@@ -16,12 +16,14 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("bytes", "packets"),
 
+		// Required (own): A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value.
+		// Optional (own): The same.
 		"action": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type: schema.TypeString,
 			Description: "What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of " +
 				"connection tracking.",
 			ValidateFunc: validation.StringInSlice([]string{"accept", "add-dst-to-address-list", "add-src-to-address-list", "drop", "jump", "log", "notrack", "passthrough", "return"}, false),
+			Required:     true,
 		},
 		"address_list": {
 			Type:        schema.TypeString,

@@ -415,6 +415,7 @@ func TestAccFirewallNegatedLists(t *testing.T) {
 		{"routeros_ipv6_firewall_filter", "/ipv6/firewall/filter", "forward", "accept", `headers = ["!hop", "!dst:contains"]`},
 		{"routeros_ipv6_firewall_mangle", "/ipv6/firewall/mangle", "prerouting", "passthrough", `connection_state = ["!related", "!established"]`},
 		{"routeros_ipv6_firewall_nat", "/ipv6/firewall/nat", "dstnat", "accept", ""},
+		{"routeros_ipv6_firewall_raw", "/ipv6/firewall/raw", "prerouting", "accept", `headers = ["!hop", "!dst:contains"]`},
 	} {
 		for _, name := range testNames {
 			t.Run(strings.TrimPrefix(r.resource, "routeros_")+"/"+name, func(t *testing.T) {

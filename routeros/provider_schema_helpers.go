@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"log"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -1063,6 +1064,22 @@ func ImplicitSingleHostCIDR4(k, old, new string, d *schema.ResourceData) bool {
 }
 func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
 	return new == old+"/128"
+}
+
+// singleHostEqual compares addresses and networks where RouterOS adds the length of a single address (2001:db8::1
+// becomes 2001:db8::1/128) or leaves it out, also after a `!`. An IPv6 address can be written in any form.
+func singleHostEqual(_, old, new string, _ *schema.ResourceData) bool {
+	host := func(s string) (address netip.Addr, negated bool) {
+		s, negated = strings.CutPrefix(s, "!")
+		if network, err := netip.ParsePrefix(s); err == nil && network.IsSingleIP() {
+			return network.Addr(), negated
+		}
+		address, _ = netip.ParseAddr(s)
+		return address, negated
+	}
+	o, notOld := host(old)
+	n, notNew := host(new)
+	return o.IsValid() && o == n && notOld == notNew
 }
 
 func buildReadFilter(m map[string]any) []string {

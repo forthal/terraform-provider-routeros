@@ -186,6 +186,26 @@ func Test_toQuotedCommaSeparatedString(t *testing.T) {
 	}
 }
 
+func TestSingleHostEqual(t *testing.T) {
+	for _, c := range []struct {
+		old, new string
+		same     bool
+	}{
+		{"192.0.2.1/32", "192.0.2.1", true}, {"192.0.2.1", "192.0.2.1/32", true}, {"!192.0.2.1/32", "!192.0.2.1", true},
+		{"!192.0.2.1", "!192.0.2.1/32", true}, {"2001:db8::1/128", "2001:db8::1", true}, {"2001:db8::1", "2001:db8::1/128", true},
+		{"!2001:db8::1/128", "!2001:DB8:0::1", true}, {"2001:db8::1/128", "2001:db8:0:0::1/128", true},
+		{"192.0.2.1/32", "!192.0.2.1", false}, {"!192.0.2.1/32", "192.0.2.1", false}, {"192.0.2.1/32", "192.0.2.2", false},
+		{"192.0.2.0/24", "192.0.2.0", false}, {"192.0.2.1", "192.0.2.1/24", false}, {"2001:db8::1/32", "2001:db8::1", false},
+		{"2001:db8::/64", "2001:db8::/128", false}, {"192.0.2.0/24", "192.0.2.0/24", false}, // the same text is no change anyway
+		{"", "", false}, {"", "192.0.2.1", false}, {"192.0.2.1/32", "", false}, {"::/128", "", false}, {"!", "!", false},
+		{"192.0.2.1-192.0.2.9", "192.0.2.1", false}, {"::ffff:192.0.2.1", "192.0.2.1", false},
+	} {
+		if got := singleHostEqual("", c.old, c.new, nil); got != c.same {
+			t.Errorf("%q and %q: %v, want %v", c.old, c.new, got, c.same)
+		}
+	}
+}
+
 func TestImplicitSingleHostCIDR4(t *testing.T) {
 	type args struct {
 		old string

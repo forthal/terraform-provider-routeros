@@ -183,6 +183,14 @@ type neededCase struct {
 }
 
 var neededCases = []neededCase{
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "t068", "action": "set-priority", "new-priority": "3", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-priority"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "dstnat", "action": "arp-reply", "mac-protocol": "arp", "to-arp-reply-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-arp-reply-mac-address"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "dstnat", "action": "dst-nat", "to-dst-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-dst-mac-address"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "srcnat", "action": "src-nat", "to-src-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-src-mac-address"}},
 	{path: "/interface/l2tp-client", item: MikrotikItem{"name": "t070", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes",
 		"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t070"},
 		change: MikrotikItem{"l2tp-proto-version": "l2tpv2"}, fields: []string{"l2tpv3-circuit-id"}},

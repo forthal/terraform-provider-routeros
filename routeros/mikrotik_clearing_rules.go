@@ -299,6 +299,12 @@ var assumedWays = withGenerated(map[string]map[string][]string{
 // field with what is in instead, or sends nothing: RouterOS does not report the
 // field any more, and refuses the whole update for an empty value.
 var neededWith = map[string]map[string]need{
+	"/interface/bridge/nat": {
+		"new-priority":             {"action", []string{"set-priority"}, ""},
+		"to-arp-reply-mac-address": {"action", []string{"arp-reply"}, ""},
+		"to-dst-mac-address":       {"action", []string{"dst-nat"}, ""},
+		"to-src-mac-address":       {"action", []string{"src-nat"}, ""},
+	},
 	"/interface/l2tp-client": {"l2tpv3-circuit-id": {"l2tp-proto-version", []string{"l2tpv3-ip", "l2tpv3-udp"}, "empty"}},
 	"/ip/dns/forwarders":     {"dns-servers": {"doh-servers", []string{""}, "empty"}},
 	"/ip/dns/static": {

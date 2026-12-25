@@ -1,9 +1,9 @@
 # routeros_interface_bridge_nat (Resource)
-A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the place of others.
+A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the place of others. The matchers `802.3-sap` and `802.3-type` of RouterOS are not supported.
 
 ## Example Usage
 ```terraform
-# The access point does not pass on the MAC addresses behind it, so they get the one of the bridge.
+# The access point accepts one MAC address only, so the device behind the bridge sends with that one.
 resource "routeros_interface_bridge_nat" "wifi" {
   chain              = "srcnat"
   action             = "src-nat"
@@ -18,22 +18,22 @@ resource "routeros_interface_bridge_nat" "wifi" {
 
 ### Required
 
+- `action` (String) What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply` are for `dstnat`.
 - `chain` (String) The chain of the rule: `srcnat`, `dstnat`, or another name, which makes a chain for `jump_target`.
 
 ### Optional
 
-- `action` (String) What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply` are for `dstnat`.
-- `arp_dst_address` (String) IPv4 address or network of the target in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+- `arp_dst_address` (String) IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_dst_mac_address` (String) MAC address of the target in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_gratuitous` (String) `true` for gratuitous ARP packets, `false` for all other ARP packets. Without it, both. Needs `mac_protocol = "arp"`.
 - `arp_hardware_type` (String) Hardware type in an ARP packet, `1` for Ethernet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_opcode` (String) What an ARP packet is for, such as `request` or `reply`, or the number. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_packet_type` (String) Protocol type in an ARP packet, a number, `2048` for IPv4. Needs `mac_protocol = "arp"`. With `!` in front, all others.
-- `arp_src_address` (String) IPv4 address or network of the sender in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+- `arp_src_address` (String) IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_src_mac_address` (String) MAC address of the sender in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `comment` (String)
 - `disabled` (Boolean)
-- `dst_address` (String) Destination IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+- `dst_address` (String) Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `dst_address6` (String) Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `dst_mac_address` (String) Destination MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
 - `dst_port` (String) Destination port or a range, for TCP and UDP. With `!` in front, all others.
@@ -56,11 +56,11 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `out_interface_list` (String) An interface list with the bridge port that the frame leaves through. With `!` in front, all others.
 - `packet_mark` (String) The packet mark, or `no-mark` for a frame without one. With `!` in front, all others.
 - `packet_type` (String) Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front, all others.
-- `passthrough` (Boolean) Go on with the next rule after a mark or a priority was set. RouterOS shows it only with an action that uses it, so after an import with another action it is empty.
+- `passthrough` (Boolean) Go on with the next rule after a priority was set. RouterOS shows it only with `action = "set-priority"`, so after an import with another action it is empty. With `mark-packet` it takes a `false` and does not show it: the bridge filter ignores it then, and nobody has tested whether this menu does, too.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `src_address` (String) Source IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+- `src_address` (String) Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `src_address6` (String) Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `src_mac_address` (String) Source MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
 - `src_port` (String) Source port or a range, for TCP and UDP. With `!` in front, all others.

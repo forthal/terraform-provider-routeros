@@ -24,9 +24,9 @@ var lifecycleIpv6FirewallRaw = lifecycle{
 		"headers":                   {[]string{"hop:exact"}, []string{"dst", "frag:exact"}},
 		"hop_limit":                 {"equal:64", "less-than:10"},
 		"in_bridge_port":            {"all-ethernet", "!all-vlan"},
-		"in_bridge_port_list":       {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"in_bridge_port_list":       {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"in_interface":              {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
-		"in_interface_list":         {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"in_interface_list":         {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"ingress_priority":          {"1", "!0"},
 		"ipsec_policy":              {"in,ipsec", "in,none"},
 		"limit":                     {"10,5:packet", "!20/1m,5:packet"},
@@ -34,9 +34,9 @@ var lifecycleIpv6FirewallRaw = lifecycle{
 		"log_prefix":                {"lifecycle", "lifecycle-changed"},
 		"nth":                       {"2,1", "3,2"},
 		"out_bridge_port":           {"all-ethernet", "!all-vlan"},
-		"out_bridge_port_list":      {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"out_bridge_port_list":      {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"out_interface":             {ref{"routeros_interface_bridge.a.name", "lifecycle-a"}, ref{"routeros_interface_bridge.b.name", "lifecycle-b"}},
-		"out_interface_list":        {ref{"routeros_interface_list.a.name", "lifecycle-a"}, ref{"routeros_interface_list.b.name", "lifecycle-b"}},
+		"out_interface_list":        {ref{"routeros_interface_list.a.name", "lifecycle-list-a"}, ref{"routeros_interface_list.b.name", "lifecycle-list-b"}},
 		"packet_mark":               {"lifecycle", "no-mark"},
 		"packet_size":               {"100-200", "!1500"},
 		"per_connection_classifier": {"src-address:2/0", "both-addresses:3/1"},
@@ -67,10 +67,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 `},
 		untested: why{
@@ -87,6 +87,7 @@ var lifecycleIpv6FirewallRawApart1 = lifecycle{
 	resource: "routeros_ipv6_firewall_raw",
 	path:     "/ipv6/firewall/raw",
 	values: map[string]pair{
+		"action":       {"add-src-to-address-list", "add-src-to-address-list"},
 		"chain":        {"lifecycle", "lifecycle"},
 		"icmp_options": {"128:0", "!129:0"},
 		"protocol":     {"icmpv6", "icmpv6"},
@@ -103,18 +104,18 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "address_list", "address_list_timeout", "comment", "content", "disabled", "dscp", "dst_address", "dst_address_list", "dst_address_type", "dst_limit", "dst_port", "headers", "hop_limit", "in_bridge_port", "in_bridge_port_list", "in_interface", "in_interface_list", "ingress_priority", "ipsec_policy", "jump_target", "limit", "log", "log_prefix", "nth", "out_bridge_port", "out_bridge_port_list", "out_interface", "out_interface_list", "packet_mark", "packet_size", "per_connection_classifier", "port", "priority", "random", "src_address", "src_address_list", "src_address_type", "src_mac_address", "src_port", "tcp_flags", "tcp_mss", "time", "tls_host", "tos"},
+			"in the other tests of the resource": {"address_list", "address_list_timeout", "comment", "content", "disabled", "dscp", "dst_address", "dst_address_list", "dst_address_type", "dst_limit", "dst_port", "headers", "hop_limit", "in_bridge_port", "in_bridge_port_list", "in_interface", "in_interface_list", "ingress_priority", "ipsec_policy", "jump_target", "limit", "log", "log_prefix", "nth", "out_bridge_port", "out_bridge_port_list", "out_interface", "out_interface_list", "packet_mark", "packet_size", "per_connection_classifier", "port", "priority", "random", "src_address", "src_address_list", "src_address_type", "src_mac_address", "src_port", "tcp_flags", "tcp_mss", "time", "tls_host", "tos"},
 		},
 		fixed: why{
 			"The code belongs to ICMPv6.": {"protocol"},
-			"add requires it":             {"chain"},
+			"add requires it":             {"action", "chain"},
 		},
 	})
 }
@@ -140,10 +141,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 `},
 		untested: why{
@@ -153,6 +154,9 @@ resource "routeros_interface_list" "b" {
 			"Another action takes it.": {"action"},
 			"add requires it":          {"chain"},
 		},
+		required: why{
+			"RouterOS refuses action = jump without it": {"jump_target"},
+		},
 	})
 }
 
@@ -161,6 +165,7 @@ var lifecycleIpv6FirewallRawApart3 = lifecycle{
 	resource: "routeros_ipv6_firewall_raw",
 	path:     "/ipv6/firewall/raw",
 	values: map[string]pair{
+		"action":   {"add-src-to-address-list", "add-src-to-address-list"},
 		"chain":    {"lifecycle", "lifecycle"},
 		"protocol": {"tcp", "!udp"},
 	},
@@ -176,17 +181,17 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 `},
 		untested: why{
-			"in the other tests of the resource": {"action", "address_list", "address_list_timeout", "comment", "content", "disabled", "dscp", "dst_address", "dst_address_list", "dst_address_type", "dst_limit", "dst_port", "headers", "hop_limit", "icmp_options", "in_bridge_port", "in_bridge_port_list", "in_interface", "in_interface_list", "ingress_priority", "ipsec_policy", "jump_target", "limit", "log", "log_prefix", "nth", "out_bridge_port", "out_bridge_port_list", "out_interface", "out_interface_list", "packet_mark", "packet_size", "per_connection_classifier", "port", "priority", "random", "src_address", "src_address_list", "src_address_type", "src_mac_address", "src_port", "tcp_flags", "tcp_mss", "time", "tls_host", "tos"},
+			"in the other tests of the resource": {"address_list", "address_list_timeout", "comment", "content", "disabled", "dscp", "dst_address", "dst_address_list", "dst_address_type", "dst_limit", "dst_port", "headers", "hop_limit", "icmp_options", "in_bridge_port", "in_bridge_port_list", "in_interface", "in_interface_list", "ingress_priority", "ipsec_policy", "jump_target", "limit", "log", "log_prefix", "nth", "out_bridge_port", "out_bridge_port_list", "out_interface", "out_interface_list", "packet_mark", "packet_size", "per_connection_classifier", "port", "priority", "random", "src_address", "src_address_list", "src_address_type", "src_mac_address", "src_port", "tcp_flags", "tcp_mss", "time", "tls_host", "tos"},
 		},
 		fixed: why{
-			"add requires it": {"chain"},
+			"add requires it": {"action", "chain"},
 		},
 	})
 }
@@ -211,10 +216,10 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 resource "routeros_interface_list" "a" {
-  name = "lifecycle-a"
+  name = "lifecycle-list-a"
 }
 resource "routeros_interface_list" "b" {
-  name = "lifecycle-b"
+  name = "lifecycle-list-b"
 }
 `},
 		untested: why{

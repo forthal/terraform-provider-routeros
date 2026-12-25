@@ -200,7 +200,7 @@ provider "routeros" {
 
 Turn it on for changes of the firewall, addresses, bridges, VLANs, routes and services. It needs `apis://` or `api://`; with `https://` the provider refuses it. The login needs the policies `api`, `read` and `write`. If the provider cannot connect after a change:
 
-- The apply fails with an error that starts with `Safe Mode:`, the change is undone, and the state does not have it. Changes of the same apply that were confirmed before stay.
+- The apply fails with an error that starts with `Safe Mode:`, the change is undone, and the state does not have it: a new resource is not in the state, and one that was to be changed keeps its old values there. Attributes that are sets, such as the ports of a firewall rule, are an exception: the state has the new values until the next plan reads the router, so do not use `-refresh=false` then. Changes of the same apply that were confirmed before stay.
 - The router stays out of reach until the undo, for up to `safe_mode_timeout` seconds (60 by default, at least 30). The provider tries to connect until ten seconds before that, because a changed bridge port, for example, may need some seconds. If it is cut off completely, the router undoes the change by itself at that time, also when Terraform was killed. **Wait for it, and do not restart the router: RouterOS keeps the change over a restart.**
 
 What to know:
@@ -209,9 +209,10 @@ What to know:
 - **One wrong change undoes those that shared its check**, usually up to ten, and each of them gets the error, which lists them all. `terraform apply -parallelism=1` gives every change its own check.
 - **A change of what the provider itself connects with is always undone**: the address in `hosturl`, the port or the certificate of the service, its user. Make such a change without `safe_mode`, above all that of its own password, which RouterOS cannot undo.
 - **RouterOS cannot undo everything.** Files and certificates are written without Safe Mode. The password of a user and the servers of the NTP client stay changed, a removed address list entry with a `timeout` does not come back, and **neither does a field that had no value before**: an address that an update adds to a firewall rule stays, and so does the `disabled` of a rule for which it was never set. If such an update cuts off the provider, the router stays out of reach, so add a new rule instead of narrowing the one that lets Terraform in. After an undo the provider compares the router with the state before, and the error names what is still changed.
+- **A single change has less time**: `safe_mode_timeout` minus 16.5 seconds, 43.5 by default, even if `rest_timeout` allows more. If the router needs longer for one, raise `safe_mode_timeout`; the error says so.
 - **It protects the connection of the provider**, not that of other people, and only against what shows at once.
-- **Everybody's changes count.** What somebody else changes on the router during a check is undone together with a wrong change of the provider. After 100 changes in one check, RouterOS turns Safe Mode off and keeps them; the error says so.
-- **Only one session can hold Safe Mode.** If somebody else does, in WinBox for example, the provider waits for 30 seconds, then fails without writing anything. It never ends the Safe Mode of others. Another session of the same user can end that of the provider, so give Terraform a user of its own.
+- **Everybody's changes count.** What somebody else changes on the router during a check is undone together with a wrong change of the provider. After 100 changes in one check, RouterOS turns Safe Mode off and keeps them: if the provider still reaches the router, that is fine, and otherwise the error says so.
+- **Only one session can hold Safe Mode.** If somebody else does, in WinBox for example, the provider waits for 30 seconds, then fails without writing anything. That includes a second run of Terraform and a second `provider` block for the same router: do not let them change it at the same time. It never ends the Safe Mode of others. Another session of the same user can end that of the provider, so give Terraform a user of its own.
 
 ## Many resources of one kind
 

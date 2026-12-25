@@ -36,7 +36,7 @@ to stop, waits two seconds, and shows no error from it any more.
 | When | 5 to 7 ms after the holder closed its connection (4 of 4), 1 to 2 ms after `unroll` (3 of 3) |
 | `take` while another session holds it, API or console | No error: the answer lacks `ret=true`. Nothing is taken over |
 | `release` and `unroll` from another session | Of the **same user**: they work, also on Safe Mode of the console. Of another user, also one of the group `full`: nothing happens, without an error |
-| More than 100 changes | The 101st turns Safe Mode off and all of them stay (4 of 4). The holder's `print` shows `enabled=false` with `current=true`; `unroll` answers `ret=false` after 5 s. Changes of other sessions count too |
+| More than 100 changes | The 101st turns Safe Mode off and all of them stay (4 of 4). The holder's `print` shows `enabled=false` with `current=true`; `unroll` and `release` answer `ret=false` after 5 s (`release` once `ret=true` at once, 1 of 9), and closing the connection undoes nothing. Another session can take Safe Mode meanwhile. Changes of other sessions count too |
 | Policies | `api` and `read` are enough for `take` and `unroll`; an account that can write needs nothing more |
 | Put back | 49 of 58 changes tried, in 25 menus, among them users, groups, SSH keys, WireGuard, bridges, routes, services and the order of firewall rules. A removed item comes back with its `.id` and its place. For fields see "The end of the undo" |
 | Not put back | Changing or removing a file, everything in `/certificate` (a removed private key is gone), **the password of a user**, the servers of the NTP client. `/system/history` tells: such a change has an empty `undo`, or no entry. The reverse is not true |
@@ -114,12 +114,15 @@ decision 2 is in the table above.
    5. if the check passes: looks whether it still holds Safe Mode, releases
       it, and removes the job. The job goes last: if the connection is lost
       before the release, it still ends Safe Mode, which the router would
-      otherwise hold for a quarter of an hour or more,
+      otherwise hold for a quarter of an hour or more. If RouterOS has turned
+      Safe Mode off after more than 100 changes, there is nothing to release:
+      they are kept, and good, because the check has passed,
    6. if not: sends `unroll` over the open connection. If that is cut too, it
       drops the connection with what is not delivered yet, and waits for the
       job. When it can connect again, it ends the old session on the router,
       which may not know that the connection is gone, and takes Safe Mode for
-      a moment: only that shows the end of the undo. Then it compares the item
+      a moment: only that shows the end of the undo. If it does not get it, it
+      says that it cannot tell, and leaves the job. Then it compares the item
       of each write with that from before, and the write fails with an error
       that says the change was undone, and what of it was not. It also says so
       after a restart of the router, which its uptime shows, or after more
@@ -127,7 +130,9 @@ decision 2 is in the table above.
 
    The resource whose write was undone gets the error, so the state does not
    list what the router does not have; after a failed update it keeps the old
-   values. The writes have a connection of their own. Reads of other resources
+   values. The Terraform SDK does not allow that for sets, such as the ports of
+   a rule: it saves the planned ones, until the next plan reads the router. A write has `safe_mode_timeout` minus 16.5 s, so that the check
+   comes in time. The writes have a connection of their own. Reads of other resources
    go on over the usual one, and are tried once more if the write cut them off.
    A login that the router refuses in the check is final: more tries could look
    like an attack.
@@ -177,6 +182,8 @@ decision 2 is in the table above.
 - It protects the connection of this provider, not that of other people, and
   only against what shows within the check, not against a lease that expires
   an hour later.
+- Two runs of Terraform, or two `provider` blocks, for one router are
+  "somebody else" to each other: one can fail after waiting for 30 s.
 - Earlier writes of the same apply stay: it is not a transaction.
 - Restarting the router while a change waits for its undo keeps the change.
   Wait for `safe_mode_timeout` instead of pulling the plug.

@@ -137,6 +137,7 @@ resource "routeros_ip_firewall_filter" "test" {
 	}
 	for name, more := range map[string]string{"new connections": `connection_state = ["new"]`, "everything": ""} {
 		t.Run(name, func(t *testing.T) {
+			undone := regexp.MustCompile(`(?s)Safe\s+Mode:.*the\s+router\s+undid\s+it`)
 			resource.Test(t, resource.TestCase{
 				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
@@ -167,6 +168,10 @@ resource "routeros_ip_firewall_filter" "test" {
 							return nil
 						},
 					},
+					// The same mistake in an update: the router is as before. The state needs a refresh for the ports: TestSafeModeState.
+					{Config: config(more, `"8728", "8729"`), ExpectError: undone},
+					{RefreshState: true, ExpectNonEmptyPlan: true}, // with the mistake still in the configuration
+					{Config: config(more, `"1"`), PlanOnly: true},
 				},
 			})
 		})
@@ -430,6 +435,36 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 			t.Errorf("after 101 changes: %+v %v", state, err)
 		}
 		c.removeJob(s, s.job)
+		_ = s.Close()
+		time.Sleep(2 * time.Second)
+		if n := safeModeCount(t, rest); n != 101 {
+			t.Errorf("%d entries after the end of the session, want 101", n)
+		}
+	})
+
+	// The provider keeps so many changes, too, as long as it can still connect.
+	t.Run("100 changes of others", func(t *testing.T) {
+		t.Cleanup(func() { removeSafeModeItems(t, rest) })
+		others := make(chan error, 1)
+		go func() {
+			time.Sleep(200 * time.Millisecond) // in the wait before the check
+			for n := 2; n <= 102; n++ {
+				if _, err := CreateItem(t.Context(), safeModeEntry(n), safeModeList, c.ApiClient); err != nil {
+					others <- err
+					return
+				}
+			}
+			others <- nil
+		}()
+		if _, err := CreateItem(t.Context(), safeModeEntry(1), safeModeList, c); err != nil {
+			t.Error(err)
+		}
+		if err := <-others; err != nil {
+			t.Error(err)
+		}
+		if n := safeModeCount(t, rest); n != 102 {
+			t.Errorf("%d entries, want 102", n)
+		}
 	})
 
 	// The check would pass too early if a rule took longer to work.

@@ -86,6 +86,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
+	"/ipv6/dhcp-relay": {
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65001", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65002", "name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"dhcp-server": "2001:db8::1", "disabled": "yes", "interface": "bridge", "name": "t012a"},
+	},
 	"/ipv6/dhcp-relay/option": {
 		item: MikrotikItem{"code": "1", "name": "t012a"},
 	},
@@ -190,6 +197,17 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		allow-disable-external-interface=yes | no
 		show-dummy-rule=no | yes`,
+	},
+	{path: "/ipv6/dhcp-relay",
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65001", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65002", "name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"dhcp-server": "2001:db8::1", "disabled": "yes", "interface": "bridge", "name": "t012a"},
+		fields: `
+		dhcp-options=t012-extra2 | client_mac
+		link-address=2001:db8::1 | ::
+		store-relayed-bindings=yes | no`,
 	},
 	{path: "/ipv6/dhcp-relay/option",
 		item: MikrotikItem{"code": "1", "name": "t012a"},

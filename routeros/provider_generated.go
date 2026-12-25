@@ -18,6 +18,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_pool":                      ResourceIPPool,
 	"routeros_ip_upnp":                      ResourceUPNPSettings,
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_relay":              ResourceIpv6DhcpRelay,
 	"routeros_ipv6_dhcp_relay_option":       ResourceIpv6DhcpRelayOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
@@ -35,6 +36,7 @@ var generatedUnsettableFields = map[string][]string{
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
 	"/ip/dhcp-server/alert": {"valid-server"},
+	"/ipv6/dhcp-relay":      {"dhcp-server"},
 	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
 }
 
@@ -66,6 +68,11 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
+	},
+	"/ipv6/dhcp-relay": {
+		"::":         {"link-address"},
+		"client_mac": {"dhcp-options"},
+		"no":         {"store-relayed-bindings"},
 	},
 	"/ipv6/dhcp-relay/option": {
 		"empty": {"value"},

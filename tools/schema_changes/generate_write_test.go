@@ -1,0 +1,137 @@
+package main
+
+import (
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+	"testing"
+)
+
+// What make generate may write over, and what it takes away.
+func TestGenerateChanges(t *testing.T) {
+	f, own := measuredAlert(t)
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	all := []*generated{g}
+	const resource = "routeros/resource_ip_dhcp_server_alert.go"
+	repository := func(t *testing.T, files map[string]string) string {
+		root := t.TempDir()
+		for path, src := range files {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(root, path)), 0o755); err != nil {
+				t.Fatal(err)
+			}
+			if err := os.WriteFile(filepath.Join(root, path), []byte(src), 0o644); err != nil {
+				t.Fatal(err)
+			}
+		}
+		return root
+	}
+	t.Run("nothing is there", func(t *testing.T) {
+		root := repository(t, map[string]string{"routeros/provider.go": "package routeros\n"})
+		files, err := f.changes(root, all)
+		if err != nil || len(files) != 6 {
+			t.Fatalf("%v %v", slices.Collect(maps.Keys(files)), err)
+		}
+		// With them there, nothing changes; without the own part, they go.
+		files["routeros/provider.go"] = "package routeros\n"
+		root = repository(t, files)
+		if again, err := f.changes(root, all); err != nil || len(again) != 0 {
+			t.Errorf("again: %v %v", again, err)
+		}
+		gone, err := f.changes(root, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if src, ok := gone[resource]; !ok || src != "" {
+			t.Errorf("the resource without an own part stays: %v", slices.Collect(maps.Keys(gone)))
+		}
+	})
+	t.Run("a file by hand", func(t *testing.T) {
+		root := repository(t, map[string]string{"routeros/provider.go": "package routeros\n", resource: "package routeros\n"})
+		if _, err := f.changes(root, all); err == nil || !strings.Contains(err.Error(), "written by hand") {
+			t.Errorf("%v", err)
+		}
+	})
+	t.Run("in provider.go", func(t *testing.T) {
+		root := repository(t, map[string]string{"routeros/provider.go": "\t\"routeros_ip_dhcp_server_alert\":   ResourceIpDhcpServerAlert(),\n"})
+		if _, err := f.changes(root, all); err == nil || !strings.Contains(err.Error(), "provider.go has it, too") {
+			t.Errorf("%v", err)
+		}
+	})
+	t.Run("a test by hand", func(t *testing.T) {
+		for src, want := range map[string]string{
+			"package routeros\n": "",
+			"package routeros\n\nfunc TestAccIpDhcpServerAlertTest_basic(t *testing.T) {}\n": "has its test by hand",
+		} {
+			root := repository(t, map[string]string{"routeros/provider.go": "", "routeros/resource_ip_dhcp_server_alert_test.go": src})
+			if _, err := f.changes(root, all); (err != nil) != (want != "") || err != nil && !strings.Contains(err.Error(), want) {
+				t.Errorf("%q: %v", src, err)
+			}
+		}
+	})
+}
+
+func TestClearRuleOf(t *testing.T) {
+	const menu = "/ip/dhcp-server/alert"
+	done := func(ways ...string) clearBehavior {
+		return clearBehavior{Obs: clearDone, Ways: ways, Value: "v", Items: []string{"needed", "full"}, New: []string{"-", "-"}}
+	}
+	for name, tt := range map[string]struct {
+		old, new clearBehavior // on 7.24.8 and 7.25.3
+		unset    string        // the releases that offer an unset
+		ways     []string
+		compare  string
+		want     clearRule
+		err      string
+	}{
+		"measured":                       {old: done("empty", "none"), new: done("none", "empty"), want: clearRule{way: "empty", measured: true, value: "v"}},
+		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
+		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},
+		"depends on another field":       {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, err: "the prefix"},
+		"the person decides then":        {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, ways: []string{"unknown"}},
+		"nothing clears it":              {old: clearBehavior{Obs: clearNever, Value: "v"}, want: clearRule{never: true, measured: true, value: "v"}},
+		"an answer to what was measured": {old: done("empty"), ways: []string{"none"}, err: "the probe has measured it (empty): leave it out"},
+		"an answer to never":             {old: clearBehavior{Obs: clearNever}, ways: []string{"none"}, err: "nothing clears it: leave it out"},
+		"not measured":                   {old: clearBehavior{Obs: clearUnknown, Why: "no sample value"}, err: "no sample value"},
+		"assumed":                        {ways: []string{"no"}, want: clearRule{way: "no"}},
+		"two answers":                    {ways: []string{"empty", "no"}, err: "gap: removal: one of empty, no"},
+		"unset":                          {unset: "7.24.8 7.25.3", want: clearRule{unset: true}},
+		"unset and an answer":            {unset: "7.24.8 7.25.3", ways: []string{"empty"}, err: "RouterOS can unset it"},
+		"unset that does nothing":        {unset: "7.24.8 7.25.3", old: done("empty"), err: "an unset that did not clear it"},
+		"unset since 7.25": {unset: "7.25.3", old: done("empty"), new: done("unset", "empty"),
+			want: clearRule{unset: true, unsetSince: "7.25", way: "empty", measured: true, value: "v"}},
+		"unset since 7.25, not measured before": {unset: "7.25.3", err: "gap: removal: what clears it"},
+		"a comparison hides it":                 {old: done("empty"), compare: "TimeEqual", err: "gap: removal: keep, as TimeEqual hides"},
+		"kept":                                  {compare: "TimeEqual", ways: []string{"keep"}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := testFacts(t)
+			f.cleared = map[string]map[string]clearBehavior{"7.24.8": {}, "7.25.3": {}}
+			for v, b := range map[string]clearBehavior{"7.24.8": tt.old, "7.25.3": tt.new} {
+				if b.Obs != "" {
+					f.cleared[v][menu+" on-alert"] = b
+				}
+				m := f.menus[v][menu]
+				m.Unset = nil
+				if strings.Contains(tt.unset, v) {
+					m.Unset = []string{"on-alert"}
+				}
+				f.menus[v][menu] = m
+			}
+			got, err := f.clearRuleOf(menu, "on-alert", tt.ways, tt.compare)
+			if tt.err != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.err) {
+					t.Errorf("want %q, got %v", tt.err, err)
+				}
+				return
+			}
+			if err != nil || got != tt.want {
+				t.Errorf("got %+v, want %+v (%v)", got, tt.want, err)
+			}
+		})
+	}
+}

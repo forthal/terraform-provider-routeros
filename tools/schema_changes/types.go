@@ -12,6 +12,7 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-version"
@@ -322,6 +323,34 @@ func uniqueSorted(s []string) []string {
 	return slices.DeleteFunc(slices.Compact(s), func(v string) bool { return v == "" })
 }
 
+// timeRange is the shortest and the longest time in seconds, where the syntax has a
+// range that is one: 0s..7101w3d6h28m15s is every time that RouterOS can hold.
+func (t rosType) timeRange() (lo, hi int, ok bool) {
+	if len(t.Times) != 2 || len(t.Words) > 0 {
+		return 0, 0, false
+	}
+	from, err1 := routeros.ParseDuration(t.Times[0], time.Second)
+	to, err2 := routeros.ParseDuration(t.Times[1], time.Second)
+	if err1 != nil || err2 != nil || from%time.Second != 0 || to%time.Second != 0 || to/time.Second > math.MaxInt32 {
+		return 0, 0, false
+	}
+	return int(from / time.Second), int(to / time.Second), true
+}
+
+// timesWithin are two times that the syntax allows: these, or else its ends.
+func (t rosType) timesWithin(times ...string) []string {
+	lo, hi, ok := t.timeRange()
+	if !ok {
+		return times
+	}
+	for _, v := range times {
+		if d, err := routeros.ParseDuration(v, time.Second); err != nil || int(d/time.Second) < lo || int(d/time.Second) > hi {
+			return t.Times
+		}
+	}
+	return times
+}
+
 // closedEnum is true when the argument takes only keywords.
 func (t rosType) closedEnum() bool {
 	return len(t.Words) > 0 && !t.Bool && !t.Open && len(t.Ints) == 0 && !t.Time && !t.String && !t.Other &&
@@ -331,6 +360,12 @@ func (t rosType) closedEnum() bool {
 // onlyInts is true when the argument takes only whole numbers.
 func (t rosType) onlyInts() bool {
 	return len(t.Ints) > 0 && len(t.Words) == 0 && !t.Open && !t.Time && !t.String && !t.Other && !t.Decimal
+}
+
+// asksList is true when the syntax leaves open whether the argument takes one
+// value or several.
+func (t rosType) asksList() bool {
+	return !t.List && !t.Bool && (t.Part || !t.Time && (t.Other || t.Plural))
 }
 
 // typeProblem is a provider attribute whose type does not match RouterOS.

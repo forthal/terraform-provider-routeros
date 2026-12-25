@@ -1,0 +1,377 @@
+# Items that other resources refer to, by menu: {object: /ip/vrf} in test of an own
+# part stands for two of them. @ is a in the first and b in the second, % is 1 and 2.
+# ref is the expression, is the value on the router: lifecycle-@ if it is left out.
+/interface/bridge:
+  what: bridges
+  ref: routeros_interface_bridge.@.name
+  hcl: |
+    resource "routeros_interface_bridge" "@" {
+      name = "lifecycle-@"
+    }
+/interface/vxlan:
+  what: VXLAN interfaces
+  ref: routeros_interface_vxlan.@.name
+  hcl: |
+    resource "routeros_interface_vxlan" "@" {
+      name = "lifecycle-@"
+      vni  = 10%
+    }
+/interface/list:
+  what: interface lists
+  ref: routeros_interface_list.@.name
+  hcl: |
+    resource "routeros_interface_list" "@" {
+      name = "lifecycle-@"
+    }
+/ip/vrf:
+  what: VRFs
+  ref: routeros_ip_vrf.@.name
+  hcl: |
+    resource "routeros_interface_bridge" "vrf_@" {
+      name = "lifecycle-vrf-@"
+    }
+    resource "routeros_ip_vrf" "@" {
+      name       = "lifecycle-@"
+      interfaces = [routeros_interface_bridge.vrf_@.name]
+    }
+/routing/table:
+  what: routing tables
+  ref: routeros_routing_table.@.name
+  hcl: |
+    resource "routeros_routing_table" "@" {
+      name = "lifecycle-@"
+      fib  = true
+    }
+/ip/firewall/layer7-protocol:
+  what: layer 7 patterns
+  ref: routeros_ip_firewall_layer7_protocol.@.name
+  hcl: |
+    resource "routeros_ip_firewall_layer7_protocol" "@" {
+      name   = "lifecycle-@"
+      regexp = "@"
+    }
+/certificate:
+  what: certificates
+  ref: routeros_system_certificate.@.name
+  hcl: |
+    resource "routeros_system_certificate" "@" {
+      name        = "lifecycle-@"
+      common_name = "lifecycle-@"
+      key_size    = "prime256v1"
+      trusted     = true
+      sign {}
+    }
+/ip/ipsec/peer:
+  what: IPsec peers
+  ref: routeros_ip_ipsec_peer.@.name
+  hcl: |
+    resource "routeros_ip_ipsec_peer" "@" {
+      name          = "lifecycle-@"
+      address       = "192.0.2.10%/32"
+      exchange_mode = "ike2"
+      disabled      = true
+    }
+/ip/ipsec/key/rsa:
+  what: RSA keys
+  ref: routeros_ip_ipsec_key.@.name
+  hcl: |
+    resource "routeros_ip_ipsec_key" "@" {
+      name     = "lifecycle-@"
+      key_size = 2048
+    }
+/ip/ipsec/policy/group:
+  what: policy groups
+  ref: routeros_ip_ipsec_policy_group.@.name
+  hcl: |
+    resource "routeros_ip_ipsec_policy_group" "@" {
+      name = "lifecycle-@"
+    }
+/ip/ipsec/profile:
+  what: IPsec profiles
+  ref: routeros_ip_ipsec_profile.@.name
+  hcl: |
+    resource "routeros_ip_ipsec_profile" "@" {
+      name = "lifecycle-@"
+    }
+/ip/ipsec/proposal:
+  what: IPsec proposals
+  ref: routeros_ip_ipsec_proposal.@.name
+  hcl: |
+    resource "routeros_ip_ipsec_proposal" "@" {
+      name = "lifecycle-@"
+    }
+/caps-man/channel:
+  what: channels
+  ref: routeros_capsman_channel.@.name
+  hcl: |
+    resource "routeros_capsman_channel" "@" {
+      name = "lifecycle-@"
+    }
+/caps-man/datapath:
+  what: datapaths
+  ref: routeros_capsman_datapath.@.name
+  hcl: |
+    resource "routeros_capsman_datapath" "@" {
+      name = "lifecycle-@"
+    }
+/caps-man/rates:
+  what: rates
+  ref: routeros_capsman_rates.@.name
+  hcl: |
+    resource "routeros_capsman_rates" "@" {
+      name = "lifecycle-@"
+    }
+/caps-man/security:
+  what: security profiles
+  ref: routeros_capsman_security.@.name
+  hcl: |
+    resource "routeros_capsman_security" "@" {
+      name = "lifecycle-@"
+    }
+/caps-man/configuration:
+  what: configurations
+  ref: routeros_capsman_configuration.@.name
+  hcl: |
+    resource "routeros_capsman_configuration" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/aaa:
+  what: AAA profiles
+  ref: routeros_wifi_aaa.@.name
+  hcl: |
+    resource "routeros_wifi_aaa" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/channel:
+  what: channels
+  ref: routeros_wifi_channel.@.name
+  hcl: |
+    resource "routeros_wifi_channel" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/configuration:
+  what: configurations
+  ref: routeros_wifi_configuration.@.name
+  hcl: |
+    resource "routeros_wifi_configuration" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/datapath:
+  what: datapaths
+  ref: routeros_wifi_datapath.@.name
+  hcl: |
+    resource "routeros_wifi_datapath" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/interworking:
+  what: interworking profiles
+  ref: routeros_wifi_interworking.@.name
+  hcl: |
+    resource "routeros_wifi_interworking" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/security:
+  what: security profiles
+  ref: routeros_wifi_security.@.name
+  hcl: |
+    resource "routeros_wifi_security" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wifi/steering:
+  what: steering profiles
+  ref: routeros_wifi_steering.@.name
+  hcl: |
+    resource "routeros_wifi_steering" "@" {
+      name = "lifecycle-@"
+    }
+/interface/wireless/security-profiles:
+  what: security profiles
+  ref: routeros_interface_wireless_security_profiles.@.name
+  hcl: |
+    resource "routeros_interface_wireless_security_profiles" "@" {
+      name = "lifecycle-@"
+    }
+/ip/hotspot/profile:
+  what: hotspot profiles
+  ref: routeros_ip_hotspot_profile.@.name
+  hcl: |
+    resource "routeros_ip_hotspot_profile" "@" {
+      name = "lifecycle-@"
+    }
+/ip/hotspot/user/profile:
+  what: user profiles
+  ref: routeros_ip_hotspot_user_profile.@.name
+  hcl: |
+    resource "routeros_ip_hotspot_user_profile" "@" {
+      name = "lifecycle-@"
+    }
+/ip/hotspot:
+  what: hotspots that are off
+  ref: routeros_ip_hotspot.@.name
+  hcl: |
+    resource "routeros_interface_bridge" "hotspot_@" {
+      name = "lifecycle-hotspot-@"
+    }
+    resource "routeros_ip_hotspot" "@" {
+      name      = "lifecycle-@"
+      interface = routeros_interface_bridge.hotspot_@.name
+      disabled  = true
+    }
+/ip/pool:
+  what: address pools
+  ref: routeros_ip_pool.@.name
+  hcl: |
+    resource "routeros_ip_pool" "@" {
+      name   = "lifecycle-@"
+      ranges = ["198.51.100.%1-198.51.100.%9"]
+    }
+/ip/dhcp-server:
+  what: DHCP servers that are off
+  ref: routeros_ip_dhcp_server.@.name
+  hcl: |
+    resource "routeros_interface_bridge" "dhcp_@" {
+      name = "lifecycle-dhcp-@"
+    }
+    resource "routeros_ip_dhcp_server" "@" {
+      name      = "lifecycle-@"
+      interface = routeros_interface_bridge.dhcp_@.name
+      disabled  = true
+    }
+/ip/dhcp-server/option:
+  what: DHCP options
+  ref: routeros_ip_dhcp_server_option.@.name
+  hcl: |
+    resource "routeros_ip_dhcp_server_option" "@" {
+      name  = "lifecycle-@"
+      code  = 8%
+      value = "'@'"
+    }
+/ip/dhcp-server/option/sets:
+  what: option sets
+  ref: routeros_ip_dhcp_server_option_sets.@.name
+  hcl: |
+    resource "routeros_ip_dhcp_server_option" "set_@" {
+      name  = "lifecycle-set-@"
+      code  = 9%
+      value = "'@'"
+    }
+    resource "routeros_ip_dhcp_server_option_sets" "@" {
+      name    = "lifecycle-@"
+      options = routeros_ip_dhcp_server_option.set_@.name
+    }
+/ipv6/dhcp-server/option:
+  what: DHCPv6 options
+  ref: routeros_ipv6_dhcp_server_option.@.name
+  hcl: |
+    resource "routeros_ipv6_dhcp_server_option" "@" {
+      name  = "lifecycle-@"
+      code  = 8%
+      value = "'@'"
+    }
+/ipv6/dhcp-client/option:
+  what: DHCPv6 options
+  ref: routeros_ipv6_dhcp_client_option.@.name
+  hcl: |
+    resource "routeros_ipv6_dhcp_client_option" "@" {
+      name  = "lifecycle-@"
+      code  = 8%
+      value = "'@'"
+    }
+/queue/simple:
+  what: simple queues
+  ref: routeros_queue_simple.@.name
+  hcl: |
+    resource "routeros_queue_simple" "@" {
+      name   = "lifecycle-@"
+      target = ["192.0.2.10%/32"]
+    }
+/ipv6/pool:
+  what: IPv6 pools
+  ref: routeros_ipv6_pool.@.name
+  hcl: |
+    resource "routeros_ipv6_pool" "@" {
+      name          = "lifecycle-@"
+      prefix        = "2001:db8:2%::/48"
+      prefix_length = 64
+    }
+/routing/bgp/instance:
+  what: BGP instances
+  ref: routeros_routing_bgp_instance.@.name
+  hcl: |
+    resource "routeros_routing_bgp_instance" "@" {
+      name = "lifecycle-@"
+      as   = "6500%"
+    }
+/routing/ospf/instance:
+  what: OSPF instances
+  ref: routeros_routing_ospf_instance.@.name
+  hcl: |
+    resource "routeros_routing_ospf_instance" "@" {
+      name = "lifecycle-@"
+    }
+/routing/ospf/area:
+  what: OSPF areas
+  ref: routeros_routing_ospf_area.@.name
+  hcl: |
+    resource "routeros_routing_ospf_instance" "area_@" {
+      name = "lifecycle-area-@"
+    }
+    resource "routeros_routing_ospf_area" "@" {
+      name     = "lifecycle-@"
+      instance = routeros_routing_ospf_instance.area_@.name
+      area_id  = "0.0.0.%"
+    }
+/snmp/community:
+  what: SNMP communities
+  ref: routeros_snmp_community.@.name
+  hcl: |
+    resource "routeros_snmp_community" "@" {
+      name      = "lifecycle-@"
+      addresses = ["192.0.2.%/32"]
+    }
+/user-manager/limitation:
+  what: limitations
+  ref: routeros_user_manager_limitation.@.name
+  hcl: |
+    resource "routeros_user_manager_limitation" "@" {
+      name = "lifecycle-@"
+    }
+/user-manager/profile:
+  what: profiles
+  ref: routeros_user_manager_profile.@.name
+  hcl: |
+    resource "routeros_user_manager_profile" "@" {
+      name = "lifecycle-@"
+    }
+/user-manager/user:
+  what: users
+  ref: routeros_user_manager_user.@.name
+  hcl: |
+    resource "routeros_user_manager_user" "@" {
+      name = "lifecycle-@"
+    }
+/user-manager/user/group:
+  what: user groups
+  ref: routeros_user_manager_user_group.@.name
+  hcl: |
+    resource "routeros_user_manager_user_group" "@" {
+      name = "lifecycle-@"
+    }
+/zerotier:
+  what: ZeroTier instances that are off
+  ref: routeros_zerotier.@.name
+  hcl: |
+    resource "routeros_zerotier" "@" {
+      name     = "lifecycle-@"
+      port     = 999%
+      disabled = true
+    }
+/file:
+  what: files
+  ref: routeros_file.@.name
+  is: lifecycle-@.txt
+  hcl: |
+    resource "routeros_file" "@" {
+      name     = "lifecycle-@.txt"
+      contents = "0.0.0.0 @.example"
+    }

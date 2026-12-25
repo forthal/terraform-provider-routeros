@@ -143,6 +143,9 @@ func validateExample(t *testing.T, name string, values map[string]cty.Value) err
 
 // The expressions of the upgrade guide for texts and lists, run by Terraform.
 func TestUpgradeGuideConversions(t *testing.T) {
+	if !testInOwnProcess(t) {
+		return
+	}
 	if os.Getenv(resource.EnvTfAcc) != "" {
 		t.Skip("unit test, skipped when TF_ACC is set")
 	}
@@ -204,5 +207,5 @@ func TestUpgradeGuideConversions(t *testing.T) {
 			Check: resource.TestCheckOutput("result", c.want),
 		})
 	}
-	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+	testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 }

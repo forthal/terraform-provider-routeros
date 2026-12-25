@@ -315,3 +315,44 @@ func TestAccClearNeededFields(t *testing.T) {
 		}
 	})
 }
+
+// What clears a field that has its default by another one depends on that one, as for
+// a field of neededWith.
+func TestRemovalOfDepends(t *testing.T) {
+	want := map[string]map[string]bool{}
+	for path, fields := range neededWith {
+		want[path] = map[string]bool{}
+		for field := range fields {
+			want[path][field] = true
+		}
+	}
+	for path, fields := range defaultBy {
+		if want[path] == nil {
+			want[path] = map[string]bool{}
+		}
+		for field := range fields {
+			want[path][field] = true
+		}
+	}
+	seen := 0
+	for name, r := range Provider().ResourcesMap {
+		meta := r.Schema[MetaResourcePath]
+		if meta == nil {
+			continue
+		}
+		path, _ := meta.Default.(string)
+		for attr, field := range attributeFields(r.Schema) {
+			switch got := RemovalOf(r.Schema, attr); {
+			case (got == "depends") && !want[path][field]:
+				t.Errorf("%s.%s: depends, and no table says on what", name, attr)
+			case got == "depends":
+				seen++
+			case defaultBy[path][field].clear != nil:
+				t.Errorf("%s.%s: want depends, got %q", name, attr, got)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no field depends on another one")
+	}
+}

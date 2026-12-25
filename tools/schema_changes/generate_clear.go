@@ -1,0 +1,230 @@
+package main
+
+import (
+	"fmt"
+	"maps"
+	"slices"
+	"strings"
+)
+
+// What an update sends to clear an attribute of a generated resource. The dumps
+// say it where RouterOS offers an unset (menus/) and where the probe measured it
+// (cleared/). The own part answers for the rest (removal). It goes into tables
+// next to those of routeros/mikrotik_clearing_rules.go, which are for the
+// resources by hand.
+
+// clearRule is what clears an argument. The zero value: nothing is sent.
+type clearRule struct {
+	unset      bool // RouterOS offers it
+	unsetSince string
+	way        string // unset, empty, or the value to send; next to unset, for the releases before unsetSince
+	measured   bool   // the way, or that nothing clears it; or else the own part says so
+	never      bool
+	value      string // of the measurement
+}
+
+// clearedBy joins the measurements of the releases: the ways that cleared the
+// argument on each of them.
+func (f *facts) clearedBy(menu, arg string) clearBehavior {
+	var out clearBehavior
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		b, ok := f.cleared[v][menu+" "+arg]
+		switch {
+		case !ok || b.Obs == clearUnknown:
+			if out.Obs == "" && ok {
+				out.Why = b.Why
+			}
+		case out.Obs == "":
+			out = b
+			out.Ways = slices.Clone(b.Ways)
+		case out.Obs != b.Obs:
+			return clearBehavior{Obs: clearDiffers, Why: fmt.Sprintf("%s on one release, %s on %s", out.Obs, b.Obs, v)}
+		default:
+			out.Ways = slices.DeleteFunc(out.Ways, func(w string) bool { return !slices.Contains(b.Ways, w) })
+			if out.Obs == clearDone && len(out.Ways) == 0 {
+				return clearBehavior{Obs: clearDiffers, Why: "no way clears it on every release"}
+			}
+		}
+	}
+	return out
+}
+
+// offersUnset tells whether RouterOS offers to unset an argument, and the first
+// release that does, where an older one has the argument and does not.
+func (f *facts) offersUnset(menu, arg string) (since string, ok bool) {
+	older := false
+	for _, v := range sortedVersions(f.syntax) {
+		m, dumped := f.menus[v][menu]
+		if _, has := f.syntax[v].get(menu, arg); !has || !dumped {
+			continue
+		}
+		if slices.Contains(m.Unset, arg) {
+			if older {
+				return minorOf(v), true
+			}
+			return "", true
+		}
+		older = true
+	}
+	return "", false
+}
+
+// clearRuleOf decides how an argument is cleared. ways are the answers of the own
+// part. compare is a comparison that hides the removal, if there is one.
+func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (clearRule, error) {
+	b := f.clearedBy(menu, arg)
+	since, offered := f.offersUnset(menu, arg)
+	contradicted := "" // the release whose unset does nothing
+	for _, v := range slices.Sorted(maps.Keys(f.cleared)) {
+		m := f.cleared[v][menu+" "+arg]
+		if (m.Obs == clearDone || m.Obs == clearNever) && slices.Contains(f.menus[v][menu].Unset, arg) && !slices.Contains(m.Ways, "unset") {
+			contradicted = v
+		}
+	}
+	keep := slices.Contains(ways, "keep")
+	list := strings.Join(ways, ", ")
+	if len(ways) > 1 {
+		return clearRule{}, fmt.Errorf("gap: removal: one of %s", list)
+	}
+	switch {
+	case len(ways) == 1 && (ways[0] == "old" || ways[0] == "hidden"):
+		return clearRule{}, nil // as before: nobody has measured it, or the plan does not show the removal
+	case compare != "" && !keep:
+		return clearRule{}, fmt.Errorf("gap: removal: keep, as %s hides that the value was removed; or an own comparison", compare)
+	case keep && offered && compare == "":
+		return clearRule{}, fmt.Errorf("removal: keep: RouterOS can unset it")
+	case keep:
+		return clearRule{}, nil
+	case b.Obs == clearDone && len(ways) > 0:
+		return clearRule{}, fmt.Errorf("removal: %s: the probe has measured it (%s): leave it out", list, strings.Join(b.Ways, ", "))
+	case b.Obs == clearNever && len(ways) > 0:
+		return clearRule{}, fmt.Errorf("removal: %s: the probe has measured that nothing clears it: leave it out", list)
+	case contradicted != "":
+		return clearRule{}, fmt.Errorf("RouterOS %s offers an unset that did not clear it, and the standard has nothing for that", contradicted)
+	case offered && since == "" && len(ways) > 0:
+		return clearRule{}, fmt.Errorf("removal: %s: RouterOS can unset it", list)
+	case offered && since == "":
+		return clearRule{unset: true, value: b.Value}, nil
+	}
+	rule := clearRule{unset: offered, unsetSince: since, value: b.Value}
+	if offered { // for the releases before
+		b.Ways = slices.DeleteFunc(b.Ways, func(w string) bool { return w == "unset" })
+	}
+	switch {
+	case b.Obs == clearDone && len(b.Ways) > 0:
+		rule.way, rule.measured = b.Ways[0], true
+	case b.Obs == clearNever:
+		rule.never, rule.measured = true, true
+	case len(ways) == 1 && ways[0] == "unknown":
+	case len(ways) == 1 && ways[0] == "never":
+		rule.never = true
+	case len(ways) == 1:
+		rule.way = ways[0]
+	default:
+		why := "it was not measured"
+		if b.Why != "" {
+			why = b.Why
+		}
+		return clearRule{}, fmt.Errorf("gap: removal: what clears it (empty, none, no, ...), keep or unknown; "+
+			"RouterOS cannot unset it on every release, and %s", why)
+	}
+	return rule, nil
+}
+
+// sampleItem is an item that add takes: with the first sample of what it needs,
+// or what the setup of the own part has.
+func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, error) {
+	if !info.has("add") {
+		return nil, nil
+	}
+	item := maps.Clone(own.Setup.Set)
+	if item == nil {
+		item = map[string]string{}
+	}
+	fresh, _ := f.added(own.Menu)
+	names := slices.Concat(fresh.Required, fresh.Filled)
+	for _, name := range own.Required {
+		for arg := range f.arguments(own.Menu) {
+			if snake(arg) == name {
+				names = append(names, arg)
+			}
+		}
+	}
+	for _, arg := range names {
+		if item[arg] != "" {
+			continue
+		}
+		v := f.sample(own.Menu, arg)
+		if c, ok := own.safe()[snake(arg)]; ok && len(c.Only) > 0 {
+			v = c.Only[0]
+		}
+		if v == "" {
+			return nil, fmt.Errorf("gap: setup.set: a value of %s for an item of the tests", arg)
+		}
+		item[arg] = v
+	}
+	if _, ok := f.arguments(own.Menu)["disabled"]; ok {
+		item["disabled"] = "yes"
+	}
+	for _, arg := range slices.Sorted(maps.Keys(item)) {
+		if c, ok := own.safe()[snake(arg)]; ok && !c.allows(item[arg], item["disabled"] == "yes") {
+			return nil, fmt.Errorf("setup.set: careful does not allow %s=%s: %s", arg, item[arg], c.Why)
+		}
+		if item["disabled"] != "yes" && takesEveryInterface(arg, item[arg]) {
+			return nil, fmt.Errorf("gap: setup.set: another value of %s than %s: %s", arg, item[arg], whyNotEvery)
+		}
+	}
+	return item, nil
+}
+
+// sample is one value of an argument, "" without.
+func (f *facts) sample(menu, arg string) string {
+	if line, ok := samplesFor(f.samples, menu, arg); ok {
+		return line.values[0]
+	}
+	_, syntax := f.typeOf(menu, arg)
+	if t := classify(arg, syntax); t.Bool {
+		return "yes"
+	} else if v := sampleValues(arg, syntax); len(v) > 0 {
+		return v[0]
+	}
+	return ""
+}
+
+// clearLine is a line of the tables for the tests on a router: "field=value",
+// and what has to be set with it. "" is for a field that nobody writes.
+func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
+	menu, v := own.Menu, a.clear.value
+	_, disabled := f.arguments(menu)["disabled"] // sampleItem has it then
+	rules := own.safe()
+	if c, ok := rules[a.name]; ok && (v == "" || !c.allows(v, disabled)) {
+		i := slices.IndexFunc(c.Only, func(v string) bool { return v != "" })
+		if i < 0 {
+			return "", nil // Nobody writes it.
+		}
+		v = c.Only[i]
+	}
+	if v == "" {
+		v = f.sample(menu, a.arg)
+	}
+	if v == "" {
+		return "", fmt.Errorf("gap: %s: a line in samples.txt, for the test of what clears it", a.name)
+	}
+	if !disabled && takesEveryInterface(a.arg, v) {
+		return "", fmt.Errorf("gap: %s: a line in samples.txt with another value than %s: %s", a.name, v, whyNotEvery)
+	}
+	escape := func(v string) string { return strings.ReplaceAll(v, " ", "%20") }
+	line := a.arg + "=" + escape(v)
+	if s, ok := samplesFor(f.samples, menu, a.arg); ok {
+		for _, kv := range s.with {
+			if c, ok := rules[snake(kv[0])]; ok && !c.allows(kv[1], disabled) {
+				return "", fmt.Errorf("%s: samples.txt has it with %s=%s, which careful does not allow: %s", a.name, kv[0], kv[1], c.Why)
+			}
+			if !disabled && takesEveryInterface(kv[0], kv[1]) {
+				return "", fmt.Errorf("%s: samples.txt has it with %s=%s: %s", a.name, kv[0], kv[1], whyNotEvery)
+			}
+			line += " " + kv[0] + "=" + escape(kv[1])
+		}
+	}
+	return line, nil
+}

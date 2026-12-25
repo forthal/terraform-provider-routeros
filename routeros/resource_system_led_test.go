@@ -11,6 +11,7 @@ func TestAccSystemLedTest_basic(t *testing.T) {
 		values:   map[string]ownValue{"leds": {pair{led, led}, "a LED of this board, free for the test"}},
 		fixed:    why{"another LED would have to be freed, too": {"leds"}},
 		required: why{"an add without it fails with missing =type=": {"type"}},
+		skip:     map[lifecycleStep]string{stepSeveral: "an LED has one enabled item"},
 		untested: why{
 			"no test router has a LED with colours":  {"color"},
 			"of the LEDs of a modem, which none has": {"modem_signal_threshold"},

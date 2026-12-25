@@ -16,7 +16,7 @@ package routeros
 //     field of fromTraffic.
 //
 // clearingWays has the same for the provider: TestClearingRules compares them.
-var clearedMenus = []clearedMenu{
+var clearedMenus = append([]clearedMenu{
 	{path: "/ip/pool", item: MikrotikItem{"name": "t070", "ranges": "192.0.2.1-192.0.2.2"}, fields: `next-pool=dhcp | none`},
 	{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "ppp", "disabled": "yes"}, fields: `
 		src-address=192.0.2.2 | 0.0.0.0
@@ -560,4 +560,4 @@ var clearedMenus = []clearedMenu{
 		static-sta-private-key=0123456789 static-sta-private-algo=40bit-wep | ?
 		wpa-pre-shared-key=t070t070 | empty
 		wpa2-pre-shared-key=t070t070 | empty`},
-}
+}, generatedClearedMenus...)

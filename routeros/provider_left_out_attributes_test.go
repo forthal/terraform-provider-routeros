@@ -150,7 +150,7 @@ func TestLeftOutAttribute(t *testing.T) {
 		}
 		f = testFakeRouter(t, r)
 		f.menus["/ip/upnp"][0]["show-dummy-rule"] = "yes" // as on a new CHR
-		resource.UnitTest(t, resource.TestCase{Steps: tests[name]})
+		testUnitTest(t, resource.TestCase{Steps: tests[name]})
 		return
 	}
 	if os.Getenv("TF_ACC") != "" || testing.Short() {
@@ -361,7 +361,7 @@ func TestRemovedAttribute(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(tt.resource+".test", plancheck.ResourceActionUpdate)}}})
 		}
-		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+		testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 		return
 	}
 	if os.Getenv("TF_ACC") != "" || testing.Short() {

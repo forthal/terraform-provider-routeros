@@ -22,7 +22,7 @@ import (
 // The test TestMinVersionTable of tools/schema_changes compares the table with
 // the syntax dumps of the current releases: it names an attribute that is
 // missing here, and one that long-term has by now (ADR-0003, decision 3).
-var minVersionAttributes = map[string]map[string]string{
+var minVersionAttributes = withGenerated(map[string]map[string]string{
 	"/container": {
 		"labels": "7.26",
 	},
@@ -113,7 +113,7 @@ var minVersionAttributes = map[string]map[string]string{
 		"allowed_auth_methods": "7.26",
 		"offered_eap_methods":  "7.26",
 	},
-}
+}, generatedMinVersions)
 
 // MinVersionAttributes returns a copy of minVersionAttributes for the tools.
 func MinVersionAttributes() map[string]map[string]string {

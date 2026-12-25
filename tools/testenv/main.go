@@ -70,6 +70,10 @@ commands:
              RELEASES, channels or versions): its jobs, as a matrix
   times      update tools/testenv/times.txt, by which check splits the tests,
              from the output of check or logs of CI on stdin
+  unit       the tests of the provider that need no router, or those of PART
+  unit-times
+             update tools/testenv/unit_times.txt, by which unit splits the
+             tests, from logs of CI on stdin
   smoke      terraform apply/plan/destroy of tools/testenv/smoke on NAME
   examples   terraform validate of every example (no router)
   provision-hardware
@@ -206,6 +210,14 @@ func run(ctx context.Context, s *settings, cmd string, out io.Writer) error {
 			return err
 		}
 		return cmdTimes(os.Stdin, filepath.Join(root, timesPath))
+	case "unit":
+		return cmdUnit(ctx, out)
+	case "unit-times":
+		root, err := repoRoot()
+		if err != nil {
+			return err
+		}
+		return cmdUnitTimes(os.Stdin, filepath.Join(root, unitTimesPath))
 	case "smoke":
 		return cmdSmoke(ctx, s, out)
 	case "examples":

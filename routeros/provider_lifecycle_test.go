@@ -30,8 +30,9 @@ import (
 type lifecycle struct {
 	resource, path string
 	// values has two different values of every argument that can be set: the
-	// first creates the item, the second changes it. Write them as RouterOS does
-	// (1m30s, not 90s): the test compares them with what the router reports.
+	// first creates the item, the second changes it, and is removed again: not the
+	// default. Write them as RouterOS does (1m30s, not 90s): the test compares them
+	// with what the router reports.
 	values map[string]pair
 	// settings: the menu has set and no add. A destroy leaves it alone, and the
 	// test puts back the values from before.
@@ -41,7 +42,7 @@ type lifecycle struct {
 
 // pair is the value of an attribute at the creation and after the change: a
 // string, int, bool, []string, []int, or map[string]any for a map or a block.
-// Two more kinds are for lifecycleOwn: ref and lookup.
+// Two more kinds are what the standard part does not know: ref and lookup.
 type pair [2]any
 
 // needs is what a router needs for the test. One without it skips the test.
@@ -63,6 +64,11 @@ type lifecycleOwn struct {
 	values map[string]ownValue
 	// config is the HCL of other resources that the values refer to.
 	config ownConfig
+	// from has other values for a release and newer ones, such as a word that an
+	// older one lacks. In the order of the releases.
+	from []ownFrom
+	// spelled has another way to write the second value: the plan has to be empty.
+	spelled map[string]ownSpelling
 
 	// The exceptions, attributes by reason.
 	untested    why // no value at all
@@ -89,6 +95,16 @@ type ownValue struct {
 }
 
 type ownConfig struct{ hcl, why string }
+
+type ownFrom struct {
+	release, why string
+	values       map[string]pair
+}
+
+type ownSpelling struct {
+	as  any
+	why string
+}
 
 // ownFunc runs next to the steps of Terraform. A t.Cleanup in it runs after
 // the test, and after the values of a settings menu are back.
@@ -144,28 +160,36 @@ type lookup struct {
 type lifecycleStep string
 
 const (
-	stepMinimal lifecycleStep = "minimal"  // only what is required, on its own
-	stepUpdate  lifecycleStep = "update"   // the second values
-	stepImport  lifecycleStep = "import"   // compared with the state
-	stepLeftOut lifecycleStep = "left out" // optional attributes removed from the configuration
+	stepMinimal      lifecycleStep = "minimal"        // only what is required, on its own
+	stepUpdate       lifecycleStep = "update"         // the second values
+	stepDrift        lifecycleStep = "drift"          // back to them after a change by hand
+	stepSeveral      lifecycleStep = "several"        // a second item of the menu next to it
+	stepImport       lifecycleStep = "import"         // by the ID, compared with the state
+	stepImportByName lifecycleStep = "import by name" // the same by the name, or by the comment
+	stepLeftOut      lifecycleStep = "left out"       // optional attributes removed from the configuration
 )
 
-var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepImport, stepLeftOut}
+var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSeveral, stepImport, stepImportByName, stepLeftOut}
 
 // testLifecycle runs the standard test of a resource, over the API and REST:
 //
 //  1. only what is required, created and removed; in a settings menu with other
 //     values on the router, which have to stay
 //  2. created with the first values
-//  3. changed in place to the second values
-//  4. replaced, where an attribute needs that
-//  5. the own steps
-//  6. imported and compared
-//  7. without the optional attributes: the router loses the values whose removal
+//  3. changed in place to the second values, or replaced where an attribute needs
+//     that
+//  4. in the other spellings of a value, with an empty plan
+//  5. put back to the second values after somebody else has changed the item on the
+//     router, next to a second item, which has the first values
+//  6. the own steps
+//  7. imported by the ID and by the name, and compared
+//  8. without the optional attributes: the router loses the values whose removal
 //     the plan shows, and keeps the others (ADR-0003, decision 8)
-//  8. removed
+//  9. removed
+//  10. with place_before in the schema: created before another item, and still
+//     there after a change
 //
-// One that RouterOS cannot clear is an error in the plan, before step 7.
+// One that RouterOS cannot clear is an error in the plan, before step 8.
 //
 // After each step the values on the router are compared, and the test framework
 // plans again, which has to be empty.
@@ -191,8 +215,11 @@ func testLifecycle(t *testing.T, l lifecycle, own ...lifecycleOwn) {
 			}
 			return
 		}
-		testFakeRouter(t, r)
-		r.run(t)
+		for _, version := range r.fakeVersions() {
+			r.fake = testFakeRouter(t, r)
+			r.fake.version = version
+			r.run(t)
+		}
 		return
 	}
 	for _, name := range testNames {
@@ -211,6 +238,9 @@ type lifecycleRun struct {
 	schema  map[string]*schema.Schema
 	field   func(attribute string) string
 	offline bool
+	fake    *fakeRouter     // where offline
+	id      string          // of the item in the state, after the step before
+	asked   map[string]bool // the fields that the configurations had so far
 	// Attributes by exception.
 	fixed, required, replaced, notReported, notImported map[string]bool
 }
@@ -224,7 +254,9 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 	if !ok {
 		return nil, fmt.Errorf("the provider has no resource %q", l.resource)
 	}
-	r := &lifecycleRun{lifecycle: l, schema: res.Schema, field: routerOSField(res)}
+	// The names depend on the release, which the provider knows only later.
+	field := func(attribute string) string { return routerOSField(res)(attribute) }
+	r := &lifecycleRun{lifecycle: l, schema: res.Schema, field: field}
 	if len(own) > 1 {
 		return nil, errors.New("more than one lifecycleOwn")
 	}
@@ -280,6 +312,52 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		}
 	}
 
+	var release uint64
+	for i, f := range r.own.from {
+		if f.why == "" || len(f.values) == 0 {
+			wrong("from: entry %d has no reason or no values", i+1)
+		}
+		n, err := parseRouterOSVersion(f.release)
+		if err != nil || n <= release {
+			wrong("from: %q is no release, or not after the one before it: %v", f.release, err)
+			break
+		}
+		release = n
+		for _, name := range slices.Sorted(maps.Keys(f.values)) {
+			base, ok := r.values[name]
+			if !ok {
+				wrong("from: %s has no values for the releases before %s", name, f.release)
+				continue
+			}
+			v := f.values[name]
+			for _, v := range v {
+				if err := r.checkValue(name, v); err != nil {
+					wrong("from: %s: %v", f.release, err)
+				}
+			}
+			if same := reflect.DeepEqual(plain(v[0]), plain(v[1])); same != reflect.DeepEqual(plain(base[0]), plain(base[1])) {
+				wrong("from: %s: %s has two values, and before the release the same one twice, or the other way round", f.release, name)
+			}
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(r.own.spelled)) {
+		s := r.own.spelled[name]
+		if s.why == "" {
+			wrong("spelled: no reason for %s", name)
+		}
+		v, ok := r.values[name]
+		if !ok {
+			wrong("spelled: %s has no values", name)
+			continue
+		}
+		if err := r.checkValue(name, s.as); err != nil {
+			wrong("spelled: %v", err)
+		}
+		if reflect.DeepEqual(plain(v[1]), plain(s.as)) {
+			wrong("spelled: %s is written as in the second value", name)
+		}
+	}
+
 	exception := func(kind string, w why) map[string]bool {
 		names := map[string]bool{}
 		for reason, attrs := range w {
@@ -312,6 +390,11 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		}
 		v, ok := r.values[name]
 		switch {
+		case name == KeyPlaceBefore && (ok || untested[name]):
+			wrong("%s has a step of its own: no values, and no reason", name)
+			continue
+		case name == KeyPlaceBefore:
+			continue
 		case ok && untested[name]:
 			wrong("%s has values and is untested", name)
 			continue
@@ -367,9 +450,18 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 	return r, errors.Join(errs...)
 }
 
+// named tells whether the settings are those of one item among others, such as an
+// interface: the name says which one, and is the same in every step.
+func (r *lifecycleRun) named() bool { return r.settings && r.fixed[KeyName] }
+
 // inEveryStep tells whether every configuration of the test has the attribute.
 func (r *lifecycleRun) inEveryStep(name string) bool {
-	return r.schema[name].Required || r.fixed[name] || r.required[name]
+	return r.schema[name].Required || r.fixed[name] || r.required[name] || r.oneOf(name)
+}
+
+// oneOf tells whether the schema wants the attribute, or another one in its place.
+func (r *lifecycleRun) oneOf(name string) bool {
+	return len(r.schema[name].ExactlyOneOf)+len(r.schema[name].AtLeastOneOf) > 0
 }
 
 // settable tells whether name is an attribute that a configuration can have.
@@ -408,7 +500,7 @@ func (r *lifecycleRun) checkValue(name string, v any) error {
 	switch attr.Type {
 	case schema.TypeString:
 		_, fits = v.(string)
-	case schema.TypeInt:
+	case schema.TypeInt, schema.TypeFloat:
 		_, fits = v.(int)
 	case schema.TypeBool:
 		_, fits = v.(bool)
@@ -461,6 +553,9 @@ func (r *lifecycleRun) clearing(name string, values map[string]any) clearing {
 			planned[name] = cty.StringVal(v)
 		case ref:
 			planned[name] = cty.StringVal(v.value)
+			if kind := r.schema[name].Type; kind == schema.TypeList || kind == schema.TypeSet {
+				planned[name] = cty.ListVal([]cty.Value{cty.StringVal(v.value)})
+			}
 		case []string:
 			planned[name] = cty.ListValEmpty(cty.String)
 			if len(v) > 0 {
@@ -497,18 +592,19 @@ func (r *lifecycleRun) run(t *testing.T) {
 
 	test := func(steps ...resource.TestStep) {
 		t.Helper()
-		run := resource.Test
-		if r.offline {
-			run = resource.UnitTest
-		}
-		run(t, resource.TestCase{
+		c := resource.TestCase{
 			// Without clearedServer: the steps check every attribute on the router themselves.
 			ProtoV5ProviderFactories: protoFactories{
 				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
 			},
 			Steps:        steps,
 			CheckDestroy: r.checkDestroyed,
-		})
+		}
+		if r.offline {
+			testUnitTest(t, c)
+		} else {
+			resource.Test(t, c)
+		}
 		if t.Failed() {
 			t.FailNow()
 		}
@@ -541,7 +637,24 @@ func (r *lifecycleRun) run(t *testing.T) {
 	} else {
 		update = create
 	}
-
+	if len(r.own.spelled) > 0 {
+		body := maps.Clone(update)
+		for name, s := range r.own.spelled {
+			if _, ok := body[name]; ok { // not an attribute of a newer release
+				body[name] = s.as
+			}
+		}
+		steps = append(steps, resource.TestStep{Config: providerConfig + r.own.config.hcl + r.hcl(body), PlanOnly: true})
+	}
+	var drift []resource.TestStep
+	if r.runs(t, stepDrift) {
+		drift = r.driftStep(t, create, update)
+	}
+	several := r.runs(t, stepSeveral) && r.hasOther(t, create, update)
+	if several {
+		drift = r.withOther(drift, create, update)
+	}
+	steps = append(steps, drift...)
 	for _, s := range r.own.beforeImport {
 		body := maps.Clone(update)
 		maps.Copy(body, s.values)
@@ -556,22 +669,25 @@ func (r *lifecycleRun) run(t *testing.T) {
 		steps = append(steps, step)
 	}
 	if len(r.own.beforeImport) > 0 {
-		steps = append(steps, r.step(update, r.expectSet(update)))
+		back := r.step(update, r.expectSet(update))
+		if several { // The import has two items to choose from.
+			back = r.nextToOther(back, create)
+		}
+		steps = append(steps, back)
 	}
-
-	if r.runs(t, stepImport) {
-		steps = append(steps, resource.TestStep{
-			ResourceName:      r.address(),
-			ImportState:       true,
-			ImportStateVerify: true,
-			ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
-				slices.Sorted(maps.Keys(r.notImported))),
-		})
-	}
+	steps = append(steps, r.importSteps(t, update)...)
 	if r.runs(t, stepLeftOut) {
+		for _, name := range slices.Sorted(maps.Keys(update)) {
+			if r.oneOf(name) {
+				t.Logf("the step %q keeps %s: the schema wants it, or another one in its place", stepLeftOut, name)
+			}
+		}
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
+	if settable(r.schema, KeyPlaceBefore) {
+		test(r.orderSteps(t, create, update)...)
+	}
 
 	for _, f := range r.own.after {
 		f.run(t)
@@ -668,7 +784,13 @@ func testRequireItem(t *testing.T, path, what string) []MikrotikItem {
 func (r *lifecycleRun) valuesOnRouter(t *testing.T) map[string]pair {
 	t.Helper()
 	values := map[string]pair{}
-	for name, v := range r.values {
+	all := maps.Clone(r.values)
+	for _, f := range r.own.from {
+		if testCheckMinVersion(t, f.release) {
+			maps.Copy(all, f.values)
+		}
+	}
+	for name, v := range all {
 		if min := minVersionAttributes[r.path][name]; min != "" && !testCheckMinVersion(t, min) {
 			t.Logf("without %s, which needs RouterOS %s", name, min)
 			continue
@@ -709,9 +831,11 @@ func (r *lifecycleRun) action(s resource.TestStep, action plancheck.ResourceActi
 }
 
 // hcl is the resource with the values.
-func (r *lifecycleRun) hcl(values map[string]any) string {
+func (r *lifecycleRun) hcl(values map[string]any) string { return r.hclOf("test", values) }
+
+func (r *lifecycleRun) hclOf(label string, values map[string]any) string {
 	var b strings.Builder
-	fmt.Fprintf(&b, "\nresource %q \"test\" {\n", r.resource)
+	fmt.Fprintf(&b, "\nresource %q %q {\n", r.resource, label)
 	for _, name := range slices.Sorted(maps.Keys(values)) {
 		block, isBlock := r.schema[name].Elem.(*schema.Resource)
 		if !isBlock {
@@ -806,7 +930,8 @@ func (r *lifecycleRun) expect(want map[string]expected, name string, v any, beca
 	field := r.field(name)
 	switch v := v.(type) {
 	case ref:
-		want[field] = expected{value: v.value, because: because}
+		kind := r.schema[name].Type
+		want[field] = expected{value: v.value, list: kind == schema.TypeList || kind == schema.TypeSet, because: because}
 	case []string:
 		want[field] = expected{value: strings.Join(v, ","), list: true, because: because}
 	case []int:
@@ -818,7 +943,7 @@ func (r *lifecycleRun) expect(want map[string]expected, name string, v any, beca
 			}
 			e := map[string]expected{}
 			r.expect(e, name, sub, because)
-			want[SnakeToKebab(name)+"."+SnakeToKebab(k)] = e[field]
+			want[r.field(name+"."+k)] = e[field]
 		}
 	default:
 		want[field] = expected{value: fmt.Sprint(v), because: because}
@@ -892,7 +1017,7 @@ func (r *lifecycleRun) minimalSteps(t *testing.T, minimal map[string]any, values
 func (r *lifecycleRun) setByHand(t *testing.T, item MikrotikItem, values map[string]pair) {
 	t.Helper()
 	item = maps.Clone(item)
-	if name, ok := values[KeyName]; ok {
+	if name, ok := values[KeyName]; ok && r.named() {
 		found, err := testReadItem(r.path, []string{KeyName + "=" + fmt.Sprint(name[0])})
 		if err != nil {
 			t.Fatal(err)
@@ -910,14 +1035,14 @@ func (r *lifecycleRun) setByHand(t *testing.T, item MikrotikItem, values map[str
 func (r *lifecycleRun) leftOut(create, update map[string]any) (left, refused, changeable []string) {
 	stays := map[string]any{}
 	for name, v := range update {
-		if r.schema[name].Required || r.fixed[name] || r.replaced[name] {
+		if r.schema[name].Required || r.fixed[name] || r.replaced[name] || r.oneOf(name) {
 			stays[name] = v
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(update)) {
 		_, stay := stays[name]
 		switch {
-		case r.replaced[name]:
+		case r.replaced[name] || r.oneOf(name):
 			continue
 		case !r.schema[name].Required && r.clearedOnRemoval(name) && r.clearing(name, stays).refused != "":
 			refused = append(refused, name) // Also a fixed one: nothing but a plan is made.
@@ -986,11 +1111,274 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) (steps []reso
 	return append(steps, r.step(base, want))
 }
 
+// fakeVersions are the releases of the fake router: with other values from a
+// release, that one, too, and the oldest that the provider supports.
+func (r *lifecycleRun) fakeVersions() []string {
+	versions := []string{fakeVersion}
+	for _, f := range r.own.from {
+		versions = append(versions, "7.24.8", f.release)
+	}
+	slices.Sort(versions)
+	return slices.Compact(versions)
+}
+
+// importName is what the import finds the item by instead of the ID: its name, or
+// a comment. A settings menu has no other item.
+func (r *lifecycleRun) importName(values map[string]any) string {
+	if r.settings {
+		return ""
+	}
+	for _, name := range []string{KeyName, KeyComment} {
+		if v, ok := values[name].(string); ok && !r.notReported[name] {
+			if name == KeyName {
+				return v
+			}
+			return name + "=" + v
+		}
+	}
+	return ""
+}
+
+// importSteps import the item that the step before has made, with these values: by its
+// ID, and by its name.
+func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resource.TestStep {
+	t.Helper()
+	imported := resource.TestStep{
+		ResourceName:      r.address(),
+		ImportState:       true,
+		ImportStateVerify: true,
+		ImportStateCheck:  r.isImported,
+		ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
+			slices.Sorted(maps.Keys(r.notImported)), []string{KeyPlaceBefore}), // no field of the item
+	}
+	var steps []resource.TestStep
+	if r.runs(t, stepImport) {
+		steps = append(steps, imported)
+	}
+	if r.runs(t, stepImportByName) {
+		switch id := r.importName(values); {
+		case id != "":
+			imported.ImportStateId = id
+			steps = append(steps, imported)
+		case !r.settings:
+			t.Logf("without the step %q: the values have no name and no comment that RouterOS shows", stepImportByName)
+		}
+	}
+	return steps
+}
+
+// isImported checks that an import has the item of the test, and not the second
+// one next to it: that is in the state, too, and ImportStateVerify would compare it
+// with itself.
+func (r *lifecycleRun) isImported(states []*terraform.InstanceState) error {
+	switch {
+	case len(states) != 1:
+		return fmt.Errorf("the import has %d items, want 1", len(states))
+	case r.id == "":
+		return errors.New("no step before the import has the ID of the item")
+	case states[0].ID != r.id:
+		return fmt.Errorf("the import has another item: %s, and the one of the test is %s", states[0].ID, r.id)
+	}
+	return nil
+}
+
+// hasOther tells whether there can be a second item with the first values next to the
+// one of the test. A menu whose items have an order has it in orderSteps.
+func (r *lifecycleRun) hasOther(t *testing.T, create, update map[string]any) bool {
+	t.Helper()
+	if r.settings || settable(r.schema, KeyPlaceBefore) {
+		return false
+	}
+	without := func(why string) bool {
+		t.Logf("without the step %q: %s", stepSeveral, why)
+		return false
+	}
+	if sameValues(create, update) {
+		return without("every argument has one value, and a second item would be the same")
+	}
+	if name, ok := create[KeyName]; ok && reflect.DeepEqual(name, update[KeyName]) {
+		return without("two items cannot have one name")
+	}
+	return true
+}
+
+// withOther adds a second item with the first values, to the step of the drift
+// where there is one: each step takes ten runs of Terraform. The provider must not
+// take the one item for the other: the second one is there first, and then this one
+// is changed. Without a step of the drift it is changed here, and back.
+func (r *lifecycleRun) withOther(drift []resource.TestStep, create, update map[string]any) []resource.TestStep {
+	if len(drift) == 0 {
+		drift = []resource.TestStep{r.step(update, r.expectSet(update))}
+		for _, name := range slices.Sorted(maps.Keys(update)) {
+			if name != KeyName && !r.replaced[name] && !reflect.DeepEqual(create[name], update[name]) {
+				changed := maps.Clone(update)
+				changed[name] = create[name]
+				drift = []resource.TestStep{r.step(changed, r.expectSet(changed)), drift[0]}
+				break
+			}
+		}
+	}
+	for i, step := range drift {
+		drift[i] = r.nextToOther(step, create)
+	}
+	return drift
+}
+
+// nextToOther adds the second item to a step. The item of the test depends on it, so
+// that Terraform removes the second one before it changes this one: the next step can
+// give it the name that the second one has, and RouterOS takes no name twice.
+func (r *lifecycleRun) nextToOther(step resource.TestStep, create map[string]any) resource.TestStep {
+	other := r.resource + ".other"
+	step.Config = strings.TrimSuffix(step.Config, "}\n") + "  depends_on = [" + other + "]\n}\n" + r.hclOf("other", create)
+	step.Check = resource.ComposeAggregateTestCheckFunc(step.Check, r.checkItem(other, r.expectSet(create)))
+	return step
+}
+
+// driftStep changes the item behind the back of Terraform, back to the values of
+// the creation: the plan has to show that, and the apply to put it right. The name
+// stays, as some resources find their item by it. The fake router has no rules, and
+// gets all of them. On RouterOS it is one that needs no other: the comment, or else a
+// yes or no.
+func (r *lifecycleRun) driftStep(t *testing.T, create, update map[string]any) []resource.TestStep {
+	t.Helper()
+	before, after := map[string]any{}, map[string]any{}
+	for name, v := range create {
+		_, block := r.schema[name].Elem.(*schema.Resource)
+		if !block && !r.replaced[name] && !r.fixed[name] && r.schema[name].Type != schema.TypeMap && name != KeyName {
+			before[name], after[name] = v, update[name]
+		}
+	}
+	if sameValues(before, after) {
+		return nil
+	}
+	step := r.action(r.step(update, r.expectSet(update)), plancheck.ResourceActionUpdate)
+	if r.fake == nil {
+		change := ""
+		for _, name := range slices.Sorted(maps.Keys(before)) {
+			_, yesNo := before[name].(bool)
+			if sameValues(map[string]any{"": before[name]}, map[string]any{"": after[name]}) || r.notReported[name] {
+				continue
+			}
+			if name == KeyComment || yesNo && change == "" {
+				change = name
+			}
+		}
+		if change == "" {
+			t.Logf("without the step %q: no comment, and no argument with yes and no", stepDrift)
+			return nil
+		}
+		step.PreConfig = func() { r.driftOnRouter(t, change, before[change], update) }
+		return []resource.TestStep{step}
+	}
+	step.PreConfig = func() {
+		other := MikrotikItem{}
+		for field, e := range r.expectSet(before) {
+			other[field] = e.value
+		}
+		r.fake.drift(r.path, r.expectSet(after), other)
+	}
+	return []resource.TestStep{step}
+}
+
+// driftOnRouter sets an argument of the item with these values to another one.
+func (r *lifecycleRun) driftOnRouter(t *testing.T, name string, to any, values map[string]any) {
+	t.Helper()
+	want := r.expectSet(values)
+	var found []MikrotikItem
+	for _, item := range testItems(t, r.path) {
+		if !slices.ContainsFunc(slices.Collect(maps.Keys(want)), func(field string) bool { return !want[field].matches(item, field) }) {
+			found = append(found, item)
+		}
+	}
+	if len(found) != 1 {
+		t.Fatalf("%s has %d items with the values of the configuration, want 1", r.path, len(found))
+	}
+	change := MikrotikItem{r.field(name): fmt.Sprint(to)}
+	if yes, ok := to.(bool); ok {
+		change[r.field(name)] = BoolToMikrotikJSON(yes)
+	}
+	if id := found[0][".id"]; id != "" {
+		change[".id"] = id
+	}
+	if err := testSet(r.path, change); err != nil {
+		t.Fatalf("setting %s of %s by hand: %v", name, r.path, err)
+	}
+}
+
+// orderSteps create the item before another one, and then change it: the order has
+// to stay, and the update must not send place-before, which RouterOS refuses.
+func (r *lifecycleRun) orderSteps(t *testing.T, create, update map[string]any) []resource.TestStep {
+	t.Helper()
+	other := r.resource + ".other"
+	inOrder := func(s *terraform.State) error {
+		c, closeClient, err := testRouterClient()
+		if err != nil {
+			return err
+		}
+		defer closeClient()
+		items, err := ReadItems(nil, r.path, c)
+		if err != nil {
+			return err
+		}
+		at := func(address string) int {
+			return slices.IndexFunc(*items, func(i MikrotikItem) bool {
+				return s.RootModule().Resources[address].Primary.ID == i[".id"]
+			})
+		}
+		if one, two := at(r.address()), at(other); one < 0 || two < 0 || one > two {
+			return fmt.Errorf("%s is at %d on the router, not before %s at %d", r.address(), one, other, two)
+		}
+		return nil
+	}
+	step := func(values map[string]any) resource.TestStep {
+		values = maps.Clone(values)
+		want := r.expectSet(values)
+		values[KeyPlaceBefore] = ref{hcl: other + ".id"}
+		s := r.step(values, want)
+		s.Config += r.hclOf("other", update)
+		s.Check = resource.ComposeAggregateTestCheckFunc(s.Check, inOrder)
+		return s
+	}
+	steps, last := []resource.TestStep{step(create)}, create
+	// The comment only if there is nothing else: the import finds the item by it, and
+	// the other one has that of update.
+	names := slices.DeleteFunc(slices.Sorted(maps.Keys(create)), func(name string) bool { return name == KeyComment })
+	for _, name := range append(names, KeyComment) {
+		if _, ok := create[name]; ok && !r.fixed[name] && !r.replaced[name] {
+			last = maps.Clone(create)
+			last[name] = update[name]
+			steps = append(steps, r.action(step(last), plancheck.ResourceActionUpdate))
+			break
+		}
+	}
+	if r.importName(last) == r.importName(update) { // It is of both.
+		last = maps.Clone(last)
+		delete(last, KeyComment)
+	}
+	return append(steps, r.importSteps(t, last)...)
+}
+
 // checkRouter reads the item from the router and compares it with want.
 func (r *lifecycleRun) checkRouter(want map[string]expected) resource.TestCheckFunc {
+	check := r.checkItem(r.address(), want)
+	return func(s *terraform.State) error {
+		if item := s.RootModule().Resources[r.address()]; item != nil && item.Primary != nil {
+			r.id = item.Primary.ID
+		}
+		return check(s)
+	}
+}
+
+func (r *lifecycleRun) checkItem(address string, want map[string]expected) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		var item MikrotikItem
-		if err := testCheckResourceExists(r.address(), r.path, &item)(s); err != nil {
+		var err error
+		if r.settings && !r.named() { // The menu has one item, and the ID is no name in it.
+			item, err = testReadItem(r.path, nil)
+		} else {
+			err = testCheckResourceExists(address, r.path, &item)(s)
+		}
+		if err != nil {
 			return err
 		}
 		var errs []error
@@ -1005,10 +1393,45 @@ func (r *lifecycleRun) checkRouter(want map[string]expected) resource.TestCheckF
 				value = "no value"
 			}
 			errs = append(errs, fmt.Errorf("%s: RouterOS reports %s = %q (in the reply: %v), want %s: %s",
-				r.address(), field, got, reported, value, e.because))
+				address, field, got, reported, value, e.because))
+		}
+		if r.fake != nil { // It has what it was sent, and no values of its own.
+			errs = append(errs, r.nothingElse(address, item, want))
 		}
 		return errors.Join(errs...)
 	}
+}
+
+// nothingElse tells which fields were sent that nobody asked for: they are in no
+// configuration so far (the router keeps some that are left out), and are no default of
+// the provider, also in a block.
+func (r *lifecycleRun) nothingElse(address string, item MikrotikItem, want map[string]expected) error {
+	if r.asked == nil {
+		r.asked = map[string]bool{}
+	}
+	for field := range want {
+		r.asked[field] = true
+	}
+	known := map[string]bool{".id": true}
+	for name, attr := range r.schema {
+		if attr.Default != nil {
+			known[r.field(name)] = true
+		}
+		if block, ok := attr.Elem.(*schema.Resource); ok {
+			for sub, attr := range block.Schema {
+				if attr.Default != nil {
+					known[r.field(name+"."+sub)] = true
+				}
+			}
+		}
+	}
+	var errs []error
+	for _, field := range slices.Sorted(maps.Keys(item)) {
+		if !r.asked[field] && !known[field] {
+			errs = append(errs, fmt.Errorf("%s: the provider sent %s = %q, which the configuration does not have", address, field, item[field]))
+		}
+	}
+	return errors.Join(errs...)
 }
 
 // checkDestroyed reads the menu after the resource is destroyed: the item has
@@ -1043,7 +1466,7 @@ func (r *lifecycleRun) checkDestroyed(s *terraform.State) error {
 func (r *lifecycleRun) restoreSettings(t *testing.T, values map[string]pair) {
 	t.Helper()
 	var find []string
-	if name, ok := values[KeyName]; ok {
+	if name, ok := values[KeyName]; ok && r.named() {
 		find = []string{KeyName + "=" + fmt.Sprint(name[0])}
 	}
 	before, err := testReadItem(r.path, find)
@@ -1052,7 +1475,7 @@ func (r *lifecycleRun) restoreSettings(t *testing.T, values map[string]pair) {
 	}
 	want := map[string]expected{}
 	for name, v := range values {
-		if name != KeyName {
+		if name != KeyName || !r.named() {
 			r.expect(want, name, v[0], "")
 			r.expect(want, name, v[1], "")
 		}

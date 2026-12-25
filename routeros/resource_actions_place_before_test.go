@@ -87,6 +87,9 @@ func TestSchemaWithSkipFieldsNone(t *testing.T) {
 // An update of any resource that takes place_before sends no place-before
 // and leaves the shared schema as it is.
 func TestUpdateSkipsPlaceBeforeInEveryResource(t *testing.T) {
+	if !testInOwnProcess(t) {
+		return
+	}
 	for name, attrs := range map[string]string{
 		"routeros_ip_firewall_filter":      `chain = "forward"` + "\n" + `action = "accept"`,
 		"routeros_ip_firewall_nat":         `chain = "srcnat"` + "\n" + `action = "masquerade"`,

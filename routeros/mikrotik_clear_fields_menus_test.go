@@ -91,7 +91,8 @@ var clearedMenus = []clearedMenu{
 	{path: "/interface/bridge/filter", item: MikrotikItem{"chain": "t070", "action": "accept", "disabled": "yes"}, fields: `
 		jump-target=t070 action=jump | empty
 		log-prefix=t070 | empty
-		new-packet-mark=t070 action=mark-packet | empty`},
+		new-packet-mark=t070 action=mark-packet | empty
+		passthrough=no action=set-priority new-priority=1 | ?`},
 	{path: "/ip/dhcp-server", needs: []unsettableNeed{
 		{"/ip/dhcp-server/option", MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}},
 		{"/ip/dhcp-server/option/sets", MikrotikItem{"name": "t070", "options": "t070"}},

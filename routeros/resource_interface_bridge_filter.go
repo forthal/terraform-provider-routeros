@@ -259,8 +259,8 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Whether to let the packet to pass further (like action passthrough) into the " +
-				"filter or not (property only valid some actions).",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				"filter or not (property only valid some actions). Its removal from the configuration sets it to `true`. " +
+				"RouterOS never shows it for `mark-packet`, so Terraform does not see a change that is made by hand on such a rule.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"src_address": {

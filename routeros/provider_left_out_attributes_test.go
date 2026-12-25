@@ -247,6 +247,10 @@ func TestRemovedAttribute(t *testing.T) {
 			resource: "routeros_ip_dhcp_server", path: "/ip/dhcp-server", args: "name = \"a\"\ninterface = \"ether4\"", extra: `conflict_detection = false`,
 			field: "conflict-detection", want: "yes",
 		},
+		"a no that RouterOS does not report": {
+			resource: "routeros_interface_bridge_filter", path: "/interface/bridge/filter", args: "chain = \"forward\"\naction = \"mark-packet\"\nnew_packet_mark = \"a\"",
+			extra: `passthrough = false`, field: "passthrough", want: "yes",
+		},
 		"an empty value": {
 			resource: "routeros_radius", path: "/radius", args: `address = "192.0.2.1"`, extra: `domain = "b"`, field: "domain",
 		},

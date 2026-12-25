@@ -1,12 +1,16 @@
 package routeros
 
 import (
+	"errors"
+	"fmt"
 	"regexp"
+	"strconv"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testBridgeFilterRule = "routeros_interface_bridge_filter.rule"
@@ -360,5 +364,122 @@ resource "routeros_interface_bridge_filter" "rule" {
 				},
 			})
 		})
+	}
+}
+
+// passthrough of a rule reaches the router with every change of the configuration. RouterOS never reports it for
+// mark-packet, so the test looks at what the rule does: it sends packets out of a bridge, and a second rule counts those
+// that the first one lets pass. A rule from which it was removed does the same as one that never had it.
+func TestAccBridgeFilterPassthrough(t *testing.T) {
+	const path, address, counter = "/interface/bridge/filter", testBridgeFilterRule, "routeros_interface_bridge_filter.count"
+	// packets sends some out of the bridge, and returns how many each of the two rules saw.
+	packets := func(s *terraform.State) (rule, count int, err error) {
+		c, done, err := testRouterClient()
+		if err != nil {
+			return 0, 0, err
+		}
+		defer done()
+		read := func(name string) int {
+			items, e := ReadItems(&ItemId{Id, s.RootModule().Resources[name].Primary.ID}, path, c)
+			if e != nil || len(*items) != 1 {
+				err = fmt.Errorf("reading %s: %v, %v", name, items, e)
+				return 0
+			}
+			n, e := strconv.Atoi((*items)[0]["packets"])
+			if e != nil {
+				err = fmt.Errorf("packets of %s: %w", name, e)
+			}
+			return n
+		}
+		countBefore, ruleBefore := read(counter), read(address)
+		method := crudUnknown // The API has the command in the path.
+		if c.GetTransport() == TransportREST {
+			method = crudPost
+		}
+		// Nobody has the address: the router asks for it with ARP, which goes out of the port.
+		if e := c.SendRequest(method, &URL{Path: "/ping"}, MikrotikItem{"address": "192.0.2.73", "count": "3"}, nil); e != nil {
+			return 0, 0, e
+		}
+		rule = read(address) - ruleBefore
+		return rule, read(counter) - countBefore, err
+	}
+	passes := func(want bool) resource.TestCheckFunc {
+		return func(s *terraform.State) error {
+			rule, count, err := packets(s)
+			if err != nil {
+				return err
+			}
+			if rule == 0 {
+				return errors.New("the rule saw no packets, so the test shows nothing")
+			}
+			if (count > 0) != want {
+				return fmt.Errorf("the rule saw %d packets, and the next one %d: it passes them on: %v, want %v", rule, count, count > 0, want)
+			}
+			return nil
+		}
+	}
+	for name, action := range map[string]string{
+		"mark-packet":  "action = \"mark-packet\"\n  new_packet_mark = \"t074\"",
+		"set-priority": "action = \"set-priority\"\n  new_priority = 3",
+	} {
+		config := func(comment, passthrough string) string {
+			return providerConfig + `
+resource "routeros_interface_bridge" "t074" {
+  name          = "t074"
+  protocol_mode = "none"
+}
+resource "routeros_interface_bridge_port" "t074" {
+  bridge    = routeros_interface_bridge.t074.name
+  interface = "ether4"
+}
+resource "routeros_ip_address" "t074" {
+  address   = "192.0.2.74/30"
+  interface = routeros_interface_bridge.t074.name
+}
+resource "routeros_interface_bridge_filter" "rule" {
+  chain      = "output"
+  out_bridge = routeros_interface_bridge.t074.name
+  comment    = "` + comment + `"
+  ` + action + `
+  ` + passthrough + `
+}
+resource "routeros_interface_bridge_filter" "count" {
+  chain      = "output"
+  out_bridge = routeros_interface_bridge.t074.name
+  action     = "passthrough"
+  depends_on = [routeros_interface_bridge_filter.rule, routeros_interface_bridge_port.t074, routeros_ip_address.t074]
+}
+`
+		}
+		const yes, no = "passthrough = true", "passthrough = false"
+		update := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+			plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
+		}}
+		for _, transport := range testNames {
+			t.Run(name+"/"+transport, func(t *testing.T) {
+				run := func(steps ...resource.TestStep) {
+					resource.Test(t, resource.TestCase{
+						PreCheck: func() {
+							testAccPreCheck(t)
+							testSetTransportEnv(t, transport)
+						},
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+						Steps:                    steps,
+					})
+				}
+				run(
+					resource.TestStep{Config: config("a", ""), Check: passes(true)},
+					// Once this sent nothing, and the plan did not show it.
+					resource.TestStep{Config: config("a", no), ConfigPlanChecks: update, Check: passes(false)},
+					resource.TestStep{Config: config("b", no), ConfigPlanChecks: update, Check: passes(false)},
+					resource.TestStep{Config: config("b", yes), ConfigPlanChecks: update, Check: passes(true)},
+					resource.TestStep{Config: config("b", no), ConfigPlanChecks: update, Check: passes(false)},
+					// Nor did this.
+					resource.TestStep{Config: config("b", ""), ConfigPlanChecks: update, Check: passes(true)},
+				)
+				run(resource.TestStep{Config: config("a", no), Check: passes(false)})
+			})
+		}
 	}
 }

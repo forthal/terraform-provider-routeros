@@ -12,7 +12,7 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/interface/bridge/nat"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("802_3_sap", "802_3_type", "bytes", "packets"),
+		MetaSkipFields:   PropSkipFields("802_3_sap", "802_3_type", "bytes", "invalid", "packets"),
 
 		// Required (own): A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value.
 		// Optional (own): The same.
@@ -159,7 +159,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     bridgeFilterNumber(63).Validate,
 			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
-		KeyInvalid: PropInvalidRo,
 		"ip_protocol": {
 			Type:             schema.TypeString,
 			Optional:         true,

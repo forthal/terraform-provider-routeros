@@ -21,6 +21,7 @@ left_out:
   802_3_type: The same as for 802_3_sap.
 skipped:
   bytes: A counter.
+  invalid: RouterOS sets it a moment after a change, and again when an interface comes or goes.
   packets: A counter.
 removal:
   "no": [log]

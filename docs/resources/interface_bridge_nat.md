@@ -88,7 +88,6 @@ resource "routeros_interface_bridge_nat" "wifi" {
 
 - `dynamic` (Boolean) Configuration item created by software, not by management interface. It is not exported, and cannot be directly modified.
 - `id` (String) The ID of this resource.
-- `invalid` (Boolean)
 
 ## Import
 Import is supported using the following syntax:

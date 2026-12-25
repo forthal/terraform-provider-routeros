@@ -14,7 +14,7 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ipv6/firewall/raw"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("bytes", "packets"),
+		MetaSkipFields:   PropSkipFields("bytes", "invalid", "packets"),
 
 		// Required (own): A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value.
 		// Optional (own): The same.
@@ -143,7 +143,6 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			ValidateFunc:     bridgeFilterNumber(63).Validate,
 			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
-		KeyInvalid: PropInvalidRo,
 		// ValidateFunc (own): The dumps have only the direction.
 		"ipsec_policy": {
 			Type:     schema.TypeString,

@@ -371,8 +371,8 @@ var (
 		Description: "Additional request filtering options: names of attributes of the returned items (RouterOS property " +
 			"names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs " +
 			"URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data " +
-			"source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something " +
-			"else. To look for one of several values, use `" + KeyMatch + "`.",
+			"source shows with `false`, also where RouterOS leaves the property out, unless the description of the " +
+			"attribute says otherwise. To look for one of several values, use `" + KeyMatch + "`.",
 		ValidateDiagFunc: ValidationMapKeyNames,
 	}
 	PropHwOffloadedRo = &schema.Schema{

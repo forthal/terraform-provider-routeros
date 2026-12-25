@@ -75,7 +75,7 @@ resource "routeros_ip_firewall_filter" "rule_3" {
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the description of the attribute says otherwise. To look for one of several values, use `match`.
 - `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--address_list--match))
 
 Read-Only:
@@ -95,7 +95,7 @@ Read-Only:
 Required:
 
 - `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
-- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the description of the attribute says otherwise. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 
 
@@ -104,7 +104,7 @@ Required:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the description of the attribute says otherwise. To look for one of several values, use `match`.
 - `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--mangle--match))
 
 Read-Only:
@@ -124,7 +124,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -139,7 +139,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -166,7 +166,7 @@ Read-Only:
 - `passthrough` (Boolean)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (String)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
@@ -194,7 +194,7 @@ Read-Only:
 Required:
 
 - `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
-- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the description of the attribute says otherwise. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 
 
@@ -203,7 +203,7 @@ Required:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the description of the attribute says otherwise. To look for one of several values, use `match`.
 - `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--nat--match))
 
 Read-Only:
@@ -221,7 +221,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -236,7 +236,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -254,7 +254,7 @@ Read-Only:
 - `packet_size` (String)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (Number)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
@@ -283,7 +283,7 @@ Read-Only:
 Required:
 
 - `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
-- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the description of the attribute says otherwise. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 
 
@@ -292,7 +292,7 @@ Required:
 
 Optional:
 
-- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the attribute says something else. To look for one of several values, use `match`.
+- `filter` (Map of String) Additional request filtering options: names of attributes of the returned items (RouterOS property names, with `_` for `-`), and the values to look for. A comma is part of the value, and no character needs URL (percent) encoding: write `&`, not `%26`. `false` finds every item that the data source shows with `false`, also where RouterOS leaves the property out, unless the description of the attribute says otherwise. To look for one of several values, use `match`.
 - `match` (Block List) Returns only the items that have one of several values. An item has to fit every block, and `filter` as well. (see [below for nested schema](#nestedblock--rules--match))
 
 Read-Only:
@@ -312,7 +312,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -328,7 +328,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -347,7 +347,7 @@ Read-Only:
 - `packet_size` (String)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (Number)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
@@ -373,6 +373,6 @@ Read-Only:
 Required:
 
 - `property` (String) Name of an attribute of the returned items, for example `id`. Another name is an error.
-- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the attribute says something else. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
+- `values` (List of String) The values, of which the item has to have one. An empty list and an empty value are errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL (percent) encoding, and `false` finds every item that the data source shows with `false`, unless the description of the attribute says otherwise. Where RouterOS has a list, such as the connection states of a firewall rule, a value is the whole list as RouterOS shows it: `established,related`.
 
 

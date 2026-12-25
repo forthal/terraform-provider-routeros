@@ -300,7 +300,9 @@ func testCheckCRL(t *testing.T, ca string, certs []MikrotikItem) error {
 
 // testCRLSerial is a number of a CRL as the certificate has it. RouterOS leaves out the
 // zeros before it, also the one that DER wants before a byte from 80 on: such a number
-// reads as a negative one, with the same bytes.
+// reads as a negative one, with the same bytes. One that begins with FF80 to FFFF, about
+// one in 500, does not get here: Go refuses the CRL ("not minimally-encoded"), and the
+// test fails with that.
 func testCRLSerial(n *big.Int) string {
 	if n.Sign() < 0 {
 		bytes := new(big.Int).Not(n).BitLen()/8 + 1

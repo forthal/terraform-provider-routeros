@@ -76,13 +76,17 @@ func testSameItems(t *testing.T, c Client, path, login string) {
 	if err != nil {
 		t.Skipf("not on this router: %v", err)
 	}
-	bulk := newBulkReadClient(t.Context(), c)
-	list := &bulkReadList{done: make(chan struct{})}
-	bulk.menus[path] = &bulkReadMenu{list: list}
-	bulk.readMenu(path, list)
-	if bulk.menus[path].failed {
-		t.Fatalf("%s, login %s: RouterOS does not take the read of the menu", path, login)
+	readMenu := func() *bulkReadList {
+		bulk := newBulkReadClient(t.Context(), c)
+		list := &bulkReadList{done: make(chan struct{})}
+		bulk.menus[path] = &bulkReadMenu{list: list}
+		bulk.readMenu(path, list)
+		if bulk.menus[path].failed {
+			t.Fatalf("%s, login %s: RouterOS does not take the read of the menu", path, login)
+		}
+		return list
 	}
+	list := readMenu()
 	for _, item := range *all {
 		id, dynamic := item[Id.String()], item["dynamic"] == "true"
 		if id == "" || (list.rows[id] != nil) != dynamic {
@@ -110,13 +114,47 @@ func testSameItems(t *testing.T, c Client, path, login string) {
 		if maps.Equal(got, want) {
 			continue
 		}
-		again := read() // counters and times change from one read to the next
-		for f := range maps.Keys(fieldsOf(got, want)) {
-			gotV, gotOk := got[f]
-			wantV, wantOk := want[f]
-			if (gotV != wantV || gotOk != wantOk) && want[f] == again[f] {
-				t.Errorf("%s, login %s: %s is in the menu %v (same value %v), by the id %v", path, login, f, gotOk, gotV == wantV, wantOk)
-			}
+		for _, f := range differentFields([2]MikrotikItem{got, readMenu().rows[id]}, [2]MikrotikItem{want, read()}) {
+			_, inMenu := got[f]
+			_, byID := want[f]
+			t.Errorf("%s, login %s: %s is in the menu %v (same value %v), by the id %v", path, login, f, inMenu, got[f] == want[f], byID)
+		}
+	}
+}
+
+// differentFields returns the fields that the read of the menu gives another value
+// than the read by the id, or that only one of them has. Each was read twice, and a
+// field that changed between two equal reads is a counter or a time: it can also
+// change between the read of the menu and the one by the id.
+func differentFields(menu, byID [2]MikrotikItem) (fields []string) {
+	same := func(a, b MikrotikItem, f string) bool {
+		v, ok := a[f]
+		w, has := b[f]
+		return v == w && ok == has
+	}
+	for _, f := range slices.Sorted(maps.Keys(fieldsOf(menu[0], byID[0]))) {
+		if !same(menu[0], byID[0], f) && same(menu[0], menu[1], f) && same(byID[0], byID[1], f) {
+			fields = append(fields, f)
+		}
+	}
+	return fields
+}
+
+func TestDifferentFields(t *testing.T) {
+	at := func(v string) MikrotikItem { return MikrotikItem{"name": "a", "expires-after": v} }
+	for name, tt := range map[string]struct {
+		menu, byID [2]MikrotikItem
+		want       string
+	}{
+		"the same": {[2]MikrotikItem{at("9s"), at("9s")}, [2]MikrotikItem{at("9s"), at("9s")}, ""},
+		"a time that changes after the read of the menu":  {[2]MikrotikItem{at("9s"), at("8s")}, [2]MikrotikItem{at("8s"), at("8s")}, ""},
+		"a time that changes between the reads by the id": {[2]MikrotikItem{at("9s"), at("9s")}, [2]MikrotikItem{at("8s"), at("7s")}, ""},
+		"another value":    {[2]MikrotikItem{at("9s"), at("9s")}, [2]MikrotikItem{at("8s"), at("8s")}, "expires-after"},
+		"only in the menu": {[2]MikrotikItem{at(""), at("")}, [2]MikrotikItem{{"name": "a"}, {"name": "a"}}, "expires-after"},
+		"only by the id":   {[2]MikrotikItem{{"name": "a"}, {"name": "a"}}, [2]MikrotikItem{at("9s"), at("9s")}, "expires-after"},
+	} {
+		if got := strings.Join(differentFields(tt.menu, tt.byID), " "); got != tt.want {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
 		}
 	}
 }

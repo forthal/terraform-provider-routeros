@@ -1,0 +1,77 @@
+# Seconds that a test adds to a job of the unit tests in CI: "go run
+# ./tools/testenv unit" splits the tests over its parts by them (unit.go). A test
+# that shares the CPUs with others counts with its share. Only those of half a
+# second and more are here. All others run too, and count as short ones, so that the
+# tests of new resources are spread over the parts evenly.
+#
+# Written by "go run ./tools/testenv unit-times", see TESTING.md, "make check".
+0.6 TestAccCapsManInterfaceTest_basic
+0.6 TestAccInterfaceLteTest_basic
+0.9 TestAccInterfaceSstpClientTest_basic
+0.6 TestAccIpDhcpServerConfigTest_basic
+0.8 TestAccIpPoolTest_basic
+0.7 TestAccRadiusIncomingTest_basic
+0.9 TestAccRadiusTest_basic
+0.7 TestAccRoutingBgpVpnTest_basic
+0.6 TestAccSystemLedSettingsTest_basic
+0.7 TestAccSystemLedTest_basic
+0.7 TestAccSystemRouterboardButtonModeTest_basic
+0.7 TestAccSystemRouterboardButtonResetTest_basic
+0.7 TestAccSystemRouterboardUsbTest_basic
+0.7 TestAccUPNPSettingsTest_basic
+0.7 TestAccUserManagerAdvancedTest_basic
+0.7 TestAccUserManagerAttributeTest_basic
+0.7 TestAccUserManagerSettingsTest_basic
+0.7 TestAccUserManagerUserProfileTest_basic
+0.8 TestAccWifiCapsmanTest_basic
+0.7 TestAccWifiSecurityTest_basic
+0.7 TestAccWifiSteeringTest_basic
+0.7 TestAccWifiTest_basic
+2.6 TestBoolWordsSentAndRead
+1.3 TestBulkReadWrite
+7.5 TestCertificateImportKeepsFilesOfTheUser
+1.0 TestCertificateImportKeepsTheIdOnFailure
+1.5 TestCertificateImportLateAfterLostReply
+0.5 TestCertificateImportLateCertificate
+6.8 TestCertificateImportRemovesItsFiles
+1.3 TestCertificateImportReplacedAfterFailure
+7.2 TestCertificateImportSetsTrust
+8.0 TestCertificateSignTerraform
+38.3 TestCertificateSignWaits
+1.4 TestContainerFailedUpdate
+1.2 TestCrsVlanTranslationBools
+3.3 TestDatasourceFalse
+4.2 TestDatasourceMatch
+0.8 TestEmptyIsLeftOut
+2.7 TestFileIdByName
+1.9 TestFileImportWithoutContents
+2.0 TestFileRemoveTemporaryLateFile
+1.5 TestFileRenameKeepsFile
+1.8 TestFirewallRuleUpdateUnsetsRemovedMatchers
+0.5 TestFirstApply
+0.7 TestFirstApplyFails
+0.5 TestFirstPlan
+0.5 TestGraphingReplaced
+3.8 TestHiddenSecretsOfAllResources
+2.1 TestHiddenValues
+1.4 TestHostURLWithPassword
+2.0 TestIPAddressMissingPrefix
+1.6 TestIPAddressNetwork
+1.1 TestInterfaceEthernetUpdateSkipsTxQueueCounters
+6.5 TestLeftOutAttribute
+8.5 TestLifecycleFails
+0.9 TestLifecycleOrder
+3.8 TestLifecycleVariants
+0.5 TestMacAddressForms
+0.7 TestMinVersionAttributes_plan
+8.7 TestQueueTypeTerraform
+7.3 TestRemovedAttribute
+1.7 TestShortFormSent
+1.2 TestStringsToBoolsUpgrade
+1.1 TestTimeAttributes
+2.0 TestUpdateSkipsPlaceBeforeInEveryResource
+1.4 TestUpgradeGuideConversions
+0.5 TestWidenedMatchersRemoved
+0.5 TestWireguardKeyOfFile
+57.5 TestZeroValues
+0.6 TestZerotierControllerNetwork

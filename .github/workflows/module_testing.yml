@@ -2,9 +2,9 @@
 # TESTING.md describes, the container test on a router with device-mode
 # container=yes, and the tests of arm64-only features (names ending in
 # _arm64) on arm64 CHR. long-term and stable must pass; testing and
-# development only report. What needs no router runs once, in its own job, and
+# development only report. What needs no router runs once, in its own jobs, and
 # the tests on routers of one version are split over several jobs. Every job
-# can be repeated locally with `make check-offline`,
+# can be repeated locally with `make check-unit PART=1/2`, `make check-static`,
 # `make check VERSION=<version> PART=1/2 OFFLINE=0` (without PART and OFFLINE:
 # everything), `make check-container VERSION=<version>` and
 # `make check-arm64 VERSION=<version>`.
@@ -66,6 +66,7 @@ jobs:
     outputs:
       matrix: ${{ steps.resolve.outputs.matrix }}
       parts: ${{ steps.parts.outputs.parts }}
+      unit_parts: ${{ steps.parts.outputs.unit_parts }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -93,19 +94,45 @@ jobs:
 
       # The x86 jobs of each version: 1/2 and 2/2 share the tests between them
       # (tools/testenv/split.go), so all of them have to be there, and container
-      # has the test that needs device-mode.
-      - name: Name the parts of the x86 tests
+      # has the test that needs device-mode. The unit tests are split the same way
+      # (tools/testenv/unit.go): one more part when a job takes over five minutes.
+      - name: Name the parts of the x86 tests and of the unit tests
         id: parts
         env:
           PARTS: 2
+          UNIT_PARTS: 2
         run: |
           parts=$(jq -nc --argjson n "$PARTS" '[range(1; $n + 1) | "\(.)/\($n)"] + ["container"]')
           echo "parts=$parts" | tee -a "$GITHUB_OUTPUT"
+          parts=$(jq -nc --argjson n "$UNIT_PARTS" '[range(1; $n + 1) | "\(.)/\($n)"]')
+          echo "unit_parts=$parts" | tee -a "$GITHUB_OUTPUT"
 
   # Unit tests, examples and the schema check: they depend neither on the
-  # RouterOS version of a job nor on a router.
-  offline:
-    name: Unit tests, examples and schema # tools/ci has this name, too
+  # RouterOS version of a job nor on a router. tools/ci has these names, too.
+  unit:
+    name: Unit tests ${{ matrix.part }}
+    needs: versions
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        part: ${{ fromJSON(needs.versions.outputs.unit_parts) }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - run: make check-unit PART=${{ matrix.part }}
+
+  static:
+    name: Examples and schema
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -121,7 +148,7 @@ jobs:
 
       # The unit tests of tools/ do not depend on the router or the
       # version; tool_testing.yml runs them once.
-      - run: make check-offline TOOL_TESTS=0
+      - run: make check-static TOOL_TESTS=0
 
   check:
     name: x86 ${{ matrix.target.channels }} (${{ matrix.target.version }}) ${{ matrix.part }}
@@ -235,12 +262,12 @@ jobs:
           if-no-files-found: ignore
 
   # One name to require in branch protection: it fails when a long-term or
-  # stable job (any part of a version), or the one without a router failed. A
+  # stable job (any part of a version), or one without a router failed. A
   # failed testing or development job does not fail it, because
   # continue-on-error turns that job's result into success here.
   result:
     name: Acceptance result
-    needs: [versions, offline, check, arm64]
+    needs: [versions, unit, static, check, arm64]
     if: always()
     runs-on: ubuntu-latest
     permissions:
@@ -265,8 +292,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
           MATRIX: ${{ needs.versions.outputs.matrix }}
           PARTS: ${{ needs.versions.outputs.parts }}
+          UNIT_PARTS: ${{ needs.versions.outputs.unit_parts }}
 
       - name: Unit tests, long-term and stable passed
         run: >-
-          test "${{ needs.offline.result }}" = success && test "${{ needs.check.result }}" = success
-          && test "${{ needs.arm64.result }}" = success
+          test "${{ needs.unit.result }}" = success && test "${{ needs.static.result }}" = success
+          && test "${{ needs.check.result }}" = success && test "${{ needs.arm64.result }}" = success

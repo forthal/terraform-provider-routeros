@@ -345,6 +345,12 @@ process of its own (`testFakeProcess`), as many at a time as there are CPUs
 (`go test -parallel`): the provider, the RouterOS version and the environment
 belong to a whole process.
 
+Terraform reads the schema of the whole provider for each of its commands, and
+a test has dozens of them. So a unit test that runs Terraform calls
+`testUnitTest`, not `resource.UnitTest`: its provider has only the resources
+that the steps name. One that takes more than a few seconds starts with
+`if !testInOwnProcess(t) { return }` and then runs next to others.
+
 `TestLifecycleCoverage` fails for a resource without `testLifecycle`.
 `withoutLifecycle` has the exceptions: hardware that no test router has, and the
 resources with a test from before `testLifecycle`. That list only gets shorter,
@@ -397,14 +403,16 @@ make check                              # every channel in parallel
 make check CHANNEL=stable               # one channel (or VERSION=7.25.3)
 make check CHANNEL=stable SHARDS=6 RUN='^TestAccIp'
 make check-offline                      # step 1 alone, needs no router
+make check-unit PART=1/2                # of that only the unit tests of the provider, or half of them
 make check VERSION=7.25.3 PART=1/2 OFFLINE=0   # step 2 alone, with half of the tests
 make check-plan PARTS=2                 # which router runs which test; starts none
 ```
 
 1. `go build`, `go vet`, unit tests, `make examples`, `make schema-check`.
    `TOOL_TESTS=0` skips the unit tests of `tools/` (`go test ./tools/...`);
-   CI does that, because `tool_testing.yml` runs them. The whole step is a job
-   of its own there, and the jobs with routers leave it out (`OFFLINE=0`).
+   CI does that, because `tool_testing.yml` runs them. The step is several jobs
+   there, `make check-unit PART=1/2` and so on and `make check-static` for the
+   rest, and the jobs with routers leave it out (`OFFLINE=0`).
 2. `go run ./tools/testenv check` (`tools/testenv/check.go`) builds the test
    binary once. Without `CHANNEL` or `VERSION` it tests the newest release of
    every channel, all versions at the same time; a version shared by two
@@ -456,6 +464,16 @@ lines of that version, or its tests seem longer than the others):
 
 ```sh
 gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv times
+```
+
+The unit tests of the provider are split over their jobs in the same way, by
+`tools/testenv/unit_times.txt`. It has only the tests that take half a second or
+more. Others need no line: they are spread evenly, so the tests of new resources
+are, too. When a job "Unit tests" takes over five minutes, raise `UNIT_PARTS` in
+`module_testing.yml`; when the jobs are far apart, update the file:
+
+```sh
+gh run view <run> --log -R forthal/terraform-provider-routeros | go run ./tools/testenv unit-times
 ```
 
 One test cannot be split, so one that takes longer than a router's share (about
@@ -519,7 +537,7 @@ These workflows test the code and docs of pull requests to `main` and
   the examples, the `Makefile`, `go.mod`, `go.sum` or the tools the tests on a
   router use (`tools/testenv`, `tools/schema_changes`,
   `tools/internal`). A change to `tools/ci` alone does not start it, and
-  it skips the tool unit tests (`make check-offline TOOL_TESTS=0`).
+  it skips the tool unit tests (`make check-static TOOL_TESTS=0`).
 - A new push to a pull request cancels the older acceptance run. Runs on
   `main` wait in line instead, so a manual run and one started by the
   release watch never cancel each other.
@@ -528,12 +546,14 @@ The acceptance tests' first job resolves the version behind each channel and dro
 duplicates. Each remaining version then gets three x86 jobs on `ubuntu-latest`
 with KVM: `1/2` and `2/2` run `make check VERSION=<version> OFFLINE=0` with
 `PART=1/2` and `PART=2/2`, on four routers each, and `container` runs
-`make check-container`. One job for all versions runs `make check-offline`.
+`make check-container`. The jobs without a router run once for all versions:
+`Unit tests 1/2` and `2/2` (`make check-unit`), and `Examples and schema`
+(`make check-static`).
 Jobs for long-term and
 stable must pass, and jobs for testing and development may fail. A fourth job per version, `arm64`,
 runs `make check-arm64 VERSION=<version>` on an x86 runner with an emulated
 arm64 router. The
-`Acceptance result` job fails when any long-term or stable job, or the one without a router, failed, so
+`Acceptance result` job fails when any long-term or stable job, or one without a router, failed, so
 it is the check to require before merging. The logs of a failed job, and of
 one with a router that needed a second start, are
 uploaded as an artifact. The job log has the output of each failed test below
@@ -588,8 +608,8 @@ gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all 
   fields" run when they are selected.
 - Runs do not wait for each other or cancel each other, on one branch either.
   But GitHub runs at most 20 jobs at a time for the account (Free plan), and the
-  others wait. The checks of one pull request take up to 16 of them with three
-  RouterOS versions, 18 when it changes `go.mod`. A run of selected tests takes one
+  others wait. The checks of one pull request take up to 18 of them with three
+  RouterOS versions, 20 when it changes `go.mod`. A run of selected tests takes one
   for each version, three by default, and one more for each version only when the
   selection has `_arm64` tests next to others. So name only the versions you need
   while others work, and cancel a run you no longer need (`gh run cancel`).

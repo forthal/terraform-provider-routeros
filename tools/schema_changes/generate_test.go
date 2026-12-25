@@ -251,7 +251,7 @@ func measuredAlert(t *testing.T) (*facts, *ownPart) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	own, err := readOwnPart("test", []byte(strings.Replace(string(b), "  unknown: [on_alert, valid_server]\n", "", 1)))
+	own, err := readOwnPart("test", []byte(strings.Replace(string(b), "  empty: [on_alert, valid_server]\n", "", 1)))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -295,8 +295,6 @@ func TestGenerateNewMenu(t *testing.T) {
 		t.Skip("compiles the tests of the provider")
 	}
 	overlay := map[string]string{}
-	const byHand = "resource_ip_dhcp_server_alert_own.go"
-	overlay[filepath.Join(root, "routeros", byHand)] = ownFiles(t, false)[byHand]
 	for path, src := range files {
 		overlay[filepath.Join(root, path)] = src
 	}

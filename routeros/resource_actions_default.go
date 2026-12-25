@@ -68,10 +68,24 @@ func DefaultDelete(s map[string]*schema.Schema) schema.DeleteContextFunc {
 // FIXME Replace fucntions in resources: ResourceInterfaceEthernetSwitchPortIsolation, ResourceInterfaceEthernetSwitchPort
 // ResourceInterfaceEthernetSwitch, ResourceInterfaceLte, ResourceIpService
 func DefaultCreateUpdate(s map[string]*schema.Schema) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return createUpdateBy(s, KeyName, true)
+}
+
+// DefaultCreateUpdateBy is DefaultCreateUpdate for items that another attribute tells
+// apart, such as the interface in /queue/interface. It is never sent, and needs no
+// MetaSkipFields: with that an import would not read it.
+func DefaultCreateUpdateBy(s map[string]*schema.Schema, attribute string) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+	return createUpdateBy(s, attribute, false)
+}
+
+func createUpdateBy(s map[string]*schema.Schema, attribute string, send bool) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		if !send {
+			delete(item, SnakeToKebab(attribute))
+		}
 
-		res, err := ReadItems(&ItemId{Name, d.Get("name").(string)}, metadata.Path, m.(Client))
+		res, err := ReadItemsFiltered([]string{SnakeToKebab(attribute) + "=" + d.Get(attribute).(string)}, metadata.Path, m.(Client))
 		if err != nil {
 			// API/REST client error.
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))

@@ -208,6 +208,7 @@ type prober struct {
 	// why (a RouterBOARD setting the first read did not show).
 	leaveAlone map[string]string
 	setups     map[string]ownSetup // what the own part of a menu says it needs
+	items      map[string]ownItems // and which items of the router it allows
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -555,6 +556,9 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	}
 	for _, it := range rows {
 		if name, ok := targetNames[path]; ok && it["name"] != name || ownItemPaths[path] {
+			continue
+		}
+		if o, ok := p.items[path]; ok && !slices.Contains(o.only, it[o.arg]) {
 			continue
 		}
 		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
@@ -1723,6 +1727,7 @@ func listProbeCmd(filter string) error {
 		return err
 	}
 	p.r, p.setups = &carefulRouter{probeRouter: router, careful: careful, switched: switchedMenus(dump)}, own.setups
+	p.items = own.items
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })

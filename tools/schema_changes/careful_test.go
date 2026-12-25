@@ -2,6 +2,8 @@ package main
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
@@ -113,4 +115,39 @@ func TestCarefulParts(t *testing.T) {
 			}
 		})
 	}
+}
+
+// In a menu without add the probe takes an item that the own part allows, and none
+// if there is no such item.
+func TestProbeItems(t *testing.T) {
+	dir := t.TempDir()
+	const part = "menu: /queue/interface\nadopted: {by: interface, why: A test.}\ncareful: {interface: {only: [ether3, ether4], why: A test.}}\n"
+	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(part), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	parts, err := loadProbeParts(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for want, interfaces := range map[string][]string{"*3": {"ether1", "ether2", "ether3"}, "": {"ether1", "ether2"}} {
+		p := &prober{r: itemsRouter(interfaces), items: parts.items}
+		got, err := p.target(context.Background(), "/queue/interface", syntaxDump{})
+		if want == "" && err == nil || want != "" && (err != nil || got.id != want) {
+			t.Errorf("%v: got %+v %v, want %q", interfaces, got, err, want)
+		}
+	}
+}
+
+// itemsRouter has a queue for each interface, and no add.
+type itemsRouter []string
+
+func (r itemsRouter) run(_ context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
+	if !strings.HasSuffix(sentence[0], "/print") {
+		return nil, nil, errors.New("no such command")
+	}
+	var rows []map[string]string
+	for i, name := range r {
+		rows = append(rows, map[string]string{".id": fmt.Sprintf("*%d", i+1), "interface": name, "queue": "default"})
+	}
+	return rows, nil, nil
 }

@@ -15,3 +15,6 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{}
+
+// What the probe has tried, and could not measure.
+var generatedUnmeasured = map[string]string{}

@@ -42,6 +42,7 @@ type ownPart struct {
 	Menu        string `yaml:"menu"`
 	Function    string `yaml:"function"` // where it is not the resource's name in camel case
 	Docs        string `yaml:"docs"`
+	File        string `yaml:"file"` // resource_<file>.go, where that name of the resource is taken by a file by hand
 	Description string `yaml:"description"`
 	// Existing: the resource was there before the generator. Only then can it have
 	// old entries, habits and defaults: a new one starts without.
@@ -73,7 +74,8 @@ type ownPart struct {
 	// Blocks are what the arguments with a dot are in: export.filter-chain.
 	Blocks map[string]ownBlock `yaml:"blocks"`
 	// Adopted: the router makes the items (a menu without add). The resource takes
-	// the one with this name, and leaves it there when it goes.
+	// the one that has this attribute, a name or an interface, and leaves it there when
+	// it goes.
 	Adopted ownAdopted `yaml:"adopted"`
 	// Wrap is a call around the resource, with _ in the place of the resource:
 	// upgradeStringsToLists(_, "address").
@@ -150,6 +152,14 @@ type probeParts struct {
 	menus   []string
 	setups  map[string]ownSetup
 	careful map[string]map[string]ownCareful
+	items   map[string]ownItems
+}
+
+// ownItems are the items of the router that the probe may change in a menu without
+// add: careful of the attribute that says which one it is.
+type ownItems struct {
+	arg  string
+	only []string
 }
 
 // loadProbeParts takes parts with a TODO, as the probe runs before the gaps are
@@ -163,7 +173,7 @@ func loadProbeParts(dir string) (*probeParts, error) {
 	for _, field := range reflect.VisibleFields(reflect.TypeFor[ownPart]()) {
 		known[field.Tag.Get("yaml")] = true
 	}
-	out := &probeParts{setups: map[string]ownSetup{}, careful: map[string]map[string]ownCareful{}}
+	out := &probeParts{setups: map[string]ownSetup{}, careful: map[string]map[string]ownCareful{}, items: map[string]ownItems{}}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
@@ -188,7 +198,10 @@ func loadProbeParts(dir string) (*probeParts, error) {
 		if own.Setup != nil {
 			out.setups[own.Menu] = *own.Setup
 		}
-		delete(own.Careful, own.Adopted.By) // it picks the item, and nobody writes it
+		if c, ok := own.Careful[own.Adopted.By]; ok { // It picks the item, and nobody writes it.
+			out.items[own.Menu] = ownItems{strings.ReplaceAll(own.Adopted.By, "_", "-"), c.Only}
+			delete(own.Careful, own.Adopted.By)
+		}
 		if own.Careful != nil {
 			out.careful[own.Menu] = own.Careful
 		}
@@ -541,6 +554,10 @@ func readOwnPart(name string, b []byte) (*ownPart, error) {
 		return nil, fmt.Errorf("%s: resource: the name of it (routeros_x)", name)
 	case !strings.HasPrefix(own.Menu, "/"):
 		return nil, fmt.Errorf("%s: menu: the menu of %s (/x)", name, own.Resource)
+	case own.File != "" && (!regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`).MatchString(own.File) || strings.HasSuffix(own.File, "_test")):
+		return nil, fmt.Errorf("%s: file: the part between resource_ and .go, such as tool_graphing_settings", name)
+	case own.File != "" && "routeros_"+own.File == own.Resource:
+		return nil, fmt.Errorf("%s: file: this is the name without it: leave it out", name)
 	case strings.Contains(strings.TrimSpace(own.Docs), "\n"):
 		return nil, fmt.Errorf("%s: docs: one line, it goes into a comment", name)
 	}
@@ -649,10 +666,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		if strings.TrimSpace(own.Adopted.Why) == "" {
 			wrong("adopted: no reason")
 		}
-		if own.adoptsByName() {
-			required["name"] = true
-		} else if !slices.ContainsFunc(own.Extra, func(c ownChange) bool { return c.Set == "CreateContext" }) {
-			gap("adopted: by name, or a CreateContext in extra that finds the item by %s", own.Adopted.By)
+		if by := own.Adopted.By; own.adopts() {
+			required[by] = true
+			if attributes[by] == "" && read[by] == "" {
+				gap("adopted: %s shows no %s: another attribute, or a CreateContext in extra that finds the item", own.Menu, by)
+			}
 		}
 	}
 	for _, name := range slices.Sorted(maps.Keys(own.Blocks)) {
@@ -711,6 +729,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				continue
 			}
 			known("removal: "+way, n)
+			if b := f.clearedBy(own.Menu, attributes[n]); way == "unknown" && attributes[n] != "" && !own.Existing && b.Obs == "" && b.Why == "" {
+				gap("removal: unknown: %s was not measured: probe the menu first (make schema-probe NAME=probe MENU=%s, or the workflow \"Menu probe\"); "+
+					"unknown is only for what the probe has tried and could not measure", n, own.Menu)
+				continue
+			}
 			if attributes[n] != "" {
 				if err := f.checkRemoval(own.Menu, attributes[n], way); err != nil {
 					wrong("%s: %w", n, err)
@@ -810,6 +833,16 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				helper: "KeyName: PropName(" + goText(a.Description) + ")", values: [2]string{`"lifecycle"`, `"lifecycle"`}})
 			continue
 		}
+		if name == own.Adopted.By && !own.Existing {
+			if a.Description == "" {
+				gap("%s: a description", name)
+				continue
+			}
+			// It says which item it is, and is never sent: another one is another item.
+			g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name], kind: "String",
+				fields: changed([]field{{"Type", "schema.TypeString"}, {"Required", "true"}, {"ForceNew", "true"}, {"Description", goText(a.Description)}}, a.Own)})
+			continue
+		}
 		if h := readHelpers[name]; h != "" && a.standard() {
 			g.attributes = append(g.attributes, genAttribute{name: name, helper: h})
 			continue
@@ -859,11 +892,14 @@ func (o *ownPart) nameOf(arg string) string {
 	return snake(arg)
 }
 
-// adoptsByName tells whether the standard finds the item: DefaultCreateUpdate
-// looks for the name, which is not sent.
-func (o *ownPart) adoptsByName() bool {
-	return o.Adopted.By == "name" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
+// adopts tells whether the standard finds the item, by an attribute that is not sent.
+func (o *ownPart) adopts() bool {
+	return o.Adopted.By != "" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
 }
+
+// adoptsByName is for the resources that were there before: DefaultCreateUpdate looks
+// for the name, and an import does not read it.
+func (o *ownPart) adoptsByName() bool { return o.Existing && o.Adopted.By == "name" && o.adopts() }
 
 func (o *ownPart) secret(name string) bool {
 	return o.Secrets[name] != "" || reSecretName.MatchString(strings.ReplaceAll(name, ".", "_")) && o.NotSecrets[name] == ""
@@ -1550,12 +1586,20 @@ func (g *generated) resourceFields() []field {
 	case g.info.has("add"):
 	case o.Adopted.By != "":
 		functions = []string{"DefaultCreateUpdate", "DefaultRead", "DefaultCreateUpdate", "DefaultSystemDelete"}
+		if !o.Existing {
+			functions[0] = "DefaultCreateUpdateBy"
+			functions[2] = "DefaultCreateUpdateBy"
+		}
 	default:
 		functions = []string{"DefaultSystemCreate", "DefaultSystemRead", "DefaultSystemUpdate", "DefaultSystemDelete"}
 		importer = "schema.ImportStatePassthroughContext"
 	}
 	for i, c := range []string{"Create", "Read", "Update", "Delete"} {
-		fields = append(fields, field{c + "Context", functions[i] + "(resSchema)"})
+		args := "(resSchema)"
+		if functions[i] == "DefaultCreateUpdateBy" {
+			args = fmt.Sprintf("(resSchema, %q)", o.Adopted.By)
+		}
+		fields = append(fields, field{c + "Context", functions[i] + args})
 	}
 	fields = append(fields, field{"Importer", "&schema.ResourceImporter{\nStateContext: " + importer + ",\n}"}, field{"Schema", "resSchema"})
 	return changed(fields, o.Extra)

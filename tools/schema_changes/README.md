@@ -187,17 +187,18 @@ more than fill `resSchema` and return the resource.
 | Key | What it has |
 |---|---|
 | `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation |
+| `file` | Another name for `resource_<name>.go`, where a file by hand with other resources has that one: `tool_graphing_settings`. The generator never writes over a file by hand |
 | `example` | `resource.tf`, as `terraform fmt` writes it |
 | `required` | What `add` refuses to go without, only where the probe has not measured it |
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
-| `adopted` | A menu without `add`: `by` which attribute the resource takes over the item of the router, and `why` |
+| `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change |
 | `wrap` | A call around the resource, with `_` in its place: `firewallRule(_)` |
 | `meta` | Fields of the provider's own in the schema, such as `MetaSetUnsetFields` |
 | `existing` | `true`: the resource was there before the generator |

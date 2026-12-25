@@ -216,6 +216,9 @@ var macForm = shortForm{
 
 var macMaskEqual = ListEqual(macForm.full)
 
+// macListEqual is for a list of MAC addresses without masks.
+var macListEqual = ListEqual(normalizeMac)
+
 // normalizeMac writes a MAC address as RouterOS reads it back, also one behind
 // "!" and one with a mask.
 func normalizeMac(s string) string {

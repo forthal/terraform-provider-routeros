@@ -119,36 +119,99 @@ example: |
 attributes:
   active_queue: {read_only: String, description: A test.}
   default_queue: {read_only: String, description: A test.}
-  interface:
-    read_only: String
-    description: A test.
-    own:
-      - {kind: own, set: Required, to: "true", why: A test.}
-      - {kind: own, set: Computed, why: A test.}
+  interface: {description: A test.}
   queue: {list: false, description: A test.}
+test:
+  values:
+    interface: [ether2, ether2]
+    queue: [lifecycle-a, lifecycle-b]
 `
-	own, err := readOwnPart("test", []byte(part))
+	generate := func(part string) (*generated, error) {
+		own, err := readOwnPart("test", []byte(part))
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f.generate(own)
+	}
+	if _, err := generate(part); err == nil || !strings.Contains(err.Error(), "queue was not measured: probe the menu first (make schema-probe NAME=probe MENU=/queue/interface") {
+		t.Errorf("nobody has measured it: %v", err)
+	}
+	f.cleared = map[string]map[string]clearBehavior{"7.25.3": {"/queue/interface queue": {Obs: clearUnknown, Why: "a test"}}}
+	if _, err := generate(strings.Replace(part, "by: interface", "by: port", 1)); err == nil || !strings.Contains(err.Error(), "/queue/interface shows no port") {
+		t.Errorf("by a field that is not there: %v", err)
+	}
+	g, err := generate(part)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err = f.generate(own); err == nil || !strings.Contains(err.Error(), "a CreateContext in extra that finds the item by interface") {
-		t.Errorf("%v", err)
+	source := func(src []byte, err error) string {
+		if err != nil {
+			t.Fatal(err)
+		}
+		return regexp.MustCompile(`[ \t]+`).ReplaceAllString(string(src), " ")
 	}
-	own, err = readOwnPart("test", []byte(part+"extra: [{kind: own, set: CreateContext, to: createQueueInterface(resSchema), why: A test.}]\n"))
+	resource, test := source(g.source()), source(f.testData(g))
+	for _, w := range []string{`CreateContext: DefaultCreateUpdateBy(resSchema, "interface"),`, `UpdateContext: DefaultCreateUpdateBy(resSchema, "interface"),`,
+		"DeleteContext: DefaultSystemDelete(resSchema),", "Required: true,\n ForceNew: true,"} {
+		if !strings.Contains(resource, w) {
+			t.Errorf("no %s in\n%s", w, resource)
+		}
+	}
+	for _, w := range []string{"settings: true,", `by: "interface",`, `"it says which item it is": {"interface"}`} {
+		if !strings.Contains(test, w) {
+			t.Errorf("no %s in\n%s", w, test)
+		}
+	}
+	if strings.Contains(resource, "PropSkipFields") {
+		t.Errorf("an import does not read what is skipped:\n%s", resource)
+	}
+	if text := source(g.importText()); !strings.Contains(text, `"interface=xxx"`) {
+		t.Error(text)
+	}
+	if text := source(f.testTables([]*generated{g})); !strings.Contains(text, `"/queue/interface": "queue",`) {
+		t.Errorf("not in generatedUnmeasured:\n%s", text)
+	}
+	if other, err := generate(strings.Replace(part, "[ether2, ether2]", "[ether2, ether3]", 1)); err != nil {
+		t.Error(err)
+	} else if _, err = f.testData(other); err == nil || !strings.Contains(err.Error(), "the same value twice, as the test puts back only that item") {
+		t.Errorf("two items: %v", err)
+	}
+
+	// A function of its own finds it.
+	g, err = generate(part + "extra: [{kind: own, set: CreateContext, to: createQueueInterface(resSchema), why: A test.}]\n")
 	if err != nil {
 		t.Fatal(err)
 	}
-	g, err := f.generate(own)
+	if src := source(g.source()); !strings.Contains(src, "CreateContext: createQueueInterface(resSchema),") {
+		t.Error(src)
+	}
+	if testing.Short() {
+		t.Skip("runs the test of the resource against the fake router")
+	}
+	g, err = generate(part)
 	if err != nil {
 		t.Fatal(err)
 	}
-	src, err := g.source()
+	root, err := filepath.Abs("../..")
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, w := range []string{"CreateContext: createQueueInterface(resSchema),", "UpdateContext: DefaultCreateUpdate(resSchema),", "DeleteContext: DefaultSystemDelete(resSchema),"} {
-		if !strings.Contains(string(src), w) {
-			t.Errorf("no %s in\n%s", w, src)
+	files, err := f.outputs(root, []*generated{g}, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	overlay := map[string]string{}
+	for path, src := range files {
+		overlay[filepath.Join(root, path)] = src
+	}
+	tests := []string{"TestAccQueueInterfaceTest_basic", "TestEveryRemovalHasARule"}
+	out, err := overlayCommand(root, t.TempDir(), overlay, nil, "test", "-v", "-run", "^("+strings.Join(tests, "|")+")$", "./routeros")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, name := range tests {
+		if !strings.Contains(string(out), "--- PASS: "+name+" ") {
+			t.Errorf("%s has not passed:\n%s", name, out)
 		}
 	}
 }

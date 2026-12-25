@@ -20,6 +20,7 @@ type clearRule struct {
 	way        string // unset, empty, or the value to send; next to unset, for the releases before unsetSince
 	measured   bool   // the way, or that nothing clears it; or else the own part says so
 	never      bool
+	unmeasured bool   // the probe has tried, and the plan refuses the removal
 	value      string // of the measurement
 }
 
@@ -116,16 +117,17 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true
 	case len(ways) == 1 && ways[0] == "unknown":
+		rule.unmeasured = true
 	case len(ways) == 1 && ways[0] == "never":
 		rule.never = true
 	case len(ways) == 1:
 		rule.way = ways[0]
 	default:
-		why := "it was not measured"
+		why := "it was not measured (make schema-probe NAME=probe MENU=" + menu + ")"
 		if b.Why != "" {
 			why = b.Why
 		}
-		return clearRule{}, fmt.Errorf("gap: removal: what clears it (empty, none, no, ...), keep or unknown; "+
+		return clearRule{}, fmt.Errorf("gap: removal: what clears it (empty, none, no, ...), keep, or unknown after the probe has tried; "+
 			"RouterOS cannot unset it on every release, and %s", why)
 	}
 	return rule, nil

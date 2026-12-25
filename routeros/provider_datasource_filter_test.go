@@ -500,3 +500,20 @@ func TestDatasourceMatchValidation(t *testing.T) {
 		}
 	}
 }
+
+// passthrough of a bridge filter rule has no attribute, and the user gets no warning for a rule that reports it.
+func TestDatasourceBridgeFilterPassthrough(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		r.set(func(r *menuRouter) {
+			r.menus["/interface/bridge/filter"] = []MikrotikItem{{".id": "*1", "action": "set-priority", "passthrough": "false"}}
+		})
+		ds := DatasourceInterfaceBridgeFilter()
+		d := schema.TestResourceDataRaw(t, ds.Schema, map[string]any{})
+		if diags := ds.ReadContext(t.Context(), d, c); len(diags) > 0 {
+			t.Errorf("%v", diags)
+		}
+		if n := len(d.Get("filters").([]any)); n != 1 {
+			t.Errorf("%d rules, want 1", n)
+		}
+	})
+}

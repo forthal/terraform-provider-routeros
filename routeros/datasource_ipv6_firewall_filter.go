@@ -22,6 +22,10 @@ func getIPv6FirewallFilterSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"address_list_timeout": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"bytes": {
 					Type:     schema.TypeInt,
 					Computed: true,
@@ -98,6 +102,14 @@ func getIPv6FirewallFilterSchema() *schema.Schema {
 					Type:     schema.TypeBool,
 					Computed: true,
 				},
+				"headers": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"hop_limit": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"icmp_options": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -127,6 +139,10 @@ func getIPv6FirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"ipsec_policy": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"jump_target": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
@@ -235,6 +251,10 @@ func getIPv6FirewallFilterSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

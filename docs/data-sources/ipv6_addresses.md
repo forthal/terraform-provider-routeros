@@ -43,6 +43,8 @@ Read-Only:
 - `dynamic` (Boolean)
 - `eui_64` (Boolean)
 - `from_pool` (String)
+- `from_pool_policy` (String)
+- `global` (Boolean)
 - `id` (String)
 - `interface` (String)
 - `invalid` (Boolean)

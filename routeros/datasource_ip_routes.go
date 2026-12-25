@@ -32,6 +32,10 @@ func DatasourceIPRoutes() *schema.Resource {
 							Type:     schema.TypeBool,
 							Computed: true,
 						},
+						"check_gateway": {
+							Type:     schema.TypeString,
+							Computed: true,
+						},
 						KeyComment: {
 							Type:     schema.TypeString,
 							Computed: true,

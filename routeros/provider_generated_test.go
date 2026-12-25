@@ -53,6 +53,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/ip/dhcp-server/alert": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+	},
 	"/ipv6/dhcp-server/binding": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
@@ -133,6 +140,16 @@ var generatedClearedMenus = []clearedMenu{
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/ip/dhcp-server/alert",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		on-alert=t012a | empty
+		valid-server=02:00:00:00:01:01 | empty`,
 	},
 	{path: "/ipv6/dhcp-server/binding",
 		needs: []unsettableNeed{

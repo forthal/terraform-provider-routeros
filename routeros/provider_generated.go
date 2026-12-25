@@ -9,6 +9,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_nat":      ResourceInterfaceBridgeNat,
+	"routeros_ip_dhcp_server_alert":      ResourceIpDhcpServerAlert,
 	"routeros_ipv6_dhcp_server_binding":  ResourceIpv6DhcpServerBinding,
 	"routeros_ipv6_firewall_raw":         ResourceIpv6FirewallRaw,
 	"routeros_system_ntp_client_servers": ResourceSystemNtpClientServers,
@@ -27,6 +28,9 @@ var generatedUnsettableSince = map[string]map[string]string{}
 var generatedClearingWays = map[string]map[string][]string{
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/ip/dhcp-server/alert": {
+		"empty": {"on-alert", "valid-server"},
 	},
 	"/ipv6/dhcp-server/binding": {
 		"all":   {"server"},

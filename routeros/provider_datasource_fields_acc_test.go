@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -38,10 +39,12 @@ func TestAccDatasourceFields_addresses(t *testing.T) {
 func TestAccDatasourceFields_firewall(t *testing.T) {
 	accept := MikrotikItem{"chain": "t045", "action": "accept"}
 	testDatasourceFields(t, "routeros_ip_firewall", "rules", "/ip/firewall/filter", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
 		datasourceFieldsItem{name: "realm", args: MikrotikItem{"realm": "5"}, fields: "realm"},
 		datasourceFieldsItem{name: "p2p", args: MikrotikItem{"p2p": "all-p2p"}, fields: "p2p"},
 		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"})
 	testDatasourceFields(t, "routeros_ip_firewall", "mangle", "/ip/firewall/mangle", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
 		datasourceFieldsItem{name: "realm", args: MikrotikItem{"realm": "5", "priority": "3"}, fields: "realm priority"},
 		datasourceFieldsItem{name: "p2p", args: MikrotikItem{"p2p": "all-p2p"}, fields: "p2p"},
 		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"},
@@ -50,6 +53,7 @@ func TestAccDatasourceFields_firewall(t *testing.T) {
 		datasourceFieldsItem{name: "pc", args: MikrotikItem{"action": "sniff-pc", "sniff-target": "192.0.2.9", "sniff-id": "7"},
 			fields: "sniff-target sniff-id"})
 	testDatasourceFields(t, "routeros_ip_firewall", "nat", "/ip/firewall/nat", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
 		datasourceFieldsItem{name: "realm", args: MikrotikItem{"realm": "5"}, fields: "realm"},
 		datasourceFieldsItem{name: "tos", args: MikrotikItem{"tos": "16"}, fields: "tos"},
 		datasourceFieldsItem{name: "ports", args: MikrotikItem{"chain": "srcnat", "action": "endpoint-independent-nat", "to-addresses": "192.0.2.3",
@@ -59,6 +63,7 @@ func TestAccDatasourceFields_firewall(t *testing.T) {
 			needs:  map[string]MikrotikItem{"/ip/socksify": {"name": "t045", "port": "4545", "disabled": "yes"}},
 			fields: "socksify-service"})
 	testDatasourceFields(t, "routeros_ipv6_firewall", "rules", "/ipv6/firewall/filter", accept,
+		datasourceFieldsItem{name: "negated", args: MikrotikItem{"dscp": "!3", "priority": "!4", "ingress-priority": "!5"}, fields: "dscp priority ingress-priority"},
 		datasourceFieldsItem{name: "list", args: MikrotikItem{"action": "add-src-to-address-list", "address-list": "t045", "address-list-timeout": "10m"},
 			fields: "address-list-timeout"},
 		datasourceFieldsItem{name: "headers", args: MikrotikItem{"headers": "frag:contains"}, fields: "headers"},
@@ -184,4 +189,40 @@ func testDatasourceFields(t *testing.T, dataSource, list, path string, common Mi
 			})
 		}
 	}
+}
+
+// A negated number is a value like any other: it does not fail the read of the other rules, and filter and match find it.
+// The rules are added without the resource, which does not take a negated number.
+func TestAccDatasourceFields_negatedNumber(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skip("needs a router (TF_ACC)")
+	}
+	testAccPreCheck(t)
+	testWithClients(t, func(t *testing.T, c Client) {
+		const path = "/ip/firewall/filter"
+		var ids []string
+		for _, dscp := range []string{"!3", "3", ""} {
+			rule := MikrotikItem{"chain": "t074", "action": "accept", "disabled": "yes"}
+			if dscp != "" {
+				rule["dscp"] = dscp
+			}
+			ids = append(ids, testAddItem(t, c, path, rule))
+		}
+		for _, tt := range []struct {
+			filter map[string]any
+			match  []any
+			want   []string
+		}{
+			{map[string]any{"chain": "t074"}, nil, ids},
+			{map[string]any{"chain": "t074", "dscp": "!3"}, nil, ids[:1]},
+			{map[string]any{"chain": "t074", "dscp": "3"}, nil, ids[1:2]},
+			{map[string]any{"chain": "t074"}, []any{matchBlock("dscp", "!3", "3")}, ids[:2]},
+		} {
+			got := datasourceItems(t, c, "routeros_ip_firewall", "rules", map[string]any{"rules": []any{
+				map[string]any{KeyFilter: tt.filter, KeyMatch: tt.match}}})
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("filter %v, match %v: %q, want %q", tt.filter, tt.match, got, tt.want)
+			}
+		}
+	})
 }

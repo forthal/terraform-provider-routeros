@@ -124,7 +124,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -139,7 +139,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -166,7 +166,7 @@ Read-Only:
 - `passthrough` (Boolean)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (String)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
@@ -221,7 +221,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -236,7 +236,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -254,7 +254,7 @@ Read-Only:
 - `packet_size` (String)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (Number)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)
@@ -312,7 +312,7 @@ Read-Only:
 - `connection_type` (String)
 - `content` (String)
 - `disabled` (Boolean)
-- `dscp` (Number)
+- `dscp` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `dst_address` (String)
 - `dst_address_list` (String)
 - `dst_address_type` (String)
@@ -328,7 +328,7 @@ Read-Only:
 - `in_bridge_port_list` (String)
 - `in_interface` (String)
 - `in_interface_list` (String)
-- `ingress_priority` (Number)
+- `ingress_priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `invalid` (Boolean)
 - `ipsec_policy` (String)
 - `ipv4_options` (String)
@@ -347,7 +347,7 @@ Read-Only:
 - `packet_size` (String)
 - `per_connection_classifier` (String)
 - `port` (String)
-- `priority` (Number)
+- `priority` (String) A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. It is empty where it is not set.
 - `protocol` (String)
 - `psd` (String)
 - `random` (Number)

@@ -4,9 +4,10 @@ docs: https://manual.mikrotik.com/docs/containers/apps/
 description: >-
   An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall
   rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package
-  `container`, device-mode `container`, and a disk and an address in `routeros_app_settings`. The apps of the MikroTik
-  catalog cannot be added or removed, and are not for this resource. `terraform destroy` removes the app, but not what
-  it left on the disk: run `/app/cleanup` before, which deletes the data of the app.
+  `container`, device-mode `container`, and a disk and an address in `routeros_app_settings`. This resource is only for
+  your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. `terraform destroy` turns the app off
+  and removes it. The data of the app stays on the disk, and a warning says where. To delete it, too, run
+  `/app/cleanup` before, which cannot be undone and which RouterOS has only for an app that is still there.
 # Tested on: CHR in CI with device-mode container, and the hAP ax3; only apps that are off. To start one needs a disk and
 # an image, by hand on the ax3. Not on the ac3, which has no package container.
 needs:
@@ -96,6 +97,8 @@ example: |
       }
     })
   }
+extra:
+  - {kind: own, set: DeleteContext, to: deleteApp(resSchema), why: "An app that is on is turned off first. Its data stays, with a warning."}
 setup:
   set:
     disabled: "yes"
@@ -205,7 +208,8 @@ attributes:
       Without such a certificate the app does not start.
   yaml:
     description: >-
-      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router.
+      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. The text
+      is sensitive, as it can have passwords for the containers in it: a plan says that it changes, but not what.
 test:
   skip:
     several: Two apps cannot have one name, which is in the YAML text.
@@ -278,5 +282,13 @@ probe:
     Others read `app__secret:=value` on RouterOS 7.23. Is that what set takes? Does the router fill in what it made up
     itself, also while the app is off?
   destroy: >-
-    By hand on the ax3, with a disk: does remove refuse an app that is on or that has data, and what is left on the
-    disk? Does the provider have to turn it off first?
+    The provider turns an app off before it removes it (deleteApp). By hand on the ax3, with a disk: does remove work
+    right after that, or only once the containers have stopped, so that the provider has to wait? Does it refuse an app
+    that has data, without a cleanup? What is left on the disk, and in /container, /interface/veth and /ip/firewall?
+    The warning (appDataStays) has it from the manual: the directory apps/<name> and the containers. Do
+    /container/remove and /file/remove delete them after the app is gone? Is the warning needed for an app that was
+    never on, or does data-size tell that there is no data?
+  created_again: >-
+    By hand on the ax3, with a disk: an app that was on and has data is destroyed and created again with the same name.
+    Does the new one take the old data, start empty, or fail, and at add or when it is turned on? Is the next plan
+    empty? Not measured: the description says nothing about it until it is.

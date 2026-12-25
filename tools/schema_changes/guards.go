@@ -107,7 +107,11 @@ func restoreCommand(path, id string, values map[string]string) string {
 		cmd += " " + id
 	}
 	for _, arg := range slices.Sorted(maps.Keys(values)) {
-		cmd += fmt.Sprintf(" %s=%q", arg, values[arg])
+		v := values[arg]
+		if v != "" && reSecretArg.MatchString(arg) { // The report is in a public log.
+			v = "<the old value, a secret>"
+		}
+		cmd += fmt.Sprintf(" %s=%q", arg, v)
 	}
 	return "/" + cmd
 }

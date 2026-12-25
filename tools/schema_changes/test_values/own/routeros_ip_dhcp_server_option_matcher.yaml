@@ -1,0 +1,69 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_server_option_matcher
+menu: /ip/dhcp-server/matcher
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-dhcp-a}}
+    - {menu: /ip/dhcp-server, set: {disabled: "yes", interface: lifecycle-dhcp-a, name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-dhcp-b}}
+    - {menu: /ip/dhcp-server, set: {disabled: "yes", interface: lifecycle-dhcp-b, name: lifecycle-b}}
+  set: {code: "60", matching-type: exact, server: lifecycle-a, value: '''x'''}
+  other: {code: "61", matching-type: substring, server: lifecycle-b, value: "0x01"}
+test:
+  config:
+    why: DHCP servers that are off, option sets and address pools that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "dhcp_a" {
+        name = "lifecycle-dhcp-a"
+      }
+      resource "routeros_ip_dhcp_server" "a" {
+        name      = "lifecycle-a"
+        interface = routeros_interface_bridge.dhcp_a.name
+        disabled  = true
+      }
+      resource "routeros_interface_bridge" "dhcp_b" {
+        name = "lifecycle-dhcp-b"
+      }
+      resource "routeros_ip_dhcp_server" "b" {
+        name      = "lifecycle-b"
+        interface = routeros_interface_bridge.dhcp_b.name
+        disabled  = true
+      }
+      resource "routeros_ip_dhcp_server_option" "set_a" {
+        name  = "lifecycle-set-a"
+        code  = 91
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "a" {
+        name    = "lifecycle-a"
+        options = routeros_ip_dhcp_server_option.set_a.name
+      }
+      resource "routeros_ip_dhcp_server_option" "set_b" {
+        name  = "lifecycle-set-b"
+        code  = 92
+        value = "'b'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "b" {
+        name    = "lifecycle-b"
+        options = routeros_ip_dhcp_server_option.set_b.name
+      }
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+  values:
+    address_pool: [{ref: routeros_ip_pool.a.name, is: lifecycle-a}, {ref: routeros_ip_pool.b.name, is: lifecycle-b}]
+    code: ["60", "61"]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    matching_type: [exact, substring]
+    name: [lifecycle, lifecycle-changed]
+    option_set: [{ref: routeros_ip_dhcp_server_option_sets.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server_option_sets.b.name, is: lifecycle-b}]
+    server: [{ref: routeros_ip_dhcp_server.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server.b.name, is: lifecycle-b}]
+    value: ["0x01", "0x02"]
+  replaced:
+    name: The schema has it so.

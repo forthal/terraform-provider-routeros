@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_queue_tree
+menu: /queue/tree
+setup:
+  set: {parent: global}
+  other: {max-limit: 2M, packet-mark: lifecycle, parent: ether2}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    bucket_size: ["0.2", "0.3"]
+    burst_limit: [4M, 5M]
+    burst_threshold: [1M, 1500k]
+    burst_time: [10s, 12s]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    limit_at: [1M, 1500k]
+    max_limit: ["1", "2"]
+    name: [lifecycle, lifecycle-changed]
+    packet_mark: [[lifecycle], [lifecycle-changed]]
+    parent: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    priority: [2, 3]
+    queue: [default-small, ethernet-default]

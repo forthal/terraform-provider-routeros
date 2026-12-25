@@ -1,0 +1,18 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_tftp
+menu: /ip/tftp
+setup:
+  set: {req-filename: a}
+  other: {allow: "no", read-only: "no", req-filename: b}
+test:
+  values:
+    allow: [true, false]
+    allow_overwrite: [false, true]
+    allow_rollover: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    ip_addresses: [['2001:db8:1::/64'], ['2001:db8:2::/64']]
+    read_only: [true, false]
+    reading_window_size: [none, pipelining]
+    real_filename: [/lifecycle, /lifecycle-changed]
+    req_filename: [lifecycle, lifecycle-changed]

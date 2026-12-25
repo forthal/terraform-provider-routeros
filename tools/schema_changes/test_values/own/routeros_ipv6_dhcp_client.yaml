@@ -1,0 +1,59 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_dhcp_client
+menu: /ipv6/dhcp-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it can take an address, a default route and DNS servers.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {disabled: "yes", interface: lifecycle-a, request: prefix}
+  other: {add-default-route: "yes", default-route-distance: "30", disabled: "yes", interface: lifecycle-b, request: address}
+test:
+  config:
+    why: Bridges and DHCPv6 options that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ipv6_dhcp_client_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ipv6_dhcp_client_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+  values:
+    accept_prefix_without_address: [true, false]
+    add_default_route: [false, true]
+    allow_reconfigure: [false, true]
+    check_gateway: [arp, bfd]
+    comment: [lifecycle, lifecycle changed]
+    custom_duid: [0x0003000102aabbccddee, 0x0003000102aabbccddef]
+    custom_iana_id: ["1", "2"]
+    custom_iapd_id: ["1", "2"]
+    default_route_distance: [35, 36]
+    default_route_tables: [[default], [main]]
+    dhcp_options: [[{ref: routeros_ipv6_dhcp_client_option.a.name, is: lifecycle-a}], [{ref: routeros_ipv6_dhcp_client_option.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_client_option.b.name, is: lifecycle-b}]]
+    disabled: [true, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    pool_name: [lifecycle, lifecycle-changed]
+    pool_prefix_length: [62, 63]
+    prefix_address_lists: [[192.0.2.0/24], [198.51.100.0/24]]
+    prefix_hint: ['2001:db8:1::/64', '2001:db8:2::/64']
+    rapid_commit: [false, true]
+    request: [[address], [info]]
+    script: [lifecycle, lifecycle-changed]
+    use_interface_duid: [false, true]
+    use_peer_dns: [true, false]
+    validate_server_duid: [true, false]
+  fixed:
+    disabled: Enabled, it can take a default route.

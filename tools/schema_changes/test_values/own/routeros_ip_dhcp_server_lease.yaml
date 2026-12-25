@@ -1,0 +1,89 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_server_lease
+menu: /ip/dhcp-server/lease
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-dhcp-a}}
+    - {menu: /ip/dhcp-server, set: {disabled: "yes", interface: lifecycle-dhcp-a, name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-dhcp-b}}
+    - {menu: /ip/dhcp-server, set: {disabled: "yes", interface: lifecycle-dhcp-b, name: lifecycle-b}}
+  set: {address: 192.0.2.44, mac-address: '02:00:00:00:44:01'}
+  other: {address: 192.0.2.45, mac-address: '02:00:00:00:44:02', server: lifecycle-a}
+test:
+  config:
+    why: DHCP servers that are off, DHCP options, option sets and simple queues that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "dhcp_a" {
+        name = "lifecycle-dhcp-a"
+      }
+      resource "routeros_ip_dhcp_server" "a" {
+        name      = "lifecycle-a"
+        interface = routeros_interface_bridge.dhcp_a.name
+        disabled  = true
+      }
+      resource "routeros_interface_bridge" "dhcp_b" {
+        name = "lifecycle-dhcp-b"
+      }
+      resource "routeros_ip_dhcp_server" "b" {
+        name      = "lifecycle-b"
+        interface = routeros_interface_bridge.dhcp_b.name
+        disabled  = true
+      }
+      resource "routeros_ip_dhcp_server_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+      resource "routeros_ip_dhcp_server_option" "set_a" {
+        name  = "lifecycle-set-a"
+        code  = 91
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "a" {
+        name    = "lifecycle-a"
+        options = routeros_ip_dhcp_server_option.set_a.name
+      }
+      resource "routeros_ip_dhcp_server_option" "set_b" {
+        name  = "lifecycle-set-b"
+        code  = 92
+        value = "'b'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "b" {
+        name    = "lifecycle-b"
+        options = routeros_ip_dhcp_server_option.set_b.name
+      }
+      resource "routeros_queue_simple" "a" {
+        name   = "lifecycle-a"
+        target = ["192.0.2.101/32"]
+      }
+      resource "routeros_queue_simple" "b" {
+        name   = "lifecycle-b"
+        target = ["192.0.2.102/32"]
+      }
+  values:
+    address: [192.0.2.44, 192.0.2.45]
+    address_lists: [[lifecycle], [lifecycle-changed]]
+    agent_circuit_id: ["0x0a1b2c", "0x0a1b2d"]
+    agent_remote_id: ["0x72656d", "0x72656e"]
+    allow_dual_stack_queue: [false, true]
+    always_broadcast: [false, true]
+    block_access: [false, true]
+    client_id: ['1:2:0:0:0:1:3', '1:2:0:0:0:1:4']
+    comment: [lifecycle, lifecycle changed]
+    dhcp_option: [[{ref: routeros_ip_dhcp_server_option.a.name, is: lifecycle-a}], [{ref: routeros_ip_dhcp_server_option.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server_option.b.name, is: lifecycle-b}]]
+    dhcp_option_set: [{ref: routeros_ip_dhcp_server_option_sets.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server_option_sets.b.name, is: lifecycle-b}]
+    disabled: [false, true]
+    insert_queue_before: [bottom, first]
+    lease_time: [90s, 2m]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    parent_queue: [{ref: routeros_queue_simple.a.name, is: lifecycle-a}, {ref: routeros_queue_simple.b.name, is: lifecycle-b}]
+    queue_type: [default-small, ethernet-default]
+    rate_limit: [1M/1M, 2M/2M]
+    routes: [[192.0.2.0/24], [198.51.100.0/24]]
+    server: [{ref: routeros_ip_dhcp_server.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server.b.name, is: lifecycle-b}]
+    use_src_mac: [false, true]

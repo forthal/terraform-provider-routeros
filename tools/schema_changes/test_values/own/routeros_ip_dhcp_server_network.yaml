@@ -1,0 +1,54 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_server_network
+menu: /ip/dhcp-server/network
+setup:
+  set: {address: 192.0.2.0/24}
+  other: {address: 198.51.100.0/24, gateway: 198.51.100.1, netmask: "25"}
+test:
+  config:
+    why: DHCP options and option sets that the values name.
+    hcl: |
+      resource "routeros_ip_dhcp_server_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+      resource "routeros_ip_dhcp_server_option" "set_a" {
+        name  = "lifecycle-set-a"
+        code  = 91
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "a" {
+        name    = "lifecycle-a"
+        options = routeros_ip_dhcp_server_option.set_a.name
+      }
+      resource "routeros_ip_dhcp_server_option" "set_b" {
+        name  = "lifecycle-set-b"
+        code  = 92
+        value = "'b'"
+      }
+      resource "routeros_ip_dhcp_server_option_sets" "b" {
+        name    = "lifecycle-b"
+        options = routeros_ip_dhcp_server_option.set_b.name
+      }
+  values:
+    address: [198.51.100.0/24, 203.0.113.0/24]
+    boot_file_name: [lifecycle, lifecycle-changed]
+    caps_manager: [[192.0.2.1], [192.0.2.2]]
+    comment: [lifecycle, lifecycle changed]
+    dhcp_option: [[{ref: routeros_ip_dhcp_server_option.a.name, is: lifecycle-a}], [{ref: routeros_ip_dhcp_server_option.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server_option.b.name, is: lifecycle-b}]]
+    dhcp_option_set: [{ref: routeros_ip_dhcp_server_option_sets.a.name, is: lifecycle-a}, {ref: routeros_ip_dhcp_server_option_sets.b.name, is: lifecycle-b}]
+    dns_none: [false, true]
+    dns_server: [[192.0.2.1], [192.0.2.2]]
+    domain: [lifecycle.example, lifecycle-changed.example]
+    gateway: [[192.0.2.1], [192.0.2.2]]
+    netmask: ["1", "2"]
+    next_server: [192.0.2.1, 192.0.2.2]
+    ntp_none: [false, true]
+    ntp_server: [[192.0.2.1], [192.0.2.2]]
+    wins_server: [[192.0.2.1], [192.0.2.2]]

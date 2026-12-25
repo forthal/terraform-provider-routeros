@@ -1,0 +1,43 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_address
+menu: /ipv6/address
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {address: '2001:db8:47::1/64', advertise: "no", interface: lifecycle-a}
+  other: {address: '2001:db8:48::1/64', advertise: "yes", interface: lifecycle-b}
+test:
+  config:
+    why: Bridges and IPv6 pools that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ipv6_pool" "a" {
+        name          = "lifecycle-a"
+        prefix        = "2001:db8:21::/48"
+        prefix_length = 64
+      }
+      resource "routeros_ipv6_pool" "b" {
+        name          = "lifecycle-b"
+        prefix        = "2001:db8:22::/48"
+        prefix_length = 64
+      }
+  values:
+    address: ['2001:db8:1::1/64', '2001:db8:2::1/64']
+    advertise: [true, false]
+    auto_link_local: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    eui_64: [false, true]
+    from_pool: [{ref: routeros_ipv6_pool.a.name, is: lifecycle-a}, {ref: routeros_ipv6_pool.b.name, is: lifecycle-b}]
+    from_pool_policy: [recommended, strict]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    no_dad: [false, true]
+  required:
+    address: The schema wants at least one of address and from_pool.
+    from_pool: The schema wants at least one of address and from_pool.

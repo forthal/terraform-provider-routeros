@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_user_group
+menu: /user/group
+setup:
+  set: {policy: read}
+  other: {policy: 'read,test'}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    policy: [[read], [read, write]]
+    skin: [default, default]
+  fixed:
+    skin: Another skin is a file made in WebFig.

@@ -1,0 +1,44 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_relay
+menu: /ip/dhcp-relay
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {dhcp-server: 192.0.2.1, interface: lifecycle-a}
+  other: {add-relay-info: "yes", dhcp-server: 192.0.2.2, interface: lifecycle-b}
+test:
+  config:
+    why: Bridges and VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    add_relay_info: [false, true]
+    delay_threshold: [10s, 20s]
+    dhcp_server: [[192.0.2.1], [192.0.2.2]]
+    dhcp_server_vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    local_address: [192.0.2.1, 192.0.2.2]
+    local_address_as_src_ip: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    relay_info_remote_id: [lifecycle, lifecycle-changed]

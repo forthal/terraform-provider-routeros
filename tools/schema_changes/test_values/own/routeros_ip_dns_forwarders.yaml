@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dns_forwarders
+menu: /ip/dns/forwarders
+setup:
+  set: {dns-servers: 192.0.2.1}
+  other: {doh-servers: 'https://192.0.2.2/dns-query'}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dns_servers: [[192.0.2.1], [192.0.2.2]]
+    doh_servers: [['https://192.0.2.1/dns-query'], ['https://192.0.2.2/dns-query']]
+    name: [lifecycle, lifecycle-changed]
+    verify_doh_cert: [false, true]

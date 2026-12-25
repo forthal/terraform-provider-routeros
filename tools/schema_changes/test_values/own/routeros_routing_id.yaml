@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_id
+menu: /routing/id
+setup:
+  other: {id: 192.0.2.3}
+test:
+  config:
+    why: VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    router_id: [192.0.2.1, 192.0.2.2]
+    select_dynamic_id: [[any], [lowest]]
+    select_from_vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]

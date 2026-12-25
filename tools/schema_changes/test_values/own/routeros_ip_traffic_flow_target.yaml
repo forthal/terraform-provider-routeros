@@ -1,0 +1,15 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_traffic_flow_target
+menu: /ip/traffic-flow/target
+setup:
+  set: {dst-address: 192.0.2.1}
+  other: {dst-address: 192.0.2.2, version: "5"}
+test:
+  values:
+    disabled: [false, true]
+    dst_address: [192.0.2.1, 192.0.2.2]
+    port: [2056, 2057]
+    src_address: [192.0.2.1, 192.0.2.2]
+    v9_template_refresh: [25, 30]
+    v9_template_timeout: [35m, 40m]
+    version: [ipfix, "5"]

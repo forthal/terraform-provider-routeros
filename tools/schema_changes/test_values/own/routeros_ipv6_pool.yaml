@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_pool
+menu: /ipv6/pool
+setup:
+  set: {prefix: '2001:db8:10::/48', prefix-length: "64"}
+  other: {prefix: '2001:db8:11::/48', prefix-length: "60"}
+test:
+  config:
+    why: IPv6 pools that the values name.
+    hcl: |
+      resource "routeros_ipv6_pool" "a" {
+        name          = "lifecycle-a"
+        prefix        = "2001:db8:21::/48"
+        prefix_length = 64
+      }
+      resource "routeros_ipv6_pool" "b" {
+        name          = "lifecycle-b"
+        prefix        = "2001:db8:22::/48"
+        prefix_length = 64
+      }
+  values:
+    address_lists: [[lifecycle], [lifecycle-changed]]
+    comment: [lifecycle, lifecycle changed]
+    from_pool: [{ref: routeros_ipv6_pool.a.name, is: lifecycle-a}, {ref: routeros_ipv6_pool.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    prefix: ['2001:db8::/48', '2001:db8:1::/48']
+    prefix_length: [128, 64]
+  required:
+    from_pool: The schema wants at least one of prefix and from_pool.
+    prefix: The schema wants at least one of prefix and from_pool.

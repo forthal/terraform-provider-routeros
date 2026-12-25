@@ -1,0 +1,41 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_neighbor_discovery
+menu: /ipv6/nd
+careful:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: The router tells everybody on the interface to use it as their router.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, managed-address-configuration: "yes"}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    advertise_dns: ["no", self]
+    advertise_mac_address: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dns: [['2001:db8::1'], ['2001:db8::2']]
+    hop_limit: [unspecified, "33"]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    managed_address_configuration: [false, true]
+    mtu: [unspecified, "1400"]
+    other_configuration: [false, true]
+    pref64: [['2001:db8:1::/64'], ['2001:db8:2::/64']]
+    ra_delay: [4s, 5s]
+    ra_interval: [20s-1m, 30s-1m30s]
+    ra_lifetime: [30m, 0s]
+    ra_preference: [high, low]
+    reachable_time: [90s, 2m]
+    retransmit_interval: [90s, 2m]

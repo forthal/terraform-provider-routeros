@@ -1,0 +1,23 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_detect_internet
+menu: /interface/detect-internet
+careful:
+  detect_interface_list:
+    only: [none, dynamic]
+    why: The router starts a DHCP client on each interface of the list, which can take a default route and DNS servers.
+  internet_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+  lan_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+  wan_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+test:
+  values:
+    detect_interface_list: [none, dynamic]
+    internet_interface_list: [none, dynamic]
+    lan_interface_list: [none, dynamic]
+    request_interval: [1m, 2m]
+    wan_interface_list: [none, dynamic]

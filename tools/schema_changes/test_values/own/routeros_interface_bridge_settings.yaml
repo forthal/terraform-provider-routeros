@@ -1,0 +1,9 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_bridge_settings
+menu: /interface/bridge/settings
+test:
+  values:
+    allow_fast_path: [true, false]
+    use_ip_firewall: [false, true]
+    use_ip_firewall_for_pppoe: [false, true]
+    use_ip_firewall_for_vlan: [false, true]

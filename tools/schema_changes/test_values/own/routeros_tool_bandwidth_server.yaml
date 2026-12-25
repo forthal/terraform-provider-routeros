@@ -1,0 +1,11 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_bandwidth_server
+menu: /tool/bandwidth-server
+test:
+  values:
+    allocate_udp_ports_from: [2001, 3000]
+    allowed_addresses4: [[192.0.2.0/24], [198.51.100.0/24]]
+    allowed_addresses6: [['2001:db8:1::/64'], ['2001:db8:2::/64']]
+    authenticate: [false, true]
+    enabled: [false, true]
+    max_sessions: [50, 60]

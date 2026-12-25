@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_advanced
+menu: /user-manager/advanced
+needs: {package: user-manager}
+test:
+  values:
+    paypal_allow: [false, true]
+    paypal_currency: [EUR, PLN]
+    paypal_password: [lifecycle-Test-1, lifecycle-Test-2]
+    paypal_signature: [lifecycle-Test-3, lifecycle-Test-4]
+    paypal_use_sandbox: [true, false]
+    paypal_user: [lifecycle, lifecycle-changed]
+    web_private_password: [lifecycle-Test-5, lifecycle-Test-6]
+    web_private_username: [lifecycle, lifecycle-changed]

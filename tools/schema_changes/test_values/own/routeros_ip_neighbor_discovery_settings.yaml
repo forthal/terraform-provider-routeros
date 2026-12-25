@@ -1,0 +1,21 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_neighbor_discovery_settings
+menu: /ip/neighbor/discovery-settings
+test:
+  values:
+    add_dns_entries: [false, true]
+    add_dns_entries_suffix: [lifecycle.example, lifecycle-changed.example]
+    cdp_version: ["1", "2"]
+    discover_interface_list: [all, dynamic]
+    discover_interval: [1m, 2m]
+    dying_gasp: [false, true]
+    lldp_mac_phy_config: [false, true]
+    lldp_max_frame_size: [false, true]
+    lldp_med: [false, true]
+    lldp_med_net_policy_vlan: ["1", "2"]
+    lldp_poe_power: [false, true]
+    lldp_vlan_info: [false, true]
+    mode: [rx-only, tx-and-rx]
+    protocol: [[cdp], [lldp]]
+  untested:
+    lldp_dcbx: No router that was measured has it.

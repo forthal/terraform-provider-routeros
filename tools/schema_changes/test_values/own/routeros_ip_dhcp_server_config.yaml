@@ -1,0 +1,9 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_server_config
+menu: /ip/dhcp-server/config
+test:
+  values:
+    accounting: [false, true]
+    interim_update: [1m30s, 2m]
+    radius_password: [same-as-user, empty]
+    store_leases_disk: [10m, never]

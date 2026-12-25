@@ -1,0 +1,16 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_user_aaa
+menu: /user/aaa
+careful:
+  default_group:
+    only: [read]
+    why: A login by RADIUS without a group would get the rights of this one.
+test:
+  values:
+    accounting: [true, false]
+    default_group: [read, read]
+    exclude_groups: [[full], [read]]
+    interim_update: [1m, 2m]
+    use_radius: [false, true]
+  fixed:
+    default_group: A login by RADIUS without a group would get more.

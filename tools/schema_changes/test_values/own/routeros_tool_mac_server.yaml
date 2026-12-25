@@ -1,0 +1,6 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_mac_server
+menu: /tool/mac-server
+test:
+  values:
+    allowed_interface_list: [all, dynamic]

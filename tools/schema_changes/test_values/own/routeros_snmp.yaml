@@ -1,0 +1,41 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_snmp
+menu: /snmp
+test:
+  config:
+    why: VRFs and SNMP communities that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+      resource "routeros_snmp_community" "a" {
+        name      = "lifecycle-a"
+        addresses = ["192.0.2.1/32"]
+      }
+      resource "routeros_snmp_community" "b" {
+        name      = "lifecycle-b"
+        addresses = ["192.0.2.2/32"]
+      }
+  values:
+    contact: [lifecycle, lifecycle-changed]
+    enabled: [false, true]
+    engine_id_suffix: [8a3c, 8a3d]
+    location: [lifecycle, lifecycle-changed]
+    src_address: [192.0.2.1, 192.0.2.2]
+    trap_community: [{ref: routeros_snmp_community.a.name, is: lifecycle-a}, {ref: routeros_snmp_community.b.name, is: lifecycle-b}]
+    trap_generators: [[interfaces], [start-trap]]
+    trap_interfaces: [[ether2], [ether3]]
+    trap_target: [[192.0.2.1], [192.0.2.2]]
+    trap_version: [3, 1]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]

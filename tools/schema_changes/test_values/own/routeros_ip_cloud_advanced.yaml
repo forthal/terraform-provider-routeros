@@ -1,0 +1,6 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_cloud_advanced
+menu: /ip/cloud/advanced
+test:
+  values:
+    use_local_address: [false, true]

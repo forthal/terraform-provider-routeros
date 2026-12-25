@@ -1,0 +1,9 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_smb
+menu: /ip/smb
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    domain: [LIFECYCLE, CHANGED]
+    enabled: [auto, "no"]
+    interfaces: [[ether2], [ether3]]

@@ -1,0 +1,31 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_email
+menu: /tool/e-mail
+test:
+  config:
+    why: VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    certificate_verification: ["no", "yes"]
+    from: [a@example.com, b@example.com]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    port: ["1", "2"]
+    server: [192.0.2.1, 192.0.2.2]
+    tls: ["no", starttls]
+    tls_version: [any, min-1.2]
+    user: [lifecycle, lifecycle-changed]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]

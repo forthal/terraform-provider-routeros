@@ -1,0 +1,13 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_traffic_flow
+menu: /ip/traffic-flow
+test:
+  values:
+    active_flow_timeout: [10m, 20m]
+    cache_entries: [128k, 16M]
+    enabled: [false, true]
+    inactive_flow_timeout: [20s, 25s]
+    interfaces: [[all], [dynamic]]
+    packet_sampling: [false, true]
+    sampling_interval: [5, 2222]
+    sampling_space: [5, 1111]

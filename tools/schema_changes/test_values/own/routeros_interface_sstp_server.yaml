@@ -1,0 +1,35 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_sstp_server
+menu: /interface/sstp-server/server
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    authentication: [[chap], [mschap1]]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    ciphers: [[aes256-gcm-sha384], [aes256-sha]]
+    default_profile: [default, default-encryption]
+    enabled: [false, true]
+    keepalive_timeout: ["60", "45"]
+    max_mru: [1400, 1410]
+    max_mtu: [1400, 1410]
+    mrru: ["1600", "1610"]
+    pfs: ["yes", required]
+    port: ["1", "2"]
+    tls_version: [any, only-1.2]
+    verify_client_certificate: [false, true]

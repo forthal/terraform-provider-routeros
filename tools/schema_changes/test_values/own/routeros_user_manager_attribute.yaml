@@ -1,0 +1,16 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_attribute
+menu: /user-manager/attribute
+needs: {package: user-manager}
+setup:
+  set: {type-id: "246", value-type: string}
+  other: {type-id: "247", value-type: uint32}
+test:
+  values:
+    name: [lifecycle, lifecycle-changed]
+    packet_types: [[access-accept], [access-accept, access-challenge]]
+    type_id: [244, 245]
+    value_type: [string, uint32]
+    vendor_id: [Mikrotik, Cisco]
+  required:
+    value_type: RouterOS refuses an item without it.

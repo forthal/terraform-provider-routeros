@@ -1,0 +1,7 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_user_settings
+menu: /user/settings
+test:
+  values:
+    minimum_categories: [0, 1]
+    minimum_password_length: [0, 5]

@@ -1,0 +1,53 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_radius
+menu: /radius
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router asks the server for logins.
+setup:
+  set: {address: 192.0.2.1, disabled: "yes", service: ppp}
+  other: {address: '2001:db8::1', disabled: "yes", protocol: radsec, service: login, src-address: '2001:db8::2'}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    accounting_backup: [true, false]
+    accounting_port: [21813, 31813]
+    address: [192.0.2.44, 192.0.2.45]
+    authentication_port: [21812, 31812]
+    called_id: [lifecycle, lifecycle-changed]
+    certificate:
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-a}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-b}
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    domain: [lifecycle, lifecycle-changed]
+    protocol: [udp, radsec]
+    radsec_timeout: [4s, 5s]
+    realm: [lifecycle, lifecycle-changed]
+    require_message_auth: ["no", yes-for-request-resp]
+    secret: [lifecycle-Test-1, lifecycle-Test-2]
+    service: [[ppp, dhcp], [hotspot]]
+    src_address: [192.0.2.1, 192.0.2.2]
+    timeout: [500ms, 1s]
+  fixed:
+    disabled: Enabled, the router would ask the server.
+  before_import:
+    - why: The addresses take IPv6, too, and only both of the same kind.
+      values: {address: "2001:db8::44", src_address: "2001:db8::1"}

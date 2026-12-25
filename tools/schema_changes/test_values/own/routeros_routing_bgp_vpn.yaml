@@ -1,0 +1,44 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_bgp_vpn
+menu: /routing/bgp/vpn
+setup:
+  needs:
+    - {menu: /routing/bgp/instance, set: {as: "65001", name: lifecycle-a}}
+    - {menu: /routing/bgp/instance, set: {as: "65002", name: lifecycle-b}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-a}}
+    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-a, name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-b}}
+    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-b, name: lifecycle-b}}
+  set: {instance: lifecycle-a, label-allocation-policy: per-vrf, route-distinguisher: '192.0.2.1:1', vrf: main}
+  other: {instance: lifecycle-b, label-allocation-policy: per-prefix, route-distinguisher: '192.0.2.1:2', vrf: lifecycle-a}
+test:
+  config:
+    why: BGP instances that the values name.
+    hcl: |
+      resource "routeros_routing_bgp_instance" "a" {
+        name = "lifecycle-a"
+        as   = "65001"
+      }
+      resource "routeros_routing_bgp_instance" "b" {
+        name = "lifecycle-b"
+        as   = "65002"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    export: [{redistribute: [connected], route_targets: ['1:1']}, {redistribute: [static], route_targets: ['1:1', '1:3']}]
+    import: [{route_targets: ['1:2']}, {route_targets: ['1:4']}]
+    instance:
+      - {ref: routeros_routing_bgp_instance.a.name, is: lifecycle-a}
+      - {ref: routeros_routing_bgp_instance.a.name, is: lifecycle-a}
+    label_allocation_policy: [per-vrf, per-prefix]
+    name: [lifecycle, lifecycle-changed]
+    route_distinguisher: ['1.2.3.4:1', '1.2.3.4:2']
+    vrf: [main, main]
+  untested:
+    export.filter_chain: Needs a routing filter; TestAccUnsettableFields sets it.
+    export.filter_select: Needs a routing filter; TestAccUnsettableFields sets it.
+    import.filter_chain: Needs a routing filter; TestAccUnsettableFields sets it.
+  fixed:
+    instance: One instance is enough.
+    vrf: Another VRF would have to exist first.

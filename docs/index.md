@@ -187,6 +187,32 @@ Over REST, the provider follows no redirects. A redirect turns a write into a re
 
 Over REST, the provider connects to the router directly and ignores the proxy environment variables. Set `proxy_from_environment = true` (or `ROS_PROXY_FROM_ENVIRONMENT=true`) to send REST requests through a proxy: `HTTPS_PROXY` for an `https://` `hosturl`, `HTTP_PROXY` for an `http://` one, `socks5://` URLs included. Hosts in `NO_PROXY` and loopback addresses (`localhost`, `127.0.0.1`, `::1`) are still reached directly. The variables are read when the provider is configured. The setting applies to REST only: `api://` and `apis://` connections never use a proxy.
 
+## Safe Mode
+
+A wrong firewall rule, address or VLAN can cut off the provider from the router, and you with it. With `safe_mode = true` (or `ROS_SAFE_MODE=true`) such a change is undone: the provider writes in the Safe Mode of RouterOS, then connects to the router again, and keeps the change only if that works.
+
+```terraform
+provider "routeros" {
+  hosturl   = "apis://router.local"
+  safe_mode = true
+}
+```
+
+Turn it on for changes of the firewall, addresses, bridges, VLANs, routes and services. It needs `apis://` or `api://`; with `https://` the provider refuses it. The login needs the policies `api`, `read` and `write`. If the provider cannot connect after a change:
+
+- The apply fails with an error that starts with `Safe Mode:`, the change is undone, and the state does not have it. Changes of the same apply that were confirmed before stay.
+- The router stays out of reach until the undo, for up to `safe_mode_timeout` seconds (60 by default, at least 30). The provider tries to connect until ten seconds before that, because a changed bridge port, for example, may need some seconds. If it is cut off completely, the router undoes the change by itself at that time, also when Terraform was killed. **Wait for it, and do not restart the router: RouterOS keeps the change over a restart.**
+
+What to know:
+
+- **Changes take longer**: about 1.6 seconds instead of a few milliseconds, because a firewall rule can take a second to work. Changes that Terraform makes at the same time share the check, so 40 independent resources take about 9 seconds. A plan takes as long as before.
+- **One wrong change undoes those that shared its check**, usually up to ten, and each of them gets the error, which lists them all. `terraform apply -parallelism=1` gives every change its own check.
+- **A change of what the provider itself connects with is always undone**: the address in `hosturl`, the port or the certificate of the service, its user. Make such a change without `safe_mode`, above all that of its own password, which RouterOS cannot undo.
+- **RouterOS cannot undo everything.** Files and certificates are written without Safe Mode. The password of a user and the servers of the NTP client stay changed; the error says so for the changes it is true of.
+- **It protects the connection of the provider**, not that of other people, and only against what shows at once.
+- **Everybody's changes count.** What somebody else changes on the router during a check is undone together with a wrong change of the provider. After 100 changes in one check, RouterOS turns Safe Mode off and keeps them; the error says so.
+- **Only one session can hold Safe Mode.** If somebody else does, in WinBox for example, the provider waits for 30 seconds, then fails without writing anything. It never ends the Safe Mode of others. Another session of the same user can end that of the provider, so give Terraform a user of its own.
+
 ## Many resources of one kind
 
 At the start of a plan, Terraform reads every resource again, and the provider asks the router for each one on its own. RouterOS goes through the whole menu to find one item, so a plan with 1000 DNS records takes well over half a minute, and more records take longer each. With `bulk_read_refresh = true` (or `ROS_BULK_READ_REFRESH=true`) the provider reads such a menu once.
@@ -239,5 +265,7 @@ Turn it on when a configuration has more than about ten resources of one kind, s
 - `proxy_from_environment` (Boolean) Reach the router over REST through the proxy set in the environment: HTTPS_PROXY for an https:// hosturl, HTTP_PROXY for an http:// one, except the hosts in NO_PROXY and loopback addresses. Applies to REST only, not to api:// or apis:// (env: ROS_PROXY_FROM_ENVIRONMENT).
 - `rest_timeout` (Number) Seconds a request to the router may take, over REST and over the API.
 - `routeros_version` (String) RouterOS version for which resource schemes will be adapted. The version obtained from MikroTik will be used if not specified (env: ROS_VERSION). A suffix such as `rc2` is ignored. With a version lower than the router's, the plan refuses new values for attributes that need a newer release, although the router has them (see Attributes of newer releases).
+- `safe_mode` (Boolean) `true` undoes a change after which the provider cannot connect to the router any more, such as a wrong firewall rule: it writes in the Safe Mode of RouterOS, and checks with a new connection. Changes then take about 1.5 seconds longer. Only for `apis://` and `api://`. `false` is the default (env: ROS_SAFE_MODE). See [Safe Mode](#safe-mode).
+- `safe_mode_timeout` (Number) Seconds after which the router undoes a change by itself if the provider has not confirmed it, with `safe_mode`: 30 to 3600, 60 by default (env: ROS_SAFE_MODE_TIMEOUT).
 - `suppress_syso_del_warn` (Boolean) Suppress the system object deletion warning (env: ROS_SUPPRESS_SYSO_DEL_WARN).
 - `tls_fingerprint` (String) SHA-256 fingerprint of the certificate of the router: 64 hexadecimal digits, with or without colons. The provider then connects only to a server with this certificate, and does not check its issuer, name and dates. Not together with `insecure` or `ca_certificate`, and only for `https://` and `apis://` (env: ROS_TLS_FINGERPRINT). See [The certificate of the router](#the-certificate-of-the-router).

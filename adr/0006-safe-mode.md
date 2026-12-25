@@ -1,12 +1,12 @@
 # ADR-0006: Safe Mode around writes, as an option
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-25
 **Deciders:** forthal
 
-Nothing of this is built yet. The measurements are from one router, a
-hAP ax3 with RouterOS 7.25.3. What another release may do differently is
-under "Tests".
+The measurements are from one router, a hAP ax3 with RouterOS 7.25.3. The
+acceptance tests repeat on every release what the provider relies on
+("Tests").
 
 ## Context
 
@@ -81,7 +81,8 @@ decision 2 is in the table above.
    ```
 
    `safe_mode_timeout` is the time after which the router undoes the change
-   by itself unless the provider has confirmed it.
+   by itself unless the provider has confirmed it: 30 to 3600 seconds, less
+   leaves no time for the check.
 2. **Safe Mode around the writes, not around the apply.** For a write the
    provider
 
@@ -95,20 +96,28 @@ decision 2 is in the table above.
       and tries again until 10 s before the job acts (a port of a bridge may
       need seconds to forward). An open connection proves nothing: a firewall
       that accepts `established` keeps it,
-   5. if the check passes: removes the job, looks whether it still holds Safe
-      Mode, and releases it,
+   5. if the check passes: looks whether it still holds Safe Mode, releases
+      it, and removes the job. The job goes last: if the connection is lost
+      before the release, it still ends Safe Mode, which the router would
+      otherwise hold for a quarter of an hour or more,
    6. if not: sends `unroll` over the open connection. If that is cut too, it
       drops the connection with what is not delivered yet, and waits for the
       job. Then it connects again, and the write fails with an error that says
-      the change was undone.
+      the change was undone, or that it was not: after a restart of the
+      router, which its uptime shows, or after more than 100 changes.
 
    The resource whose write was undone gets the error, so the state does not
-   list what the router does not have.
+   list what the router does not have; after a failed update it keeps the old
+   values. The writes have a connection of their own. Reads of other resources
+   go on over the usual one, and are tried once more if the write cut them off.
+   A login that the router refuses in the check is final: more tries could look
+   like an attack.
 3. **Writes that Terraform sends at the same time share one check.** The
    provider takes Safe Mode once for the writes that are waiting, and none of
    them returns before the check has passed. When it fails, all of them are
    undone and all of them get the error, which names them; `-parallelism=1`
-   finds the one. A group has at most 50 writes, for the limit of 100 changes.
+   finds the one. A group takes writes for 3 seconds, and at most 50 changes,
+   for the limit of 100.
 4. **It never touches the Safe Mode of somebody else.** `take` cannot take it
    over. Without `ret=true` the provider tries again for 30 s, then fails
    before writing, and names the user and the kind of session that
@@ -138,6 +147,9 @@ decision 2 is in the table above.
 - What others change on the router while the provider holds Safe Mode is
   undone together with a failed write, and nobody else can take Safe Mode
   meanwhile. During a long apply that is most of the time.
+- After a wrong change the router is out of reach until the undo, for up to
+  `safe_mode_timeout`: a shorter check would undo changes that only need some
+  seconds to work.
 - It protects the connection of this provider, not that of other people, and
   only against what shows within the check, not against a lease that expires
   an hour later.
@@ -150,10 +162,11 @@ decision 2 is in the table above.
 ## Cost
 
 One write takes about 1.6 s instead of 2 to 4 ms, nearly all of it waiting
-for the firewall rules. Calculated, not measured: 200 resources that do not
-depend on each other take about 32 s in groups of 10, Terraform's default
-parallelism, and 5 minutes and 20 seconds one by one. Reading, and so a plan
-without changes, costs nothing more.
+for the firewall rules. Measured with Terraform: 41 resources that do not
+depend on each other take 9.1 s instead of 1.3 s to create, in groups of 10,
+Terraform's default parallelism, and 11.2 s instead of 2.8 s to destroy. One by
+one it would be about 65 s (calculated). Reading, and so a plan without
+changes, costs nothing more.
 
 ## Options considered
 
@@ -232,8 +245,17 @@ On every release of the CI matrix (7.24.8, 7.25.3, 7.26rc2), over the API:
     `/system/history` with the list in the documentation.
 11. The existing acceptance tests of a few resources with `safe_mode = true`.
 
-The queue and the order of the commands are tested without a router, with a
-client that fails at each step.
+The queue and the order of the commands are tested without a router
+(`TestSafeMode*`), with a fake one that fails at each step. The tests above are
+`TestAccSafeMode*`, with these differences:
+
+- 7: the job is tested with a session that ends without a release. The refusal
+  of `https://` needs no router.
+- 10: the tests check the password of a user, the NTP servers, a certificate
+  and the contents of a file. At run time the provider reads the history, so
+  a menu that is not in the documentation gets the note in the error, too.
+- 11: `ROS_TEST_SAFE_MODE=1` runs any test with the option (TESTING.md). CI
+  does not do it for all: the waiting would multiply its time.
 
 ## Consequences
 
@@ -243,12 +265,13 @@ client that fails at each step.
   another session of its user. That was measured, not found in the manual, so
   test 2 has to run on every release.
 - Users of REST have to change `hosturl` to use the option.
-- Not measured: WinBox as the holder, a router with a slower CPU, and
-  releases other than 7.25.3.
+- Not measured: WinBox as the holder, and a router with a slower CPU, on which
+  a rule may take longer to work.
 
 ## Action items
 
-1. [ ] The owner decides on the option, its name and decisions 3 to 6.
-2. [ ] Build it with the tests above.
-3. [ ] Document it with its limits in the provider documentation and
+1. [x] The owner decides on the option, its name and decisions 3 to 6
+   (2026-12-25: as proposed).
+2. [x] Build it with the tests above.
+3. [x] Document it with its limits in the provider documentation and
    TESTING.md.

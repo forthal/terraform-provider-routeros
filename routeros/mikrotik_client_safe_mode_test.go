@@ -1,0 +1,804 @@
+package routeros
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"os"
+	"regexp"
+	"slices"
+	"strconv"
+	"strings"
+	"sync"
+	"syscall"
+	"testing"
+	"time"
+
+	"github.com/go-routeros/routeros/v3/proto"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
+
+// safeModeRouter is a router with an API that has Safe Mode as it was measured on a hAP ax3 with RouterOS 7.25.3
+// (ADR-0006). An item with a comment "block ..." cuts off the API: "block new" new connections only, "block all"
+// everything. It works only some time after the answer, as a firewall rule does.
+type safeModeRouter struct {
+	t       *testing.T
+	address string
+	delay   time.Duration // until a block works
+	started time.Time
+
+	// answer replaces an answer: it returns "" for the usual one, "close" to end the connection, "hang" for no answer,
+	// "lost" to carry the command out and end the connection, or the message of an error.
+	answer func(session, command string) string
+
+	mu       sync.Mutex
+	opened   *sync.Cond // mu, for the end of a block
+	ids      int
+	items    []MikrotikItem // each has its "path"
+	blocked  string
+	sessions map[string]bool
+	holder   string // the session that holds Safe Mode
+	enabled  bool
+	undo     []func()
+	history  []MikrotikItem // the newest first
+	jobs     map[string]*time.Timer
+	log      []string // the commands, without logins and reads
+	logins   int
+	most     int // changes in one Safe Mode
+}
+
+func newSafeModeRouter(t *testing.T) *safeModeRouter {
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	r := &safeModeRouter{t: t, address: l.Addr().String(), delay: 20 * time.Millisecond, started: time.Now().Add(-time.Hour),
+		sessions: map[string]bool{}, jobs: map[string]*time.Timer{}}
+	r.opened = sync.NewCond(&r.mu)
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go r.serve(conn)
+		}
+	}()
+	return r
+}
+
+// newID is called with mu.
+func (r *safeModeRouter) newID() string {
+	r.ids++
+	return fmt.Sprintf("*%X", 0x100+r.ids)
+}
+
+func (r *safeModeRouter) serve(conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+	r.mu.Lock()
+	session := r.newID()
+	known := false // to a firewall that lets established connections through
+	r.mu.Unlock()
+
+	// The kernel of the test has what the client sent. A router behind a block gets it later, unless the client threw
+	// it away with a reset.
+	var reset bool
+	sentences := make(chan []string, 100)
+	go func() {
+		defer close(sentences)
+		for in := bufio.NewReader(conn); ; {
+			words, err := readAPISentence(in)
+			if err != nil {
+				r.mu.Lock()
+				reset = errors.Is(err, syscall.ECONNRESET)
+				r.opened.Broadcast()
+				r.mu.Unlock()
+				return
+			}
+			sentences <- words
+		}
+	}()
+	out := proto.NewWriter(conn)
+	for words := range sentences {
+		r.mu.Lock()
+		for (r.blocked == "all" || r.blocked == "new" && !known) && !reset {
+			r.opened.Wait()
+		}
+		if reset {
+			r.mu.Unlock()
+			break
+		}
+		known = true
+		r.sessions[session] = true
+		how := ""
+		if r.answer != nil {
+			how = r.answer(session, words[0])
+		}
+		r.mu.Unlock()
+		var rows []MikrotikItem
+		var done MikrotikItem
+		message := how
+		switch how {
+		case "close":
+			_ = conn.Close()
+			continue
+		case "hang":
+			continue
+		case "", "lost":
+			rows, done, message = r.run(session, words)
+		}
+		if how == "lost" {
+			_ = conn.Close()
+			continue
+		}
+		r.mu.Lock()
+		for r.blocked == "all" && !reset {
+			r.opened.Wait()
+		}
+		r.mu.Unlock()
+		for _, row := range rows {
+			writeSentence(out, "!re", row)
+		}
+		if message != "" {
+			writeSentence(out, "!trap", MikrotikItem{"message": message})
+		}
+		writeSentence(out, "!done", done)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	for r.blocked == "all" { // the router does not notice the end of the connection
+		r.opened.Wait()
+	}
+	delete(r.sessions, session)
+	if r.holder == session {
+		r.unroll()
+	}
+}
+
+func writeSentence(out proto.Writer, word string, values MikrotikItem) {
+	out.BeginSentence()
+	out.WriteWord(word)
+	for k, v := range values {
+		out.WriteWord("=" + k + "=" + v)
+	}
+	_ = out.EndSentence()
+}
+
+// unroll is called with mu.
+func (r *safeModeRouter) unroll() {
+	for _, undo := range slices.Backward(r.undo) {
+		undo()
+	}
+	r.release()
+}
+
+func (r *safeModeRouter) release() { r.undo, r.holder, r.enabled = nil, "", false }
+
+var reSafeModeJob = regexp.MustCompile(`^:delay (\d+)s; :if \(\[:len \[/system script job find where \.id=(\*\w+)\]\] > 0\) do=\{/safe-mode/unroll\}$`)
+
+func (r *safeModeRouter) run(session string, words []string) (rows []MikrotikItem, done MikrotikItem, message string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	args, above := MikrotikItem{}, ""
+	for _, word := range words[1:] {
+		if id, ok := strings.CutPrefix(word, "?>.id="); ok {
+			above = id
+		} else if k, v, ok := strings.Cut(strings.TrimPrefix(word, "="), "="); ok {
+			args[k] = v
+		}
+	}
+	command := words[0]
+	path, verb := command[:strings.LastIndex(command, "/")], command[strings.LastIndex(command, "/"):]
+	if verb != "/print" && command != "/login" {
+		r.log = append(r.log, strings.TrimSpace(command+" "+args["comment"]))
+	}
+	ok := MikrotikItem{"ret": "true"}
+	switch command {
+	case "/login":
+		r.logins++
+	case "/system/identity/print":
+		return []MikrotikItem{{"name": "router"}}, nil, ""
+	case "/system/resource/print":
+		return []MikrotikItem{{"uptime": time.Since(r.started).Truncate(time.Second).String(), "version": "7.25.3 (stable)"}}, nil, ""
+	case "/safe-mode/print":
+		row := MikrotikItem{"enabled": strconv.FormatBool(r.enabled), "current": strconv.FormatBool(r.holder == session)}
+		if r.enabled {
+			row["user"], row["owner"] = "somebody", "winbox"
+		}
+		return []MikrotikItem{row}, nil, ""
+	case "/safe-mode/take":
+		if r.holder != "" {
+			return nil, nil, ""
+		}
+		r.holder, r.enabled = session, true
+		return nil, ok, ""
+	case "/safe-mode/release", "/safe-mode/unroll":
+		if r.holder == "" || !r.enabled && verb == "/unroll" {
+			return nil, MikrotikItem{}, ""
+		}
+		if verb == "/unroll" {
+			r.unroll()
+		}
+		r.release()
+		return nil, ok, ""
+	case "/system/script/job/print":
+		// The command of this session, one that another session runs all the time, and one of a busy session.
+		rows = []MikrotikItem{{".id": r.newID(), "parent": session}, {".id": "*2", "parent": "*1"}}
+		if r.ids%3 != 0 {
+			rows = append(rows, MikrotikItem{".id": r.newID(), "parent": "*3"})
+		}
+		return rows, nil, ""
+	case "/execute":
+		m := reSafeModeJob.FindStringSubmatch(args["script"])
+		if m == nil {
+			return nil, nil, "syntax error"
+		}
+		id := r.newID()
+		delay, _ := strconv.Atoi(m[1])
+		r.jobs[id] = time.AfterFunc(time.Duration(delay)*time.Second, func() {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			if r.sessions[m[2]] && r.enabled {
+				r.unroll()
+			}
+			delete(r.jobs, id)
+		})
+		return nil, MikrotikItem{"ret": id}, ""
+	case "/system/script/job/remove":
+		job := r.jobs[args[".id"]]
+		if job == nil {
+			return nil, nil, "no such item (4)"
+		}
+		job.Stop()
+		delete(r.jobs, args[".id"])
+	case "/system/history/print":
+		for _, entry := range r.history {
+			if entry[".id"] == above {
+				break
+			}
+			rows = append(rows, entry)
+		}
+		return rows, nil, ""
+	default:
+		return r.change(path, verb, args)
+	}
+	return nil, nil, ""
+}
+
+// change adds an item, removes or prints those of a menu.
+func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []MikrotikItem, done MikrotikItem, message string) {
+	switch verb {
+	case "/print":
+		for _, item := range r.items {
+			if item["path"] == path {
+				rows = append(rows, item)
+			}
+		}
+		return rows, nil, ""
+	case "/add":
+		if args["comment"] == "refused" {
+			return nil, nil, "failure: already have such item"
+		}
+		id := r.newID()
+		item := MikrotikItem{".id": id, "path": path, "comment": args["comment"]}
+		r.items = append(r.items, item)
+		comment, number, _ := strings.Cut(args["comment"], " changes ")
+		if block, ok := strings.CutPrefix(comment, "block "); ok {
+			time.AfterFunc(r.delay, func() {
+				r.mu.Lock()
+				defer r.mu.Unlock()
+				if slices.ContainsFunc(r.items, func(i MikrotikItem) bool { return i[".id"] == id }) {
+					r.blocked = block
+				}
+			})
+		}
+		changes := 1
+		if number != "" {
+			changes, _ = strconv.Atoi(number)
+		}
+		for range changes {
+			entry := MikrotikItem{".id": r.newID(), "undo": "remove " + id}
+			if args["comment"] == "no undo" {
+				entry["undo"] = ""
+			}
+			r.history = slices.Insert(r.history, 0, entry)
+			if r.enabled {
+				r.undo = append(r.undo, func() {
+					if args["comment"] != "no undo" {
+						r.items = slices.DeleteFunc(r.items, func(i MikrotikItem) bool { return i[".id"] == id })
+					}
+					r.blocked = ""
+					r.opened.Broadcast()
+				})
+				r.most = max(r.most, len(r.undo))
+				if len(r.undo) > 100 {
+					r.undo, r.enabled = nil, false
+				}
+			}
+		}
+		return nil, MikrotikItem{"ret": id}, ""
+	}
+	return nil, nil, "no such command"
+}
+
+// comments returns those of the items the router has.
+func (r *safeModeRouter) comments() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	res := []string{}
+	for _, item := range r.items {
+		res = append(res, item["comment"])
+	}
+	slices.Sort(res)
+	return res
+}
+
+// commands returns what the router got, without logins and reads.
+func (r *safeModeRouter) commands() []string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return slices.Clone(r.log)
+}
+
+func (r *safeModeRouter) held() string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return r.holder
+}
+
+// clean fails if something is left of Safe Mode.
+func (r *safeModeRouter) clean() {
+	r.t.Helper()
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.holder != "" || len(r.jobs) > 0 {
+		r.t.Errorf("left on the router: Safe Mode of %q, jobs %v", r.holder, r.jobs)
+	}
+}
+
+// client returns one with short times.
+func (r *safeModeRouter) client() *safeModeClient {
+	r.t.Helper()
+	api, err := newApiClientTimeout(context.Background(), r.address, "terraform", "", false, 300*time.Millisecond)
+	if err != nil {
+		r.t.Fatal(err)
+	}
+	c := newSafeModeClient(api, time.Second)
+	c.times = safeModeTimes{timeout: time.Second, settle: 80 * time.Millisecond, join: 200 * time.Millisecond,
+		margin: 300 * time.Millisecond, hold: 300 * time.Millisecond, back: 2 * time.Second, dial: 150 * time.Millisecond,
+		pause: 10 * time.Millisecond}
+	return c
+}
+
+// add writes items at the same time, and returns their errors.
+func safeModeAdd(c Client, comments ...string) []error {
+	errs := make([]error, len(comments))
+	var wg sync.WaitGroup
+	for i, comment := range comments {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			_, errs[i] = CreateItem(context.Background(), MikrotikItem{"comment": comment}, "/ip/firewall/filter", c)
+		}()
+	}
+	wg.Wait()
+	return errs
+}
+
+func wantSafeModeError(t *testing.T, err error, parts ...string) {
+	t.Helper()
+	if err == nil {
+		t.Errorf("no error, want one with %q", parts)
+		return
+	}
+	for _, part := range parts {
+		if !strings.Contains(err.Error(), part) {
+			t.Errorf("the error lacks %q: %v", part, err)
+		}
+	}
+	if noAnswer(err) {
+		t.Errorf("a caller would wait for the result of the request: %v", err)
+	}
+}
+
+// A change that does no harm stays, and the order of the commands is the one that keeps it safe.
+func TestSafeModeKeeps(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	for i := range 2 {
+		if err := safeModeAdd(c, fmt.Sprint("fine ", i))[0]; err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.clean()
+	if got := r.comments(); !slices.Equal(got, []string{"fine 0", "fine 1"}) {
+		t.Error("items", got)
+	}
+	want := []string{}
+	for i := range 2 {
+		want = append(want, "/safe-mode/take", "/execute", fmt.Sprint("/ip/firewall/filter/add fine ", i), "/safe-mode/release",
+			"/system/script/job/remove")
+	}
+	if got := r.commands(); !slices.Equal(got, want) {
+		t.Errorf("commands %q, want %q", got, want)
+	}
+	// The connection of the check serves the next group: the client under it, the first group, and two checks.
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if r.logins != 4 {
+		t.Errorf("%d logins, want 4", r.logins)
+	}
+}
+
+// A change that cuts the provider off is undone, and returns an error: by the provider over the connection that a
+// firewall lets through, or by the job. One that ends its group at once is checked no earlier.
+func TestSafeModeUndoes(t *testing.T) {
+	t.Parallel()
+	for _, block := range []string{"new", "all", "new changes 60"} {
+		t.Run(block, func(t *testing.T) {
+			t.Parallel()
+			r := newSafeModeRouter(t)
+			c := r.client()
+			start := time.Now()
+			err := safeModeAdd(c, "block "+block)[0]
+			wantSafeModeError(t, err, "the router undid it", "could not connect to the router again")
+			if strings.Contains(err.Error(), "-parallelism") {
+				t.Error("one change has no others to look for:", err)
+			}
+			if byJob := !slices.Contains(r.commands(), "/safe-mode/unroll"); byJob != (block == "all") {
+				t.Errorf("undone by the job: %v, after %v", byJob, time.Since(start))
+			}
+			if got := r.comments(); len(got) != 0 {
+				t.Error("items", got)
+			}
+			r.clean()
+			if err := safeModeAdd(c, "fine")[0]; err != nil {
+				t.Error("the next change:", err)
+			}
+		})
+	}
+}
+
+// A write that is stuck in the connection does not arrive after the undo.
+func TestSafeModeStuckWrite(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	var wg sync.WaitGroup
+	for i, comment := range []string{"block all", "stuck"} {
+		wg.Add(1)
+		time.AfterFunc(time.Duration(i)*50*time.Millisecond, func() {
+			defer wg.Done()
+			wantSafeModeError(t, safeModeAdd(c, comment)[0], "the router undid it", "2 changes")
+		})
+	}
+	wg.Wait()
+	time.Sleep(50 * time.Millisecond)
+	if got := r.comments(); len(got) != 0 {
+		t.Error("items", got)
+	}
+	r.clean()
+}
+
+// Writes that come at the same time share a check and its result. The router's own error stays with its write.
+func TestSafeModeGroup(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	for i, err := range safeModeAdd(c, "a", "b", "refused", "c") {
+		if refused := err != nil; refused != (i == 2) || refused && !strings.Contains(err.Error(), "already have") {
+			t.Errorf("write %d: %v", i, err)
+		}
+	}
+	taken := func() (n int) {
+		for _, command := range r.commands() {
+			if command == "/safe-mode/take" {
+				n++
+			}
+		}
+		return n
+	}
+	if n := taken(); n != 1 {
+		t.Errorf("%d groups, want 1", n)
+	}
+	errs := safeModeAdd(c, "d", "block new", "refused", "no undo")
+	wantSafeModeError(t, errs[0], "undid it", "4 changes", `comment="block new"`, `comment="d"`, "-parallelism=1")
+	wantSafeModeError(t, errs[1], "undid it")
+	if !strings.Contains(errs[2].Error(), "already have") {
+		t.Error("the refused write:", errs[2])
+	}
+	wantSafeModeError(t, errs[3], "RouterOS has no undo for /ip/firewall/filter/add")
+	if strings.Contains(errs[0].Error(), "no undo for") {
+		t.Error("this one has an undo:", errs[0])
+	}
+	if got := r.comments(); !slices.Equal(got, []string{"a", "b", "c", "no undo"}) {
+		t.Error("items", got)
+	}
+	r.clean()
+}
+
+// A group stays below the 100 changes at which RouterOS turns Safe Mode off.
+func TestSafeModeGroupSize(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.join = time.Minute
+	for _, err := range safeModeAdd(c, slices.Repeat([]string{"fine"}, 120)...) {
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	r.mu.Lock()
+	most := r.most
+	r.mu.Unlock()
+	if most > safeModeWrites || len(r.comments()) != 120 {
+		t.Errorf("%d changes in one group, %d items", most, len(r.comments()))
+	}
+	// Those of others count, too, and one write can be many.
+	if err := safeModeAdd(c, "harmless changes 150")[0]; err != nil {
+		t.Error("a change that does no harm:", err)
+	}
+}
+
+// Somebody else makes more than 100 changes before the check: RouterOS keeps the change, and the error says so.
+func TestSafeModeTurnedOff(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	r.answer = func(_, command string) string {
+		if strings.HasSuffix(command, "/add") {
+			time.AfterFunc(30*time.Millisecond, func() { r.mu.Lock(); r.undo, r.enabled = nil, false; r.mu.Unlock() })
+		}
+		return ""
+	}
+	wantSafeModeError(t, safeModeAdd(r.client(), "block new")[0], "RouterOS has kept it", "100 changes")
+	if len(r.comments()) != 1 || slices.Contains(r.commands(), "/safe-mode/unroll") {
+		t.Errorf("items %v, commands %v", r.comments(), r.commands())
+	}
+	r.clean()
+}
+
+func TestSafeModeOfOthers(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	r.mu.Lock()
+	r.holder, r.enabled = "*999", true
+	r.mu.Unlock()
+	for _, err := range safeModeAdd(c, "a", "b", "c") {
+		wantSafeModeError(t, err, "nothing was written", `the user "somebody" (winbox)`)
+	}
+	if r.held() != "*999" || len(r.comments()) != 0 || slices.Contains(r.commands(), "/safe-mode/release") || slices.Contains(r.commands(), "/safe-mode/unroll") {
+		t.Errorf("the Safe Mode of somebody else: %v, items %v, commands %v", r.held(), r.comments(), r.commands())
+	}
+
+	// It ends while the provider waits.
+	time.AfterFunc(100*time.Millisecond, func() { r.mu.Lock(); r.release(); r.mu.Unlock() })
+	if err := safeModeAdd(c, "a")[0]; err != nil {
+		t.Error(err)
+	}
+	r.clean()
+}
+
+// A failure at any of the commands gives an error or keeps the change, and never one without the other.
+func TestSafeModeFailures(t *testing.T) {
+	t.Parallel()
+	const add = "/ip/firewall/filter/add"
+	for _, tt := range []struct {
+		command, how string
+		kept         bool
+		message      string // "" for no error
+	}{
+		{"/safe-mode/take", "close", false, "nothing was written"},
+		{"/safe-mode/take", "no such command prefix", false, "did not turn on Safe Mode: from RouterOS device: no such command"},
+		{"/system/script/job/print", "close", false, "nothing was written"},
+		{"/system/script/job/print", "not enough permissions", false, "did not start the job"},
+		{"/execute", "close", false, "nothing was written"},
+		{"/execute", "hang", false, "nothing was written"},
+		{"/execute", "not enough permissions", false, "did not start the job"},
+		{"/system/history/print", "not enough permissions", true, ""},
+		{add, "close", false, "the router undid it"},
+		{add, "lost", false, "the router undid it"},
+		{add, "hang", false, "the router undid it"},
+		{"/safe-mode/print", "close", false, "the router undid it"},
+		{"/safe-mode/release", "close", false, "has kept it or not"},
+		{"/safe-mode/release", "lost", true, "has kept it or not"},
+		{"/system/script/job/remove", "close", true, ""},
+		{"/system/script/job/remove", "no such item (4)", true, ""},
+	} {
+		t.Run(tt.command[1:]+" "+tt.how, func(t *testing.T) {
+			t.Parallel()
+			r := newSafeModeRouter(t)
+			c := r.client()
+			first := ""
+			r.answer = func(session, command string) string {
+				if command != tt.command || first != "" && first != session {
+					return ""
+				}
+				first = session // later ones work
+				return tt.how
+			}
+			err := safeModeAdd(c, "change")[0]
+			if tt.message == "" && err != nil {
+				t.Error(err)
+			} else if tt.message != "" {
+				wantSafeModeError(t, err, tt.message)
+			}
+			time.Sleep(50 * time.Millisecond) // for the end of the connection
+			if got := r.comments(); (len(got) == 1) != tt.kept {
+				t.Errorf("items %v, kept should be %v", got, tt.kept)
+			}
+			r.mu.Lock()
+			if r.holder != "" {
+				t.Error("Safe Mode is still held")
+			}
+			r.answer = nil
+			r.mu.Unlock()
+			if err := safeModeAdd(c, "next")[0]; err != nil {
+				t.Error("the next change:", err)
+			}
+		})
+	}
+}
+
+// Another session of the same user can end Safe Mode. The provider must not end one that is not its own any more.
+func TestSafeModeEndedBySomebody(t *testing.T) {
+	t.Parallel()
+	for _, comment := range []string{"fine", "block new"} {
+		r := newSafeModeRouter(t)
+		time.AfterFunc(70*time.Millisecond, func() {
+			r.mu.Lock()
+			defer r.mu.Unlock()
+			r.holder = "*999" // and has taken it for itself
+		})
+		wantSafeModeError(t, safeModeAdd(r.client(), comment)[0], "somebody else ended", `not "terraform"`)
+		if r.held() != "*999" {
+			t.Error("the provider ended the Safe Mode of somebody else")
+		}
+	}
+}
+
+// The same at the last moment, after the provider has looked.
+func TestSafeModeEndedBeforeRelease(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	r.answer = func(_, command string) string {
+		if command == "/safe-mode/release" {
+			r.release()
+		}
+		return ""
+	}
+	wantSafeModeError(t, safeModeAdd(r.client(), "fine")[0], "somebody else ended")
+	r.clean()
+}
+
+// RouterOS keeps the changes over a restart.
+func TestSafeModeRestart(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.timeout, c.times.margin = 5*time.Second, time.Second
+	r.answer = func(_, command string) string {
+		if command != "/safe-mode/print" || r.started.After(time.Now().Add(-time.Minute)) {
+			return ""
+		}
+		time.Sleep(3 * time.Second)
+		r.started, r.undo = time.Now(), nil
+		return "close"
+	}
+	wantSafeModeError(t, safeModeAdd(c, "change")[0], "the router restarted")
+	if len(r.comments()) != 1 {
+		t.Error("items", r.comments())
+	}
+}
+
+// A read that was cut off by a change of another resource gets its answer after the undo.
+func TestSafeModeReadDuringBlock(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	var wg sync.WaitGroup
+	wg.Add(1)
+	go func() {
+		defer wg.Done()
+		wantSafeModeError(t, safeModeAdd(c, "block all")[0], "undid it")
+	}()
+	time.Sleep(60 * time.Millisecond)
+	if _, err := ReadItems(nil, "/system/identity", c); err != nil {
+		t.Error("the read:", err)
+	}
+	wg.Wait()
+
+	// Without a change there is nothing to wait for.
+	r.mu.Lock()
+	r.answer = func(string, string) string { return "hang" }
+	r.mu.Unlock()
+	start := time.Now()
+	if _, err := ReadItems(nil, "/system/identity", c); err == nil || time.Since(start) > 550*time.Millisecond {
+		t.Errorf("a router that does not answer: %v after %v", err, time.Since(start))
+	}
+}
+
+// RouterOS cannot undo changes of files and certificates, so they need no Safe Mode.
+func TestSafeModeNotForFilesAndCertificates(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	for _, path := range []string{"/file", "/certificate", "/certificate/scep-server"} {
+		if _, err := CreateItem(context.Background(), MikrotikItem{"comment": "x"}, path, c); err != nil {
+			t.Error(path, err)
+		}
+	}
+	if slices.Contains(r.commands(), "/safe-mode/take") {
+		t.Error("commands", r.commands())
+	}
+	if !safeModeUndoes("/files") || !safeModeUndoes("/ip/dns") {
+		t.Error("another menu goes without Safe Mode")
+	}
+}
+
+func TestSafeModeOption(t *testing.T) {
+	for _, name := range []string{"ROS_SAFE_MODE", "ROS_SAFE_MODE_TIMEOUT"} {
+		t.Setenv(name, "")
+		_ = os.Unsetenv(name)
+	}
+	r := newSafeModeRouter(t)
+	client := func(attrs map[string]interface{}) (Client, diag.Diagnostics) {
+		attrs["routeros_version"] = "7.25.3"
+		if attrs["hosturl"] == nil {
+			attrs["hosturl"] = "api://" + r.address
+		}
+		return testNewClient(t, attrs)
+	}
+	if c, diags := client(map[string]interface{}{}); diags.HasError() || usesSafeMode(c) {
+		t.Errorf("without the option: %T %v", c, diags)
+	}
+	c, diags := client(map[string]interface{}{"safe_mode": true, "bulk_read_refresh": true})
+	if diags.HasError() || !usesSafeMode(c) || c.(*bulkReadClient).Client.(*safeModeClient).times.timeout != time.Minute {
+		t.Errorf("with the option: %T %v", c, diags)
+	}
+	for _, hosturl := range []string{"http://127.0.0.1", "https://127.0.0.1", "127.0.0.1"} {
+		if _, diags := client(map[string]interface{}{"safe_mode": true, "hosturl": hosturl}); !diags.HasError() ||
+			!strings.Contains(diags[0].Summary, "use apis://") {
+			t.Errorf("%s: %v", hosturl, diags)
+		}
+	}
+	// A router that this run creates: its address is not known in the plan.
+	if _, diags := client(map[string]interface{}{"safe_mode": true, "hosturl": ""}); diags.HasError() {
+		t.Error("a hosturl that is not known yet:", diags)
+	}
+	t.Setenv("ROS_SAFE_MODE", "true")
+	t.Setenv("ROS_SAFE_MODE_TIMEOUT", "120")
+	c, diags = client(map[string]interface{}{})
+	if safe, ok := c.(*safeModeClient); diags.HasError() || !ok || safe.times.timeout != 2*time.Minute {
+		t.Errorf("from the environment: %T %v", c, diags)
+	}
+}
+
+// The state keeps the values of the router when a change is undone.
+func TestSafeModeState(t *testing.T) {
+	update := func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
+		return diag.Errorf("undone")
+	}
+	for _, safe := range []bool{false, true} {
+		res := &schema.Resource{Schema: map[string]*schema.Schema{"a": {Type: schema.TypeString, Optional: true}}, UpdateContext: update}
+		keepUndoneState(map[string]*schema.Resource{"r": res})
+		d := res.TestResourceData()
+		d.SetId("*1")
+		if err := d.Set("a", "planned"); err != nil {
+			t.Fatal(err)
+		}
+		var c Client = &ApiClient{}
+		if safe {
+			c = &safeModeClient{}
+		}
+		_ = res.UpdateContext(context.Background(), d, c)
+		if saved := d.State().Attributes["a"] == "planned"; saved == safe {
+			t.Errorf("safe mode %v: planned values saved %v", safe, saved)
+		}
+	}
+}

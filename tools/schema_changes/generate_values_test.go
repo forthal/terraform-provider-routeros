@@ -300,12 +300,16 @@ func TestPreparedTests(t *testing.T) {
 		t.Errorf("without a file: %v", err)
 	}
 	const head = "resource: " + name + "\nmenu: /system/routerboard/settings\n"
-	write(head + "careful:\n  boot_os: {only: [router-os], why: A test.}\n  cpu_frequency: {only: [auto], why: A test.}\ntest: {values: {boot_delay: [2s, 3s]}}\n")
+	write(head + "careful: {boot_os: {only: [router-os], why: A test.}}\n")
+	if err := own().takePrepared(dir); err == nil || !strings.Contains(err.Error(), "boot_os: not router-os") {
+		t.Errorf("a careful that allows more than riskyFields: %v", err)
+	}
+	write(head + "careful:\n  cpu_frequency: {only: [auto], why: A test.}\ntest: {values: {boot_delay: [2s, 3s]}}\n")
 	if err := o.takePrepared(dir); err != nil {
 		t.Fatal(err)
 	}
 	if len(o.Test.Values) != 1 || len(o.Careful) != 1 || o.Careful["cpu_frequency"].Why == "" {
-		t.Errorf("%+v: riskyFields allows no value of boot_os", o)
+		t.Errorf("%+v", o)
 	}
 	write(head + "tests: {}\n")
 	if err := own().takePrepared(dir); err == nil {

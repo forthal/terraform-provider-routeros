@@ -81,14 +81,21 @@ jobs:
           ROUTEROS: ${{ steps.resolve.outputs.version }}
 
       # The probe takes the arguments of a menu from the syntax dump of the
-      # release, and a new release has none yet.
+      # release, and what "existing" stands for from what the release can unset. A new
+      # release has neither yet.
       - name: Probe the menus
         run: |
           eval "$(make -s testenv-env NAME=probe)"
           test -f "tools/schema_changes/syntax/$ROUTEROS.json" || go run ./tools/schema_changes -syntax-dump
+          test -f "tools/schema_changes/menus/$ROUTEROS.txt" || go run ./tools/schema_changes -menu-dump "$ROUTEROS"
           go run ./tools/schema_changes -list-probe -menu "$MENUS"
           for dir in lists added cleared; do
             echo "== $dir"
+            if [ "$MENUS" = existing ]; then
+              git add --intent-to-add "tools/schema_changes/$dir"
+              git diff --unified=0 -- "tools/schema_changes/$dir" | sed -n 's|^+/|/|p'
+              continue
+            fi
             while IFS= read -r menu; do
               grep -F "$menu " "tools/schema_changes/$dir/$ROUTEROS.txt" || true
             done < <(tr ',' '\n' <<< "$MENUS")
@@ -107,5 +114,6 @@ jobs:
             tools/schema_changes/added/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/cleared/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/syntax/${{ steps.resolve.outputs.version }}.json
+            tools/schema_changes/menus/${{ steps.resolve.outputs.version }}.txt
           if-no-files-found: ignore
           retention-days: 7

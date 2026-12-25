@@ -10,12 +10,14 @@ import (
 	"go/types"
 	"maps"
 	"os"
+	"os/signal"
 	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 
 	"github.com/hashicorp/hcl/v2/hclwrite"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -77,10 +79,8 @@ func (o *ownPart) takePrepared(dir string) error {
 	if p.Resource != o.Resource || p.Menu != o.Menu {
 		return fmt.Errorf("%s is of %s %s, not of %s %s", file, p.Resource, p.Menu, o.Resource, o.Menu)
 	}
-	for name, c := range p.Careful {
-		if _, err := withRisky(o.Menu, map[string]ownCareful{name: c}); err != nil {
-			delete(p.Careful, name) // riskyFields allows less.
-		}
+	if _, err := withRisky(o.Menu, p.Careful); err != nil {
+		return fmt.Errorf("%s: %w", file, err)
 	}
 	o.Needs, o.Careful, o.Setup, o.Test = p.Needs, p.Careful, p.Setup, p.Test
 	return nil
@@ -411,9 +411,28 @@ func (f *facts) answers(o *ownPart, info menuInfo, name, arg, since string, a *s
 		hides = "a comparison"
 	}
 	if _, err := f.clearRuleOf(o.Menu, arg, nil, hides); err != nil && !t.List || way == "keep" {
-		o.setRemoval(name, way)
+		o.setRemoval(name, f.removalWord(o.Menu, arg, way))
 	}
 	return entry
+}
+
+// argumentOf is the argument of RouterOS that an attribute stands for.
+func (f *facts) argumentOf(o *ownPart, attribute string) string {
+	for arg := range f.arguments(o.Menu) {
+		if o.nameOf(arg) == attribute {
+			return arg
+		}
+	}
+	return ""
+}
+
+// removalWord is a way to clear an argument, as removal has it.
+func (f *facts) removalWord(menu, arg, way string) string {
+	switch {
+	case way == "depends", way == "replace", way == "", strings.HasPrefix(way, "unset since"), f.checkRemoval(menu, arg, way) == nil:
+		return way
+	}
+	return removalOther + way
 }
 
 // setRemoval puts an attribute under the word for what a removal does.
@@ -519,7 +538,7 @@ func (m *moved) take(f *facts, d difference) bool {
 			}
 			return true
 		case 2:
-			o.setRemoval(d.attribute, d.byHand)
+			o.setRemoval(d.attribute, f.removalWord(o.Menu, f.argumentOf(o, d.attribute), d.byHand))
 			return true
 		case 3: // The comparison hides the removal, whatever its name is.
 			if m.hand.fields[d.attribute]["DiffSuppressFunc"] == "" {
@@ -764,12 +783,12 @@ func (f *facts) proveAll(root string, all []*moved) error {
 		if len(made) == 0 {
 			return nil
 		}
-		dir, err := os.MkdirTemp("", "own-part")
+		dir, remove, err := tempDir("own-part")
 		if err != nil {
 			return err
 		}
 		differences, err := f.compareGenerated(root, dir, made, lifted)
-		_ = os.RemoveAll(dir)
+		remove()
 		if err != nil {
 			// The compiler names the files: those resources stop, the others go on.
 			found := false
@@ -810,6 +829,28 @@ func (f *facts) proveAll(root string, all []*moved) error {
 			return nil
 		}
 	}
+}
+
+// tempDir is a temporary folder that goes also when somebody stops the command.
+func tempDir(name string) (dir string, remove func(), err error) {
+	if dir, err = os.MkdirTemp("", name); err != nil {
+		return "", nil, err
+	}
+	sig, done := make(chan os.Signal, 1), make(chan struct{})
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		select {
+		case <-sig:
+			_ = os.RemoveAll(dir)
+			os.Exit(130)
+		case <-done:
+		}
+	}()
+	return dir, func() {
+		signal.Stop(sig)
+		close(done)
+		_ = os.RemoveAll(dir)
+	}, nil
 }
 
 // ownFile is resource_<name>_own.go: the functions that were inside the function

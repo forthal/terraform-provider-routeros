@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"go/format"
+	"io"
+	"io/fs"
 	"maps"
 	"math"
 	"os"
@@ -58,7 +60,7 @@ type ownPart struct {
 	// configuration, where RouterOS has no unset for it and the probe could not
 	// measure it: empty, or the value to send (none, no). keep: the value of the
 	// router stays, and the plan shows nothing. unknown: the plan refuses the
-	// removal.
+	// removal. A value that the syntax does not offer is "value 0.0.0.0".
 	Removal map[string][]string `yaml:"removal"`
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
@@ -153,7 +155,7 @@ type probeParts struct {
 // loadProbeParts takes parts with a TODO, as the probe runs before the gaps are
 // filled. A key that nobody knows is an error: it could be a misspelled careful.
 func loadProbeParts(dir string) (*probeParts, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	files, err := ownPartFiles(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -477,6 +479,29 @@ var readHelpers = map[string]string{
 
 func snake(arg string) string { return strings.NewReplacer("-", "_", ".", "_").Replace(arg) }
 
+// ownPartFiles are the own parts of a folder. Anything else in it is an error: the
+// generator and the probe would leave it out without a word, and its careful, too.
+func ownPartFiles(dir string) ([]string, error) {
+	entries, err := os.ReadDir(dir)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil // no generated resource
+	}
+	if err != nil {
+		return nil, err
+	}
+	var files []string
+	for _, e := range entries {
+		switch name := e.Name(); {
+		case strings.HasPrefix(name, "."), name == "README.md":
+		case filepath.Ext(name) != ".yaml" || e.IsDir():
+			err = errors.Join(err, fmt.Errorf("%s: an own part is a file <resource>.yaml", filepath.Join(dir, name)))
+		default:
+			files = append(files, filepath.Join(dir, name))
+		}
+	}
+	return files, err
+}
+
 // readOwnPart reads an own part and lists its gaps: every TODO in it.
 func readOwnPart(name string, b []byte) (*ownPart, error) {
 	var root yaml.Node
@@ -507,8 +532,17 @@ func readOwnPart(name string, b []byte) (*ownPart, error) {
 	own := &ownPart{}
 	dec := yaml.NewDecoder(bytes.NewReader(b))
 	dec.KnownFields(true)
-	if err := dec.Decode(own); err != nil {
+	switch err := dec.Decode(own); {
+	case errors.Is(err, io.EOF):
+		return nil, fmt.Errorf("%s: the file is empty", name)
+	case err != nil:
 		return nil, fmt.Errorf("%s: %w", name, err)
+	case !regexp.MustCompile(`^routeros_\w+$`).MatchString(own.Resource):
+		return nil, fmt.Errorf("%s: resource: the name of it (routeros_x)", name)
+	case !strings.HasPrefix(own.Menu, "/"):
+		return nil, fmt.Errorf("%s: menu: the menu of %s (/x)", name, own.Resource)
+	case strings.Contains(strings.TrimSpace(own.Docs), "\n"):
+		return nil, fmt.Errorf("%s: docs: one line, it goes into a comment", name)
 	}
 	return own, nil
 }
@@ -657,8 +691,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		}
 	}
 	known("required", own.Required...)
-	careful, err := withRisky(own.Menu, own.Careful)
-	if err != nil {
+	if _, err := withRisky(own.Menu, own.Careful); err != nil {
 		wrong("%w", err)
 	}
 	for _, n := range slices.Sorted(maps.Keys(own.Careful)) {
@@ -671,8 +704,17 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	}
 	for _, way := range slices.Sorted(maps.Keys(own.Removal)) {
 		for _, n := range own.Removal[way] {
-			if own.Attributes[n].Absent == "" {
-				known("removal: "+way, n)
+			if own.Attributes[n].Absent != "" {
+				if !slices.Contains(removalWords, way) && !strings.HasPrefix(way, removalOther) {
+					wrong("%s: removal: %s: no such word, and no dump has the attribute; if RouterOS takes the value: %q", n, way, removalOther+way)
+				}
+				continue
+			}
+			known("removal: "+way, n)
+			if attributes[n] != "" {
+				if err := f.checkRemoval(own.Menu, attributes[n], way); err != nil {
+					wrong("%s: %w", n, err)
+				}
 			}
 		}
 	}
@@ -739,9 +781,6 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			}
 			g.attributes = append(g.attributes, a)
 			continue
-		}
-		if risky := careful[name]; len(own.Careful[name].Only) == 0 && risky.Why != "" && name != "disabled" && !own.Existing {
-			gap("careful: %s: %s: the values that are safe", name, risky.Why)
 		}
 		a, err := f.argument(own, info, name, attributes[name], args[attributes[name]], required[name])
 		if err != nil {
@@ -857,7 +896,7 @@ func (f *facts) absent(own *ownPart, name string) (*genAttribute, error) {
 	out := &genAttribute{name: name, arg: cmp.Or(own.Rename[name], strings.ReplaceAll(name, "_", "-")), since: strings.TrimSuffix(a.Since, "none")}
 	for way, names := range own.Removal {
 		if slices.Contains(names, name) && !slices.Contains([]string{"old", "keep", "unknown"}, way) {
-			out.clear = clearRule{way: way}
+			out.clear = clearRule{way: strings.TrimPrefix(way, removalOther)}
 			if way == "never" {
 				out.clear = clearRule{never: true}
 			}
@@ -1034,7 +1073,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.helper, out.kind = "KeyDisabled: PropDisabledRw", "Bool"
 		out.values = [2]string{"true", "false"}
 	}
-	safe, careful := own.Careful[name]
+	safe, careful := own.safe()[name]
 	if a.Use == "" && out.helper != "" && a.standard() && info.has("set") {
 		if careful {
 			out.values, out.fixed = safe.testValues("Bool", secret)
@@ -1179,7 +1218,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	var ways []string
 	for _, way := range slices.Sorted(maps.Keys(own.Removal)) {
 		if slices.Contains(own.Removal[way], name) {
-			ways = append(ways, way)
+			ways = append(ways, strings.TrimPrefix(way, removalOther))
 		}
 	}
 	keep := slices.Contains(ways, "keep") || slices.Contains(ways, "hidden")
@@ -1332,6 +1371,7 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 
 // testValues are those that are safe, and whether there is only one.
 func (c ownCareful) testValues(kind string, secret bool) (pair [2]string, fixed bool) {
+	c.Only = slices.DeleteFunc(slices.Clone(c.Only), func(v string) bool { return v == "" }) // what clears it
 	switch {
 	case len(c.Only) == 0 || secret:
 		return pair, false
@@ -1340,6 +1380,10 @@ func (c ownCareful) testValues(kind string, secret bool) (pair [2]string, fixed 
 		return [2]string{v, v}, true
 	case kind == "Bool":
 		return [2]string{"false", "true"}, false
+	case len(c.Only) == 1:
+		// A pair of it and something else, for the way it is written.
+		v := valuePair(kind, []string{c.Only[0], "0"})[0]
+		return [2]string{v, v}, v != ""
 	}
 	return valuePair(kind, c.Only), false
 }

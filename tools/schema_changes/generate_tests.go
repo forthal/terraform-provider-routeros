@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"go/format"
+	"go/token"
 	"maps"
 	"regexp"
 	"slices"
@@ -48,6 +49,9 @@ type ownTest struct {
 	BeforeImport []ownStep `yaml:"before_import"`
 	After        []ownCall `yaml:"after"`
 }
+
+// lifecycleSteps are the steps that skip can name, as in the common test.
+var lifecycleSteps = []string{"minimal", "update", "drift", "several", "import", "import by name", "left out"}
 
 type ownApart struct {
 	Why    string               `yaml:"why"`
@@ -113,6 +117,9 @@ func goValue(n *yaml.Node, kind string) (string, error) {
 		}
 		switch {
 		case len(keys) == 2 && keys["ref"] != nil && keys["is"] != nil:
+			if err := checkRef(keys["ref"]); err != nil {
+				return "", err
+			}
 			return fmt.Sprintf("ref{%q, %q}", keys["ref"].Value, keys["is"].Value), nil
 		case len(keys) == 2 && keys["lookup"] != nil && keys["offline"] != nil:
 			offline, err := goValue(keys["offline"], kind)
@@ -138,6 +145,9 @@ func goValue(n *yaml.Node, kind string) (string, error) {
 		for _, c := range n.Content {
 			if c.Kind == yaml.MappingNode && len(c.Content) == 4 && c.Content[0].Value == "ref" && c.Content[2].Value == "is" {
 				refs = true
+				if err := checkRef(c.Content[1]); err != nil {
+					return "", err
+				}
 				expressions = append(expressions, c.Content[1].Value)
 				words = append(words, c.Content[3].Value)
 				continue
@@ -173,6 +183,14 @@ func goValue(n *yaml.Node, kind string) (string, error) {
 		return strconv.Quote(n.Value), nil
 	}
 	return "", bad
+}
+
+// checkRef refuses a literal: the test compares with "is", and sends the literal.
+func checkRef(n *yaml.Node) error {
+	if !strings.Contains(regexp.MustCompile(`"([^"$]|\$[^{])*"`).ReplaceAllString(n.Value, ""), ".") {
+		return fmt.Errorf("line %d: ref: %s is no attribute of another resource", n.Line, n.Value)
+	}
+	return nil
 }
 
 // testPair is what the test has for one attribute.
@@ -218,6 +236,29 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 			}
 		}
 	}
+	for _, step := range slices.Sorted(maps.Keys(o.Test.Skip)) {
+		if !slices.Contains(lifecycleSteps, step) {
+			fail("test.skip: no step %q, only %s", step, strings.Join(lifecycleSteps, ", "))
+		}
+		if strings.TrimSpace(o.Test.Skip[step]) == "" {
+			fail("test.skip: no reason for %s", step)
+		}
+	}
+	for where, calls := range map[string][]ownCall{"before": o.Test.Before, "after": o.Test.After} {
+		for i, c := range calls {
+			if strings.TrimSpace(c.Why) == "" || !token.IsIdentifier(c.Func) {
+				fail("test.%s: entry %d: why, and func: the name of a function in the own test file", where, i+1)
+			}
+		}
+	}
+	for i, s := range o.Test.BeforeImport {
+		if strings.TrimSpace(s.Why) == "" {
+			fail("test.before_import: no reason for step %d", i+1)
+		}
+		if len(s.Values) == 0 && s.Check == "" {
+			fail("test.before_import: step %d has neither values nor a check", i+1)
+		}
+	}
 	for name := range o.Test.Values {
 		if byName[name].name == "" {
 			fail("test.values: no argument %s", name)
@@ -227,7 +268,7 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 		fail("test.config: no reason")
 	}
 
-	plan := map[string]testPair{}
+	plan, safe := map[string]testPair{}, o.safe()
 	for _, name := range slices.Sorted(maps.Keys(byName)) {
 		a := byName[name]
 		for _, field := range a.block {
@@ -255,10 +296,12 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 			}
 		case untested || apart[name] || name == "place_before":
 			continue
+		case o.neverWritten(name) && !a.required():
+			continue // testData says why.
 		case a.values != [2]string{}:
 			pair.values = a.values
 			if a.fixed {
-				pair.fixed = o.Careful[name].Why
+				pair.fixed = safe[name].Why
 			}
 			// The second is removed again: with the default nobody would see that.
 			if fresh := f.freshValue(o.Menu, a.arg); fresh != "" && goPlain(pair.values[1]) == fresh && goPlain(pair.values[0]) != fresh {
@@ -296,15 +339,12 @@ func inBlock(pair ownPair, name string) bool {
 	})
 }
 
-// ownPair checks two values of the own part against careful and the ranges.
+// ownPair checks two values of the own part against the type and the default.
 func (f *facts) ownPair(o *ownPart, a genAttribute, own ownPair) (testPair, error) {
 	pair := testPair{fixed: o.Test.Fixed[a.name]}
 	for i := range own {
 		v, err := goValue(&own[i], a.kind)
 		if err != nil {
-			return pair, err
-		}
-		if err := o.safeInTest(a.name, &own[i], nil); err != nil {
 			return pair, err
 		}
 		pair.values[i] = v
@@ -313,37 +353,6 @@ func (f *facts) ownPair(o *ownPart, a genAttribute, own ownPair) (testPair, erro
 		return pair, fmt.Errorf("%s is the default, and the second value is the one that the test removes: put it first", own[1].Value)
 	}
 	return pair, nil
-}
-
-// safeInTest refuses a value that the own part calls careful: also one of a list,
-// and of another resource. with are the other values of the item.
-func (o *ownPart) safeInTest(name string, n *yaml.Node, with map[string]yaml.Node) error {
-	c, ok := o.Careful[name]
-	if !ok {
-		return nil
-	}
-	v := n.Value
-	switch n.Kind {
-	case yaml.SequenceNode:
-		var errs []error
-		for _, e := range n.Content {
-			errs = append(errs, o.safeInTest(name, e, with))
-		}
-		return errors.Join(errs...)
-	case yaml.MappingNode:
-		i := slices.IndexFunc(n.Content, func(k *yaml.Node) bool { return k.Value == "is" })
-		if i < 0 {
-			return nil // of a block, or a function that looks for the value
-		}
-		v = n.Content[i+1].Value
-	}
-	off := func(n yaml.Node) bool { return n.Kind == yaml.ScalarNode && yesNo(n.Value) == "yes" }
-	always := o.Test.Values["disabled"]
-	disabled := off(with["disabled"]) || off(always[0]) && off(always[1])
-	if !c.allows(v, disabled) {
-		return fmt.Errorf("careful does not allow %s", v)
-	}
-	return nil
 }
 
 // freshValue is what a new item has, where the probe measured it.
@@ -483,6 +492,10 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		if _, ok := plan[a.name]; ok || !a.settable() || untested[a.name] != "" || a.name == "place_before" {
 			continue // The test has a step for the order.
 		}
+		if o.neverWritten(a.name) {
+			untested[a.name] = "No value is safe: " + o.safe()[a.name].Why + "."
+			continue
+		}
 		untested[a.name] = "it does not go together with the others: it has a test of its own"
 	}
 	basic := whyOf("untested", untested) + whyOf("fixed", fixed) + whyOf("required", t.Required) + whyOf("replaced", t.Replaced) +
@@ -504,9 +517,15 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		}
 		return out + "},\n"
 	}
+	levels := o.testLevels(f, g, plan)
+	for _, l := range levels {
+		if err := o.safeSteps(l.where, l.steps); err != nil {
+			return nil, err
+		}
+	}
 	steps := ""
 	for i, s := range t.BeforeImport {
-		text := ""
+		text, set := "", map[string]string{}
 		for _, name := range slices.Sorted(maps.Keys(s.Values)) {
 			a, ok := g.attribute(name)
 			n := s.Values[name]
@@ -515,14 +534,26 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 			}
 			v := "nil"
 			if n.Tag != "!!null" {
-				if v, err = goValue(&n, a.kind); err == nil {
-					err = o.safeInTest(name, &n, s.Values)
-				}
-				if err != nil {
+				if v, err = goValue(&n, a.kind); err != nil {
 					return nil, fmt.Errorf("%s: test.before_import: step %d: %s: %w", o.Resource, i+1, name, err)
 				}
 			}
+			set[name] = v
 			text += fmt.Sprintf("%q: %s,\n", name, v)
+		}
+		for _, l := range levels { // the second values, with these
+			body := stepValues{}
+			for name, p := range l.plan {
+				body[name] = []string{p.values[1]}
+			}
+			for name, v := range set {
+				if body[name] = []string{v}; v == "nil" {
+					delete(body, name)
+				}
+			}
+			if err := o.safeSteps(fmt.Sprintf("test.before_import: step %d", i+1), body); err != nil {
+				return nil, err
+			}
 		}
 		steps += "{\nwhy: " + goText(s.Why) + ",\n"
 		if text != "" {
@@ -545,6 +576,7 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 
 	for i, part := range apart {
 		values, fixed, others := map[string]string{}, map[string]string{}, map[string]string{}
+		inSteps := stepValues{}
 		for _, a := range g.attributes {
 			if !a.settable() || a.name == "place_before" {
 				continue
@@ -553,23 +585,26 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 			with, needed := part.with[a.name]
 			switch {
 			case given:
-				values[a.name] = p.String()
+				values[a.name], inSteps[a.name] = p.String(), p.values[:]
 				if p.values[0] == p.values[1] {
 					fixed[a.name] = cmp.Or(p.fixed, part.why)
 				}
 			case needed:
-				values[a.name], fixed[a.name] = "{"+with+", "+with+"}", part.why
+				values[a.name], fixed[a.name], inSteps[a.name] = "{"+with+", "+with+"}", part.why, []string{with}
 			case a.required() || t.Required[a.name] != "":
 				p, ok := plan[a.name]
 				if !ok {
 					return nil, fmt.Errorf("%s: test.apart: entry %d: a value of %s, which add requires", o.Resource, i+1, a.name)
 				}
-				values[a.name], fixed[a.name] = "{"+p.values[0]+", "+p.values[0]+"}", "add requires it"
+				values[a.name], fixed[a.name], inSteps[a.name] = "{"+p.values[0]+", "+p.values[0]+"}", "add requires it", p.values[:1]
 			case a.name == "disabled" && plan["disabled"].fixed != "":
-				values[a.name], fixed[a.name] = plan[a.name].String(), plan[a.name].fixed
+				values[a.name], fixed[a.name], inSteps[a.name] = plan[a.name].String(), plan[a.name].fixed, []string{plan[a.name].values[0]}
 			default:
 				others[a.name] = "in the other tests of the resource"
 			}
+		}
+		if err := o.safeSteps(fmt.Sprintf("test.apart: entry %d", i+1), inSteps); err != nil {
+			return nil, err
 		}
 		only := func(names map[string]string) map[string]string {
 			out := maps.Clone(names)
@@ -584,6 +619,46 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 			whyOf("notImported", only(t.NotImported)))
 	}
 	return format.Source([]byte(b.String()))
+}
+
+// testLevel is what the test of the whole item has from a release on.
+type testLevel struct {
+	where string
+	plan  map[string]testPair
+	steps stepValues
+}
+
+// testLevels are the values of the oldest release, and of each entry of from: the
+// ones before it still hold.
+func (o *ownPart) testLevels(f *facts, g *generated, plan map[string]testPair) []testLevel {
+	levels := []testLevel{{"test.values", plan, stepValues{}.add(plan)}}
+	for _, r := range o.Test.From {
+		all := maps.Clone(levels[len(levels)-1].plan)
+		for name, own := range r.Values {
+			if a, ok := g.attribute(name); ok {
+				if p, err := f.ownPair(o, a, own); err == nil { // else testReleases says so
+					all[name] = p
+				}
+			}
+		}
+		levels = append(levels, testLevel{"test.from " + r.Release, all, stepValues{}.add(all)})
+	}
+	for _, l := range levels {
+		for name, s := range o.Test.Spelled {
+			if a, ok := g.attribute(name); ok {
+				if v, err := goValue(&s.As, a.kind); err == nil {
+					l.steps[name] = append(l.steps[name], v)
+				}
+			}
+		}
+	}
+	return levels
+}
+
+// neverWritten tells whether no value of an attribute is safe.
+func (o *ownPart) neverWritten(name string) bool {
+	c, ok := o.safe()[name]
+	return ok && len(c.Only) == 0
 }
 
 // apartTests are those that the own part asks for.
@@ -607,7 +682,7 @@ func (f *facts) apartTests(g *generated) ([]apartTest, error) {
 			n := part.With[name]
 			if a, ok := settable(name); ok {
 				v, err := goValue(&n, a.kind)
-				if err = errors.Join(err, o.safeInTest(name, &n, part.With)); err != nil {
+				if err != nil {
 					fail(name, err)
 				}
 				test.with[name] = v
@@ -625,7 +700,7 @@ func (f *facts) apartTests(g *generated) ([]apartTest, error) {
 			var p testPair
 			for j := range own {
 				v, err := goValue(&own[j], a.kind)
-				if err = errors.Join(err, o.safeInTest(name, &own[j], part.With)); err != nil {
+				if err != nil {
 					fail(name, err)
 				}
 				p.values[j] = v
@@ -692,7 +767,7 @@ func (f *facts) testReleases(g *generated, plan map[string]testPair) (string, er
 		}
 		if a, ok := in("test.spelled", name); ok {
 			v, err := goValue(&s.As, a.kind)
-			if err = errors.Join(err, o.safeInTest(name, &s.As, nil)); err != nil {
+			if err != nil {
 				fail("test.spelled: %s: %w", name, err)
 			}
 			spelled += fmt.Sprintf("%q: {as: %s, why: %s},\n", name, v, goText(s.Why))

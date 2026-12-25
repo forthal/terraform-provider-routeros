@@ -157,7 +157,7 @@ func TestGenerateSameSchema(t *testing.T) {
 		own("", g.own.Extra)
 		for name, a := range g.own.Attributes {
 			for _, h := range a.Habits {
-				add(name, h, entry{"old", habits[h]}, map[string][]string{"unchecked": {"Validation"}, "no_description": {"Description"}}[h]...)
+				add(name, h, entry{"old", habits[h]}, map[string][]string{"unchecked": {"Validation", "Validated"}, "no_description": {"Description"}}[h]...)
 			}
 			if a.Default != nil { // it hides a removal in its own way
 				add(name, "default", entry{"old", "It is " + oldDefault + "."}, "Default", "DiffSuppressFunc", "Removal")

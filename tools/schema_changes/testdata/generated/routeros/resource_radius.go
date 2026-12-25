@@ -97,12 +97,16 @@ func ResourceRadius() *schema.Resource {
 			Sensitive:   true,
 			Description: "The shared secret to access the RADIUS server.",
 		},
+		// Elem (old): The message for another word names them in this order.
 		"service": {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "A set of router services that will use the RADIUS server. Possible values: `hotspot`, `login`, " +
 				"`ppp`, `wireless`, `dhcp`, `ipsec`, `dot1x`.",
-			Elem: ListElem("dhcp", "dot1x", "hotspot", "ipsec", "login", "ppp", "wireless"),
+			Elem: &schema.Schema{
+				Type:         schema.TypeString,
+				ValidateFunc: validation.StringInSlice([]string{"hotspot", "login", "ppp", "wireless", "dhcp", "ipsec", "dot1x"}, false),
+			},
 		},
 		"src_address": {
 			Type:         schema.TypeString,

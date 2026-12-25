@@ -1,27 +1,44 @@
 # What the generated resources have otherwise without the entries of their own parts.
 # kind | resource | attribute | field | by hand | generated | why
 own | routeros_ip_pool | - | SchemaVersion | "1" | "0" | Version 0 had the name as the ID.
+own | routeros_ip_pool | - | SchemaVersion.source | "1" | "" | Version 0 had the name as the ID.
 own | routeros_ip_pool | - | StateUpgraders | "1" | "0" | The ID becomes .id.
-old | routeros_ip_pool | ranges | Elem.Validation | "" | "-1 0 02:00:00:00:00:01 1 192.0.2.1 1m30s 2001:db8::1 5s none x yes" | The provider takes an element with a comma or a space, which comes back from the router as another list.
+own | routeros_ip_pool | - | StateUpgraders.source | "resourceIPPoolStateUpgraders(resSchema)" | "" | The ID becomes .id.
+old | routeros_ip_pool | ranges | Elem.Validated | "" | "true" | The provider takes an element with a comma or a space, which comes back from the router as another list.
+old | routeros_ip_pool | ranges | Elem.Validation | "" | "!02:00:00:00:00:01 !1 !192.0.2.0/24 !192.0.2.1 !x -1 0 02:00:00:00:00:01 02:00:00:00:00:01/FF:FF:FF:FF:FF:FF 0x1f 1 1-5 1.5 100% 192.0.2.0/24 192.0.2.1 192.0.2.1-192.0.2.9 192.0.2.1/24 1m30s 2001:db8::/64 2001:db8::1 5s none x yes" | The provider takes an element with a comma or a space, which comes back from the router as another list.
+old | routeros_ip_pool | ranges | Elem.source | "&schema.Schema{Type: schema.TypeString}" | "ListElem()" | The provider takes an element with a comma or a space, which comes back from the router as another list.
 own | routeros_radius | - | SchemaVersion | "1" | "0" | Version 0 had one service, as a string.
+own | routeros_radius | - | SchemaVersion.source | "1" | "" | Version 0 had one service, as a string.
 own | routeros_radius | - | StateUpgraders | "1" | "0" | service becomes a list.
+own | routeros_radius | - | StateUpgraders.source | "resourceRadiusStateUpgraders()" | "" | service becomes a list.
 old | routeros_radius | accounting_backup | Default | "false" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_backup | DiffSuppressFunc | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | accounting_backup | DiffSuppressFunc.source | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_backup | Removal | "" | "keep" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_port | Default | "1813" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_port | DiffSuppressFunc | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | accounting_port | DiffSuppressFunc.source | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_port | Removal | "" | "keep" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | accounting_port | Validation | "0 1 65535" | "1 65535" | The provider takes 0, which is not in the range of RouterOS.
+old | routeros_radius | accounting_port | Validation.source | "validation.IntBetween(0, 65535)" | "validation.IntBetween(1, 65535)" | The provider takes 0, which is not in the range of RouterOS.
 old | routeros_radius | authentication_port | Default | "1812" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | authentication_port | DiffSuppressFunc | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | authentication_port | DiffSuppressFunc.source | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | authentication_port | Removal | "" | "keep" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | authentication_port | Validation | "0 1 65535" | "1 65535" | The provider takes 0, which is not in the range of RouterOS.
+old | routeros_radius | authentication_port | Validation.source | "validation.IntBetween(0, 65535)" | "validation.IntBetween(1, 65535)" | The provider takes 0, which is not in the range of RouterOS.
 old | routeros_radius | certificate | Default | "none" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | certificate | Removal | "" | "none" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | protocol | Default | "udp" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | protocol | DiffSuppressFunc | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | protocol | DiffSuppressFunc.source | "" | "AlwaysPresentNotUserProvided" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
 old | routeros_radius | protocol | Removal | "" | "keep" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | radsec_timeout | Validated | "" | "true" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.
 old | routeros_radius | radsec_timeout | Validation | "" | "0 1 10ms 1m 1m30s 5s 65535 65536" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.
+old | routeros_radius | radsec_timeout | Validation.source | "" | "validation.StringMatch(regexp.MustCompile(`^(\\d+([smhdw]|ms)?)+$`), \"value should be an integer or a time interval: 0..4294967295 (seconds) or 500ms, 2d, 1w\")" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.
+old | routeros_radius | service | Elem.source | "&schema.Schema{Type: schema.TypeString, ValidateFunc: validation.StringInSlice([]string{\"dhcp\", \"dot1x\", \"hotspot\", \"ipsec\", \"login\", \"ppp\", \"wireless\"}, false)}" | "ListElem(\"dhcp\", \"dot1x\", \"hotspot\", \"ipsec\", \"login\", \"ppp\", \"wireless\")" | The message for another word names them in this order.
 old | routeros_radius | status | Description | "" | "What the router says about the connection to the server." | There is none in the documentation.
 old | routeros_radius | timeout | Default | "300ms" | "" | It is a default of the provider, sent when the configuration leaves the attribute out (ADR-0005 adds no new ones).
+old | routeros_radius | timeout | Validated | "" | "true" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.
 old | routeros_radius | timeout | Validation | "" | "0 1 10ms 1m 1m30s 5s 65535 65536" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.
+old | routeros_radius | timeout | Validation.source | "" | "validation.StringMatch(regexp.MustCompile(`^(\\d+([smhdw]|ms)?)+$`), \"value should be an integer or a time interval: 0..4294967295 (seconds) or 500ms, 2d, 1w\")" | Any value passes. A check could refuse a configuration that works, so it comes with the next major release.

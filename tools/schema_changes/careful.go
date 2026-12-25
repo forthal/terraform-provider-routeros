@@ -41,14 +41,17 @@ func (c ownCareful) allows(v string, disabled bool) bool {
 type carefulRouter struct {
 	probeRouter
 	careful map[string]map[string]ownCareful // by menu and attribute
-	found   map[string]string                // the first value read, by menu, id and argument
+	// switched are the menus whose items can be disabled: enabledMenus says where the
+	// probe may do without.
+	switched map[string]bool
+	found    map[string]string // the first value read, by menu, id and argument
 }
 
 func (c *carefulRouter) run(ctx context.Context, sentence ...string) ([]map[string]string, map[string]string, error) {
 	i := strings.LastIndex(sentence[0], "/")
 	path, cmd := sentence[0][:i], sentence[0][i+1:]
 	rules := c.careful[path]
-	if len(rules) == 0 {
+	if len(rules) == 0 && !c.switched[path] {
 		return c.probeRouter.run(ctx, sentence...)
 	}
 	switch cmd {
@@ -63,6 +66,12 @@ func (c *carefulRouter) run(ctx context.Context, sentence ...string) ([]map[stri
 	}
 	return rows, done, err
 }
+
+// ofSetup marks the context of an item that another one needs, which a person has
+// written: it can be enabled.
+type ofSetup struct{}
+
+func withSetup(ctx context.Context) context.Context { return context.WithValue(ctx, ofSetup{}, true) }
 
 func (c *carefulRouter) remember(path string, rows []map[string]string) {
 	if c.found == nil {
@@ -79,10 +88,11 @@ func (c *carefulRouter) remember(path string, rows []map[string]string) {
 }
 
 func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []string, rules map[string]ownCareful) error {
-	refused := func(arg, v string) error {
+	refusedFor := func(arg, v, why string) error {
 		return &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{
-			"message": fmt.Sprintf("the probe does not write %s %s=%s: %s", path, arg, v, rules[snake(arg)].Why)}}}
+			"message": fmt.Sprintf("the probe does not write %s %s=%s: %s", path, arg, v, why)}}}
 	}
+	refused := func(arg, v string) error { return refusedFor(arg, v, rules[snake(arg)].Why) }
 	args := map[string]string{} // what the command writes
 	unset := map[string]bool{}
 	id := ""
@@ -118,8 +128,31 @@ func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []st
 	} else if unset["disabled"] {
 		disabled = false
 	}
-	if rule, ok := rules["disabled"]; ok && !disabled && (cmd == "add" || state(item) == "yes") && !rule.allows("no", false) {
+	enables := !disabled && (cmd == "add" || state(item) == "yes")
+	if rule, ok := rules["disabled"]; ok && enables && !rule.allows("no", false) {
 		return refused("disabled", "no")
+	}
+	if c.switched[path] && enables && enabledMenus[path] == "" && ctx.Value(ofSetup{}) == nil && yesNo(c.found[path+" "+id+" disabled"]) != "no" {
+		return refusedFor("disabled", "no", "enabled, it can cut the connection (enabledMenus in risky.go)")
+	}
+	if c.switched[path] && !disabled {
+		// What the item will have. One that was on before the probe may have it back.
+		wasOn := cmd != "add" && yesNo(c.found[path+" "+id+" disabled"]) != "yes"
+		has := maps.Clone(args)
+		if enables {
+			for arg, v := range item {
+				if _, ok := args[arg]; !ok && !unset[arg] {
+					has[arg] = v
+				}
+			}
+		}
+		for _, arg := range slices.Sorted(maps.Keys(has)) {
+			before, known := c.found[path+" "+id+" "+arg]
+			hadIt := wasOn && known && before == has[arg]
+			if takesEveryInterface(arg, has[arg]) && !hadIt {
+				return refusedFor(arg, has[arg], "it takes in the interface of the connection")
+			}
+		}
 	}
 	for _, arg := range slices.Sorted(maps.Keys(args)) {
 		rule, ok := rules[snake(arg)]
@@ -163,4 +196,15 @@ func checkCareful(careful map[string]map[string]ownCareful, dumps map[string]syn
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// switchedMenus are the menus of a dump whose items can be disabled.
+func switchedMenus(dump syntaxDump) map[string]bool {
+	out := map[string]bool{}
+	for key := range dump {
+		if path, arg, _ := strings.Cut(key, " "); arg == "disabled" {
+			out[path] = true
+		}
+	}
+	return out
 }

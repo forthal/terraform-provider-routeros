@@ -41,11 +41,11 @@ func generateAll(root string) error {
 		fmt.Printf("%d resource(s) with an own part, and nothing to change\n", len(all))
 		return nil
 	}
-	dir, err := os.MkdirTemp("", "generate")
+	dir, remove, err := tempDir("generate")
 	if err != nil {
 		return err
 	}
-	defer func() { _ = os.RemoveAll(dir) }()
+	defer remove()
 	overlay := map[string]string{}
 	for path, src := range files {
 		overlay[filepath.Join(root, path)] = src
@@ -75,7 +75,7 @@ func generateAll(root string) error {
 
 // fromDir generates every own part of a folder. The errors of all come together.
 func (f *facts) fromDir(dir string) ([]*generated, error) {
-	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	files, err := ownPartFiles(dir)
 	if err != nil {
 		return nil, err
 	}
@@ -329,6 +329,9 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			line, err := f.clearLine(g.own, a)
 			if err != nil {
 				fail(err)
+				continue
+			}
+			if line == "" {
 				continue
 			}
 			if a.clear.unset {

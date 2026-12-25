@@ -188,7 +188,7 @@ func (f *facts) aloneValues(g *generated, plan map[string]testPair) ([]apartTest
 			continue
 		}
 		_, given := o.Test.Values[name]
-		_, careful := o.Careful[name]
+		_, careful := o.safe()[name]
 		given = given || careful
 		missing, texts := false, []string{}
 		with := map[string]string{}
@@ -215,7 +215,11 @@ func (f *facts) aloneValues(g *generated, plan map[string]testPair) ([]apartTest
 			}
 			v, err := goValue(n, partner.kind)
 			if err == nil {
-				err = o.safeInTest(partner.name, n, nil)
+				steps := stepValues{partner.name: {v}}
+				if p := plan["disabled"]; partner.name != "disabled" && p.values[0] != "" {
+					steps["disabled"] = p.values[:]
+				}
+				err = o.safeValues("samples.txt", steps)
 			}
 			if err != nil {
 				errs = append(errs, fmt.Errorf("%s: gap: %s needs %s next to it: values in test.apart: %w", o.Resource, name, texts[len(texts)-1], err))

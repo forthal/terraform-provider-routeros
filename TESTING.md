@@ -248,18 +248,21 @@ Every resource has the same test, `testLifecycle`
    arguments by hand on the router: they are not in the configuration, so they
    have to stay, with an empty plan
 2. created with the first value of every argument
-3. changed in place to the second values, or replaced where `replaced` says so.
-   Against the fake router, the item is then changed behind the back of
-   Terraform: the plan has to show it, and the apply puts it right
-4. the own steps of the menu
-5. imported, and compared with the state
-6. the optional attributes left out of the configuration (ADR-0003, decision 8):
+3. changed in place to the second values, or replaced where `replaced` says so
+4. changed on the router, behind the back of Terraform: the plan has to show it,
+   and the apply puts it right. The fake router gets all the first values, and
+   RouterOS one that needs no other: the comment, or else a yes or no. Then the
+   other spellings of a value, with an empty plan
+5. next to a second item of the menu, which has the first values
+6. the own steps of the menu
+7. imported by the ID, and by the name or the comment, and compared with the state
+8. the optional attributes left out of the configuration (ADR-0003, decision 8):
    the router clears those whose removal is on the plan, and keeps the others.
    One that nothing clears is left out alone before that, and the plan has to
    fail with an error that names it. The test takes both from the schema and the
    rules (`mikrotik_clearing_rules.go`), so neither needs an entry
-7. removed: the item is not on the router any more
-8. with `place_before` in the schema: created before another item, and still
+9. removed: the item is not on the router any more
+10. with `place_before` in the schema: created before another item, and still
    there after a change
 
 After each step the values on the router are compared, and Terraform plans
@@ -303,12 +306,17 @@ a reason, and the test fails without one:
 | Entry | For |
 |---|---|
 | `values`, `config` | values the standard part cannot know: another resource (`ref`), or something of this router (`lookup`) |
+| `from` | other values for a release and the newer ones, such as a word that an older one lacks. Against the fake router the test then runs once for each of them |
+| `spelled` | another way to write the second value (`90s` for `1m30s`): the plan has to be empty |
 | `untested`, `fixed` | an argument without values, or with the same one in every step |
 | `required` | an argument that RouterOS wants in an add, and the schema has as optional |
 | `replaced` | a change that replaces the item |
 | `notReported`, `notImported` | a value RouterOS does not show, or that an import lacks |
-| `skip` | a whole step; `update` only together with `left out`, which needs its values |
+| `skip` | a whole step (`minimal`, `update`, `drift`, `several`, `import`, `import by name`, `left out`); `update` only together with `left out`, which needs its values |
 | `before`, `beforeImport`, `after` | own steps and checks: before the first step, between the change and the import, after the removal |
+
+`skip` of `several` is for a menu where two items cannot be next to each other,
+because an argument is `fixed` and RouterOS takes it only once.
 
 `lifecycleCertificates` and `lifecycleCertificate` are for an argument that
 takes a certificate.

@@ -25,8 +25,20 @@ var generatedUnsettableFields = map[string][]string{}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
+var generatedUnreportedValues = map[string]map[string][]string{
+	"/ip/ipsec/policy/group": {
+		"comment": nil,
+	},
+}
+
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
+	"/ip/dhcp-server/option": {
+		"no": {"force"},
+	},
+	"/ip/pool": {
+		"none": {"next-pool"},
+	},
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
@@ -37,12 +49,6 @@ var generatedClearingWays = map[string]map[string][]string{
 var generatedAssumedWays = map[string]map[string][]string{
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
-	},
-	"/ip/dhcp-server/option": {
-		"no": {"force"},
-	},
-	"/ip/pool": {
-		"none": {"next-pool"},
 	},
 	"/ipv6/dhcp-client/option": {
 		"empty": {"value"},

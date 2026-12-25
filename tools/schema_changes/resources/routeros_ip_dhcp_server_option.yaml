@@ -6,8 +6,6 @@ description: Creates a DHCP lease on the mikrotik device.
 existing: true
 replaced: {}
 secrets: {}
-removal:
-  no: [force]
 wrap:
   to: upgradeNumbersToStrings(_, "code")
   why: States of an older version, where the attributes had another type, are upgraded.

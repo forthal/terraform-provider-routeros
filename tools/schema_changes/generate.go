@@ -70,6 +70,10 @@ type ownPart struct {
 	// at all, by the name the attribute would have: a gap that is known. In a new
 	// resource reading one is no warning.
 	LeftOut map[string]string `yaml:"left_out"`
+	// NotShown are arguments that RouterOS takes and never shows, and how that is
+	// known. The state keeps the value of the configuration, the documentation says
+	// what follows from it, and the test does not look for it on a router.
+	NotShown map[string]string `yaml:"not_shown"`
 	// Rename: attribute and argument, where the name does not follow from it.
 	Rename map[string]string `yaml:"rename"`
 	// Blocks are what the arguments with a dot are in: export.filter-chain.
@@ -761,6 +765,18 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("secrets", own.Secrets)
 	reasons("not_secrets", own.NotSecrets)
 	reasons("skipped", own.Skipped)
+	reasons("not_shown", own.NotShown)
+	for n := range own.NotShown {
+		switch {
+		case attributes[n] == "":
+			wrong("not_shown: no argument %s", n)
+		case own.Attributes[n].Use != "":
+			wrong("not_shown: %s has use, so its documentation cannot say it", n)
+		}
+		if own.Test.NotReported[n] != "" {
+			wrong("test.not_reported: %s is in not_shown: remove it here", n)
+		}
+	}
 	for n, a := range own.Attributes {
 		switch {
 		case attributes[n] == "" && read[n] == "" && a.Absent == "":
@@ -1092,6 +1108,10 @@ func changed(fields []field, own []ownChange) []field {
 	return fields
 }
 
+// notShown is what the documentation says about an attribute of not_shown. A comment
+// has its own text (PropCommentNotShownRw).
+const notShown = "RouterOS does not show it: Terraform cannot see a change of it on the router, and an import does not have it."
+
 // argument builds the attribute of one argument.
 func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, required bool) (*genAttribute, error) {
 	a, entry := own.Attributes[name]
@@ -1120,6 +1140,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	switch name { // the same in every menu
 	case "comment":
 		out.helper, out.kind = "KeyComment: PropCommentRw", "String"
+		if own.NotShown[name] != "" {
+			out.helper = "KeyComment: PropCommentNotShownRw"
+		}
 		out.values = [2]string{`"lifecycle"`, `"lifecycle changed"`}
 	case "disabled":
 		out.helper, out.kind = "KeyDisabled: PropDisabledRw", "Bool"
@@ -1137,11 +1160,17 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	sets := a.sets
 	plain := map[string]string{"comment": "PropCommentRw", "disabled": "PropDisabledRw"}[name]
+	if name == "comment" && own.NotShown[name] != "" {
+		plain = "PropCommentNotShownRw"
+	}
 	if plain != "" && a.Description == "" { // with an own entry, or replaced
 		a.Description, entry = "="+plain+".Description", true
 	}
 	if a.Use == "" && (!entry || a.Description == "") && (name != "name" || !replaced) {
 		gap("no entry with a description")
+	}
+	if own.NotShown[name] != "" && !strings.HasPrefix(a.Description, "=") {
+		a.Description = strings.TrimSpace(a.Description) + " " + notShown
 	}
 
 	// The type.

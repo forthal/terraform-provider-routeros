@@ -12,7 +12,7 @@ func ResourceIpIpsecPolicyGroup() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/ipsec/policy/group"),
 		MetaId:           PropId(Id),
 
-		KeyComment: PropCommentRw,
+		KeyComment: PropCommentNotShownRw,
 		KeyDefault: PropDefaultRo,
 		KeyName:    PropName(""),
 	}

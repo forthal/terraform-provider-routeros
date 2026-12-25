@@ -42,6 +42,20 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/ip/dhcp-server/option",
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+		fields: `
+		force=yes | no`,
+	},
+	{path: "/ip/pool",
+		needs: []unsettableNeed{
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
+		},
+		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+		fields: `
+		next-pool=t012-extra1 | none`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no

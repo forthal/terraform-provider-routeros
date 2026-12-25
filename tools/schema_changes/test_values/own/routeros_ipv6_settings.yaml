@@ -6,7 +6,7 @@ careful:
     only: ["no", yes-if-forwarding-disabled]
     why: The router takes an address and a default route from whoever answers.
   accept_router_advertisements_on:
-    only: [none, lifecycle-a, lifecycle-b]
+    only: [none, lifecycle-list-a, lifecycle-list-b]
     why: The router takes an address and a default route from whoever answers on these interfaces.
   disable_ipv6:
     only: ["no"]
@@ -25,15 +25,15 @@ test:
     why: Interface lists that the values name.
     hcl: |
       resource "routeros_interface_list" "a" {
-        name = "lifecycle-a"
+        name = "lifecycle-list-a"
       }
       resource "routeros_interface_list" "b" {
-        name = "lifecycle-b"
+        name = "lifecycle-list-b"
       }
   values:
     accept_redirects: ["no", yes-if-forwarding-disabled]
     accept_router_advertisements: [yes-if-forwarding-disabled, "no"]
-    accept_router_advertisements_on: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    accept_router_advertisements_on: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     allow_fast_path: [false, true]
     disable_ipv6: [false, false]
     disable_link_local_address: [false, false]

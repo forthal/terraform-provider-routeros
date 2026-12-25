@@ -145,7 +145,7 @@
     why: Another type makes a new host key, and SSH clients refuse the router.
 /ip/vrf:
   interfaces:
-    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-a, lifecycle-vrf-b]
+    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-port-a, lifecycle-vrf-port-b]
     why: An interface in a VRF leaves the main routing table, and the services of the router do not answer there.
 /ipv6/dhcp-client:
   disabled:
@@ -174,7 +174,7 @@
     only: ["no", yes-if-forwarding-disabled]
     why: The router takes an address and a default route from whoever answers.
   accept_router_advertisements_on:
-    only: [none, lifecycle-a, lifecycle-b]
+    only: [none, lifecycle-list-a, lifecycle-list-b]
     why: The router takes an address and a default route from whoever answers on these interfaces.
   disable_ipv6:
     only: ["no"]

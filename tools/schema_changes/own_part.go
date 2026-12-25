@@ -1092,7 +1092,7 @@ func toNode(v reflect.Value, flow bool) *yaml.Node {
 // isOpenOnly tells whether an empty map says nothing: only secrets, replaced and
 // required are questions of the generator.
 func isOpenOnly(key string) bool {
-	return slices.Contains([]string{"not_secrets", "skipped", "left_out", "rename", "blocks", "removal"}, key)
+	return slices.Contains([]string{"not_secrets", "skipped", "left_out", "not_shown", "rename", "blocks", "removal"}, key)
 }
 
 func textNode(s string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: s} }

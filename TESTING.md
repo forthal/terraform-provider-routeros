@@ -197,7 +197,8 @@ gh workflow run module_testing.yml --ref <branch>
 It fails for a field that RouterOS refused in every pair; `neverAccepted` has
 the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
 run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
-removal shows in the other field.
+removal shows in the other field. A field that RouterOS never shows is in
+`unreportedValues`, too: of a generated resource by `not_shown` in its own part.
 
 An update does not send an attribute that is not in the configuration, so
 RouterOS has to keep a field that a write lacks, and to take the write.

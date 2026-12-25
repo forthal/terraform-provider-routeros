@@ -83,7 +83,7 @@ The source says how far to trust a value:
 menu path arg=value ...
 ```
 
-The items `lifecycle-a` and `lifecycle-b` that `needs=menu` stands for, in the order to add them. The first word is the menu of `needs=`, the second the menu to add to: an address pool needs nothing else, a VRF needs a bridge first.
+The items `lifecycle-a` and `lifecycle-b` that `needs=menu` stands for, in the order to add them. RouterOS has one set of names for interfaces, VRFs and interface lists, so those that are no bridge have their kind in the name: `lifecycle-list-a`. The first word is the menu of `needs=`, the second the menu to add to: an address pool needs nothing else, a VRF needs a bridge first.
 
 ### `items.txt`
 

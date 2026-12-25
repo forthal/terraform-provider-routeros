@@ -18,24 +18,24 @@ test:
         name = "lifecycle-b"
       }
       resource "routeros_interface_bridge" "vrf_a" {
-        name = "lifecycle-vrf-a"
+        name = "lifecycle-vrf-port-a"
       }
       resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
+        name       = "lifecycle-vrf-a"
         interfaces = [routeros_interface_bridge.vrf_a.name]
       }
       resource "routeros_interface_bridge" "vrf_b" {
-        name = "lifecycle-vrf-b"
+        name = "lifecycle-vrf-port-b"
       }
       resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
+        name       = "lifecycle-vrf-b"
         interfaces = [routeros_interface_bridge.vrf_b.name]
       }
   values:
     add_relay_info: [false, true]
     delay_threshold: [10s, 20s]
     dhcp_server: [[192.0.2.1], [192.0.2.2]]
-    dhcp_server_vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    dhcp_server_vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}]
     disabled: [false, true]
     interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
     local_address: [192.0.2.1, 192.0.2.2]

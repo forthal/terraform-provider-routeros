@@ -6,8 +6,6 @@ existing: true
 replaced:
   name: RouterOS renames a pool in place, but the provider has always replaced it.
 secrets: {}
-removal:
-  none: [next_pool]
 skipped:
   available: A counter.
   total: A counter.

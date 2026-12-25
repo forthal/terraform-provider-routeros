@@ -192,7 +192,4 @@ var generatedClearedMenus = []clearedMenu{
 }
 
 // What the probe has tried, and could not measure.
-var generatedUnmeasured = map[string]string{
-	"/interface/bridge/nat": "action new-priority to-arp-reply-mac-address to-dst-mac-address to-src-mac-address",
-	"/ipv6/firewall/raw":    "action",
-}
+var generatedUnmeasured = map[string]string{}

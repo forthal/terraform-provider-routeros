@@ -25,7 +25,8 @@ skipped:
 removal:
   "no": [log]
   "yes": [passthrough]
-  unknown: [action, new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  depends: [new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  unknown: [action]
   keep: [disabled]
 example: |
   # The access point accepts one MAC address only, so the device behind the bridge sends with that one.

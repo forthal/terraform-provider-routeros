@@ -119,6 +119,8 @@ func TestClearRuleOf(t *testing.T) {
 		"an answer to never":             {old: clearBehavior{Obs: clearNever}, ways: []string{"none"}, err: "nothing clears it: leave it out"},
 		"not measured":                   {old: clearBehavior{Obs: clearUnknown, Why: "no sample value"}, err: "no sample value"},
 		"assumed":                        {ways: []string{"no"}, want: clearRule{way: "no"}},
+		"depends":                        {ways: []string{"depends"}},
+		"depends, and an unset":          {unset: "7.24.8 7.25.3", ways: []string{"depends"}, err: "RouterOS can unset it"},
 		"two answers":                    {ways: []string{"empty", "no"}, err: "gap: removal: one of empty, no"},
 		"unset":                          {unset: "7.24.8 7.25.3", want: clearRule{unset: true}},
 		"unset and an answer":            {unset: "7.24.8 7.25.3", ways: []string{"empty"}, err: "RouterOS can unset it"},

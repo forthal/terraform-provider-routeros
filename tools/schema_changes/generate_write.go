@@ -356,7 +356,8 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			if a.clear.never {
 				ways[0] = "never"
 			}
-			if a.clear.unmeasured && !g.own.Existing {
+			// Nobody can remove an attribute that the own part requires.
+			if a.clear.unmeasured && !g.own.Existing && !slices.Contains(a.fields, field{"Required", "true"}) {
 				unknown = append(unknown, a.arg)
 			}
 			if !a.clear.unset && !a.clear.measured {

@@ -190,7 +190,7 @@ more than fill `resSchema` and return the resource.
 | Key | What it has |
 |---|---|
 | `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation |
-| `file` | Another name for `resource_<name>.go`, where a file by hand with other resources has that one: `tool_graphing_settings`. The generator never writes over a Go file by hand: it stops, names the file, and nothing changes |
+| `file` | Another name for `resource_<name>.go`, where a file by hand with other resources has that one: `tool_graphing_settings`. Not one that Go builds on some systems only, such as `a_linux`. The generator never writes over a Go file by hand: it stops, names the file, and nothing changes |
 | `example` | `resource.tf`, as `terraform fmt` writes it |
 | `required` | What `add` refuses to go without, only where the probe has not measured it |
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
@@ -286,18 +286,26 @@ that depends on another argument, `never` one that nothing clears, and `unknown`
 the reason why there is no verdict. In a menu with settings the export tells what is
 a default.
 
+A menu without `add`, such as `/queue/interface`, is measured like settings, on two of
+the items that the router has: those that the own part allows (`adopted`, and `careful`
+for that attribute). They are put back, and no other item changes. If the router has only
+one of them, an argument needs others next to it that can change, or it stays `unknown`.
+If the probe may change none, each argument is `unknown` with that reason, and nobody has
+to run it again: `removal: unknown` is then taken.
+
 The probe enables an item only to measure `disabled`, and only in the menus of
 `enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere
 `disabled` stays without a measurement, and the report says so: an enabled VRF, dot1x
 server or queue with the sample values takes the connection away. An enabled item
-never gets `all`, `static`, `dynamic` or `ether1` for an interface in a menu that has
+never gets `all`, `any`, `static`, `dynamic` or `ether1` for an interface in a menu that has
 `disabled`. The probe changes the router, as for the lists below: use a test router.
 What `careful` does not allow it never writes, wherever the value is from: an argument
 is then measured with the safe values, or not at all. Write `careful` before the first
 probe of such a menu.
 
 With `-menu` the probe fails when it has measured nothing in one of the menus (with
-`existing`: in none of them). The files are written all the same, with the reasons.
+`existing`: in none of them). The files are written all the same, with the reasons. A
+menu where it may change nothing does not count.
 
 `risky.go` has the fields that can restart, reset or lock out a router in any menu,
 such as `watch-address` of the watchdog, with the values that are safe. The probe and

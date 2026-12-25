@@ -173,6 +173,7 @@ func TestEnabledMenus(t *testing.T) {
 		"set, on before the probe": {item: map[string]string{"disabled": "true"}, found: map[string]string{"disabled": "false"}, sentence: "/m/set =.id=*1 =disabled=no"},
 		"set, on already":          {item: map[string]string{"disabled": "false"}, sentence: "/m/set =.id=*1 =a=c"},
 		"all":                      {sentence: listed + "/add =interface=all", err: "interface of the connection"},
+		"any":                      {sentence: listed + "/add =interface=any", err: "interface of the connection"},
 		"static":                   {sentence: listed + "/add =in-interface-list=!static", err: "interface of the connection"},
 		"dynamic":                  {sentence: listed + "/add =interfaces=bridge1,dynamic", err: "interface of the connection"},
 		"ether1":                   {sentence: listed + "/add =interfaces=ether2,ether1", err: "interface of the connection"},

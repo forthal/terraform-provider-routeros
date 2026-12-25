@@ -1,0 +1,48 @@
+resource: routeros_ipv6_dhcp_relay_option
+menu: /ipv6/dhcp-relay/option
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/option/
+description: An option that a DHCPv6 relay can add to the messages for the servers (`dhcp_options` of `routeros_ipv6_dhcp_relay`).
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_ipv6_dhcp_relay_option" "site" {
+    name  = "site"
+    code  = 65001
+    value = "'building-1'"
+  }
+
+  resource "routeros_ipv6_dhcp_relay" "lan" {
+    name         = "lan"
+    interface    = "bridge"
+    dhcp_server  = ["2001:db8::1"]
+    dhcp_options = [routeros_ipv6_dhcp_relay_option.site.name]
+  }
+attributes:
+  code:
+    description: Number of the DHCPv6 option.
+  name:
+    description: Name of the option.
+  only_if_mac_available:
+    description: >-
+      Add the option only when the relay knows the MAC address of the client: the message has to come from the client
+      itself and not from another relay.
+  value:
+    description: >-
+      Value of the option, in the notation of `routeros_ipv6_dhcp_server_option`: `'text'`, `0x0a0b`, or with a
+      variable such as `0x0001$(CLIENT_MAC)`.
+  raw_value:
+    read_only: String
+    description: >-
+      The value as it is sent, in hexadecimal. Terraform always hides it: it repeats `value`, which may come from a
+      sensitive variable.
+test:
+  values:
+    code: [65001, 65002]
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    only_if_mac_available: [false, true]
+    value: ["0x0a", "'text'"]
+probe:
+  code: Can two options have the same code? Is the code of an existing option changed in place?
+  value: >-
+    Is a value that cannot be parsed refused?

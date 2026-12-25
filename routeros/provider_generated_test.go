@@ -86,6 +86,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
+	"/ipv6/dhcp-relay/option": {
+		item: MikrotikItem{"code": "1", "name": "t012a"},
+	},
 	"/ipv6/dhcp-server/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -187,6 +190,12 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		allow-disable-external-interface=yes | no
 		show-dummy-rule=no | yes`,
+	},
+	{path: "/ipv6/dhcp-relay/option",
+		item: MikrotikItem{"code": "1", "name": "t012a"},
+		fields: `
+		only-if-mac-available=yes | no
+		value='t012a' | empty`,
 	},
 	{path: "/ipv6/firewall/raw",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},

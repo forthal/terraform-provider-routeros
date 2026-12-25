@@ -18,6 +18,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_pool":                      ResourceIPPool,
 	"routeros_ip_upnp":                      ResourceUPNPSettings,
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_relay_option":       ResourceIpv6DhcpRelayOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
 	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
@@ -65,6 +66,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
+	},
+	"/ipv6/dhcp-relay/option": {
+		"empty": {"value"},
+		"no":    {"only-if-mac-available"},
 	},
 	"/ipv6/firewall/raw": {
 		"empty": {"address-list", "jump-target", "log-prefix"},

@@ -10,6 +10,7 @@ Once **Accepted**, a record changes only by dated amendments that keep its decis
 | [0003](0003-supported-routeros-versions.md) | Supported RouterOS versions: the current release of each channel | Accepted |
 | [0004](0004-release-and-distribution.md) | Releasing and distributing the fork | Accepted |
 | [0005](0005-attribute-types.md) | Attribute types follow RouterOS, checked on every change | Proposed |
+| [0007](0007-generated-resources.md) | Resources are generated from the dumps and an own part | Proposed |
 
 ## Process
 

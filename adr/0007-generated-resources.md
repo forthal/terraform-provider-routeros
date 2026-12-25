@@ -1,0 +1,160 @@
+# ADR-0007: Resources are generated from the dumps and an own part
+
+**Status:** Proposed
+**Date:** 2026-12-25
+**Deciders:** forthal
+
+## Context
+
+A resource is mostly a copy of what RouterOS says about its menu: the names of
+the arguments, their types, ranges and keywords, and the usual functions to
+create, read, update and delete. 244 files with 38,206 lines have this by hand.
+145 use `DefaultCreate` and its siblings, 45 the ones for a settings menu.
+The dumps for ADR-0005 have the same facts, and a check compares the two, so
+that a person writes what a tool then corrects.
+
+RouterOS 7.25.3 has 206 menus with `add` or `set` that the provider lacks, and
+7.26rc2 another 15. Read one by one, 158 of the 221 are configuration that a
+test router has (121 items, 37 settings) with 1,668 arguments; 34 need hardware, and
+29 are states that the router makes.
+
+`tools/boilerplate` writes an empty file from a name. It is used once: the next
+RouterOS release, or a better pattern, needs an edit of every file by hand.
+
+What the dumps cannot say was where the mistakes were until now: whether a
+value is a secret, what `add` requires, whether a change replaces the item, what
+clears a field, and whether an address argument takes several.
+
+## Decision (proposed)
+
+1. **A resource has two parts.** The standard part comes from the dumps
+   (`syntax/`, `lists/`, `added/`, `menus/`, `samples.txt`). The own part is
+   `tools/schema_changes/resources/<resource>.yaml`: the descriptions, the
+   answers to what no dump says, and the differences of this menu.
+2. **The generator writes the whole resource**, as an ordinary Go file in its
+   usual place, `routeros/resource_<name>.go`, and the data of its test. Both
+   are in the repository, with "DO NOT EDIT" on top. A reader, a debugger, a code
+   search and the review see the resource as before.
+3. **Own code stays in Go**, in `routeros/resource_<name>_own.go`: a state
+   upgrader, a comparison, a `CustomizeDiff`. The own part names the function, and
+   the compiler finds one that is missing.
+4. **A gap stops the generator.** An unanswered question, an argument without an
+   entry, and an unknown name are errors with the attribute in them. CI runs the
+   generator and fails on a gap, and on a file that is not what it writes now.
+5. **Secret by default.** An argument whose name sounds like a secret, by the list
+   the tests of the provider use, is `Sensitive`. `not_secrets` with a reason
+   changes that.
+6. **Every difference from the standard has a kind and a reason**: `dump` (the
+   dumps lack it or are wrong), `own` (this menu needs it), `old` (a habit of
+   the provider that configurations may rely on). The same `own` entry in several
+   menus belongs into the standard.
+7. **An existing resource moves only when its schema stays the same.** A test
+   compiles the generated file in place of the old one and compares the schemas.
+   What the standard would do better stays as an `old` entry, and goes in a change
+   of its own by the rules of ADR-0003.
+8. **New menus** use the generator from the first batch. Each is probed on a test
+   router first, and the generator does not replace that, nor the review.
+
+## Prototype
+
+Three resources that exist and one menu that is missing, in
+`tools/schema_changes/testdata/generated`. Nothing in `routeros/` changed.
+
+| Menu | Own part | Resource | Differences without own entries |
+|---|---|---|---|
+| `/ip/pool`, an item | 31 lines | 50 lines | 3: 2 `own`, 1 `old` |
+| `/ip/upnp`, settings | 26 lines | 50 lines | 0 |
+| `/radius`, a secret, defaults, a state upgrader | 75 lines | 149 lines | 17: 2 `own`, 15 `old` |
+| `/ip/dhcp-server/alert`, missing | 27 lines | 63 lines | - |
+
+- With the own entries the schemas of the three are the same as by hand: types,
+  flags, defaults, descriptions, functions, and the values that a validation
+  takes from a set of samples.
+- None of the 20 differences is a fact that the dumps have wrong. The 4 `own`
+  are the two state upgraders with their versions. The 16 `old` are six defaults
+  (one is not the default of RouterOS: `timeout` has 300 ms, routers 1s100ms), the
+  four comparisons these defaults replace, five validations that are missing or
+  take more than RouterOS, and one missing description.
+- What the dumps lack is in the answers, not in the differences: `ForceNew` of a
+  pool's name, what clears each field, whether the order of `ranges` means
+  something, which keywords are all there are, and for the missing menu, which
+  has not been probed, what `add` requires and which arguments are lists.
+- The four pass the common test on the fake router. For the missing menu it
+  stopped at two arguments until the test said what a removal does.
+
+## Options considered
+
+### A. Two Go files for each resource
+
+The generator writes the schema map, and a file by hand changes it
+(`s["timeout"].Default = "300ms"`). No new format, and all of it is Go. Rejected:
+an attribute is in two places, so that neither file says what Terraform gets; a
+misspelled name is a nil pointer when the provider starts and not an error of
+the compiler; and the descriptions, which no dump may give (ADR-0005), need a map by
+hand with every attribute anyway.
+
+### B. An own part as data, and the whole resource generated (chosen)
+
+One file to read for the result, one for the decisions. The price is a format of
+our own, and Go expressions in it that only the compiler of the generated file
+checks.
+
+### C. The dumps in the provider, and the schema built at start
+
+No generated files. Rejected: the schema cannot be found or read in the code, a
+mistake shows only at run time, and the dumps (some 5,500 lines a release) would go
+into the binary.
+
+### D. A start that is then edited by hand
+
+What `tools/boilerplate` does, with better input. The cheapest one. Rejected: the
+next release cannot be generated without losing the edits, and the files drift
+apart again.
+
+| | A | B | C | D |
+|---|---|---|---|---|
+| Generate again and keep own code | yes | yes | yes | no |
+| Review reads one complete resource | no | yes | no | yes |
+| A user finds the code by the name of an attribute | half | yes | no | yes |
+| A wrong attribute name is found | at start | by the generator | at start | by schema-check |
+| A wrong function name is found | compiler | compiler | at start | compiler |
+| Move one resource at a time | yes | yes | hard | - |
+
+## Trade-off analysis
+
+- A pull request has the change twice, in the own part and in the generated file. The
+  second is there to be read, and CI proves that it follows from the first.
+- The generator and `schema-check` read a type with the same code. A mistake there
+  is in both, and only a router finds it. So the probe and the test on a router stay
+  necessary for every new menu.
+- golangci-lint leaves out files that say they are generated. `tools/helpers`
+  does not, and the compiler and the tests do not either.
+- The standard has no answer yet for a menu without `add` whose rows the router
+  makes (`/queue/interface`), one without `set` (`/ip/ssh/known-hosts`), nested
+  blocks, and a function around the whole resource, as the firewall rules have. The
+  first two stop the generator. Such a resource stays by hand until the pattern is
+  in the standard.
+
+## Consequences
+
+- Easier: a new menu is an own part of some 30 lines and a probe. A new argument of
+  RouterOS is one gap with its name. A better pattern is one change of the
+  generator.
+- Harder: whoever changes a generated resource has to know the own part, which the
+  first line of the file names.
+- The order of the work: the rules for clearing a field first, as the answers
+  use the same words (`empty`, `none`, `no`); then the first batch of menus; then the
+  resources that exist, those with the plain functions first.
+
+## Action items
+
+1. [x] The generator, `menus/`, and the prototype with its tests.
+2. [ ] The owner accepts or changes this proposal.
+3. [ ] The probe takes the path of a menu the provider does not have. Today it asks
+   only those of the provider, so that a person has to answer what it could measure.
+4. [ ] `make generate` writes into `routeros/`, adds the resource to
+   `provider.go`, and writes the example and the import; CI checks that nothing
+   differs. `tools/boilerplate` goes.
+5. [ ] The own part becomes the source of the rules for clearing a field.
+6. [ ] The first batch of menus.
+7. [ ] The resources that exist, in batches with the same schema before and after.

@@ -77,8 +77,9 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"dscp": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"dst_address": {
 					Type:     schema.TypeString,
@@ -100,11 +101,23 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
+				"dst_prefix": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				KeyDynamic: {
 					Type:     schema.TypeBool,
 					Computed: true,
 				},
 				// no fragment, hotspot
+				"headers": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"hop_limit": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
 				"icmp_options": {
 					Type:     schema.TypeString,
 					Computed: true,
@@ -126,8 +139,9 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"ingress_priority": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"invalid": {
 					Type:     schema.TypeBool,
@@ -160,6 +174,10 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 				},
 				"new_dscp": {
 					Type:     schema.TypeInt,
+					Computed: true,
+				},
+				"new_hop_limit": {
+					Type:     schema.TypeString,
 					Computed: true,
 				},
 				"new_mss": {
@@ -223,8 +241,9 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"priority": {
-					Type:     schema.TypeInt,
-					Computed: true,
+					Type:        schema.TypeString,
+					Computed:    true,
+					Description: negatableNumber,
 				},
 				"protocol": {
 					Type:     schema.TypeString,
@@ -236,6 +255,18 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 				},
 				"routing_mark": {
 					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"sniff_id": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"sniff_target": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"sniff_target_port": {
+					Type:     schema.TypeInt,
 					Computed: true,
 				},
 				"src_address": {
@@ -251,6 +282,10 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"src_port": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"src_prefix": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},
@@ -271,6 +306,10 @@ func getIPv6FirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"tls_host": {
+					Type:     schema.TypeString,
+					Computed: true,
+				},
+				"tos": {
 					Type:     schema.TypeString,
 					Computed: true,
 				},

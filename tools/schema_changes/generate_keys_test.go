@@ -1,6 +1,8 @@
 package main
 
 import (
+	"context"
+	"fmt"
 	"maps"
 	"os"
 	"path/filepath"
@@ -136,7 +138,39 @@ test:
 	if _, err := generate(part); err == nil || !strings.Contains(err.Error(), "queue was not measured: probe the menu first (make schema-probe NAME=probe MENU=/queue/interface") {
 		t.Errorf("nobody has measured it: %v", err)
 	}
-	f.cleared = map[string]map[string]clearBehavior{"7.25.3": {"/queue/interface queue": {Obs: clearUnknown, Why: "a test"}}}
+	// What the probe finds on a router without an interface that it may change, and on one with it.
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "x.yaml"), []byte(part), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	parts, err := loadProbeParts(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, interfaces := range [][]string{{"ether1", "ether2"}, {"ether1", "wifi1"}} {
+		r := &adoptedRouter{menu: "/queue/interface", defaults: map[string]string{"queue": "only-hardware-queue"},
+			refuse: func(_, v string) bool { return v == "none" || v == "no" || v == "auto" || v == "0" }}
+		for i, name := range interfaces {
+			r.rows = append(r.rows, map[string]string{".id": fmt.Sprintf("*%d", i+1), "interface": name, "queue": "only-hardware-queue"})
+		}
+		measured := map[string]clearBehavior{}
+		p := &prober{r: r, items: parts.items}
+		whys, tried := p.clearInto(context.Background(), "/queue/interface", dumps["7.25.3"], measured)
+		if len(whys) != 1 || tried != slices.Contains(interfaces, "ether2") || slices.Contains(r.wrote, "ether1 queue") || r.rows[1]["queue"] != "only-hardware-queue" {
+			t.Errorf("%v: tried %v, %v, wrote %v, left %v", interfaces, tried, whys, r.wrote, r.rows)
+		}
+		if want := map[bool]string{true: "no second one that careful for interface allows", false: "no item with interface=ether2"}[tried]; !strings.Contains(strings.Join(whys, ""), want) {
+			t.Errorf("%v: want %q in %v", interfaces, want, whys)
+		}
+		f.cleared = map[string]map[string]clearBehavior{"7.25.3": measured}
+		if _, err := generate(part); err != nil {
+			t.Errorf("%v: after the probe: %v", interfaces, err)
+		}
+	}
 	if _, err := generate(strings.Replace(part, "by: interface", "by: port", 1)); err == nil || !strings.Contains(err.Error(), "/queue/interface shows no port") {
 		t.Errorf("by a field that is not there: %v", err)
 	}

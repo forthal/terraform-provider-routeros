@@ -52,6 +52,14 @@ type clearResult struct {
 	value string   // what was written before
 	fresh string   // what a new item has, "-" when it is not reported
 	why   string   // why it could not be measured
+	// guarded: the guard of the probe refused what it takes (guardRefusal), or, next to
+	// ways, one of the others.
+	guarded bool
+}
+
+// notMeasured is the result of an item where an error ended the measurement.
+func notMeasured(what string, err error) clearResult {
+	return clearResult{why: what + routerMessage(err), guarded: ofGuard(err)}
 }
 
 // setupOf is what a menu needs before an item can be added: by its own part, or
@@ -77,30 +85,42 @@ func clearsIn(path string) bool {
 	return !guarded && !freshSkip[path]
 }
 
-// clearInto measures a menu into cleared, and returns what it could not measure.
-func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cleared map[string]clearBehavior) (unprobed []string) {
-	var got map[string]clearBehavior
-	err := errors.New("the menu is behind a guard")
-	if clearsIn(path) {
-		got, err = p.clearMenu(ctx, path, dump)
+// errLeftAlone is for a menu where the probe may change no item. What it returns next to
+// it says so of each argument, and nobody has to run it again for that.
+var errLeftAlone = errors.New("no item that the probe may change")
+
+// clearInto measures a menu into cleared, and returns what it could not measure, and
+// whether it should have measured something: not where the probe may change no item, or
+// where its guard keeps it from writing what the measurement of every argument takes.
+func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cleared map[string]clearBehavior) (unprobed []string, tried bool) {
+	if !clearsIn(path) {
+		return []string{path + ": not measured what clears its arguments (the menu is behind a guard)"}, false
 	}
-	if err != nil {
-		return []string{fmt.Sprintf("%s: not measured what clears its arguments (%v)", path, err)}
+	got, err := p.clearMenu(ctx, path, dump)
+	if err != nil && !errors.Is(err, errLeftAlone) {
+		got = leftAlone(path, dump, "", routerMessage(err))
+		for arg, b := range got {
+			b.guarded = ofGuard(err)
+			got[arg] = b
+		}
+		if len(got) == 0 {
+			return []string{fmt.Sprintf("%s: not measured what clears its arguments (%v)", path, err)}, !ofGuard(err)
+		}
 	}
 	for _, arg := range slices.Sorted(maps.Keys(got)) {
+		tried = tried || !errors.Is(err, errLeftAlone) && !got[arg].guarded
 		if cleared[path+" "+arg] = got[arg]; got[arg].Obs == clearUnknown {
 			unprobed = append(unprobed, fmt.Sprintf("%s %s: not measured what clears it (%s)", path, arg, got[arg].Why))
 		}
 	}
-	return unprobed
+	return unprobed, tried
 }
 
-// nothingMeasured is the error of a run that was asked for these menus and has not
-// measured in one of them what clears an argument: the files look complete then, and say
-// nothing. Of the existing menus some have only an argument that nobody can measure, so
-// that it takes all of them.
-func nothingMeasured(menus, without []string, existing bool) error {
-	tried := slices.DeleteFunc(slices.Clone(menus), func(path string) bool { return !clearsIn(path) })
+// nothingMeasured is the error of a run that was asked for menus, and has not measured
+// in one of those that it tried what clears an argument: the files look complete then,
+// and say nothing. Of the existing menus some have only an argument that nobody can
+// measure, so that it takes all of them.
+func nothingMeasured(tried, without []string, existing bool) error {
 	if len(without) == 0 || existing && len(without) < len(tried) {
 		return nil
 	}
@@ -136,12 +156,21 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 	}
 	if len(rows) == 1 && rows[0][".id"] == "" {
 		if !safeToChange(rows[0]) {
-			return nil, fmt.Errorf("%s names ether1 or is built in: left alone", path)
+			return leftAlone(path, dump, "", "the menu names ether1 or is built in"), errLeftAlone
 		}
 		return p.clearSettings(ctx, path, dump, rows[0]), nil
 	}
 
+	if _, ok := p.items[path]; ok {
+		return p.clearAdopted(ctx, path, dump, rows)
+	}
 	least, err := p.addLeast(ctx, path, dump, setup.Set)
+	if routerSays(reNoCommand, err) {
+		return p.clearAdopted(ctx, path, dump, rows)
+	}
+	if routerSays(reDeviceMode, err) {
+		return leftAlone(path, dump, "", "the router takes no new item: "+routerMessage(err)), errLeftAlone
+	}
 	if err != nil {
 		return nil, err
 	}
@@ -178,12 +207,14 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 func clearVerdict(names []string, results []clearResult) clearBehavior {
 	var b clearBehavior
 	var whys []string
-	cleared := 0
+	cleared, guarded, untried := 0, false, false
 	for i, r := range results {
 		if r.why != "" {
 			whys = append(whys, names[i]+": "+r.why)
+			guarded = guarded || r.guarded
 			continue
 		}
+		untried = untried || r.guarded
 		if b.Items == nil {
 			b.Ways, b.Value = slices.Clone(r.ways), r.value
 		}
@@ -199,8 +230,8 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 		if len(whys) == 0 {
 			whys = []string{"RouterOS took no other argument, so the items were the same"}
 		}
-		return clearBehavior{Obs: clearUnknown, Why: fmt.Sprintf("measured on %d item(s), and it takes two: %s",
-			len(b.Items), strings.Join(whys, "; "))}
+		return clearBehavior{Obs: clearUnknown, guarded: guarded, Why: fmt.Sprintf(
+			"measured on %d item(s), and it takes two: %s", len(b.Items), strings.Join(whys, "; "))}
 	case len(b.Ways) > 0:
 		b.Obs = clearDone
 	case cleared == 0:
@@ -214,6 +245,9 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 			}
 		}
 		b.Why = "what clears it depends on the item: " + strings.Join(each, ", ")
+		if untried { // One of these may clear it on each item.
+			return clearBehavior{Obs: clearUnknown, guarded: true, Why: b.Why + "; the probe does not write all that may clear it"}
+		}
 	}
 	return b
 }
@@ -225,19 +259,21 @@ func (p *prober) clearOnItem(ctx context.Context, path string, dump syntaxDump, 
 	delete(args, arg)
 	id, err := p.addItem(ctx, probeItem{path, args})
 	if err != nil {
-		return clearResult{why: "no item without it: " + routerMessage(err)}
+		return notMeasured("no item without it: ", err)
 	}
 	defer p.remove(context.WithoutCancel(ctx), path, id)
 	t := &probeTarget{path: path, id: id, created: true}
-	if it.full && p.setOthers(ctx, t, dump, arg, it.args) == 0 {
-		return clearResult{why: "RouterOS took none of the other arguments"}
+	if it.full {
+		if taken, why := p.setOthers(ctx, t, dump, arg, it.args); taken == 0 {
+			return why
+		}
 	}
 	return p.clearOn(ctx, t, dump, arg, nil)
 }
 
 // clearOn writes a value to an argument that never had one, and tries each way to
-// clear it. export is of a menu with settings: there an argument is cleared when
-// the export leaves it out, and else when it reads as before.
+// clear it. export is of an item that was there before the probe: there an argument is
+// cleared when the export leaves it out, and else when it reads as before.
 func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, arg string, export func() (string, error)) clearResult {
 	a, _ := dump.get(t.path, arg)
 	line, _ := samplesFor(p.samples, t.path, arg)
@@ -246,8 +282,13 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		with[kv[0]] = kv[1]
 	}
 	if len(with) > 0 {
+		if export != nil { // It stops at a value that could not be put back.
+			if _, err := export(); err != nil {
+				return clearResult{why: err.Error()}
+			}
+		}
 		if err := p.setAll(ctx, t, with); err != nil {
-			return clearResult{why: "what it needs first is refused: " + routerMessage(err)}
+			return notMeasured("what it needs first is refused: ", err)
 		}
 	}
 	read := func() (string, bool, bool, error) {
@@ -283,13 +324,15 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		r.fresh = start
 	}
 	var why []string
+	guarded := false
 	for _, v := range p.clearValues(t.path, arg, a) {
 		if yesNo(start) == v && !changed {
 			why = append(why, v+" is what a new item has")
 			continue
 		}
 		if err := p.set(ctx, t, arg, v); err != nil {
-			why = append(why, v+" refused: "+routerMessage(err))
+			why = append(why, strings.Join(strings.Fields(refusedWhy(v, err)), " "))
+			guarded = guarded || ofGuard(err)
 			continue
 		}
 		now, _, exported, err := read()
@@ -307,18 +350,22 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		if len(why) == 0 {
 			why = []string{"no sample value"}
 		}
-		return clearResult{why: strings.Join(why, ", ")}
+		return clearResult{why: strings.Join(why, ", "), guarded: guarded}
 	}
 
+	var notSent error // the last way that the probe does not write
 	try := func(way string) (bool, error) {
 		if err := p.set(ctx, t, arg, r.value); err != nil {
-			return false, fmt.Errorf("%s refused the second time: %s", r.value, routerMessage(err))
+			return false, fmt.Errorf("%s, written a second time: %w", r.value, err)
 		}
 		// Twice: an empty value can leave a new item with the only pool there is.
 		for range 2 {
 			if err := p.clearBy(ctx, t, arg, way); err != nil {
 				if lostConnection(err) {
 					return false, err
+				}
+				if ofGuard(err) {
+					notSent = err
 				}
 				return false, nil
 			}
@@ -352,7 +399,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			}
 			ok, err := try(way)
 			if err != nil {
-				return clearResult{why: err.Error()}
+				return notMeasured("", err)
 			}
 			if ok {
 				r.ways = append(r.ways, way)
@@ -362,9 +409,13 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			break
 		}
 	}
+	if len(r.ways) == 0 && notSent != nil {
+		return notMeasured("nothing cleared it of what the probe writes, and it did not try all: ", notSent)
+	}
 	if len(r.ways) == 0 && changed {
 		return clearResult{why: "it was changed before the probe, so its default is not known, and nothing else cleared it"}
 	}
+	r.guarded = notSent != nil
 	if reSecretArg.MatchString(arg) && r.fresh != "-" && r.fresh != "" {
 		r.fresh = "redacted"
 	}
@@ -402,13 +453,15 @@ func (p *prober) setAll(ctx context.Context, t *probeTarget, args map[string]str
 }
 
 // setOthers sets every argument but arg and those that the item was added with
-// to a value it does not have, and returns how many RouterOS took.
-func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump, arg string, given map[string]string) int {
+// to a value it does not have. It returns how many RouterOS took, and the result where
+// it took none.
+func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump, arg string, given map[string]string) (int, clearResult) {
 	it, err := p.item(ctx, t)
 	if err != nil {
-		return 0
+		return 0, notMeasured("", err)
 	}
 	taken := 0
+	none := clearResult{why: "RouterOS took none of the other arguments"}
 	for _, other := range dump.args(t.path) {
 		if _, ok := given[other]; ok || other == arg || other == "comment" || other == "name" || hardwareSkip(t.path, other) ||
 			skipArg(t.path, other) {
@@ -417,14 +470,17 @@ func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump,
 		a, _ := dump.get(t.path, other)
 		for _, v := range p.clearValues(t.path, other, a) {
 			if v != yesNo(it[other]) {
-				if p.set(ctx, t, other, v) == nil {
+				if err := p.set(ctx, t, other, v); err == nil {
 					taken++
+				} else if ofGuard(err) {
+					none = notMeasured("no other argument took a value: ", err)
+					continue
 				}
 				break
 			}
 		}
 	}
-	return taken
+	return taken, none
 }
 
 // clearValues are the values to try: both of yes and no, and the samples.
@@ -515,53 +571,112 @@ func (p *prober) farValue(path, arg string, a argSyntax) string {
 	return ""
 }
 
-const whyHidden = "print does not show the value it has, so it could not be put back"
+const (
+	whyHidden  = "print does not show the value it has, so it could not be put back"
+	whyNoSight = "print does not show it, and no export has shown a setting, so it may have a value that could not be put back"
+)
+
+// reNoCommand is what RouterOS says to an add in a menu that has none.
+var reNoCommand = regexp.MustCompile(`no such command`)
+
+// reDeviceMode is what it says where only a person at the router can allow the command.
+var reDeviceMode = regexp.MustCompile(`not allowed by device-mode`)
 
 // clearSettings measures the arguments of a menu with settings, and puts all
 // of them back.
 func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump, before map[string]string) map[string]clearBehavior {
-	cleanCtx := context.WithoutCancel(ctx)
-	t := &probeTarget{path: path, values: maps.Clone(before)}
-	args := slices.DeleteFunc(dump.args(path), func(arg string) bool {
-		return arg == "comment" || arg == "name" || hardwareSkip(path, arg) || skipArg(path, arg)
-	})
-	// What print does not show had no value, or has one that could not be put back: only
-	// an export tells, and one that comes empty by mistake does not. So none of these is
-	// written before an export has shown a setting, and each export is asked again, as
-	// long as nothing was written to the argument.
-	works := false // An export has shown a setting.
-	hidden, written := map[string]bool{}, map[string]bool{}
-	notShown := slices.DeleteFunc(slices.Clone(args), func(arg string) bool { _, shown := before[arg]; return shown })
-	export := func(ctx context.Context) (string, error) {
-		_, done, err := p.r.run(ctx, "/execute", "=script="+path+"/export show-sensitive", "=as-string=")
-		if err != nil {
-			return "", err
+	return p.clearFound(ctx, path, dump, "", []*foundItem{{t: &probeTarget{path: path}, before: before}})
+}
+
+// clearAdopted measures a menu whose items the router makes: on two of them that the
+// own part allows (careful for the attribute that says which one it is), or on the one
+// there is.
+func (p *prober) clearAdopted(ctx context.Context, path string, dump syntaxDump, rows []map[string]string) (map[string]clearBehavior, error) {
+	if ownItemPaths[path] {
+		return leftAlone(path, dump, "", "the probe changes only an item of its own here, and could not add one"), errLeftAlone
+	}
+	allowed, ok := p.items[path]
+	var items []*foundItem
+	for _, row := range rows {
+		if !ok || !slices.Contains(allowed.only, row[allowed.arg]) || !safeToChange(row) || len(items) == 2 {
+			continue
 		}
-		text, err := exported(done["ret"])
-		if text == "" {
-			log.Printf("%s: the export has no setting: %s", path, withoutSettings(done["ret"]))
-		}
-		works = works || text != ""
-		for _, arg := range notShown {
-			if !written[arg] && exports(text, arg) {
-				hidden[arg] = true
+		it := &foundItem{t: &probeTarget{path: path, id: row[".id"]}, before: row}
+		for _, other := range rows {
+			if name := other[allowed.arg]; name != "" && name != row[allowed.arg] {
+				it.others = append(it.others, name)
 			}
 		}
-		return text, err
+		items = append(items, it)
 	}
+	if len(items) > 0 {
+		return p.clearFound(ctx, path, dump, allowed.arg, items), nil
+	}
+	why := "the menu has no add, and no own part says which of its items the probe may change (adopted, and careful for that attribute)"
+	if ok && len(allowed.only) > 0 {
+		why = fmt.Sprintf("the menu has no add, and the router has no item with %s=%s that the probe may change",
+			allowed.arg, strings.Join(allowed.only, " or "))
+	}
+	return leftAlone(path, dump, allowed.arg, why), errLeftAlone
+}
+
+// leftAlone gives each argument of a menu the reason why nobody has measured it.
+func leftAlone(path string, dump syntaxDump, key, why string) map[string]clearBehavior {
 	out := map[string]clearBehavior{}
-	_, err := export(ctx)
-	if err != nil {
-		why := "the router gives no export of the menu: " + routerMessage(err)
-		for _, arg := range dump.args(path) {
-			out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
+	for _, arg := range clearArgs(path, dump, key) {
+		out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
+	}
+	return out
+}
+
+// clearArgs are the arguments to measure on an item that is there; key says which one it
+// is, and nobody writes it.
+func clearArgs(path string, dump syntaxDump, key string) []string {
+	return slices.DeleteFunc(dump.args(path), func(arg string) bool {
+		return arg == "comment" || arg == "name" || arg == key || hardwareSkip(path, arg) || skipArg(path, arg)
+	})
+}
+
+// foundItem is an item that was there before the probe, or the settings of a menu.
+//
+// What print does not show had no value, or has one that could not be put back: only an
+// export tells, and one that comes empty by mistake does not. So none of these is
+// written before an export has shown a setting, and each export is asked again, as long
+// as nothing was written to the argument.
+type foundItem struct {
+	t        *probeTarget
+	before   map[string]string
+	others   []string // what says which one it is, of the other items of the menu
+	args     []string
+	notShown []string        // of these, those that print does not show
+	works    bool            // an export has shown a setting
+	hidden   map[string]bool // the arguments with a value that only an export shows
+	written  map[string]bool // those of notShown that the probe may have written
+}
+
+// clearFound measures the arguments on items that are there, and puts all of them back.
+func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, key string, items []*foundItem) map[string]clearBehavior {
+	out := map[string]clearBehavior{}
+	args := clearArgs(path, dump, key)
+	for _, it := range items {
+		it.t.values = maps.Clone(it.before)
+		it.args, it.hidden, it.written = args, map[string]bool{}, map[string]bool{}
+		it.notShown = slices.DeleteFunc(slices.Clone(args), func(arg string) bool { _, shown := it.before[arg]; return shown })
+		if _, err := p.export(ctx, it); err != nil {
+			for _, arg := range args {
+				out[arg] = clearBehavior{Obs: clearUnknown, Why: "the router gives no export of the menu: " + routerMessage(err)}
+			}
+			return out
 		}
-		return out
+	}
+	for _, it := range items {
+		defer p.putAllBack(context.WithoutCancel(ctx), it)
 	}
 	// Those that print shows first: they tell whether an export shows what is set.
+	args = slices.Clone(args)
 	slices.SortStableFunc(args, func(a, b string) int {
-		_, one := before[a]
-		_, two := before[b]
+		_, one := items[0].before[a]
+		_, two := items[0].before[b]
 		switch {
 		case one == two:
 			return 0
@@ -570,76 +685,170 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 		}
 		return 1
 	})
-	different := func() []string {
-		text := ""
-		exportErr := error(nil)
-		if len(written) > 0 { // Print may not show what the probe wrote there.
-			text, exportErr = export(cleanCtx)
-		}
-		return slices.DeleteFunc(slices.Clone(args), func(arg string) bool {
-			if written[arg] && (exportErr != nil || exports(text, arg)) {
-				return false
-			}
-			now, err := p.value(cleanCtx, t, arg)
-			return err == nil && now == before[arg]
-		})
-	}
-	putBack := func() { p.restoreAll(cleanCtx, t, different()) }
-	defer func() {
-		putBack()
-		p.failedRestores = uniqueSorted(p.failedRestores)
-		for _, arg := range different() {
-			by := restoreCommand(path, "", map[string]string{arg: before[arg]})
-			if before[arg] == "" {
-				by = unsetCommand(path, "", arg)
-			}
-			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not as before; by hand: %s", path, arg, by))
-		}
-	}()
 	for _, arg := range args {
 		if ctx.Err() != nil {
 			break
 		}
-		_, shown := before[arg]
-		if hidden[arg] {
-			out[arg] = clearBehavior{Obs: clearUnknown, Why: whyHidden}
+		if why := items[0].blocked(arg); why != "" {
+			out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
 			continue
 		}
-		if !shown && !works {
-			out[arg] = clearBehavior{Obs: clearUnknown, Why: "print does not show it, and no export has shown a setting, so it may have a value that could not be put back"}
-			continue
-		}
-		again := func() (string, error) {
-			text, err := export(ctx) // The first one is before clearOn writes anything.
-			if err == nil && hidden[arg] {
-				return "", errors.New(whyHidden)
-			}
-			if err == nil && !shown {
-				written[arg] = true
-			}
-			return text, err
-		}
-		results := []clearResult{p.clearOn(ctx, t, dump, arg, again)}
+		names := []string{"as found"}
+		results := []clearResult{p.clearFoundOn(ctx, items[0], dump, arg, false)}
 		if results[0].why == "" {
-			leave := map[string]string{}
-			for _, other := range notShown {
-				if hidden[other] {
-					leave[other] = ""
-				} else {
-					written[other] = true
+			names = append(names, "others changed")
+			results = append(results, p.clearFoundOn(ctx, items[0], dump, arg, true))
+		}
+		p.putBack(context.WithoutCancel(ctx), items[0])
+		if key != "" && results[0].why == "" {
+			names = append(names, "another item")
+			if len(items) > 1 {
+				results = append(results, p.clearFoundOn(ctx, items[1], dump, arg, false))
+				p.putBack(context.WithoutCancel(ctx), items[1])
+			} else {
+				results = append(results, clearResult{why: "the router has no second one that careful for " + key + " allows"})
+			}
+		}
+		out[arg] = clearVerdict(names, results)
+	}
+	log.Printf("%s: %d argument(s) cleared", path, len(out))
+	return out
+}
+
+// clearFoundOn measures an argument on the item as it is, or first gives the other
+// arguments other values.
+func (p *prober) clearFoundOn(ctx context.Context, it *foundItem, dump syntaxDump, arg string, others bool) clearResult {
+	if others {
+		leave := map[string]string{} // Also those that nothing puts back, such as the key.
+		for _, other := range dump.args(it.t.path) {
+			if it.hidden[other] || !slices.Contains(it.args, other) {
+				leave[other] = ""
+			}
+		}
+		for _, other := range it.notShown {
+			if other != arg && !it.hidden[other] {
+				it.written[other] = true
+			}
+		}
+		if taken, why := p.setOthers(ctx, it.t, dump, arg, leave); taken == 0 {
+			return why
+		}
+	}
+	// What the probe writes: the argument, and what it needs first.
+	writes := []string{arg}
+	line, _ := samplesFor(p.samples, it.t.path, arg)
+	for _, kv := range line.with {
+		writes = append(writes, strings.TrimPrefix(kv[0], "!"))
+	}
+	return p.clearOn(ctx, it.t, dump, arg, func() (string, error) {
+		text, err := p.export(ctx, it) // The first one is before clearOn writes anything.
+		if err != nil {
+			return "", err
+		}
+		for _, w := range writes {
+			if why := it.blocked(w); why != "" {
+				return "", fmt.Errorf("%s: %s", w, why)
+			}
+		}
+		for _, w := range writes {
+			if slices.Contains(it.notShown, w) {
+				it.written[w] = true
+			}
+		}
+		return text, nil
+	})
+}
+
+// blocked tells why the probe leaves an argument alone, or "".
+func (it *foundItem) blocked(arg string) string {
+	switch {
+	case !slices.Contains(it.args, arg):
+		return "the probe does not put it back"
+	case it.hidden[arg]:
+		return whyHidden
+	case slices.Contains(it.notShown, arg) && !it.written[arg] && !it.works:
+		return whyNoSight
+	}
+	return ""
+}
+
+var (
+	// reSetting is an argument with a value: the menu and a set alone show nothing.
+	reSetting = regexp.MustCompile(`(^|\s)[a-z][\w.-]*=`)
+	// reWhich is what a line has first: which item it is of.
+	reWhich = regexp.MustCompile(`^set (?:\[ ?find ([^\]]*)\]|("[^"]*"|[^\s=]+)(?:\s|$))`)
+	rePair  = regexp.MustCompile(`([a-z][\w.-]*)=("[^"]*"|\S+)`)
+)
+
+// export is what the export of the menu has of the item. A line that does not say of
+// which item it is counts, too: the probe then rather leaves an argument alone.
+func (p *prober) export(ctx context.Context, it *foundItem) (string, error) {
+	_, done, err := p.r.run(ctx, "/execute", "=script="+it.t.path+"/export show-sensitive", "=as-string=")
+	if err != nil {
+		return "", err
+	}
+	text, err := exported(done["ret"])
+	if err != nil {
+		return "", err
+	}
+	if text == "" {
+		log.Printf("%s: the export has no setting: %s", it.t.path, withoutSettings(done["ret"]))
+	}
+	var lines []string
+	for line := range strings.Lines(strings.ReplaceAll(text, "\\\n", " ")) {
+		of := true
+		if m := reWhich.FindStringSubmatch(line); m != nil && it.t.id != "" {
+			of = !slices.Contains(it.others, strings.Trim(m[2], `"`))
+			for _, kv := range rePair.FindAllStringSubmatch(m[1], -1) {
+				if has, ok := it.before[kv[1]]; ok && yesNo(has) != yesNo(strings.Trim(kv[2], `"`)) {
+					of = false
 				}
 			}
-			second := clearResult{why: "RouterOS took none of the other arguments"}
-			if p.setOthers(ctx, t, dump, arg, leave) > 0 {
-				second = p.clearOn(ctx, t, dump, arg, again)
-			}
-			results = append(results, second)
 		}
-		putBack()
-		out[arg] = clearVerdict([]string{"as found", "others changed"}[:len(results)], results)
+		it.works = it.works || reSetting.MatchString(line)
+		if of {
+			lines = append(lines, line)
+		}
 	}
-	log.Printf("%s: %d setting(s) cleared", path, len(out))
-	return out
+	text = strings.Join(lines, "\n")
+	for _, arg := range it.notShown {
+		if !it.written[arg] && exports(text, arg) {
+			it.hidden[arg] = true
+		}
+	}
+	return text, nil
+}
+
+// different are the arguments that are not as before the probe.
+func (p *prober) different(ctx context.Context, it *foundItem) []string {
+	text, exportErr := "", error(nil)
+	if len(it.written) > 0 { // Print may not show what the probe wrote there.
+		text, exportErr = p.export(ctx, it)
+	}
+	return slices.DeleteFunc(slices.Clone(it.args), func(arg string) bool {
+		if it.written[arg] && (exportErr != nil || exports(text, arg)) {
+			return false
+		}
+		now, err := p.value(ctx, it.t, arg)
+		return err == nil && now == it.before[arg]
+	})
+}
+
+func (p *prober) putBack(ctx context.Context, it *foundItem) {
+	p.restoreAll(ctx, it.t, p.different(ctx, it))
+}
+
+// putAllBack is the last one: what is still not as before goes into the report.
+func (p *prober) putAllBack(ctx context.Context, it *foundItem) {
+	p.putBack(ctx, it)
+	p.failedRestores = uniqueSorted(p.failedRestores)
+	for _, arg := range p.different(ctx, it) {
+		by := restoreCommand(it.t.path, it.t.id, map[string]string{arg: it.before[arg]})
+		if it.before[arg] == "" {
+			by = unsetCommand(it.t.path, it.t.id, arg)
+		}
+		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not as before; by hand: %s", it.t.path, arg, by))
+	}
 }
 
 // withoutSettings is an answer for the log: its comments without what they say of the

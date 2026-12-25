@@ -6,7 +6,7 @@ careful:
     only: ["yes"]
     why: Enabled, it stops everybody on the interface who has not logged in.
   interface:
-    only: [lifecycle-a, lifecycle-b]
+    only: [lifecycle-a, lifecycle-b, lifecycle-hotspot-a, lifecycle-hotspot-b]
     why: A hotspot stops everybody on its interface who has not logged in.
 setup:
   needs:

@@ -16,6 +16,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
+
+	"gopkg.in/yaml.v3"
 )
 
 type attribute struct {
@@ -239,5 +241,40 @@ func TestData(t *testing.T) {
 				t.Errorf("%s: both items have %s=%s already", v.Where, v.Arg, value)
 			}
 		}
+	}
+}
+
+// The items that others point at are written, too, and an own part refuses there what
+// careful does not allow.
+func TestSetupIsCareful(t *testing.T) {
+	d, err := loadData("data")
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := os.ReadFile(filepath.Join("data", "careful.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	var careful map[string]map[string]carefulRule
+	if err := yaml.Unmarshal(b, &careful); err != nil {
+		t.Fatal(err)
+	}
+	checked := 0
+	for _, i := range slices.Concat(d.Items, d.Setup) {
+		for arg, value := range i.Args {
+			rule, ok := careful[i.Path][strings.ReplaceAll(arg, "-", "_")]
+			if !ok {
+				continue
+			}
+			for _, v := range strings.Split(value, ",") {
+				checked++
+				if !slices.Contains(rule.Only, v) && (i.Args["disabled"] != "yes" || !slices.Contains(rule.Disabled, v)) {
+					t.Errorf("%s: careful does not allow %s=%s in %s", i.Where, arg, v, i.Path)
+				}
+			}
+		}
+	}
+	if checked == 0 {
+		t.Error("nothing was checked")
 	}
 }

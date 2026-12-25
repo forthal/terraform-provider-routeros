@@ -156,3 +156,22 @@ func TestClearRuleOf(t *testing.T) {
 		})
 	}
 }
+
+// Go leaves out a file with such a name on every other system, without a word.
+func TestFileForEverySystem(t *testing.T) {
+	for file, want := range map[string]string{
+		"a_linux": "system", "a_arm64": "system", "a_linux_arm64": "system", "linux": "system", "a_windows": "system",
+		"a_test": "between", "A": "between",
+		"a_linux_settings": "", "alinux": "", "tool_graphing_settings": "",
+	} {
+		_, err := readOwnPart("x", []byte("resource: routeros_x\nmenu: /x\nfile: "+file+"\n"))
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: want %q, got %v", file, want, err)
+		}
+	}
+	for part, ok := range map[string]bool{"": false, "file: x_linux_settings\n": true} {
+		if _, err := readOwnPart("x", []byte("resource: routeros_x_linux\nmenu: /x\n"+part)); (err == nil) != ok {
+			t.Errorf("routeros_x_linux, %q: %v", part, err)
+		}
+	}
+}

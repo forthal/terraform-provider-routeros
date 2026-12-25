@@ -283,12 +283,12 @@
 /ipv6/route target-scope 11 12 # chosen by hand from the syntax, not tried
 /ipv6/route vrf-interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /ipv6/settings accept-redirects no yes-if-forwarding-disabled # measured, see lists/
-/ipv6/settings accept-router-advertisements no yes # measured, see lists/
-/ipv6/settings accept-router-advertisements-on all dynamic # measured, see lists/
+/ipv6/settings accept-router-advertisements yes-if-forwarding-disabled no # chosen by hand from the syntax, not tried
+/ipv6/settings accept-router-advertisements-on lifecycle-a lifecycle-b needs=/interface/list # names of the two items in setup.txt
 /ipv6/settings allow-fast-path no yes # yes or no
 /ipv6/settings disable-ipv6 no # fixed: it takes the IPv6 addresses of the router away
-/ipv6/settings disable-link-local-address no yes # yes or no
-/ipv6/settings forward no yes # yes or no
+/ipv6/settings disable-link-local-address no # fixed: it takes the addresses away that IPv6 neighbors find the router by
+/ipv6/settings forward yes # fixed: without it the router passes no IPv6 on
 /ipv6/settings max-neighbor-entries 8000 9000 # chosen by hand from the syntax, not tried
 /ipv6/settings min-neighbor-entries 100 200 # chosen by hand from the syntax, not tried
 /ipv6/settings multipath-hash-policy l3 l3-inner # measured, see lists/

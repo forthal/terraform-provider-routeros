@@ -5,6 +5,7 @@ import (
 	"cmp"
 	"errors"
 	"fmt"
+	"go/build"
 	"go/format"
 	"io"
 	"io/fs"
@@ -556,12 +557,24 @@ func readOwnPart(name string, b []byte) (*ownPart, error) {
 		return nil, fmt.Errorf("%s: menu: the menu of %s (/x)", name, own.Resource)
 	case own.File != "" && (!regexp.MustCompile(`^[a-z0-9]+(_[a-z0-9]+)*$`).MatchString(own.File) || strings.HasSuffix(own.File, "_test")):
 		return nil, fmt.Errorf("%s: file: the part between resource_ and .go, such as tool_graphing_settings", name)
+	case !everySystem(cmp.Or(own.File, strings.TrimPrefix(own.Resource, "routeros_"))):
+		return nil, fmt.Errorf("%s: file: a name that Go builds on every system: this one ends with the name of a system or a processor", name)
 	case own.File != "" && "routeros_"+own.File == own.Resource:
 		return nil, fmt.Errorf("%s: file: this is the name without it: leave it out", name)
 	case strings.Contains(strings.TrimSpace(own.Docs), "\n"):
 		return nil, fmt.Errorf("%s: docs: one line, it goes into a comment", name)
 	}
 	return own, nil
+}
+
+// everySystem tells whether Go builds resource_<file>.go everywhere: it leaves out one
+// such as resource_a_linux.go on other systems, without a word.
+func everySystem(file string) bool {
+	none := build.Default
+	none.GOOS, none.GOARCH = "none", "none"
+	none.OpenFile = func(string) (io.ReadCloser, error) { return io.NopCloser(strings.NewReader("package routeros\n")), nil }
+	ok, err := none.MatchFile("", "resource_"+file+".go")
+	return ok && err == nil
 }
 
 // standardOnly returns the own part without what differs from the standard:

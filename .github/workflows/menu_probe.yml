@@ -88,7 +88,8 @@ jobs:
           eval "$(make -s testenv-env NAME=probe)"
           test -f "tools/schema_changes/syntax/$ROUTEROS.json" || go run ./tools/schema_changes -syntax-dump
           test -f "tools/schema_changes/menus/$ROUTEROS.txt" || go run ./tools/schema_changes -menu-dump "$ROUTEROS"
-          # It fails, too, when it has measured nothing in a menu. What it wrote is shown first.
+          # It fails, too, when it has measured nothing in a menu where it should have. What it
+          # wrote is shown first, with the reason for a menu that it skipped.
           status=0
           go run ./tools/schema_changes -list-probe -menu "$MENUS" || status=$?
           for dir in lists added cleared; do

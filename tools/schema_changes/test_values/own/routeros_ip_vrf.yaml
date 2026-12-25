@@ -3,7 +3,7 @@ resource: routeros_ip_vrf
 menu: /ip/vrf
 careful:
   interfaces:
-    only: [none, lifecycle-a, lifecycle-b]
+    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-a, lifecycle-vrf-b]
     why: An interface in a VRF leaves the main routing table, and the services of the router do not answer there.
 setup:
   set: {interfaces: none}

@@ -26,3 +26,4 @@
 /system/routerboard/settings *                               # hardware: settings of other RouterBOARD models (cpu-mode, memory-frequency)
 /interface/ovpn-server/server enabled                        # compat: sent as disabled by mikrotik_compatibility.go
 /ip/ipsec/key/rsa key_size                                   # command: an argument of generate-key, not of add
+/queue/interface interface                                   # command: picks the interface; the provider does not send it

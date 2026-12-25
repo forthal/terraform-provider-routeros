@@ -596,6 +596,10 @@ var keywordTable = []keywordSet{
 		"/routing/bgp/connection hold_time",
 		"/routing/bgp/template hold_time",
 	}},
+	{"default|default-small|ethernet-default|hotspot-default|multi-queue-ethernet-default|no-queue|" +
+		"only-hardware-queue|pcq-download-default|pcq-upload-default|synchronous-default|wireless-default", false, []string{
+		"/queue/interface queue",
+	}},
 	{"aggressive|filter|none", false, []string{
 		"/queue/type cake_ack_filter",
 	}},

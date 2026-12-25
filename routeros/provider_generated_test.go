@@ -240,6 +240,10 @@ var generatedClearedMenus = []clearedMenu{
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
 	},
+	{path: "/queue/interface",
+		fields: `
+		queue=default-small | only-hardware-queue`,
+	},
 	{path: "/routing/ospf/static-neighbor",
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},

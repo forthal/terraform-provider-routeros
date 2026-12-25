@@ -214,6 +214,7 @@ more than fill `resSchema` and return the resource.
 | `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
+| `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
 | `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change |
@@ -251,7 +252,9 @@ test:
 
 - `objects.yaml` has the ready items: bridges, certificates, VRFs, address pools and
   so on. `{object: menu}` stands for the first and the second, and adds them to the
-  configuration. For a list it is the first alone, and then both. An item that is not
+  configuration. Interfaces, VRFs and interface lists have one set of names in RouterOS,
+  so the items of each kind have names of their own, and a name twice in `config` is an
+  error. For a list it is the first alone, and then both. An item that is not
   there goes into `config`, with `{ref: expression, is: value}`.
 - `{lookup: function, offline: value}` is a value that only the router knows, such as
   the name of its radio. The function is in the own test file, and the tests without a
@@ -265,6 +268,8 @@ test:
 - A value that RouterOS takes only next to another one (`with=` in `samples.txt`)
   gets a test of its own when the generator made it up, and is an error in `values`:
   move it to `apart`. Such a test keeps what `add` requires, and a fixed `disabled`.
+- `action: jump` needs a `jump_target` in the same test, and keeps it in every step:
+  RouterOS adds no such rule without a target.
 - `address` and `src_address`, and other pairs like it, take only two addresses of
   the same kind: a mix is an error.
 
@@ -313,6 +318,10 @@ writes only when it is known to lose it again: the menu can unset it (`menus/`),
 measurement has cleared it with an unset or an empty value (`cleared/`). All others are
 `unknown` with that reason, such as `speed` of an Ethernet port.
 
+An item that the probe added can lack what RouterOS needs to remove it: `/ipv6/nd/proxy`
+takes one without an interface, and shows `*0`. Before the probe gives up, it writes a
+sample to each argument that names no item, and removes the item then.
+
 A menu without `add`, such as `/queue/interface`, is measured like settings, on two of
 the items that the router has: those that the own part allows (`adopted`, and `careful`
 for that attribute). They are put back, and no other item changes. If the router has only
@@ -342,6 +351,8 @@ the reasons. These do not count, and are `unknown` with the reason:
 
 - a menu that the release lacks, or that the probe leaves alone (`probeSkipPaths`, such
   as `/system/watchdog`): it is skipped, and what an earlier run measured stays;
+- a menu without `set`, such as `/ip/ssh/known-hosts`: every change needs a new item, so
+  nothing clears an argument;
 - a menu where it may change no item. In those of `ownItemPaths` it changes only an item
   that it has added: the others in `/app` are the apps of the catalog;
 - a menu where the router takes no new item in its device mode;
@@ -357,7 +368,13 @@ and `disabled` gives way only to an own part that names it, or the chain of a fi
 rule (`safeBy`).
 
 `-menu existing` stands for the menus of the provider with an argument whose clearing
-value has no source: a plan cannot show the removal of such an argument. The probe
+value has no source: a plan cannot show the removal of such an argument. An argument
+that `cleared/` has as `unknown` is measured again, one with a verdict is not.
+`-menu existing-again` measures every menu of the provider, also with a verdict: after a
+change of the probe, to see that its verdicts are the same and that it puts everything
+back. Leave the files in `cleared/` where they are for it: the probe reads there what it
+can put back. Read the difference before you commit it: a verdict that is `unknown` now is
+not wrong, the probe is only more careful. The probe
 writes its files after each menu, so that a run that is stopped, or takes more than
 three hours, keeps the menus that are done.
 

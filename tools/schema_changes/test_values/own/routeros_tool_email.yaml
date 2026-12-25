@@ -6,17 +6,17 @@ test:
     why: VRFs that the values name.
     hcl: |
       resource "routeros_interface_bridge" "vrf_a" {
-        name = "lifecycle-vrf-a"
+        name = "lifecycle-vrf-port-a"
       }
       resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
+        name       = "lifecycle-vrf-a"
         interfaces = [routeros_interface_bridge.vrf_a.name]
       }
       resource "routeros_interface_bridge" "vrf_b" {
-        name = "lifecycle-vrf-b"
+        name = "lifecycle-vrf-port-b"
       }
       resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
+        name       = "lifecycle-vrf-b"
         interfaces = [routeros_interface_bridge.vrf_b.name]
       }
   values:
@@ -28,4 +28,4 @@ test:
     tls: ["no", starttls]
     tls_version: [any, min-1.2]
     user: [lifecycle, lifecycle-changed]
-    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}]

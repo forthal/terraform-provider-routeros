@@ -209,7 +209,7 @@ var unsettableSince = withGenerated(map[string]map[string]string{
 // unreportedValues are the values RouterOS takes for a field it can unset, or
 // for a comment, and then does not report, as if the field was not set. No
 // values: none is reported. The state keeps them.
-var unreportedValues = map[string]map[string][]string{
+var unreportedValues = withGenerated(map[string]map[string][]string{
 	// Of the action of the rule, reported with that action only.
 	"/interface/bridge/filter": {"new-packet-mark": nil, "new-priority": nil},
 	"/interface/vxlan":         {"group": {"0.0.0.0", "::"}, "local-address": {"0.0.0.0", "::"}},
@@ -224,7 +224,7 @@ var unreportedValues = map[string]map[string][]string{
 	"/tool/graphing/queue":      {KeyComment: nil},
 	"/user/ssh-keys":            {KeyComment: nil}, // RouterOS cannot change a key
 	"/tool/graphing/resource":   {KeyComment: nil},
-}
+}, generatedUnreportedValues)
 
 // reportedWith are the fields RouterOS reports with some values of another
 // attribute only. With the others it keeps the value and hides it, so the state

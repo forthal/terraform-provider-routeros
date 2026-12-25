@@ -88,8 +88,8 @@ func parseCleared(line string) (string, clearBehavior, error) {
 func writeCleared(file, version string, cleared map[string]clearBehavior) error {
 	var b strings.Builder
 	fmt.Fprintf(&b, "# What clears each argument of RouterOS %s, so that the item is as one that never had it,\n", version)
-	b.WriteString("# as the probe measured it on a test router (go run ./tools/schema_changes -list-probe), in the\n" +
-		"# menus with an own part. ways=: unset (!argument), empty, or the value to send, the best one\n" +
+	b.WriteString("# as the probe measured it on a test router (go run ./tools/schema_changes -list-probe).\n" +
+		"# ways=: unset (!argument), empty, or the value to send, the best one\n" +
 		"# first. value= was written before, items= are what it was measured on, each added without the\n" +
 		"# argument, and new= what they had without it (-: not reported). never: nothing cleared it;\n" +
 		"# differs: another way on another item; unknown: not measured, and why.\n")

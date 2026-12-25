@@ -9,7 +9,7 @@
 /snmp trap-interfaces ether2 ether3 # measured, see lists/
 /snmp trap-target 192.0.2.1 192.0.2.2 # measured, see lists/
 /snmp trap-version 3 1 # from its own test, and from the syntax
-/snmp vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/snmp vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /snmp/community addresses 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
 /snmp/community authentication-password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
 /snmp/community authentication-protocol MD5 SHA1 # measured, see lists/

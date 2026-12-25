@@ -28,7 +28,7 @@
 /ip/dhcp-relay add-relay-info no yes # yes or no
 /ip/dhcp-relay delay-threshold 10s 20s # from the syntax, not tried
 /ip/dhcp-relay dhcp-server 192.0.2.1 192.0.2.2 # measured, see lists/
-/ip/dhcp-relay dhcp-server-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/ip/dhcp-relay dhcp-server-vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /ip/dhcp-relay disabled no yes # yes or no
 /ip/dhcp-relay interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /ip/dhcp-relay local-address 192.0.2.1 192.0.2.2 # measured, see lists/
@@ -642,7 +642,7 @@
 /ip/tftp real-filename /lifecycle /lifecycle-changed # chosen by hand from the syntax, not tried
 /ip/tftp req-filename lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
 /ip/tftp/settings max-block-size 1024 4096 # from its own test, and from the syntax
-/ip/tftp/settings vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/ip/tftp/settings vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /ip/traffic-flow active-flow-timeout 10m 20m # chosen by hand from the syntax, not tried
 /ip/traffic-flow cache-entries 128k 16M # measured, see lists/
 /ip/traffic-flow enabled no yes # yes or no

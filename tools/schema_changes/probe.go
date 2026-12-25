@@ -250,6 +250,8 @@ type prober struct {
 	setups     map[string]ownSetup // what the own part of a menu says it needs
 	items      map[string]ownItems // and which items of the router it allows
 	undo       map[string]bool     // "path argument" that has no value again after an unset or an empty one (undoes)
+	menus      map[string]menuInfo // the commands of each menu, nil when nobody has dumped them
+	dump       syntaxDump
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -713,7 +715,11 @@ func (p *prober) remove(ctx context.Context, path, id string) {
 			}
 		}
 	}
-	if _, _, err := p.r.run(ctx, path+"/remove", "=.id="+id); err != nil {
+	_, _, err := p.r.run(ctx, path+"/remove", "=.id="+id)
+	if err != nil && p.pointSomewhere(ctx, path, id) {
+		_, _, err = p.r.run(ctx, path+"/remove", "=.id="+id)
+	}
+	if err != nil {
 		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not removed: %v", path, id, err))
 		return
 	}
@@ -727,6 +733,29 @@ func (p *prober) remove(ctx context.Context, path, id string) {
 			}
 		}
 	}
+}
+
+// reNoItem is what an argument has that names no item: RouterOS shows its own number.
+var reNoItem = regexp.MustCompile(`^\*[0-9A-F]+$`)
+
+// pointSomewhere gives an item that the probe added an item to name in each argument that
+// names none, and tells whether there was one. /ipv6/nd/proxy takes an add without an
+// interface, and no remove of that item: "could not get interface index for device".
+func (p *prober) pointSomewhere(ctx context.Context, path, id string) bool {
+	t := &probeTarget{path: path, id: id, created: true}
+	it, err := p.item(ctx, t)
+	if err != nil {
+		return false
+	}
+	done := false
+	for _, arg := range slices.Sorted(maps.Keys(it)) {
+		a, ok := p.dump.get(path, arg)
+		if !ok || !reNoItem.MatchString(it[arg]) {
+			continue
+		}
+		done = slices.ContainsFunc(p.sampleValues(path, arg, a), func(v string) bool { return p.set(ctx, t, arg, v) == nil }) || done
+	}
+	return done
 }
 
 // settleContainer waits until a container the probe added is neither
@@ -1471,7 +1500,7 @@ func (p *prober) addLeast(ctx context.Context, path string, dump syntaxDump, giv
 // nobody set. A second item, with the second sample of each required
 // argument, tells a value RouterOS picks (bridge1, bridge2; a MAC address)
 // from a default. Both are removed again. ok is false for a menu without
-// items (/ip/dns), which has nothing to add.
+// items (/ip/dns) or without add, which has nothing to add.
 func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m menuFresh, ok bool) {
 	rows, _, err := p.r.run(ctx, path+"/print")
 	if err != nil {
@@ -1497,6 +1526,9 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 		added = append(added, it.Menu+" "+id)
 	}
 	least, err := p.addLeast(ctx, path, dump, setup.Set)
+	if routerSays(reNoCommand, err) { // The router makes the items (/queue/interface).
+		return menuFresh{}, false
+	}
 	if err != nil {
 		return menuFresh{Why: err.Error()}, true
 	}
@@ -1831,9 +1863,13 @@ func listProbeCmd(filter string) error {
 		return err
 	}
 	p.setups, p.items = own.setups, own.items
-	if p.undo, err = loadUndo(version); err != nil {
+	if p.menus, err = menusOf(version); err != nil {
 		return err
 	}
+	if p.undo, err = loadUndo(p.menus); err != nil {
+		return err
+	}
+	p.dump = dump
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
@@ -1841,27 +1877,22 @@ func listProbeCmd(filter string) error {
 	if asked && filter != "" {
 		return errors.New("-menu names whole menus and -f the start of a path: give one of them")
 	}
-	existing := slices.Equal(menus, []string{existingMenus})
+	existing := len(menus) == 1 && (menus[0] == existingMenus || menus[0] == everyMenu)
 	if existing {
-		cleared, err1 := loadCleared(files.cleared)
-		info, err2 := loadMenus(filepath.Join(menusDir, version+".txt"))
-		if errors.Is(err2, fs.ErrNotExist) {
-			err2 = fmt.Errorf("-menu existing needs what RouterOS %s can unset: run -menu-dump %s first", version, version)
+		name := menus[0]
+		if p.menus == nil {
+			return fmt.Errorf("-menu %s needs what RouterOS %s can unset: run -menu-dump %s first", name, version, version)
 		}
-		if err := errors.Join(err1, err2); err != nil {
+		cleared, err := loadCleared(files.cleared)
+		if err != nil {
 			return err
 		}
-		menus = nil
 		arguments := 0
-		for path, args := range unsourced(routeros.Provider().ResourcesMap, dump, info, cleared) {
-			if !skipPath(path) && !hardwareSkip(path, "") && !freshSkip[path] {
-				menus, arguments = append(menus, path), arguments+len(args)
-			}
-		}
+		menus, arguments = providerMenus(name, routeros.Provider().ResourcesMap, dump, p.menus, cleared)
 		if len(menus) == 0 {
-			return errors.New("-menu existing: every argument has a measurement")
+			return fmt.Errorf("-menu %s: every argument has a measurement", name)
 		}
-		log.Printf("%d menus of the provider with %d arguments where the plan hides a removal", len(menus), arguments)
+		log.Printf("-menu %s: %d menus of the provider for %d arguments", name, len(menus), arguments)
 	}
 	menus, skipped, err := askedMenus(menus, dumps, version)
 	if err != nil {

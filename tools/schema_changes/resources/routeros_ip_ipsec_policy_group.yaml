@@ -1,0 +1,23 @@
+resource: routeros_ip_ipsec_policy_group
+menu: /ip/ipsec/policy/group
+docs: https://help.mikrotik.com/docs/display/ROS/IPsec#IPsec-Groups
+existing: true
+replaced: {}
+secrets: {}
+left_out:
+  interface: New in 7.25, and the resource never had it. It is for a change of its own.
+example: |-
+  resource "routeros_ip_ipsec_policy_group" "test" {
+    name = "test-group"
+  }
+test:
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+attributes:
+  name:
+    use: PropName("")

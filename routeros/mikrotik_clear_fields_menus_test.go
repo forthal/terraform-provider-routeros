@@ -402,7 +402,6 @@ var clearedMenus = append([]clearedMenu{
 		script=t070 | empty`},
 	{path: "/ip/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
 	{path: "/ipv6/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
-	{path: "/ipv6/dhcp-server/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
 	{path: "/ipv6/dhcp-server/option/sets", needs: []unsettableNeed{
 		{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}},
 		{"/ipv6/dhcp-server/option", MikrotikItem{"name": "t070b", "code": "61", "value": "'x'"}},
@@ -524,9 +523,6 @@ var clearedMenus = append([]clearedMenu{
 		icmp-errors-use-inbound-interface-address=yes | no`},
 	{path: "/ip/ssh", fields: `strong-crypto=yes | no`},
 	{path: "/ip/tftp", item: MikrotikItem{"real-filename": "t070", "req-filename": "t070", "disabled": "yes"}, fields: `allow-rollover=yes | no`},
-	{path: "/ip/upnp", fields: `
-		allow-disable-external-interface=yes | no
-		show-dummy-rule=no | yes`},
 	// Not on the test routers with a radio of their own: from a CHR with the package wireless.
 	{path: "/caps-man/datapath", item: MikrotikItem{"name": "t070"}, fields: `
 		arp=enabled | never

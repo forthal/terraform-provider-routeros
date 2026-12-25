@@ -1,0 +1,74 @@
+# Also routeros_ip_dhcp_server_option_set: its line in provider.go stays.
+resource: routeros_ip_dhcp_server_option_sets
+menu: /ip/dhcp-server/option/sets
+function: ResourceDhcpServerOptionSets
+docs: https://wiki.mikrotik.com/wiki/Manual:IP/DHCP_Server
+description: Creates a DHCP lease on the mikrotik device.
+existing: true
+required: [name, options]
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_ip_dhcp_server_option" "jumbo_frame_opt" {
+    code  = 77
+    name  = "jumbo-mtu-opt"
+    value = "0x2336"
+  }
+
+  resource "routeros_ip_dhcp_server_option" "tftp_option" {
+    code  = 66
+    name  = "tftpserver-66"
+    value = "s'10.10.10.22'"
+  }
+
+  resource "routeros_ip_dhcp_server_option_sets" "lan_option_set" {
+    name    = "lan-option-set"
+    options = join(",", [routeros_ip_dhcp_server_option.jumbo_frame_opt.name, routeros_ip_dhcp_server_option.tftp_option.name])
+  }
+setup:
+  needs:
+    - menu: /ip/dhcp-server/option
+      set:
+        code: "81"
+        name: lifecycle-a
+        value: '''a'''
+    - menu: /ip/dhcp-server/option
+      set:
+        code: "82"
+        name: lifecycle-b
+        value: '''b'''
+  set:
+    options: lifecycle-a
+  other:
+    options: lifecycle-b
+test:
+  config:
+    why: DHCP options that the values name.
+    hcl: |
+      resource "routeros_ip_dhcp_server_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ip_dhcp_server_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    options:
+      - {ref: routeros_ip_dhcp_server_option.a.name, is: lifecycle-a}
+      - ref: 'join(",", [routeros_ip_dhcp_server_option.a.name, routeros_ip_dhcp_server_option.b.name])'
+        is: lifecycle-a,lifecycle-b
+attributes:
+  name:
+    description: The name of the DHCP option
+  options:
+    description: The comma sepparated list of options
+    list: false

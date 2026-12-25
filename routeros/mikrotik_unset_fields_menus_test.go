@@ -776,12 +776,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/ip/dhcp-server/option": {
 		item: MikrotikItem{"name": "t047", "code": "60", "value": "'x'"},
 	},
-	"/ip/dhcp-server/option/sets": {
-		needs: []unsettableNeed{
-			{"/ip/dhcp-server/option", MikrotikItem{"name": "t047o", "code": "60", "value": "'x'"}},
-		},
-		item: MikrotikItem{"name": "t047", "options": "t047o"},
-	},
 	"/ip/dns/adlist": {
 		item: MikrotikItem{"url": "http://192.0.2.1/x", "ssl-verify": "no", "disabled": "yes"},
 	},
@@ -935,9 +929,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	},
 	"/ipv6/dhcp-server": {
 		item: MikrotikItem{"name": "t047", "interface": "ether4", "disabled": "yes"},
-	},
-	"/ipv6/dhcp-server/option": {
-		item: MikrotikItem{"name": "t047", "code": "60", "value": "'x'"},
 	},
 	"/ipv6/dhcp-server/option/sets": {
 		needs: []unsettableNeed{

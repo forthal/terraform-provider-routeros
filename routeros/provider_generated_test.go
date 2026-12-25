@@ -2,9 +2,29 @@
 
 package routeros
 
-var generatedUnsettableMenus = map[string]unsettableMenu{}
+var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/ip/dhcp-server/option/sets": {
+		needs: []unsettableNeed{
+			{"/ip/dhcp-server/option", MikrotikItem{"code": "81", "name": "lifecycle-a", "value": "'a'"}},
+			{"/ip/dhcp-server/option", MikrotikItem{"code": "82", "name": "lifecycle-b", "value": "'b'"}},
+		},
+		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
+	},
+	"/ip/ipsec/policy/group": {
+		item: MikrotikItem{"name": "t012a"},
+	},
+	"/ipv6/dhcp-server/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+}
 
-var generatedClearedMenus = []clearedMenu{}
+var generatedClearedMenus = []clearedMenu{
+	{path: "/ip/upnp",
+		fields: `
+		allow-disable-external-interface=yes | no
+		show-dummy-rule=no | yes`,
+	},
+}
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{}

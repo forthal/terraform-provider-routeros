@@ -19,10 +19,12 @@ func ResourceIpv6DhcpServerBinding() *schema.Resource {
 			Computed:    true,
 			Description: "The DHCPv6 server that serves the client.",
 		},
+		// DiffSuppressFunc (own): RouterOS shows a single address with its length.
 		"address": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The address or prefix for the client.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "The address or prefix for the client.",
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"address_lists": {
 			Type:     schema.TypeSet,
@@ -50,11 +52,13 @@ func ResourceIpv6DhcpServerBinding() *schema.Resource {
 			Elem: ListElem(),
 		},
 		KeyDisabled: PropDisabledRw,
+		// DiffSuppressFunc (own): RouterOS shows it in small letters.
 		"duid": {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as " +
-				"`0x00030001020000000101`.",
+				"`0x00030001020000000101`. RouterOS wants the `0x`, with a small x.",
+			DiffSuppressFunc: dhcpv6DuidEqual,
 		},
 		KeyDynamic: PropDynamicRo,
 		"fqdn": {

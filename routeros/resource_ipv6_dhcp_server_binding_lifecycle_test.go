@@ -14,7 +14,7 @@ var lifecycleIpv6DhcpServerBinding = lifecycle{
 		"comment":                {"lifecycle", "lifecycle changed"},
 		"dhcp_option":            {ref{"[routeros_ipv6_dhcp_server_option.a.name]", "lifecycle-a"}, ref{"[routeros_ipv6_dhcp_server_option.a.name, routeros_ipv6_dhcp_server_option.b.name]", "lifecycle-a,lifecycle-b"}},
 		"disabled":               {true, false},
-		"duid":                   {"0x00030001020000000101", "0x00030001020000000102"},
+		"duid":                   {"0x00030001020000000101", "0x0003000102000000010b"},
 		"ia_type":                {"pd", "na"},
 		"iaid":                   {1, 4294967295},
 		"insert_queue_before":    {"bottom", "first"},
@@ -75,5 +75,9 @@ resource "routeros_queue_simple" "b" {
   target = ["2001:db8:b::/48"]
 }
 `},
+		spelled: map[string]ownSpelling{
+			"address": {as: "2001:db8:b::1", why: "RouterOS adds the length of a single address."},
+			"duid":    {as: "0x0003000102000000010B", why: "RouterOS shows it in small letters."},
+		},
 	})
 }

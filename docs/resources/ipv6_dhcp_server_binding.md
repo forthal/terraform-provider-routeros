@@ -30,7 +30,7 @@ resource "routeros_ipv6_dhcp_server_binding" "office" {
 
 ### Required
 
-- `duid` (String) The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as `0x00030001020000000101`.
+- `duid` (String) The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as `0x00030001020000000101`. RouterOS wants the `0x`, with a small x.
 - `iaid` (Number) The IAID (Identity Association Identifier), the number that the client gives to one of its addresses or prefixes.
 
 ### Optional

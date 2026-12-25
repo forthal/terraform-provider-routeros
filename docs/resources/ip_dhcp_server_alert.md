@@ -1,9 +1,9 @@
 # routeros_ip_dhcp_server_alert (Resource)
-Looks for DHCP servers that do not belong on a network. The router sends DHCP requests of its own for that, so do not use it on an interface with a DHCP client.
+Looks for DHCP servers that do not belong on a network. A new alert is disabled: write `disabled = false` to have it watch. The router sends DHCP requests of its own for that, so do not use it on an interface with a DHCP client.
 
 ## Example Usage
 ```terraform
-# A new alert may be off: disabled = false turns it on.
+# A new alert is off: disabled = false turns it on.
 resource "routeros_ip_dhcp_server_alert" "lan" {
   interface    = "bridge"
   valid_server = ["02:00:00:00:00:01"]

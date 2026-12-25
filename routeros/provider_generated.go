@@ -59,6 +59,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"no":  {"log"},
 		"yes": {"passthrough"},
 	},
+	"/ipv6/dhcp-server/binding": {
+		"::/0": {"address"},
+	},
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
 	},

@@ -19,7 +19,7 @@ setup:
     - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra1, code: "23", value: "'2001:db8::53'"}}
     - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra2, code: "24", value: "'example.org'"}}
 removal:
-  unknown: [address]
+  "value ::/0": [address]  # RouterOS makes ::/128 of it for ia-type=na (7.24.8, 7.25.3 and 7.26rc4)
   keep: [disabled, life_time]
 example: |
   resource "routeros_ipv6_pool" "lan" {
@@ -46,6 +46,8 @@ attributes:
   address:
     list: false
     description: The address or prefix for the client.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows a single address with its length."}
   address_lists:
     list: true
     order: nothing
@@ -63,7 +65,9 @@ attributes:
   duid:
     description: >-
       The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as
-      `0x00030001020000000101`.
+      `0x00030001020000000101`. RouterOS wants the `0x`, with a small x.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: dhcpv6DuidEqual, why: "RouterOS shows it in small letters."}
   ia_type:
     words: closed
     description: >-
@@ -175,7 +179,7 @@ test:
       - [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}]
       - [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_server_option.b.name, is: lifecycle-b}]
     disabled: [true, false]
-    duid: ["0x00030001020000000101", "0x00030001020000000102"]
+    duid: ["0x00030001020000000101", "0x0003000102000000010b"]
     ia_type: [pd, na]
     iaid: [1, 4294967295]
     insert_queue_before: [bottom, first]
@@ -185,6 +189,9 @@ test:
     queue_type: [pcq-upload-default, pcq-download-default]
     rate_limit: [10M/20M, 20M/40M]
     server: [{ref: routeros_ipv6_dhcp_server.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_server.b.name, is: lifecycle-b}]
+  spelled:
+    duid: {as: "0x0003000102000000010B", why: RouterOS shows it in small letters.}
+    address: {as: "2001:db8:b::1", why: RouterOS adds the length of a single address.}
 probe:
   required: The manual requires duid and iaid. Is that so, or has add a default for iaid? Does it need address or prefix-pool?
   address: >-
@@ -192,7 +199,6 @@ probe:
     other is set? Is a single address read back with /128? Does an empty value clear it?
   address_lists: Is it a list, and does an empty value clear it?
   dhcp_option: Is it a list, does it take the name of a set of options, and does an empty value clear it?
-  duid: Is it read back as written, with capitals and without 0x too?
   ia_type: What is the default, and does it depend on address? Can it change on an item (with an address of the other kind)? The test changes address, ia_type and prefix_pool in one set.
   iaid: What is the default? Is the number read back as written?
   insert_queue_before: Does it take the name of a queue, and is that kept when the queue goes away?

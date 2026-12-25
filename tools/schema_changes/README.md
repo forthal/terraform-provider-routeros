@@ -150,6 +150,31 @@ part with only `menu` and `setup`, and probe again: `needs` are items of other
 menus, `set` are arguments that `add` needs and does not name in its error, or that
 name an item of `needs`, and `other` are arguments for a second item of another kind.
 
+### A resource that we have
+
+```
+make own-part RESOURCE=routeros_ip_address   # on the screen
+make own-part RESOURCE=all                   # into a new folder, with a report
+```
+
+The command reads the schema of the provider, the Go file by hand and the dumps, and
+writes the own part. It then generates the resource from it, compiles it in place of
+the one by hand and compares the two schemas; each difference becomes an entry, until
+there is none. Nothing in `routeros/` changes. The first line of the result says whether
+the schema is the same. What only a person knows is a `TODO`, which the generator
+refuses: why an entry is not the standard, why a field is not shown, two values for
+the test. Code from inside the function of the resource is printed as
+`resource_<name>_own.go`.
+
+To move the resource, put the own part into `resources/`, answer the `TODO`s, delete
+`routeros/resource_<name>.go` and its line in `provider.go`, and run
+`make generate`. In the file the command writes, `existing: true` allows what a new
+resource may not have: `old` entries, `habits` and `default`. The resources of
+certificates keep their own functions.
+
+It stops, with the reason, at a menu that no dump has, and at a function that does
+more than fill `resSchema` and return the resource.
+
 ### The own part
 
 | Key | What it has |

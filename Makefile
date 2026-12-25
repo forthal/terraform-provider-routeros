@@ -82,6 +82,9 @@ clean:
 #                                        MENU=existing: the resources whose clearing values nobody knows
 #   make generate                        the resources with an own part in tools/schema_changes/resources,
 #                                        and the tables made from the schemas (adr/0007)
+#   make own-part RESOURCE=routeros_ip_address
+#                                        the own part of a resource written by hand, with the proof that the
+#                                        generator makes the same schema from it (RESOURCE=all: a report)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
@@ -126,7 +129,7 @@ CI_REPO := forthal/terraform-provider-routeros
 unexport RUN RELEASES
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe generate check check-offline check-plan check-arm64 check-container ci-test
+	schema-dump schema-probe generate own-part check check-offline check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -174,6 +177,12 @@ generate:
 	go run ./tools/schema_changes -generate all
 	go run ./tools/schema_changes -keywords >/dev/null
 	go run ./tools/schema_changes -list-tests
+
+own-part:
+	@test -n "$(RESOURCE)" || { echo "own-part: RESOURCE=routeros_..., or all" >&2; exit 1; }
+	@if [ "$(RESOURCE)" = all ]; then dir="$$(mktemp -d)"; echo "own parts: $$dir" >&2; \
+		go run ./tools/schema_changes -own-part all -own-part-out "$$dir"; \
+	else go run ./tools/schema_changes -own-part '$(RESOURCE)'; fi
 
 schema-dump schema-probe:
 	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \

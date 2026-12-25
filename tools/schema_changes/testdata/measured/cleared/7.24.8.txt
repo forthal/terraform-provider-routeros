@@ -1,0 +1,19 @@
+# What the probe has measured in the menus of the own parts in testdata/resources, for the tests.
+/ip/upnp allow-disable-external-interface cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/upnp enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ip/upnp show-dummy-rule cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/radius accounting-backup cleared ways=no value=yes items=needed,other,full new=false,false,false
+/radius accounting-port cleared ways=1813 value=1 items=needed,other,full new=1813,1813,1813
+/radius authentication-port cleared ways=1812 value=1 items=needed,other,full new=1812,1812,1812
+/radius called-id cleared ways=empty value=t012a items=needed,other,full new=,,
+/radius certificate unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; other: none is what a new item has; full: none is what a new item has
+/radius disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /radius disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /radius disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /radius disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/radius domain cleared ways=empty value=t012a items=needed,other,full new=,,
+/radius protocol cleared ways=udp value=radsec items=needed,other,full new=udp,udp,udp
+/radius radsec-timeout cleared ways=3s300ms value=10s items=needed,other,full new=3s300ms,3s300ms,3s300ms
+/radius realm cleared ways=empty value=t012a items=needed,other,full new=,,
+/radius require-message-auth cleared ways=yes-for-request-resp value=no items=needed,other,full new=yes-for-request-resp,yes-for-request-resp,yes-for-request-resp
+/radius secret cleared ways=empty value=t012a items=needed,other,full new=,,
+/radius service cleared ways=empty value=dhcp items=needed,other,full new=,,
+/radius src-address cleared ways=0.0.0.0,:: value=192.0.2.1 items=needed,other,full new=-,-,-
+/radius timeout cleared ways=1s100ms value=10s items=needed,other,full new=1s100ms,1s100ms,1s100ms

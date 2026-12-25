@@ -99,8 +99,6 @@ attributes:
   reconfigure_key:
     read_only: String
     description: The key the client got to check Reconfigure messages with.
-    own:
-      - {kind: own, set: Sensitive, to: "true", why: "A key; the generator checks the name only of arguments."}  # until the standard has it: a secret that is only read
   reconfigure_status:
     read_only: String
     description: What the router says about the last Reconfigure message.

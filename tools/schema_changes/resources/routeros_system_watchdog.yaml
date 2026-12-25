@@ -38,8 +38,6 @@ attributes:
       needs to come up.
   ping_timeout:
     description: How long `watch_address` may stay silent, from 10 s to 10 min. The router sends six pings in this time.
-    own:
-      - {kind: own, set: ValidateFunc, to: "ValidationDurationBetween(10, 600)", why: "The dumps have 10s..10m, a range of times, which the generator does not read."}  # until the standard has it: a time with a range
   send_email_from:
     description: Sender of the email with the support file. Without it the one of `/tool/e-mail` is used.
   send_email_to:

@@ -4,7 +4,6 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ip/ssh/known-hosts/
 description: >-
   The public key of an SSH server that the router, as a client, trusts. It counts while `known-hosts-validation` is on
   in `/ip/ssh`. RouterOS cannot change such an item: every change removes it and adds a new one.
-# Not in the standard yet: the menu has no set, so that also a comment needs a new item.
 replaced:
   comment: The menu has no set.
   host: The menu has no set.
@@ -12,6 +11,7 @@ replaced:
 secrets: {}
 not_secrets:
   key: A public key.
+  key_type: The kind of the key, such as ed25519.
 example: |
   # The text of the .pub file of the server, such as /etc/ssh/ssh_host_ed25519_key.pub.
   variable "server_host_key" {
@@ -22,6 +22,8 @@ example: |
     host = "192.0.2.22"
     key  = var.server_host_key
   }
+setup:
+  set: {host: 192.0.2.1, key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG}
 attributes:
   comment:
     description: Comment of the item.
@@ -42,12 +44,11 @@ attributes:
     read_only: String
     description: Type of the key, `rsa`, `ed25519`, `secp256r1`, `secp384r1` or `secp521r1`.
 test:
-  # Two public keys have to be made for the test (ssh-keygen -t ed25519), with the private half thrown away.
-  untested:
-    key: Needs two real public keys, which the generator cannot write.
+  # Two public keys made for this test. The private halves are gone.
   values:
     comment: [lifecycle, lifecycle changed]
     host: [192.0.2.1, "2001:db8::1"]
+    key: [ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG, ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a]
 probe:
   required: The manual marks nothing as mandatory. Does add need host and key?
   host: Is an IPv4 address taken (the manual has the type ip6Addr) and read back as such, and not as ::ffff:192.0.2.1?

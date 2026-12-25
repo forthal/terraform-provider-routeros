@@ -21,6 +21,11 @@ example: |
     area    = routeros_routing_ospf_area.backbone.name
     address = "192.0.2.2%ether1"
   }
+setup:
+  needs:
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-1}}
+    - {menu: /routing/ospf/area, set: {name: lifecycle-1, instance: lifecycle-1}}
+  set: {area: lifecycle-1}
 attributes:
   address:
     list: false

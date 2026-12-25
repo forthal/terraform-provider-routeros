@@ -3,7 +3,6 @@ menu: /ipv6/firewall/raw
 docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/
 description: >-
   A rule of the IPv6 firewall that works before connection tracking, to drop packets cheaply or to leave them untracked.
-# Not in the standard yet: the function around the resource that all firewall rules have, for the lists with a `!`.
 wrap: {to: firewallRule, why: "One `!` for a whole list, and the checks of time and headers, as in the other firewall menus."}
 replaced: {}
 ordered: true
@@ -57,36 +56,23 @@ attributes:
     description: Text that the packet has in it. With `!` in front, all others.
   dscp:
     description: The DSCP field, 0 to 63. With `!` in front, all others.
-    own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(63).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(63).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   dst_address:
     list: false
     description: Destination address or network. With `!` in front, all others.
-    own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}  # until the standard has it: an IP address or network
   dst_address_list:
     description: Name of an address list with the destination. With `!` in front, all others.
   dst_address_type:
     order: nothing
     words: closed
     description: Kind of the destination address. With `!` in front of every value, all others.
-    own:
-      - {kind: own, set: Elem, to: "NegatableListElem(\"unicast\", \"local\", \"multicast\", \"anycast\", \"unreachable\")", why: "The words can have a `!`."}  # until the standard has it: words and lists with a `!`
   dst_limit:
     list: false
     description: >-
       Matches each flow up to a rate, as `rate[/time],burst,mode[/expire]`, such as `10,5,dst-address`. The mode says
       what a flow is.
-    own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "The dumps have only the number in front."}  # until the standard has it: a syntax that the dump cuts off
-      - {kind: own, set: ValidateFunc, to: "", why: "The same."}  # until the standard has it: a syntax that the dump cuts off
   dst_port:
     order: nothing
     description: Destination ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
-    own:
-      - {kind: own, set: Elem, to: PortListElem(0), why: "Ports and ranges, with or without a `!`."}  # until the standard has it: words and lists with a `!`
   headers:
     order: matters
     description: >-
@@ -119,10 +105,6 @@ attributes:
   ingress_priority:
     description: >-
       The priority that the packet came with, 0 to 63, from VLAN, WMM, DSCP or MPLS. With `!` in front, all others.
-    own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(63).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(63).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   ipsec_policy:
     words: open
     description: >-
@@ -140,8 +122,6 @@ attributes:
     description: Write each packet that matches to the log.
   log_prefix:
     description: Text in front of each line in the log, up to 31 characters.
-    own:
-      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(0, 31)", why: "The dumps have the length, which the generator does not read."}  # until the standard has it: the length of a text
   nth:
     list: false
     description: One packet out of many, such as `2,1` for the first of every two. With `!` in front, all others.
@@ -175,14 +155,8 @@ attributes:
     description: >-
       Ports and ranges, of the source or of the destination, for TCP and UDP. With `!` in front of every value, all
       others.
-    own:
-      - {kind: own, set: Elem, to: PortListElem(0), why: "Ports and ranges, with or without a `!`."}  # until the standard has it: words and lists with a `!`
   priority:
     description: The priority that the packet has now, 0 to 63. With `!` in front, all others.
-    own:
-      - {kind: own, set: Type, to: schema.TypeString, why: "A number cannot tell 0 from not set, and it takes a `!`."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: ValidateFunc, to: bridgeFilterNumber(63).Validate, why: "The same."}  # until the standard has it: a number or a range with a `!`
-      - {kind: own, set: DiffSuppressFunc, to: bridgeFilterNumber(63).Equal, why: "The same."}  # until the standard has it: a number or a range with a `!`
   protocol:
     words: open
     description: IP protocol, by its name or number. With `!` in front, all others.
@@ -198,26 +172,18 @@ attributes:
   src_address:
     list: false
     description: Source address or network. With `!` in front, all others.
-    own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "RouterOS leaves /128 out."}  # until the standard has it: an IP address or network
   src_address_list:
     description: Name of an address list with the source. With `!` in front, all others.
   src_address_type:
     order: nothing
     words: closed
     description: Kind of the source address. With `!` in front of every value, all others.
-    own:
-      - {kind: own, set: Elem, to: "NegatableListElem(\"unicast\", \"local\", \"multicast\", \"anycast\", \"unreachable\")", why: "The words can have a `!`."}  # until the standard has it: words and lists with a `!`
   src_mac_address:
     list: false
     description: Source MAC address. With `!` in front, all others.
-    own:
-      - {kind: own, set: ValidateFunc, to: ValidationMacAddress, why: "It can have a `!`."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
   src_port:
     order: nothing
     description: Source ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
-    own:
-      - {kind: own, set: Elem, to: PortListElem(0), why: "Ports and ranges, with or without a `!`."}  # until the standard has it: words and lists with a `!`
   tcp_flags:
     list: false
     description: TCP flags that are set, or not set with a `!` in front, such as `syn,!ack`.
@@ -255,8 +221,6 @@ test:
       resource "routeros_interface_list" "b" {
         name = "lifecycle-b"
       }
-  untested:
-    place_before: The order needs a second rule, which is an own step.
   fixed:
     protocol: The ports, the TCP matchers and tls_host need it.
   # No packet gets into these chains, as nothing jumps there.

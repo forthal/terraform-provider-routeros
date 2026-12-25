@@ -41,8 +41,6 @@ attributes:
     list: false
     description: TCP port the client connects from, or a range. With `!` in front, all others.
 test:
-  untested:
-    place_before: The order needs a second rule, which is an own step.
   values:
     action: [allow, deny]
     comment: [lifecycle, lifecycle changed]

@@ -4,7 +4,7 @@ docs: https://manual.mikrotik.com/docs/cli-reference/queue/interface/
 description: >-
   The queue type of an interface. RouterOS has one item for each interface, which cannot be added or removed: this
   resource takes it over, and `terraform destroy` leaves it as it is.
-# Not in the standard yet: the item is found by this field, which is given once and never sent.
+# Not in the standard yet: adopted works by name only, and this item has no name.
 adopted: {by: interface, why: "RouterOS makes and removes the item together with the interface."}
 secrets: {}
 careful:

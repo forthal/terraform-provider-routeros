@@ -46,8 +46,6 @@ attributes:
   unknown_server:
     read_only: Set
     description: MAC addresses of the unknown DHCP servers found.
-    own:
-      - {kind: dump, set: Elem, to: ListElem(), why: "The manual has several addresses (multi); the dumps have no type for a read-only field."}  # until the standard has it: a list that is only read
 test:
   config:
     why: Interfaces to watch.

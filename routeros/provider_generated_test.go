@@ -222,6 +222,11 @@ var generatedClearedMenus = []clearedMenu{
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty`,
 	},
+	{path: "/ipv6/nd/prefix/default",
+		fields: `
+		autonomous=no | yes
+		dhcp6-pd-preferred=yes | no`,
+	},
 	{path: "/ipv6/nd/settings",
 		fields: `
 		router-advertisement-ignored-options=dns | empty

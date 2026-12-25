@@ -52,6 +52,14 @@ type clearResult struct {
 	value string   // what was written before
 	fresh string   // what a new item has, "-" when it is not reported
 	why   string   // why it could not be measured
+	// guarded: the guard of the probe refused what it takes (guardRefusal), or, next to
+	// ways, one of the others.
+	guarded bool
+}
+
+// notMeasured is the result of an item where an error ended the measurement.
+func notMeasured(what string, err error) clearResult {
+	return clearResult{why: what + routerMessage(err), guarded: ofGuard(err)}
 }
 
 // setupOf is what a menu needs before an item can be added: by its own part, or
@@ -82,17 +90,25 @@ func clearsIn(path string) bool {
 var errLeftAlone = errors.New("no item that the probe may change")
 
 // clearInto measures a menu into cleared, and returns what it could not measure, and
-// whether there was anything to try.
+// whether it should have measured something: not where the probe may change no item, or
+// where its guard keeps it from writing what the measurement of every argument takes.
 func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cleared map[string]clearBehavior) (unprobed []string, tried bool) {
 	if !clearsIn(path) {
 		return []string{path + ": not measured what clears its arguments (the menu is behind a guard)"}, false
 	}
 	got, err := p.clearMenu(ctx, path, dump)
-	tried = !errors.Is(err, errLeftAlone)
-	if err != nil && tried {
-		return []string{fmt.Sprintf("%s: not measured what clears its arguments (%v)", path, err)}, true
+	if err != nil && !errors.Is(err, errLeftAlone) {
+		got = leftAlone(path, dump, "", routerMessage(err))
+		for arg, b := range got {
+			b.guarded = ofGuard(err)
+			got[arg] = b
+		}
+		if len(got) == 0 {
+			return []string{fmt.Sprintf("%s: not measured what clears its arguments (%v)", path, err)}, !ofGuard(err)
+		}
 	}
 	for _, arg := range slices.Sorted(maps.Keys(got)) {
+		tried = tried || !errors.Is(err, errLeftAlone) && !got[arg].guarded
 		if cleared[path+" "+arg] = got[arg]; got[arg].Obs == clearUnknown {
 			unprobed = append(unprobed, fmt.Sprintf("%s %s: not measured what clears it (%s)", path, arg, got[arg].Why))
 		}
@@ -149,8 +165,11 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 		return p.clearAdopted(ctx, path, dump, rows)
 	}
 	least, err := p.addLeast(ctx, path, dump, setup.Set)
-	if err != nil && reNoCommand.MatchString(err.Error()) {
+	if routerSays(reNoCommand, err) {
 		return p.clearAdopted(ctx, path, dump, rows)
+	}
+	if routerSays(reDeviceMode, err) {
+		return leftAlone(path, dump, "", "the router takes no new item: "+routerMessage(err)), errLeftAlone
 	}
 	if err != nil {
 		return nil, err
@@ -188,12 +207,14 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 func clearVerdict(names []string, results []clearResult) clearBehavior {
 	var b clearBehavior
 	var whys []string
-	cleared := 0
+	cleared, guarded, untried := 0, false, false
 	for i, r := range results {
 		if r.why != "" {
 			whys = append(whys, names[i]+": "+r.why)
+			guarded = guarded || r.guarded
 			continue
 		}
+		untried = untried || r.guarded
 		if b.Items == nil {
 			b.Ways, b.Value = slices.Clone(r.ways), r.value
 		}
@@ -209,8 +230,8 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 		if len(whys) == 0 {
 			whys = []string{"RouterOS took no other argument, so the items were the same"}
 		}
-		return clearBehavior{Obs: clearUnknown, Why: fmt.Sprintf("measured on %d item(s), and it takes two: %s",
-			len(b.Items), strings.Join(whys, "; "))}
+		return clearBehavior{Obs: clearUnknown, guarded: guarded, Why: fmt.Sprintf(
+			"measured on %d item(s), and it takes two: %s", len(b.Items), strings.Join(whys, "; "))}
 	case len(b.Ways) > 0:
 		b.Obs = clearDone
 	case cleared == 0:
@@ -224,6 +245,9 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 			}
 		}
 		b.Why = "what clears it depends on the item: " + strings.Join(each, ", ")
+		if untried { // One of these may clear it on each item.
+			return clearBehavior{Obs: clearUnknown, guarded: true, Why: b.Why + "; the probe does not write all that may clear it"}
+		}
 	}
 	return b
 }
@@ -235,12 +259,14 @@ func (p *prober) clearOnItem(ctx context.Context, path string, dump syntaxDump, 
 	delete(args, arg)
 	id, err := p.addItem(ctx, probeItem{path, args})
 	if err != nil {
-		return clearResult{why: "no item without it: " + routerMessage(err)}
+		return notMeasured("no item without it: ", err)
 	}
 	defer p.remove(context.WithoutCancel(ctx), path, id)
 	t := &probeTarget{path: path, id: id, created: true}
-	if it.full && p.setOthers(ctx, t, dump, arg, it.args) == 0 {
-		return clearResult{why: "RouterOS took none of the other arguments"}
+	if it.full {
+		if taken, why := p.setOthers(ctx, t, dump, arg, it.args); taken == 0 {
+			return why
+		}
 	}
 	return p.clearOn(ctx, t, dump, arg, nil)
 }
@@ -262,7 +288,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			}
 		}
 		if err := p.setAll(ctx, t, with); err != nil {
-			return clearResult{why: "what it needs first is refused: " + routerMessage(err)}
+			return notMeasured("what it needs first is refused: ", err)
 		}
 	}
 	read := func() (string, bool, bool, error) {
@@ -298,13 +324,15 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		r.fresh = start
 	}
 	var why []string
+	guarded := false
 	for _, v := range p.clearValues(t.path, arg, a) {
 		if yesNo(start) == v && !changed {
 			why = append(why, v+" is what a new item has")
 			continue
 		}
 		if err := p.set(ctx, t, arg, v); err != nil {
-			why = append(why, v+" refused: "+routerMessage(err))
+			why = append(why, strings.Join(strings.Fields(refusedWhy(v, err)), " "))
+			guarded = guarded || ofGuard(err)
 			continue
 		}
 		now, _, exported, err := read()
@@ -322,18 +350,22 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		if len(why) == 0 {
 			why = []string{"no sample value"}
 		}
-		return clearResult{why: strings.Join(why, ", ")}
+		return clearResult{why: strings.Join(why, ", "), guarded: guarded}
 	}
 
+	var notSent error // the last way that the probe does not write
 	try := func(way string) (bool, error) {
 		if err := p.set(ctx, t, arg, r.value); err != nil {
-			return false, fmt.Errorf("%s refused the second time: %s", r.value, routerMessage(err))
+			return false, fmt.Errorf("%s, written a second time: %w", r.value, err)
 		}
 		// Twice: an empty value can leave a new item with the only pool there is.
 		for range 2 {
 			if err := p.clearBy(ctx, t, arg, way); err != nil {
 				if lostConnection(err) {
 					return false, err
+				}
+				if ofGuard(err) {
+					notSent = err
 				}
 				return false, nil
 			}
@@ -367,7 +399,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			}
 			ok, err := try(way)
 			if err != nil {
-				return clearResult{why: err.Error()}
+				return notMeasured("", err)
 			}
 			if ok {
 				r.ways = append(r.ways, way)
@@ -377,9 +409,13 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			break
 		}
 	}
+	if len(r.ways) == 0 && notSent != nil {
+		return notMeasured("nothing cleared it of what the probe writes, and it did not try all: ", notSent)
+	}
 	if len(r.ways) == 0 && changed {
 		return clearResult{why: "it was changed before the probe, so its default is not known, and nothing else cleared it"}
 	}
+	r.guarded = notSent != nil
 	if reSecretArg.MatchString(arg) && r.fresh != "-" && r.fresh != "" {
 		r.fresh = "redacted"
 	}
@@ -417,13 +453,15 @@ func (p *prober) setAll(ctx context.Context, t *probeTarget, args map[string]str
 }
 
 // setOthers sets every argument but arg and those that the item was added with
-// to a value it does not have, and returns how many RouterOS took.
-func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump, arg string, given map[string]string) int {
+// to a value it does not have. It returns how many RouterOS took, and the result where
+// it took none.
+func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump, arg string, given map[string]string) (int, clearResult) {
 	it, err := p.item(ctx, t)
 	if err != nil {
-		return 0
+		return 0, notMeasured("", err)
 	}
 	taken := 0
+	none := clearResult{why: "RouterOS took none of the other arguments"}
 	for _, other := range dump.args(t.path) {
 		if _, ok := given[other]; ok || other == arg || other == "comment" || other == "name" || hardwareSkip(t.path, other) ||
 			skipArg(t.path, other) {
@@ -432,14 +470,17 @@ func (p *prober) setOthers(ctx context.Context, t *probeTarget, dump syntaxDump,
 		a, _ := dump.get(t.path, other)
 		for _, v := range p.clearValues(t.path, other, a) {
 			if v != yesNo(it[other]) {
-				if p.set(ctx, t, other, v) == nil {
+				if err := p.set(ctx, t, other, v); err == nil {
 					taken++
+				} else if ofGuard(err) {
+					none = notMeasured("no other argument took a value: ", err)
+					continue
 				}
 				break
 			}
 		}
 	}
-	return taken
+	return taken, none
 }
 
 // clearValues are the values to try: both of yes and no, and the samples.
@@ -538,6 +579,9 @@ const (
 // reNoCommand is what RouterOS says to an add in a menu that has none.
 var reNoCommand = regexp.MustCompile(`no such command`)
 
+// reDeviceMode is what it says where only a person at the router can allow the command.
+var reDeviceMode = regexp.MustCompile(`not allowed by device-mode`)
+
 // clearSettings measures the arguments of a menu with settings, and puts all
 // of them back.
 func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump, before map[string]string) map[string]clearBehavior {
@@ -548,6 +592,9 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 // own part allows (careful for the attribute that says which one it is), or on the one
 // there is.
 func (p *prober) clearAdopted(ctx context.Context, path string, dump syntaxDump, rows []map[string]string) (map[string]clearBehavior, error) {
+	if ownItemPaths[path] {
+		return leftAlone(path, dump, "", "the probe changes only an item of its own here, and could not add one"), errLeftAlone
+	}
 	allowed, ok := p.items[path]
 	var items []*foundItem
 	for _, row := range rows {
@@ -683,8 +730,8 @@ func (p *prober) clearFoundOn(ctx context.Context, it *foundItem, dump syntaxDum
 				it.written[other] = true
 			}
 		}
-		if p.setOthers(ctx, it.t, dump, arg, leave) == 0 {
-			return clearResult{why: "RouterOS took none of the other arguments"}
+		if taken, why := p.setOthers(ctx, it.t, dump, arg, leave); taken == 0 {
+			return why
 		}
 	}
 	// What the probe writes: the argument, and what it needs first.

@@ -303,9 +303,25 @@ What `careful` does not allow it never writes, wherever the value is from: an ar
 is then measured with the safe values, or not at all. Write `careful` before the first
 probe of such a menu.
 
+Such a value never reached RouterOS, so it is no answer of RouterOS: where a verdict
+takes it, the argument is `unknown`, with "the probe does not write ..." as the reason,
+and so is what `add` requires. A list keeps its verdict without `order=` or `dup=`, with
+the reason after `#`. To have it measured, add the value to `careful`, if it is safe: an
+empty value, or a list the other way round (`b,a`) and with one value twice (`a,a`).
+
 With `-menu` the probe fails when it has measured nothing in one of the menus (with
-`existing`: in none of them). The files are written all the same, with the reasons. A
-menu where it may change nothing does not count.
+`existing`: in none of them) and should have. The files are written all the same, with
+the reasons. These do not count, and are `unknown` with the reason:
+
+- a menu that the release lacks, or that the probe leaves alone (`probeSkipPaths`, such
+  as `/system/watchdog`): it is skipped, and what an earlier run measured stays;
+- a menu where it may change no item. In those of `ownItemPaths` it changes only an item
+  that it has added: the others in `/app` are the apps of the catalog;
+- a menu where the router takes no new item in its device mode;
+- a menu where all that is left takes a value that the probe does not write, such as
+  `disabled` in `/ipv6/nd/proxy`.
+
+A menu that no release has is a typo, and stops the probe before it writes anything.
 
 `risky.go` has the fields that can restart, reset or lock out a router in any menu,
 such as `watch-address` of the watchdog, with the values that are safe. The probe and

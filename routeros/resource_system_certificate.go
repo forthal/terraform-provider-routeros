@@ -723,8 +723,13 @@ func ResourceSystemCertificate() *schema.Resource {
 			return diag.FromErr(err)
 		}
 
+		// Revoked, it is done with, also if it cannot be renamed: an error would keep it in the state.
+		var diags diag.Diagnostics
+		if method == crudRevoke {
+			diags = renameRevoked(d.Id(), d.Get(KeyName).(string), m.(Client))
+		}
 		d.SetId("")
-		return nil
+		return diags
 	}
 
 	return upgradeStringsToLists(&schema.Resource{
@@ -898,19 +903,19 @@ func waitForSignature(ctx context.Context, d *schema.ResourceData, sign func() e
 var certImportMu sync.Mutex
 
 type routerCertificate struct {
-	name, fingerprint, serial string
-	revoked                   bool
+	name, fingerprint, serial, ca string
+	revoked                       bool
 }
 
 // certificates returns the certificates on the router by their id. A template has no fingerprint.
 func certificates(c Client) (map[string]routerCertificate, error) {
-	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint,serial-number,revoked"}, c)
+	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint,serial-number,ca,revoked"}, c)
 	if err != nil {
 		return nil, err
 	}
 	certs := make(map[string]routerCertificate, len(items))
 	for _, item := range items {
-		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"], item["serial-number"], isRevoked(item)}
+		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"], item["serial-number"], item["ca"], isRevoked(item)}
 	}
 	return certs, nil
 }
@@ -941,6 +946,80 @@ func revokedName(name, id, serial string) string {
 	return fmt.Sprintf("the router has a revoked certificate with the name %q (id %s). Rename it on the router, for example to "+
 		"%q, or choose another name for the new one. Do not remove it: the CRL of its CA would no longer list it", name, id,
 		revokedCertificateName(name, serial))
+}
+
+// renameRevoked makes the name of a certificate free that the provider has just revoked. RouterOS keeps the certificate
+// under its name, and the CRL lists it by its serial number, so it stays there. Settings of the router that use the
+// certificate go on with it, whatever its name, so there is always a warning, and never an error.
+func renameRevoked(id, name string, c Client) diag.Diagnostics {
+	const inUse = "Services that use it go on using it. If you replaced it under the same name, run `terraform apply` again " +
+		"to give them the new one."
+	warn := func(summary, detail string) diag.Diagnostics {
+		return diag.Diagnostics{{Severity: diag.Warning, Summary: summary, Detail: detail}}
+	}
+	keepsName := func(why, detail string) diag.Diagnostics {
+		return warn(fmt.Sprintf("Certificate %q (id %s) is revoked, but could not be renamed: %s", name, id, why),
+			"A new certificate with this name fails until you rename the revoked one on the router. Do not remove it: the CRL of "+
+				"its CA would no longer list it. "+detail)
+	}
+
+	certs, err := ReadItems(&ItemId{Id, id}, "/certificate", c)
+	switch {
+	case err != nil:
+		return keepsName(err.Error(), inUse)
+	case len(*certs) == 0: // removed with its CA
+		return nil
+	}
+	cert := (*certs)[0]
+	if !isRevoked(cert) {
+		return warn(fmt.Sprintf("Certificate %q (id %s) is not shown as revoked, although RouterOS reported no error", name, id),
+			"It keeps its name: revoke it on the router.")
+	}
+	detail := inUse + issuedByRevoked(cert[KeyName], c)
+	revoked := revokedCertificateName(cert[KeyName], cert["serial-number"])
+	switch {
+	case cert["serial-number"] == "":
+		return keepsName("it has no serial number", detail)
+	case strings.HasSuffix(cert[KeyName], revokedCertificateName("", cert["serial-number"])):
+		revoked = cert[KeyName] // by a destroy that was killed before the state was saved
+	default:
+		rename := func() error {
+			_, err := UpdateItem(&ItemId{Id, id}, "/certificate", MikrotikItem{KeyName: revoked}, c)
+			return err
+		}
+		if err = rename(); err != nil && noAnswer(err) {
+			err = rename() // the router may have done it, and once more does no harm
+		}
+		if err != nil {
+			return keepsName(err.Error(), detail)
+		}
+	}
+	return warn(fmt.Sprintf("Certificate %q (id %s) is revoked, and now named %q on the router", name, id, revoked), detail)
+}
+
+// issuedByRevoked is a sentence on the certificates that a revoked CA has issued, or "" if there are none. After its
+// replacement under the same name nothing in the plan shows that they have the revoked CA. They are read before the
+// rename, which their "ca" follows.
+func issuedByRevoked(ca string, c Client) string {
+	certs, err := certificates(c)
+	if err != nil {
+		return ""
+	}
+	var names []string
+	for _, cert := range certs {
+		if cert.ca == ca && !cert.revoked {
+			names = append(names, fmt.Sprintf("%q", cert.name))
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	slices.Sort(names)
+	if n := len(names); n > 3 {
+		names = append(names[:3], fmt.Sprintf("%d more", n-3))
+	}
+	return fmt.Sprintf(" It issued %s: after a replacement they keep the revoked CA until you replace them, too (see the "+
+		"guide \"Certificate rotation\").", strings.Join(names, ", "))
 }
 
 // revokedCertificateName is the name for a revoked certificate that makes its old one free.

@@ -161,6 +161,7 @@ func TestWriteEnv(t *testing.T) {
 		"export ROS_TEST_CONTAINER_FILE=testenv-busybox.tar",
 		"export ROS_PASSWORD=",
 		"export ROS_VERSION=7.25.3",
+		"export ROS_TEST_HTTP_PORT=21000",
 		"export ROS_TEST_REST_PORT=21001",
 		"export ROS_TEST_API_PORT=21002",
 		"export ROS_TEST_APIS_PORT=21003",

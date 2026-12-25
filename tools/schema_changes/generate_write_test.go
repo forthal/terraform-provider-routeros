@@ -118,6 +118,8 @@ func TestClearRuleOf(t *testing.T) {
 		"an answer to what was measured": {old: done("empty"), ways: []string{"none"}, err: "the probe has measured it (empty): leave it out"},
 		"an answer to never":             {old: clearBehavior{Obs: clearNever}, ways: []string{"none"}, err: "nothing clears it: leave it out"},
 		"not measured":                   {old: clearBehavior{Obs: clearUnknown, Why: "no sample value"}, err: "no sample value"},
+		"a number of RouterOS":           {old: done("*0"), err: "removal: *0 is a number that RouterOS gives"},
+		"a number in the own part":       {ways: []string{"*1F"}, err: "removal: *1F is a number that RouterOS gives"},
 		"assumed":                        {ways: []string{"no"}, want: clearRule{way: "no"}},
 		"two answers":                    {ways: []string{"empty", "no"}, err: "gap: removal: one of empty, no"},
 		"unset":                          {unset: "7.24.8 7.25.3", want: clearRule{unset: true}},

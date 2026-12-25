@@ -82,6 +82,11 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 			contradicted = v
 		}
 	}
+	for _, way := range slices.Concat(ways, b.Ways) {
+		if reNoItem.MatchString(way) {
+			return clearRule{}, fmt.Errorf("removal: %s is a number that RouterOS gives, and no value: another router has another one", way)
+		}
+	}
 	keep := slices.Contains(ways, "keep")
 	list := strings.Join(ways, ", ")
 	if len(ways) > 1 {

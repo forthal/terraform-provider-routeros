@@ -309,14 +309,22 @@ a default.
 `never` has what RouterOS said to each way. Where a new item does not report the
 argument, and RouterOS took a value and reports that, it is `unknown`: `no` may be the
 default all the same, as for `log` of a firewall rule, and a person has to say so. The
-date and the time of the add (`start-time` of a scheduler) are no default either.
+date and the time of the add (`start-time` of a scheduler) are no default either, and
+nor is a value that a new item has from the router at hand: the name of the router,
+`*0` and other numbers that RouterOS gives, and the arguments of `routerValues` in
+`clear_probe.go`, such as `cache-entries`, which depends on the memory. All of these are
+`unknown`, and the generator refuses such a number as a value to send.
 
 An item that was there before the probe, or a menu with settings, has to be as before
 afterwards. So the probe first writes the value that an argument has once more, which
 changes nothing, and leaves it alone where RouterOS refuses that. One without a value it
 writes only when it is known to lose it again: the menu can unset it (`menus/`), or a
 measurement has cleared it with an unset or an empty value (`cleared/`). All others are
-`unknown` with that reason, such as `speed` of an Ethernet port.
+`unknown` with that reason, such as `speed` of an Ethernet port. For `lists/` the probe
+also reads each argument of such an item before and after, those that print does not show
+with `get`. What differs it puts back once more, and what still differs is in the report
+and fails the run: RouterOS can take the old value and ignore it, or have changed another
+argument, too. An argument that neither print nor `get` shows it does not write.
 
 An item that the probe added can lack what RouterOS needs to remove it: `/ipv6/nd/proxy`
 takes one without an interface, and shows `*0`. Before the probe gives up, it writes a

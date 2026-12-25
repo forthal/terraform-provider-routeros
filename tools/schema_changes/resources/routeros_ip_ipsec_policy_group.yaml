@@ -18,6 +18,8 @@ test:
     name:
       - lifecycle
       - lifecycle-changed
+  not_reported:
+    comment: RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).
 attributes:
   name:
     use: PropName("")

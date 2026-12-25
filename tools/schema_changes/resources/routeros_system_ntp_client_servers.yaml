@@ -44,17 +44,6 @@ attributes:
     read_only: String
     description: The IP address that the domain name stands for.
 test:
-  config:
-    why: Keys to name.
-    hcl: |
-      resource "routeros_system_ntp_key" "a" {
-        key_id  = 101
-        key_val = "lifecycle-Test-1"
-      }
-      resource "routeros_system_ntp_key" "b" {
-        key_id  = 102
-        key_val = "lifecycle-Test-2"
-      }
   values:
     address: [192.0.2.1, "2001:db8::1"]
     comment: [lifecycle, lifecycle changed]
@@ -62,16 +51,17 @@ test:
     iburst: [true, false]
     max_poll: [11, 12]
     min_poll: [4, 5]
-  apart:
-    - why: The probe could not set it, although the keys were there.
-      values:
-        auth_key: [{ref: routeros_system_ntp_key.a.key_id, is: "101"}, {ref: routeros_system_ntp_key.b.key_id, is: "102"}]
+  untested:
+    auth_key: >-
+      RouterOS refused the numbers of two keys that the probe had added (7.24 to 7.26), and nobody knows why yet.
 probe:
   required: The manual requires address. Is that so?
   address: >-
     How is an IPv6 address in its long form read back? Is a second entry with the same address refused? What becomes
     of an entry when somebody sets servers in /system/ntp/client, and does servers then list what is added here?
-  auth_key: Is the default none, and does none clear it? Is a number without a key refused? What happens when the key is removed?
+  auth_key: >-
+    The default is none. RouterOS refused 101 and 102, "input does not match any value of auth-key", with both keys in
+    /system/ntp/key. In which form does it take a key? Does none clear it? What happens when the key is removed?
   iburst: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
   max_poll: Is the default 10? Is a value that is not above min-poll refused, also when both change in one request?
   min_poll: Is the default 6?

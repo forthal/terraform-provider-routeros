@@ -27,6 +27,8 @@ type clearRouter struct {
 	set map[string]func(item map[string]string, v string) (string, error)
 	// hidden arguments are not reported.
 	hidden []string
+	// noExport is what the router answers instead of an export.
+	noExport string
 
 	items   map[string]map[string]string
 	addedBy map[string][]string // the arguments of the add, by item
@@ -139,7 +141,15 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 				line += fmt.Sprintf(" %s=%s", k, f.settings[k])
 			}
 		}
-		return nil, map[string]string{"ret": "/m\nset" + line + "\n"}, nil
+		if f.noExport != "" {
+			return nil, map[string]string{"ret": f.noExport}, nil
+		}
+		// As RouterOS 7.25.3 writes it: with the defaults alone there is only the header.
+		text := "# 2026-12-25 15:30:30 by RouterOS 7.25.3\r\n# software id = \r\n#\r\n"
+		if line != "" {
+			text += "/m\r\nset" + line + "\r\n"
+		}
+		return nil, map[string]string{"ret": text}, nil
 	}
 	return nil, nil, fmt.Errorf("fake: %v", s)
 }
@@ -312,6 +322,89 @@ func TestClearSettings(t *testing.T) {
 	}
 	if !maps.Equal(f.settings, before) || len(p.failedRestores) != 0 {
 		t.Errorf("not as before: %v %v", f.settings, p.failedRestores)
+	}
+}
+
+// A menu where nobody has changed anything has an export without a setting.
+func TestClearSettingsDefaults(t *testing.T) {
+	dump := syntaxDump{"/m enabled": words("yes | no"), "/m auth": words("none | password"), "/m filter": words("a | b")}
+	defaults := map[string]string{"enabled": "no", "auth": "none"}
+	for name, tt := range map[string]struct {
+		noExport  string
+		want      map[string]string
+		untouched string
+	}{
+		"defaults": {want: map[string]string{
+			"enabled": "cleared ways=no value=yes items=as%20found,others%20changed new=false,false",
+			"auth":    "cleared ways=none value=password items=as%20found,others%20changed new=none,none",
+			"filter":  "cleared ways=unset value=a items=as%20found,others%20changed new=-,-",
+		}},
+		"an export that never shows a setting": {noExport: "# software id = \r\n", untouched: "filter", want: map[string]string{
+			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: yes written, and nothing shows it, no is what a new item has",
+			"filter":  "unknown # print does not show it, and no export has shown a setting, so it may have a value that could not be put back",
+		}},
+		"an error": {noExport: "bad command name export (line 1 column 4)", untouched: "enabled", want: map[string]string{
+			"enabled": "unknown # the router gives no export of the menu: bad command name export (line 1 column 4)",
+		}},
+		"an error as a comment": {noExport: "# software id = \r\n#error exporting \"/m\" (timeout)\r\n", untouched: "enabled", want: map[string]string{
+			"enabled": `unknown # the router gives no export of the menu: #error exporting "/m" (timeout)`,
+		}},
+		"an error with a value": {noExport: "failure: secret=abc", untouched: "enabled", want: map[string]string{
+			"enabled": "unknown # the router gives no export of the menu: it does not begin with the menu",
+		}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := &clearRouter{t: t, settings: maps.Clone(defaults), noExport: tt.noExport,
+				defaults: func(map[string]string) map[string]string { return defaults },
+				set: map[string]func(map[string]string, string) (string, error){"filter": by("!"),
+					"auth": func(_ map[string]string, v string) (string, error) {
+						if v != "none" && v != "password" {
+							return "", refusal("failure: invalid value")
+						}
+						return v, nil
+					}},
+			}
+			p := f.probe()
+			got, err := p.clearMenu(context.Background(), "/m", dump)
+			if err != nil {
+				t.Fatal(err)
+			}
+			for arg, want := range tt.want {
+				if line := got[arg].line("/m " + arg); line != "/m "+arg+" "+want {
+					t.Errorf("got  %s\nwant /m %s %s", line, arg, want)
+				}
+			}
+			if slices.Contains(f.written[""], tt.untouched) {
+				t.Errorf("%s was written", tt.untouched)
+			}
+			if !maps.Equal(f.settings, defaults) || len(p.failedRestores) != 0 {
+				t.Errorf("not as before: %v %v", f.settings, p.failedRestores)
+			}
+		})
+	}
+}
+
+// A run that has measured nothing in a menu is not a good one.
+func TestNothingMeasured(t *testing.T) {
+	menus := []string{"/a", "/b"}
+	for name, tt := range map[string]struct {
+		without  []string
+		existing bool
+		want     string
+	}{
+		"all measured":             {nil, false, ""},
+		"one not":                  {[]string{"/b"}, false, "arguments of /b;"},
+		"existing, one not":        {[]string{"/b"}, true, ""},
+		"existing, nothing at all": {menus, true, "arguments of /a, /b;"},
+	} {
+		err := nothingMeasured(menus, tt.without, tt.existing)
+		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
+			t.Errorf("%s: want %q, got %v", name, tt.want, err)
+		}
+	}
+	unknown := map[string]clearBehavior{"/a x": {Obs: clearUnknown, Why: "."}}
+	if measured(unknown) || measured(nil) || !measured(map[string]clearBehavior{"/a x": unknown["/a x"], "/a y": {Obs: clearNever}}) {
+		t.Error("measured")
 	}
 }
 

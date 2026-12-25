@@ -88,7 +88,9 @@ jobs:
           eval "$(make -s testenv-env NAME=probe)"
           test -f "tools/schema_changes/syntax/$ROUTEROS.json" || go run ./tools/schema_changes -syntax-dump
           test -f "tools/schema_changes/menus/$ROUTEROS.txt" || go run ./tools/schema_changes -menu-dump "$ROUTEROS"
-          go run ./tools/schema_changes -list-probe -menu "$MENUS"
+          # It fails, too, when it has measured nothing in a menu. What it wrote is shown first.
+          status=0
+          go run ./tools/schema_changes -list-probe -menu "$MENUS" || status=$?
           for dir in lists added cleared; do
             file="tools/schema_changes/$dir/$ROUTEROS.txt"
             echo "== $dir"
@@ -105,6 +107,7 @@ jobs:
               grep -F "$menu " "$file" || true
             done < <(tr ',' '\n' <<< "$MENUS")
           done
+          exit "$status"
         env:
           ROUTEROS: ${{ steps.resolve.outputs.version }}
           MENUS: ${{ github.event_name == 'pull_request' && '/ip/dhcp-server/alert,/ip/socks' || inputs.menus }}

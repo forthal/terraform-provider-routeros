@@ -289,10 +289,14 @@ The probe enables an item only to measure `disabled`, and only in the menus of
 `enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere
 `disabled` stays without a measurement, and the report says so: an enabled VRF, dot1x
 server or queue with the sample values takes the connection away. An enabled item
-never gets `all`, `static`, `dynamic` or `ether1` for an interface. The probe changes
-the router, as for the lists below: use a test router. What `careful` does not allow it never writes,
-wherever the value is from: an argument is then measured with the safe values, or
-not at all. Write `careful` before the first probe of such a menu.
+never gets `all`, `static`, `dynamic` or `ether1` for an interface in a menu that has
+`disabled`. The probe changes the router, as for the lists below: use a test router.
+What `careful` does not allow it never writes, wherever the value is from: an argument
+is then measured with the safe values, or not at all. Write `careful` before the first
+probe of such a menu.
+
+With `-menu` the probe fails when it has measured nothing in one of the menus (with
+`existing`: in none of them). The files are written all the same, with the reasons.
 
 `risky.go` has the fields that can restart, reset or lock out a router in any menu,
 such as `watch-address` of the watchdog, with the values that are safe. The probe and

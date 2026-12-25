@@ -6,8 +6,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// RouterOS writes the number 60 as vendor-class-id. The configuration keeps the number:
-// the plan after the apply is empty.
+// RouterOS has a word for the number 60, vendor-class-id, and still reports the number: the
+// plan after the apply is empty.
 func TestAccIpDhcpClientOptionNumber(t *testing.T) {
 	const address = "routeros_ip_dhcp_client_option.number"
 	config := providerConfig + `
@@ -30,7 +30,7 @@ resource "routeros_ip_dhcp_client_option" "number" {
 						Config: config,
 						Check: resource.ComposeTestCheckFunc(
 							testResourcePrimaryInstanceId(address),
-							testCheckRouterItemAttr(address, "/ip/dhcp-client/option", "code", "vendor-class-id"),
+							testCheckRouterItemAttr(address, "/ip/dhcp-client/option", "code", "60"),
 						),
 					},
 					{Config: config, PlanOnly: true},

@@ -357,7 +357,8 @@ and `disabled` gives way only to an own part that names it, or the chain of a fi
 rule (`safeBy`).
 
 `-menu existing` stands for the menus of the provider with an argument whose clearing
-value has no source: a plan cannot show the removal of such an argument. The probe
+value has no source: a plan cannot show the removal of such an argument. An argument
+that `cleared/` has as `unknown` is measured again, one with a verdict is not. The probe
 writes its files after each menu, so that a run that is stopped, or takes more than
 three hours, keeps the menus that are done.
 

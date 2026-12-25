@@ -16,6 +16,11 @@ import (
 // shows is no answer: sent back, it can be refused, or mean something else.
 const existingMenus = "existing"
 
+// answered tells whether a measurement says what clears the argument, or that nothing
+// does. An unknown is no answer: the next run, with better samples or another probe, can
+// have one.
+func answered(b clearBehavior) bool { return b.Obs != "" && b.Obs != clearUnknown }
+
 // unsourced are those arguments, by menu.
 func unsourced(resources map[string]*schema.Resource, dump syntaxDump, menus map[string]menuInfo, cleared map[string]clearBehavior) map[string][]string {
 	args := map[string]string{} // "menu attribute"
@@ -32,7 +37,7 @@ func unsourced(resources map[string]*schema.Resource, dump syntaxDump, menus map
 		menu, _ := path.Default.(string)
 		for name := range r.Schema {
 			arg := args[menu+" "+name]
-			if arg == "" || slices.Contains(menus[menu].Unset, arg) || cleared[menu+" "+arg].Obs != "" {
+			if arg == "" || slices.Contains(menus[menu].Unset, arg) || answered(cleared[menu+" "+arg]) {
 				continue
 			}
 			switch routeros.RemovalOf(r.Schema, name) {

@@ -29,11 +29,13 @@ func TestUnsourced(t *testing.T) {
 		t.Fatal("nothing to measure in the provider")
 	}
 	t.Logf("%d arguments of %d menus", n, len(all))
-	// A measured one is not measured again.
+	// A measured one is not measured again, and one without a verdict is.
 	for menu, args := range all {
-		less := unsourced(resources, stable, info, map[string]clearBehavior{menu + " " + args[0]: {Obs: clearDone, Ways: []string{"empty"}}})
-		if slices.Contains(less[menu], args[0]) {
-			t.Errorf("%s %s again", menu, args[0])
+		for obs, again := range map[clearObservation]bool{clearDone: false, clearDiffers: false, clearNever: false, clearUnknown: true} {
+			less := unsourced(resources, stable, info, map[string]clearBehavior{menu + " " + args[0]: {Obs: obs}})
+			if slices.Contains(less[menu], args[0]) != again {
+				t.Errorf("%s %s, %s: want it again %v", menu, args[0], obs, again)
+			}
 		}
 		break
 	}

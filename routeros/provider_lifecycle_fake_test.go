@@ -558,16 +558,38 @@ var brokenLifecycles = map[string]struct {
 	},
 	"imported another item": {
 		lifecycle: lifecycleWifiSteering,
+		provider:  importsLast("routeros_wifi_steering", "/interface/wifi/steering"),
+		want:      `the import has another item: \*\w+, and the one of the test is \*\w+`,
+	},
+	// The steps before the import have no second item.
+	"imported another item, after steps of its own": {
+		lifecycle: lifecycleWifiSteering,
+		own: lifecycleOwn{beforeImport: []ownStep{{
+			why: "a step without the second item", values: map[string]any{"rrm": true},
+		}}},
+		provider: importsLast("routeros_wifi_steering", "/interface/wifi/steering"),
+		want:     `the import has another item: \*\w+, and the one of the test is \*\w+`,
+	},
+	"imported another item, in an order": {
+		lifecycle: orderedItems(),
+		own:       lifecycleOwn{untested: untestedBut("routeros_wifi_access_list", "action", "comment")},
+		provider:  importsLast("routeros_wifi_access_list", "/interface/wifi/access-list"),
+		want:      `the import has another item: \*\w+, and the one of the test is \*\w+`,
+	},
+	"sent more than the configuration has": {
+		lifecycle: lifecycleWifiSteering,
 		provider: func(p *schema.Provider) {
-			p.ResourcesMap["routeros_wifi_steering"].Importer = &schema.ResourceImporter{
-				StateContext: func(_ context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
-					id, err := lastItem("/interface/wifi/steering", m)
-					d.SetId(id)
-					return []*schema.ResourceData{d}, err
-				},
+			res := p.ResourcesMap["routeros_wifi_steering"]
+			create := res.CreateContext
+			res.CreateContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+				if diags := create(ctx, d, m); diags.HasError() {
+					return diags
+				}
+				url := &URL{Path: "/interface/wifi/steering/" + d.Id()}
+				return diag.FromErr(m.(Client).SendRequest(crudUpdate, url, MikrotikItem{"wnm": "yes", "more": "x"}, nil))
 			}
 		},
-		want: `the import has another item: comment is "lifecycle", and the one of the test has "lifecycle changed"`,
+		want: `the provider sent more = "x", which the configuration does not have`,
 	},
 	"changed another item": {
 		lifecycle: lifecycleWifiSteering,
@@ -616,6 +638,19 @@ var brokenLifecycles = map[string]struct {
 		broken: func(method, _ string, _ MikrotikItem) bool { return method == http.MethodPost && ignoreSet },
 		want:   `/radius/incoming is not as it was before the test: \[accept port\]`,
 	},
+}
+
+// importsLast makes the import take the last item of the menu, whatever it is asked for.
+func importsLast(name, path string) func(*schema.Provider) {
+	return func(p *schema.Provider) {
+		p.ResourcesMap[name].Importer = &schema.ResourceImporter{
+			StateContext: func(_ context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
+				id, err := lastItem(path, m)
+				d.SetId(id)
+				return []*schema.ResourceData{d}, err
+			},
+		}
+	}
 }
 
 // lastItem is the ID of the item that was added last.

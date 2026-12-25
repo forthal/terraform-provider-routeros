@@ -18,8 +18,8 @@ func TestAccRoutingTableTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/table", "routeros_routing_table"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/table", "routeros_routing_table"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingTableConfig(),
@@ -64,8 +64,8 @@ func TestAccRoutingTableFib(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/table", "routeros_routing_table"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/table", "routeros_routing_table"),
 				Steps: []resource.TestStep{
 					{Config: config("a", ""), Check: state("true")},
 					{Config: config("b", ""), ConfigPlanChecks: action(plancheck.ResourceActionUpdate), Check: state("true")},

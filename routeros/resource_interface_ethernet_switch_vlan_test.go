@@ -20,7 +20,7 @@ func TestAccInterfaceEthernetSwitchVlan_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: testCheckResourceDestroy("/interface/ethernet/switch/vlan",
 					"routeros_interface_ethernet_switch_vlan"),
 				Steps: []resource.TestStep{

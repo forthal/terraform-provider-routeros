@@ -43,8 +43,8 @@ resource "routeros_queue_type" "t049" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/dhcp-server/lease", "routeros_ip_dhcp_server_lease"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/dhcp-server/lease", "routeros_ip_dhcp_server_lease"),
 				Steps: []resource.TestStep{
 					{Config: config(`lease_time = "90"`, `bootp_lease_time = "1h"`)},
 					{

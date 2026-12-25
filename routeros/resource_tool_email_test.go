@@ -16,8 +16,8 @@ func TestAccToolEmailTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/tool/e-mail", "routeros_email"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/tool/e-mail", "routeros_email"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolEmailConfig(),

@@ -19,8 +19,8 @@ func TestAccBridgeFilterTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/bridge/filter", "routeros_interface_bridge_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/bridge/filter", "routeros_interface_bridge_filter"),
 
 				Steps: []resource.TestStep{
 					{
@@ -107,8 +107,8 @@ resource "routeros_interface_bridge_filter" "stp" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
 				Steps: []resource.TestStep{
 					{
 						Config: config(arp, stp),
@@ -162,7 +162,7 @@ resource "routeros_interface_bridge_filter" "rule" {
 				t.Setenv("TF_ACC_PROVIDER_NAMESPACE", "forthal")
 				for i := range steps {
 					if steps[i].ExternalProviders == nil {
-						steps[i].ProviderFactories = testAccProviderFactories
+						steps[i].ProtoV5ProviderFactories = testAccProviderFactories
 					}
 				}
 				resource.Test(t, resource.TestCase{
@@ -250,8 +250,8 @@ resource "routeros_interface_bridge_filter" "vlan" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_filter"),
 				Steps: []resource.TestStep{
 					{Config: with("1", "4", "10", "3"), Check: onRouter("1", "4", "10", "3")},
 					{Config: config("", ""), Check: onRouter("", "", "", "")},
@@ -330,8 +330,8 @@ resource "routeros_interface_bridge_filter" "rule" {
 					{ExternalProviders: release, Config: config("ingress_priority = 4")},
 					{ExternalProviders: release, Config: config(""), Check: testCheckRouterItemAttr(address, path, "ingress-priority", "0")},
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config(""),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config(""),
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
 						}},
@@ -350,8 +350,8 @@ resource "routeros_interface_bridge_filter" "rule" {
 					{ExternalProviders: release, Config: config("ingress_priority = 0"),
 						Check: testCheckRouterItemAttr(address, path, "ingress-priority", "")},
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            config("ingress_priority = 0"),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   config("ingress_priority = 0"),
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction(address, plancheck.ResourceActionUpdate),
 						}},

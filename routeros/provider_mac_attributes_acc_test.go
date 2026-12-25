@@ -43,8 +43,8 @@ resource "routeros_ip_firewall_nat" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/arp", "routeros_ip_arp"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/arp", "routeros_ip_arp"),
 				Steps: []resource.TestStep{
 					{Config: config("02-00-00-00-35-ab"), Check: check("02:00:00:00:35:AB")},
 					{Config: config("02:00:00:00:35:ab"), PlanOnly: true},
@@ -111,8 +111,8 @@ resource "routeros_` + name + `" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/firewall/filter", "routeros_ip_firewall_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/firewall/filter", "routeros_ip_firewall_filter"),
 				Steps: []resource.TestStep{
 					{Config: config("02-00-00-00-35-ab"), Check: check("02:00:00:00:35:AB")},
 					{Config: config("02:00:00:00:35:ab"), PlanOnly: true},

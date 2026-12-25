@@ -382,9 +382,9 @@ resource "routeros_wifi_security_multi_passphrase" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/gre6", "routeros_interface_gre6"),
-				Steps:             steps,
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/gre6", "routeros_interface_gre6"),
+				Steps:                    steps,
 			})
 		})
 	}
@@ -422,8 +422,8 @@ resource "routeros_routing_bgp_connection" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
 				Steps: []resource.TestStep{
 					{Config: config(""), ExpectError: regexp.MustCompile("instance is missing"), PlanOnly: true},
 					{

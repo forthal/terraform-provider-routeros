@@ -41,8 +41,8 @@ resource "routeros_tool_graphing_queue" "t049" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/wireguard", "routeros_interface_wireguard"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/wireguard", "routeros_interface_wireguard"),
 				Steps: []resource.TestStep{
 					{
 						Config: providerConfig + fmt.Sprintf(config, "t049"),
@@ -103,7 +103,7 @@ resource "routeros_tool_graphing_queue" "t049" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: resource.ComposeTestCheckFunc(
 					testCheckResourceDestroy("/tool/graphing/interface", "routeros_tool_graphing_interface"),
 					testCheckResourceDestroy("/tool/graphing/queue", "routeros_tool_graphing_queue"),
@@ -171,8 +171,8 @@ resource "routeros_interface_bridge" "other" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/address", "routeros_ip_address"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/address", "routeros_ip_address"),
 				Steps: []resource.TestStep{
 					step(`address = "192.0.2.1"`, "192.0.2.1/32", "192.0.2.1"),
 					step(`address = "192.0.2.2"`, "192.0.2.2/32", "192.0.2.2"),

@@ -19,8 +19,8 @@ func TestAccTimeAttributes(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/bridge", "routeros_interface_bridge"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/bridge", "routeros_interface_bridge"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccTimeAttributesConfig("90", "20", "3600"),

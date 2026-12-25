@@ -18,8 +18,8 @@ func TestAccPppoeServerTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/pppoe-server/server", "routeros_pppoe_server"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/pppoe-server/server", "routeros_pppoe_server"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccPppoeServerConfig(name, "service1", "10", "2", "disabled"),

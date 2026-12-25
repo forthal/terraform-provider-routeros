@@ -16,8 +16,8 @@ func TestAccUserManagerUserTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/user-manager/user", "routeros_user_manager_user"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/user-manager/user", "routeros_user_manager_user"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccUserManagerUserConfig(""),
@@ -76,8 +76,8 @@ func TestAccUserManagerUserTest_otpSecret(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/user-manager/user", "routeros_user_manager_user"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/user-manager/user", "routeros_user_manager_user"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccUserManagerUserConfig(`otp_secret = "JBSWY3DPEHPK3PXP"`),

@@ -21,8 +21,8 @@ func TestAccIpHotspotUserTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpHotspotUserConfig(),
@@ -111,9 +111,9 @@ resource "routeros_ip_hotspot_user" "test" {
 				}
 				noop := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
 				resource.Test(t, resource.TestCase{
-					PreCheck:          func() { testAccPreCheck(t) },
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(path, "routeros_ip_hotspot_user"),
+					PreCheck:                 func() { testAccPreCheck(t) },
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(path, "routeros_ip_hotspot_user"),
 					Steps: []resource.TestStep{
 						// Each step also ends with a plan that has to be empty.
 						{Config: config(""), Check: check("", "")},

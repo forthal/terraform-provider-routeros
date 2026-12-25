@@ -16,8 +16,8 @@ func TestAccInterfaceVethTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/veth", "routeros_interface_veth"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/veth", "routeros_interface_veth"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceVethConfig(),

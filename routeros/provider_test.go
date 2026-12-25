@@ -12,6 +12,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
@@ -19,7 +20,12 @@ import (
 )
 
 var testAccProvider *schema.Provider
-var testAccProviderFactories map[string]func() (*schema.Provider, error)
+
+type protoFactories = map[string]func() (tfprotov5.ProviderServer, error)
+
+// testAccProviderFactories is testAccProvider as Terraform gets it, with the layer of
+// provider_left_out_attributes.go, and with the check of clearedServer.
+var testAccProviderFactories protoFactories
 var testNames = []string{"API", "REST"}
 
 var reHost = regexp.MustCompile(`^(?:\S+://)?(\S+?)(?::\d+)*$`)
@@ -35,10 +41,8 @@ provider "routeros" {
 
 func init() {
 	testAccProvider = Provider()
-	testAccProviderFactories = map[string]func() (*schema.Provider, error){
-		"routeros": func() (*schema.Provider, error) {
-			return testAccProvider, nil
-		},
+	testAccProviderFactories = protoFactories{
+		"routeros": func() (tfprotov5.ProviderServer, error) { return testServer(testAccProvider), nil },
 	}
 }
 

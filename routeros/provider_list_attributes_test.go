@@ -880,9 +880,9 @@ func testAccListUpgradeFromRelease(t *testing.T, path, resourceType, config, new
 					},
 					testAccStepNoChange(newConfig),
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            changedConfig,
-						Check:             check,
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   changedConfig,
+						Check:                    check,
 					},
 				},
 			})

@@ -17,8 +17,8 @@ func TestAccInterfaceBridgeHostTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_host"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_host"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceBridgeHostConfig(`interface = routeros_interface_bridge_port.ether3.interface
@@ -67,8 +67,8 @@ func TestAccInterfaceBridgeHostTest_noVlan(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_host"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_host"),
 				Steps: []resource.TestStep{
 					{
 						Config: providerConfig + `

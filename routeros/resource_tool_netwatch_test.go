@@ -19,7 +19,7 @@ func TestAccToolNetwatchTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolNetwatchConfig(),
@@ -78,8 +78,8 @@ func TestAccToolNetwatchTest_dnsHttps(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolNetwatchDnsHttpsConfig(""),
@@ -178,8 +178,8 @@ func TestAccToolNetwatchTest_from726(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/tool/netwatch", "routeros_tool_netwatch"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolNetwatchFrom726Config(`

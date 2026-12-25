@@ -118,6 +118,12 @@ Where the types can come from:
    Amended 2026-12-23: `arp_gratuitous` of the bridge filter is such a matcher,
    too.
 
+   Amended 2026-12-25: the reason above is out of date. The provider now plans
+   the removal of a `false` itself (`provider_left_out_attributes.go`,
+   ADR-0003, decision 8), so a matcher with three states could be a
+   `TypeBool`. These two stay strings: another type would change the
+   configurations and states of users, and gains them nothing.
+
    Amended 2026-12-23 (the owner's decision): the provider takes only the
    full words of RouterOS, not an abbreviation that RouterOS completes (`no`
    for `none`). An abbreviation is refused at the plan with the full words in

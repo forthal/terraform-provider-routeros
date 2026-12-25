@@ -21,7 +21,7 @@ func TestAccInterfaceWirelessCapTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceWirelessCapConfig(`"wlan1", "wlan2"`, `"192.0.2.1", "192.0.2.2"`),

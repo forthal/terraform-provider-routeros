@@ -360,7 +360,7 @@ resource "routeros_interface_vlan" "test" {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
+					ProtoV5ProviderFactories: testAccProviderFactories,
 					Steps: []resource.TestStep{{
 						Config:      providerConfig + tt.config,
 						PlanOnly:    true,

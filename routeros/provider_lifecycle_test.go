@@ -2,12 +2,10 @@ package routeros
 
 import (
 	"cmp"
-	"context"
 	"errors"
 	"fmt"
 	"maps"
 	"os"
-	"path/filepath"
 	"reflect"
 	"regexp"
 	"slices"
@@ -15,8 +13,8 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
-	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -69,21 +67,10 @@ type lifecycleOwn struct {
 	// The exceptions, attributes by reason.
 	untested    why // no value at all
 	required    why // RouterOS refuses an item without it, and the schema has it as optional
-	fixed       why // the same value in every step, also in those that leave others out, unless it is in cleared
+	fixed       why // the same value in every step, also in those that leave others out
 	replaced    why // a change replaces the item
-	cleared     why // left out, the value on the router goes away; other attributes keep it (ADR-0003, decision 8)
-	refused     why // left out, the update fails: RouterOS refuses the empty value that the provider sends; also for a fixed one
-	preset      why // on the router before the resource, and not in the configuration: the plan is not empty after the apply
 	notReported why // RouterOS does not show the value: neither compared nor imported
 	notImported why // compared, and not imported
-
-	// refusedAs is the error of RouterOS for an attribute in refused, where it
-	// does not name the argument.
-	refusedAs map[string]string
-
-	// onlyValue is for an attribute in refused that some routers take the empty
-	// value for, and set to the only value that is possible there.
-	onlyValue map[string]ownCondition
 
 	// skip leaves out a step, by its name.
 	skip map[lifecycleStep]string
@@ -95,27 +82,6 @@ type lifecycleOwn struct {
 
 // why has attributes by the reason of an exception.
 type why map[string][]string
-
-// planShowsIt is the usual reason for cleared: the schema has neither a default
-// nor AlwaysPresentNotUserProvided, so the plan shows value -> null, and the
-// update sends an empty value.
-const planShowsIt = "the plan shows the removal, and the update sends an empty value"
-
-// refusesEmpty is the usual reason for refused: as planShowsIt, but RouterOS has
-// no empty value for the argument.
-const refusesEmpty = "the plan shows the removal, and RouterOS refuses the empty value that the update sends"
-
-// staysOnPlan is the usual reason for preset: a value from the factory, or set
-// by hand, is a removal for the plan. The apply that creates the resource leaves
-// it, so that the plan after it is not empty, and the next one clears it. That
-// contradicts decision 8 of ADR-0003.
-const staysOnPlan = "the plan shows the removal of a value that was never in the configuration, and only the second apply sends it"
-
-// ownCondition is something that is true on some routers only.
-type ownCondition struct {
-	why string
-	on  func(t *testing.T) bool
-}
 
 type ownValue struct {
 	pair pair
@@ -188,17 +154,18 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepImport, stepLe
 
 // testLifecycle runs the standard test of a resource, over the API and REST:
 //
-//  1. only what is required, created and removed; in a settings menu with
-//     values in preset on the router
+//  1. only what is required, created and removed; in a settings menu with other
+//     values on the router, which have to stay
 //  2. created with the first values
 //  3. changed in place to the second values
 //  4. replaced, where an attribute needs that
 //  5. the own steps
 //  6. imported and compared
-//  7. without the optional attributes: the router keeps their values
+//  7. without the optional attributes: the router loses the values whose removal
+//     the plan shows, and keeps the others (ADR-0003, decision 8)
 //  8. removed
 //
-// One without an attribute in refused has to fail, before step 7.
+// One that RouterOS cannot clear is an error in the plan, before step 7.
 //
 // After each step the values on the router are compared, and the test framework
 // plans again, which has to be empty.
@@ -243,10 +210,9 @@ type lifecycleRun struct {
 	own     lifecycleOwn
 	schema  map[string]*schema.Schema
 	field   func(attribute string) string
-	unsets  []string // the arguments that some release can unset
 	offline bool
 	// Attributes by exception.
-	fixed, required, replaced, cleared, refused, preset, notReported, notImported map[string]bool
+	fixed, required, replaced, notReported, notImported map[string]bool
 }
 
 func (l lifecycle) address() string { return l.resource + ".test" }
@@ -264,13 +230,6 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 	}
 	if len(own) == 1 {
 		r.own = own[0]
-	}
-	files, err := filepath.Glob(unsetDir + "/*.txt")
-	if err != nil || len(files) == 0 {
-		return nil, fmt.Errorf("no files in %s: %v", unsetDir, err)
-	}
-	for _, file := range files {
-		r.unsets = append(r.unsets, readUnsetFile(t, file)[l.path]...)
 	}
 	var errs []error
 	wrong := func(format string, a ...any) { errs = append(errs, fmt.Errorf(format, a...)) }
@@ -343,19 +302,6 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 	r.fixed = exception("fixed", r.own.fixed)
 	r.replaced = exception("replaced", r.own.replaced)
 	r.required = exception("required", r.own.required)
-	r.cleared = exception("cleared", r.own.cleared)
-	r.refused = exception("refused", r.own.refused)
-	for name, message := range r.own.refusedAs {
-		if !r.refused[name] || strings.TrimSpace(message) == "" {
-			wrong("refusedAs: %s is not in refused, or has no message", name)
-		}
-	}
-	for name, c := range r.own.onlyValue {
-		if !r.refused[name] || strings.TrimSpace(c.why) == "" || c.on == nil {
-			wrong("onlyValue: %s is not in refused, or has no reason or no function", name)
-		}
-	}
-	r.preset = exception("preset", r.own.preset)
 	r.notReported = exception("notReported", r.own.notReported)
 	r.notImported = exception("notImported", r.own.notImported)
 
@@ -402,25 +348,6 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		if r.required[name] && (attr.Required || r.fixed[name]) {
 			wrong("required: %s needs no entry: it is in every step anyway", name)
 		}
-		if r.refused[name] && (attr.Required || attr.Default != nil || r.keeps(name) || r.cleared[name]) {
-			wrong("refused: %s cannot be: nothing empty is sent for it, or cleared says that RouterOS takes it", name)
-		}
-		if !attr.Required && !attr.Computed && attr.Default == nil && !r.replaced[name] &&
-			!r.keeps(name) && !r.clearedByStandard(name) && !r.cleared[name] && !r.refused[name] {
-			// A no on the router does not tell a value that was kept from one that was cleared, the schema does.
-			wrong("%s goes away when it is left out, as the schema has neither a default nor AlwaysPresentNotUserProvided: "+
-				"add a reason to cleared, or to refused if RouterOS takes no empty value", name)
-		}
-		if r.cleared[name] && (attr.Required || attr.Default != nil || r.keeps(name) || r.clearedByStandard(name)) {
-			wrong("cleared: %s needs no entry: it keeps its value, goes back to its default, or is cleared anyway", name)
-		}
-		switch stays := r.settings && !r.inEveryStep(name) && !attr.Computed && attr.Default == nil && !r.keeps(name); {
-		case stays && !r.preset[name]:
-			wrong("%s: the plan shows the removal of a value that the router has already, as the schema has neither a default "+
-				"nor AlwaysPresentNotUserProvided: add a reason to preset", name)
-		case !stays && r.preset[name]:
-			wrong("preset: %s needs no entry: a value that the router has already is not on the plan", name)
-		}
 	}
 	for name := range r.values {
 		if !settable(r.schema, name) {
@@ -433,8 +360,8 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 			first[name], second[name] = plain(v[0]), plain(v[1])
 		}
 	}
-	if left, changeable := r.leftOut(first, second); len(left) > 0 && len(changeable) == 0 && r.own.skip[stepLeftOut] == "" {
-		wrong("cleared: no update leaves out %s, as no other argument changes: give one two values, or skip %q with a reason",
+	if left, _, changeable := r.leftOut(first, second); len(left) > 0 && len(changeable) == 0 && r.own.skip[stepLeftOut] == "" {
+		wrong("no update leaves out %s, as no other argument changes: give one two values, or skip %q with a reason",
 			strings.Join(left, ", "), stepLeftOut)
 	}
 	return r, errors.Join(errs...)
@@ -506,29 +433,48 @@ func (r *lifecycleRun) checkValue(name string, v any) error {
 // keeps tells whether the schema hides the removal of an attribute from the
 // configuration (AlwaysPresentNotUserProvided, TimeEqual and others): nothing is
 // sent then, also where the attribute has a default.
-func (r *lifecycleRun) keeps(name string) bool {
-	attr := r.schema[name]
-	if attr.DiffSuppressFunc == nil {
-		return false
-	}
-	leftOut := cty.ObjectVal(map[string]cty.Value{name: cty.NullVal(cty.DynamicPseudoType)})
-	d, err := schema.InternalMap(r.schema).Data(nil, &sdkterraform.InstanceDiff{RawConfig: leftOut})
-	return err == nil && attr.DiffSuppressFunc(name, "1", "2", d)
-}
+func (r *lifecycleRun) keeps(name string) bool { return keptWhenLeftOut(r.schema, name) }
 
-// clearedByStandard tells whether an attribute that is left out loses its value
-// on the router, without a reason of its own: the plan shows it, and RouterOS
-// has no value for a comment, an argument it can unset, or a block (ADR-0003,
-// decision 8, amended 2026-12-20).
-func (r *lifecycleRun) clearedByStandard(name string) bool {
-	attr := r.schema[name]
-	if _, block := attr.Elem.(*schema.Resource); block && !attr.Computed {
+// clearedOnRemoval tells whether an attribute that is removed from the
+// configuration loses its value on the router: the plan shows it.
+func (r *lifecycleRun) clearedOnRemoval(name string) bool {
+	if _, block := r.schema[name].Elem.(*schema.Resource); block && !r.schema[name].Computed {
 		return true
 	}
-	if attr.Computed || r.keeps(name) {
-		return false
+	return slices.Contains(shownWhenLeftOut(r.schema), name) || slices.Contains(alwaysManaged[r.path], name)
+}
+
+// clearing is how the provider clears an attribute, with the others in values.
+// A block has no rule.
+func (r *lifecycleRun) clearing(name string, values map[string]any) clearing {
+	if _, block := r.schema[name].Elem.(*schema.Resource); block {
+		return clearing{key: name}
 	}
-	return name == KeyComment || slices.Contains(r.unsets, r.field(name))
+	planned := map[string]cty.Value{}
+	for name := range r.schema {
+		v, ok := values[name]
+		if !ok {
+			v = r.schema[name].Default
+		}
+		switch v := plain(v).(type) {
+		case string:
+			planned[name] = cty.StringVal(v)
+		case ref:
+			planned[name] = cty.StringVal(v.value)
+		case []string:
+			planned[name] = cty.ListValEmpty(cty.String)
+			if len(v) > 0 {
+				list := []cty.Value{}
+				for _, e := range v {
+					list = append(list, cty.StringVal(e))
+				}
+				planned[name] = cty.ListVal(list)
+			}
+		default:
+			planned[name] = cty.NullVal(cty.String)
+		}
+	}
+	return clearingOf(r.schema, name, cty.ObjectVal(planned))
 }
 
 // run is the test on one router, over one transport.
@@ -556,9 +502,12 @@ func (r *lifecycleRun) run(t *testing.T) {
 			run = resource.UnitTest
 		}
 		run(t, resource.TestCase{
-			ProviderFactories: testAccProviderFactories,
-			Steps:             steps,
-			CheckDestroy:      r.checkDestroyed,
+			// Without clearedServer: the steps check every attribute on the router themselves.
+			ProtoV5ProviderFactories: protoFactories{
+				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
+			},
+			Steps:        steps,
+			CheckDestroy: r.checkDestroyed,
 		})
 		if t.Failed() {
 			t.FailNow()
@@ -574,13 +523,7 @@ func (r *lifecycleRun) run(t *testing.T) {
 		}
 	}
 	if r.runs(t, stepMinimal) && len(minimal) < len(create) {
-		if len(r.preset) > 0 {
-			for _, steps := range r.presetSteps(t, minimal, values) {
-				test(steps...)
-			}
-		} else {
-			test(r.step(minimal, r.expectSet(minimal)))
-		}
+		test(r.minimalSteps(t, minimal, values)...)
 	}
 
 	steps := []resource.TestStep{r.step(create, r.expectSet(create))}
@@ -626,7 +569,6 @@ func (r *lifecycleRun) run(t *testing.T) {
 		})
 	}
 	if r.runs(t, stepLeftOut) {
-		steps = append(steps, r.refusedSteps(t, update)...)
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
@@ -823,7 +765,7 @@ func hclValue(v any) string {
 type expected struct {
 	value   string
 	list    bool // of values with commas, in any order
-	none    bool // no value: left out of the reply, empty, or the no or 0 that the provider sends for it
+	none    bool // no value: left out of the reply, empty, or value, the one that clears it; without value also no and 0
 	because string
 }
 
@@ -841,7 +783,7 @@ func yesNoAs(v string) string {
 func (e expected) matches(item MikrotikItem, field string) bool {
 	got, reported := item[field]
 	if e.none {
-		return !reported || slices.Contains([]string{"", "false", "no", "0"}, got)
+		return !reported || got == "" || yesNoAs(got) == yesNoAs(e.value) || e.value == "" && slices.Contains([]string{"false", "no", "0"}, got)
 	}
 	if e.list {
 		g, w := strings.Split(got, ","), strings.Split(e.value, ",")
@@ -893,86 +835,56 @@ func (r *lifecycleRun) expectSet(values map[string]any) map[string]expected {
 }
 
 // expectLeftOut adds what the router reports for an attribute that is not in
-// the configuration any more, and was v.
-func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v any) {
+// the configuration any more, and was v. values are the ones that stay.
+func (r *lifecycleRun) expectLeftOut(want map[string]expected, name string, v any, values map[string]any) {
 	switch attr := r.schema[name]; {
 	case attr.Default != nil && !r.keeps(name):
 		r.expect(want, name, attr.Default, "left out, and the default of the provider")
-	case r.cleared[name] || r.clearedByStandard(name):
-		r.expect(want, name, v, "")
+	case r.clearedOnRemoval(name):
+		how := r.clearing(name, values)
+		if how.key == "" {
+			return // Nothing is sent: RouterOS does not report it any more.
+		}
 		cleared := map[string]expected{}
 		r.expect(cleared, name, v, "")
 		for field := range cleared {
-			want[field] = expected{none: true, because: "left out, and the plan showed that it goes away"}
+			want[field] = expected{none: true, value: how.value, because: "left out, and the plan showed that it goes away"}
 		}
 	default:
-		r.expect(want, name, v, "left out: the router keeps it (ADR-0003, decision 8), or cleared says why not")
+		r.expect(want, name, v, "left out: the router keeps it (ADR-0003, decision 8)")
 	}
 }
 
-// presetSteps create a settings resource with only what is required, on a router
-// with values that are not in the configuration. The values are set here: the
-// ones from the factory differ, show-dummy-rule of /ip/upnp is on, and other
-// menus have none. The first apply has to leave them, with their removal, and
-// nothing else, on the plan. The second clears them. Those in refused would make
-// it fail (refusedSteps), so they have a test of their own before that, without
-// the second apply, and are unset by hand after it. An entry in preset that is
-// not true any more fails the test.
-func (r *lifecycleRun) presetSteps(t *testing.T, minimal map[string]any, values map[string]pair) [][]resource.TestStep {
+// minimalSteps create the resource with only what is required. In a settings
+// menu the router then has other values, set by hand here, as the ones from the
+// factory differ. They were never in the configuration, so they have to stay,
+// and the plan after the apply is empty.
+func (r *lifecycleRun) minimalSteps(t *testing.T, minimal map[string]any, values map[string]pair) []resource.TestStep {
 	t.Helper()
-	var all, clearable []string
-	unset := MikrotikItem{}
-	for _, name := range slices.Sorted(maps.Keys(r.preset)) {
-		if _, ok := values[name]; !ok {
-			continue // The release does not have it yet.
+	want, set := r.expectSet(minimal), MikrotikItem{}
+	for _, name := range slices.Sorted(maps.Keys(values)) {
+		if _, block := r.schema[name].Elem.(*schema.Resource); block || !r.settings || r.inEveryStep(name) || !r.clearedOnRemoval(name) {
+			continue
 		}
-		all = append(all, name)
-		if r.refused[name] {
-			unset["!"+r.field(name)] = ""
-		} else {
-			clearable = append(clearable, name)
+		value := values[name][0]
+		if r.schema[name].Type == schema.TypeBool {
+			value = true // What the factory has for most is no.
+		}
+		r.expect(want, name, value, "set by hand, and not in the configuration")
+		set[r.field(name)] = want[r.field(name)].value
+		if value == true {
+			set[r.field(name)] = "yes"
 		}
 	}
-	created := func(names []string, before ...MikrotikItem) resource.TestStep {
-		want, set := r.expectSet(minimal), MikrotikItem{}
-		for _, name := range names {
-			value := values[name][0]
-			if r.schema[name].Type == schema.TypeBool {
-				value = true // A no is not on the plan.
-			}
-			r.expect(want, name, value, "set by hand, and not in the configuration")
-			set[r.field(name)] = want[r.field(name)].value
-			if value == true {
-				set[r.field(name)] = "yes"
-			}
-		}
-		step := r.staysOnPlan(r.step(minimal, want), names...)
-		step.PreConfig = func() {
-			for _, item := range append(before, set) {
-				r.setByHand(t, item, values)
-			}
-		}
-		return step
+	step := r.step(minimal, want)
+	if len(set) == 0 {
+		return []resource.TestStep{step}
 	}
-
-	var tests [][]resource.TestStep
-	var before []MikrotikItem
-	if len(clearable) < len(all) {
-		var steps []resource.TestStep
-		if r.own.config.hcl != "" {
-			steps = append(steps, resource.TestStep{Config: providerConfig + r.own.config.hcl}) // What the values refer to.
-		}
-		tests = append(tests, append(steps, created(all)))
-		before = append(before, unset)
+	step.PreConfig = func() { r.setByHand(t, set, values) }
+	if r.own.config.hcl == "" {
+		return []resource.TestStep{step}
 	}
-	if len(clearable) == 0 {
-		return tests
-	}
-	want := r.expectSet(minimal)
-	for _, name := range clearable {
-		want[r.field(name)] = expected{none: true, because: "not in the configuration, and the plan showed that it goes away"}
-	}
-	return append(tests, []resource.TestStep{created(clearable, before...), r.step(minimal, want)})
+	return []resource.TestStep{{Config: providerConfig + r.own.config.hcl}, step} // First what the values refer to.
 }
 
 // setByHand sets values in a settings menu without Terraform. An item among
@@ -992,114 +904,55 @@ func (r *lifecycleRun) setByHand(t *testing.T, item MikrotikItem, values map[str
 	}
 }
 
-// staysOnPlan demands that the plan after the step still removes the attributes,
-// and changes nothing else: a known bug of the provider.
-func (r *lifecycleRun) staysOnPlan(s resource.TestStep, names ...string) resource.TestStep {
-	s.ExpectNonEmptyPlan = true
-	s.ConfigPlanChecks.PostApplyPostRefresh = append(s.ConfigPlanChecks.PostApplyPostRefresh, removals{r.address(), names})
-	return s
-}
-
-// removals is a plan that updates a resource in place, removes these attributes
-// of it, in this order, and changes nothing else.
-type removals struct {
-	address string
-	names   []string
-}
-
-func (p removals) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, resp *plancheck.CheckPlanResponse) {
-	empty := func(v any) bool {
-		list, isList := v.([]any)
-		return v == nil || v == "" || v == false || v == float64(0) || isList && len(list) == 0
-	}
-	var got []string
-	for _, change := range req.Plan.ResourceChanges {
-		actions := change.Change.Actions
-		if own := change.Address == p.address; own && !actions.Update() || !own && !actions.NoOp() && !actions.Read() {
-			resp.Error = fmt.Errorf("the plan after the apply has %v for %s, want an update of %s and nothing else", actions, change.Address, p.address)
-			return
-		}
-		before, _ := change.Change.Before.(map[string]any)
-		after, _ := change.Change.After.(map[string]any)
-		for _, name := range slices.Sorted(maps.Keys(before)) {
-			switch {
-			case empty(before[name]) && empty(after[name]) || reflect.DeepEqual(before[name], after[name]):
-			case change.Address == p.address && empty(after[name]):
-				got = append(got, name)
-			default:
-				got = append(got, change.Address+"."+name+" (changed)")
-			}
-		}
-	}
-	if !slices.Equal(got, p.names) {
-		resp.Error = fmt.Errorf("the plan after the apply removes %v, want %v", got, p.names)
-	}
-}
-
-// refusedSteps removes the attributes in refused from the configuration, one at
-// a time: the update has to fail, and an entry that is not true any more fails
-// the test. On a router with only one possible value (onlyValue), RouterOS takes
-// that one, and the removal stays on the plan.
-func (r *lifecycleRun) refusedSteps(t *testing.T, update map[string]any) []resource.TestStep {
-	t.Helper()
-	var steps []resource.TestStep
-	for _, name := range slices.Sorted(maps.Keys(r.refused)) {
-		if _, ok := update[name]; !ok {
-			continue // The release does not have it yet.
-		}
-		body := maps.Clone(update)
-		delete(body, name)
-		if c, ok := r.own.onlyValue[name]; ok && c.on(t) {
-			t.Logf("%s is not refused on this router: %s", name, c.why)
-			want := r.expectSet(body)
-			r.expect(want, name, update[name], "left out, and the only possible value")
-			steps = append(steps, r.staysOnPlan(r.step(body, want), name))
-			continue
-		}
-		steps = append(steps, resource.TestStep{
-			Config:      providerConfig + r.own.config.hcl + r.hcl(body),
-			ExpectError: r.refusal(name),
-		})
-	}
-	return steps
-}
-
-// refusal is the error of RouterOS for the empty value of an attribute. It names
-// the argument: "invalid value for argument src-address", "ambiguous value of
-// next-pool". Otherwise refusedAs has it. Terraform wraps the lines of an error.
-func (r *lifecycleRun) refusal(name string) *regexp.Regexp {
-	message := `value\s+(of|for(\s+argument)?)\s+` + regexp.QuoteMeta(r.field(name))
-	if own := r.own.refusedAs[name]; own != "" {
-		message = strings.Join(strings.Fields(regexp.QuoteMeta(own)), `\s+`)
-	}
-	return regexp.MustCompile(`(?s)(from\s+RouterOS\s+device|returned\s+response\s+code).*` + message + `([\s:,']|$)`)
-}
-
 // leftOut has the attributes that leftOutSteps removes from the configuration,
-// and those of which it can change one meanwhile.
-func (r *lifecycleRun) leftOut(create, update map[string]any) (left, changeable []string) {
+// those that it cannot, as RouterOS cannot clear them, and those of which it can
+// change one meanwhile.
+func (r *lifecycleRun) leftOut(create, update map[string]any) (left, refused, changeable []string) {
+	stays := map[string]any{}
+	for name, v := range update {
+		if r.schema[name].Required || r.fixed[name] || r.replaced[name] {
+			stays[name] = v
+		}
+	}
 	for _, name := range slices.Sorted(maps.Keys(update)) {
-		if !r.schema[name].Required && (!r.fixed[name] || r.cleared[name]) && !r.replaced[name] && !r.refused[name] {
+		_, stay := stays[name]
+		switch {
+		case r.replaced[name]:
+			continue
+		case !r.schema[name].Required && r.clearedOnRemoval(name) && r.clearing(name, stays).refused != "":
+			refused = append(refused, name) // Also a fixed one: nothing but a plan is made.
+			continue
+		case !stay:
 			left = append(left, name)
 		}
-		if !r.fixed[name] && !r.replaced[name] && !r.refused[name] && !reflect.DeepEqual(create[name], update[name]) {
+		if !r.fixed[name] && !reflect.DeepEqual(create[name], update[name]) {
 			changeable = append(changeable, name)
 		}
 	}
-	return left, changeable
+	return left, refused, changeable
 }
 
-// leftOutSteps removes the optional attributes from the configuration. The
-// first step still changes one attribute, so that an update is sent, which has
-// to leave the others alone. The second removes that one, too.
-func (r *lifecycleRun) leftOutSteps(create, update map[string]any) []resource.TestStep {
-	left, changeable := r.leftOut(create, update)
+// leftOutSteps removes the optional attributes from the configuration. One that
+// RouterOS cannot clear is an error in the plan, and stays. The next step still
+// changes one attribute, so that an update is sent, which has to leave alone
+// those that the router keeps. The last removes that one, too.
+func (r *lifecycleRun) leftOutSteps(create, update map[string]any) (steps []resource.TestStep) {
+	left, refused, changeable := r.leftOut(create, update)
 	base := maps.Clone(update)
 	for _, name := range left {
 		delete(base, name)
 	}
+	for _, name := range refused {
+		body := maps.Clone(base)
+		delete(body, name)
+		steps = append(steps, resource.TestStep{
+			Config:      providerConfig + r.own.config.hcl + r.hcl(body),
+			PlanOnly:    true,
+			ExpectError: regexp.MustCompile(regexp.QuoteMeta(name) + `\s+cannot\s+be\s+removed\s+from\s+the\s+configuration`),
+		})
+	}
 	if len(left) == 0 || len(changeable) == 0 {
-		return nil
+		return steps
 	}
 	// A required attribute rather than an optional one: it saves a step.
 	changed := changeable[0]
@@ -1115,10 +968,10 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) []resource.Te
 	want := r.expectSet(first)
 	for _, name := range left {
 		if name != changed {
-			r.expectLeftOut(want, name, update[name])
+			r.expectLeftOut(want, name, update[name], first)
 		}
 	}
-	steps := []resource.TestStep{r.step(first, want)}
+	steps = append(steps, r.step(first, want))
 	if r.schema[changed].Required {
 		return steps
 	}
@@ -1128,7 +981,7 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) []resource.Te
 		if name == changed {
 			v = create[name]
 		}
-		r.expectLeftOut(want, name, v)
+		r.expectLeftOut(want, name, v, base)
 	}
 	return append(steps, r.step(base, want))
 }

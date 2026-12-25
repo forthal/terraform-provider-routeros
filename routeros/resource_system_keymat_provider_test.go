@@ -17,8 +17,8 @@ func TestAccSystemKeymatProviderTest_hkdf(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/system/keymat-provider", "routeros_system_keymat_provider"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/system/keymat-provider", "routeros_system_keymat_provider"),
 				Steps: []resource.TestStep{
 					{
 						// RouterOS writes the secret in upper case, which must not show as a change.
@@ -72,8 +72,8 @@ func TestAccSystemKeymatProviderTest_qkd(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/system/keymat-provider", "routeros_system_keymat_provider"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/system/keymat-provider", "routeros_system_keymat_provider"),
 				Steps: []resource.TestStep{
 					{
 						// "ssl" is a certificate of the test router.

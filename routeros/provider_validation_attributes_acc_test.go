@@ -19,8 +19,8 @@ func TestAccValidatedAttributes(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/bridge/filter", "routeros_interface_bridge_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/bridge/filter", "routeros_interface_bridge_filter"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccValidatedAttributesConfig("2048", "5", "128", "none", "0s"),

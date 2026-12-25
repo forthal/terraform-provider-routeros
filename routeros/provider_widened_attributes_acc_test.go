@@ -232,8 +232,8 @@ func TestAccWidenedAttributes(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
 				Steps: []resource.TestStep{
 					{Config: testAccWidenedConfig(items, func(v widenedValue) string { return v.number })},
 					{
@@ -285,9 +285,9 @@ func TestAccWidenedAttributesUpgrade(t *testing.T) {
 					},
 					testAccStepNoChange(number),
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            testAccWidenedConfig(items, func(v widenedValue) string { return v.word }),
-						Check:             testCheckWidened(items, func(v widenedValue) string { return v.router }),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   testAccWidenedConfig(items, func(v widenedValue) string { return v.word }),
+						Check:                    testCheckWidened(items, func(v widenedValue) string { return v.router }),
 					},
 				},
 			})
@@ -412,7 +412,7 @@ resource "routeros_ovpn_server" "t049" {
 					testRestoreItem(t, "/interface/sstp-server/server", nil, "pfs", "enabled", "keepalive-timeout")
 					testOwnOvpnServer(t, "t049w")
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config("use_ipsec = true", "pfs = true", "netmask = 25"), Check: check("yes", "yes", "25")},
 					{Config: config(`use_ipsec = "yes"`, `pfs = "yes"`, `netmask = "255.255.255.128"`), PlanOnly: true},
@@ -521,8 +521,8 @@ resource "routeros_queue_simple" "t049" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/hotspot/user", "routeros_ip_hotspot_user"),
 				Steps: []resource.TestStep{
 					{Config: config(true, "a"), Check: check(true)},
 					{PreConfig: setBack(t), Config: config(false, "b"), Check: check(false)},

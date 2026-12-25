@@ -17,8 +17,8 @@ func TestAccInterfaceBridgePortMstOverrideTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_port_mst_override"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_port_mst_override"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceBridgePortMstOverrideConfig(`priority = "0x20"

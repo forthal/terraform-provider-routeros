@@ -406,9 +406,9 @@ resource "routeros_tool_romon_port" "test" {
 			update := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 				plancheck.ExpectResourceAction(secret, plancheck.ResourceActionUpdate)}}
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t) },
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
 				Steps: []resource.TestStep{
 					{
 						// Each step also ends with a plan that has to be empty.
@@ -440,11 +440,13 @@ resource "routeros_tool_romon_port" "test" {
 						Check:  secrets("t035-other", "t035-changed-too", "b"),
 					},
 					{
-						ResourceName:            secret,
-						ImportState:             true,
-						ImportStateId:           "t035",
-						ImportStateVerify:       true,
-						ImportStateVerifyIgnore: []string{"password"},
+						ResourceName:      secret,
+						ImportState:       true,
+						ImportStateId:     "t035",
+						ImportStateVerify: true,
+						// RouterOS reports the caller-id empty. An import has it, as every value that the
+						// router reports, and the record of the configuration has not (TestImportOfEmptyValues).
+						ImportStateVerifyIgnore: []string{"caller_id", "password"},
 						ImportStateCheck: func(states []*terraform.InstanceState) error {
 							if v := states[0].Attributes["password"]; v != "" {
 								return fmt.Errorf("the state has a password after the import (asterisks: %v)", v == hiddenSecret)
@@ -455,8 +457,8 @@ resource "routeros_tool_romon_port" "test" {
 				},
 			})
 			resource.Test(t, resource.TestCase{
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
 				Steps: []resource.TestStep{
 					{
 						// The item is on the router already. The import has no secret, so the plan shows an update, once.
@@ -607,8 +609,8 @@ resource "routeros_interface_wireguard" "made" {
 						),
 					},
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            after,
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   after,
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction(kept, plancheck.ResourceActionUpdate),
 							plancheck.ExpectResourceAction(security, plancheck.ResourceActionUpdate),

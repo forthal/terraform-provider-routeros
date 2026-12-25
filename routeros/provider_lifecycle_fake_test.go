@@ -1,13 +1,18 @@
 package routeros
 
 import (
+	"bufio"
+	"bytes"
 	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+	"net"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"os"
 	"os/exec"
 	"regexp"
@@ -17,7 +22,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/go-routeros/routeros/v3/proto"
 )
 
 // fakeRouter is the REST service of a router that takes every argument of every
@@ -28,8 +33,8 @@ type fakeRouter struct {
 	settings map[string]bool           // the menus with set and no add
 	menus    map[string][]MikrotikItem // the items by path
 	last     int
-	refuses  map[string]string // the arguments that have no empty value, and the error
-	only     map[string]string // the arguments with one possible value, which an empty one becomes
+	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
+	hides    map[string]string // the arguments with a value that RouterOS does not report
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
@@ -80,10 +85,7 @@ func testFakeProcess(t *testing.T, name string) (string, error) {
 // testFakeRouter starts a router for the test r and points the provider at it.
 func testFakeRouter(t *testing.T, r *lifecycleRun) *fakeRouter {
 	t.Helper()
-	f := &fakeRouter{settings: map[string]bool{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}, only: map[string]string{}}
-	for name := range r.refused {
-		f.refuses[r.field(name)] = cmp.Or(r.own.refusedAs[name], "invalid value for argument "+r.field(name))
-	}
+	f := &fakeRouter{settings: map[string]bool{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}}
 	if r.settings {
 		item := MikrotikItem{}
 		if v, ok := r.values[KeyName]; ok {
@@ -105,15 +107,6 @@ func testFakeRouter(t *testing.T, r *lifecycleRun) *fakeRouter {
 	t.Setenv("ROS_USERNAME", "admin")
 	version := RouterOSVersion
 	t.Cleanup(func() { RouterOSVersion = version })
-	for name, c := range r.own.onlyValue {
-		if !c.on(t) {
-			continue
-		}
-		f.mu.Lock()
-		delete(f.refuses, r.field(name))
-		f.only[r.field(name)] = fmt.Sprint(plain(r.values[name][1]))
-		f.mu.Unlock()
-	}
 	return f
 }
 
@@ -142,10 +135,7 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	for field, v := range sent {
-		if only := f.only[field]; v == "" && only != "" {
-			sent[field] = only
-		}
-		if message := f.refuses[field]; v == "" && message != "" {
+		if message := f.refuses[strings.TrimSuffix(field+"="+v, "=")]; message != "" {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
 			return
 		}
@@ -157,8 +147,13 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 
 	switch r.Method {
 	case http.MethodGet:
+		reported := func(item MikrotikItem) MikrotikItem {
+			item = maps.Clone(item)
+			maps.DeleteFunc(item, func(k, v string) bool { hidden, ok := f.hides[k]; return ok && v == hidden })
+			return item
+		}
 		if f.settings[menu] && f.menus[menu][0][".id"] == "" {
-			reply(http.StatusOK, f.menus[menu][0])
+			reply(http.StatusOK, reported(f.menus[menu][0]))
 			return
 		}
 		res := []MikrotikItem{}
@@ -169,7 +164,7 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					continue items
 				}
 			}
-			res = append(res, item)
+			res = append(res, reported(item))
 		}
 		reply(http.StatusOK, res)
 	case http.MethodPut:
@@ -225,6 +220,102 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// testFakeAPI serves the fake router over the API, too, and points the provider
+// at that: a command is the request of REST that does the same.
+func testFakeAPI(t *testing.T, f *fakeRouter) {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			conn, err := l.Accept()
+			if err != nil {
+				return
+			}
+			go f.serveAPI(conn)
+		}
+	}()
+	t.Setenv("ROS_HOSTURL", "api://"+l.Addr().String())
+}
+
+func (f *fakeRouter) serveAPI(conn net.Conn) {
+	defer func() { _ = conn.Close() }()
+	in, out := bufio.NewReader(conn), proto.NewWriter(conn)
+	send := func(words ...string) {
+		out.BeginSentence()
+		for _, word := range words {
+			out.WriteWord(word)
+		}
+		_ = out.EndSentence()
+	}
+	for {
+		words, err := readAPISentence(in)
+		if err != nil {
+			return
+		}
+		if len(words) == 0 || words[0] == "/login" {
+			send("!done")
+			continue
+		}
+		item, query := MikrotikItem{}, url.Values{}
+		for _, word := range words[1:] {
+			k, v, _ := strings.Cut(word[1:], "=")
+			if word[0] == '?' {
+				query.Set(k, v)
+			} else {
+				item[k] = v
+			}
+		}
+		i := strings.LastIndex(words[0], "/")
+		menu, command := words[0][:i], words[0][i+1:]
+		id := cmp.Or(item[".id"], item["numbers"])
+		method, path := http.MethodPost, words[0]
+		switch {
+		case command == "print":
+			method, path = http.MethodGet, menu+"?"+query.Encode()
+		case command == "add":
+			method, path = http.MethodPut, menu
+		case command == "set" && id != "":
+			method, path = http.MethodPatch, menu+"/"+id
+		case command == "remove" && menu != "/certificate":
+			method, path = http.MethodDelete, menu+"/"+id
+		}
+		body, _ := json.Marshal(item)
+		w := httptest.NewRecorder()
+		f.ServeHTTP(w, httptest.NewRequest(method, "/rest"+path, bytes.NewReader(body)))
+		if w.Code >= http.StatusBadRequest {
+			var failed struct{ Detail string }
+			_ = json.Unmarshal(w.Body.Bytes(), &failed)
+			send("!trap", "=message="+failed.Detail)
+			send("!done")
+			continue
+		}
+		if method == http.MethodPut {
+			_ = json.Unmarshal(w.Body.Bytes(), &item)
+			send("!done", "=ret="+item[".id"])
+			continue
+		}
+		if method == http.MethodGet {
+			var items []MikrotikItem
+			if json.Unmarshal(w.Body.Bytes(), &items) != nil {
+				items = []MikrotikItem{{}} // settings
+				_ = json.Unmarshal(w.Body.Bytes(), &items[0])
+			}
+			for _, item := range items {
+				words := []string{"!re"}
+				for k, v := range item {
+					words = append(words, "="+k+"="+v)
+				}
+				send(words...)
+			}
+		}
+		send("!done")
+	}
+}
+
 // set changes an item as the set of RouterOS does: !name unsets an argument.
 func (i MikrotikItem) set(sent MikrotikItem) {
 	for k, v := range sent {
@@ -241,6 +332,7 @@ func (i MikrotikItem) set(sent MikrotikItem) {
 var brokenLifecycles = map[string]struct {
 	lifecycle lifecycle
 	own       lifecycleOwn
+	before    func()
 	broken    func(method, path string, item MikrotikItem) (ignore bool)
 	want      string
 }{
@@ -284,29 +376,6 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `Step 4/4.*RouterOS reports comment = "lifecycle changed" .*want no value`,
 	},
-	"refused, and RouterOS takes it": {
-		lifecycle: lifecycleWifiSteering,
-		own:       lifecycleOwn{refused: why{"not true": {"comment"}}},
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if item["comment"] == "" {
-				delete(item, "comment")
-			}
-			return false
-		},
-		want: `Step 4/5, expected an error`,
-	},
-	"refused for another argument": {
-		lifecycle: lifecycleWifiSteering,
-		own:       lifecycleOwn{refused: why{"the second is not true": {"comment", "neighbor_group"}}},
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if v, ok := item["neighbor-group"]; ok && v == "" {
-				delete(item, "neighbor-group")
-				item["comment"] = ""
-			}
-			return false
-		},
-		want: `Step 5/6, expected an error with pattern, no match`,
-	},
 	"not sent, and not reported by RouterOS": {
 		lifecycle: lifecycleSystemRouterboardUsb,
 		own:       lifecycleOwn{notReported: why{"as in its test": {"type", "usb_mode"}}},
@@ -316,91 +385,34 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `RouterOS reports usb-mode = "" .*set to it`,
 	},
-	"fixed, cleared, and kept": {
+	"set by hand, and cleared": {
 		lifecycle: lifecycleIpUpnp,
-		own: lifecycleOwn{
-			values:  map[string]ownValue{"show_dummy_rule": {pair{true, true}, "part of this"}},
-			fixed:   why{"part of this": {"show_dummy_rule"}},
-			cleared: why{planShowsIt: {"allow_disable_external_interface", "show_dummy_rule"}},
-			preset:  why{staysOnPlan: {"allow_disable_external_interface"}},
-		},
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if item["show-dummy-rule"] == "no" {
-				delete(item, "show-dummy-rule")
-			}
-			return false
-		},
-		want: `RouterOS reports show-dummy-rule = "yes" .*want no value`,
-	},
-	"preset, and not on the plan any more": { // The router clears it with the first apply, as a fixed provider might.
-		lifecycle: lifecycleIpUpnp,
-		own:       ownIpUpnp,
 		broken: func(_, _ string, item MikrotikItem) bool {
 			if _, set := item["show-dummy-rule"]; !set {
 				item["show-dummy-rule"] = "no"
 			}
 			return false
 		},
-		want: `Step 1/2.*RouterOS reports show-dummy-rule = "no" .*set by hand`,
+		want: `Step 1/1.*RouterOS reports show-dummy-rule = "no" .*set by hand`,
 	},
-	"preset, and only one on the plan": {
-		lifecycle: lifecycleIpUpnp,
-		own:       ownIpUpnp,
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if item["show-dummy-rule"] == "yes" {
-				item["show-dummy-rule"] = ""
-			}
-			return false
-		},
-		want: `Step 1/2.*the plan after the apply removes \[allow_disable_external_interface\], want`,
-	},
-	"preset, and not cleared": {
-		lifecycle: lifecycleIpUpnp,
-		own:       ownIpUpnp,
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if item["show-dummy-rule"] == "no" {
-				delete(item, "show-dummy-rule")
-			}
-			return false
-		},
-		want: `Step 2/2.*RouterOS reports show-dummy-rule = "yes" .*want no value`,
-	},
-	"only one value, and refused": {
-		lifecycle: lifecycleWifiSteering,
+	"cannot be cleared, and is": { // By a provider without the rule.
+		lifecycle: lifecycleSystemLed,
 		own: lifecycleOwn{
-			refused:   why{"part of this": {"comment", "neighbor_group"}},
-			onlyValue: ownOnlyComment(true).onlyValue,
+			untested: why{"not part of this": {"color", "modem_signal_threshold"}},
+			required: why{"as in its test": {"type"}},
+			values:   map[string]ownValue{"leds": {pair{[]string{"led1"}, []string{"led2"}}, "part of this"}},
+		},
+		before: func() {
+			delete(neverCleared, "/system/leds")
+			clearingWays["/system/leds"] = map[string][]string{"empty": {"leds"}}
 		},
 		broken: func(_, _ string, item MikrotikItem) bool {
-			if v, ok := item["comment"]; ok && v == "" {
-				item["neighbor-group"] = "" // RouterOS refuses the request.
+			if item["leds"] == "" {
+				delete(item, "leds")
 			}
 			return false
 		},
-		want: `Step 4/6 error: .*invalid value for argument neighbor-group`,
-	},
-	"more than one value, and taken": {
-		lifecycle: lifecycleWifiSteering,
-		own:       ownOnlyComment(false),
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if v, ok := item["comment"]; ok && v == "" {
-				item["comment"] = "lifecycle changed"
-			}
-			return false
-		},
-		want: `Step 4/5, expected an error`,
-	},
-	"only one value, and cleared": {
-		lifecycle: lifecycleWifiSteering,
-		own:       ownOnlyComment(true),
-		broken: func(_, _ string, item MikrotikItem) bool {
-			if v, ok := item["comment"]; ok && v == "" {
-				delete(item, "comment")
-				item["!comment"] = ""
-			}
-			return false
-		},
-		want: `Step 4/5.*RouterOS reports comment = "" .*the only possible value`,
+		want: `RouterOS reports leds = ".+" .*want no value`,
 	},
 	"not removed": {
 		lifecycle: lifecycleWifiSteering,
@@ -435,62 +447,14 @@ var brokenLifecycles = map[string]struct {
 
 var ignoreSet bool
 
-// ownIpUpnp is what TestAccUPNPSettingsTest_basic has.
-var ownIpUpnp = lifecycleOwn{
-	cleared: why{planShowsIt: {"allow_disable_external_interface", "show_dummy_rule"}},
-	preset:  why{staysOnPlan: {"allow_disable_external_interface", "show_dummy_rule"}},
-}
-
-// ownOnlyComment is for a router where the comment has one possible value, or more.
-func ownOnlyComment(one bool) lifecycleOwn {
-	return lifecycleOwn{
-		refused:   why{"part of this": {"comment"}},
-		onlyValue: map[string]ownCondition{"comment": {why: "part of this", on: func(*testing.T) bool { return one }}},
-	}
-}
-
-// The plan with a removal that is expected has an update of the resource, and
-// nothing for the others.
-func TestLifecycleRemovals(t *testing.T) {
-	const (
-		own    = `{"address": "routeros_a.test", "change": {"actions": [%s], "before": {"comment": "a", "name": "n"}, "after": {"comment": %s, "name": "n"}}}`
-		other  = `{"address": "routeros_b.test", "change": {"actions": [%s], "before": {"name": "n"}, "after": {"name": "n"}}}`
-		update = `"update"`
-		noOp   = `"no-op"`
-	)
-	for name, tt := range map[string]struct {
-		own, comment, other string
-		want                string // in the error; "" for none
-	}{
-		"an update":                    {update, "null", noOp, ""},
-		"and a data source":            {update, "null", `"read"`, ""},
-		"replaced":                     {`"delete", "create"`, "null", noOp, `[delete create] for routeros_a.test`},
-		"replaced, created first":      {`"create", "delete"`, "null", noOp, `[create delete] for routeros_a.test`},
-		"nothing to do":                {noOp, `"a"`, noOp, `[no-op] for routeros_a.test`},
-		"destroyed":                    {`"delete"`, "null", noOp, `[delete] for routeros_a.test`},
-		"another value":                {update, `"b"`, noOp, `routeros_a.test.comment (changed)`},
-		"another resource is updated":  {update, "null", update, `[update] for routeros_b.test`},
-		"another resource is replaced": {update, "null", `"delete", "create"`, `[delete create] for routeros_b.test`},
-		"another resource is created":  {update, "null", `"create"`, `[create] for routeros_b.test`},
-	} {
-		plan := fmt.Sprintf(`{"format_version": "1.2", "resource_changes": [`+own+`, `+other+`]}`, tt.own, tt.comment, tt.other)
-		var req plancheck.CheckPlanRequest
-		if err := json.Unmarshal([]byte(plan), &req.Plan); err != nil {
-			t.Fatal(err)
-		}
-		var resp plancheck.CheckPlanResponse
-		removals{"routeros_a.test", []string{"comment"}}.CheckPlan(t.Context(), req, &resp)
-		if (resp.Error == nil) != (tt.want == "") || resp.Error != nil && !strings.Contains(resp.Error.Error(), tt.want) {
-			t.Errorf("%s: %v, want %q", name, resp.Error, tt.want)
-		}
-	}
-}
-
 // The standard test fails when a step goes wrong. Each case runs in a process
 // of its own, because a test cannot expect another one to fail.
 func TestLifecycleFails(t *testing.T) {
 	if name := os.Getenv(envFakeProcess); name != "" {
 		b := brokenLifecycles[name]
+		if b.before != nil {
+			b.before()
+		}
 		r, err := newLifecycleRun(t, b.lifecycle, b.own)
 		if err != nil {
 			t.Fatal(err)
@@ -552,32 +516,11 @@ func TestLifecycleData(t *testing.T) {
 		"unknown argument":        {steering(func(l *lifecycle) { l.values["x"] = pair{"a", "b"} }), lifecycleOwn{}, "values: no argument x"},
 		"replaced, not in schema": {steering(same), lifecycleOwn{replaced: why{"x": {"rrm"}}}, "rrm: ForceNew is false"},
 		"ForceNew, not replaced":  {lifecycleIpPool, lifecycleOwn{untested: why{"x": {"next_pool"}}}, "name: ForceNew is true"},
-		"cleared anyway":          {steering(same), lifecycleOwn{cleared: why{"x": {"comment"}}}, "cleared: comment needs no entry"},
-		"refused and kept":        {steering(same), lifecycleOwn{refused: why{"x": {"disabled"}}}, "refused: disabled cannot be"},
 		"required anyway":         {steering(same), lifecycleOwn{required: why{"x": {"name"}}}, "required: name needs no entry"},
-		"cleared, and not said": {lifecycleIpUpnp, lifecycleOwn{cleared: why{"x": {"allow_disable_external_interface"}}},
-			"show_dummy_rule goes away when it is left out"},
-		"fixed, cleared, and not said": {lifecycleIpUpnp, lifecycleOwn{
-			values: map[string]ownValue{"show_dummy_rule": {pair{true, true}, "x"}}, fixed: why{"x": {"show_dummy_rule"}},
-			cleared: why{"x": {"allow_disable_external_interface"}}}, "show_dummy_rule goes away when it is left out"},
-		"refusedAs, and not refused": {steering(same), lifecycleOwn{refusedAs: map[string]string{"rrm": "x"}}, "refusedAs: rrm is not in refused"},
-		"refusedAs, and only spaces": {steering(same), lifecycleOwn{refused: why{"x": {"comment"}},
-			refusedAs: map[string]string{"comment": " "}}, "refusedAs: comment is not in refused, or has no message"},
-		"onlyValue, and not refused": {steering(same), lifecycleOwn{onlyValue: map[string]ownCondition{
-			"rrm": {"x", func(*testing.T) bool { return true }}}}, "onlyValue: rrm is not in refused"},
-		"onlyValue without a reason": {steering(same), lifecycleOwn{refused: why{"x": {"comment"}}, onlyValue: map[string]ownCondition{
-			"comment": {on: func(*testing.T) bool { return true }}}}, "onlyValue: comment is not in refused, or has no reason"},
-		"preset":               {lifecycleIpUpnp, ownIpUpnp, ""},
-		"preset, and not said": {lifecycleIpUpnp, lifecycleOwn{cleared: ownIpUpnp.cleared}, "show_dummy_rule: the plan shows the removal of a value that the router has already"},
-		"preset with a default": {lifecycleRadiusIncoming, lifecycleOwn{untested: why{"x": {"vrf"}}, preset: why{"x": {"port"}}},
-			"preset: port needs no entry"},
-		"preset, not of settings": {steering(same), lifecycleOwn{preset: why{"x": {"comment"}}}, "preset: comment needs no entry"},
 		"left out, and nothing else to change": {lifecycleIpUpnp, lifecycleOwn{
-			values: map[string]ownValue{"allow_disable_external_interface": {pair{true, true}, "x"}, "enabled": {pair{true, true}, "x"},
-				"show_dummy_rule": {pair{true, true}, "x"}},
-			fixed: why{"x": {"allow_disable_external_interface", "enabled", "show_dummy_rule"}}, cleared: ownIpUpnp.cleared},
-			"cleared: no update leaves out allow_disable_external_interface, show_dummy_rule"},
-		"cleared and kept":        {steering(same), lifecycleOwn{cleared: why{"x": {"disabled"}}}, "cleared: disabled needs no entry"},
+			values: map[string]ownValue{"allow_disable_external_interface": {pair{true, true}, "x"}, "enabled": {pair{true, true}, "x"}},
+			fixed:  why{"x": {"allow_disable_external_interface", "enabled"}}, replaced: why{"x": {"show_dummy_rule"}}},
+			"show_dummy_rule: ForceNew is false"},
 		"skip without a reason":   {steering(same), lifecycleOwn{skip: map[lifecycleStep]string{stepImport: ""}}, `skip: no reason for "import"`},
 		"skip of update alone":    {steering(same), lifecycleOwn{skip: map[lifecycleStep]string{stepUpdate: "x"}}, `skip: "left out" needs`},
 		"skip of nothing":         {steering(same), lifecycleOwn{skip: map[lifecycleStep]string{"x": "y"}}, `skip: no step "x"`},

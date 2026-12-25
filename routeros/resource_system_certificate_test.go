@@ -18,8 +18,8 @@ func TestAccSystemCertificatesTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/certificate", "routeros_system_certificate"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/certificate", "routeros_system_certificate"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccSystemCertificatesConfig(),

@@ -640,9 +640,9 @@ resource "terraform_data" "test" {
 				}
 				noop := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()}}
 				resource.Test(t, resource.TestCase{
-					PreCheck:          func() { testAccPreCheck(t) },
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_wireguard_peer"),
+					PreCheck:                 func() { testAccPreCheck(t) },
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_wireguard_peer"),
 					Steps: []resource.TestStep{
 						// Each step also ends with a plan that has to be empty.
 						{Config: config(auto), Check: check("new", "new", "new")},
@@ -723,8 +723,8 @@ resource "routeros_interface_wireguard_peer" "test" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
 				Steps: []resource.TestStep{
 					{Config: config(`"nokey"`, ""), PlanOnly: true, ExpectError: refused},
 					{Config: config("terraform_data.key.output", "nokey"), ExpectError: refused},
@@ -811,9 +811,9 @@ resource "terraform_data" "test" {
 				}
 			}
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t) },
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/wireguard/peers", "routeros_interface_wireguard_peer"),
 				Steps: []resource.TestStep{
 					// Each step also ends with a plan that has to be empty.
 					{Config: config("a"), Check: same("a")},
@@ -1083,15 +1083,15 @@ resource "routeros_interface_wireguard_peer" "test" {
 						{ExternalProviders: release, Config: before, ExpectNonEmptyPlan: true, Check: same},
 						{ExternalProviders: release, RefreshState: true, ExpectNonEmptyPlan: true, Check: same},
 						{
-							PreConfig:         func() { first["state"] = "new" },
-							ProviderFactories: testAccProviderFactories,
-							Config:            config(""),
-							Check:             same,
+							PreConfig:                func() { first["state"] = "new" },
+							ProtoV5ProviderFactories: testAccProviderFactories,
+							Config:                   config(""),
+							Check:                    same,
 						},
 						{
-							ProviderFactories: testAccProviderFactories,
-							Config:            config(`comment = "a"`),
-							Check:             same,
+							ProtoV5ProviderFactories: testAccProviderFactories,
+							Config:                   config(`comment = "a"`),
+							Check:                    same,
 						},
 						testAccStepNoChange(config(`comment = "a"`)),
 					},

@@ -17,7 +17,7 @@ func TestAccToolGraphingInterfaceTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolGraphingInterfaceConfig("all", "0.0.0.0/0", true),
@@ -46,7 +46,7 @@ func TestAccToolGraphingQueueTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolGraphingQueueConfig("all", "0.0.0.0/0", true, true),
@@ -76,7 +76,7 @@ func TestAccToolGraphingResourceTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccToolGraphingResourceConfig("0.0.0.0/0", true),

@@ -23,7 +23,7 @@ func TestAccZerotierTest_arm64(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: resource.ComposeTestCheckFunc(
 					testCheckResourceDestroy("/zerotier", "routeros_zerotier"),
 					testCheckResourceDestroy("/zerotier/interface", "routeros_zerotier_interface"),

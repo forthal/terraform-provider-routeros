@@ -20,8 +20,8 @@ func TestAccQueueTypeTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccQueueTypeConfig(),
@@ -95,8 +95,8 @@ resource "routeros_queue_type" "cake" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
 				Steps: []resource.TestStep{
 					{Config: config("5ms"), Check: onRouter("5ms")},
 					{Config: config("00:00:05"), Check: onRouter("5s")},
@@ -139,8 +139,8 @@ resource "routeros_queue_type" "%[1]s" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
 				Steps: []resource.TestStep{
 					{Config: config(nil)},
 					{Config: config(map[string]string{
@@ -178,9 +178,9 @@ func TestAccQueueTypeTest_scheme(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
-				Steps:             queueTypeSchemeSteps(),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				Steps:                    queueTypeSchemeSteps(),
 			})
 		})
 	}
@@ -197,9 +197,9 @@ func TestAccQueueTypeTest_hiddenScheme(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
-					Steps:             steps,
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+					Steps:                    steps,
 				})
 			})
 		}

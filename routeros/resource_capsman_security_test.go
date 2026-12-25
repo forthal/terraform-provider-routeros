@@ -17,8 +17,8 @@ func TestAccCapsManSecurityTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/caps-man/security", "routeros_capsman_security"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/caps-man/security", "routeros_capsman_security"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccCapsManSecurityConfig(),

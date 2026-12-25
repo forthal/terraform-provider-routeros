@@ -18,8 +18,8 @@ func TestAccQueueSimpleTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/simple", "routeros_queue_simple"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/simple", "routeros_queue_simple"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccQueueSimpleConfig(),

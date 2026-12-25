@@ -24,8 +24,8 @@ func TestAccNormalisedAttributes(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/queue/simple", "routeros_queue_simple"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/simple", "routeros_queue_simple"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccNormalisedAttributesConfig("10M/5M", "10s/5s", "1/2", "default/default",
@@ -140,7 +140,7 @@ resource "routeros_tool_sniffer" "t049" {
 					testRestoreItem(t, "/tool/sniffer", nil, "streaming-server", "filter-src-ip-address",
 						"filter-src-mac-address", "filter-interface", "streaming-enabled")
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config("6169", "192.0.2.9:9000", "192.0.2.1", "02:00:00:00:01:0a")},
 					{
@@ -210,7 +210,7 @@ resource "routeros_system_routerboard_button_wps" "t049" {
 					testSetTransportEnv(t, name)
 					testRestoreItem(t, path, nil, "hold-time")
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					step("10s..30s", "10s..30s"),
 					step("10s", "10s..1m"),
@@ -270,7 +270,7 @@ resource "routeros_tool_sniffer" "t049" {
 						"filter-dst-ip-address", "filter-mac-address", "filter-src-mac-address", "filter-dst-mac-address",
 						"filter-interface", "streaming-enabled")
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					step("192.0.2.1/24", mac+half, "192.0.2.1/24", mac+half),
 					step("192.0.2.1", mac, "192.0.2.1/32", mac+full),

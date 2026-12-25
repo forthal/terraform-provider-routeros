@@ -18,8 +18,8 @@ func TestAccInterfaceBridgeMstiTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_bridge_msti"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_bridge_msti"),
 				Steps: []resource.TestStep{
 					{
 						// RouterOS joins the VLAN IDs and writes the priority in hexadecimal digits.

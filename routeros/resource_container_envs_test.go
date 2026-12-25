@@ -16,8 +16,8 @@ func TestAccContainerEnvsTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/container/envs", "routeros_container_envs"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/container/envs", "routeros_container_envs"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccContainerEnvsConfig("first", true),

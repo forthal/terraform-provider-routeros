@@ -29,6 +29,10 @@ var newItems = []struct {
 	{"/caps-man/configuration", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"mode": "ap"}, {"country": "latvia"}, {"ssid": "t075"}}},
 	{"/caps-man/datapath", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"local-forwarding": "yes"}, {"vlan-mode": "use-tag", "vlan-id": "7"}}},
 	{"/caps-man/security", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"authentication-types": "wpa2-psk"}, {"authentication-types": "wpa2-eap"}}},
+	{"/interface/bridge/filter", nil, MikrotikItem{"chain": "forward", "disabled": "yes"},
+		[]MikrotikItem{{}, {"action": "accept"}, {"action": "drop"}, {"action": "jump", "jump-target": "t074"}, {"action": "log"},
+			{"action": "mark-packet", "new-packet-mark": "t074"}, {"action": "passthrough"}, {"action": "return", "chain": "t074"}, // Not in a chain of RouterOS itself.
+			{"action": "set-priority", "new-priority": "1"}}},
 	{"/interface/dot1x/server", nil, MikrotikItem{"interface": "ether4", "disabled": "yes"},
 		[]MikrotikItem{{}, {"auth-types": "dot1x"}, {"auth-types": "mac-auth"}, {"auth-types": "dot1x,mac-auth"}}},
 	{"/interface/ethernet/switch/rule", nil, MikrotikItem{"switch": "switch1", "ports": "ether3", "disabled": "yes"},
@@ -197,6 +201,11 @@ func TestAccNewItems(t *testing.T) {
 					item := maps.Clone(n.item)
 					maps.Copy(item, kind)
 					maps.DeleteFunc(item, func(_, v string) bool { return v == "" })
+					t.Cleanup(func() {
+						if t.Skipped() && n.path == "/interface/bridge/filter" {
+							t.Error("every router has these rules: one that it refuses is a mistake here")
+						}
+					})
 					id := testAddItem(t, c, n.path, item)
 					read := func() MikrotikItem {
 						res, err := ReadItems(&ItemId{Id, id}, n.path, c)

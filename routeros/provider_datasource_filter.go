@@ -80,7 +80,7 @@ func propMatch(attributes []string) *schema.Schema {
 					Description: "The values, of which the item has to have one. An empty list and an empty value are " +
 						"errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL " +
 						"(percent) encoding, and `false` finds every item that the data source shows with `false`, " +
-						"unless the attribute says something else. " +
+						"unless the description of the attribute says otherwise. " +
 						"Where RouterOS has a list, such as the connection states of a firewall rule, a value is the " +
 						"whole list as RouterOS shows it: `established,related`.",
 				},
@@ -188,6 +188,11 @@ func exactFlag(name string) flagWords {
 // false also where it is not set, and that has exactFlag for this reason.
 const notSetIsNotFalse = "It is `false` also where it is not set. `false` in `filter` and `" + KeyMatch +
 	"` finds only the items where it is set to `no`."
+
+// negatableNumber is the description of a number that RouterOS also takes with a
+// '!' in front (tools/schema_changes compares these with the syntax dumps).
+const negatableNumber = "A number as text, `3`, or with a `!` in front if the rule matches every other number, `!3`. " +
+	"It is empty where it is not set."
 
 // valueWords returns the query words for the items that have the value: one
 // result on the stack of RouterOS.

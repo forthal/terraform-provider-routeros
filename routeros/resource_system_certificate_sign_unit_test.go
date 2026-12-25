@@ -38,17 +38,19 @@ const neverSigned = 1 << 30
 // the certificate gets its fingerprint with the signature, and until then nothing takes it as a CA. It answers over
 // REST and over the API.
 type signRouter struct {
-	mu         sync.Mutex
-	certs      map[string]MikrotikItem
-	last       int
-	reads      map[string]int // of a certificate since its sign
-	signedAt   int            // the read that finds it signed, 0 for a sign that answers when it is done
-	readErrors map[int]error  // the answer to such a read
-	gone       bool           // no read after the sign gets an answer
-	signTakes  time.Duration  // before the answer to a sign
-	signErr    error          // the answer to a sign that the router carries out all the same
-	signLost   bool           // the router does not get the sign, and the connection breaks
-	log        []string       // the writes
+	mu          sync.Mutex
+	certs       map[string]MikrotikItem
+	last        int
+	reads       map[string]int     // of a certificate since its sign
+	signedAt    int                // the read that finds it signed, 0 for a sign that answers when it is done
+	readErrors  map[int]error      // the answer to such a read
+	gone        bool               // no read after the sign gets an answer
+	signTakes   time.Duration      // before the answer to a sign
+	signErr     error              // the answer to a sign that the router carries out all the same
+	signLost    bool               // the router does not get the sign, and the connection breaks
+	goneRevoked bool               // another client removes the CA with a certificate that is revoked
+	refuse      map[string][]error // the answers to the next commands of a kind, which it does not carry out
+	log         []string           // the writes
 }
 
 // run carries out a command as the API writes it, such as /certificate/print.
@@ -67,6 +69,12 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 	}
 	if command != "print" {
 		r.log = append(r.log, command)
+	}
+	if errs := r.refuse[command]; len(errs) > 0 {
+		r.refuse[command] = errs[1:]
+		if errs[0] != nil {
+			return nil, errs[0]
+		}
 	}
 	switch command {
 	case "print":
@@ -163,7 +171,11 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 		if cert["ca"] == "" {
 			return nil, errors.New("failure: Not an issued certificate!")
 		}
-		cert["revoked"] = "true"
+		if r.goneRevoked {
+			delete(r.certs, args["numbers"])
+		} else if cert["keep"] == "" {
+			cert["revoked"] = "true"
+		}
 		return nil, nil
 	case "remove": // a CA with the certificates it issued
 		ca, ok := r.certs[args["numbers"]]
@@ -609,6 +621,131 @@ resource "routeros_system_certificate" "web" {
 					// Terraform breaks the lines of an error.
 					ExpectError: regexp.MustCompile(space.ReplaceAllString(regexp.QuoteMeta(want), `[\s│]+`)),
 				}}})
+			})
+		}
+	}
+}
+
+// The replacement of a certificate that a CA of the router issued revokes it. Its name goes to the new one.
+func TestCertificateReplaceRevoked(t *testing.T) {
+	if _, err := exec.LookPath("terraform"); err != nil {
+		t.Skip("needs terraform")
+	}
+	config := func(commonName string) string {
+		return providerConfig + fmt.Sprintf(`
+resource "routeros_system_certificate" "ca" {
+  name        = "ca"
+  common_name = "ca.example"
+  sign {}
+}
+
+resource "routeros_system_certificate" "web" {
+  name        = "web"
+  common_name = "%s"
+  sign {
+    ca = routeros_system_certificate.ca.name
+  }
+}
+`, commonName)
+	}
+	for name, transport := range testTransports {
+		t.Run(name, func(t *testing.T) {
+			r := &signRouter{}
+			r.start(t, transport)
+			has := func(want map[string]string) resource.TestCheckFunc {
+				return func(*tfstate.State) error {
+					r.mu.Lock()
+					defer r.mu.Unlock()
+					got := map[string]string{}
+					for id, cert := range r.certs {
+						got[id] = strings.TrimSpace(cert["name"] + " " + strings.Replace(cert["revoked"], "true", "revoked", 1))
+					}
+					if !maps.Equal(got, want) {
+						return fmt.Errorf("certificates %v, want %v", got, want)
+					}
+					return nil
+				}
+			}
+			resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+				{Config: config("a.example"), Check: has(map[string]string{"*1": "ca", "*2": "web"})},
+				{Config: config("b.example"), Check: has(map[string]string{"*1": "ca", "*2": "web-revoked-5E2 revoked", "*3": "web"})},
+				{Config: config("c.example"),
+					Check: has(map[string]string{"*1": "ca", "*2": "web-revoked-5E2 revoked", "*3": "web-revoked-5E3 revoked", "*4": "web"})},
+			}})
+			want := "add sign add sign issued-revoke set add sign issued-revoke set add sign issued-revoke set remove"
+			if got := r.writes(); got != want {
+				t.Errorf("writes %q, want %q", got, want)
+			}
+		})
+	}
+}
+
+func TestCertificateRenameRevoked(t *testing.T) {
+	refused := errors.New("not enough permissions (9)")
+	for _, tt := range []struct {
+		name    string
+		cert    MikrotikItem // changes to the certificate
+		refuse  map[string][]error
+		gone    bool   // the certificate is not on the router any more after it was revoked
+		want    string // of the warning, "" for none
+		wantErr string // of the error: the certificate stays in the state
+		newName string // on the router
+	}{
+		{name: "renamed", want: `The certificate "web" (id *2) is revoked, and its name on the router is now "web-revoked-5E2"`,
+			newName: "web-revoked-5E2"},
+		{name: "renamed by another client", cert: MikrotikItem{"name": "www"}, newName: "www-revoked-5E2",
+			want: `The certificate "web" (id *2) is revoked, and its name on the router is now "www-revoked-5E2"`},
+		{name: "rename refused", refuse: map[string][]error{"set": {refused}}, newName: "web",
+			want: `The certificate "web" (id *2) is revoked, but the provider could not rename it: `},
+		{name: "rename lost once", refuse: map[string][]error{"set": {errCutOff}}, newName: "web-revoked-5E2",
+			want: `its name on the router is now "web-revoked-5E2"`},
+		{name: "rename lost", refuse: map[string][]error{"set": {errCutOff, errCutOff}}, newName: "web",
+			want: `Do not remove it: the CRL of its CA would no longer list it`},
+		{name: "read refused", refuse: map[string][]error{"print": {refused}}, newName: "web", want: "could not rename it"},
+		{name: "no serial number", cert: MikrotikItem{"serial-number": ""}, newName: "web", want: "it has no serial number"},
+		{name: "not shown as revoked", refuse: map[string][]error{}, cert: MikrotikItem{"keep": "true"}, newName: "web",
+			want: "does not show it as revoked. It keeps its name"},
+		{name: "removed meanwhile", gone: true},
+		// No rename without the answer to the revocation.
+		{name: "revocation refused", refuse: map[string][]error{"issued-revoke": {refused}}, newName: "web", wantErr: "not enough permissions"},
+		{name: "revocation lost", refuse: map[string][]error{"issued-revoke": {errCutOff}}, newName: "web", wantErr: "EOF"},
+	} {
+		for transportName, transport := range testTransports {
+			t.Run(tt.name+"/"+transportName, func(t *testing.T) {
+				r := &signRouter{}
+				r.start(t, transport)
+				provider := Provider()
+				if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+					t.Fatal(diags)
+				}
+				r.certs["*2"] = MikrotikItem{".id": "*2", "name": "web", "ca": "ca", "fingerprint": "f2", "serial-number": "5E2"}
+				maps.Copy(r.certs["*2"], tt.cert)
+				r.goneRevoked = tt.gone
+				r.refuse = maps.Clone(tt.refuse)
+
+				res := ResourceSystemCertificate()
+				d := res.Data(&terraform.InstanceState{ID: "*2", Attributes: map[string]string{"id": "*2", "name": "web", "ca": "ca"}})
+				diags := res.DeleteContext(t.Context(), d, provider.Meta())
+				if tt.wantErr != "" {
+					if len(diags) != 1 || diags[0].Severity != diag.Error || !strings.Contains(diags[0].Summary, tt.wantErr) || d.Id() == "" {
+						t.Errorf("id %q, %v, want the error %q", d.Id(), diags, tt.wantErr)
+					}
+				} else if d.Id() != "" {
+					t.Errorf("still in the state: %v", diags)
+				}
+				switch {
+				case tt.want == "":
+					if tt.wantErr == "" && len(diags) > 0 {
+						t.Errorf("unexpected %v", diags)
+					}
+				case len(diags) != 1 || diags[0].Severity != diag.Warning || !strings.Contains(diags[0].Summary, tt.want):
+					t.Errorf("%v, want the warning %q", diags, tt.want)
+				case !strings.Contains(diags[0].Detail, "run `terraform apply` again"):
+					t.Errorf("the warning does not say how the settings get the new certificate: %q", diags[0].Detail)
+				}
+				if got := r.certs["*2"]["name"]; got != tt.newName {
+					t.Errorf("name %q, want %q", got, tt.newName)
+				}
 			})
 		}
 	}

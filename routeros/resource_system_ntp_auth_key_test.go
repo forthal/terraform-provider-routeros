@@ -2,26 +2,31 @@ package routeros
 
 import (
 	"context"
+	"fmt"
+	"os"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
+const ntpKeyUnknown = "from RouterOS device: input does not match any value of auth-key"
+
 func TestWaitForNtpKey(t *testing.T) {
-	const unknown = "from RouterOS device: input does not match any value of auth-key"
 	for name, c := range map[string]struct {
 		answers []string // the last one again and again, "" is no error
 		tries   int      // 0: until the time is over
 		want    string
 	}{
 		"known":           {[]string{""}, 1, ""},
-		"known later":     {[]string{unknown, unknown, ""}, 3, ""},
+		"known later":     {[]string{ntpKeyUnknown, ntpKeyUnknown, ""}, 3, ""},
 		"another refusal": {[]string{"from RouterOS device: input does not match any value of interface"}, 1, "from RouterOS device: input does not match any value of interface"},
-		"later another":   {[]string{unknown, "from RouterOS device: failure: such server already exists"}, 2, "from RouterOS device: failure: such server already exists"},
-		"never known":     {[]string{unknown}, 0, unknown},
+		"later another":   {[]string{ntpKeyUnknown, "from RouterOS device: failure: such server already exists"}, 2, "from RouterOS device: failure: such server already exists"},
+		"never known":     {[]string{ntpKeyUnknown}, 0, ntpKeyUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -51,6 +56,93 @@ func TestWaitForNtpKey(t *testing.T) {
 					t.Errorf("%s: %q after %d tries, want %q after %d", method, got, tries, c.want, c.tries)
 				}
 			}
+		})
+	}
+}
+
+// What the last request did is never lost: neither when Terraform is stopped, nor when RouterOS takes longer than the wait.
+func TestWaitForNtpKeyLastAnswer(t *testing.T) {
+	for name, c := range map[string]struct {
+		cancel bool
+		takes  time.Duration
+		answer string
+	}{
+		"stopped, and refused":       {true, 0, ntpKeyUnknown},
+		"stopped, and done":          {true, 50 * time.Millisecond, ""},
+		"slow, and refused":          {false, 50 * time.Millisecond, ntpKeyUnknown},
+		"slow, and done":             {false, 50 * time.Millisecond, ""},
+		"slow, and refused for good": {false, 50 * time.Millisecond, "from RouterOS device: failure: such server already exists"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			ended := 0
+			send := func(context.Context, *schema.ResourceData, any) diag.Diagnostics {
+				if c.cancel {
+					cancel()
+				}
+				time.Sleep(c.takes)
+				ended++
+				if c.answer == "" {
+					return nil
+				}
+				return diag.Errorf("%s", c.answer)
+			}
+			timeout := time.Millisecond
+			if c.cancel {
+				timeout = time.Minute
+			}
+			r := waitForNtpKeyUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, timeout)
+			got := ""
+			if diags := r.CreateContext(ctx, nil, nil); len(diags) > 0 {
+				got = diags[0].Summary
+			}
+			if ended != 1 || got != c.answer {
+				t.Errorf("%q after %d requests, want %q after one", got, ended, c.answer)
+			}
+		})
+	}
+}
+
+// Both resources with auth_key wait, with a router that does not know the key twice, when it is created and changed.
+func TestNtpKeyOfNewKey(t *testing.T) {
+	if os.Getenv("TF_ACC") != "" || testing.Short() {
+		t.Skip("runs Terraform against a fake router")
+	}
+	for menu, c := range map[string]struct {
+		run      *lifecycleRun
+		resource string
+	}{
+		"/system/ntp/client/servers": {&lifecycleRun{}, `resource "routeros_system_ntp_client_servers" "test" {
+  address  = "192.0.2.1"`},
+		"/system/ntp/server": {&lifecycleRun{lifecycle: lifecycle{path: "/system/ntp/server", settings: true}, schema: ResourceSystemNtpServer().Schema},
+			`resource "routeros_system_ntp_server" "test" {
+  enabled  = false`},
+	} {
+		t.Run(strings.TrimPrefix(menu, "/"), func(t *testing.T) {
+			f := testFakeRouter(t, c.run)
+			f.refuses = map[string]string{"auth-key=101": "input does not match any value of auth-key", "auth-key=102": "input does not match any value of auth-key"}
+			asked := map[string]int{}
+			f.broken = func(_, path string, item MikrotikItem) bool {
+				if key := item["auth-key"]; key != "" && strings.HasPrefix(path, menu) {
+					if asked[key]++; asked[key] > 2 {
+						delete(f.refuses, "auth-key="+key)
+					}
+				}
+				return false
+			}
+			step := func(key string) resource.TestStep {
+				return resource.TestStep{
+					Config: providerConfig + c.resource + "\n  auth_key = " + key + "\n}\n",
+					Check: func(*terraform.State) error {
+						if got := f.menus[menu][0]["auth-key"]; got != key || asked[key] != 3 {
+							return fmt.Errorf("the router has the key %q after %d requests, want %q after 3", got, asked[key], key)
+						}
+						return nil
+					},
+				}
+			}
+			testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{step("101"), step("102")}})
 		})
 	}
 }

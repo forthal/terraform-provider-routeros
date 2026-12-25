@@ -16,6 +16,31 @@ import (
 // shows is no answer: sent back, it can be refused, or mean something else.
 const existingMenus = "existing"
 
+// everyMenu is what -menu existing-again stands for: all menus of the provider, whatever
+// cleared/ has of them. It is for a changed probe, whose verdicts can be others, and to
+// see that the probe puts everything back. It still reads cleared/ for that (undoes).
+const everyMenu = "existing-again"
+
+// providerMenus are the menus that one of these names stands for on a release, and how
+// many arguments the run is for.
+func providerMenus(name string, resources map[string]*schema.Resource, dump syntaxDump, menus map[string]menuInfo,
+	cleared map[string]clearBehavior) (paths []string, arguments int) {
+	args := map[string][]string{}
+	if name == everyMenu {
+		for path := range freshPaths(dump) {
+			args[path] = dump.args(path)
+		}
+	} else {
+		args = unsourced(resources, dump, menus, cleared)
+	}
+	for _, path := range slices.Sorted(maps.Keys(args)) {
+		if !skipPath(path) && !hardwareSkip(path, "") && !freshSkip[path] {
+			paths, arguments = append(paths, path), arguments+len(args[path])
+		}
+	}
+	return paths, arguments
+}
+
 // answered tells whether a measurement says what clears the argument, or that nothing
 // does. An unknown is no answer: the next run, with better samples or another probe, can
 // have one.

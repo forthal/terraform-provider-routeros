@@ -40,3 +40,39 @@ func TestUnsourced(t *testing.T) {
 		break
 	}
 }
+
+// The two names of -menu: the menus with something left to measure, and all of them,
+// where a verdict in cleared/ leaves nothing out. Neither has a menu that locks somebody out.
+func TestProviderMenus(t *testing.T) {
+	resources := routeros.Provider().ResourcesMap
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	info, err := loadMenus("menus/7.25.3.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dump := dumps["7.25.3"]
+	done := map[string]clearBehavior{}
+	for key := range dump {
+		done[key] = clearBehavior{Obs: clearNever}
+	}
+	some, n := providerMenus(existingMenus, resources, dump, info, nil)
+	none, _ := providerMenus(existingMenus, resources, dump, info, done)
+	every, all := providerMenus(everyMenu, resources, dump, info, done)
+	if len(some) == 0 || len(none) != 0 || len(every) <= len(some) || all <= n {
+		t.Errorf("%d menus with %d arguments, %d when all are measured, %d menus with %d arguments again", len(some), n, len(none), len(every), all)
+	}
+	for _, path := range every {
+		if skipPath(path) || hardwareSkip(path, "") || freshSkip[path] {
+			t.Errorf("%s is left alone, and is among them", path)
+		}
+	}
+	for _, path := range some {
+		if !slices.Contains(every, path) {
+			t.Errorf("%s is not among all", path)
+		}
+	}
+	t.Logf("%d menus again", len(every))
+}

@@ -70,14 +70,19 @@ func undoes(menus map[string]menuInfo, cleared map[string]map[string]clearBehavi
 	return out
 }
 
-// loadUndo reads them for a router. The menus are those of its release: an architecture
-// or a board (7.25.3-arm64) has no dump of its own.
-func loadUndo(version string) (map[string]bool, error) {
+// menusOf reads the menus of the release of a router: an architecture or a board
+// (7.25.3-arm64) has no dump of its own. A release without one has none.
+func menusOf(version string) (map[string]menuInfo, error) {
 	release, _, _ := strings.Cut(version, "-")
 	menus, err := loadMenus(filepath.Join(menusDir, release+".txt"))
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, err
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil, nil
 	}
+	return menus, err
+}
+
+// loadUndo reads what undoes returns, for the menus of a router.
+func loadUndo(menus map[string]menuInfo) (map[string]bool, error) {
 	cleared, err := loadClearedDumps(clearedDir)
 	if err != nil {
 		return nil, err

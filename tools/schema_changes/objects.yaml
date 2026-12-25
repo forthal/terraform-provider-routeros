@@ -1,6 +1,8 @@
 # Items that other resources refer to, by menu: {object: /ip/vrf} in test of an own
 # part stands for two of them. @ is a in the first and b in the second, % is 1 and 2.
 # ref is the expression, is the value on the router: lifecycle-@ if it is left out.
+# Interfaces, VRFs and interface lists have one set of names together ("already have
+# interface list with name"), so each kind has names of its own.
 /interface/bridge:
   what: bridges
   ref: routeros_interface_bridge.@.name
@@ -11,27 +13,30 @@
 /interface/vxlan:
   what: VXLAN interfaces
   ref: routeros_interface_vxlan.@.name
+  is: lifecycle-vxlan-@
   hcl: |
     resource "routeros_interface_vxlan" "@" {
-      name = "lifecycle-@"
+      name = "lifecycle-vxlan-@"
       vni  = 10%
     }
 /interface/list:
   what: interface lists
   ref: routeros_interface_list.@.name
+  is: lifecycle-list-@
   hcl: |
     resource "routeros_interface_list" "@" {
-      name = "lifecycle-@"
+      name = "lifecycle-list-@"
     }
 /ip/vrf:
   what: VRFs
   ref: routeros_ip_vrf.@.name
+  is: lifecycle-vrf-@
   hcl: |
     resource "routeros_interface_bridge" "vrf_@" {
-      name = "lifecycle-vrf-@"
+      name = "lifecycle-vrf-port-@"
     }
     resource "routeros_ip_vrf" "@" {
-      name       = "lifecycle-@"
+      name       = "lifecycle-vrf-@"
       interfaces = [routeros_interface_bridge.vrf_@.name]
     }
 /routing/table:

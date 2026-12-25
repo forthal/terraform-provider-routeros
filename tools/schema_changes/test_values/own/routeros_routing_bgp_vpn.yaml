@@ -5,12 +5,12 @@ setup:
   needs:
     - {menu: /routing/bgp/instance, set: {as: "65001", name: lifecycle-a}}
     - {menu: /routing/bgp/instance, set: {as: "65002", name: lifecycle-b}}
-    - {menu: /interface/bridge, set: {name: lifecycle-vrf-a}}
-    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-a, name: lifecycle-a}}
-    - {menu: /interface/bridge, set: {name: lifecycle-vrf-b}}
-    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-b, name: lifecycle-b}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-a}}
+    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-port-a, name: lifecycle-vrf-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-vrf-port-b}}
+    - {menu: /ip/vrf, set: {interfaces: lifecycle-vrf-port-b, name: lifecycle-vrf-b}}
   set: {instance: lifecycle-a, label-allocation-policy: per-vrf, route-distinguisher: '192.0.2.1:1', vrf: main}
-  other: {instance: lifecycle-b, label-allocation-policy: per-prefix, route-distinguisher: '192.0.2.1:2', vrf: lifecycle-a}
+  other: {instance: lifecycle-b, label-allocation-policy: per-prefix, route-distinguisher: '192.0.2.1:2', vrf: lifecycle-vrf-a}
 test:
   config:
     why: BGP instances that the values name.

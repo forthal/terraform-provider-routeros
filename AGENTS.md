@@ -142,7 +142,8 @@ How to run the tests is in [TESTING.md](TESTING.md); decisions are in
   edited: change the own part in `tools/schema_changes/resources/` and run
   `make generate`. Rules for clearing and minimum versions of such a resource
   come from there, too (`tools/schema_changes/README.md`, "Generated
-  resources").
+  resources"). `make own-part RESOURCE=...` writes the own part of a resource
+  that is still by hand.
 - `make schema-check` compares the provider with the RouterOS schemas of
   every channel and of real devices, names and types: an attribute gets the
   type RouterOS gives the argument (bool for yes/no, a number in RouterOS's

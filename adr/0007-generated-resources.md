@@ -1,6 +1,6 @@
 # ADR-0007: Resources are generated from the dumps and an own part
 
-**Status:** Proposed
+**Status:** Accepted
 **Date:** 2026-12-25
 **Deciders:** forthal
 
@@ -25,15 +25,15 @@ What the dumps cannot say was where the mistakes were until now: whether a
 value is a secret, what `add` requires, whether a change replaces the item, what
 clears a field, and whether an address argument takes several.
 
-## Decision (proposed)
+## Decision
 
 1. **A resource has two parts.** The standard part comes from the dumps
    (`syntax/`, `lists/`, `added/`, `cleared/`, `menus/`, `samples.txt`). The own part is
    `tools/schema_changes/resources/<resource>.yaml`: the descriptions, the
    answers to what no dump says, and the differences of this menu.
 2. **The generator writes the whole resource**, as an ordinary Go file in its
-   usual place, `routeros/resource_<name>.go`, with the data of its test, the
-   example and the import. They are in the repository, the Go files with "DO NOT
+   usual place, `routeros/resource_<name>.go`, with its test, the example and the
+   import. They are in the repository, the Go files with "DO NOT
    EDIT" on top. A reader, a debugger, a code search and the review see the
    resource as before. The provider gets it from one more file,
    `routeros/provider_generated.go`: the list in `provider.go` stays one by hand.
@@ -56,6 +56,7 @@ clears a field, and whether an address argument takes several.
    compiles the generated file in place of the old one and compares the schemas.
    What the standard would do better stays as an `old` entry, and goes in a change
    of its own by the rules of ADR-0003.
+   A command writes the own part of such a resource and proves it: `make own-part`.
 8. **New menus** use the generator from the first batch. Each is probed on a test
    router first, and the generator does not replace that, nor the review.
 9. **What clears a field is measured, or answered with a word that says it was
@@ -69,12 +70,24 @@ clears a field, and whether an address argument takes several.
    release.
 10. **A value that can cut off or restart the router is named in the own part**
    (`careful`), and one place refuses to write it, for the probe as a whole. The
-   generated tests use the safe values, too.
+   generated tests use the safe values, too. A list in the tool has the fields that
+   can restart, reset or lock out a router in any menu (`risky.go`), so that nobody
+   has to remember them.
+11. **The tests belong to what is generated.** One run of the generator gives the
+   life cycle on a fake router (create, empty plan, change, a change behind the back of
+   Terraform, import, the removal of each attribute) and the same test for RouterOS,
+   with two different values for every attribute that has two. An attribute without
+   them, and without a reason, is a gap. What is special about a menu is an entry in
+   `test`, or a Go function that it names.
+12. **The own part fits the resources that we have.** `existing: true` allows in it what a
+   new resource may not have. What a hundred old resources have in common is a word
+   (`habits`) with one reason in one place, and not a hundred `old` entries.
 
 ## Prototype
 
 Three resources that exist and one menu that is missing, in
-`tools/schema_changes/testdata/generated`. Nothing in `routeros/` changed.
+`tools/schema_changes/testdata/generated`. Nothing in `routeros/` changed. The numbers are
+those of the first version, before the habits.
 
 | Menu | Own part | Resource | Differences without own entries |
 |---|---|---|---|
@@ -99,6 +112,48 @@ Three resources that exist and one menu that is missing, in
   missing menu also passes the unit tests of the provider for its tables.
 - The probe of a missing menu has run on a fake router only, so far. The workflow
   "Menu probe" runs it on the three releases in the pull request of this tool.
+
+## The resources that exist
+
+`make own-part RESOURCE=all` makes an own part for each of the 245 resources, generates the
+resource from it, and compares the schemas. For 234 they are the same. By the number of
+entries that are not the standard:
+
+| Entries | Resources |
+|---|---|
+| 0 | 13 |
+| 1 to 5 | 101 |
+| 6 to 15 | 89 |
+| 16 and more | 31 |
+
+"The same" is the schema, the functions by their name, and what a removal does. What
+the functions do is not compared; the test of the resource has to show that. Each own part
+also has questions for a person, 10 on average: why an entry is there, two values for the
+test, why a field is not shown.
+
+What made most of the difference is in the standard: blocks and maps, names that do not
+follow from the argument, a function around the resource, items that the router makes,
+shared attributes, the matchers of a firewall, and the habits. With the first version of the command
+147 were the same.
+
+11 stay by hand for now:
+
+- 8 have no menu in the dumps, as a CHR lacks it, or no menu at all: `bridge_mlag`, three
+  tables of the CRS switches, `interface_w60g` with its stations, `move_items` and
+  `wireguard_keys`. A dump of such a device would unlock the first six;
+- 3 change a shared attribute before they use it (`interface_bridge_filter`,
+  `interface_ipipv6`, `routing_ospf_interface`). A small change of the Go file first
+  unlocks each.
+
+Two things that go with the moves:
+
+- **Removals that the plan hides.** Where a resource is moved anyway, the plan can begin to
+  show the removal of an attribute, as in a new resource. That needs the clearing value,
+  and `-menu existing` of the probe measures those that have no source: 1,097 arguments in
+  192 menus. It is a change of what users see,
+  so it is not a part of the move with the same schema, but a commit of its own next to it.
+- **The resources of certificates keep their own functions.** Signing, importing and
+  renewing are no menu with values. The own part names the functions.
 
 ## Options considered
 
@@ -147,11 +202,6 @@ apart again.
   necessary for every new menu.
 - golangci-lint leaves out files that say they are generated. `tools/helpers`
   does not, and the compiler and the tests do not either.
-- The standard has no answer yet for a menu without `add` whose rows the router
-  makes (`/queue/interface`), one without `set` (`/ip/ssh/known-hosts`), nested
-  blocks, and a function around the whole resource, as the firewall rules have. The
-  first two stop the generator. Such a resource stays by hand until the pattern is
-  in the standard.
 
 ## Later uses of the own part
 
@@ -185,16 +235,11 @@ Not built. What each one needs from the format, and what stands in its way:
   dumps of a CHR have the LTE settings; whether it takes them without a modem, the
   probe tells.
 
-The own parts of the first 23 menus, written before the probe has run on them, show
-what the format has to take before those menus go in:
-
-- values, configuration and exceptions for the test (`test`), as the made-up values of
-  the standard do not fit a menu that refers to other items: needed by the first batch;
-- a reason to leave out an argument, not only a read-only field;
-- `!` in front of a value, a mask, a list of ports, a time with a range, the longest
-  text: rules of the standard instead of an own entry in each menu. Until then the
-  generator stops at a `!` and at a syntax cut short, and does not guess;
-- menus without `add` or without `set`, which it refuses, with the reason.
+The own parts of the first 23 menus showed what the format lacked: values and
+exceptions for the test (`test`), a reason to leave out an argument (`left_out`), the
+matchers of a firewall (`!` in front of a value, a mask, a list of ports, a time with a
+range), the longest text, and menus without `add` or without `set`. All of it is in the
+standard now.
 
 ## Consequences
 
@@ -210,7 +255,7 @@ what the format has to take before those menus go in:
 ## Action items
 
 1. [x] The generator, `menus/`, and the prototype with its tests.
-2. [ ] The owner accepts or changes this proposal.
+2. [x] The owner accepts or changes this proposal.
 3. [x] The probe takes the path of a menu the provider does not have (`-menu`), and
    measures what clears each field.
 4. [x] `make generate` writes the resource, its test, the example, the import and the
@@ -218,4 +263,6 @@ what the format has to take before those menus go in:
 5. [x] The measurements and the own part are the source of the rules for clearing a
    field of a generated resource.
 6. [ ] The first batch of menus.
-7. [ ] The resources that exist, in batches with the same schema before and after.
+7. [x] A command that writes the own part of a resource that exists, and proves it.
+8. [ ] The clearing values that have no source, measured on the three releases.
+9. [ ] The resources that exist, in batches with the same schema before and after.

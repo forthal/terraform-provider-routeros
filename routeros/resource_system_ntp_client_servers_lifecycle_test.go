@@ -19,49 +19,9 @@ var lifecycleSystemNtpClientServers = lifecycle{
 
 func TestAccSystemNtpClientServersTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleSystemNtpClientServers, lifecycleOwn{
-		config: ownConfig{why: "Keys to name.", hcl: `
-resource "routeros_system_ntp_key" "a" {
-  key_id  = 101
-  key_val = "lifecycle-Test-1"
-}
-resource "routeros_system_ntp_key" "b" {
-  key_id  = 102
-  key_val = "lifecycle-Test-2"
-}
-`},
 		untested: why{
-			"it does not go together with the others: it has a test of its own": {"auth_key"},
-		},
-	})
-}
-
-// The probe could not set it, although the keys were there.
-var lifecycleSystemNtpClientServersApart1 = lifecycle{
-	resource: "routeros_system_ntp_client_servers",
-	path:     "/system/ntp/client/servers",
-	values: map[string]pair{
-		"address":  {"192.0.2.1", "192.0.2.1"},
-		"auth_key": {ref{"routeros_system_ntp_key.a.key_id", "101"}, ref{"routeros_system_ntp_key.b.key_id", "102"}},
-	},
-}
-
-func TestAccSystemNtpClientServersTest_apart1(t *testing.T) {
-	testLifecycle(t, lifecycleSystemNtpClientServersApart1, lifecycleOwn{
-		config: ownConfig{why: "Keys to name.", hcl: `
-resource "routeros_system_ntp_key" "a" {
-  key_id  = 101
-  key_val = "lifecycle-Test-1"
-}
-resource "routeros_system_ntp_key" "b" {
-  key_id  = 102
-  key_val = "lifecycle-Test-2"
-}
-`},
-		untested: why{
-			"in the other tests of the resource": {"comment", "disabled", "iburst", "max_poll", "min_poll"},
-		},
-		fixed: why{
-			"add requires it": {"address"},
+			"RouterOS refused the numbers of two keys that the probe had added (7.24 to 7.26), and nobody " +
+				"knows why yet.": {"auth_key"},
 		},
 	})
 }

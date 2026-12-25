@@ -80,7 +80,7 @@ func propMatch(attributes []string) *schema.Schema {
 					Description: "The values, of which the item has to have one. An empty list and an empty value are " +
 						"errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL " +
 						"(percent) encoding, and `false` finds every item that the data source shows with `false`, " +
-						"unless the attribute says something else. " +
+						"unless the description of the attribute says otherwise. " +
 						"Where RouterOS has a list, such as the connection states of a firewall rule, a value is the " +
 						"whole list as RouterOS shows it: `established,related`.",
 				},

@@ -8,6 +8,7 @@ import (
 	"encoding/pem"
 	"errors"
 	"fmt"
+	"net"
 	"regexp"
 	"slices"
 	"strings"
@@ -516,6 +517,10 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 		} else if len(own) > 0 {
 			for id, cert := range before {
+				if cert.fingerprint == own[0] && cert.revoked {
+					return diag.Errorf("the router already has this certificate, with the name %q (id %s), and it is revoked: "+
+						"RouterOS does not import it again, under any name. Import a new one", cert.name, id)
+				}
 				if cert.fingerprint == own[0] {
 					return diag.Errorf("the router already has this certificate, with the name %q (id %s), and RouterOS does "+
 						"not import it again, under any name: delete it on the router, if nothing uses it", cert.name, id)
@@ -523,6 +528,9 @@ func ResourceSystemCertificate() *schema.Resource {
 			}
 		}
 		for id, cert := range before {
+			if cert.name == certName && cert.revoked {
+				return diag.Errorf("%s", revokedName(certName, id, cert.serial))
+			}
 			if cert.name == certName {
 				return diag.Errorf("the router already has a certificate with the name %q (id %s): choose another name, or "+
 					"delete it on the router, if nothing uses it. If it is the same certificate, another name does not help: "+
@@ -619,6 +627,9 @@ func ResourceSystemCertificate() *schema.Resource {
 			// Run DefaultCreate.
 			diags = ResourceCreate(ctx, resSchema, d, m)
 			if diags.HasError() {
+				if d.Id() == "" {
+					explainRevokedName(diags, d.Get(KeyName).(string), m.(Client))
+				}
 				return diags
 			}
 		}
@@ -665,17 +676,21 @@ func ResourceSystemCertificate() *schema.Resource {
 			resUrl.Path += command
 		}
 
-		err := m.(Client).SendRequest(crudMethod, resUrl, params, nil)
-		if err != nil {
+		send := func() error { return m.(Client).SendRequest(crudMethod, resUrl, params, nil) }
+		err := send()
+		// RouterOS goes on signing after the request to sign is cut off (measured on 7.25.3), so then the provider
+		// waits, too. It never got a request without a connection, and an error that it reports is final.
+		if err != nil && (crudMethod != crudSign || !noAnswer(err) || dialError(err)) {
 			return diag.FromErr(err)
 		}
 
 		// Not after add-scep: its answer only means that the router asks the server, where somebody may have to
 		// approve the request. Without the server the certificate stays unsigned, and the apply works.
 		if crudMethod == crudSign {
-			if diags := waitForSignature(ctx, d, m.(Client)); diags.HasError() {
+			if diags := waitForSignature(ctx, d, send, err, m.(Client)); diags.HasError() {
 				return diags
 			}
+			return readWhenAnswered(ctx, resSchema, d, m.(Client))
 		}
 
 		return ResourceRead(ctx, resSchema, d, m)
@@ -709,8 +724,13 @@ func ResourceSystemCertificate() *schema.Resource {
 			return diag.FromErr(err)
 		}
 
+		// Revoked, it is done with, also if it cannot be renamed: an error would keep it in the state.
+		var diags diag.Diagnostics
+		if method == crudRevoke {
+			diags = renameRevoked(d.Id(), d.Get(KeyName).(string), m.(Client))
+		}
 		d.SetId("")
-		return nil
+		return diags
 	}
 
 	return upgradeStringsToLists(&schema.Resource{
@@ -741,40 +761,108 @@ var (
 // finalError ends the wait for a signature.
 type finalError struct{ error }
 
-// signLostTime is how long the router may not answer while the provider waits for a signature. It is more than a minute:
-// over REST, RouterOS answers nothing while it signs, and ends the requests after 60 seconds (measured on 7.25.3).
+// notSigningError is errNotSigned after a command to sign that got no answer, with what the provider knows about it.
+type notSigningError struct {
+	sent    int   // how often the provider sent the command
+	last    error // of the last command
+	refusal error // of the change of the name: the router signs, or does not allow the change
+}
+
+func (e notSigningError) Error() string { return errNotSigned.Error() }
+func (e notSigningError) Unwrap() error { return errNotSigned }
+
+// signRefusedError is the answer to a command to sign that was sent again.
+type signRefusedError struct{ error }
+
+// signLostTime is how long the router may be gone while the provider waits for a signature.
 var signLostTime = 3 * time.Minute
+
+// noAnswer is true for a request that ended without the answer of the router: it may have carried it out.
+func noAnswer(err error) bool { return transportError(err) || sessionEnded(err) }
+
+// dialError is true if there was no connection to the router, so that it did not get the request.
+func dialError(err error) bool {
+	var opErr *net.OpError
+	return errors.As(err, new(noConnectionError)) || errors.As(err, &opErr) && opErr.Op == "dial"
+}
+
+// busyError is true for a request that the router took and did not answer in time. While RouterOS signs, it answers no
+// request over REST, ends each after 60 seconds, and still accepts connections at once (measured on 7.25.3).
+func busyError(err error) bool {
+	var netErr net.Error
+	return !dialError(err) && (sessionEnded(err) || errors.As(err, &netErr) && netErr.Timeout())
+}
 
 // waitForSignature waits until the certificate has a fingerprint, which it gets with the signature. RouterOS mostly
 // answers a sign when it is done, but not always (seen on 7.26rc4), and until then no setting takes the certificate:
-// "input does not match any value". The certificate keeps its id in the state whatever happens.
+// "input does not match any value". The certificate keeps its id in the state whatever happens. The wait ends with the
+// create timeout, and before that only if the router is gone: one that is busy, see busyError, may still be signing.
 //
 // The first reads follow each other soon, as a signature mostly takes a second, and later ones after up to 10 seconds:
 // a router that makes a large key is busy, and may cut off a request.
-func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) diag.Diagnostics {
+//
+// signErr is the error of the command to sign, if it got no answer, or nil. Then the router may be signing, or not:
+// it never got the command, it restarted, or it dropped the command. RouterOS signs one certificate at a time over REST,
+// and drops a command that waits for its turn when its request ends (measured on 7.25.3). The provider sends it again
+// once the router is not signing.
+//
+// Reading the certificate does not tell whether it is being signed, but giving it the name that it has does: RouterOS
+// refuses every change while it signs, "Template being used!". Otherwise it takes this one, which changes nothing: the
+// name was just read from the router, it is the only setting in the request, and RouterOS writes nothing to its log
+// (measured on 7.25.3). Any refusal counts as signing. If the certificate was signed since the last read, RouterOS refuses
+// to sign it again, whatever its CA, and does not change it (measured on 7.25.3).
+func waitForSignature(ctx context.Context, d *schema.ResourceData, sign func() error, signErr error, c Client) diag.Diagnostics {
 	timeout := d.Timeout(schema.TimeoutCreate)
-	noAnswer := func(err error) bool { return transportError(err) || sessionEnded(err) }
-	check := func() error {
+	// check returns the name on the router, too, which another client may have changed.
+	check := func() (name string, err error) {
 		certs, err := ReadItems(&ItemId{Id, d.Id()}, "/certificate", c)
 		switch {
 		case err != nil:
-			return err
+			return "", err
 		case len(*certs) == 0:
-			return errCertificateGone
+			return "", errCertificateGone
 		case (*certs)[0]["fingerprint"] == "":
-			return errNotSigned
+			return (*certs)[0][KeyName], errNotSigned
 		}
-		return nil
+		return "", nil
 	}
 
-	var lost time.Time // the start of the first request of those in a row that got no answer
+	var lost time.Time // the start of the first request of those in a row that did not get to the router
+	var idle time.Time // since when the router takes a change of the certificate, so it is not signing it
+	unanswered, refused, sent := signErr != nil, false, 1
 	err := retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 		start := time.Now()
-		err := check()
+		name, err := check()
 		switch {
 		case err == nil:
 			return nil
 		case errors.Is(err, errNotSigned):
+			lost = time.Time{}
+			if !unanswered {
+				return retry.RetryableError(err)
+			}
+			if _, refusal := UpdateItem(&ItemId{Id, d.Id()}, "/certificate", MikrotikItem{KeyName: name}, c); refusal != nil {
+				idle = time.Time{}
+				return retry.RetryableError(notSigningError{sent, signErr, refusal})
+			} else if idle.IsZero() {
+				idle = time.Now()
+			} else if time.Since(idle) >= settleTime && ctx.Err() == nil { // the first command can have been on its way
+				idle = time.Time{}
+				sent++
+				if signErr = sign(); signErr == nil {
+					unanswered = false
+					return retry.RetryableError(err)
+				}
+				if !noAnswer(signErr) {
+					// Once can be because the first command got there after all.
+					if refused {
+						return retry.NonRetryableError(finalError{signRefusedError{signErr}})
+					}
+					refused = true
+				}
+			}
+			return retry.RetryableError(notSigningError{sent, signErr, nil})
+		case busyError(err):
 			lost = time.Time{}
 			return retry.RetryableError(err)
 		case noAnswer(err):
@@ -790,10 +878,12 @@ func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) dia
 	// The time is up, or Terraform was interrupted, maybe already during the request to sign. The certificate may have
 	// been signed since the last read, and then it must not become tainted.
 	var final finalError
+	var notSigning notSigningError
+	errors.As(err, &notSigning)
 	if errors.As(err, &final) {
 		err = final.error
 	} else if err != nil {
-		err = check()
+		_, err = check()
 	}
 
 	cert := fmt.Sprintf("the certificate %q (id %s)", d.Get(KeyName), d.Id())
@@ -807,37 +897,194 @@ func waitForSignature(ctx context.Context, d *schema.ResourceData, c Client) dia
 		return nil
 	case errors.Is(err, errCertificateGone):
 		res.Summary, res.Detail = cert+" was removed from the router before it was signed", ""
+	case errors.As(err, new(signRefusedError)):
+		res.Summary = fmt.Sprintf("the router does not sign %s: %v", cert, err)
+		res.Detail = "The certificate stays in the state, tainted, and the next apply replaces it."
+	case busyError(err) || errors.Is(err, errNotSigned):
+		if errors.Is(ctx.Err(), context.Canceled) {
+			res.Summary = cert + " is on the router, but it was not signed yet when Terraform was interrupted"
+			break
+		}
+		res.Summary = fmt.Sprintf("%s is on the router, but RouterOS has not signed it within the create timeout of %s", cert, timeout)
+		if errors.Is(err, errNotSigned) && notSigning.sent > 0 && notSigning.refusal == nil {
+			res.Detail += fmt.Sprintf(" The router was not signing it. The provider sent the command to sign %d time(s), and "+
+				"the last one failed: %v", notSigning.sent, notSigning.last)
+			break
+		}
+		res.Detail += " A large RSA key takes long on a slow router: raise `create` in the `timeouts` block of the " +
+			"resource, or use an elliptic curve."
+		if notSigning.refusal != nil {
+			res.Detail += fmt.Sprintf(" The provider takes the router to be signing, because it refuses to change the "+
+				"certificate: %v", notSigning.refusal)
+		}
 	case noAnswer(err):
 		res.Summary = fmt.Sprintf("the router stopped answering after the command to sign %s, so it is not known whether "+
 			"it is signed: %v", cert, err)
-	case !errors.Is(err, errNotSigned):
-		res.Summary = fmt.Sprintf("%s is on the router, and it may not be signed: reading it failed: %v", cert, err)
-	case errors.Is(ctx.Err(), context.Canceled):
-		res.Summary = cert + " is on the router, but it was not signed yet when Terraform was interrupted"
 	default:
-		res.Summary = fmt.Sprintf("%s is on the router, but RouterOS has not signed it within the create timeout of %s", cert, timeout)
-		res.Detail += " A large RSA key takes long on a slow router: raise `create` in the `timeouts` block of the " +
-			"resource, or use an elliptic curve."
+		res.Summary = fmt.Sprintf("%s is on the router, and it may not be signed: reading it failed: %v", cert, err)
 	}
 	return diag.Diagnostics{res}
+}
+
+// readWhenAnswered is ResourceRead for a certificate that was just signed. The router may sign another one by now, and be
+// busy, see busyError: an error would make a certificate tainted that is fine. The first read comes in any case, also if
+// the time is up.
+func readWhenAnswered(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, c Client) diag.Diagnostics {
+	id := &ItemId{Id, d.Id()}
+	certs, err := ReadItems(id, "/certificate", c)
+	if err != nil && busyError(err) {
+		found := make(chan *[]MikrotikItem, 1) // a read can outlive the wait
+		err = retry.RetryContext(ctx, d.Timeout(schema.TimeoutCreate), func() *retry.RetryError {
+			certs, err := ReadItems(id, "/certificate", c)
+			switch {
+			case err == nil:
+				found <- certs
+				return nil
+			case busyError(err):
+				return retry.RetryableError(err)
+			}
+			return retry.NonRetryableError(err)
+		})
+		if err == nil {
+			certs = <-found
+		}
+	}
+	if err != nil {
+		return diag.FromErr(err)
+	}
+	if len(*certs) == 0 { // removed meanwhile
+		d.SetId("")
+		return nil
+	}
+	return MikrotikResourceDataToTerraform((*certs)[0], s, d)
 }
 
 // certImportMu lets one import run at a time.
 var certImportMu sync.Mutex
 
-type routerCertificate struct{ name, fingerprint string }
+type routerCertificate struct {
+	name, fingerprint, serial, ca string
+	revoked                       bool
+}
 
 // certificates returns the certificates on the router by their id. A template has no fingerprint.
 func certificates(c Client) (map[string]routerCertificate, error) {
-	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint"}, c)
+	items, err := PrintItems("/certificate", nil, MikrotikItem{".proplist": ".id,name,fingerprint,serial-number,ca,revoked"}, c)
 	if err != nil {
 		return nil, err
 	}
 	certs := make(map[string]routerCertificate, len(items))
 	for _, item := range items {
-		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"]}
+		certs[item.GetID(Id)] = routerCertificate{item[KeyName], item["fingerprint"], item["serial-number"], item["ca"], isRevoked(item)}
 	}
 	return certs, nil
+}
+
+// isRevoked returns whether a certificate as the router shows it is revoked: it has "true", or with a .proplist the time of
+// the revocation (measured on 7.25.3), and nothing if it is not.
+func isRevoked(cert MikrotikItem) bool {
+	return !slices.Contains([]string{"", "false", "no"}, cert["revoked"])
+}
+
+// explainRevokedName says in the first error why a certificate was not created, if a revoked one has its name.
+func explainRevokedName(diags diag.Diagnostics, name string, c Client) {
+	certs, err := certificates(c)
+	if err != nil {
+		return // the router said what is wrong
+	}
+	for id, cert := range certs {
+		if cert.name == name && cert.revoked {
+			diags[0].Detail = revokedName(name, id, cert.serial)
+		}
+	}
+}
+
+// revokedName says what to do about a revoked certificate that has the name. The CRL is made from the revoked
+// certificates on the router, so the next one does not list a certificate that was removed. For a CA with a CRL host,
+// RouterOS refuses to remove it (measured on 7.25.3).
+func revokedName(name, id, serial string) string {
+	return fmt.Sprintf("the router has a revoked certificate with the name %q (id %s). Rename it on the router, for example to "+
+		"%q, or choose another name for the new one. Do not remove it: the CRL of its CA would no longer list it", name, id,
+		revokedCertificateName(name, serial))
+}
+
+// renameRevoked makes the name of a certificate free that the provider has just revoked. RouterOS keeps the certificate
+// under its name, and the CRL lists it by its serial number, so it stays there. Settings of the router that use the
+// certificate go on with it, whatever its name, so there is always a warning, and never an error.
+func renameRevoked(id, name string, c Client) diag.Diagnostics {
+	const inUse = "Services that use it go on using it. If you replaced it under the same name, run `terraform apply` again " +
+		"to give them the new one."
+	warn := func(summary, detail string) diag.Diagnostics {
+		return diag.Diagnostics{{Severity: diag.Warning, Summary: summary, Detail: detail}}
+	}
+	keepsName := func(why, detail string) diag.Diagnostics {
+		return warn(fmt.Sprintf("Certificate %q (id %s) is revoked, but could not be renamed: %s", name, id, why),
+			"A new certificate with this name fails until you rename the revoked one on the router. Do not remove it: the CRL of "+
+				"its CA would no longer list it. "+detail)
+	}
+
+	certs, err := ReadItems(&ItemId{Id, id}, "/certificate", c)
+	switch {
+	case err != nil:
+		return keepsName(err.Error(), inUse)
+	case len(*certs) == 0: // removed with its CA
+		return nil
+	}
+	cert := (*certs)[0]
+	if !isRevoked(cert) {
+		return warn(fmt.Sprintf("Certificate %q (id %s) is not shown as revoked, although RouterOS reported no error", name, id),
+			"It keeps its name: revoke it on the router.")
+	}
+	detail := inUse + issuedByRevoked(cert[KeyName], c)
+	revoked := revokedCertificateName(cert[KeyName], cert["serial-number"])
+	switch {
+	case cert["serial-number"] == "":
+		return keepsName("it has no serial number", detail)
+	case strings.HasSuffix(cert[KeyName], revokedCertificateName("", cert["serial-number"])):
+		revoked = cert[KeyName] // by a destroy that was killed before the state was saved
+	default:
+		rename := func() error {
+			_, err := UpdateItem(&ItemId{Id, id}, "/certificate", MikrotikItem{KeyName: revoked}, c)
+			return err
+		}
+		if err = rename(); err != nil && noAnswer(err) {
+			err = rename() // the router may have done it, and once more does no harm
+		}
+		if err != nil {
+			return keepsName(err.Error(), detail)
+		}
+	}
+	return warn(fmt.Sprintf("Certificate %q (id %s) is revoked, and now named %q on the router", name, id, revoked), detail)
+}
+
+// issuedByRevoked is a sentence on the certificates that a revoked CA has issued, or "" if there are none. After its
+// replacement under the same name nothing in the plan shows that they have the revoked CA. They are read before the
+// rename, which their "ca" follows.
+func issuedByRevoked(ca string, c Client) string {
+	certs, err := certificates(c)
+	if err != nil {
+		return ""
+	}
+	var names []string
+	for _, cert := range certs {
+		if cert.ca == ca && !cert.revoked {
+			names = append(names, fmt.Sprintf("%q", cert.name))
+		}
+	}
+	if len(names) == 0 {
+		return ""
+	}
+	slices.Sort(names)
+	if n := len(names); n > 3 {
+		names = append(names[:3], fmt.Sprintf("%d more", n-3))
+	}
+	return fmt.Sprintf(" It issued %s: after a replacement they keep the revoked CA until you replace them, too (see the "+
+		"guide \"Certificate rotation\").", strings.Join(names, ", "))
+}
+
+// revokedCertificateName is the name for a revoked certificate that makes its old one free.
+func revokedCertificateName(name, serial string) string {
+	return strings.TrimSuffix(name+"-revoked-"+serial, "-")
 }
 
 // readPEM returns the fingerprints of the certificates in the text, as RouterOS shows them, and whether it has a

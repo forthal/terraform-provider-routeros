@@ -9,10 +9,19 @@ For a complete certificate creation cycle, both of the above steps must be perfo
 
 RouterOS can answer the command to sign before the certificate is signed, and until then nothing on the router takes the certificate. With `sign {}` the provider therefore waits until the certificate has a `fingerprint`:
 
-- The apply fails if the certificate is not signed within `create` of the `timeouts` block, 20 minutes by default, if the router does not answer for 3 minutes while the provider waits, or if Terraform is interrupted before it is signed. The certificate stays on the router, tainted in the state.
+- The apply fails if the certificate is not signed within `create` of the `timeouts` block, 20 minutes by default, if the router cannot be reached for 3 minutes while the provider waits, or if Terraform is interrupted before it is signed. The certificate stays on the router, tainted in the state.
 - If the router has signed it in the meantime, `terraform untaint` keeps it. If not, the next apply replaces it, and a destroy removes it. RouterOS refuses both while it still signs.
-- A signed certificate with `ca` in `sign {}` is not removed but revoked, also by any other replacement or destroy. It stays on the router under its name until its CA is removed, so a replacement with the same `name` fails with `Name exists`: choose another `name`, or remove the revoked certificate on the router.
-- A large RSA key takes long, on a slow router above all. The command to sign may take no longer than `rest_timeout` of the provider, whatever `create` is. If it does, the apply fails with the certificate tainted, although the router goes on signing. Over the API, raise `rest_timeout`. Over REST that does not help, as RouterOS ends a request after 60 seconds.
+- A large RSA key takes long, on a slow router above all. If the signature takes longer than a request may (`rest_timeout` of the provider, and 60 seconds over REST), the provider waits as above. If the router is not signing then, because it dropped the command or restarted, the provider sends the command again.
+- Over REST the router signs one certificate at a time, and answers no other request while it signs. If a signature takes longer than a request may, other resources in the same apply, other certificates included, can fail with `context deadline exceeded`. For large keys use the API (`apis://`), or run `terraform apply -parallelism=1`, or sign each large key in an apply of its own.
+
+After the replacement of a certificate under the same `name`, run `terraform apply` again: services that use it get the new one only then. With a new `name` and `create_before_destroy` one apply is enough. The guide [Certificate rotation](https://registry.terraform.io/providers/forthal/routeros/latest/docs/guides/certificate_rotation) has examples, also for the certificates of a CA that is replaced.
+
+A certificate that a CA of the router issued, with `ca` in `sign {}` or imported, is not removed when it is replaced or destroyed, but revoked. Terraform shows a warning then:
+
+- The provider renames it to `<name>-revoked-<serial number>`, so that a new certificate can have its name. Services that use it go on using it.
+- It stays on the router until its CA is removed. Do not remove it there: the CRL of its CA would no longer list it, and RouterOS refuses this for a CA with `ca_crl_host`.
+- If it is a CA itself, the certificates that it issued keep the revoked CA after its replacement under the same `name`, and no plan shows this: replace them, too.
+- If a revoked certificate has the name of a new one, for example one that an older release of the provider left, the apply fails and says so. The provider changes nothing that is not in its state: rename the revoked certificate on the router, or choose another `name`.
 
 With `sign_via_scep {}` the provider does not wait, as the server may need a manual approval. The apply also works if the server does not answer. Until the certificate is issued, `fingerprint` is not set, and a resource that uses the certificate can fail; `status` shows what the SCEP client does.
 

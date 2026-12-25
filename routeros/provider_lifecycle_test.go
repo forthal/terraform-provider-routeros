@@ -1404,7 +1404,7 @@ func (r *lifecycleRun) checkItem(address string, want map[string]expected) resou
 
 // nothingElse tells which fields were sent that nobody asked for: they are in no
 // configuration so far (the router keeps some that are left out), and are no default of
-// the provider.
+// the provider, also in a block.
 func (r *lifecycleRun) nothingElse(address string, item MikrotikItem, want map[string]expected) error {
 	if r.asked == nil {
 		r.asked = map[string]bool{}
@@ -1416,6 +1416,13 @@ func (r *lifecycleRun) nothingElse(address string, item MikrotikItem, want map[s
 	for name, attr := range r.schema {
 		if attr.Default != nil {
 			known[r.field(name)] = true
+		}
+		if block, ok := attr.Elem.(*schema.Resource); ok {
+			for sub, attr := range block.Schema {
+				if attr.Default != nil {
+					known[r.field(name+"."+sub)] = true
+				}
+			}
 		}
 	}
 	var errs []error

@@ -708,6 +708,13 @@ func TestLifecycleVariants(t *testing.T) {
 		// The second item has the name that the first one gets back.
 		"a second item without a change by hand": {"routeros_wifi_steering", "/interface/wifi/steering", false,
 			map[string]pair{"name": text, "comment": text}, lifecycleOwn{skip: map[lifecycleStep]string{stepDrift: "a test"}}},
+		// The provider sends local.port and remote.port, which no configuration has.
+		"defaults in a block": {"routeros_routing_bgp_connection", "/routing/bgp/connection", false, map[string]pair{
+			"name": text, "as": {"65001", "65002"}, "instance": {"one", "two"},
+			"local":  {map[string]any{"role": "ebgp"}, map[string]any{"role": "ibgp"}},
+			"remote": {map[string]any{"address": "192.0.2.1"}, map[string]any{"address": "192.0.2.2"}},
+		}, lifecycleOwn{required: why{"from RouterOS 7.20 on": {"instance"}}, untested: why{"not part of this": {"local.address", "local.port", "local.ttl",
+			"remote.port", "remote.as", "remote.allowed_as", "remote.ttl"}}}},
 		"another spelling, and a newer release": {"routeros_capsman_configuration", "/caps-man/configuration", false,
 			map[string]pair{"name": text, "comment": text, "disconnect_timeout": {"1s", "1m30s"}}, lifecycleOwn{
 				replaced: why{"a test": {"name"}},
@@ -715,7 +722,11 @@ func TestLifecycleVariants(t *testing.T) {
 				from:     []ownFrom{{release: "7.26", why: "a test", values: map[string]pair{"comment": {"new", "newer"}}}}}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			tt.own.untested = untestedBut(tt.resource, slices.Collect(maps.Keys(tt.values))...)
+			others := untestedBut(tt.resource, slices.Collect(maps.Keys(tt.values))...)
+			for why, names := range tt.own.untested {
+				others[why] = append(others[why], names...)
+			}
+			tt.own.untested = others
 			testLifecycle(t, lifecycle{resource: tt.resource, path: tt.path, settings: tt.settings, values: tt.values}, tt.own)
 		})
 	}

@@ -269,8 +269,9 @@ Every resource has the same test, `testLifecycle`
 
 After each step the values on the router are compared, and Terraform plans
 again, which has to be empty. The fake router also shows an argument that the
-provider sent and no configuration of the test has. RouterOS has values of its
-own, so there nobody can tell. A menu with `set` only (`settings: true`) has
+provider sent and no configuration of the test has, unless its schema has a default
+for it, on its own or in a block. RouterOS has values of its own, so there nobody
+can tell. A menu with `set` only (`settings: true`) has
 nothing to remove: the test puts the values from before back, and compares them.
 
 A test has two parts, in two files:

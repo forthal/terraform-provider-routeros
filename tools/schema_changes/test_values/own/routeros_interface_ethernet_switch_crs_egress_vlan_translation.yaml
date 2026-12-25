@@ -1,0 +1,21 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_crs_egress_vlan_translation
+menu: /interface/ethernet/switch/egress-vlan-translation
+needs: {hardware: switch-crs}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    customer_dei: ["0", "1"]
+    customer_pcp: ["1", "2"]
+    customer_vid: ["11", "12"]
+    customer_vlan_format: [tagged, untagged-or-tagged]
+    disabled: [false, true]
+    new_customer_vid: ["13", "14"]
+    new_service_vid: ["15", "16"]
+    pcp_propagation: [false, true]
+    ports: [[ether2], [ether3]]
+    service_dei: ["0", "1"]
+    service_pcp: ["1", "2"]
+    service_vid: ["17", "18"]
+    service_vlan_format: [tagged, untagged-or-tagged]
+    swap_vids: ["no", "yes"]

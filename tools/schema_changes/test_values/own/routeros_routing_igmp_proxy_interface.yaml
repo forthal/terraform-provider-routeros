@@ -1,0 +1,36 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_igmp_proxy_interface
+menu: /routing/igmp-proxy/interface
+careful:
+  disabled:
+    only: ["yes"]
+    why: RouterOS 7.25 and 7.26 hang when an enabled one is removed.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {disabled: "yes", interface: lifecycle-a}
+  other: {disabled: "yes", interface: lifecycle-b, upstream: "yes"}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    alternative_subnets: [[192.0.2.0/24], [198.51.100.0/24]]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    last_member_query_interval: [2s, 3s]
+    query_interval: [1m, 2m]
+    query_response_interval: [5s, 6s]
+    robustness: [3, 4]
+    threshold: [5, 6]
+    upstream: [false, true]
+  fixed:
+    disabled: RouterOS 7.25 and 7.26 hang when an enabled one is removed.

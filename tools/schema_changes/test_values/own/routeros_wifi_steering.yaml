@@ -1,0 +1,13 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_steering
+menu: /interface/wifi/steering
+setup:
+  other: {rrm: "yes"}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    name: [lifecycle, lifecycle-changed]
+    neighbor_group: [[lifecycle-b, lifecycle-a], [lifecycle-a]]
+    rrm: [true, false]
+    wnm: [false, true]

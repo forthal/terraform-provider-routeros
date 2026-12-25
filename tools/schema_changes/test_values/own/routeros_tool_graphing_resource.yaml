@@ -1,0 +1,11 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_graphing_resource
+menu: /tool/graphing/resource
+setup:
+  other: {allow-address: 192.0.2.0/24}
+test:
+  values:
+    allow_address: [192.0.2.0/24, 198.51.100.0/24]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    store_on_disk: [true, false]

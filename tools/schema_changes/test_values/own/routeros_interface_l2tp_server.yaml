@@ -1,0 +1,24 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_l2tp_server
+menu: /interface/l2tp-server/server
+test:
+  values:
+    accept_proto_version: [all, l2tpv2]
+    accept_pseudowire_type: [all, ether]
+    allow_fast_path: [false, true]
+    authentication: [[chap], [mschap1]]
+    caller_id_type: [ip-address, number]
+    default_profile: [default, default-encryption]
+    enabled: [false, true]
+    ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+    keepalive_timeout: ["45", "60"]
+    l2tpv3_circuit_id: [lifecycle, lifecycle-changed]
+    l2tpv3_cookie_length: [4-bytes, 8-bytes]
+    l2tpv3_digest_hash: [md5, none]
+    l2tpv3_ether_interface_list: [all, dynamic]
+    max_mru: [1400, 1410]
+    max_mtu: [1400, 1410]
+    max_sessions: ["10", "20"]
+    mrru: ["1600", "1610"]
+    one_session_per_host: [false, true]
+    use_ipsec: ["yes", required]

@@ -1,0 +1,69 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_bridge
+menu: /interface/bridge
+setup:
+  other: {igmp-snooping: "yes", protocol-mode: mstp, vlan-filtering: "yes"}
+test:
+  values:
+    admin_mac: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    ageing_time: [6m, 7m]
+    arp: [enabled, disabled]
+    arp_inspection: [false, true]
+    arp_timeout: [1m, 2m]
+    auto_mac: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    dhcp_agent_circuit_id: [circuit-1, circuit-2]
+    dhcp_agent_remote_id: [remote-1, remote-2]
+    dhcp_snooping: [false, true]
+    dhcp_snooping_option82_policy: [drop, keep]
+    dhcpv6_agent_circuit_id: [circuit-1, circuit-2]
+    dhcpv6_agent_remote_id: [remote-1, remote-2]
+    dhcpv6_snooping: [false, true]
+    disabled: [false, true]
+    ether_type: ["0x8100", "0x88a8"]
+    fast_forward: [true, false]
+    forward_delay: [10s, 12s]
+    forward_reserved_addresses: [false, true]
+    frame_types: [admit-all, admit-only-untagged-and-priority-tagged]
+    igmp_snooping: [false, true]
+    igmp_version: [2, 3]
+    ingress_filtering: [false, true]
+    ip_source_guard: [false, true]
+    last_member_interval: [2s, 3s]
+    last_member_query_count: [3, 4]
+    max_hops: [10, 11]
+    max_learned_entries: [auto, unlimited]
+    max_message_age: [15s, 18s]
+    membership_interval: [5m, 6m]
+    mlag_heartbeat: [10s, 20s]
+    mlag_init_delay: [10s, 20s]
+    mlag_lacp_fallback: [true, false]
+    mlag_peer_port: [ether2, ether3]
+    mlag_priority: [1, 2]
+    mld_version: [1, 2]
+    mtu: [auto, "1400"]
+    multicast_querier: [false, true]
+    multicast_router: [disabled, permanent]
+    mvrp: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    port_cost_mode: [long, short]
+    priority: ["0x0000", "0x1000"]
+    protocol_mode: [rstp, stp]
+    pvid: [35, 36]
+    querier_interval: [5m, 6m]
+    querier_uses_bridge_address: [false, true]
+    query_interval: [1m, 2m]
+    query_response_interval: [5s, 6s]
+    ra_guard: [false, true]
+    startup_query_count: [3, 4]
+    startup_query_interval: [20s, 25s]
+    transmit_hold_count: [5, 7]
+    vlan_filtering: [false, true]
+  replaced:
+    name: The schema has it so.
+  apart:
+    - why: These need `protocol_mode = mstp` and `vlan_filtering = yes`.
+      with: {protocol_mode: mstp, vlan_filtering: true}
+      values:
+        region_name: [lifecycle, lifecycle-changed]
+        region_revision: [5, 6]

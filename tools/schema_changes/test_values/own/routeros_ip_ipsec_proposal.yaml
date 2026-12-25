@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_proposal
+menu: /ip/ipsec/proposal
+setup:
+  other: {auth-algorithms: sha256, pfs-group: none}
+test:
+  values:
+    auth_algorithms: [[md5], ["null"]]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    enc_algorithms: [[3des], [aes-128-cbc]]
+    lifetime: [45m, 50m]
+    name: [lifecycle, lifecycle-changed]
+    pfs_group: [ecp256, ecp384]

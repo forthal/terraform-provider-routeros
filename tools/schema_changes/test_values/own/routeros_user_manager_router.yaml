@@ -1,0 +1,16 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_router
+menu: /user-manager/router
+needs: {package: user-manager}
+setup:
+  set: {address: 192.0.2.1, shared-secret: lifecycle-Test-3}
+  other: {address: 192.0.2.2, coa-port: "3802", shared-secret: lifecycle-Test-4}
+test:
+  values:
+    address: [192.0.2.0/24, 198.51.100.0/24]
+    coa_port: [3800, 3801]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    protocol: [udp, radsec]
+    shared_secret: [lifecycle-Test-1, lifecycle-Test-2]

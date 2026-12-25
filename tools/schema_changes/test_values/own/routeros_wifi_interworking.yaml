@@ -1,0 +1,40 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_interworking
+menu: /interface/wifi/interworking
+setup:
+  other: {internet: "yes"}
+test:
+  values:
+    authentication_types: [[dns-redirection], [https-redirection]]
+    comment: [lifecycle, lifecycle changed]
+    connection_capabilities: [["1"], ["2"]]
+    disabled: [false, true]
+    domain_names: [[lifecycle], [lifecycle-changed]]
+    esr: [false, true]
+    hessid: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    hotspot20: [false, true]
+    hotspot20_dgaf: [false, true]
+    internet: [false, true]
+    ipv4_availability: [double-nated, not-available]
+    ipv6_availability: [available, not-available]
+    name: [lifecycle, lifecycle-changed]
+    network_type: [emergency-only, personal-device]
+    operational_classes: [[1], [2]]
+    operator_names: [[lifecycle], [lifecycle-changed]]
+    realms: [[lifecycle], [lifecycle-changed]]
+    realms_raw: [[00045465737401020d00], [00045465737501020d00]]
+    roaming_ois: [[lifecycle], [lifecycle-changed]]
+    uesa: [false, true]
+    venue: [assembly-amphitheater, assembly-amusement-park]
+    venue_names: [[lifecycle], [lifecycle-changed]]
+    wan_at_capacity: [false, true]
+    wan_downlink: [1, 2]
+    wan_downlink_load: [1, 2]
+    wan_measurement_duration: [1, 2]
+    wan_status: [down, reserved]
+    wan_symmetric: [false, true]
+    wan_uplink: [1, 2]
+    wan_uplink_load: [1, 2]
+  untested:
+    3gpp_info: HCL takes no name that starts with a digit, so no configuration can have it.
+    3gpp_info_raw: HCL takes no name that starts with a digit, so no configuration can have it.

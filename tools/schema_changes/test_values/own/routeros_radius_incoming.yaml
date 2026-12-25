@@ -1,0 +1,10 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_radius_incoming
+menu: /radius/incoming
+test:
+  values:
+    accept: [true, false]
+    port: [23799, 33799]
+    vrf: [main, main]
+  fixed:
+    vrf: Another VRF would take the port away from the router itself.

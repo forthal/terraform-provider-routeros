@@ -1,0 +1,29 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_wireless_access_list
+menu: /interface/wireless/access-list
+needs: {package: wireless}
+setup:
+  other: {authentication: "no", interface: any}
+test:
+  values:
+    allow_signal_out_of_range: [10s, 20s]
+    ap_tx_limit: [1000, 2000]
+    authentication: [true, false]
+    client_tx_limit: [1000, 2000]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    forwarding: [true, false]
+    interface: [wlan1, wlan2]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    management_protection_key: [lifecycle-Test-1, lifecycle-Test-2]
+    private_algo: [40bit-wep, 104bit-wep]
+    private_pre_shared_key: [lifecycle-Test-1, lifecycle-Test-2]
+    signal_range: ["1", "2"]
+    time: ['1h-2h,mon', '3h-4h,tue']
+    vlan_id: [1, 2]
+    vlan_mode: [no-tag, use-service-tag]
+  apart:
+    - why: These need `private_algo = 40bit-wep`.
+      with: {private_algo: 40bit-wep}
+      values:
+        private_key: ["0123456789", "9876543210"]

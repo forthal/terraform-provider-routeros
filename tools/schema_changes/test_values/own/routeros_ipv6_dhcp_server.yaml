@@ -1,0 +1,77 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_dhcp_server
+menu: /ipv6/dhcp-server
+careful:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: A second DHCP server on a network with clients gives them wrong addresses.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, lease-time: 3h}
+test:
+  config:
+    why: Bridges, DHCPv6 options, IPv6 pools and simple queues that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ipv6_dhcp_server_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ipv6_dhcp_server_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+      resource "routeros_ipv6_pool" "a" {
+        name          = "lifecycle-a"
+        prefix        = "2001:db8:21::/48"
+        prefix_length = 64
+      }
+      resource "routeros_ipv6_pool" "b" {
+        name          = "lifecycle-b"
+        prefix        = "2001:db8:22::/48"
+        prefix_length = 64
+      }
+      resource "routeros_queue_simple" "a" {
+        name   = "lifecycle-a"
+        target = ["192.0.2.101/32"]
+      }
+      resource "routeros_queue_simple" "b" {
+        name   = "lifecycle-b"
+        target = ["192.0.2.102/32"]
+      }
+  values:
+    add_dns_entries: [false, true]
+    add_dns_entries_suffix: [lifecycle.example, lifecycle-changed.example]
+    address_lists: [[lifecycle], [lifecycle-changed]]
+    address_pool: [{ref: routeros_ipv6_pool.a.name, is: lifecycle-a}, {ref: routeros_ipv6_pool.b.name, is: lifecycle-b}]
+    allow_dual_stack_queue: [false, true]
+    binding_script: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    dhcp_option: [[{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}], [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_server_option.b.name, is: lifecycle-b}]]
+    disabled: [false, true]
+    dns_none: [false, true]
+    ignore_ia_na_bindings: [false, true]
+    insert_queue_before: [bottom, first]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    lease_time: [1h, 2h]
+    name: [lifecycle, lifecycle-changed]
+    parent_queue: [{ref: routeros_queue_simple.a.name, is: lifecycle-a}, {ref: routeros_queue_simple.b.name, is: lifecycle-b}]
+    preference: [128, 64]
+    prefix_pool: [{ref: routeros_ipv6_pool.a.name, is: lifecycle-a}, {ref: routeros_ipv6_pool.b.name, is: lifecycle-b}]
+    rapid_commit: [true, false]
+    route_distance: [2, 3]
+    use_radius: ["yes", accounting]
+    use_reconfigure: [false, true]
+  required:
+    address_pool: The schema wants at least one of address_pool and prefix_pool.
+    prefix_pool: The schema wants at least one of address_pool and prefix_pool.

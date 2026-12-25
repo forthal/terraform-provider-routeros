@@ -1,0 +1,24 @@
+# What a router needs for the tests of a menu, by the start of its path; the longest one counts. A resource
+# that shares its menu with another one has an entry of its own.
+/caps-man: {package: wireless}
+/container: {package: container, device_mode: container}
+routeros_interface_ethernet_switch_crs_vlan: {hardware: switch-crs}
+routeros_interface_ethernet_switch_crs: {hardware: switch-crs}
+/interface/ethernet/switch/egress-vlan-tag: {hardware: switch-crs}
+/interface/ethernet/switch/egress-vlan-translation: {hardware: switch-crs}
+/interface/ethernet/switch/host: {hardware: switch-vlan}
+/interface/ethernet/switch/ingress-vlan-translation: {hardware: switch-crs}
+/interface/ethernet/switch/port-isolation: {hardware: switch}
+/interface/ethernet/switch/rule: {hardware: switch}
+/interface/ethernet/switch/vlan: {hardware: switch-vlan}
+/interface/veth: {package: container}
+/interface/w60g: {hardware: w60g}
+/interface/wireless: {package: wireless}
+/interface/wireless/cap: {package: wireless, hardware: wireless}
+/interface/wireless/connect-list: {package: wireless, hardware: wireless}
+/system/leds: {item: LEDs}
+/system/leds/settings: {item: LEDs, menu: /system/leds}
+/system/routerboard/settings: {hardware: routerboard-settings}
+/system/routerboard/usb: {item: a USB port}
+/user-manager: {package: user-manager}
+/zerotier: {package: zerotier, arch: arm64}

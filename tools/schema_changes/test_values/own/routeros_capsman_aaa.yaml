@@ -1,0 +1,11 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_aaa
+menu: /caps-man/aaa
+needs: {package: wireless}
+test:
+  values:
+    called_format: ['mac:ssid', mac]
+    interim_update: [1m, 2m]
+    mac_caching: [1m, 2m]
+    mac_format: ['XX:XX:XX:XX:XX:XX', XX-XX-XX-XX-XX-XX]
+    mac_mode: [as-username, as-username-and-password]

@@ -1,0 +1,15 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_security_multi_passphrase
+menu: /interface/wifi/security/multi-passphrase
+setup:
+  set: {group: lifecycle-1, passphrase: lifecycle-Test-3}
+  other: {group: lifecycle-2, passphrase: lifecycle-Test-4, vlan-id: "4"}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    expires: ["2030-01-01 00:00:00", "2030-01-02 00:00:00"]
+    group: [lifecycle, lifecycle-changed]
+    isolation: [false, true]
+    passphrase: [lifecycle-Test-1, lifecycle-Test-2]
+    vlan_id: ["2", "3"]

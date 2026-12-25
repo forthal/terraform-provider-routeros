@@ -1,0 +1,34 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_certificate_scep_server
+menu: /certificate/scep-server
+setup:
+  needs:
+    - {menu: /certificate, set: {common-name: lifecycle-a, key-size: prime256v1, name: lifecycle-a}}
+    - {menu: /certificate, set: {common-name: lifecycle-b, key-size: prime256v1, name: lifecycle-b}}
+  set: {ca-cert: lifecycle-a, path: /scep/lifecycle-1}
+  other: {ca-cert: lifecycle-b, days-valid: "20", path: /scep/lifecycle-2}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    ca_cert: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    days_valid: [30, 15]
+    disabled: [false, true]
+    next_ca_cert: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    path: [/scep/lifecycle, /scep/lifecycle-changed]
+    request_lifetime: [2h, 3h]

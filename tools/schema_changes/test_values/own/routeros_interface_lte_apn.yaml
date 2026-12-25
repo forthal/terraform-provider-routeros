@@ -1,0 +1,25 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_lte_apn
+menu: /interface/lte/apn
+setup:
+  set: {apn: lifecycle}
+  other: {apn: other, authentication: chap, user: lifecycle}
+test:
+  values:
+    add_default_route: [true, false]
+    apn: [lifecycle, lifecycle-changed]
+    authentication: [none, chap]
+    comment: [lifecycle, lifecycle changed]
+    default_route_distance: [3, 4]
+    ip_type: [auto, ipv4]
+    ipv6_interface: [ether2, ether3]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    use_network_apn: [false, true]
+    use_peer_dns: [true, false]
+    user: [lifecycle, lifecycle-changed]
+  apart:
+    - why: These need no `ipv6_interface`.
+      values:
+        passthrough_interface: [ether2, ether3]
+        passthrough_mac: ['02:00:00:00:01:01', '02:00:00:00:01:02']

@@ -1,0 +1,33 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_crs
+menu: /interface/ethernet/switch
+needs: {hardware: switch-crs}
+test:
+  values:
+    bridge_type: [customer-vid-used-as-lookup-vid, service-vid-used-as-lookup-vid]
+    bypass_ingress_port_policing_for: [[arp], [dhcpv4]]
+    bypass_l2_security_check_filter_for: [[arp], [dhcpv4]]
+    bypass_vlan_ingress_filter_for: [[arp], [dhcpv4]]
+    drop_if_invalid_or_src_port_not_member_of_vlan_on_ports: [[ether2], [ether3]]
+    drop_if_no_vlan_assignment_on_ports: [[ether2], [ether3]]
+    egress_mirror0: [[ether2], [ether3]]
+    egress_mirror1: [[ether2], [ether3]]
+    egress_mirror_ratio: [1/2, 1/4]
+    fdb_uses: [mirror0, mirror1]
+    forward_unknown_vlan: [true, false]
+    ingress_mirror0: [[ether2], [ether3]]
+    ingress_mirror1: [[ether2], [ether3]]
+    ingress_mirror_ratio: [1/2, 1/4]
+    mac_level_isolation: [true, false]
+    mirror_egress_if_ingress_mirrored: [false, true]
+    mirror_tx_on_mirror_port: [false, true]
+    mirrored_packet_drop_precedence: [red, yellow]
+    mirrored_packet_qos_priority: [1, 2]
+    multicast_lookup_mode: [dst-ip-and-vid-for-ipv4, dst-mac-and-vid-always]
+    name: [lifecycle, lifecycle-changed]
+    override_existing_when_ufdb_full: [false, true]
+    unicast_fdb_timeout: [6m, 7m]
+    unknown_vlan_lookup_mode: [svl, ivl]
+    use_cvid_in_one2one_vlan_lookup: [true, false]
+    use_svid_in_one2one_vlan_lookup: [false, true]
+    vlan_uses: [mirror0, mirror1]

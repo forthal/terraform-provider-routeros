@@ -1,0 +1,45 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_wireless_cap
+menu: /interface/wireless/cap
+needs: {package: wireless, hardware: wireless}
+careful:
+  enabled:
+    only: ["no"]
+    why: Enabled, the router gives its radios to a CAPsMAN, and with them who is connected by wifi.
+test:
+  config:
+    why: Certificates and bridges that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    caps_man_addresses: [[192.0.2.1], [192.0.2.2]]
+    caps_man_certificate_common_names: [[lifecycle], [lifecycle-changed]]
+    caps_man_names: [[lifecycle], [lifecycle-changed]]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    discovery_interfaces: [[bridge], [ether2]]
+    enabled: [false, false]
+    interfaces: [[wlan1], [wlan2]]
+    lock_to_caps_man: [false, true]
+    static_virtual: [false, true]
+  fixed:
+    enabled: Enabled, the router would give its radios to a CAPsMAN.

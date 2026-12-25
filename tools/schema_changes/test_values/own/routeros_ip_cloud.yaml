@@ -1,0 +1,16 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_cloud
+menu: /ip/cloud
+careful:
+  back_to_home_vpn:
+    only: [revoked-and-disabled]
+    why: Enabled, the router connects to the cloud of MikroTik and lets others in from there.
+test:
+  values:
+    back_to_home_vpn: [revoked-and-disabled, revoked-and-disabled]
+    ddns_enabled: [auto, "no"]
+    ddns_update_interval: [15m, 30m]
+    update_time: [false, true]
+    vpn_prefer_relay_code: [eu, us]
+  fixed:
+    back_to_home_vpn: Enabled, the router connects to the cloud of MikroTik.

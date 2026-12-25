@@ -1,0 +1,41 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_zerotier_interface
+menu: /zerotier/interface
+needs: {package: zerotier, arch: arm64}
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router joins a network of others.
+setup:
+  needs:
+    - {menu: /zerotier, set: {disabled: "yes", name: lifecycle-a, port: "9991"}}
+    - {menu: /zerotier, set: {disabled: "yes", name: lifecycle-b, port: "9992"}}
+  set: {disabled: "yes", instance: lifecycle-a, network: "0000000000000003"}
+  other: {allow-managed: "no", disabled: "yes", instance: lifecycle-b, network: "0000000000000004"}
+test:
+  config:
+    why: ZeroTier instances that are off that the values name.
+    hcl: |
+      resource "routeros_zerotier" "a" {
+        name     = "lifecycle-a"
+        port     = 9991
+        disabled = true
+      }
+      resource "routeros_zerotier" "b" {
+        name     = "lifecycle-b"
+        port     = 9992
+        disabled = true
+      }
+  values:
+    allow_default: [false, true]
+    allow_global: [false, true]
+    allow_managed: [false, true]
+    arp_timeout: [10s, 20s]
+    comment: [lifecycle, lifecycle changed]
+    disable_running_check: [false, true]
+    disabled: [true, true]
+    instance: [{ref: routeros_zerotier.a.name, is: lifecycle-a}, {ref: routeros_zerotier.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    network: ["0000000000000001", "0000000000000002"]
+  fixed:
+    disabled: Enabled, the router connects to servers of ZeroTier.

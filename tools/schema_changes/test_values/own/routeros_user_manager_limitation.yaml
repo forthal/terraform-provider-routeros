@@ -1,0 +1,27 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_limitation
+menu: /user-manager/limitation
+needs: {package: user-manager}
+setup:
+  other: {rate-limit-rx: "1200000", rate-limit-tx: "1200000"}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    download_limit: [1000, 2000]
+    name: [lifecycle, lifecycle-changed]
+    rate_limit_burst_rx: [2000000, 3000000]
+    rate_limit_burst_threshold_rx: [1000000, 1500000]
+    rate_limit_burst_threshold_tx: [1000000, 1500000]
+    rate_limit_burst_time_rx: [10s, 12s]
+    rate_limit_burst_time_tx: [10s, 12s]
+    rate_limit_burst_tx: [2000000, 3000000]
+    rate_limit_min_rx: [500000, 600000]
+    rate_limit_min_tx: [500000, 600000]
+    rate_limit_priority: [1, 2]
+    rate_limit_rx: [1000000, 1500000]
+    rate_limit_tx: [1000000, 1500000]
+    reset_counters_interval: [daily, weekly]
+    reset_counters_start_time: ["2030-01-01 00:00:00", "2030-01-02 00:00:00"]
+    transfer_limit: [1000, 2000]
+    upload_limit: [1000, 2000]
+    uptime_limit: [1h, 2h]

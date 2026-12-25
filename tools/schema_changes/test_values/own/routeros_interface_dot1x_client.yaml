@@ -1,0 +1,43 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_dot1x_client
+menu: /interface/dot1x/client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the port has to authenticate before it passes anything.
+setup:
+  needs:
+    - {menu: /certificate, set: {common-name: lifecycle-a, key-size: prime256v1, name: lifecycle-a}}
+    - {menu: /certificate, set: {common-name: lifecycle-b, key-size: prime256v1, name: lifecycle-b}}
+  set: {certificate: lifecycle-a, disabled: "yes", eap-methods: eap-tls, identity: lifecycle, interface: ether3}
+  other: {disabled: "yes", eap-methods: eap-peap, identity: lifecycle-2, interface: ether4, password: lifecycle-Test-1}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    anon_identity: [lifecycle, lifecycle-changed]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    check_certificate: [yes-without-crl, "no"]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    eap_methods: [[eap-mschapv2], [eap-peap]]
+    identity: [lifecycle, lifecycle-changed]
+    interface: [ether2, ether3]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+  fixed:
+    disabled: Enabled, the port has to authenticate.

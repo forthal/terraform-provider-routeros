@@ -1,0 +1,35 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_manager
+menu: /caps-man/manager
+needs: {package: wireless}
+careful:
+  enabled:
+    only: ["no"]
+    why: Enabled, the CAPsMAN makes certificates of its own and takes over radios.
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    ca_certificate: [none, auto]
+    certificate: [none, auto]
+    enabled: [false, false]
+    package_path: [/lifecycle, /lifecycle-changed]
+    require_peer_certificate: [false, true]
+    upgrade_policy: [none, require-same-version]
+  fixed:
+    enabled: Enabled, the CAPsMAN makes certificates of its own.

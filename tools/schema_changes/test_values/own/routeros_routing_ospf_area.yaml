@@ -1,0 +1,31 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_ospf_area
+menu: /routing/ospf/area
+setup:
+  needs:
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-a}}
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-b}}
+  set: {area-id: 0.0.0.1, instance: lifecycle-a}
+  other: {area-id: 0.0.0.2, instance: lifecycle-b, type: stub}
+test:
+  config:
+    why: OSPF instances that the values name.
+    hcl: |
+      resource "routeros_routing_ospf_instance" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_routing_ospf_instance" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    area_id: [192.0.2.1, 192.0.2.2]
+    comment: [lifecycle, lifecycle changed]
+    default_cost: [10, 20]
+    disabled: [false, true]
+    instance: [{ref: routeros_routing_ospf_instance.a.name, is: lifecycle-a}, {ref: routeros_routing_ospf_instance.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    no_summaries: [false, true]
+    nssa_translate: [candidate, "no"]
+    type: [nssa, stub]
+  replaced:
+    name: The schema has it so.

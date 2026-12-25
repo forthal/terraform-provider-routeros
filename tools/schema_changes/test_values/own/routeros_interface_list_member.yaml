@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_list_member
+menu: /interface/list/member
+setup:
+  needs:
+    - {menu: /interface/list, set: {name: lifecycle-a}}
+    - {menu: /interface/list, set: {name: lifecycle-b}}
+  set: {interface: ether2, list: lifecycle-a}
+  other: {interface: ether3, list: lifecycle-b}
+test:
+  config:
+    why: Bridges and interface lists that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_list" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_list" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]

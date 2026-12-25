@@ -1,0 +1,33 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_provisioning
+menu: /caps-man/provisioning
+needs: {package: wireless}
+setup:
+  needs:
+    - {menu: /caps-man/configuration, set: {name: lifecycle-a}}
+    - {menu: /caps-man/configuration, set: {name: lifecycle-b}}
+  set: {master-configuration: lifecycle-a}
+  other: {action: create-dynamic-enabled, master-configuration: lifecycle-b, name-format: identity}
+test:
+  config:
+    why: Configurations that the values name.
+    hcl: |
+      resource "routeros_capsman_configuration" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_configuration" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    action: [create-disabled, create-dynamic-enabled]
+    comment: [lifecycle, lifecycle changed]
+    common_name_regexp: [lifecycle, lifecycle-changed]
+    disabled: [false, true]
+    hw_supported_modes: [[a], [a-turbo]]
+    identity_regexp: [lifecycle, lifecycle-changed]
+    ip_address_ranges: [[192.0.2.1], [192.0.2.2]]
+    master_configuration: [{ref: routeros_capsman_configuration.a.name, is: lifecycle-a}, {ref: routeros_capsman_configuration.b.name, is: lifecycle-b}]
+    name_format: [cap, identity]
+    name_prefix: [lifecycle, lifecycle-changed]
+    radio_mac: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    slave_configurations: [[{ref: routeros_capsman_configuration.a.name, is: lifecycle-a}], [{ref: routeros_capsman_configuration.a.name, is: lifecycle-a}, {ref: routeros_capsman_configuration.b.name, is: lifecycle-b}]]

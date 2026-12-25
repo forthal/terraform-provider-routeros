@@ -1,0 +1,52 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_ospf_instance
+menu: /routing/ospf/instance
+setup:
+  set: {version: "2"}
+  other: {router-id: 192.0.2.3, version: "3"}
+test:
+  config:
+    why: VRFs and routing tables that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+      resource "routeros_routing_table" "a" {
+        name = "lifecycle-a"
+        fib  = true
+      }
+      resource "routeros_routing_table" "b" {
+        name = "lifecycle-b"
+        fib  = true
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    domain_id: ['65000:1', '65000:2']
+    domain_tag: [1, 2]
+    in_filter_chain: [lifecycle, lifecycle-changed]
+    mpls_te_address: ['2001:db8::1', '2001:db8::2']
+    mpls_te_area: [192.0.2.1, 192.0.2.2]
+    name: [lifecycle, lifecycle-changed]
+    originate_default: [always, if-installed]
+    out_filter_chain: [lifecycle, lifecycle-changed]
+    out_filter_select: [lifecycle, lifecycle-changed]
+    redistribute: [[bgp], [bgp-mpls-vpn]]
+    router_id: [192.0.2.1, 192.0.2.2]
+    routing_table: [{ref: routeros_routing_table.a.name, is: lifecycle-a}, {ref: routeros_routing_table.b.name, is: lifecycle-b}]
+    use_dn: ["no", "yes"]
+    version: [2, 3]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+  replaced:
+    name: The schema has it so.

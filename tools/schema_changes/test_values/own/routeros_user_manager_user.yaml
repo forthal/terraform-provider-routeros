@@ -1,0 +1,26 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_user
+menu: /user-manager/user
+needs: {package: user-manager}
+setup:
+  other: {password: lifecycle-Test-3, shared-users: "3"}
+test:
+  config:
+    why: User groups that the values name.
+    hcl: |
+      resource "routeros_user_manager_user_group" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_user_manager_user_group" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    attributes: [['Framed-IP-Address:192.0.2.1'], ['Framed-IP-Address:192.0.2.2']]
+    caller_id: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    group: [{ref: routeros_user_manager_user_group.a.name, is: lifecycle-a}, {ref: routeros_user_manager_user_group.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    otp_secret: [MFRGGZDF, JBSWY3DPEHPK3PXP]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    shared_users: [unlimited, "5"]

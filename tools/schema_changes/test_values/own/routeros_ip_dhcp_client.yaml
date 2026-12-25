@@ -1,0 +1,42 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dhcp_client
+menu: /ip/dhcp-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it can take an address, a default route and DNS servers.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {disabled: "yes", interface: lifecycle-a}
+  other: {add-default-route: "yes", default-route-distance: "35", disabled: "yes", interface: lifecycle-b}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    add_default_route: ["no", special-classless]
+    allow_reconfigure: [false, true]
+    check_gateway: [arp, bfd]
+    comment: [lifecycle, lifecycle changed]
+    default_route_distance: [35, 36]
+    default_route_tables: [[default], [main]]
+    dhcp_options: [[clientid], [clientid_duid]]
+    disabled: [true, true]
+    dscp: [1, 2]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    script: [lifecycle, lifecycle-changed]
+    use_broadcast: [both, always]
+    use_peer_dns: [true, false]
+    use_peer_ntp: [true, false]
+    vlan_priority: [1, 2]
+  fixed:
+    disabled: Enabled, it can take a default route.

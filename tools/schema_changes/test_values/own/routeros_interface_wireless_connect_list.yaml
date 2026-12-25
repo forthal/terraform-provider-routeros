@@ -1,0 +1,46 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_wireless_connect_list
+menu: /interface/wireless/connect-list
+needs: {package: wireless, hardware: wireless}
+setup:
+  set: {interface: wlan1}
+  other: {connect: "no", interface: wlan2}
+test:
+  config:
+    why: Security profiles that the values name.
+    hcl: |
+      resource "routeros_interface_wireless_security_profiles" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_wireless_security_profiles" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    allow_signal_out_of_range: [10s, 20s]
+    area_prefix: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    connect: [true, false]
+    disabled: [false, true]
+    interface: [wlan1, wlan2]
+    interworking: [any, "no"]
+    iw_asra: [any, "no"]
+    iw_authentication_types: [[dns-redirection], [https-redirection]]
+    iw_connection_capabilities: [['6:80'], ['17:500']]
+    iw_esr: [any, "no"]
+    iw_hessid: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    iw_hotspot20: [any, "no"]
+    iw_hotspot20_dgaf: [any, "no"]
+    iw_internet: [any, "no"]
+    iw_ipv4_availability: [any, double-nated]
+    iw_ipv6_availability: [any, available]
+    iw_network_type: [emergency-only, personal-device]
+    iw_realms: [['lifecycle:not-specified'], ['lifecycle-changed:not-specified']]
+    iw_roaming_ois: [[lifecycle], [lifecycle-changed]]
+    iw_uesa: [any, "no"]
+    iw_venue: [any, assembly]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    security_profile: [{ref: routeros_interface_wireless_security_profiles.a.name, is: lifecycle-a}, {ref: routeros_interface_wireless_security_profiles.b.name, is: lifecycle-b}]
+    signal_range: ["1", "2"]
+    ssid: [lifecycle, lifecycle-changed]
+    three_gpp: ["26001", "26002"]
+    wireless_protocol: [any, "802.11"]

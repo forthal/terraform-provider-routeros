@@ -1,0 +1,59 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_routerboard_settings
+menu: /system/routerboard/settings
+needs: {hardware: routerboard-settings}
+careful:
+  boot_device:
+    only: [nand-if-fail-then-ethernet]
+    why: With another device the router can fail to start.
+  boot_os:
+    only: [router-os]
+    why: With another system the router starts without RouterOS.
+  boot_protocol:
+    only: [bootp]
+    why: With another protocol the router can fail to start from the network, which is the last way to repair it.
+  cpu_frequency:
+    only: [auto]
+    why: At another frequency the router can fail to start.
+  force_backup_booter:
+    only: ["no"]
+    why: The backup boot loader can lack support for the router.
+  preboot_etherboot:
+    only: [disabled]
+    why: The router then waits for a server at each start.
+  protected_routerboot:
+    only: [disabled]
+    why: Enabled, there is no way back into the router without its password, and a wrong press of the button erases it.
+  reformat_hold_button:
+    only: [20s]
+    why: It is how long the button has to be held to erase the router.
+  reformat_hold_button_max:
+    only: [10m]
+    why: It is how long the button may be held to erase the router.
+test:
+  values:
+    auto_upgrade: [false, false]
+    baud_rate: ["9600", "57600"]
+    boot_delay: [2s, 3s]
+    enable_jumper_reset: [false, true]
+    enter_setup_on: [any-key, delete-key]
+    init_delay: [1s, 2s]
+    silent_boot: [false, true]
+  untested:
+    boot_device: A wrong value can leave the router without a boot.
+    boot_os: A wrong value can leave the router without a boot.
+    boot_protocol: A wrong value can leave the router without a boot.
+    cpu_frequency: A wrong value can leave the router without a boot.
+    cpu_mode: A wrong value can leave the router without a boot.
+    disable_pci: A wrong value can leave the router without a boot.
+    force_backup_booter: A wrong value can leave the router without a boot.
+    memory_data_rate: A wrong value can leave the router without a boot.
+    memory_frequency: A wrong value can leave the router without a boot.
+    preboot_etherboot: A wrong value can leave the router without a boot.
+    preboot_etherboot_server: A wrong value can leave the router without a boot.
+    protected_routerboot: A wrong value can leave the router without a boot.
+    reformat_hold_button: A wrong value can leave the router without a boot.
+    reformat_hold_button_max: A wrong value can leave the router without a boot.
+    regulatory_domain_ce: A wrong value can leave the router without a boot.
+  fixed:
+    auto_upgrade: On, the next restart writes the boot firmware.

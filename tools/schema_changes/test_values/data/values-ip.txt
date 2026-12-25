@@ -1,0 +1,707 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/ip/cloud back-to-home-vpn revoked-and-disabled # fixed: enabled, the router connects to the cloud of MikroTik
+/ip/cloud ddns-enabled auto no # chosen by hand from the syntax, not tried
+/ip/cloud ddns-update-interval 15m 30m # chosen by hand from the syntax, not tried
+/ip/cloud update-time no yes # yes or no
+/ip/cloud vpn-prefer-relay-code eu us # chosen by hand from the syntax, not tried
+/ip/cloud/advanced use-local-address no yes # yes or no
+/ip/dhcp-client add-default-route no special-classless # measured, see lists/
+/ip/dhcp-client allow-reconfigure no yes # yes or no
+/ip/dhcp-client check-gateway arp bfd # measured, see lists/
+/ip/dhcp-client comment lifecycle lifecycle%20changed # text
+/ip/dhcp-client default-route-distance 35 36 # chosen by hand from the syntax, not tried
+/ip/dhcp-client default-route-tables default main # chosen by hand from the syntax, not tried
+/ip/dhcp-client dhcp-options clientid clientid_duid # measured, see lists/
+/ip/dhcp-client disabled yes # fixed: enabled, it can take a default route
+/ip/dhcp-client dscp 1 2 # from the syntax, not tried
+/ip/dhcp-client interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/dhcp-client name lifecycle lifecycle-changed # text
+/ip/dhcp-client script lifecycle lifecycle-changed # text
+/ip/dhcp-client use-broadcast both always # measured, see lists/
+/ip/dhcp-client use-peer-dns yes no # yes or no
+/ip/dhcp-client use-peer-ntp yes no # yes or no
+/ip/dhcp-client vlan-priority 1 2 # from the syntax, not tried
+/ip/dhcp-client/option code 77 78 # chosen by hand from the syntax, not tried
+/ip/dhcp-client/option comment lifecycle lifecycle%20changed # text
+/ip/dhcp-client/option name lifecycle lifecycle-changed # text
+/ip/dhcp-client/option value 'y' 'z' # chosen by hand from the syntax, not tried
+/ip/dhcp-relay add-relay-info no yes # yes or no
+/ip/dhcp-relay delay-threshold 10s 20s # from the syntax, not tried
+/ip/dhcp-relay dhcp-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-relay dhcp-server-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/ip/dhcp-relay disabled no yes # yes or no
+/ip/dhcp-relay interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/dhcp-relay local-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-relay local-address-as-src-ip no yes # yes or no
+/ip/dhcp-relay name lifecycle lifecycle-changed # text
+/ip/dhcp-relay relay-info-remote-id lifecycle lifecycle-changed # text
+/ip/dhcp-server add-arp no yes # yes or no
+/ip/dhcp-server add-dns-entries no yes # yes or no
+/ip/dhcp-server add-dns-entries-suffix lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
+/ip/dhcp-server address-lists lifecycle lifecycle-changed # text
+/ip/dhcp-server address-pool lifecycle-a lifecycle-b needs=/ip/pool # names of the two items in setup.txt
+/ip/dhcp-server allow-dual-stack-queue no yes # yes or no
+/ip/dhcp-server always-broadcast no yes # yes or no
+/ip/dhcp-server authoritative after-10sec-delay after-2sec-delay # measured, see lists/
+/ip/dhcp-server bootp-lease-time 1h 2h # chosen by hand from the syntax, not tried
+/ip/dhcp-server bootp-support dynamic none # measured, see lists/
+/ip/dhcp-server client-mac-limit 5 unlimited # from its own test, and from the syntax
+/ip/dhcp-server comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server conflict-detection no yes # yes or no
+/ip/dhcp-server delay-threshold 5s 10s # chosen by hand from the syntax, not tried
+/ip/dhcp-server dhcp-option-set lifecycle-a lifecycle-b needs=/ip/dhcp-server/option/sets # names of the two items in setup.txt
+/ip/dhcp-server disabled no yes # yes or no
+/ip/dhcp-server dynamic-lease-identifiers client-id client-mac # measured, see lists/
+/ip/dhcp-server insert-queue-before bottom first # measured, see lists/
+/ip/dhcp-server interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/dhcp-server ipv6-only-preferred no yes # yes or no
+/ip/dhcp-server lease-script lifecycle lifecycle-changed # text
+/ip/dhcp-server lease-time 1h 2h # chosen by hand from the syntax, not tried
+/ip/dhcp-server name lifecycle lifecycle-changed # text
+/ip/dhcp-server parent-queue lifecycle-a lifecycle-b needs=/queue/simple # names of the two items in setup.txt
+/ip/dhcp-server relay 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server server-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server support-broadband-tr101 no yes # yes or no
+/ip/dhcp-server use-framed-as-classless no yes # yes or no
+/ip/dhcp-server use-radius no accounting # measured, see lists/
+/ip/dhcp-server use-reconfigure no yes # yes or no
+/ip/dhcp-server/lease address 192.0.2.44 192.0.2.45 # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease address-lists lifecycle lifecycle-changed # text
+/ip/dhcp-server/lease agent-circuit-id 0x0a1b2c 0x0a1b2d # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease agent-remote-id 0x72656d 0x72656e # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease allow-dual-stack-queue no yes # yes or no
+/ip/dhcp-server/lease always-broadcast no yes # yes or no
+/ip/dhcp-server/lease block-access no yes # yes or no
+/ip/dhcp-server/lease client-id 1:2:0:0:0:1:3 1:2:0:0:0:1:4 # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server/lease dhcp-option lifecycle-a lifecycle-b needs=/ip/dhcp-server/option # names of the two items in setup.txt
+/ip/dhcp-server/lease dhcp-option-set lifecycle-a lifecycle-b needs=/ip/dhcp-server/option/sets # names of the two items in setup.txt
+/ip/dhcp-server/lease disabled no yes # yes or no
+/ip/dhcp-server/lease insert-queue-before bottom first # measured, see lists/
+/ip/dhcp-server/lease lease-time 90s 2m # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/dhcp-server/lease parent-queue lifecycle-a lifecycle-b needs=/queue/simple # names of the two items in setup.txt
+/ip/dhcp-server/lease queue-type default-small ethernet-default # measured, see lists/
+/ip/dhcp-server/lease rate-limit 1M/1M 2M/2M # chosen by hand from the syntax, not tried
+/ip/dhcp-server/lease routes 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
+/ip/dhcp-server/lease server lifecycle-a lifecycle-b needs=/ip/dhcp-server # names of the two items in setup.txt
+/ip/dhcp-server/lease use-src-mac no yes # yes or no
+/ip/dhcp-server/matcher address-pool lifecycle-a lifecycle-b needs=/ip/pool # names of the two items in setup.txt
+/ip/dhcp-server/matcher code 60 61 # chosen by hand from the syntax, not tried
+/ip/dhcp-server/matcher comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server/matcher disabled no yes # yes or no
+/ip/dhcp-server/matcher matching-type exact substring # measured, see lists/
+/ip/dhcp-server/matcher name lifecycle lifecycle-changed # text
+/ip/dhcp-server/matcher option-set lifecycle-a lifecycle-b needs=/ip/dhcp-server/option/sets # names of the two items in setup.txt
+/ip/dhcp-server/matcher server lifecycle-a lifecycle-b needs=/ip/dhcp-server # names of the two items in setup.txt
+/ip/dhcp-server/matcher value 0x01 0x02 # chosen by hand from the syntax, not tried
+/ip/dhcp-server/network address 198.51.100.0/24 203.0.113.0/24 # measured, see samples.txt
+/ip/dhcp-server/network boot-file-name lifecycle lifecycle-changed # text
+/ip/dhcp-server/network caps-manager 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/network comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server/network dhcp-option lifecycle-a lifecycle-b needs=/ip/dhcp-server/option # names of the two items in setup.txt
+/ip/dhcp-server/network dhcp-option-set lifecycle-a lifecycle-b needs=/ip/dhcp-server/option/sets # names of the two items in setup.txt
+/ip/dhcp-server/network dns-none no yes # yes or no
+/ip/dhcp-server/network dns-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/network domain lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
+/ip/dhcp-server/network gateway 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/network netmask 1 2 # measured, see lists/
+/ip/dhcp-server/network next-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/network ntp-none no yes # yes or no
+/ip/dhcp-server/network ntp-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/network wins-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dhcp-server/option code 77 78 # chosen by hand from the syntax, not tried
+/ip/dhcp-server/option comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server/option force no yes # yes or no
+/ip/dhcp-server/option name lifecycle lifecycle-changed # text
+/ip/dhcp-server/option value 'x' 'y' # chosen by hand from the syntax, not tried
+/ip/dhcp-server/option/sets comment lifecycle lifecycle%20changed # text
+/ip/dhcp-server/option/sets name lifecycle lifecycle-changed # text
+/ip/dhcp-server/option/sets options lifecycle-a lifecycle-b needs=/ip/dhcp-server/option # names of the two items in setup.txt
+/ip/dns/adlist comment lifecycle lifecycle%20changed # text
+/ip/dns/adlist disabled no yes # yes or no
+/ip/dns/adlist file lifecycle-a lifecycle-b needs=/file # names of the two items in setup.txt
+/ip/dns/adlist ssl-verify no yes # yes or no
+/ip/dns/adlist url https://192.0.2.1/a https://192.0.2.1/b # chosen by hand from the syntax, not tried
+/ip/dns/forwarders comment lifecycle lifecycle%20changed # text
+/ip/dns/forwarders disabled no yes # yes or no
+/ip/dns/forwarders dns-servers 192.0.2.1 192.0.2.2 # measured, see samples.txt
+/ip/dns/forwarders doh-servers https://192.0.2.1/dns-query https://192.0.2.2/dns-query # measured, see samples.txt
+/ip/dns/forwarders name lifecycle lifecycle-changed # text
+/ip/dns/forwarders verify-doh-cert no yes # yes or no
+/ip/dns/static address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/dns/static address-list lifecycle lifecycle-changed # text
+/ip/dns/static cname lifecycle.example lifecycle-changed.example with=name=lifecycle.example,type=CNAME # chosen by hand from the syntax, not tried
+/ip/dns/static comment lifecycle lifecycle%20changed # text
+/ip/dns/static disabled no yes # yes or no
+/ip/dns/static forward-to 192.0.2.1 192.0.2.2 with=name=lifecycle.example,type=FWD # measured, see lists/
+/ip/dns/static match-subdomain no yes # yes or no
+/ip/dns/static mx-exchange lifecycle.example lifecycle-changed.example with=name=lifecycle.example,type=MX,mx-preference=1 # chosen by hand from the syntax, not tried
+/ip/dns/static mx-preference 35 36 with=name=lifecycle.example,type=MX,mx-exchange=lifecycle.example # chosen by hand from the syntax, not tried
+/ip/dns/static name lifecycle lifecycle-changed # text
+/ip/dns/static ns lifecycle.example lifecycle-changed.example with=name=lifecycle.example,type=NS # chosen by hand from the syntax, not tried
+/ip/dns/static regexp lifecycle lifecycle-changed with=!name # chosen by hand from the syntax, not tried
+/ip/dns/static srv-port 5060 5061 with=name=lifecycle.example,type=SRV,srv-target=lifecycle.example # chosen by hand from the syntax, not tried
+/ip/dns/static srv-priority 3 4 with=name=lifecycle.example,type=SRV,srv-target=lifecycle.example # chosen by hand from the syntax, not tried
+/ip/dns/static srv-target lifecycle.example lifecycle-changed.example with=name=lifecycle.example,type=SRV # chosen by hand from the syntax, not tried
+/ip/dns/static srv-weight 5 6 with=name=lifecycle.example,type=SRV,srv-target=lifecycle.example # chosen by hand from the syntax, not tried
+/ip/dns/static text lifecycle lifecycle-changed with=name=lifecycle.example,type=TXT # chosen by hand from the syntax, not tried
+/ip/dns/static ttl 8m 10m # chosen by hand from the syntax, not tried
+/ip/dns/static type A # fixed: the other types take other arguments, and have tests of their own
+/ip/firewall/address-list address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/address-list comment lifecycle lifecycle%20changed # text
+/ip/firewall/address-list disabled no yes # yes or no
+/ip/firewall/address-list list lifecycle lifecycle-changed # text
+/ip/firewall/address-list timeout 2h 1h # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking enabled auto yes # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking generic-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking icmp-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking liberal-tcp-tracking no yes # yes or no
+/ip/firewall/connection/tracking loose-tcp-tracking no yes # yes or no
+/ip/firewall/connection/tracking tcp-close-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-close-wait-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-established-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-fin-wait-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-last-ack-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-max-retrans-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-syn-received-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-syn-sent-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-time-wait-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking tcp-unacked-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking udp-stream-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/connection/tracking udp-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/firewall/filter action passthrough return # chosen by hand from the syntax, not tried
+/ip/firewall/filter address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
+/ip/firewall/filter address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ip/firewall/filter chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/firewall/filter comment lifecycle lifecycle%20changed # text
+/ip/firewall/filter connection-bytes 1 2 # measured, see lists/
+/ip/firewall/filter connection-limit 100%2C32 200%2C24 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter connection-mark lifecycle lifecycle-changed # text
+/ip/firewall/filter connection-nat-state dstnat ein-dnat # measured, see lists/
+/ip/firewall/filter connection-rate 0-1000 1000-2000 # measured, see samples.txt
+/ip/firewall/filter connection-state established invalid # measured, see lists/
+/ip/firewall/filter connection-type ftp h323 # measured, see lists/
+/ip/firewall/filter content lifecycle lifecycle-changed # text
+/ip/firewall/filter disabled no yes # yes or no
+/ip/firewall/filter dscp 1 2 # measured, see lists/
+/ip/firewall/filter dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/filter dst-address-list lifecycle lifecycle-changed # text
+/ip/firewall/filter dst-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/filter dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ip/firewall/filter dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter fragment no yes # yes or no
+/ip/firewall/filter hotspot auth from-client # measured, see lists/
+/ip/firewall/filter icmp-options 8:0 0:0 with=protocol=icmp # measured, see samples.txt
+/ip/firewall/filter in-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/filter in-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/filter in-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/filter in-interface-list all dynamic # measured, see lists/
+/ip/firewall/filter ingress-priority 1 2 # measured, see lists/
+/ip/firewall/filter ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
+/ip/firewall/filter ipv4-options any loose-source-routing # measured, see lists/
+/ip/firewall/filter jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ip/firewall/filter layer7-protocol lifecycle-a lifecycle-b needs=/ip/firewall/layer7-protocol # names of the two items in setup.txt
+/ip/firewall/filter limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
+/ip/firewall/filter log no yes # yes or no
+/ip/firewall/filter log-prefix lifecycle lifecycle-changed # text
+/ip/firewall/filter nth 2%2C1 3%2C1 # measured, see samples.txt
+/ip/firewall/filter out-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/filter out-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/filter out-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/filter out-interface-list all dynamic # measured, see lists/
+/ip/firewall/filter packet-mark lifecycle lifecycle-changed # text
+/ip/firewall/filter packet-size 100-200 300-400 # measured, see samples.txt
+/ip/firewall/filter per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ip/firewall/filter port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter priority 1 2 # measured, see lists/
+/ip/firewall/filter protocol dccp ddp # measured, see lists/
+/ip/firewall/filter psd 21%2C3s%2C3%2C1 30%2C3s%2C3%2C1 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter random 1 2 # measured, see lists/
+/ip/firewall/filter reject-with icmp-admin-prohibited icmp-host-prohibited with=action=reject # measured, see lists/
+/ip/firewall/filter routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/firewall/filter src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/filter src-address-list lifecycle lifecycle-changed # text
+/ip/firewall/filter src-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/filter src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/firewall/filter src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter tcp-flags syn ack with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/filter time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
+/ip/firewall/filter tls-host example.com example.org with=protocol=tcp # chosen by hand from the syntax, not tried
+/ip/firewall/filter ttl equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ip/firewall/layer7-protocol comment lifecycle lifecycle%20changed # text
+/ip/firewall/layer7-protocol name lifecycle lifecycle-changed # text
+/ip/firewall/layer7-protocol regexp lifecycle lifecycle-changed # text
+/ip/firewall/mangle action passthrough return # chosen by hand from the syntax, not tried
+/ip/firewall/mangle address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
+/ip/firewall/mangle address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ip/firewall/mangle chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/firewall/mangle comment lifecycle lifecycle%20changed # text
+/ip/firewall/mangle connection-bytes 1 2 # measured, see lists/
+/ip/firewall/mangle connection-limit 100%2C32 200%2C24 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle connection-mark lifecycle lifecycle-changed # text
+/ip/firewall/mangle connection-nat-state dstnat srcnat # measured, see lists/
+/ip/firewall/mangle connection-rate 0-1000 1000-2000 # measured, see samples.txt
+/ip/firewall/mangle connection-state established invalid # measured, see lists/
+/ip/firewall/mangle connection-type ftp h323 # measured, see lists/
+/ip/firewall/mangle content lifecycle lifecycle-changed # text
+/ip/firewall/mangle disabled no yes # yes or no
+/ip/firewall/mangle dscp 1 2 # measured, see lists/
+/ip/firewall/mangle dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/mangle dst-address-list lifecycle lifecycle-changed # text
+/ip/firewall/mangle dst-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/mangle dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ip/firewall/mangle dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle fragment no yes # yes or no
+/ip/firewall/mangle hotspot auth from-client # measured, see lists/
+/ip/firewall/mangle icmp-options 8:0 0:0 with=protocol=icmp # measured, see samples.txt
+/ip/firewall/mangle in-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/mangle in-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/mangle in-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/mangle in-interface-list all dynamic # measured, see lists/
+/ip/firewall/mangle ingress-priority 1 2 # measured, see lists/
+/ip/firewall/mangle ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
+/ip/firewall/mangle ipv4-options any loose-source-routing # measured, see lists/
+/ip/firewall/mangle jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ip/firewall/mangle layer7-protocol lifecycle-a lifecycle-b needs=/ip/firewall/layer7-protocol # names of the two items in setup.txt
+/ip/firewall/mangle limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
+/ip/firewall/mangle log no yes # yes or no
+/ip/firewall/mangle log-prefix lifecycle lifecycle-changed # text
+/ip/firewall/mangle new-connection-mark lifecycle lifecycle-changed with=action=mark-connection # chosen by hand from the syntax, not tried
+/ip/firewall/mangle new-dscp 5 6 # taken by a router in the tests of the client
+/ip/firewall/mangle new-mss 40 41 with=action=change-mss,protocol=tcp,tcp-flags=syn # measured, see lists/
+/ip/firewall/mangle new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
+/ip/firewall/mangle new-priority from-dscp from-dscp-high-3-bits with=action=set-priority # measured, see lists/
+/ip/firewall/mangle new-routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/firewall/mangle new-ttl set:5 set:64 with=action=change-ttl # chosen by hand from the syntax, not tried
+/ip/firewall/mangle nth 2%2C1 3%2C1 # measured, see samples.txt
+/ip/firewall/mangle out-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/mangle out-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/mangle out-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/mangle out-interface-list all dynamic # measured, see lists/
+/ip/firewall/mangle packet-mark lifecycle lifecycle-changed # text
+/ip/firewall/mangle packet-size 100-200 300-400 # measured, see samples.txt
+/ip/firewall/mangle passthrough no yes # yes or no
+/ip/firewall/mangle per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ip/firewall/mangle port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle protocol dccp ddp # measured, see lists/
+/ip/firewall/mangle psd 21%2C3s%2C3%2C1 30%2C3s%2C3%2C1 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle random 1 2 # measured, see lists/
+/ip/firewall/mangle route-dst 192.0.2.1 192.0.2.2 with=action=route # measured, see lists/
+/ip/firewall/mangle routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/firewall/mangle src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/mangle src-address-list lifecycle lifecycle-changed # text
+/ip/firewall/mangle src-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/mangle src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/firewall/mangle src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle tcp-flags syn ack with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/mangle time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
+/ip/firewall/mangle tls-host example.com example.org with=protocol=tcp # chosen by hand from the syntax, not tried
+/ip/firewall/mangle ttl equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ip/firewall/nat action passthrough return # chosen by hand from the syntax, not tried
+/ip/firewall/nat address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
+/ip/firewall/nat address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ip/firewall/nat chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/firewall/nat comment lifecycle lifecycle%20changed # text
+/ip/firewall/nat connection-bytes 1 2 # measured, see lists/
+/ip/firewall/nat connection-limit 100%2C32 200%2C24 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat connection-mark lifecycle lifecycle-changed # text
+/ip/firewall/nat connection-rate 0-1000 1000-2000 # measured, see samples.txt
+/ip/firewall/nat connection-type ftp h323 # measured, see lists/
+/ip/firewall/nat content lifecycle lifecycle-changed # text
+/ip/firewall/nat disabled no yes # yes or no
+/ip/firewall/nat dscp 1 2 # measured, see lists/
+/ip/firewall/nat dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/nat dst-address-list lifecycle lifecycle-changed # text
+/ip/firewall/nat dst-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/nat dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ip/firewall/nat dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat fragment no yes # yes or no
+/ip/firewall/nat hotspot auth from-client # measured, see lists/
+/ip/firewall/nat icmp-options 8:0 0:0 with=protocol=icmp # measured, see samples.txt
+/ip/firewall/nat in-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/nat in-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/nat in-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/nat in-interface-list all dynamic # measured, see lists/
+/ip/firewall/nat ingress-priority 1 2 # measured, see lists/
+/ip/firewall/nat ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
+/ip/firewall/nat ipv4-options any loose-source-routing # measured, see lists/
+/ip/firewall/nat jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ip/firewall/nat layer7-protocol lifecycle-a lifecycle-b needs=/ip/firewall/layer7-protocol # names of the two items in setup.txt
+/ip/firewall/nat limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
+/ip/firewall/nat log no yes # yes or no
+/ip/firewall/nat log-prefix lifecycle lifecycle-changed # text
+/ip/firewall/nat nth 2%2C1 3%2C1 # measured, see samples.txt
+/ip/firewall/nat out-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/nat out-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/nat out-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/nat out-interface-list all dynamic # measured, see lists/
+/ip/firewall/nat packet-mark lifecycle lifecycle-changed # text
+/ip/firewall/nat packet-size 100-200 300-400 # measured, see samples.txt
+/ip/firewall/nat per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ip/firewall/nat port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat priority 1 2 # measured, see lists/
+/ip/firewall/nat protocol dccp ddp # measured, see lists/
+/ip/firewall/nat psd 21%2C3s%2C3%2C1 30%2C3s%2C3%2C1 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat random 1 2 # measured, see lists/
+/ip/firewall/nat randomise-ports no yes # yes or no
+/ip/firewall/nat routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/firewall/nat same-not-by-dst no yes with=action=same,to-addresses=192.0.2.0/24 # yes or no
+/ip/firewall/nat socks5-port 1080 1081 # chosen by hand from the syntax, not tried
+/ip/firewall/nat socks5-server 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/nat socksify-service 1 2 # measured, see lists/
+/ip/firewall/nat src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/nat src-address-list lifecycle lifecycle-changed # text
+/ip/firewall/nat src-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/nat src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/firewall/nat src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
+/ip/firewall/nat to-addresses 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/nat to-ports 8080 8081 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/nat ttl equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ip/firewall/raw action passthrough return # chosen by hand from the syntax, not tried
+/ip/firewall/raw address-list lifecycle lifecycle-changed with=action=add-src-to-address-list # chosen by hand from the syntax, not tried
+/ip/firewall/raw address-list-timeout 1m 2m with=action=add-src-to-address-list,address-list=lifecycle # chosen by hand from the syntax, not tried
+/ip/firewall/raw chain lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/firewall/raw comment lifecycle lifecycle%20changed # text
+/ip/firewall/raw content lifecycle lifecycle-changed # text
+/ip/firewall/raw disabled no yes # yes or no
+/ip/firewall/raw dscp 1 2 # measured, see lists/
+/ip/firewall/raw dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/raw dst-address-list lifecycle lifecycle-changed # text
+/ip/firewall/raw dst-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/raw dst-limit 10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m # measured, see samples.txt
+/ip/firewall/raw dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw fragment no yes # yes or no
+/ip/firewall/raw hotspot auth from-client # measured, see lists/
+/ip/firewall/raw icmp-options 8:0 0:0 with=protocol=icmp # measured, see samples.txt
+/ip/firewall/raw in-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/raw in-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/raw in-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/raw in-interface-list all dynamic # measured, see lists/
+/ip/firewall/raw ingress-priority 1 2 # measured, see lists/
+/ip/firewall/raw ipsec-policy in%2Cipsec in%2Cnone # chosen by hand from the syntax, not tried
+/ip/firewall/raw ipv4-options any loose-source-routing # measured, see lists/
+/ip/firewall/raw jump-target lifecycle-jump lifecycle-jump-changed with=action=jump # chosen by hand from the syntax, not tried
+/ip/firewall/raw limit 10%2C5:packet 20%2C5:packet # measured, see samples.txt
+/ip/firewall/raw log no yes # yes or no
+/ip/firewall/raw log-prefix lifecycle lifecycle-changed # text
+/ip/firewall/raw nth 2%2C1 3%2C1 # measured, see samples.txt
+/ip/firewall/raw out-bridge-port all-ethernet all-ppp # measured, see lists/
+/ip/firewall/raw out-bridge-port-list all dynamic # measured, see lists/
+/ip/firewall/raw out-interface all-ethernet all-ppp # measured, see lists/
+/ip/firewall/raw out-interface-list all dynamic # measured, see lists/
+/ip/firewall/raw packet-mark lifecycle lifecycle-changed # text
+/ip/firewall/raw packet-size 100-200 300-400 # measured, see samples.txt
+/ip/firewall/raw per-connection-classifier both-addresses:2/0 both-addresses:2/1 # measured, see samples.txt
+/ip/firewall/raw port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw priority 1 2 # measured, see lists/
+/ip/firewall/raw protocol dccp ddp # measured, see lists/
+/ip/firewall/raw psd 21%2C3s%2C3%2C1 30%2C3s%2C3%2C1 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw random 1 2 # measured, see lists/
+/ip/firewall/raw src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/firewall/raw src-address-list lifecycle lifecycle-changed # text
+/ip/firewall/raw src-address-type blackhole broadcast # measured, see lists/
+/ip/firewall/raw src-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/firewall/raw src-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw tcp-flags syn ack with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw tcp-mss 100-200 300-400 with=protocol=tcp # measured, see samples.txt
+/ip/firewall/raw time 1h-2h%2Cmon 8h-16h%2Cmon%2Ctue # taken by a router in the tests of the client, and from the syntax
+/ip/firewall/raw tls-host example.com example.org with=protocol=tcp # chosen by hand from the syntax, not tried
+/ip/firewall/raw ttl equal:5 equal:64 # chosen by hand from the syntax, not tried
+/ip/hotspot address-pool lifecycle-a lifecycle-b needs=/ip/pool # names of the two items in setup.txt
+/ip/hotspot addresses-per-mac 1 3 # chosen by hand from the syntax, not tried
+/ip/hotspot disabled yes # fixed: enabled, it takes over the traffic of the interface
+/ip/hotspot idle-timeout 6m 7m # chosen by hand from the syntax, not tried
+/ip/hotspot interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/hotspot login-timeout 6m 7m # chosen by hand from the syntax, not tried
+/ip/hotspot name lifecycle lifecycle-changed # text
+/ip/hotspot profile lifecycle-a lifecycle-b needs=/ip/hotspot/profile # names of the two items in setup.txt
+/ip/hotspot/ip-binding address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/ip-binding comment lifecycle lifecycle%20changed # text
+/ip/hotspot/ip-binding disabled no yes # yes or no
+/ip/hotspot/ip-binding mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/hotspot/ip-binding server lifecycle-a lifecycle-b needs=/ip/hotspot # names of the two items in setup.txt
+/ip/hotspot/ip-binding to-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/ip-binding type blocked bypassed # measured, see lists/
+/ip/hotspot/user address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/user comment lifecycle lifecycle%20changed # text
+/ip/hotspot/user disabled no yes # yes or no
+/ip/hotspot/user email a@example.com b@example.com # chosen by hand from the syntax, not tried
+/ip/hotspot/user limit-bytes-in 1000 2000 # chosen by hand from the syntax, not tried
+/ip/hotspot/user limit-bytes-out 1000 2000 # chosen by hand from the syntax, not tried
+/ip/hotspot/user limit-bytes-total 1000 2000 # chosen by hand from the syntax, not tried
+/ip/hotspot/user limit-uptime 1h 2h # chosen by hand from the syntax, not tried
+/ip/hotspot/user mac-address 02:00:00:00:01:01 02:00:00:00:01:02 # measured, see lists/
+/ip/hotspot/user name lifecycle lifecycle-changed # text
+/ip/hotspot/user otp-secret MFRGGZDFMZTWQ2LK JBSWY3DPEHPK3PXP # chosen by hand from the syntax, not tried
+/ip/hotspot/user password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/ip/hotspot/user profile lifecycle-a lifecycle-b needs=/ip/hotspot/user/profile # names of the two items in setup.txt
+/ip/hotspot/user routes 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
+/ip/hotspot/user server lifecycle-a lifecycle-b needs=/ip/hotspot # names of the two items in setup.txt
+/ip/hotspot/user/profile add-mac-cookie yes no # yes or no
+/ip/hotspot/user/profile address-list lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile address-pool lifecycle-a lifecycle-b needs=/ip/pool # names of the two items in setup.txt
+/ip/hotspot/user/profile advertise no yes with=advertise-url=https://192.0.2.1/a,transparent-proxy=yes # yes or no
+/ip/hotspot/user/profile advertise-interval 10s 20s with=transparent-proxy=yes,advertise=yes # measured, see samples.txt
+/ip/hotspot/user/profile advertise-timeout immediately never # from the syntax, not tried
+/ip/hotspot/user/profile advertise-url https://192.0.2.1/a https://192.0.2.1/b # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile idle-timeout 6m 7m # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile incoming-filter lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile incoming-packet-mark lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile insert-queue-before bottom first # measured, see lists/
+/ip/hotspot/user/profile keepalive-timeout 3m 4m # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile mac-cookie-timeout 3d 1d # taken by a router in the tests of the client, and from the syntax
+/ip/hotspot/user/profile name lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile on-login :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile on-logout :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile open-status-page always http-login # measured, see lists/
+/ip/hotspot/user/profile outgoing-filter lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile outgoing-packet-mark lifecycle lifecycle-changed # text
+/ip/hotspot/user/profile parent-queue lifecycle-a lifecycle-b needs=/queue/simple # names of the two items in setup.txt
+/ip/hotspot/user/profile queue-type default-small ethernet-default # measured, see lists/
+/ip/hotspot/user/profile rate-limit 1M/1M 2M/2M # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile session-timeout 1h 2h # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile shared-users 2 3 # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile status-autorefresh 2m 3m # chosen by hand from the syntax, not tried
+/ip/hotspot/user/profile transparent-proxy no yes # yes or no
+/ip/hotspot/walled-garden action allow deny # measured, see lists/
+/ip/hotspot/walled-garden comment lifecycle lifecycle%20changed # text
+/ip/hotspot/walled-garden disabled no yes # yes or no
+/ip/hotspot/walled-garden dst-host lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
+/ip/hotspot/walled-garden dst-port 1 443%2C80 # taken by a router in the tests of the client, and from the syntax
+/ip/hotspot/walled-garden method CONNECT DELETE # measured, see lists/
+/ip/hotspot/walled-garden path /lifecycle /lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/hotspot/walled-garden server lifecycle-a lifecycle-b needs=/ip/hotspot # names of the two items in setup.txt
+/ip/hotspot/walled-garden src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/walled-garden/ip action accept drop # measured, see lists/
+/ip/hotspot/walled-garden/ip comment lifecycle lifecycle%20changed # text
+/ip/hotspot/walled-garden/ip disabled no yes # yes or no
+/ip/hotspot/walled-garden/ip dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/walled-garden/ip dst-address-list lifecycle lifecycle-changed # text
+/ip/hotspot/walled-garden/ip dst-host lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
+/ip/hotspot/walled-garden/ip dst-port 80 443 with=protocol=tcp # measured, see samples.txt
+/ip/hotspot/walled-garden/ip protocol dccp ddp # measured, see lists/
+/ip/hotspot/walled-garden/ip server lifecycle-a lifecycle-b needs=/ip/hotspot # names of the two items in setup.txt
+/ip/hotspot/walled-garden/ip src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/hotspot/walled-garden/ip src-address-list lifecycle lifecycle-changed # text
+/ip/ipsec/identity auth-method pre-shared-key # fixed: the other methods take other arguments, and have tests of their own
+/ip/ipsec/identity certificate lifecycle-a lifecycle-b with=auth-method=digital-signature needs=/certificate # names of the two items in setup.txt
+/ip/ipsec/identity comment lifecycle lifecycle%20changed # text
+/ip/ipsec/identity disabled yes # fixed: enabled, the router connects
+/ip/ipsec/identity eap-methods eap-mschapv2 eap-peap with=auth-method=eap # measured, see samples.txt
+/ip/ipsec/identity generate-policy no port-override # measured, see lists/
+/ip/ipsec/identity key lifecycle-a lifecycle-b with=auth-method=rsa-key needs=/ip/ipsec/key/rsa # names of the two items in setup.txt
+/ip/ipsec/identity match-by remote-id certificate # chosen by hand from the syntax, not tried
+/ip/ipsec/identity mode-config none request-only # measured, see lists/
+/ip/ipsec/identity my-id fqdn:a.example fqdn:b.example # measured, see samples.txt
+/ip/ipsec/identity notrack-chain lifecycle lifecycle-changed # text
+/ip/ipsec/identity password lifecycle-Test-1 lifecycle-Test-2 with=auth-method=pre-shared-key-xauth,username=lifecycle # chosen by hand from the syntax, not tried
+/ip/ipsec/identity peer lifecycle-a lifecycle-b needs=/ip/ipsec/peer # names of the two items in setup.txt
+/ip/ipsec/identity policy-template-group lifecycle-a lifecycle-b needs=/ip/ipsec/policy/group # names of the two items in setup.txt
+/ip/ipsec/identity remote-certificate lifecycle-a lifecycle-b with=auth-method=digital-signature,certificate=lifecycle-a needs=/certificate # names of the two items in setup.txt
+/ip/ipsec/identity remote-id fqdn:a.example fqdn:b.example # measured, see samples.txt
+/ip/ipsec/identity remote-key lifecycle-a lifecycle-b with=auth-method=rsa-key needs=/ip/ipsec/key/rsa # names of the two items in setup.txt
+/ip/ipsec/identity secret lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/ip/ipsec/identity username lifecycle lifecycle-changed with=auth-method=pre-shared-key-xauth,password=lifecycle-Test-1 # chosen by hand from the syntax, not tried
+/ip/ipsec/mode-config address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/ipsec/mode-config address-pool lifecycle-a lifecycle-b needs=/ip/pool # names of the two items in setup.txt
+/ip/ipsec/mode-config address-prefix-length 28 29 # chosen by hand from the syntax, not tried
+/ip/ipsec/mode-config connection-mark lifecycle lifecycle-changed # text
+/ip/ipsec/mode-config name lifecycle lifecycle-changed # text
+/ip/ipsec/mode-config responder yes no # yes or no
+/ip/ipsec/mode-config split-dns lifecycle lifecycle-changed # text
+/ip/ipsec/mode-config split-include 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
+/ip/ipsec/mode-config src-address-list lifecycle lifecycle-changed with=responder=no # text
+/ip/ipsec/mode-config static-dns 192.0.2.1 192.0.2.2 with=system-dns=no # measured, see samples.txt
+/ip/ipsec/mode-config system-dns yes no # yes or no
+/ip/ipsec/mode-config use-responder-dns exclusively no # measured, see lists/
+/ip/ipsec/peer address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ip/ipsec/peer comment lifecycle lifecycle%20changed # text
+/ip/ipsec/peer disabled yes # fixed: enabled, the router connects
+/ip/ipsec/peer exchange-mode main ike2 # measured, see samples.txt
+/ip/ipsec/peer local-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/ipsec/peer name lifecycle lifecycle-changed # text
+/ip/ipsec/peer passive yes no # yes or no
+/ip/ipsec/peer port 501 502 # chosen by hand from the syntax, not tried
+/ip/ipsec/peer ppk-secret lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/ip/ipsec/peer profile lifecycle-a lifecycle-b needs=/ip/ipsec/profile # names of the two items in setup.txt
+/ip/ipsec/peer send-initial-contact yes no # yes or no
+/ip/ipsec/policy action discard none # chosen by hand from the syntax, not tried
+/ip/ipsec/policy comment lifecycle lifecycle%20changed # text
+/ip/ipsec/policy disabled yes # fixed: enabled, it can catch the traffic of the test
+/ip/ipsec/policy dst-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ip/ipsec/policy dst-port 80 81 with=protocol=tcp # chosen by hand from the syntax, not tried
+/ip/ipsec/policy group lifecycle-a lifecycle-b with=template=yes,!peer needs=/ip/ipsec/policy/group # names of the two items in setup.txt
+/ip/ipsec/policy ipsec-protocols esp ah # measured, see lists/
+/ip/ipsec/policy level unique require # measured, see lists/
+/ip/ipsec/policy peer lifecycle-a lifecycle-b needs=/ip/ipsec/peer # names of the two items in setup.txt
+/ip/ipsec/policy proposal lifecycle-a lifecycle-b needs=/ip/ipsec/proposal # names of the two items in setup.txt
+/ip/ipsec/policy protocol all dccp # measured, see lists/
+/ip/ipsec/policy src-address 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ip/ipsec/policy src-port 80 81 with=protocol=tcp # chosen by hand from the syntax, not tried
+/ip/ipsec/policy template no yes with=!peer # chosen by hand from the syntax, not tried
+/ip/ipsec/policy tunnel no yes # yes or no
+/ip/ipsec/policy/group comment lifecycle lifecycle%20changed # text
+/ip/ipsec/policy/group name lifecycle lifecycle-changed # text
+/ip/ipsec/profile dh-group ecp256 ecp384 # measured, see lists/
+/ip/ipsec/profile dpd-interval 10s 20s # chosen by hand from the syntax, not tried
+/ip/ipsec/profile dpd-maximum-failures 7 8 # chosen by hand from the syntax, not tried
+/ip/ipsec/profile enc-algorithm 3des aes-128 # measured, see lists/
+/ip/ipsec/profile hash-algorithm sha1 md5 # measured, see lists/
+/ip/ipsec/profile lifebytes 1000 2000 # chosen by hand from the syntax, not tried
+/ip/ipsec/profile lifetime 2h 3h # chosen by hand from the syntax, not tried
+/ip/ipsec/profile name lifecycle lifecycle-changed # text
+/ip/ipsec/profile nat-traversal yes no # yes or no
+/ip/ipsec/profile ppk no psk # measured, see lists/
+/ip/ipsec/profile prf-algorithm auto sha1 # measured, see lists/
+/ip/ipsec/profile proposal-check claim exact # measured, see lists/
+/ip/ipsec/proposal auth-algorithms md5 null # measured, see lists/
+/ip/ipsec/proposal comment lifecycle lifecycle%20changed # text
+/ip/ipsec/proposal disabled no yes # yes or no
+/ip/ipsec/proposal enc-algorithms 3des aes-128-cbc # measured, see lists/
+/ip/ipsec/proposal lifetime 45m 50m # chosen by hand from the syntax, not tried
+/ip/ipsec/proposal name lifecycle lifecycle-changed # text
+/ip/ipsec/proposal pfs-group ecp256 ecp384 # measured, see lists/
+/ip/ipsec/settings accounting no yes # yes or no
+/ip/ipsec/settings ddos-cookie-threshold 50 60 # chosen by hand from the syntax, not tried
+/ip/ipsec/settings interim-update 1m 2m # chosen by hand from the syntax, not tried
+/ip/ipsec/settings xauth-use-radius no yes # yes or no
+/ip/nat-pmp enabled no yes # yes or no
+/ip/nat-pmp/interfaces disabled no yes # yes or no
+/ip/nat-pmp/interfaces forced-ip 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/nat-pmp/interfaces interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/nat-pmp/interfaces type external internal # measured, see lists/
+/ip/neighbor/discovery-settings add-dns-entries no yes # yes or no
+/ip/neighbor/discovery-settings add-dns-entries-suffix lifecycle.example lifecycle-changed.example # chosen by hand from the syntax, not tried
+/ip/neighbor/discovery-settings cdp-version 1 2 # chosen by hand from the syntax, not tried
+/ip/neighbor/discovery-settings discover-interface-list all dynamic # measured, see lists/
+/ip/neighbor/discovery-settings discover-interval 1m 2m # chosen by hand from the syntax, not tried
+/ip/neighbor/discovery-settings dying-gasp no yes # yes or no
+/ip/neighbor/discovery-settings lldp-mac-phy-config no yes # yes or no
+/ip/neighbor/discovery-settings lldp-max-frame-size no yes # yes or no
+/ip/neighbor/discovery-settings lldp-med no yes # yes or no
+/ip/neighbor/discovery-settings lldp-med-net-policy-vlan 1 2 # measured, see lists/
+/ip/neighbor/discovery-settings lldp-poe-power no yes # yes or no
+/ip/neighbor/discovery-settings lldp-vlan-info no yes # yes or no
+/ip/neighbor/discovery-settings mode rx-only tx-and-rx # measured, see lists/
+/ip/neighbor/discovery-settings protocol cdp lldp # measured, see lists/
+/ip/route blackhole no yes # yes or no
+/ip/route check-gateway arp bfd # measured, see lists/
+/ip/route comment lifecycle lifecycle%20changed # text
+/ip/route disabled no yes # yes or no
+/ip/route distance 5 35 # chosen by hand from the syntax, not tried
+/ip/route dst-address 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
+/ip/route gateway 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
+/ip/route pref-src 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/route routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/route scope 20 25 # chosen by hand from the syntax, not tried
+/ip/route target-scope 11 12 # chosen by hand from the syntax, not tried
+/ip/route vrf-interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/settings accept-redirects no yes # yes or no
+/ip/settings accept-source-route no yes # yes or no
+/ip/settings allow-fast-path no yes # yes or no
+/ip/settings arp-timeout 10s 20s # from the syntax, not tried
+/ip/settings icmp-errors-use-inbound-interface-address no yes # yes or no
+/ip/settings icmp-rate-limit 20 30 # chosen by hand from the syntax, not tried
+/ip/settings icmp-rate-mask 1 2 # measured, see lists/
+/ip/settings ip-forward yes # fixed: without it the router routes nothing, also not for the test
+/ip/settings ipv4-fragment-time 20 25 # chosen by hand from the syntax, not tried
+/ip/settings ipv4-high-fragment-thresh 4194303 4194302 # chosen by hand from the syntax, not tried
+/ip/settings ipv4-multipath-hash-policy l3 l3-inner # measured, see lists/
+/ip/settings max-neighbor-entries 8000 9000 # chosen by hand from the syntax, not tried
+/ip/settings rp-filter loose no # measured, see lists/
+/ip/settings secure-redirects no yes # yes or no
+/ip/settings send-redirects no yes # yes or no
+/ip/settings tcp-syncookies no yes # yes or no
+/ip/settings tcp-timestamps disabled enabled # measured, see lists/
+/ip/smb comment lifecycle lifecycle%20changed # text
+/ip/smb domain LIFECYCLE CHANGED # chosen by hand from the syntax, not tried
+/ip/smb enabled auto no # measured, see lists/
+/ip/smb interfaces ether2 ether3 # measured, see lists/
+/ip/ssh ciphers 3des-cbc aes-cbc # measured, see lists/
+/ip/ssh forwarding-enabled both no # measured, see lists/
+/ip/ssh host-key-size 2048 # fixed: another size makes a new host key, and SSH clients refuse the router
+/ip/ssh host-key-type ed25519 rsa # measured, see lists/
+/ip/ssh known-hosts-trusted-subnets 192.0.2.0/24 198.51.100.0/24 # measured, see samples.txt
+/ip/ssh known-hosts-validation no yes # yes or no
+/ip/ssh password-authentication no yes # measured, see lists/
+/ip/ssh publickey-authentication-options none touch-required # measured, see lists/
+/ip/ssh strong-crypto no yes # yes or no
+/ip/tftp allow yes no # yes or no
+/ip/tftp allow-overwrite no yes # yes or no
+/ip/tftp allow-rollover no yes # yes or no
+/ip/tftp comment lifecycle lifecycle%20changed # text
+/ip/tftp disabled no yes # yes or no
+/ip/tftp ip-addresses 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ip/tftp read-only yes no # yes or no
+/ip/tftp reading-window-size none pipelining # measured, see lists/
+/ip/tftp real-filename /lifecycle /lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/tftp req-filename lifecycle lifecycle-changed # chosen by hand from the syntax, not tried
+/ip/tftp/settings max-block-size 1024 4096 # from its own test, and from the syntax
+/ip/tftp/settings vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/ip/traffic-flow active-flow-timeout 10m 20m # chosen by hand from the syntax, not tried
+/ip/traffic-flow cache-entries 128k 16M # measured, see lists/
+/ip/traffic-flow enabled no yes # yes or no
+/ip/traffic-flow inactive-flow-timeout 20s 25s # chosen by hand from the syntax, not tried
+/ip/traffic-flow interfaces all dynamic # measured, see lists/
+/ip/traffic-flow packet-sampling no yes # yes or no
+/ip/traffic-flow sampling-interval 5 2222 # taken by a router in the tests of the client, and from the syntax
+/ip/traffic-flow sampling-space 5 1111 # taken by a router in the tests of the client, and from the syntax
+/ip/traffic-flow/ipfix bytes no yes # yes or no
+/ip/traffic-flow/ipfix dst-address no yes # yes or no
+/ip/traffic-flow/ipfix dst-address-mask no yes # yes or no
+/ip/traffic-flow/ipfix dst-mac-address no yes # yes or no
+/ip/traffic-flow/ipfix dst-port no yes # yes or no
+/ip/traffic-flow/ipfix first-forwarded no yes # yes or no
+/ip/traffic-flow/ipfix gateway no yes # yes or no
+/ip/traffic-flow/ipfix icmp-code no yes # yes or no
+/ip/traffic-flow/ipfix icmp-type no yes # yes or no
+/ip/traffic-flow/ipfix igmp-type no yes # yes or no
+/ip/traffic-flow/ipfix in-interface no yes # yes or no
+/ip/traffic-flow/ipfix ip-header-length no yes # yes or no
+/ip/traffic-flow/ipfix ip-total-length no yes # yes or no
+/ip/traffic-flow/ipfix ipv6-flow-label no yes # yes or no
+/ip/traffic-flow/ipfix is-multicast no yes # yes or no
+/ip/traffic-flow/ipfix last-forwarded no yes # yes or no
+/ip/traffic-flow/ipfix nat-dst-address no yes # yes or no
+/ip/traffic-flow/ipfix nat-dst-address6 no yes # yes or no
+/ip/traffic-flow/ipfix nat-dst-port no yes # yes or no
+/ip/traffic-flow/ipfix nat-events no yes # yes or no
+/ip/traffic-flow/ipfix nat-src-address no yes # yes or no
+/ip/traffic-flow/ipfix nat-src-address6 no yes # yes or no
+/ip/traffic-flow/ipfix nat-src-port no yes # yes or no
+/ip/traffic-flow/ipfix out-interface no yes # yes or no
+/ip/traffic-flow/ipfix packets no yes # yes or no
+/ip/traffic-flow/ipfix protocol no yes # yes or no
+/ip/traffic-flow/ipfix src-address no yes # yes or no
+/ip/traffic-flow/ipfix src-address-mask no yes # yes or no
+/ip/traffic-flow/ipfix src-mac-address no yes # yes or no
+/ip/traffic-flow/ipfix src-port no yes # yes or no
+/ip/traffic-flow/ipfix sys-init-time no yes # yes or no
+/ip/traffic-flow/ipfix tcp-ack-num no yes # yes or no
+/ip/traffic-flow/ipfix tcp-flags no yes # yes or no
+/ip/traffic-flow/ipfix tcp-seq-num no yes # yes or no
+/ip/traffic-flow/ipfix tcp-window-size no yes # yes or no
+/ip/traffic-flow/ipfix tos no yes # yes or no
+/ip/traffic-flow/ipfix ttl no yes # yes or no
+/ip/traffic-flow/ipfix udp-length no yes # yes or no
+/ip/traffic-flow/target disabled no yes # yes or no
+/ip/traffic-flow/target dst-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/traffic-flow/target port 2056 2057 # chosen by hand from the syntax, not tried
+/ip/traffic-flow/target src-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/traffic-flow/target v9-template-refresh 25 30 # chosen by hand from the syntax, not tried
+/ip/traffic-flow/target v9-template-timeout 35m 40m # chosen by hand from the syntax, not tried
+/ip/traffic-flow/target version ipfix 5 # taken by a router in the tests of the client
+/ip/upnp/interfaces disabled no yes # yes or no
+/ip/upnp/interfaces forced-ip 192.0.2.1 192.0.2.2 # measured, see lists/
+/ip/upnp/interfaces interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/upnp/interfaces type external internal # measured, see lists/
+/ip/vrf comment lifecycle lifecycle%20changed # text
+/ip/vrf disabled no yes # yes or no
+/ip/vrf interfaces lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/ip/vrf name lifecycle lifecycle-changed # text
+/ip/hotspot keepalive-timeout 2m 3m # chosen by hand from the syntax, not tried

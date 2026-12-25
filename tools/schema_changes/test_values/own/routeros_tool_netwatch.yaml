@@ -1,0 +1,85 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_netwatch
+menu: /tool/netwatch
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router sends probes, and runs scripts at each change.
+setup:
+  set: {disabled: "yes", host: 192.0.2.1, type: simple}
+  other: {disabled: "yes", host: 192.0.2.2, interval: 30s, type: icmp}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    accept_icmp_time_exceeded: [false, true]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    check_certificate: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    down_script: [':log info lifecycle', ':log info lifecycle-changed']
+    early_failure_detection: [false, true]
+    early_success_detection: [false, true]
+    host: [192.0.2.1, 192.0.2.2]
+    http_codes: [["200"], ["301"]]
+    http_host: [netwatch.example, other.example]
+    http_path: [/status, /health]
+    ignore_initial_down: [false, true]
+    ignore_initial_up: [false, true]
+    interval: [1m, 30s]
+    name: [lifecycle, lifecycle-changed]
+    record_type: [A, AAAA]
+    sni: [sni.example, other-sni.example]
+    src_address: [192.0.2.5, 192.0.2.6]
+    start_delay: [1s, 2s]
+    startup_delay: [1m, 2m]
+    test_script: [':log info lifecycle', ':log info lifecycle-changed']
+    thr_fail_count: [1, 3]
+    thr_resolve_time: [1m, 200ms]
+    timeout: [1s, 2s]
+    type: [http-get, icmp]
+    up_script: [':log info lifecycle', ':log info lifecycle-changed']
+  fixed:
+    disabled: Enabled, the router sends probes.
+  apart:
+    - why: These need `host = example.com` and `type = dns`.
+      with: {host: example.com, type: dns}
+      values:
+        dns_server: [192.0.2.53, 192.0.2.54]
+    - why: These need `type = icmp`.
+      with: {type: icmp}
+      values:
+        packet_count: [5, 6]
+        packet_interval: [60ms, 70ms]
+        packet_size: [100, 200]
+        thr_avg: [200ms, 300ms]
+        thr_jitter: [200ms, 300ms]
+        thr_loss_count: [3, 4]
+        thr_loss_percent: [50, 60]
+        thr_max: [200ms, 300ms]
+        thr_stdev: [200ms, 300ms]
+        ttl: [60, 61]
+    - why: These need `type = tcp-conn`.
+      with: {type: tcp-conn}
+      values:
+        port: [81, 443]
+        thr_tcp_conn_time: [2s, 3s]
+    - why: These need `type = http-get`.
+      with: {type: http-get}
+      values:
+        thr_http_time: [5s, 6s]

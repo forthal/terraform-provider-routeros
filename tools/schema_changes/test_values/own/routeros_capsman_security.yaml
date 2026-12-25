@@ -1,0 +1,39 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_security
+menu: /caps-man/security
+needs: {package: wireless}
+setup:
+  other: {authentication-types: wpa2-psk, encryption: aes-ccm, passphrase: lifecycle-Test-1}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    authentication_types: [[wpa-eap], [wpa-psk]]
+    comment: [lifecycle, lifecycle changed]
+    disable_pmkid: [false, true]
+    eap_methods: [[eap-tls], [passthrough]]
+    eap_radius_accounting: [false, true]
+    encryption: [[aes-ccm], [tkip]]
+    group_encryption: [aes-ccm, tkip]
+    group_key_update: [30m, 1h]
+    name: [lifecycle, lifecycle-changed]
+    passphrase: [lifecycle-Test-1, lifecycle-Test-2]
+    tls_certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    tls_mode: [dont-verify-certificate, no-certificates]
+  replaced:
+    name: The schema has it so.

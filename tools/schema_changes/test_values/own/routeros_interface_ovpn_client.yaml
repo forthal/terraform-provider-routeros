@@ -1,0 +1,51 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ovpn_client
+menu: /interface/ovpn-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+setup:
+  set: {connect-to: 192.0.2.1, disabled: "yes", user: lifecycle}
+  other: {connect-to: 192.0.2.2, disabled: "yes", mode: ethernet, user: lifecycle-2}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    add_default_route: [false, true]
+    auth: [md5, "null"]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    cipher: [aes128-cbc, aes128-gcm]
+    comment: [lifecycle, lifecycle changed]
+    connect_to: ['2001:db8::1', '2001:db8::2']
+    disabled: [true, true]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    max_mtu: [1400, 1410]
+    mode: [ip, ethernet]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    port: [1195, 1196]
+    profile: [default, default-encryption]
+    protocol: [tcp, udp]
+    route_nopull: [false, true]
+    tls_version: [any, only-1.2]
+    use_peer_dns: ["no", exclusively]
+    user: [lifecycle, lifecycle-changed]
+    verify_server_certificate: [false, true]
+  fixed:
+    disabled: Enabled, the router connects.

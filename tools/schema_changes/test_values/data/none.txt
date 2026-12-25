@@ -1,0 +1,39 @@
+# path argument # why there is no value: see ../README.md
+/caps-man/access-list place-before # the order of items, not a value of one: a test with several items
+/caps-man/datapath openflow-switch # needs the package openflow
+/disk/settings auto-smb-user # needs the resource of /ip/smb/users, which the provider lacks
+/interface/bridge/filter place-before # the order of items, not a value of one: a test with several items
+/interface/ethernet/switch/ingress-vlan-translation protocol # the provider takes nothing but the word protocols, which is none
+/interface/ethernet/switch/rule mirror-ports # no router that was measured has it
+/interface/vlan l3-hw-offloading # no router that was measured has it
+/interface/vxlan group # the provider takes the words IPv4 and IPv6 only, and RouterOS an address
+/interface/vxlan interface # RouterOS takes it with a group only, and the provider refuses every address in group
+/interface/wifi/access-list place-before # the order of items, not a value of one: a test with several items
+/ip/firewall/filter hw-offload # no router that was measured has it
+/ip/firewall/filter place-before # the order of items, not a value of one: a test with several items
+/ip/firewall/mangle place-before # the order of items, not a value of one: a test with several items
+/ip/firewall/nat place-before # the order of items, not a value of one: a test with several items
+/ip/firewall/raw place-before # the order of items, not a value of one: a test with several items
+/ip/neighbor/discovery-settings lldp-dcbx # no router that was measured has it
+/ip/route suppress-hw-offload # no router that was measured has it
+/ipv6/firewall/filter place-before # the order of items, not a value of one: a test with several items
+/ipv6/firewall/mangle place-before # the order of items, not a value of one: a test with several items
+/ipv6/firewall/nat place-before # the order of items, not a value of one: a test with several items
+/ipv6/route suppress-hw-offload # no router that was measured has it
+/system/ntp/server auth-key # needs the resource of /system/ntp/key, which the provider lacks
+/system/routerboard/settings boot-device # a wrong value can leave the router without a boot
+/system/routerboard/settings boot-os # a wrong value can leave the router without a boot
+/system/routerboard/settings boot-protocol # a wrong value can leave the router without a boot
+/system/routerboard/settings cpu-frequency # a wrong value can leave the router without a boot
+/system/routerboard/settings cpu-mode # a wrong value can leave the router without a boot
+/system/routerboard/settings disable-pci # a wrong value can leave the router without a boot
+/system/routerboard/settings force-backup-booter # a wrong value can leave the router without a boot
+/system/routerboard/settings memory-data-rate # a wrong value can leave the router without a boot
+/system/routerboard/settings memory-frequency # a wrong value can leave the router without a boot
+/system/routerboard/settings preboot-etherboot # a wrong value can leave the router without a boot
+/system/routerboard/settings preboot-etherboot-server # a wrong value can leave the router without a boot
+/system/routerboard/settings protected-routerboot # a wrong value can leave the router without a boot
+/system/routerboard/settings reformat-hold-button # a wrong value can leave the router without a boot
+/system/routerboard/settings reformat-hold-button-max # a wrong value can leave the router without a boot
+/system/routerboard/settings regulatory-domain-ce # a wrong value can leave the router without a boot
+/zerotier identity # only the router can make one

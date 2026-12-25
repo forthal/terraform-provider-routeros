@@ -1,0 +1,41 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_bfd_configuration
+menu: /routing/bfd/configuration
+setup:
+  set: {addresses: 192.0.2.3}
+  other: {forbid-bfd: "yes", interfaces: ether2}
+test:
+  config:
+    why: Bridges and VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    address_list: [lifecycle, lifecycle-changed]
+    addresses: [[192.0.2.1], [192.0.2.2]]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    forbid_bfd: [false, true]
+    interfaces: [[{ref: routeros_interface_bridge.a.name, is: lifecycle-a}], [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]]
+    min_rx: [300ms, 400ms]
+    min_tx: [300ms, 400ms]
+    multiplier: [6, 7]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]

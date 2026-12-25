@@ -1,0 +1,18 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_rates
+menu: /caps-man/rates
+needs: {package: wireless}
+setup:
+  other: {basic: 6Mbps, supported: 6Mbps}
+test:
+  values:
+    basic: [[6Mbps], [1Mbps, 5.5Mbps, 6Mbps, 18Mbps, 36Mbps, 54Mbps]]
+    comment: [lifecycle, lifecycle changed]
+    ht_basic_mcs: [[mcs-0], [mcs-1]]
+    ht_supported_mcs: [[mcs-0], [mcs-1]]
+    name: [lifecycle, lifecycle-changed]
+    supported: [[6Mbps], [2Mbps, 11Mbps, 9Mbps, 12Mbps, 24Mbps, 48Mbps]]
+    vht_basic_mcs: [[mcs0-7], [mcs0-8]]
+    vht_supported_mcs: [[mcs0-7], [mcs0-8]]
+  replaced:
+    name: The schema has it so.

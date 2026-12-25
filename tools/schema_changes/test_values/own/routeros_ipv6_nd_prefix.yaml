@@ -1,0 +1,31 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_nd_prefix
+menu: /ipv6/nd/prefix
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a, prefix: '2001:db8:3::/64'}
+  other: {autonomous: "no", interface: lifecycle-b, prefix: '2001:db8:4::/64'}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    autonomous: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    dhcp6_pd_preferred: [false, true]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    on_link: [true, false]
+    preferred_lifetime: [1d, 2d]
+    prefix: ['2001:db8:1::/64', '2001:db8:2::/64']
+    valid_lifetime: [5d, 6d]
+  untested:
+    6to4_interface: HCL takes no name that starts with a digit, so no configuration can have it.

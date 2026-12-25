@@ -1,0 +1,12 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_filter_rule
+menu: /routing/filter/rule
+setup:
+  set: {chain: lifecycle-1, rule: accept}
+  other: {chain: lifecycle-2, rule: reject}
+test:
+  values:
+    chain: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    rule: [accept, reject]

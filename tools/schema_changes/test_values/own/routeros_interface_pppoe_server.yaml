@@ -1,0 +1,13 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_pppoe_server
+menu: /interface/pppoe-server
+setup:
+  set: {service: lifecycle-1, user: lifecycle-1}
+  other: {service: lifecycle-2, user: lifecycle-2}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    service: [lifecycle, lifecycle-changed]
+    user: [lifecycle, lifecycle-changed]

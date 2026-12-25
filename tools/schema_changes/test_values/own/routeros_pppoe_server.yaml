@@ -1,0 +1,36 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_pppoe_server
+menu: /interface/pppoe-server/server
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a, service-name: lifecycle-1}
+  other: {interface: lifecycle-b, one-session-per-host: "yes", service-name: lifecycle-2}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    accept_empty_service: [false, true]
+    accept_untagged: [true, false]
+    authentication: [[chap], [mschap1]]
+    comment: [lifecycle, lifecycle changed]
+    default_profile: [default, default-encryption]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    keepalive_timeout: [disabled, "30"]
+    max_mru: ["1400", "1410"]
+    max_mtu: ["1400", "1410"]
+    max_sessions: [unlimited, "10"]
+    mrru: ["1600", "1610"]
+    one_session_per_host: [false, true]
+    pado_delay: ["1", "2"]
+    pppoe_over_vlan_range: [["100"], ["200"]]
+    service_name: [lifecycle, lifecycle-changed]

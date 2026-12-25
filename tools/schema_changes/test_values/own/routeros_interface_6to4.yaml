@@ -1,0 +1,18 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_6to4
+menu: /interface/6to4
+setup:
+  other: {local-address: 192.0.2.3, mtu: "1400", remote-address: 192.0.2.1}
+test:
+  values:
+    clamp_tcp_mss: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dont_fragment: ["no", inherit]
+    dscp: [inherit, "10"]
+    ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+    keepalive: [10s, 20s]
+    local_address: [192.0.2.1, 192.0.2.2]
+    mtu: [auto, "1400"]
+    name: [lifecycle, lifecycle-changed]
+    remote_address: [192.0.2.1, 192.0.2.2]

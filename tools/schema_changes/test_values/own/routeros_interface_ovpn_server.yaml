@@ -1,0 +1,12 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ovpn_server
+menu: /interface/ovpn-server
+setup:
+  set: {user: lifecycle-1}
+  other: {user: lifecycle-2}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    user: [lifecycle, lifecycle-changed]

@@ -1,0 +1,46 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_l2tp_client
+menu: /interface/l2tp-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+setup:
+  set: {connect-to: 192.0.2.1, disabled: "yes", user: lifecycle}
+  other: {add-default-route: "yes", connect-to: 192.0.2.2, default-route-distance: "35", disabled: "yes", user: lifecycle-2}
+test:
+  values:
+    add_default_route: [false, true]
+    allow: [[chap], [mschap1]]
+    allow_fast_path: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    connect_to: ['2001:db8::1', '2001:db8::2']
+    dial_on_demand: [false, true]
+    disabled: [true, true]
+    keepalive_timeout: ["30", disabled]
+    l2tp_proto_version: [l2tpv3-ip, l2tpv3-udp]
+    l2tpv3_digest_hash: [md5, none]
+    max_mru: [1400, 1410]
+    max_mtu: [1400, 1410]
+    mrru: ["1600", "1610"]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    profile: [default-encryption, default]
+    random_source_port: [false, true]
+    src_address: [192.0.2.1, 192.0.2.2]
+    use_peer_dns: ["no", exclusively]
+    user: [lifecycle, lifecycle-changed]
+  fixed:
+    disabled: Enabled, the router connects.
+  apart:
+    - why: These need `add_default_route = yes` and `allow_fast_path = no` and `l2tp_proto_version = l2tpv3-ip` and `use_ipsec = yes`.
+      with: {add_default_route: true, allow_fast_path: false, l2tp_proto_version: l2tpv3-ip, use_ipsec: true}
+      values:
+        default_route_distance: [5, 35]
+        ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+        l2tpv3_circuit_id: [lifecycle, lifecycle-changed]
+        l2tpv3_cookie_length: [4-bytes, 8-bytes]
+    - why: These need `allow_fast_path = no`.
+      with: {allow_fast_path: false}
+      values:
+        use_ipsec: [false, true]

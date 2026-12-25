@@ -1,0 +1,45 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_pppoe_client
+menu: /interface/pppoe-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {disabled: "yes", interface: lifecycle-a}
+  other: {add-default-route: "yes", default-route-distance: "35", disabled: "yes", interface: lifecycle-b}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    ac_name: [lifecycle, lifecycle-changed]
+    add_default_route: [false, true]
+    allow: [[chap], [mschap1]]
+    comment: [lifecycle, lifecycle changed]
+    default_route_distance: [35, 36]
+    dial_on_demand: [false, true]
+    disabled: [true, true]
+    host_uniq: ["0x0a1b", "0x0a1c"]
+    interface: [[{ref: routeros_interface_bridge.a.name, is: lifecycle-a}], [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]]
+    keepalive_timeout: [disabled, "20"]
+    max_mru: ["1400", "1410"]
+    max_mtu: ["1400", "1410"]
+    mrru: ["1600", "1610"]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    profile: [default, default-encryption]
+    service_name: [lifecycle, lifecycle-changed]
+    use_peer_dns: [false, true]
+    user: [lifecycle, lifecycle-changed]
+  fixed:
+    disabled: Enabled, the router connects.

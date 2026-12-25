@@ -1,0 +1,35 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_macvlan
+menu: /interface/macvlan
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, mode: private}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    arp: [enabled, disabled]
+    arp_accept: [false, true]
+    arp_timeout: [1m, 2m]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    loop_protect: [off, on]
+    loop_protect_disable_time: [1m, 2m]
+    loop_protect_send_interval: [10s, 20s]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    mode: [bridge, private]
+    mtu: ["68", "69"]
+    name: [lifecycle, lifecycle-changed]
+  replaced:
+    name: The schema has it so.

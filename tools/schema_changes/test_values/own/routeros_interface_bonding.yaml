@@ -1,0 +1,43 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_bonding
+menu: /interface/bonding
+careful:
+  slaves:
+    only: [ether2, ether3, ether4]
+    why: A port in a bond answers no more on its own; the test must not take the one that it is connected to.
+setup:
+  set: {slaves: ether3}
+  other: {mode: 802.3ad, slaves: ether4}
+test:
+  values:
+    arp: [enabled, disabled]
+    arp_interval: [10s, 20s]
+    arp_ip_targets: [[192.0.2.1], [192.0.2.2]]
+    arp_timeout: [1m, 2m]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    down_delay: [10s, 20s]
+    forced_mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    lacp_mode: [active, passive]
+    lacp_rate: [30secs, 1sec]
+    lacp_strict: [false, true]
+    lacp_system_priority: [1, 2]
+    link_monitoring: [mii, arp]
+    mii_interval: [10s, 20s]
+    mode: [802.3ad, active-backup]
+    mtu: [1400, 1450]
+    name: [lifecycle, lifecycle-changed]
+    slaves: [[ether2], [ether3]]
+    transmit_hash_policy: [encap-2-and-3, encap-3-and-4]
+    up_delay: [10s, 20s]
+  apart:
+    - why: These need `mode = 802.3ad`.
+      with: {mode: 802.3ad}
+      values:
+        lacp_user_key: [5, 6]
+        min_links: [1, 2]
+        mlag_id: [5, 6]
+    - why: These need `mode = active-backup`.
+      with: {mode: active-backup}
+      values:
+        primary: [ether3, ether4]

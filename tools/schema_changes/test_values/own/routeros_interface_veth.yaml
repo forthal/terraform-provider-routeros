@@ -1,0 +1,17 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_veth
+menu: /interface/veth
+needs: {package: container}
+setup:
+  other: {address: 192.0.2.21/24, gateway: 192.0.2.1}
+test:
+  values:
+    address: [[192.0.2.0/24], [198.51.100.0/24]]
+    comment: [lifecycle, lifecycle changed]
+    container_mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    dhcp: [false, true]
+    disabled: [false, true]
+    gateway: [192.0.2.1, 192.0.2.2]
+    gateway6: ['2001:db8::1', '2001:db8::2']
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    name: [lifecycle, lifecycle-changed]

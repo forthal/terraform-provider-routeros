@@ -4,7 +4,7 @@ package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ip/dhcp-server/alert": {
-		item: MikrotikItem{"disabled": "yes", "interface": "bridge"},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
 	},
 	"/ip/pool": {
 		item: MikrotikItem{"ranges": "192.0.2.1"},

@@ -29,6 +29,12 @@ type clearRouter struct {
 	hidden []string
 	// noExport is what the router answers instead of an export.
 	noExport string
+	// emptyExports is how many exports come without a setting, by mistake.
+	emptyExports int
+	// lateExports is how many of them leave out the hidden arguments.
+	lateExports int
+	exports     int            // so far
+	firstWrite  map[string]int // how many exports there were, by argument
 
 	items   map[string]map[string]string
 	addedBy map[string][]string // the arguments of the add, by item
@@ -125,7 +131,11 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 			if err := f.write(next, k, v); err != nil {
 				return nil, nil, err
 			}
-			f.written[id] = append(f.written[id], strings.TrimPrefix(k, "!"))
+			arg := strings.TrimPrefix(k, "!")
+			f.written[id] = append(f.written[id], arg)
+			if _, ok := f.firstWrite[arg]; !ok {
+				f.firstWrite[arg] = f.exports
+			}
 		}
 		clear(item)
 		maps.Copy(item, next)
@@ -136,8 +146,9 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		}
 		line := ""
 		defaults := f.defaults(f.settings)
+		f.exports++
 		for _, k := range slices.Sorted(maps.Keys(f.settings)) {
-			if f.settings[k] != defaults[k] {
+			if f.settings[k] != defaults[k] && (f.exports > f.lateExports || !slices.Contains(f.hidden, k)) {
 				line += fmt.Sprintf(" %s=%s", k, f.settings[k])
 			}
 		}
@@ -146,7 +157,7 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		}
 		// As RouterOS 7.25.3 writes it: with the defaults alone there is only the header.
 		text := "# 2026-12-25 15:30:30 by RouterOS 7.25.3\r\n# software id = \r\n#\r\n"
-		if line != "" {
+		if f.emptyExports--; line != "" && f.emptyExports < 0 {
 			text += "/m\r\nset" + line + "\r\n"
 		}
 		return nil, map[string]string{"ret": text}, nil
@@ -156,6 +167,7 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 
 func (f *clearRouter) probe() *prober {
 	f.items, f.addedBy, f.written = map[string]map[string]string{}, map[string][]string{}, map[string][]string{}
+	f.exports, f.firstWrite = 0, map[string]int{}
 	return &prober{r: f}
 }
 
@@ -384,6 +396,82 @@ func TestClearSettingsDefaults(t *testing.T) {
 	}
 }
 
+// A value that only an export shows stays, however many exports come empty by mistake;
+// and what the probe writes where print shows nothing does not stay.
+func TestClearSettingsNotShown(t *testing.T) {
+	dump := syntaxDump{"/m auth": words("a | b"), "/m enabled": words("yes | no"), "/m filter": words("a | b"), "/m port": words("1 | 2")}
+	defaults := map[string]string{"enabled": "no", "port": "1", "auth": "a"}
+	run := func(filter string, empty int, set func(map[string]string, string) (string, error)) (*clearRouter, *prober, map[string]clearBehavior) {
+		f := &clearRouter{t: t, settings: maps.Clone(defaults), hidden: []string{"filter"}, emptyExports: empty,
+			defaults: func(map[string]string) map[string]string { return defaults },
+			set:      map[string]func(map[string]string, string) (string, error){"filter": set}}
+		if filter != "" {
+			f.settings["filter"] = filter
+		}
+		p := f.probe()
+		got, err := p.clearMenu(context.Background(), "/m", dump)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, p, got
+	}
+	for empty := range 40 {
+		f, p, got := run("b", empty, by("!"))
+		if f.settings["filter"] != "b" || slices.Contains(f.written[""], "filter") || len(p.failedRestores) != 0 {
+			t.Errorf("%d empty exports: filter is %q, written %v, %v", empty, f.settings["filter"], f.written[""], p.failedRestores)
+		}
+		if got["filter"].Obs != clearUnknown || !strings.Contains(got["filter"].Why, "could not be put back") {
+			t.Errorf("%d empty exports: %+v", empty, got["filter"])
+		}
+	}
+	if f, p, got := run("", 0, by("!")); !maps.Equal(f.settings, defaults) || len(p.failedRestores) != 0 || got["filter"].Obs != clearDone {
+		t.Errorf("not as before: %v %v %+v", f.settings, p.failedRestores, got["filter"])
+	}
+	// It cannot be cleared, and the report says so.
+	_, p, _ := run("", 0, func(_ map[string]string, v string) (string, error) {
+		if v != "a" && v != "b" {
+			return "", refusal("failure: invalid value")
+		}
+		return v, nil
+	})
+	if !slices.ContainsFunc(p.failedRestores, func(s string) bool { return strings.Contains(s, "filter") }) {
+		t.Errorf("filter stays, and the report has %v", p.failedRestores)
+	}
+}
+
+// The last export before the first write is enough to see a value.
+func TestClearSettingsLateExport(t *testing.T) {
+	dump := syntaxDump{"/m mode": words("a | b"), "/m filter": words("a | b")}
+	run := func(late int) (*clearRouter, *prober, clearBehavior) {
+		// Somebody has changed the mode, so its measurement ends before the others change.
+		f := &clearRouter{t: t, settings: map[string]string{"mode": "b", "filter": "b"}, hidden: []string{"filter"}, lateExports: late,
+			defaults: func(map[string]string) map[string]string { return map[string]string{"mode": "c"} },
+			set:      map[string]func(map[string]string, string) (string, error){"filter": by("!")}}
+		p := f.probe()
+		got, err := p.clearMenu(context.Background(), "/m", dump)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return f, p, got["filter"]
+	}
+	f, _, _ := run(1000)
+	last, ok := f.firstWrite["filter"]
+	if !ok {
+		t.Fatal("filter was not written")
+	}
+	f, p, got := run(last - 1)
+	if f.settings["filter"] != "b" || slices.Contains(f.written[""], "filter") || len(p.failedRestores) != 0 || !strings.Contains(got.Why, whyHidden) {
+		t.Errorf("filter is %q, written %v, %v, %+v", f.settings["filter"], f.written[""], p.failedRestores, got)
+	}
+}
+
+func TestWithoutSettings(t *testing.T) {
+	got := withoutSettings("# by RouterOS 7.25.3\r\n# software id = AB12\r\n/m\r\nset secret=abc \\\r\n    def\r\n")
+	if want := `["# by RouterOS 7.25.3" "# software id ="], 3 other line(s)`; !strings.HasSuffix(got, want) || strings.Contains(got, "abc") {
+		t.Errorf("got %s, want %s", got, want)
+	}
+}
+
 // A run that has measured nothing in a menu is not a good one.
 func TestNothingMeasured(t *testing.T) {
 	menus := []string{"/a", "/b"}
@@ -396,7 +484,13 @@ func TestNothingMeasured(t *testing.T) {
 		"one not":                  {[]string{"/b"}, false, "arguments of /b;"},
 		"existing, one not":        {[]string{"/b"}, true, ""},
 		"existing, nothing at all": {menus, true, "arguments of /a, /b;"},
+		// The probe does not try what clears an LED.
+		"existing, and one behind a guard": {menus, true, "arguments of /a, /b;"},
 	} {
+		menus := menus
+		if strings.HasSuffix(name, "guard") {
+			menus = append(slices.Clone(menus), "/system/leds")
+		}
 		err := nothingMeasured(menus, tt.without, tt.existing)
 		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
 			t.Errorf("%s: want %q, got %v", name, tt.want, err)

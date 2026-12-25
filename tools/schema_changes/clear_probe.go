@@ -100,7 +100,8 @@ func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cl
 // nothing. Of the existing menus some have only an argument that nobody can measure, so
 // that it takes all of them.
 func nothingMeasured(menus, without []string, existing bool) error {
-	if len(without) == 0 || existing && len(without) < len(menus) {
+	tried := slices.DeleteFunc(slices.Clone(menus), func(path string) bool { return !clearsIn(path) })
+	if len(without) == 0 || existing && len(without) < len(tried) {
 		return nil
 	}
 	return fmt.Errorf("nothing was measured of what clears the arguments of %s; the reasons are above", strings.Join(without, ", "))
@@ -514,35 +515,48 @@ func (p *prober) farValue(path, arg string, a argSyntax) string {
 	return ""
 }
 
+const whyHidden = "print does not show the value it has, so it could not be put back"
+
 // clearSettings measures the arguments of a menu with settings, and puts all
 // of them back.
 func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump, before map[string]string) map[string]clearBehavior {
 	cleanCtx := context.WithoutCancel(ctx)
 	t := &probeTarget{path: path, values: maps.Clone(before)}
+	args := slices.DeleteFunc(dump.args(path), func(arg string) bool {
+		return arg == "comment" || arg == "name" || hardwareSkip(path, arg) || skipArg(path, arg)
+	})
+	// What print does not show had no value, or has one that could not be put back: only
+	// an export tells, and one that comes empty by mistake does not. So none of these is
+	// written before an export has shown a setting, and each export is asked again, as
+	// long as nothing was written to the argument.
 	works := false // An export has shown a setting.
-	export := func() (string, error) {
+	hidden, written := map[string]bool{}, map[string]bool{}
+	notShown := slices.DeleteFunc(slices.Clone(args), func(arg string) bool { _, shown := before[arg]; return shown })
+	export := func(ctx context.Context) (string, error) {
 		_, done, err := p.r.run(ctx, "/execute", "=script="+path+"/export show-sensitive", "=as-string=")
 		if err != nil {
 			return "", err
 		}
 		text, err := exported(done["ret"])
+		if text == "" {
+			log.Printf("%s: the export has no setting: %s", path, withoutSettings(done["ret"]))
+		}
 		works = works || text != ""
+		for _, arg := range notShown {
+			if !written[arg] && exports(text, arg) {
+				hidden[arg] = true
+			}
+		}
 		return text, err
 	}
 	out := map[string]clearBehavior{}
-	first, err := export()
+	_, err := export(ctx)
 	if err != nil {
 		why := "the router gives no export of the menu: " + routerMessage(err)
 		for _, arg := range dump.args(path) {
 			out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
 		}
 		return out
-	}
-	args := slices.DeleteFunc(dump.args(path), func(arg string) bool {
-		return arg == "comment" || arg == "name" || hardwareSkip(path, arg) || skipArg(path, arg)
-	})
-	if first == "" {
-		log.Printf("%s: the export has no setting, so every one should be the default", path)
 	}
 	// Those that print shows first: they tell whether an export shows what is set.
 	slices.SortStableFunc(args, func(a, b string) int {
@@ -556,15 +570,16 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 		}
 		return 1
 	})
-	// A value that print does not show could not be put back.
-	hidden := map[string]bool{}
-	for _, arg := range args {
-		if _, shown := before[arg]; !shown && exports(first, arg) {
-			hidden[arg] = true
-		}
-	}
 	different := func() []string {
+		text := ""
+		exportErr := error(nil)
+		if len(written) > 0 { // Print may not show what the probe wrote there.
+			text, exportErr = export(cleanCtx)
+		}
 		return slices.DeleteFunc(slices.Clone(args), func(arg string) bool {
+			if written[arg] && (exportErr != nil || exports(text, arg)) {
+				return false
+			}
 			now, err := p.value(cleanCtx, t, arg)
 			return err == nil && now == before[arg]
 		})
@@ -585,19 +600,38 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 		if ctx.Err() != nil {
 			break
 		}
+		_, shown := before[arg]
 		if hidden[arg] {
-			out[arg] = clearBehavior{Obs: clearUnknown, Why: "print does not show the value it has, so it could not be put back"}
+			out[arg] = clearBehavior{Obs: clearUnknown, Why: whyHidden}
 			continue
 		}
-		if _, shown := before[arg]; !shown && !works {
+		if !shown && !works {
 			out[arg] = clearBehavior{Obs: clearUnknown, Why: "print does not show it, and no export has shown a setting, so it may have a value that could not be put back"}
 			continue
 		}
-		results := []clearResult{p.clearOn(ctx, t, dump, arg, export)}
+		again := func() (string, error) {
+			text, err := export(ctx) // The first one is before clearOn writes anything.
+			if err == nil && hidden[arg] {
+				return "", errors.New(whyHidden)
+			}
+			if err == nil && !shown {
+				written[arg] = true
+			}
+			return text, err
+		}
+		results := []clearResult{p.clearOn(ctx, t, dump, arg, again)}
 		if results[0].why == "" {
+			leave := map[string]string{}
+			for _, other := range notShown {
+				if hidden[other] {
+					leave[other] = ""
+				} else {
+					written[other] = true
+				}
+			}
 			second := clearResult{why: "RouterOS took none of the other arguments"}
-			if p.setOthers(ctx, t, dump, arg, hiddenArgs(hidden)) > 0 {
-				second = p.clearOn(ctx, t, dump, arg, export)
+			if p.setOthers(ctx, t, dump, arg, leave) > 0 {
+				second = p.clearOn(ctx, t, dump, arg, again)
 			}
 			results = append(results, second)
 		}
@@ -608,12 +642,23 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 	return out
 }
 
-func hiddenArgs(hidden map[string]bool) map[string]string {
-	out := map[string]string{}
-	for arg := range hidden {
-		out[arg] = ""
+// withoutSettings is an answer for the log: its comments without what they say of the
+// router (the software ID), and how many other lines there are, which can have a secret.
+func withoutSettings(text string) string {
+	var comments []string
+	others := 0
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
+		if key, _, ok := strings.Cut(line, "="); ok && strings.HasPrefix(line, "#") {
+			line = key + "="
+		}
+		if strings.HasPrefix(line, "#") {
+			comments = append(comments, line)
+		} else if line != "" {
+			others++
+		}
 	}
-	return out
+	return fmt.Sprintf("%d bytes, comments %q, %d other line(s)", len(text), comments, others)
 }
 
 // exported is an export without its comments: "" for a menu where every setting is the

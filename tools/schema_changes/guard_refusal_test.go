@@ -293,9 +293,10 @@ func TestProbeOwnApp(t *testing.T) {
 					if id == "*1" || id == "*2" || id == "" {
 						t.Errorf("the catalog was changed: %v", s)
 					}
-					if s[0] == "/app/remove" {
+					switch s[0] {
+					case "/app/remove":
 						delete(apps, id)
-					} else if s[0] == "/app/set" {
+					case "/app/set":
 						maps.Copy(apps[id], args)
 					}
 					return nil, nil, nil

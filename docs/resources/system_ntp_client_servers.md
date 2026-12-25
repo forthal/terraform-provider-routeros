@@ -28,7 +28,7 @@ resource "routeros_system_ntp_client_servers" "second" {
 - `disabled` (Boolean)
 - `iburst` (Boolean) Send several requests at the start, so that the clock is set sooner.
 - `max_poll` (Number) The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds.
-- `min_poll` (Number) The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. Less than `max_poll`.
+- `min_poll` (Number) The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. RouterOS refuses more than `max_poll`.
 
 ### Read-Only
 

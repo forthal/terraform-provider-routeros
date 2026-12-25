@@ -24,7 +24,11 @@ var generatedUnsettableFields = map[string][]string{
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
-var generatedUnreportedValues = map[string]map[string][]string{}
+var generatedUnreportedValues = map[string]map[string][]string{
+	"/system/ntp/key": {
+		"comment": nil,
+	},
+}
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{

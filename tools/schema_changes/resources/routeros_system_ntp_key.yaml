@@ -20,9 +20,11 @@ example: |
   }
 attributes:
   key_id:
-    description: The number of the key, which `auth_key` of the client and of the server names.
+    description: The number of the key, the same on both sides. `auth_key` names it.
   key_val:
     description: The key itself.
+not_shown:
+  comment: RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).
 test:
   values:
     comment: [lifecycle, lifecycle changed]

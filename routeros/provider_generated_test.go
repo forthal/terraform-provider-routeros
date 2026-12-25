@@ -2,9 +2,63 @@
 
 package routeros
 
-var generatedUnsettableMenus = map[string]unsettableMenu{}
+var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/ipv6/firewall/raw": {
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		content=t012a
+		dscp=1
+		dst-address=2001:db8:1::/64
+		dst-address-list=t012a
+		dst-address-type=anycast
+		dst-limit=10,5,dst-address/1m
+		dst-port=80 protocol=tcp
+		headers=hop:exact
+		hop-limit=equal:64
+		icmp-options=128:0 protocol=icmpv6
+		in-bridge-port=all-ethernet
+		in-bridge-port-list=all
+		in-interface=all-ethernet
+		in-interface-list=all
+		ingress-priority=1
+		ipsec-policy=in,ipsec
+		limit=10,5:packet
+		nth=2,1
+		out-bridge-port=all-ethernet
+		out-bridge-port-list=all
+		out-interface=all-ethernet
+		out-interface-list=all
+		packet-mark=t012a
+		packet-size=100-200
+		per-connection-classifier=both-addresses:2/0
+		port=80 protocol=tcp
+		priority=1
+		protocol=dccp
+		random=1
+		src-address=2001:db8:1::/64
+		src-address-list=t012a
+		src-address-type=anycast
+		src-mac-address=02:00:00:00:01:01
+		src-port=80 protocol=tcp
+		tcp-flags=syn protocol=tcp
+		tcp-mss=100-200 protocol=tcp
+		time=8h-16h,mon
+		tls-host=a.example.com protocol=tcp
+		tos=16`,
+	},
+}
 
-var generatedClearedMenus = []clearedMenu{}
+var generatedClearedMenus = []clearedMenu{
+	{path: "/ipv6/firewall/raw",
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		address-list=t012a action=add-src-to-address-list | empty
+		jump-target=t012a action=jump | empty
+		log-prefix=192.0.2.0/24 | empty`,
+	},
+}
 
 // What the probe has tried, and could not measure.
-var generatedUnmeasured = map[string]string{}
+var generatedUnmeasured = map[string]string{
+	"/ipv6/firewall/raw": "action",
+}

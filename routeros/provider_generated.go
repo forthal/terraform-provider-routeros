@@ -7,17 +7,29 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // The generated resources, and what they add to the tables of those by hand
 // (withGenerated).
 
-var generatedResources = map[string]func() *schema.Resource{}
+var generatedResources = map[string]func() *schema.Resource{
+	"routeros_ipv6_firewall_raw": ResourceIpv6FirewallRaw,
+}
 
-var generatedUnsettableFields = map[string][]string{}
+var generatedUnsettableFields = map[string][]string{
+	"/ipv6/firewall/raw": {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
 // What the probe measured (tools/schema_changes/cleared).
-var generatedClearingWays = map[string]map[string][]string{}
+var generatedClearingWays = map[string]map[string][]string{
+	"/ipv6/firewall/raw": {
+		"empty": {"address-list", "jump-target", "log-prefix"},
+	},
+}
 
 // What the own part says.
-var generatedAssumedWays = map[string]map[string][]string{}
+var generatedAssumedWays = map[string]map[string][]string{
+	"/ipv6/firewall/raw": {
+		"no": {"log"},
+	},
+}
 
 var generatedNeverCleared = map[string]map[string]string{}
 

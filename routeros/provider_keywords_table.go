@@ -528,6 +528,7 @@ var keywordTable = []keywordSet{
 		"/ipv6/firewall/filter hop_limit",
 		"/ipv6/firewall/mangle hop_limit",
 		"/ipv6/firewall/nat hop_limit",
+		"/ipv6/firewall/raw hop_limit",
 	}},
 	{"from-dscp|from-dscp-high-3-bits|from-ingress", false, []string{
 		"/ip/firewall/mangle new_priority",
@@ -570,6 +571,13 @@ var keywordTable = []keywordSet{
 	}},
 	{"128k|16M|16k|1M|1k|256k|2M|2k|32M|32k|4M|4k|512k|64k|8M|8k", false, []string{
 		"/ip/traffic-flow cache_entries",
+	}},
+	{"output|prerouting", false, []string{
+		"/ipv6/firewall/raw chain",
+		"/ipv6/firewall/raw jump_target",
+	}},
+	{"no-mark", false, []string{
+		"/ipv6/firewall/raw packet_mark",
 	}},
 	{"unspecified", false, []string{
 		"/ipv6/nd reachable_time",

@@ -1,6 +1,7 @@
 package routeros
 
-// clearedMenus are the arguments that RouterOS does not say it can unset, on items of
+// clearedMenus are the arguments that RouterOS does not say it can unset, and those of
+// unsetIsNotNew, on items of
 // the menus as in unsettableMenus. After the bar is what clears each one on 7.25.3:
 //
 //   - unset (some of the menus with settings take it, but do not list it), empty, or
@@ -11,6 +12,7 @@ package routeros
 //     refuses an empty value, or keeps the old one (neededWith, and
 //     TestAccClearNeededFields for the other types);
 //   - never: nothing, whatever the rest of the item is;
+//   - 0 before 7.25, unset: the first on older releases only;
 //   - ?: not measured, or RouterOS never reports it. The test logs what it finds,
 //     and the rule, if there is one, is in assumedWays, or in clearingWays for a
 //     field of fromTraffic.
@@ -182,6 +184,8 @@ var clearedMenus = append([]clearedMenu{
 		password=t070 | empty
 		routes=192.0.2.0/24 | empty`},
 	{path: "/ip/hotspot/user/profile", item: MikrotikItem{"name": "t070"}, fields: `
+		idle-timeout=10s | none
+		keepalive-timeout=10s | 2m
 		add-mac-cookie=no | yes
 		address-list=t070 | empty
 		address-pool=dhcp | none
@@ -338,7 +342,19 @@ var clearedMenus = append([]clearedMenu{
 		item: MikrotikItem{"interface": "t070", "public-key": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHA=", "allowed-address": "192.0.2.1/32", "disabled": "yes"}, fields: `
 		client-address=192.0.2.2/32 | empty
 		client-allowed-address=192.0.2.0/24 | empty
-		client-dns=192.0.2.53 | empty`},
+		client-dns=192.0.2.53 | empty
+		client-listen-port=1 | 0 before 7.25, unset`},
+	{path: "/interface/eoip", item: MikrotikItem{"name": "t070", "remote-address": "192.0.2.1", "tunnel-id": "70", "allow-fast-path": "no", "disabled": "yes"},
+		fields: `keepalive=20s | 10s,10`},
+	{path: "/interface/gre", item: MikrotikItem{"name": "t070", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
+		fields: `keepalive=20s | 10s,10`},
+	{path: "/interface/gre6", item: MikrotikItem{"name": "t070", "remote-address": "2001:db8::1", "disabled": "yes"}, fields: `keepalive=20s | 10s,10`},
+	{path: "/interface/ipip", item: MikrotikItem{"name": "t070", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
+		fields: `keepalive=20s | 10s,10`},
+	{path: "/routing/ospf/interface", needs: []unsettableNeed{
+		{"/routing/ospf/instance", MikrotikItem{"name": "t070", "version": "2", "disabled": "yes"}},
+		{"/routing/ospf/area", MikrotikItem{"name": "t070", "instance": "t070"}},
+	}, item: MikrotikItem{"area": "t070", "type": "virtual-link", "disabled": "yes"}, fields: `instance-id=1 | 0`},
 	{path: "/interface/wifi/provisioning", item: MikrotikItem{"action": "none", "disabled": "yes"}, fields: `name-format=t070 | empty`},
 	{path: "/interface/wifi/configuration", note: "no profiles", item: MikrotikItem{"name": "t070", "disabled": "yes"}, fields: `
 		aaa= | ?
@@ -381,7 +397,9 @@ var clearedMenus = append([]clearedMenu{
 		interworking=t070 | unset
 		security=t070 | unset
 		steering=t070 | unset`},
-	{path: "/ip/dhcp-client", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `script=t070 | empty`},
+	{path: "/ip/dhcp-client", item: MikrotikItem{"interface": "ether4", "disabled": "yes"}, fields: `
+		dhcp-options=clientid | hostname,clientid
+		script=t070 | empty`},
 	{path: "/ip/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
 	{path: "/ipv6/dhcp-client/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},
 	{path: "/ipv6/dhcp-server/option", item: MikrotikItem{"name": "t070", "code": "60", "value": "'x'"}, fields: `value='y' | empty`},

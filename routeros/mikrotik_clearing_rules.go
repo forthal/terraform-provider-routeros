@@ -240,7 +240,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	},
 	"/user-manager/router":     {"empty": {"shared-secret"}},
 	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
-	"/user-manager/user/group": {"empty": {"attributes"}},
+	"/user-manager/user/group": {"empty": {"attributes", "inner-auths", "outer-auths"}},
 	"/zerotier/controller":     {"empty": {"ip-range", "ip6-range", "routes"}},
 }, generatedClearingWays)
 
@@ -408,9 +408,32 @@ var neverCleared = withGenerated(map[string]map[string]string{
 // -replace is no way: Terraform plans the change first, and that is refused.
 const orReplace = "Or have the resource deleted on the router and created without it: run terraform taint with the address of the resource, then terraform apply."
 
+// unsetIsNotNew has the fields that RouterOS can unset, and that have a value in an
+// item that was added without them: an unset takes that value away, too, so that a
+// tunnel has no keepalive at all. The value clears them.
+var unsetIsNotNew = map[string]map[string]newValue{
+	"/interface/eoip": {"keepalive": {value: "10s,10"}},
+	"/interface/gre":  {"keepalive": {value: "10s,10"}},
+	"/interface/gre6": {"keepalive": {value: "10s,10"}},
+	"/interface/ipip": {"keepalive": {value: "10s,10"}},
+	// Only the 0 clears it on 7.24.8, and only the unset on 7.25.3 and 7.26rc4.
+	"/interface/wireguard/peers": {"client-listen-port": {value: "0", before: "7.25"}},
+	"/ip/dhcp-client":            {"dhcp-options": {value: "hostname,clientid"}},
+	"/ip/hotspot/user/profile":   {"idle-timeout": {value: "none"}, "keepalive-timeout": {value: "2m"}},
+	"/routing/ospf/interface":    {"instance-id": {value: "0"}},
+}
+
+// newValue is what a new item has. With before, only the releases before that one
+// need it, and the others unset the field.
+type newValue struct{ value, before string }
+
 // keptOnPurpose has the fields that the provider does not clear although RouterOS
 // can: why, and what else a user can do.
 var keptOnPurpose = map[string]map[string]clearing{
+	"/routing/bgp/connection": {"as": {
+		refused: "A new connection takes the AS number of its instance, and RouterOS does not go back to it after an unset.",
+		or:      "Or write the AS number of the instance into it.",
+	}},
 	"/user": {"password": {
 		refused: "The provider does not clear it, as anybody could then log in as this user without a password.",
 		keep: "Put the line of password back into the resource, as it was before. If you do not have it any more, set a new password: " +
@@ -484,6 +507,9 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 		return "depends"
 	}
 	since := unsettableSince[path][field]
+	if n := unsetIsNotNew[path][field]; n.before != "" {
+		since = n.before
+	}
 	switch c := clearingOf(s, name, cty.NullVal(cty.DynamicPseudoType)); {
 	case slices.Contains(unsettableFields[path], field) && since != "":
 		return "unset since " + since
@@ -525,15 +551,25 @@ func clearingOfField(path, field string, planned func(field string) (attribute s
 		}
 		return clearing{key: field, value: way}
 	}
-	switch {
-	case slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field):
+	if c, ok := keptOnPurpose[path][field]; ok {
+		return c
+	}
+	if n, ok := unsetIsNotNew[path][field]; ok {
+		if n.before == "" {
+			return by(n.value)
+		}
+		switch newer, err := routerOSVersionAtLeast(n.before); {
+		case err != nil:
+			return clearing{refused: "What clears it depends on the release of RouterOS, and the provider does not know the one of this router."}
+		case !newer:
+			return by(n.value)
+		}
+	}
+	if slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field) {
 		return by("unset")
 	}
 	if or, ok := neverCleared[path][field]; ok {
 		return clearing{refused: noWayToClear, or: or}
-	}
-	if c, ok := keptOnPurpose[path][field]; ok {
-		return c
 	}
 	if d, ok := defaultBy[path][field]; ok {
 		attribute, values := planned(d.field)

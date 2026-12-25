@@ -73,7 +73,7 @@ func datasourceInterfaceBridgeFiltersRead(ctx context.Context, d *schema.Resourc
 	s := DatasourceInterfaceBridgeFilter().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), s["filters"], path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

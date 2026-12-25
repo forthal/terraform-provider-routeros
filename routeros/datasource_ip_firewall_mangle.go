@@ -105,8 +105,9 @@ func getIPFirewallMangleSchema() *schema.Schema {
 					Computed: true,
 				},
 				"fragment": {
-					Type:     schema.TypeBool,
-					Computed: true,
+					Type:        schema.TypeBool,
+					Computed:    true,
+					Description: notSetIsNotFalse,
 				},
 				"hotspot": {
 					Type:     schema.TypeString,

@@ -23,6 +23,7 @@ func testAccMatch(t *testing.T, steps ...resource.TestStep) {
 				CheckDestroy: resource.ComposeTestCheckFunc(
 					testCheckResourceDestroy("/ip/firewall/address-list", "routeros_ip_firewall_addr_list"),
 					testCheckResourceDestroy("/ip/firewall/filter", "routeros_ip_firewall_filter"),
+					testCheckResourceDestroy("/ip/route", "routeros_ip_route"),
 					testCheckResourceDestroy("/interface/bridge", "routeros_interface_bridge"),
 				),
 				Steps: steps,
@@ -215,4 +216,119 @@ data "routeros_interfaces" "filter" {
 			),
 		},
 	)
+}
+
+// false finds every item that the data source shows with false, and both
+// values find everything, but for a matcher such as fragment. RouterOS leaves many flags out of its reply while they
+// are not set, and blackhole has no value while it is.
+func TestAccDatasourceMatch_false(t *testing.T) {
+	// Each query is made with match, and with filter as well if it has one value.
+	type query struct {
+		flag   string
+		values string
+		want   []string // the comments
+	}
+	routes := []query{
+		{"active", `["false"]`, []string{"off", "plain"}},
+		{"active", `["true"]`, []string{"hole"}},
+		{"active", `["true", "false"]`, []string{"hole", "off", "plain"}},
+		{"blackhole", `["false"]`, []string{"off", "plain"}},
+		{"blackhole", `["true"]`, []string{"hole"}},
+		{"blackhole", `["false", "true"]`, []string{"hole", "off", "plain"}},
+		{"blackhole", `["true", "false"]`, []string{"hole", "off", "plain"}},
+		{"disabled", `["false"]`, []string{"hole", "plain"}},
+		{"static", `["false"]`, nil},
+	}
+	rules := []query{
+		{"disabled", `["false"]`, []string{"log", "plain"}},
+		{"disabled", `["true"]`, []string{"off"}},
+		{"disabled", `["true", "false"]`, []string{"log", "off", "plain"}},
+		{"log", `["false"]`, []string{"off", "plain"}},
+		{"log", `["no"]`, []string{"off", "plain"}},
+		{"log", `["true"]`, []string{"log"}},
+		// Not set is something else than no.
+		{"fragment", `["true"]`, []string{"log"}},
+		{"fragment", `["false"]`, []string{"plain"}},
+		{"fragment", `["true", "false"]`, []string{"log", "plain"}},
+	}
+
+	config := providerConfig + `
+resource "routeros_ip_route" "test" {
+	count       = 3
+	dst_address = ["192.0.2.128/28", "192.0.2.144/28", "192.0.2.160/28"][count.index]
+	gateway     = "192.0.2.1"
+	distance    = 45
+	comment     = ["hole", "plain", "off"][count.index]
+	blackhole   = count.index == 0
+	disabled    = count.index == 2
+}
+
+resource "routeros_ip_firewall_filter" "test" {
+	count    = 3
+	chain    = "t045"
+	action   = "accept"
+	comment  = ["log", "plain", "off"][count.index]
+	log      = count.index == 0
+	fragment = ["true", "false", null][count.index]
+	disabled = count.index == 2
+}
+`
+	var checks []resource.TestCheckFunc
+	add := func(name, block, list string, q query) {
+		config += block
+		checks = append(checks, resource.TestCheckResourceAttr(name, list+".#", fmt.Sprint(len(q.want))))
+		for _, comment := range q.want {
+			checks = append(checks, resource.TestCheckTypeSetElemNestedAttrs(name, list+".*", map[string]string{"comment": comment}))
+		}
+	}
+	// The value for a filter, if there is one.
+	one := func(q query) (string, bool) {
+		value := strings.Trim(q.values, `[]`)
+		return value, !strings.Contains(value, ",")
+	}
+	for i, q := range routes {
+		add(fmt.Sprintf("data.routeros_ip_routes.match%d", i), fmt.Sprintf(`
+data "routeros_ip_routes" "match%d" {
+	filter = { distance = "45" }
+	match {
+		property = %q
+		values   = %s
+	}
+	depends_on = [routeros_ip_route.test]
+}
+`, i, q.flag, q.values), "routes", q)
+		if value, ok := one(q); ok {
+			add(fmt.Sprintf("data.routeros_ip_routes.filter%d", i), fmt.Sprintf(`
+data "routeros_ip_routes" "filter%d" {
+	filter     = { distance = "45", %s = %s }
+	depends_on = [routeros_ip_route.test]
+}
+`, i, q.flag, value), "routes", q)
+		}
+	}
+	for i, q := range rules {
+		add(fmt.Sprintf("data.routeros_ip_firewall.match%d", i), fmt.Sprintf(`
+data "routeros_ip_firewall" "match%d" {
+	rules {
+		filter = { chain = "t045" }
+		match {
+			property = %q
+			values   = %s
+		}
+	}
+	depends_on = [routeros_ip_firewall_filter.test]
+}
+`, i, q.flag, q.values), "rules", q)
+		if value, ok := one(q); ok {
+			add(fmt.Sprintf("data.routeros_ip_firewall.filter%d", i), fmt.Sprintf(`
+data "routeros_ip_firewall" "filter%d" {
+	rules {
+		filter = { chain = "t045", %s = %s }
+	}
+	depends_on = [routeros_ip_firewall_filter.test]
+}
+`, i, q.flag, value), "rules", q)
+		}
+	}
+	testAccMatch(t, resource.TestStep{Config: config, Check: resource.ComposeAggregateTestCheckFunc(checks...)})
 }

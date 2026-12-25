@@ -109,7 +109,7 @@ func datasourceInterfacesRead(ctx context.Context, d *schema.ResourceData, m int
 	s := DatasourceInterfaces().Schema
 	path := s[MetaResourcePath].Default.(string)
 
-	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), path, m.(Client))
+	res, err := readDatasourceItems(d.Get(KeyFilter), d.Get(KeyMatch), s["interfaces"], path, m.(Client))
 	if err != nil {
 		return diag.FromErr(err)
 	}

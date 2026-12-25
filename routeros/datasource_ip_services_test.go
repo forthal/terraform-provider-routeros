@@ -33,6 +33,17 @@ data "routeros_ip_services" "id" {
     id = data.routeros_ip_services.one.services[0].id
   }
 }
+data "routeros_ip_services" "dynamic" {
+  filter = {
+    dynamic = true
+  }
+}
+data "routeros_ip_services" "static" {
+  match {
+    property = "dynamic"
+    values   = ["false"]
+  }
+}
 `,
 						Check: resource.ComposeAggregateTestCheckFunc(
 							resource.TestCheckResourceAttrWith(all, "services.#", func(v string) error {
@@ -50,6 +61,10 @@ data "routeros_ip_services" "id" {
 							resource.TestCheckResourceAttr(one, "services.0.dynamic", "false"),
 							resource.TestCheckResourceAttr("data.routeros_ip_services.id", "services.#", "1"),
 							resource.TestCheckResourceAttr("data.routeros_ip_services.id", "services.0.name", "www-ssl"),
+							// Each list has only services of its kind, and dynamic of the configuration counts, too.
+							resource.TestCheckResourceAttr("data.routeros_ip_services.dynamic", "services.#", "0"),
+							resource.TestCheckResourceAttr("data.routeros_ip_services.static", "dynamic_services.#", "0"),
+							resource.TestCheckResourceAttrPair("data.routeros_ip_services.static", "services.#", all, "services.#"),
 						),
 					},
 				},

@@ -50,31 +50,44 @@ type menuRouter struct {
 // queryFinds tells whether a query finds the item, as RouterOS works it out: name=value puts on a stack whether the item
 // has that value, the operations of a word with # change the top of the stack, and in the end all of it has to be true.
 func queryFinds(item MikrotikItem, query []string) bool {
-	var stack []bool
+	const no, yes, odd = 0, 1, 2
+	is := func(b bool) int {
+		if b {
+			return yes
+		}
+		return no
+	}
+	var stack []int
 	for _, word := range query {
 		operations, ok := strings.CutPrefix(word, "#")
 		if !ok {
 			// The API also takes ?=name=value.
 			field, value, _ := strings.Cut(strings.TrimPrefix(word, "="), "=")
 			got, set := item[field]
-			stack = append(stack, set && got == value)
+			// Every value finds a flag that RouterOS reports without one, but not next to another condition
+			// (seen with blackhole of a route).
+			if set && got == "" && field == "blackhole" {
+				stack = append(stack, odd)
+			} else {
+				stack = append(stack, is(set && got == value))
+			}
 			continue
 		}
 		for _, operation := range operations {
 			top := len(stack) - 1
 			switch operation {
 			case '!':
-				stack[top] = !stack[top]
+				stack[top] = is(stack[top] == no)
 			case '|':
-				stack = append(stack[:top-1], stack[top-1] || stack[top])
+				stack = append(stack[:top-1], is(stack[top-1] != no || stack[top] != no))
 			case '&':
-				stack = append(stack[:top-1], stack[top-1] && stack[top])
+				stack = append(stack[:top-1], is(stack[top-1] != no && stack[top] != no))
 			default:
 				panic(fmt.Sprintf("query %q", query))
 			}
 		}
 	}
-	return !slices.Contains(stack, false)
+	return !slices.Contains(stack, no) && (len(stack) == 1 || !slices.Contains(stack, odd))
 }
 
 // answer returns the items a request finds.

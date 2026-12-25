@@ -1,0 +1,282 @@
+resource: routeros_app
+menu: /app
+docs: https://manual.mikrotik.com/docs/containers/apps/
+description: >-
+  An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall
+  rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package
+  `container`, device-mode `container`, and a disk and an address in `routeros_app_settings`. The apps of the MikroTik
+  catalog cannot be added or removed, and are not for this resource. `terraform destroy` removes the app, but not what
+  it left on the disk: run `/app/cleanup` before, which deletes the data of the app.
+# Tested on: CHR in CI with device-mode container, and the hAP ax3; only apps that are off. To start one needs a disk and
+# an image, by hand on the ax3. Not on the ac3, which has no package container.
+needs:
+  package: container
+  device_mode: container
+replaced: {}
+secrets:
+  container_command_lines: The command of a container can have a password in it.
+  default_credentials: The user name and the password to log in to the app with.
+  environment: Programs in containers take their passwords from the environment.
+  yaml: It has the environment of the containers, with their passwords.
+careful:
+  container_command_lines:
+    only: ["web:none:192.0.2.1/lifecycle:1", "web:none:192.0.2.1/lifecycle:2"]
+    why: It says which image to load. Nobody answers at this address.
+  disabled:
+    only: [yes]
+    why: >-
+      An app that is on downloads its images, fills the flash of the router, and adds a bridge, an address and firewall
+      rules.
+  firewall_redirects:
+    only: ["18080:80:tcp:web", "18081:81:tcp:admin", "18080:80:tcp:web,18081:81:tcp:admin"]
+    why: >-
+      A port of the router goes to the app when it is on. With 80, 443, 8728 or 22 the way into the router would be gone.
+  network:
+    only: [default, internal]
+    disabled: [lan]
+    why: With lan an app that is on becomes a part of the bridge of the network.
+  network_outgoing_access:
+    only: [yes]
+    disabled: [no]
+    why: With no the router adds a rule that drops packets, in /ip/firewall/mangle.
+  use_https:
+    only: [no]
+    disabled: [yes]
+    why: With yes an app that is on opens the port of the reverse proxy, 443, which REST can be on.
+  yaml:
+    only:
+      - |
+        name: lifecycle
+        descr: One
+        services:
+          web:
+            image: 192.0.2.1/lifecycle:1
+      - |
+        name: lifecycle
+        descr: Two
+        services:
+          web:
+            image: 192.0.2.1/lifecycle:2
+    why: It says which images to load and which ports to open. Nobody answers at this address, and there are no ports.
+skipped:
+  app_size: It grows while the router loads the images.
+  check_update_result: The answer to a command, /app/check-update.
+  cmds: The commands that the router ran for the app. They can have its passwords.
+  configs: The files that the YAML text has already.
+  cpu_usage: A measurement.
+  data_size: It grows.
+  memory_current: A measurement.
+  swap_current: A measurement.
+  variables_to_use_in_environment: >-
+    The values for the placeholders in the YAML text. They change while the app starts, and can be its passwords.
+removal:
+  unknown: [container_command_lines, devices, environment, extra_mounts, firewall_redirects, network, network_pvid, required_hw_devices, required_mounts, secrets, yaml]
+example: |
+  variable "admin_password" {
+    type      = string
+    sensitive = true
+  }
+
+  # The name is in the YAML text. A new app is off: disabled = false loads the image and starts it.
+  resource "routeros_app" "code_server" {
+    network   = "internal"
+    use_https = false
+    disabled  = false
+
+    yaml = yamlencode({
+      name  = "code-server"
+      descr = "An editor in the browser"
+      services = {
+        code-server = {
+          image       = "docker.io/linuxserver/code-server:latest"
+          environment = { PASSWORD = var.admin_password }
+          volumes     = ["config:/config"]
+          ports       = ["8443:8443:web"]
+        }
+      }
+    })
+  }
+setup:
+  set:
+    disabled: "yes"
+    yaml: |
+      name: lifecycle
+      descr: One
+      services:
+        web:
+          image: 192.0.2.1/lifecycle:1
+attributes:
+  app_store_url:
+    read_only: String
+    description: The list of apps that this one is from.
+  auto_update:
+    description: >-
+      Look for a new image when the app starts after a restart of the router. Without it `auto_update` of
+      `routeros_app_settings` counts.
+  category:
+    read_only: String
+    description: The category in the YAML text.
+  container_command_lines:
+    list: true
+    order: nothing
+    description: >-
+      Another command or image for a container, as `container:command:image`, in the place of the one in the YAML text.
+  custom:
+    read_only: Bool
+    description: "`true` for an app that is not from the catalog."
+  default_credentials:
+    read_only: String
+    description: User name and password in the YAML text. The router only shows them.
+  default_network:
+    read_only: String
+    description: The network in the YAML text.
+  description:
+    read_only: String
+    description: The description in the YAML text (`descr`).
+  devices:
+    list: true
+    order: nothing
+    description: Hardware of the router that the containers can use, by the names of `/system/resource/hardware`.
+  environment:
+    list: true
+    order: nothing
+    description: Environment variables, as `container:NAME=value`.
+  extra_mounts:
+    list: true
+    order: nothing
+    description: More directories of the router for the containers.
+  firewall_redirects:
+    list: true
+    order: nothing
+    description: >-
+      Ports of the router that go to the app, as `port of the router:port of the container:protocol:name`, such as
+      `8080:80:tcp:web`. Do not take a port that you reach the router by.
+    own:
+      - {kind: dump, set: Type, to: schema.TypeSet, why: "The dumps have only the port in front, as a number."}
+      - {kind: dump, set: Elem, to: ListElem(), why: "The same."}
+      - {kind: dump, set: ValidateFunc, to: "", why: "The same."}
+  from_app_store:
+    read_only: Bool
+    description: "`true` for an app from a list in `app_store_urls` of `routeros_app_settings`."
+  interface:
+    read_only: String
+    description: The VETH interface of the app.
+  ip_address:
+    read_only: String
+    description: The address of this interface.
+  name:
+    read_only: String
+    description: The name in the YAML text.
+  network:
+    list: false
+    description: >-
+      `internal` for a network of its own behind NAT, `lan` for `lan_bridge` of `routeros_app_settings`, `default` for
+      the one in the YAML text, or the name of a bridge.
+  network_outgoing_access:
+    description: >-
+      The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that drops them.
+  network_pvid:
+    description: VLAN of the app on the bridge.
+  project_page:
+    read_only: String
+    description: The web page in the YAML text.
+  required_hw_devices:
+    list: true
+    order: nothing
+    description: Hardware without which the app does not start.
+  required_mounts:
+    list: true
+    order: nothing
+    description: Directories without which the app does not start.
+  secrets:
+    list: true
+    order: nothing
+    description: >-
+      Values for the secrets that the YAML text names. The router makes one up for each that is not here.
+  status:
+    read_only: String
+    description: What the app waits for or why it does not run. Empty while it runs.
+  ui_url:
+    read_only: String
+    description: The address of the web page of the app.
+  use_https:
+    description: >-
+      Reach the app over HTTPS and the reverse proxy of the router, with the certificate of `routeros_app_settings`.
+      Without such a certificate the app does not start.
+  yaml:
+    description: >-
+      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router.
+test:
+  skip:
+    several: Two apps cannot have one name, which is in the YAML text.
+  fixed:
+    disabled: An app that is on downloads and starts containers, see careful.
+  untested:
+    secrets: The YAML text has to name them, and the form of the values is not known.
+  values:
+    auto_update: [false, true]
+    container_command_lines: [["web:none:192.0.2.1/lifecycle:1"], ["web:none:192.0.2.1/lifecycle:2"]]
+    devices: [["0000:00:03.0"], ["0000:00:03.0", "0000:00:04.0"]]
+    disabled: [true, true]
+    environment: [["web:ONE=1"], ["web:ONE=1", "web:TWO=2"]]
+    extra_mounts: [["lifecycle-1:/one"], ["lifecycle-1:/one", "lifecycle-2:/two"]]
+    firewall_redirects: [["18080:80:tcp:web"], ["18080:80:tcp:web", "18081:81:tcp:admin"]]
+    network: [internal, lan]
+    network_outgoing_access: [true, false]
+    network_pvid: [10, 20]
+    required_hw_devices: [[lifecycle-1], [lifecycle-1, lifecycle-2]]
+    required_mounts: [[lifecycle-1], [lifecycle-1, lifecycle-2]]
+    use_https: [true, false]
+    yaml:
+      - |
+        name: lifecycle
+        descr: One
+        services:
+          web:
+            image: 192.0.2.1/lifecycle:1
+      - |
+        name: lifecycle
+        descr: Two
+        services:
+          web:
+            image: 192.0.2.1/lifecycle:2
+probe:
+  required: >-
+    The manual requires nothing: add without yaml makes an app with the name app. Is a second one refused then? What
+    does add say without device-mode container? Never write to an app of the catalog, and to none that is on.
+  yaml: >-
+    Is the text read back as it was written, also with the line break at the end, or put in another form? In the second
+    case the attribute needs a comparison of the two as YAML (the fork of TohaUA has one, appYAMLEqual in
+    resource_app.go, 0295d36, Anton Petryk). Does another name in the text rename the app in its place, or is it
+    refused? Is a wrong text refused, and does the error show it, with the passwords in it? Does an empty value clear it?
+  disabled: Is a new app off, with yaml and without? Then the description says so, and the provider needs no default.
+  container_command_lines: >-
+    The manual says that the router makes them from the YAML text. Does a new text write over them, and over
+    environment, firewall_redirects, required_mounts, required_hw_devices and secrets? Then a plan is not empty after
+    a change of yaml. Can a command have a comma?
+  auto_update: >-
+    The router offers an unset. Is no the default, as in the manual, or the value of /app/settings? What is read after
+    the unset?
+  network: Is default the default, and what puts it back? Is the name of a bridge taken?
+  network_outgoing_access: >-
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed? Is there a rule in
+    /ip/firewall/mangle already while the app is off?
+  network_pvid: The manual has 1 as the default. Does 1 clear it?
+  use_https: >-
+    The manual has yes as the default. Is it, and what puts yes back when a `false` is removed? Is there an item in
+    /ip/reverse-proxy already while the app is off?
+  environment: Is it a list, and is a `:` or a comma in a value taken? Is it shown when it is read, or hidden?
+  devices: >-
+    The values are those of a CHR on x86 and arm64; the ax3 has 1-0 and 2-0. Is a device refused that is not there?
+  firewall_redirects: >-
+    Until 7.25 the syntax has one port in front, from 7.26 on also a range. Is the form that of the manual,
+    18080:80:tcp:web, and is the name needed?
+  extra_mounts: What is the form of a mount, does the router make the directory, and is a list taken?
+  required_mounts: Is it a list, and does an empty value clear it?
+  required_hw_devices: Is it a list, and does an empty value clear it?
+  secrets: >-
+    Others read `app__secret:=value` on RouterOS 7.23. Is that what set takes? Does the router fill in what it made up
+    itself, also while the app is off?
+  destroy: >-
+    By hand on the ax3, with a disk: does remove refuse an app that is on or that has data, and what is left on the
+    disk? Does the provider have to turn it off first?

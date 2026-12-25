@@ -1,0 +1,123 @@
+resource: routeros_app_settings
+menu: /app/settings
+docs: https://manual.mikrotik.com/docs/containers/apps/
+description: >-
+  Settings for the apps of the router (`/app`): the disk, the address and the bridge that they use. Set them before the
+  first app is enabled. The disk has to be formatted already: this resource formats nothing.
+# Tested on: CHR in CI; the hAP ax3 for disk, by hand. Not on the ac3, which has no package container.
+needs:
+  package: container
+secrets: {}
+careful:
+  app_store_urls:
+    only:
+      - https://192.0.2.1/apps.yaml
+      - https://192.0.2.2/apps.yaml
+      - https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+    why: The router loads the list of apps from there. Nobody answers at these addresses.
+  disk:
+    only: [none]
+    why: >-
+      The router writes images and the data of apps to it, and a swap file of 1 GiB with the first app. The flash of a
+      router is too small for that.
+  download_path:
+    only: [lifecycle-1, lifecycle-2]
+    why: The router can make the directory, and an app writes into it.
+  lan_bridge:
+    only: [none, lifecycle-a, lifecycle-b]
+    why: An app gets a port on this bridge. The bridge of the network would let it in there.
+  media_path:
+    only: [lifecycle-1, lifecycle-2]
+    why: The router can make the directory, and an app writes into it.
+removal:
+  unknown: [app_store_urls, disk, download_path, lan_bridge, media_path, registry_mirrors, router_ip]
+example: |
+  resource "routeros_app_settings" "settings" {
+    disk       = "usb1-part1"
+    lan_bridge = "bridge"
+    router_ip  = "192.168.88.1"
+  }
+attributes:
+  app_store_urls:
+    list: true
+    order: nothing
+    description: URLs of more lists of apps, each a YAML file.
+  assumed_download_path:
+    read_only: String
+    description: The directory for downloads that the router takes when `download_path` is not set.
+  assumed_lan_bridge:
+    read_only: String
+    description: The bridge that the router takes when `lan_bridge` is not set.
+  assumed_media_path:
+    read_only: String
+    description: The directory for media that the router takes when `media_path` is not set.
+  assumed_router_ip:
+    read_only: String
+    description: The address that the router takes when `router_ip` is not set.
+  auto_update:
+    description: >-
+      Look for a new image when an app starts after a restart of the router. An app can have its own `auto_update`.
+  certificate:
+    read_only: String
+    description: Name of the certificate for the HTTPS addresses of the apps.
+  certificate_status:
+    read_only: String
+    description: State of this certificate, `ok` when it can be used.
+  disk:
+    words: open
+    description: >-
+      Name of the disk for images and data, or `none`. It needs a file system that apps can use, such as ext4.
+  download_path:
+    list: false
+    description: Directory for what the apps download.
+  lan_bridge:
+    list: false
+    description: The bridge of the local network, for apps with the network `lan`; or `none`.
+  media_path:
+    list: false
+    description: Directory for the media files of the apps.
+  registry_mirrors:
+    list: true
+    order: nothing
+    description: >-
+      Mirrors for images, as `registry:mirror`, such as `*:mirror.example.com` for all registries.
+  router_ip:
+    list: false
+    description: >-
+      The address of the router for those who use the apps. It is in the addresses of the apps and in their port
+      forwarding. Without any an app does not start.
+  show_in_webfig:
+    description: Show links to the enabled apps on the login page of WebFig.
+test:
+  fixed:
+    disk: The test has no disk of its own, see careful.
+  values:
+    app_store_urls: [["https://192.0.2.1/apps.yaml"], ["https://192.0.2.1/apps.yaml", "https://192.0.2.2/apps.yaml"]]
+    auto_update: [false, true]
+    disk: [none, none]
+    download_path: [lifecycle-1, lifecycle-2]
+    lan_bridge: {object: /interface/bridge}
+    media_path: [lifecycle-1, lifecycle-2]
+    registry_mirrors: [["*:192.0.2.1"], ["*:192.0.2.1", "ghcr.io:192.0.2.2"]]
+    router_ip: [192.0.2.1, 192.0.2.2]
+    show_in_webfig: [true, false]
+probe:
+  required: >-
+    Not on a router where an app is enabled: the address, the bridge and the disk are in use there. Does the menu take
+    a change without device-mode container?
+  app_store_urls: >-
+    Does set wait for the answer of the address, or fail without one? Does the list keep its order, and does an empty
+    value clear it? Can a URL have a comma?
+  auto_update: The manual has no as the default. Does no clear it?
+  disk: >-
+    The manual has none as the default. Does none clear it? On the ax3, by hand, with a USB stick that may lose its
+    data: does a change write anything before an app is enabled? Does it format? Is a mount point taken, or the name
+    of the disk?
+  download_path: >-
+    Others could write it but not read it back on RouterOS 7.23. Is it so? Then a change by hand is never seen, and the
+    test needs `not_reported`. Is the directory made at once, and what is left of it? Does an empty value clear it?
+  lan_bridge: The manual has none as the default. Does none clear it?
+  media_path: The same questions as for download_path.
+  registry_mirrors: Does the list keep its order, does the mirror at the front win, and does an empty value clear it?
+  router_ip: The manual has none as the default. What clears it, an empty value or 0.0.0.0?
+  show_in_webfig: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?

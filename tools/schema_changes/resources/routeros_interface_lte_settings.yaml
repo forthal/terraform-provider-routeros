@@ -1,0 +1,79 @@
+resource: routeros_interface_lte_settings
+menu: /interface/lte/settings
+docs: https://manual.mikrotik.com/docs/mobile-networking/lte-5g/
+description: >-
+  Settings for all LTE and 5G modems of the router. What belongs to one modem is in `routeros_interface_lte`. Settings
+  that only some boards have, such as the SIM slot and the external antenna, are not here.
+# Tested on: CHR in CI for all fields but mode and firmware_path; the hAP ac3 LTE6 (lte1) for these two, by hand.
+needs:
+  package: tr069-client # for info_polling_interval; without it the rest can be tried by hand
+secrets: {}
+careful:
+  firmware_path:
+    only: [firmware]
+    why: >-
+      A modem that loads its firmware from the router does not start with another path. firmware is what a router
+      without a change has.
+  link_recovery_timer:
+    only: ["43200", "86400"]
+    why: >-
+      A modem that is not connected by then is set up anew, again and again. A test takes less than half a day, so
+      nothing happens in it.
+  mode:
+    only: [auto]
+    why: >-
+      Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way
+      back needs a restart of the router.
+removal:
+  unknown: [esim_channel, firmware_path, info_polling_interval, link_recovery_timer, mode]
+example: |
+  resource "routeros_interface_lte_settings" "settings" {
+    mode                = "mbim"
+    link_recovery_timer = 300
+  }
+attributes:
+  esim_channel:
+    words: closed
+    description: >-
+      The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the connection.
+  firmware_path:
+    description: Directory on the router with the firmware for modems that load it from there (Gobi).
+  info_polling_interval:
+    description: >-
+      How often to ask the modem for its state, in seconds. Only with the package `tr069-client`.
+  link_recovery_timer:
+    description: >-
+      After how many seconds the router sets up an LTE interface again that does not get a connection.
+  mode:
+    words: closed
+    description: >-
+      How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial ports, for
+      `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not switch it). A change needs a
+      restart of the router.
+test:
+  fixed:
+    firmware_path: Another path can keep a modem from starting, see careful.
+    mode: Another mode can take the LTE interface away, see careful.
+  values:
+    esim_channel: [auto, at]
+    firmware_path: [firmware, firmware]
+    info_polling_interval: [120, 300]
+    link_recovery_timer: [86400, 43200]
+    mode: [auto, auto]
+probe:
+  esim_channel: >-
+    The manual has auto as the default. What puts it back? Does the LTE6 modem of the ac3 take a change without a
+    restart?
+  firmware_path: >-
+    Is firmware the default (read on RouterOS 7.23 by others), and what puts it back? Look at it, but do not write it
+    on a router with a modem. Is an empty value taken on a CHR?
+  info_polling_interval: >-
+    What is the default? The dumps of the ax3 and the ac3 lack the field, as they have no tr069-client. The test
+    needs the package.
+  link_recovery_timer: >-
+    The manual has 120 as the default, which is also the lowest value. What puts it back? Is the number read back as
+    it is, and not as a time (2m)?
+  mode: >-
+    The manual has auto as the default. On a CHR, where there is no modem, all four can be written: what puts auto
+    back? On the ac3 only by hand, with a way in that is not LTE: does the interface lte1 come back after serial, auto
+    and a restart, with its settings?

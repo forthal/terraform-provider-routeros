@@ -31,7 +31,7 @@ func (r *oldRouter) run(_ context.Context, s ...string) ([]map[string]string, ma
 		row[".id"] = "*1"
 		return []map[string]string{row}, nil, nil
 	case "/execute":
-		return nil, map[string]string{"ret": ""}, nil
+		return nil, map[string]string{"ret": "nil"}, nil
 	case "/m/unset":
 		if r.unset == nil {
 			return nil, nil, refusal("no such command")

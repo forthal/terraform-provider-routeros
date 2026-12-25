@@ -242,6 +242,7 @@ func callOrClose[T any](timeout time.Duration, call func() (T, error), closeConn
 type prober struct {
 	r              probeRouter
 	failedRestores []string
+	notCompared    []string     // "path id argument" that neither print nor get shows (asBefore)
 	json           bool         // print takes .json (RouterOS 7.26+)
 	samples        []sampleLine // samples.txt
 	// leaveAlone: "path argument" a guard keeps the probe from writing, and
@@ -534,12 +535,12 @@ func (p *prober) add(ctx context.Context, path string, args map[string]string) (
 var argTargets = map[string]map[string]string{
 	"/ip/ipsec/mode-config address-pool": {"name": "t012-probe-arg", "address-pool": "t012-extra2"},
 	// Nothing takes these back from an item of the router (noWayBack).
-	"/interface/bridge admin-mac":                     {"name": "t012-probe-arg"},
-	"/interface/bridge dhcp-snooping-option82-policy": {"name": "t012-probe-arg"},
-	"/interface/bridge ether-type":                    {"name": "t012-probe-arg"},
-	"/interface/bridge frame-types":                   {"name": "t012-probe-arg"},
-	"/interface/bridge multicast-router":              {"name": "t012-probe-arg"},
-	"/interface/wireguard vrf":                        {"name": "t012-probe-arg"},
+	"/interface/bridge admin-mac":                     {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge dhcp-snooping-option82-policy": {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge ether-type":                    {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge frame-types":                   {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge multicast-router":              {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/wireguard vrf":                        {"name": "t012-probe-arg", "disabled": "yes"},
 	// A virtual AP of its own: the radio itself (wifi1, wlan1) has none.
 	"/interface/wifi master-interface":     {"name": "t012-probe-arg", "master-interface": "wifi1", "disabled": "yes"},
 	"/interface/wireless master-interface": {"name": "t012-probe-arg", "master-interface": "wlan1", "mode": "ap-bridge", "disabled": "yes"},
@@ -618,7 +619,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		if o, ok := p.items[path]; ok && !slices.Contains(o.only, it[o.arg]) {
 			continue
 		}
-		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
+		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") && !p.ownInstead(path, it) {
 			t := &probeTarget{path: path, id: it[".id"], values: it, setup: added}
 			t.json = p.jsonItem(ctx, t)
 			return t, nil
@@ -980,7 +981,12 @@ func notPutBack(t *probeTarget, arg string, err error) string {
 			by = clearCommand(t.path, t.id, arg)
 		}
 	}
-	return fmt.Sprintf("%s %s %s: %s (%v); by hand: %s", t.path, t.id, arg, what, err, by)
+	return fmt.Sprintf("%s: %s (%v); by hand: %s", itemArg(t, arg), what, err, by)
+}
+
+// itemArg names an argument of an item in the report.
+func itemArg(t *probeTarget, arg string) string {
+	return strings.TrimSpace(t.path+" "+t.id) + " " + arg
 }
 
 // clear empties an argument of a menu without unset (an LTE APN): an empty
@@ -2174,6 +2180,12 @@ func (p *prober) finish(files probeFiles, version string, res probeResults, unpr
 	log.Printf("wrote %s; no verdict:", wrote)
 	for _, u := range unprobed {
 		log.Printf("  %s", u)
+	}
+	if n := uniqueSorted(p.notCompared); len(n) > 0 {
+		log.Printf("%d argument(s) of items that were there before not compared, as neither print nor get shows them; the probe has not written them:", len(n))
+		for _, key := range n {
+			log.Printf("  %s", key)
+		}
 	}
 	if len(p.failedRestores) > 0 {
 		return errors.New(restoreReport(p.failedRestores))

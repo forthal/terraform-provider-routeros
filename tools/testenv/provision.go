@@ -203,6 +203,11 @@ func (c *routerClient) provision(ctx context.Context) error {
 		map[string]string{"name": testenvMarker, "common-name": testenvMarker}); err != nil {
 		return err
 	}
+	// Another name than a new router has: the probe can then tell a value that is this
+	// name from a default of RouterOS (supplicant-identity is MikroTik on a new item).
+	if err := c.rest(ctx, "POST", "/system/identity/set", map[string]string{"name": testenvMarker}); err != nil {
+		return err
+	}
 	return c.provisionItems(ctx)
 }
 

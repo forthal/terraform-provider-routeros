@@ -324,11 +324,21 @@ afterwards. So the probe first writes the value that an argument has once more, 
 changes nothing, and leaves it alone where RouterOS refuses that. One without a value it
 writes only when it is known to lose it again: the menu can unset it (`menus/`), or a
 measurement has cleared it with an unset or an empty value (`cleared/`). All others are
-`unknown` with that reason, such as `speed` of an Ethernet port. For `lists/` the probe
-also reads each argument of such an item before and after, those that print does not show
-with `get`. What differs it puts back once more, and what still differs is in the report
-and fails the run: RouterOS can take the old value and ignore it, or have changed another
-argument, too. An argument that neither print nor `get` shows it does not write.
+`unknown` with that reason, such as `speed` of an Ethernet port.
+
+The probe also reads each argument of such an item before and after, for `lists/` and for
+`cleared/`, those that print does not show with `get`. What differs it puts back once
+more, and what still differs is in the report and fails the run: RouterOS can take the
+old value and ignore it, or have changed another argument, too. An argument that neither
+print nor `get` shows is not compared. The log lists these, and for `lists/` the probe
+does not write them.
+
+A secret of such an item the probe never writes, not even the value it has read, as that
+can be a mask or another form of it. Where it can add an item it leaves alone the ones of
+the router that have a secret, and measures on its own. What is a secret says the
+provider, and the name of the argument where it has none (`secrets.go`). So the secrets
+in a menu with settings, such as `/tool/romon secrets`, become `unknown` when they are
+measured again: keep the line that `cleared/` has.
 
 An item that the probe added can lack what RouterOS needs to remove it: `/ipv6/nd/proxy`
 takes one without an interface, and shows `*0`. Before the probe gives up, it writes a

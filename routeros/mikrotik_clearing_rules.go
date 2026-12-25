@@ -475,6 +475,9 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 	if _, ok := neededWith[path][field]; ok {
 		return "depends"
 	}
+	if _, ok := defaultBy[path][field]; ok {
+		return "depends"
+	}
 	since := unsettableSince[path][field]
 	switch c := clearingOf(s, name, cty.NullVal(cty.DynamicPseudoType)); {
 	case slices.Contains(unsettableFields[path], field) && since != "":

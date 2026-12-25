@@ -163,6 +163,10 @@ func testEveryInterface(t *testing.T, f *facts) {
 	if _, err := f.sampleItem(item, menuInfo{Commands: []string{"add"}}); err == nil || !strings.Contains(err.Error(), "another value of interface-list") {
 		t.Error("an item of the tests takes in every interface")
 	}
+	lists := genAttribute{name: "interface_list", arg: "interface-list", clear: clearRule{value: "all"}}
+	if line, err := f.clearLine(item, lists); err == nil || !strings.Contains(err.Error(), "another value than all") {
+		t.Errorf("a table for the tests has every interface: %q %v", line, err)
+	}
 }
 
 // A word of removal that says nothing is an error, not a value for the router.

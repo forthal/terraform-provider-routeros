@@ -15,9 +15,10 @@ import (
 )
 
 // Nothing that is careful reaches a generated test: neither what the own part calls
-// so nor the risky fields, and no item that is enabled takes in every interface. It is checked on what the test gets in the end, for each
-// step, so that it does not matter where a value is from: the syntax, samples.txt,
-// test.values, apart, from, spelled or before_import.
+// so nor the risky fields, and no item that is enabled takes in every interface. It is
+// checked on what the test gets in the end, for each step, so that it does not matter
+// where a value is from: the syntax, samples.txt, test.values, apart, from, spelled or
+// before_import.
 
 // stepValues are the values that attributes have in the steps of a test, in Go.
 type stepValues map[string][]string

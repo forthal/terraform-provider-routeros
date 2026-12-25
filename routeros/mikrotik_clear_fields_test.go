@@ -23,6 +23,10 @@ type clearedMenu struct {
 	needs      []unsettableNeed
 	item       MikrotikItem
 	fields     string
+	// The value of an argument that a new item does not report, where RouterOS
+	// reports it after it was cleared. Only for a measured one, and never for a
+	// whole type: such a yes or no can also be a yes (conflict-detection).
+	unreported MikrotikItem
 }
 
 // clearWays are the ways to clear an argument, in the order the test tries them.
@@ -221,6 +225,9 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 					state = "refused without it"
 				}
 			}
+			if menu.unreported[field] != "" {
+				time.Sleep(2 * time.Second) // As in testUnreported.
+			}
 			start := read()
 			base, reported := start[field]
 			if menu.item != nil {
@@ -236,6 +243,8 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 				switch {
 				case got == base && ok == reported:
 					return "CLEARS"
+				case !reported && menu.unreported[field] != "" && sameAsWritten(got, menu.unreported[field]):
+					return fmt.Sprintf("CLEARS (reported as %q)", got)
 				case got == base:
 					return "CLEARS (" + map[bool]string{true: "reported empty", false: "not reported"}[ok] + ")"
 				case sameAsWritten(got, value):
@@ -316,6 +325,9 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 					}
 				}
 			}
+			if menu.unreported[field] != "" {
+				testUnreported(t, read, write, start, field, value, want)
+			}
 			// Where a new item reports the default, that is one of the ways, too. And
 			// the item, or the settings, can have a value that is not the default.
 			r, tried := results[want]
@@ -337,6 +349,37 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 			}
 			t.Logf("MEASURED\t%s\t%s\t%s\t%s\tdefault=%s\t%s", menu.path, menu.note, field, state, shown, strings.Join(out, "\t"))
 		})
+	}
+}
+
+// testUnreported shows by the other fields that a new item, which does not report
+// the field, is like one that was cleared, and not like one with the value. start
+// is the new item.
+func testUnreported(t *testing.T, read func() MikrotikItem, write func(MikrotikItem) error, start MikrotikItem, field, value, way string) {
+	t.Helper()
+	others := func(item MikrotikItem) MikrotikItem {
+		item = maps.Clone(item)
+		maps.DeleteFunc(item, func(k, v string) bool {
+			// RouterOS leaves out a flag, or reports it as false.
+			return k == field || strings.HasPrefix(k, ".") || (k == "inactive" || k == "dynamic") && v == "false"
+		})
+		return item
+	}
+	written := func(v string) MikrotikItem {
+		if err := write(MikrotikItem{field: v}); err != nil {
+			t.Fatalf("%s=%s: %v", field, v, err)
+		}
+		time.Sleep(2 * time.Second) // The router can take a moment to go by it.
+		return others(read())
+	}
+	with, cleared := written(value), written(way)
+	if !maps.Equal(cleared, others(start)) {
+		t.Errorf("after %s=%s the item is %v, and a new one is %v", field, way, cleared, others(start))
+	}
+	if maps.Equal(with, cleared) {
+		t.Logf("%s=%s changes no other field, so none shows what a new item has", field, value)
+	} else {
+		t.Logf("%s=%s: %v, %s: %v", field, value, with, way, cleared)
 	}
 }
 

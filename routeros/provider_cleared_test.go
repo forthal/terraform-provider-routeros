@@ -44,7 +44,7 @@ func (s clearedServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.A
 			continue
 		}
 		before := prior.GetAttr(name)
-		if !before.IsNull() && !isZeroCty(before) && planned.GetAttr(name).IsNull() && !clearsTo(clearingOf(r.schema, name, planned), before) {
+		if !before.IsNull() && (!isZeroCty(before) || r.zeroIsSet(name, before, prior, planned)) && planned.GetAttr(name).IsNull() && !clearsTo(clearingOf(r.schema, name, planned), before) {
 			removed[name] = before
 		}
 	}
@@ -76,7 +76,7 @@ func clearsTo(c clearing, before cty.Value) bool {
 	}
 	switch before.Type() {
 	case cty.Bool:
-		return c.value == "yes"
+		return c.value == map[bool]string{true: "yes", false: "no"}[before.True()]
 	case cty.Number:
 		return c.value == before.AsBigFloat().String()
 	case cty.String:
@@ -119,6 +119,7 @@ func TestClearsTo(t *testing.T) {
 		{clearing{}, cty.StringVal("a"), true},
 		{clearing{key: "a", value: "yes"}, cty.True, true},
 		{clearing{key: "a", value: "no"}, cty.True, false},
+		{clearing{key: "a", value: "yes"}, cty.False, false},
 		{clearing{key: "!a"}, cty.True, false},
 		{clearing{key: "a", value: "9"}, cty.NumberIntVal(9), true},
 		{clearing{key: "a", value: "0"}, cty.NumberIntVal(9), false},

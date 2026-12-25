@@ -293,6 +293,9 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		}
 		if terraformMetadata.Optional && !removed && !d.HasChange(terraformSnakeName) &&
 			isEmpty(terraformSnakeName, s[terraformSnakeName], d, rawConfig.GetAttr(terraformSnakeName)) {
+			if field, ok := noByDefault(s, d, terraformSnakeName); ok {
+				item[field] = "no"
+			}
 			// fmt.Println(" ... skipped")
 			continue
 		}

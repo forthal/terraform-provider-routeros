@@ -136,15 +136,21 @@ func TestData(t *testing.T) {
 		}
 		return a, ok
 	}
-	setup := map[string]int{}
+	setup, names := map[string]int{}, map[string]string{}
 	for _, i := range d.Setup {
+		if name := i.Args["name"]; slices.Contains([]string{"/interface/bridge", "/interface/list", "/interface/vxlan", "/ip/vrf"}, i.Path) {
+			if first := names[name]; first != "" {
+				t.Errorf("%s: %s is the name in %s, too: interfaces, VRFs and interface lists have one set of names in RouterOS", i.Where, name, first)
+			}
+			names[name] = i.Where
+		}
 		if i.Path == i.For {
 			setup[i.For]++
 		}
 	}
 	for menu, n := range setup {
 		if n != 2 {
-			t.Errorf("setup.txt: %d items of %s, want lifecycle-a and lifecycle-b", n, menu)
+			t.Errorf("setup.txt: %d items of %s, want a and b", n, menu)
 		}
 	}
 	needs := func(where string, menus []string) {

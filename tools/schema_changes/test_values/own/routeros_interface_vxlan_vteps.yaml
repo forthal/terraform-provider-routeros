@@ -3,24 +3,24 @@ resource: routeros_interface_vxlan_vteps
 menu: /interface/vxlan/vteps
 setup:
   needs:
-    - {menu: /interface/vxlan, set: {name: lifecycle-a, vni: "101"}}
-    - {menu: /interface/vxlan, set: {name: lifecycle-b, vni: "102"}}
-  set: {interface: lifecycle-a, remote-ip: 192.0.2.1}
-  other: {interface: lifecycle-b, remote-ip: 192.0.2.2}
+    - {menu: /interface/vxlan, set: {name: lifecycle-vxlan-a, vni: "101"}}
+    - {menu: /interface/vxlan, set: {name: lifecycle-vxlan-b, vni: "102"}}
+  set: {interface: lifecycle-vxlan-a, remote-ip: 192.0.2.1}
+  other: {interface: lifecycle-vxlan-b, remote-ip: 192.0.2.2}
 test:
   config:
     why: VXLAN interfaces that the values name.
     hcl: |
       resource "routeros_interface_vxlan" "a" {
-        name = "lifecycle-a"
+        name = "lifecycle-vxlan-a"
         vni  = 101
       }
       resource "routeros_interface_vxlan" "b" {
-        name = "lifecycle-b"
+        name = "lifecycle-vxlan-b"
         vni  = 102
       }
   values:
     comment: [lifecycle, lifecycle changed]
     disabled: [false, true]
-    interface: [{ref: routeros_interface_vxlan.a.name, is: lifecycle-a}, {ref: routeros_interface_vxlan.b.name, is: lifecycle-b}]
+    interface: [{ref: routeros_interface_vxlan.a.name, is: lifecycle-vxlan-a}, {ref: routeros_interface_vxlan.b.name, is: lifecycle-vxlan-b}]
     remote_ip: [192.0.2.1, 192.0.2.2]

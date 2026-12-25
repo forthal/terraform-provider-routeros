@@ -6,7 +6,7 @@
 /system/ntp/client enabled no yes # yes or no
 /system/ntp/client mode broadcast manycast # measured, see lists/
 /system/ntp/client servers 2001:db8::1 2001:db8::2 # measured, see lists/
-/system/ntp/client vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/system/ntp/client vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /system/ntp/server broadcast no yes # yes or no
 /system/ntp/server broadcast-addresses 192.0.2.1 192.0.2.2 # measured, see lists/
 /system/ntp/server enabled no yes # yes or no
@@ -14,7 +14,7 @@
 /system/ntp/server manycast no yes # yes or no
 /system/ntp/server multicast no yes # yes or no
 /system/ntp/server use-local-clock no yes # yes or no
-/system/ntp/server vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/system/ntp/server vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /system/routerboard/settings auto-upgrade no # fixed: on, the next restart writes the boot firmware
 /system/routerboard/settings baud-rate 9600 57600 # chosen by hand from the syntax, not tried
 /system/routerboard/settings boot-delay 2s 3s # chosen by hand from the syntax, not tried

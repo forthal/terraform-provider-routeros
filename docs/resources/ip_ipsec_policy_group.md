@@ -17,7 +17,7 @@ resource "routeros_ip_ipsec_policy_group" "test" {
 
 ### Optional
 
-- `comment` (String)
+- `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
 
 ### Read-Only
 

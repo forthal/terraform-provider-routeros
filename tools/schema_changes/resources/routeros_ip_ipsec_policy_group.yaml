@@ -10,6 +10,8 @@ example: |-
   resource "routeros_ip_ipsec_policy_group" "test" {
     name = "test-group"
   }
+not_shown:
+  comment: RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).
 test:
   values:
     comment:
@@ -18,8 +20,6 @@ test:
     name:
       - lifecycle
       - lifecycle-changed
-  not_reported:
-    comment: RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).
 attributes:
   name:
     use: PropName("")

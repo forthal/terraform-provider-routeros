@@ -10,6 +10,9 @@ import (
 	"slices"
 	"strings"
 
+	"github.com/hashicorp/hcl/v2"
+	"github.com/hashicorp/hcl/v2/hclsyntax"
+	"github.com/zclconf/go-cty/cty"
 	"gopkg.in/yaml.v3"
 )
 
@@ -163,10 +166,52 @@ func (f *facts) withObjects(g *generated) (*generated, error) {
 		t.Config.HCL = strings.Join(hcl, "\n")
 		t.Config.Why = strings.Join(what, ", ") + ", which the values refer to."
 	}
+	if err := sameInterfaceName(t.Config.HCL); err != nil {
+		errs = append(errs, fmt.Errorf("%s: test.config: %w", own.Resource, err))
+	}
 	out := *g
 	out.own = &own
 	return &out, errors.Join(errs...)
 }
+
+// noInterface are the resources of /interface whose names are not among those of the
+// interfaces.
+var noInterface = regexp.MustCompile(`^routeros_interface_(ethernet_switch.*|lte_apn|wireguard_peer|wireless_security_profiles)$`)
+
+// sameInterfaceName finds two resources of a configuration that RouterOS refuses next
+// to each other: interfaces, VRFs and interface lists have one set of names together.
+func sameInterfaceName(config string) error {
+	file, diags := hclsyntax.ParseConfig([]byte(config), "config", hcl.InitialPos)
+	if diags.HasErrors() {
+		return diags
+	}
+	var errs []error
+	seen := map[string]string{}
+	for _, b := range file.Body.(*hclsyntax.Body).Blocks {
+		if b.Type != "resource" || len(b.Labels) != 2 || noInterface.MatchString(b.Labels[0]) ||
+			!strings.HasPrefix(b.Labels[0], "routeros_interface_") && b.Labels[0] != "routeros_ip_vrf" {
+			continue
+		}
+		attr, ok := b.Body.Attributes["name"]
+		if !ok {
+			continue
+		}
+		v, diags := attr.Expr.Value(nil)
+		if diags.HasErrors() || v.Type() != cty.String { // a reference
+			continue
+		}
+		label := strings.Join(b.Labels, ".")
+		if first := seen[v.AsString()]; first != "" {
+			errs = append(errs, fmt.Errorf("%s and %s are both %s: interfaces, VRFs and interface lists have one set of names in RouterOS",
+				first, label, v.AsString()))
+		}
+		seen[v.AsString()] = label
+	}
+	return errors.Join(errs...)
+}
+
+// reObjectName is the name of an item of objects.yaml.
+var reObjectName = regexp.MustCompile(`^lifecycle-((list|vrf|vxlan)-)?[ab]$`)
 
 // aloneValues takes the values out of the plan that RouterOS accepts only next to
 // others, by samples.txt, where the item does not have those. The made-up ones get
@@ -331,7 +376,7 @@ func (f *facts) madeUp(menu, arg string, syntax argSyntax) []string {
 // (the names of objects.yaml), and its texts.
 func notOfTheProbe(v []string) []string {
 	switch {
-	case slices.ContainsFunc(v, func(s string) bool { return strings.Contains(s, "t012-") || s == "lifecycle-a" || s == "lifecycle-b" }):
+	case slices.ContainsFunc(v, func(s string) bool { return strings.Contains(s, "t012-") || reObjectName.MatchString(s) }):
 		return nil
 	case slices.ContainsFunc(v, func(s string) bool { return strings.HasPrefix(s, "t012") }):
 		return []string{"lifecycle", "lifecycle-changed"}

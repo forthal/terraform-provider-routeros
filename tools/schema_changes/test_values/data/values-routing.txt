@@ -8,14 +8,14 @@
 /routing/bfd/configuration min-rx 300ms 400ms # chosen by hand from the syntax, not tried
 /routing/bfd/configuration min-tx 300ms 400ms # chosen by hand from the syntax, not tried
 /routing/bfd/configuration multiplier 6 7 # chosen by hand from the syntax, not tried
-/routing/bfd/configuration vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/bfd/configuration vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/bgp/evpn comment lifecycle lifecycle%20changed # text
 /routing/bgp/evpn disabled no yes # yes or no
 /routing/bgp/evpn instance lifecycle-a lifecycle-b needs=/routing/bgp/instance # names of the two items in setup.txt
 /routing/bgp/evpn name lifecycle lifecycle-changed # text
 /routing/bgp/evpn rd 65000:1 65000:2 # measured, see samples.txt
 /routing/bgp/evpn vni 1010 1011 # chosen by hand from the syntax, not tried
-/routing/bgp/evpn vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/bgp/evpn vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/bgp/instance always-compare-med no yes # yes or no
 /routing/bgp/instance as 1 2 # measured, see lists/
 /routing/bgp/instance cluster-id 192.0.2.1 192.0.2.2 # measured, see lists/
@@ -26,7 +26,7 @@
 /routing/bgp/instance name lifecycle lifecycle-changed # text
 /routing/bgp/instance router-id 192.0.2.1 192.0.2.2 # chosen by hand from the syntax, not tried
 /routing/bgp/instance routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
-/routing/bgp/instance vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/bgp/instance vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/filter/rule chain lifecycle lifecycle-changed # text
 /routing/filter/rule comment lifecycle lifecycle%20changed # text
 /routing/filter/rule disabled no yes # yes or no
@@ -36,7 +36,7 @@
 /routing/id id 192.0.2.1 192.0.2.2 # measured, see lists/
 /routing/id name lifecycle lifecycle-changed # text
 /routing/id select-dynamic-id any lowest # measured, see lists/
-/routing/id select-from-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/id select-from-vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/igmp-proxy/interface alternative-subnets 192.0.2.0/24 198.51.100.0/24 # measured, see samples.txt
 /routing/igmp-proxy/interface comment lifecycle lifecycle%20changed # text
 /routing/igmp-proxy/interface disabled yes # fixed: RouterOS 7.25 and 7.26 hang when an enabled one is removed
@@ -78,7 +78,7 @@
 /routing/ospf/instance routing-table lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
 /routing/ospf/instance use-dn no yes # yes or no
 /routing/ospf/instance version 2 3 # chosen by hand from the syntax, not tried
-/routing/ospf/instance vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/routing/ospf/instance vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /routing/ospf/interface-template area lifecycle-a lifecycle-b needs=/routing/ospf/area # names of the two items in setup.txt
 /routing/ospf/interface-template auth md5 sha1 # measured, see lists/
 /routing/ospf/interface-template auth-id 1 2 # taken by a router in the tests of the client, and from the syntax

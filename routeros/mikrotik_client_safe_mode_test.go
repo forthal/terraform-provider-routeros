@@ -652,6 +652,40 @@ func TestSafeModeStuckWrite(t *testing.T) {
 	}
 }
 
+// A write that comes while a group is cut off, before its undo has ended, belongs to the next group: it is made after the
+// undo, and stays. So it has no error.
+func TestSafeModeWriteDuringUndo(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "old"}}
+	r.delay = time.Hour // the test blocks, not the item
+	cut := make(chan struct{})
+	r.answer = func(_, command string) string {
+		// The rule works right after the answer to its write: the group is cut off, and takes no more writes.
+		if command == "/system/history/print" && len(r.items) == 2 {
+			r.answer, r.blocked = nil, "all"
+			close(cut)
+			for r.blocked == "all" {
+				r.opened.Wait()
+			}
+		}
+		return ""
+	}
+	c := r.client()
+	first := make(chan error, 1)
+	go func() { first <- safeModeAdd(c, "block all")[0] }()
+	<-cut
+	item := MikrotikItem{".id": "*1", "comment": "new"}
+	if err := c.SendRequest(crudUpdate, &URL{Path: safeModeFilter}, item, &MikrotikItem{}); err != nil {
+		t.Error("the write of the next group:", err)
+	}
+	wantSafeModeError(t, <-first, "the router undid it")
+	if got := r.comments(); !slices.Equal(got, []string{"new"}) {
+		t.Error("items", got)
+	}
+	r.clean()
+}
+
 // A session that something on the way keeps is ended at once if the provider can connect, not only by the job.
 func TestSafeModeEndsKeptSession(t *testing.T) {
 	t.Parallel()

@@ -1,7 +1,9 @@
 package routeros
 
 import (
+	"bytes"
 	"crypto/rand"
+	"crypto/tls"
 	"fmt"
 	"io"
 	"net"
@@ -21,6 +23,8 @@ import (
 const (
 	safeModeList = "/ip/firewall/address-list"
 	safeModeMark = "safe-mode-test" // the list and the comment of what these tests add
+	// A list of addresses that a rule blocks.
+	safeModeBlocked = "safe-mode-test-blocked"
 )
 
 // testSafeModeRouter returns a client over REST, which the rules of these tests do not block, and a way to get one
@@ -55,8 +59,9 @@ func testSafeModeRouter(t *testing.T) (rest Client, safe func() *safeModeClient)
 
 func removeSafeModeItems(t *testing.T, rest Client) {
 	t.Helper()
-	for path, field := range map[string]string{safeModeList: "list", "/ip/firewall/filter": "comment"} {
-		items, err := ReadItemsFiltered([]string{field + "=" + safeModeMark}, path, rest)
+	for filter, path := range map[string]string{"list=" + safeModeMark: safeModeList, "list=" + safeModeBlocked: safeModeList,
+		"comment=" + safeModeMark: "/ip/firewall/filter"} {
+		items, err := ReadItemsFiltered([]string{filter}, path, rest)
 		if err != nil {
 			t.Errorf("looking for what is left in %s: %v", path, err)
 		}
@@ -178,32 +183,56 @@ resource "routeros_ip_firewall_filter" "test" {
 	}
 }
 
-// testKeepingProxy returns the address of a proxy to the router that keeps a connection to it when the client has
-// dropped its own, with what is stuck in it, as a tunnel, or the network of a virtual router, can do.
-func testKeepingProxy(t *testing.T, router string) string {
+// testKeepingProxy lets the client reach the router through a proxy that keeps a connection to the router when the
+// client has dropped its own, with what is stuck in it, as a tunnel, or the network of a virtual router, can do. It
+// holds the first write with the word back until stick has blocked the API, so that this write gets stuck, and no
+// other. It has to read the words, so the way from the client to the proxy is without TLS.
+func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()) {
 	t.Helper()
 	l, err := net.Listen("tcp", "127.0.0.1:0")
 	if err != nil {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = l.Close() })
+	router, useTLS, conf := c.HostURL, c.useTLS, c.tlsConf
+	c.HostURL, c.useTLS = l.Addr().String(), false
+	dial := func() (net.Conn, error) {
+		if useTLS {
+			return tls.Dial("tcp", router, conf)
+		}
+		return net.Dial("tcp", router)
+	}
+	var once sync.Once
+	mark := append([]byte{byte(len(word))}, word...) // as the API sends a word
 	go func() {
 		for {
 			client, err := l.Accept()
 			if err != nil {
 				return
 			}
-			conn, err := net.Dial("tcp", router)
-			if err != nil {
-				_ = client.Close()
-				continue
-			}
-			t.Cleanup(func() { _ = conn.Close() })
-			go func() { _, _ = io.Copy(client, conn); _ = client.Close() }()
-			go func() { _, _ = io.Copy(conn, client) }()
+			t.Cleanup(func() { _ = client.Close() })
+			go func() {
+				conn, err := dial()
+				if err != nil {
+					_ = client.Close()
+					return
+				}
+				t.Cleanup(func() { _ = conn.Close() })
+				go func() { _, _ = io.Copy(client, conn); _ = client.Close() }()
+				var sent []byte
+				buf := make([]byte, 4096)
+				for {
+					n, err := client.Read(buf)
+					if sent = append(sent, buf[:n]...); bytes.Contains(sent, mark) {
+						once.Do(stick)
+					}
+					if _, werr := conn.Write(buf[:n]); err != nil || werr != nil {
+						return
+					}
+				}
+			}()
 		}
 	}()
-	return l.Addr().String()
 }
 
 // When the provider says that the router undid a change, it has: the undo has ended, and a write that was stuck in the
@@ -245,16 +274,43 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 			}
 			before := items()
 
-			c := safe()
-			c.HostURL = testKeepingProxy(t, c.HostURL)
-			c.times.timeout, c.times.margin = 9*time.Second, 3*time.Second
+			c, direct := safe(), safe()
+			c.times.timeout, c.times.margin = 17*time.Second, 3*time.Second // which leaves 7.5 seconds for a write
+			// The rule of the group blocks nobody until this list has an entry. So the last write gets stuck, and not one
+			// before it or the read before it: how fast RouterOS loads the rule does not matter.
+			block := func() {
+				start := time.Now()
+				everybody := MikrotikItem{"list": safeModeBlocked, "address": "0.0.0.0/0"}
+				if _, err := CreateItem(t.Context(), everybody, safeModeList, rest); err != nil {
+					t.Error(err)
+					return
+				}
+				for time.Since(start) < 6*time.Second {
+					s, err := direct.connect(time.Second)
+					if err != nil {
+						return
+					}
+					_ = s.Close()
+				}
+				t.Error("the rule does not block the API")
+			}
+			word := "=.id=" + ids[2]
+			if method == crudCreate {
+				word = "=address=" + safeModeEntry(5)["address"]
+			}
+			testKeepingProxy(t, c, word, block)
+
 			var wg sync.WaitGroup
 			var source error // of the change of src-address
-			send := func(after time.Duration, method crudMethod, path, id string, item MikrotikItem) {
+			// The first group waits for all the writes, in this order.
+			c.mu.Lock()
+			c.group = make(chan struct{})
+			c.mu.Unlock()
+			sent := 0
+			send := func(method crudMethod, path, id string, item MikrotikItem) {
 				wg.Add(1)
 				go func() {
 					defer wg.Done()
-					time.Sleep(after)
 					url := &URL{Path: path}
 					switch method {
 					case crudDelete:
@@ -263,29 +319,37 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 						item[".id"] = id
 					}
 					err := c.SendRequest(method, url, item, &MikrotikItem{})
-					wantSafeModeError(t, err, "the router undid it")
+					wantSafeModeError(t, err, "the router undid it", "did not answer the change")
 					if item["src-address"] != "" {
 						source = err
 					} else if err != nil && strings.Contains(err.Error(), "RouterOS") {
 						t.Errorf("%v: %v", item, err)
 					}
 				}()
+				for sent++; ; time.Sleep(time.Millisecond) {
+					c.mu.Lock()
+					n := len(c.waiting)
+					c.mu.Unlock()
+					if n == sent {
+						return
+					}
+				}
 			}
-			send(0, crudUpdate, safeModeList, ids[0], MikrotikItem{"disabled": "yes"})
-			send(0, crudDelete, safeModeList, ids[1], nil)
-			send(0, crudUpdate, filter, rule, MikrotikItem{"src-address": "192.0.2.1"})
-			send(0, crudCreate, safeModeList, "", safeModeEntry(4))
-			send(300*time.Millisecond, crudCreate, filter, "", MikrotikItem{"chain": "input", "action": "drop", "protocol": "tcp",
-				"dst-port": "8728,8729", "comment": safeModeMark})
-			// The rule works now, and the group still takes writes.
+			send(crudUpdate, safeModeList, ids[0], MikrotikItem{"disabled": "yes"})
+			send(crudDelete, safeModeList, ids[1], nil)
+			send(crudUpdate, filter, rule, MikrotikItem{"src-address": "192.0.2.1"})
+			send(crudCreate, safeModeList, "", safeModeEntry(4))
+			send(crudCreate, filter, "", MikrotikItem{"chain": "input", "action": "drop", "protocol": "tcp",
+				"dst-port": "8728,8729", "src-address-list": safeModeBlocked, "comment": safeModeMark})
 			switch method {
 			case crudCreate:
-				send(1500*time.Millisecond, method, safeModeList, "", safeModeEntry(5))
+				send(method, safeModeList, "", safeModeEntry(5))
 			case crudUpdate:
-				send(1500*time.Millisecond, method, safeModeList, ids[2], MikrotikItem{"disabled": "yes"})
+				send(method, safeModeList, ids[2], MikrotikItem{"disabled": "yes"})
 			case crudDelete:
-				send(1500*time.Millisecond, method, safeModeList, ids[2], nil)
+				send(method, safeModeList, ids[2], nil)
 			}
+			go c.serve()
 			wg.Wait()
 			for _, when := range []string{"at once", "three seconds later"} {
 				if after := items(); after != before {

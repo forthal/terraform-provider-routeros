@@ -102,7 +102,22 @@ func (c *RestClient) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 		return c.redirectError(restMethodName[method], url.Path, maskedUrl, res)
 	}
 
-	body, _ := io.ReadAll(res.Body)
+	body, err := io.ReadAll(res.Body)
+	done := res.StatusCode >= http.StatusOK && res.StatusCode < http.StatusMultipleChoices
+	switch isRead := !isWrite(method, url); {
+	case err != nil && done && !isRead:
+		// The router has done it. What follows does not need the answer: a new item is looked for by its name, a
+		// signature is waited for, and the API answers an update with nothing, too.
+		ColorizedDebug(c.ctx, fmt.Sprintf("the answer was cut off: %v", err))
+		body = nil
+	case err != nil:
+		return fmt.Errorf("%s '%s' returned response code: %d, but the answer was cut off: %w",
+			restMethodName[method], maskedUrl, res.StatusCode, err)
+	case done && isRead && len(bytes.TrimSpace(body)) == 0:
+		// Not the same as "[]", which says that there is no such item and takes a resource out of the state.
+		return fmt.Errorf("%s '%s' returned response code: %d, but the answer is empty: %w",
+			restMethodName[method], maskedUrl, res.StatusCode, io.ErrUnexpectedEOF)
+	}
 
 	if res.StatusCode < http.StatusOK || res.StatusCode >= http.StatusBadRequest {
 		var errRes errorResponse

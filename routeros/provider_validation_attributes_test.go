@@ -674,14 +674,3 @@ func TestIPv4Network(t *testing.T) {
 		}
 	}
 }
-
-func TestValidationDuid(t *testing.T) {
-	for v, ok := range map[string]bool{
-		"0x00030001020000000101": true, "0x000300010200000001ab": true, "0x000300010200000001AB": true,
-		"00030001020000000101": false, "0X00030001020000000101": false, "0x": false, "0x00:03": false, "": false,
-	} {
-		if _, errs := ValidationDuid(v, "duid"); (len(errs) == 0) != ok {
-			t.Errorf("%q: %v", v, errs)
-		}
-	}
-}

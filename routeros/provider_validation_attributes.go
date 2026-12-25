@@ -473,14 +473,3 @@ func (n ipv4Network) Validate(i any, k string) ([]string, []error) {
 	}
 	return nil, nil
 }
-
-var reDuid = regexp.MustCompile(`^0x[0-9A-Fa-f]+$`)
-
-// ValidationDuid takes a DUID as a binding of the DHCPv6 server does: RouterOS 7.24.8, 7.25.3 and 7.26rc4 refuse one
-// without 0x, or with 0X ("Invalid DUID!").
-func ValidationDuid(i any, k string) ([]string, []error) {
-	if v, ok := i.(string); !ok || !reDuid.MatchString(v) {
-		return nil, []error{fmt.Errorf("%s: a DUID is 0x, with a small x, and hexadecimal digits, such as 0x00030001020000000101", k)}
-	}
-	return nil, nil
-}

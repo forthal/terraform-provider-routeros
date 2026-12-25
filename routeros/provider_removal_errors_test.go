@@ -252,7 +252,7 @@ var harmlessHere = map[string]map[string][]string{
 		"/container": {"file"}, "/interface/ethernet/switch/ingress-vlan-translation": {"protocol"}, "/interface/veth": {"address"},
 		"/interface/vxlan": {"interface"}, "/interface/wifi/interworking": {"authentication_types"},
 		"/interface/wireless/cap": {"interfaces"}, "/ip/dns/static": {"address", "regexp"}, "/ip/ipsec/mode-config": {"address"},
-		"/ipv6/dhcp-server/binding": {"address"}, "/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
+		"/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
 	},
 	"The provider never clears it.": {"/user": {"password"}},
 }

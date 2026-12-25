@@ -909,9 +909,6 @@ manual.
 * The next run of "Menu probe", with the samples that `samples.txt` has now:
   `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
   and `/ipv6/firewall/raw tos`.
-* The next run of "Menu probe" for that menu: `/ipv6/dhcp-server/binding dhcp_option`.
-  The first one, before the provider had the menu, did not try two values; now
-  that the attribute is a list, the probe does.
 * A probe of a real router, whose interfaces have other names in the syntax. A
   CHR takes one value for each: `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,

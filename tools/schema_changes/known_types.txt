@@ -145,9 +145,6 @@
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-server address_lists set-order                              # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-server dhcp_option set-order                                # ok: the order means nothing (options sent); a set fits
-/ipv6/dhcp-server/binding address_lists set-order                      # ok: the order means nothing (address lists that get the address); a set fits
-/ipv6/dhcp-server/binding dhcp_option not-probed                       # todo: the first run, before the provider had the menu, did not try two values; now that it is a list, the next run does
-/ipv6/dhcp-server/binding insert_queue_before enum=bottom,first        # ok: the manual also takes the name of a queue; the routers of the dumps had none
 /ipv6/firewall/address-list address not-required                       # ok: RouterOS fills a placeholder (::/0); the provider asks for a value that does something
 /ipv6/firewall/address-list timeout time                               # ok: RouterOS counts the time down (TimeLeftEqual): what is left of 5m is no change of 5m, so a longer time shows none either
 /ipv6/firewall/filter action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one

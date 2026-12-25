@@ -74,7 +74,6 @@ var protectiveAttributes = map[string][]string{
 	"/ip/ssh":                      {"strong_crypto"},
 	"/ipv6/dhcp-client":            {"use_peer_dns"},
 	"/ipv6/dhcp-server":            {"address_lists"},
-	"/ipv6/dhcp-server/binding":    {"address_lists"},
 	"/system/ntp/client/servers":   {"auth_key"},
 	"/ipv6/route":                  {"blackhole"},
 	"/ipv6/settings":               {"disable_ipv6"},

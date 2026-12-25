@@ -357,44 +357,45 @@ func TestSafeToChange(t *testing.T) {
 
 func TestProbeKept(t *testing.T) {
 	dir := t.TempDir()
-	file, added := filepath.Join(dir, "7.25.3.txt"), filepath.Join(dir, "added-7.25.3.txt")
-	if seen, menus, err := probeKept(file, added, "/ip/dns"); err != nil || len(seen) != 0 || len(menus) != 0 {
-		t.Errorf("no file: %v %v %v", seen, menus, err)
+	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt")}
+	dns := func(path string) bool { return strings.HasPrefix(path, "/ip/dns") }
+	if got, err := files.kept(dns, false); err != nil || len(got.args)+len(got.menus)+len(got.cleared) != 0 {
+		t.Errorf("no file: %v %v", got, err)
 	}
-	lines := "# c\n/ip/dns servers list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2\n" +
+	write := func(file, lines string) {
+		t.Helper()
+		if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lists := "# c\n/ip/dns servers list json=array order=kept dup=kept values=192.0.2.1,192.0.2.2\n" +
 		"/ip/pool ranges unknown # one sample value only\n"
-	if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
-		t.Fatal(err)
+	added := "/ip/dns/static * required=\n/ip/dns/static ttl default=1d json=string\n/ip/pool * required=name\n"
+	cleared := "/ip/dns servers unknown # no\n/ip/pool next-pool cleared ways=none value=b items=needed,full new=-,-\n"
+	write(files.lists, lists)
+	write(files.added, added)
+	write(files.cleared, cleared)
+	got, err := files.kept(dns, false)
+	if err != nil || len(got.args) != 1 || got.args["/ip/pool ranges"].Why != "one sample value only" || len(got.menus) != 1 ||
+		!slices.Equal(got.menus["/ip/pool"].Required, []string{"name"}) || len(got.cleared) != 1 ||
+		!slices.Equal(got.cleared["/ip/pool next-pool"].Ways, []string{"none"}) {
+		t.Errorf("kept %v %v", got, err)
 	}
-	menuLines := "/ip/dns/static * required=\n/ip/dns/static ttl default=1d json=string\n/ip/pool * required=name\n"
-	if err := os.WriteFile(added, []byte(menuLines), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	seen, menus, err := probeKept(file, added, "/ip/dns")
-	if err != nil || len(seen) != 1 || seen["/ip/pool ranges"].Obs != obsUnknown ||
-		seen["/ip/pool ranges"].Why != "one sample value only" || len(menus) != 1 ||
-		!slices.Equal(menus["/ip/pool"].Required, []string{"name"}) {
-		t.Errorf("kept %v %v %v", seen, menus, err)
-	}
-	if seen, menus, _ := probeKept(file, added, ""); len(seen) != 0 || len(menus) != 0 {
-		t.Errorf("without a filter the files are written anew, kept %v %v", seen, menus)
+	if got, _ := files.kept(dns, true); len(got.args)+len(got.menus)+len(got.cleared) != 0 {
+		t.Errorf("for every menu the files are written anew, kept %v", got)
 	}
 	// A bad line stops the probe: written again, the file would lose the
-	// other paths.
-	if err := os.WriteFile(file, []byte(lines+"/ip/route gateway lsit\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := probeKept(file, added, "/ip/dns"); err == nil {
-		t.Error("a bad file was taken")
-	}
-	if err := os.WriteFile(file, []byte(lines), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(added, []byte(menuLines+"/ip/x y wrong=1\n"), 0o644); err != nil {
-		t.Fatal(err)
-	}
-	if _, _, err := probeKept(file, added, "/ip/dns"); err == nil {
-		t.Error("a bad added file was taken")
+	// other menus.
+	for file, lines := range map[string][2]string{
+		files.lists:   {lists, "/ip/route gateway lsit\n"},
+		files.added:   {added, "/ip/x y wrong=1\n"},
+		files.cleared: {cleared, "/ip/x y cleared\n"},
+	} {
+		write(file, lines[0]+lines[1])
+		if _, err := files.kept(dns, false); err == nil {
+			t.Errorf("a bad line was taken: %s", lines[1])
+		}
+		write(file, lines[0])
 	}
 }
 

@@ -333,6 +333,12 @@ func (t rosType) onlyInts() bool {
 	return len(t.Ints) > 0 && len(t.Words) == 0 && !t.Open && !t.Time && !t.String && !t.Other && !t.Decimal
 }
 
+// asksList is true when the syntax leaves open whether the argument takes one
+// value or several.
+func (t rosType) asksList() bool {
+	return !t.List && !t.Bool && (t.Part || !t.Time && (t.Other || t.Plural))
+}
+
 // typeProblem is a provider attribute whose type does not match RouterOS.
 type typeProblem struct {
 	Kind   string // see problemKinds

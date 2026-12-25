@@ -51,6 +51,9 @@ var accessProbe = flag.Bool("access", false, "With -list-probe on a CHR: also pr
 	"the router (/ip/service on www-ssl, users, groups and certificates of the probe's own, /ip/ssh, the "+
 	"clock); the probe itself goes over the plain API")
 
+var probeMenus = flag.String("menu", "", "With -list-probe: probe only these menus (/ip/dhcp-server/alert,/ip/socks), "+
+	"also ones the provider does not have, with every argument and what clears it")
+
 // accessPaths are probed only with -access, and accessArgs of other menus:
 // changed on items of the probe's own (ownItemPaths, targetNames), never on
 // what the probe connects with or as.
@@ -202,6 +205,7 @@ type prober struct {
 	// leaveAlone: "path argument" a guard keeps the probe from writing, and
 	// why (a RouterBOARD setting the first read did not show).
 	leaveAlone map[string]string
+	setups     map[string]ownSetup // what the own part of a menu says it needs
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -519,7 +523,15 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		p.cleanup(ctx, &probeTarget{setup: added})
 		return nil, err
 	}
-	for _, it := range probeExtras[path] {
+	own, hasOwn := p.setups[path]
+	extras := probeExtras[path]
+	if hasOwn {
+		extras = nil
+		for _, it := range own.Needs {
+			extras = append(extras, probeItem{it.Menu, it.Set})
+		}
+	}
+	for _, it := range extras {
 		id, err := p.addItem(ctx, it)
 		if err != nil {
 			return fail(fmt.Errorf("extra item %s: %w", it.path, err))
@@ -555,6 +567,9 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	// No item to change: add one, disabled where the menu has disabled.
 	args := map[string]string{}
 	setup := probeSetup[path]
+	if hasOwn {
+		setup.items, setup.args = nil, own.Set
+	}
 	for _, it := range setup.items {
 		id, err := p.addItem(ctx, it)
 		if err != nil {
@@ -1275,6 +1290,66 @@ func (p *prober) jsonValue(ctx context.Context, t *probeTarget, arg string) stri
 var freshSkip = map[string]bool{"/container": true, "/system/routerboard/settings": true, "/ip/service": true,
 	"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true}
 
+// leastItem is an item with no argument but those that add refuses to go without,
+// and disabled.
+type leastItem struct {
+	id               string
+	args             map[string]string
+	required, filled []string        // as in menuFresh
+	fromSetup        map[string]bool // the arguments whose value the setup of the menu gives
+}
+
+// addLeast adds such an item. given are values for a menu that needs some.
+func (p *prober) addLeast(ctx context.Context, path string, dump syntaxDump, given map[string]string) (leastItem, error) {
+	l := leastItem{args: map[string]string{}, fromSetup: map[string]bool{}}
+	if _, ok := dump.get(path, "disabled"); ok {
+		l.args["disabled"] = "yes"
+	}
+	setupGiven := false
+	for range 12 {
+		id, err := p.add(ctx, path, l.args)
+		if err == nil {
+			l.id = id
+			return l, nil
+		}
+		names, sure := missingArgs(err, path, dump, l.args)
+		if len(names) == 0 && !setupGiven && len(given) > 0 {
+			// The error names nothing: give what the menu is known to need.
+			setupGiven = true
+			for k, v := range given {
+				if l.args[k] == "" {
+					l.args[k], l.fromSetup[k] = v, true
+					l.filled = append(l.filled, k)
+				}
+			}
+			continue
+		}
+		if len(names) == 0 {
+			return l, err
+		}
+		for _, n := range names {
+			v := given[n]
+			if v != "" {
+				l.fromSetup[n] = true
+			} else {
+				a, ok := dump.get(path, n)
+				s := p.sampleValues(path, n, a)
+				if !ok || len(s) == 0 {
+					return l, fmt.Errorf("%w (no sample value for %s)", err, n)
+				}
+				v = s[0]
+			}
+			l.args[n] = v
+			if sure {
+				l.required = append(l.required, n)
+			} else {
+				l.filled = append(l.filled, n)
+			}
+		}
+	}
+	return l, errors.New("could not add an item")
+}
+
 // fresh adds an item to a menu as a user would, with no argument but those
 // add refuses to go without (and disabled where the menu has it), to learn
 // which arguments add requires and which values RouterOS gives an item
@@ -1290,7 +1365,7 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 	if len(rows) == 1 && rows[0][".id"] == "" {
 		return menuFresh{}, false
 	}
-	setup := probeSetup[path]
+	setup := p.setupOf(path, false)
 	var added []string // items removed afterwards, setup items first
 	defer func() {
 		cleanCtx := context.WithoutCancel(ctx)
@@ -1299,64 +1374,19 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 			p.cleanup(cleanCtx, &probeTarget{path: path, id: id, created: true})
 		}
 	}()
-	for _, it := range setup.items {
-		id, err := p.add(ctx, it.path, it.args)
+	for _, it := range setup.Needs {
+		id, err := p.addItem(ctx, probeItem{it.Menu, it.Set})
 		if err != nil {
-			return menuFresh{Why: fmt.Sprintf("setup %s: %v", it.path, err)}, true
+			return menuFresh{Why: fmt.Sprintf("setup %s: %v", it.Menu, err)}, true
 		}
-		added = append(added, it.path+" "+id)
+		added = append(added, it.Menu+" "+id)
 	}
-	args := map[string]string{}
-	if _, ok := dump.get(path, "disabled"); ok {
-		args["disabled"] = "yes"
+	least, err := p.addLeast(ctx, path, dump, setup.Set)
+	if err != nil {
+		return menuFresh{Why: err.Error()}, true
 	}
-	fromSetup := map[string]bool{}
-	setupGiven := false
-	var first string
-	for range 12 {
-		id, err := p.add(ctx, path, args)
-		if err == nil {
-			first = id
-			break
-		}
-		names, sure := missingArgs(err, path, dump, args)
-		if len(names) == 0 && !setupGiven && len(setup.args) > 0 {
-			// The error names nothing: give what the menu is known to need.
-			setupGiven = true
-			for k, v := range setup.args {
-				if args[k] == "" {
-					args[k], fromSetup[k] = v, true
-					m.Filled = append(m.Filled, k)
-				}
-			}
-			continue
-		}
-		if len(names) == 0 {
-			return menuFresh{Why: err.Error()}, true
-		}
-		for _, n := range names {
-			v := setup.args[n]
-			if v != "" {
-				fromSetup[n] = true
-			} else {
-				a, ok := dump.get(path, n)
-				s := p.sampleValues(path, n, a)
-				if !ok || len(s) == 0 {
-					return menuFresh{Why: fmt.Sprintf("%v (no sample value for %s)", err, n)}, true
-				}
-				v = s[0]
-			}
-			args[n] = v
-			if sure {
-				m.Required = append(m.Required, n)
-			} else {
-				m.Filled = append(m.Filled, n)
-			}
-		}
-	}
-	if first == "" {
-		return menuFresh{Why: "could not add an item"}, true
-	}
+	args, first := least.args, least.id
+	m.Required, m.Filled = least.required, least.filled
 	added = append(added, path+" "+first)
 	t1 := &probeTarget{path: path, id: first}
 	it1, err := p.item(ctx, t1)
@@ -1366,7 +1396,7 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 	j1 := p.jsonItem(ctx, t1)
 	args2 := maps.Clone(args)
 	for k := range args {
-		if a, ok := dump.get(path, k); ok && k != "disabled" && !fromSetup[k] {
+		if a, ok := dump.get(path, k); ok && k != "disabled" && !least.fromSetup[k] {
 			if s := p.sampleValues(path, k, a); len(s) >= 2 {
 				args2[k] = s[1]
 			}
@@ -1528,6 +1558,24 @@ func probeCandidates(dump syntaxDump, version string) map[string][]probeCandidat
 	return out
 }
 
+// menuCandidates adds to the candidates of a menu every argument that may take a
+// list by its syntax: those the generator asks for (asksList), and the lists, for
+// the order. The provider need not have the menu.
+func menuCandidates(dump syntaxDump, path string, have []probeCandidate) []probeCandidate {
+	out := slices.Clone(have)
+	for _, arg := range dump.args(path) {
+		a, _ := dump.get(path, arg)
+		t := classify(arg, a)
+		if !t.List && !t.Unknown && !t.asksList() || hardwareSkip(path, arg) || skipArg(path, arg) ||
+			slices.ContainsFunc(out, func(c probeCandidate) bool { return c.arg == arg }) {
+			continue
+		}
+		out = append(out, probeCandidate{tf: snake(arg), arg: arg})
+	}
+	slices.SortFunc(out, func(a, b probeCandidate) int { return strings.Compare(a.arg, b.arg) })
+	return out
+}
+
 // needsProbe is true for an attribute only the probe can tell is a list or
 // one value: a list attribute, or a string the syntax describes as an
 // address, a prefix, the name of an item, the singular of the argument, or
@@ -1654,25 +1702,59 @@ func listProbeCmd(filter string) error {
 	if !ok {
 		return fmt.Errorf("no syntax dump of RouterOS %s: run -syntax-dump first", version)
 	}
-	file := filepath.Join(listsDir, version+".txt")
-	addedFile := filepath.Join(addedDir, version+".txt")
-	seen, menus, err := probeKept(file, addedFile, filter)
+	files := filesOf(version)
+	own, setups, err := ownMenus(resourcesDir)
+	if err != nil {
+		return err
+	}
+	p.setups = setups
+	cands := probeCandidates(dump, version)
+	fresh := freshPaths(dump)
+	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
+	if len(menus) > 0 && filter != "" {
+		return errors.New("-menu names whole menus and -f the start of a path: give one of them")
+	}
+	for _, path := range menus {
+		if len(dump.args(path)) == 0 {
+			return fmt.Errorf("-menu: the syntax dump of RouterOS %s has no menu %s", version, path)
+		}
+		if skipPath(path) || hardwareSkip(path, "") {
+			return fmt.Errorf("-menu: the probe leaves %s alone", path)
+		}
+	}
+	// The menus where every argument is probed, and what clears it.
+	whole := map[string]bool{}
+	for _, path := range slices.Concat(own, menus) {
+		if len(dump.args(path)) == 0 || skipPath(path) || hardwareSkip(path, "") {
+			continue
+		}
+		whole[path] = true
+		cands[path] = menuCandidates(dump, path, cands[path])
+		if !freshSkip[path] {
+			fresh[path] = true
+		}
+	}
+	wanted := func(path string) bool {
+		if len(menus) > 0 {
+			return slices.Contains(menus, path)
+		}
+		return strings.HasPrefix(path, filter)
+	}
+	res, err := files.kept(wanted, filter == "" && len(menus) == 0)
 	if err != nil {
 		return err
 	}
 	if p.samples, err = loadSamples(samplesFile); err != nil {
 		return err
 	}
-	cands := probeCandidates(dump, version)
-	fresh := freshPaths(dump)
 	var paths []string
 	for path := range cands {
-		if filter == "" || strings.HasPrefix(path, filter) {
+		if wanted(path) {
 			paths = append(paths, path)
 		}
 	}
 	for path := range fresh {
-		if _, ok := cands[path]; !ok && (filter == "" || strings.HasPrefix(path, filter)) {
+		if _, ok := cands[path]; !ok && wanted(path) {
 			paths = append(paths, path)
 		}
 	}
@@ -1684,21 +1766,23 @@ func listProbeCmd(filter string) error {
 		}
 		if fresh[path] {
 			if m, ok := p.fresh(ctx, path, dump); ok {
-				menus[path] = m
+				res.menus[path] = m
 				if !m.Added {
 					unprobed = append(unprobed, fmt.Sprintf("%s: no new item (%s)", path, m.Why))
 				}
 			}
 		}
-		if len(cands[path]) == 0 || ctx.Err() != nil {
-			continue
+		if len(cands[path]) > 0 && ctx.Err() == nil {
+			p.guardedMenu(ctx, path, dump, cands[path], res.args, &unprobed)
 		}
-		p.guardedMenu(ctx, path, dump, cands[path], seen, &unprobed)
+		if whole[path] && ctx.Err() == nil {
+			unprobed = append(unprobed, p.clearInto(ctx, path, dump, res.cleared)...)
+		}
 	}
 	if router.lost != nil {
 		return fmt.Errorf("%v, nothing written; %s", router.lost, restoreReport(p.failedRestores))
 	}
-	return p.finish(ctx, file, addedFile, version, seen, menus, unprobed)
+	return p.finish(ctx, files, version, res, unprobed)
 }
 
 // guardedMenu probes a menu behind its guard (pathGuards), if it has one,
@@ -1789,24 +1873,45 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 	log.Printf("%s: %d argument(s)", path, len(cands))
 }
 
+// probeFiles are the files of a release that the probe writes.
+type probeFiles struct{ lists, added, cleared string }
+
+func filesOf(version string) probeFiles {
+	return probeFiles{filepath.Join(listsDir, version+".txt"), filepath.Join(addedDir, version+".txt"),
+		filepath.Join(clearedDir, version+".txt")}
+}
+
+// probeResults is what is in them.
+type probeResults struct {
+	args    map[string]argBehavior // "path argument"
+	menus   map[string]menuFresh
+	cleared map[string]clearBehavior // "path argument"
+}
+
 // finish writes what the probe saw, unless it was stopped.
-func (p *prober) finish(ctx context.Context, file, addedFile, version string, seen map[string]argBehavior,
-	menus map[string]menuFresh, unprobed []string) error {
+func (p *prober) finish(ctx context.Context, files probeFiles, version string, res probeResults, unprobed []string) error {
 	if err := ctx.Err(); err != nil {
 		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
 	}
-	for _, dir := range []string{listsDir, addedDir} {
-		if err := os.MkdirAll(dir, 0o755); err != nil {
+	for _, file := range []string{files.lists, files.added, files.cleared} {
+		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			return err
 		}
 	}
-	if err := writeLists(file, version, seen); err != nil {
+	if err := writeLists(files.lists, version, res.args); err != nil {
 		return err
 	}
-	if err := writeAdded(addedFile, version, menus); err != nil {
+	if err := writeAdded(files.added, version, res.menus); err != nil {
 		return err
 	}
-	log.Printf("wrote %s and %s; no verdict:", file, addedFile)
+	wrote := files.lists + " and " + files.added
+	if len(res.cleared) > 0 {
+		if err := writeCleared(files.cleared, version, res.cleared); err != nil {
+			return err
+		}
+		wrote += " and " + files.cleared
+	}
+	log.Printf("wrote %s; no verdict:", wrote)
 	for _, u := range unprobed {
 		log.Printf("  %s", u)
 	}
@@ -1833,33 +1938,49 @@ func isTestenv(ctx context.Context, r probeRouter) error {
 	return nil
 }
 
-// probeKept is what -list-probe keeps of the files it rewrites: with a
-// filter the lines of the other paths, without one nothing. A file that
-// cannot be read stops the probe, which would otherwise drop the other paths.
-func probeKept(listsFile, addedFile, filter string) (map[string]argBehavior, map[string]menuFresh, error) {
-	seen, menus := map[string]argBehavior{}, map[string]menuFresh{}
-	if filter == "" {
-		return seen, menus, nil
+// kept is what -list-probe keeps of the files it rewrites: the lines of the
+// menus that are not wanted, or nothing when it probes all of them. A file that
+// cannot be read stops the probe, which would otherwise drop the other menus.
+func (files probeFiles) kept(wanted func(path string) bool, all bool) (probeResults, error) {
+	res := probeResults{map[string]argBehavior{}, map[string]menuFresh{}, map[string]clearBehavior{}}
+	if all {
+		return res, nil
 	}
-	old, err := loadArgBehaviors(listsFile)
+	menuOf := func(key string) string {
+		path, _, _ := strings.Cut(key, " ")
+		return path
+	}
+	bad := func(err error) (probeResults, error) {
+		return probeResults{}, fmt.Errorf("%w: fix the file, or probe every path (no -f, no -menu)", err)
+	}
+	args, err := loadArgBehaviors(files.lists)
 	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, fmt.Errorf("%w: fix the file, or probe every path (no -f)", err)
+		return bad(err)
 	}
-	for k, v := range old {
-		if !strings.HasPrefix(k, filter) {
-			seen[k] = v
+	menus, err := loadAdded(files.added)
+	if err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return bad(err)
+	}
+	cleared, err := loadCleared(files.cleared)
+	if err != nil {
+		return bad(err)
+	}
+	for k, v := range args {
+		if !wanted(menuOf(k)) {
+			res.args[k] = v
 		}
 	}
-	oldMenus, err := loadAdded(addedFile)
-	if err != nil && !errors.Is(err, fs.ErrNotExist) {
-		return nil, nil, fmt.Errorf("%w: fix the file, or probe every path (no -f)", err)
-	}
-	for k, v := range oldMenus {
-		if !strings.HasPrefix(k, filter) {
-			menus[k] = v
+	for k, v := range menus {
+		if !wanted(k) {
+			res.menus[k] = v
 		}
 	}
-	return seen, menus, nil
+	for k, v := range cleared {
+		if !wanted(menuOf(k)) {
+			res.cleared[k] = v
+		}
+	}
+	return res, nil
 }
 
 // restoreReport says what the probe could not put back on the router.

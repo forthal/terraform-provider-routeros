@@ -58,10 +58,55 @@ type ownPart struct {
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
 
+	// Setup is what the probe and the tests need to add an item.
+	Setup ownSetup `yaml:"setup"`
+
 	Attributes map[string]ownAttribute `yaml:"attributes"`
 	// Extra are fields of schema.Resource, such as StateUpgraders: a call of a
 	// function in resource_<name>_own.go.
 	Extra []ownChange `yaml:"extra"`
+}
+
+// ownSetup has the names and values of RouterOS, not of Terraform.
+type ownSetup struct {
+	Needs []setupItem       `yaml:"needs"` // items of other menus, in this order
+	Set   map[string]string `yaml:"set"`   // arguments that add needs, and does not name in its error, or that refer to needs
+	// Other are arguments for a second item of another kind, where a default can
+	// depend on them: a /128 next to a /64.
+	Other map[string]string `yaml:"other"`
+}
+
+type setupItem struct {
+	Menu string            `yaml:"menu"`
+	Set  map[string]string `yaml:"set"`
+}
+
+// ownMenus are the menus with an own part, and the setup of those that have one.
+// The probe reads them before the gaps are filled, so it takes a part with a TODO.
+func ownMenus(dir string) (menus []string, setups map[string]ownSetup, err error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
+	if err != nil {
+		return nil, nil, err
+	}
+	setups = map[string]ownSetup{}
+	for _, file := range files {
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, nil, err
+		}
+		var own struct {
+			Menu  string    `yaml:"menu"`
+			Setup *ownSetup `yaml:"setup"`
+		}
+		if err := yaml.Unmarshal(b, &own); err != nil {
+			return nil, nil, fmt.Errorf("%s: %w", file, err)
+		}
+		menus = append(menus, own.Menu)
+		if own.Setup != nil {
+			setups[own.Menu] = *own.Setup
+		}
+	}
+	return menus, setups, nil
 }
 
 type ownAttribute struct {
@@ -494,7 +539,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		list = *a.List
 	case t.Unknown:
 		gap("list: the dumps say nothing about the value")
-	case !t.List && !t.Bool && (t.Part || !t.Time && (t.Other || t.Plural)):
+	case t.asksList():
 		gap("list: one value or several; the probe has not written %s of %s", arg, own.Menu)
 	}
 	words := t.closedEnum()
@@ -874,7 +919,7 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 		fmt.Fprintf(&attrs, "  %s: # %s\n    description: %s\n", name, t.describe(), describe(name))
 		p, probed := f.probe(menu, arg)
 		list := t.List || probed && p.verdict() == obsList
-		if !probed && !t.List && !t.Bool && (t.Unknown || t.Part || !t.Time && (t.Other || t.Plural)) {
+		if !probed && (t.Unknown || t.asksList()) {
 			attrs.WriteString("    list: TODO true or false\n")
 		}
 		if list && p.Order != "sorted" && p.Dup != "dropped" {

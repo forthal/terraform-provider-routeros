@@ -88,18 +88,26 @@ jobs:
           eval "$(make -s testenv-env NAME=probe)"
           test -f "tools/schema_changes/syntax/$ROUTEROS.json" || go run ./tools/schema_changes -syntax-dump
           test -f "tools/schema_changes/menus/$ROUTEROS.txt" || go run ./tools/schema_changes -menu-dump "$ROUTEROS"
-          go run ./tools/schema_changes -list-probe -menu "$MENUS"
+          # It fails, too, when it has measured nothing in a menu. What it wrote is shown first.
+          status=0
+          go run ./tools/schema_changes -list-probe -menu "$MENUS" || status=$?
           for dir in lists added cleared; do
+            file="tools/schema_changes/$dir/$ROUTEROS.txt"
             echo "== $dir"
+            if [ ! -f "$file" ]; then # nothing measured
+              echo "The probe has written no such file."
+              continue
+            fi
             if [ "$MENUS" = existing ]; then
-              git add --intent-to-add "tools/schema_changes/$dir"
-              git diff --unified=0 -- "tools/schema_changes/$dir" | sed -n 's|^+/|/|p'
+              git add --intent-to-add "$file"
+              git diff --unified=0 -- "$file" | sed -n 's|^+/|/|p'
               continue
             fi
             while IFS= read -r menu; do
-              grep -F "$menu " "tools/schema_changes/$dir/$ROUTEROS.txt" || true
+              grep -F "$menu " "$file" || true
             done < <(tr ',' '\n' <<< "$MENUS")
           done
+          exit "$status"
         env:
           ROUTEROS: ${{ steps.resolve.outputs.version }}
           MENUS: ${{ github.event_name == 'pull_request' && '/ip/dhcp-server/alert,/ip/socks' || inputs.menus }}

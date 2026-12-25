@@ -1097,7 +1097,7 @@ func textNode(s string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Va
 // size counts what is not the standard.
 func (m *moved) size() (entries, open int) {
 	o := m.own
-	entries = len(o.Extra) + len(o.Meta) + len(o.Removal["hidden"])
+	entries = len(o.Extra) + len(o.Meta) + len(o.Removal["hidden"]) + len(o.Removal["old"])
 	if o.Wrap.To != "" {
 		entries++
 	}

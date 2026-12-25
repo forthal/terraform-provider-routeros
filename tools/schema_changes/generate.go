@@ -892,6 +892,9 @@ func (o *ownPart) nameOf(arg string) string {
 	return snake(arg)
 }
 
+// argOf is the argument of an attribute, or its name: enough to tell what it is about.
+func (o *ownPart) argOf(name string) string { return cmp.Or(o.Rename[name], name) }
+
 // adopts tells whether the standard finds the item, by an attribute that is not sent.
 func (o *ownPart) adopts() bool {
 	return o.Adopted.By != "" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
@@ -1402,7 +1405,8 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 	default:
 		v = f.madeUp(menu, arg, syntax)
 	}
-	return valuePair(kind, notOfTheProbe(v))
+	v = slices.DeleteFunc(notOfTheProbe(v), func(v string) bool { return takesEveryInterface(arg, v) })
+	return valuePair(kind, v)
 }
 
 // testValues are those that are safe, and whether there is only one.

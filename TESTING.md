@@ -254,8 +254,10 @@ Every resource has the same test, `testLifecycle`
    and the apply puts it back. On the fake router that is every argument, on
    RouterOS one that needs no other: the comment, or else a yes or no. In the
    same step comes a second item of the menu, which has the first values
-6. the own steps of the menu
-7. imported by the ID, and by the name or the comment, and compared with the state
+6. the own steps of the menu, without the second item, and then back to the second
+   values, with it
+7. imported by the ID, and by the name or the comment, and compared with the state:
+   with the second item next to it, so that an import of the wrong one fails
 8. the optional attributes left out of the configuration (ADR-0003, decision 8):
    the router clears those whose removal is on the plan, and keeps the others.
    One that nothing clears is left out alone before that, and the plan has to
@@ -263,10 +265,13 @@ Every resource has the same test, `testLifecycle`
    rules (`mikrotik_clearing_rules.go`), so neither needs an entry
 9. removed: the item is not on the router any more
 10. with `place_before` in the schema: created before another item, and still
-   there after a change
+   there after a change, then imported next to it as in 7
 
 After each step the values on the router are compared, and Terraform plans
-again, which has to be empty. A menu with `set` only (`settings: true`) has
+again, which has to be empty. The fake router also shows an argument that the
+provider sent and no configuration of the test has, unless its schema has a default
+for it, on its own or in a block. RouterOS has values of its own, so there nobody
+can tell. A menu with `set` only (`settings: true`) has
 nothing to remove: the test puts the values from before back, and compares them.
 Where RouterOS makes the items of such a menu, `by` is the attribute that says which
 one the test takes (`by: "interface"`). It has one value, and the import finds the

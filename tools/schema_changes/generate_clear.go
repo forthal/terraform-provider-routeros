@@ -172,6 +172,9 @@ func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, erro
 		if c, ok := own.safe()[snake(arg)]; ok && !c.allows(item[arg], item["disabled"] == "yes") {
 			return nil, fmt.Errorf("setup.set: careful does not allow %s=%s: %s", arg, item[arg], c.Why)
 		}
+		if item["disabled"] != "yes" && takesEveryInterface(arg, item[arg]) {
+			return nil, fmt.Errorf("gap: setup.set: another value of %s than %s: %s", arg, item[arg], whyNotEvery)
+		}
 	}
 	return item, nil
 }
@@ -209,12 +212,18 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	if v == "" {
 		return "", fmt.Errorf("gap: %s: a line in samples.txt, for the test of what clears it", a.name)
 	}
+	if !disabled && takesEveryInterface(a.arg, v) {
+		return "", fmt.Errorf("gap: %s: a line in samples.txt with another value than %s: %s", a.name, v, whyNotEvery)
+	}
 	escape := func(v string) string { return strings.ReplaceAll(v, " ", "%20") }
 	line := a.arg + "=" + escape(v)
 	if s, ok := samplesFor(f.samples, menu, a.arg); ok {
 		for _, kv := range s.with {
 			if c, ok := rules[snake(kv[0])]; ok && !c.allows(kv[1], disabled) {
 				return "", fmt.Errorf("%s: samples.txt has it with %s=%s, which careful does not allow: %s", a.name, kv[0], kv[1], c.Why)
+			}
+			if !disabled && takesEveryInterface(kv[0], kv[1]) {
+				return "", fmt.Errorf("%s: samples.txt has it with %s=%s: %s", a.name, kv[0], kv[1], whyNotEvery)
 			}
 			line += " " + kv[0] + "=" + escape(kv[1])
 		}

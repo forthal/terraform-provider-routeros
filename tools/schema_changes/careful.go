@@ -150,7 +150,7 @@ func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []st
 			before, known := c.found[path+" "+id+" "+arg]
 			hadIt := wasOn && known && before == has[arg]
 			if takesEveryInterface(arg, has[arg]) && !hadIt {
-				return refusedFor(arg, has[arg], "it takes in the interface of the connection")
+				return refusedFor(arg, has[arg], whyNotEvery)
 			}
 		}
 	}
@@ -196,6 +196,18 @@ func checkCareful(careful map[string]map[string]ownCareful, dumps map[string]syn
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// newCarefulRouter is a router that refuses what is not safe in the menus of a dump:
+// what the own parts call careful, the risky fields, and an item that is enabled.
+func newCarefulRouter(r probeRouter, own map[string]map[string]ownCareful, dump syntaxDump) (*carefulRouter, error) {
+	var menus []string
+	for key := range dump {
+		path, _, _ := strings.Cut(key, " ")
+		menus = append(menus, path)
+	}
+	careful, err := allCareful(own, menus)
+	return &carefulRouter{probeRouter: r, careful: careful, switched: switchedMenus(dump)}, err
 }
 
 // switchedMenus are the menus of a dump whose items can be disabled.

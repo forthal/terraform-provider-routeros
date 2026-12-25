@@ -71,11 +71,17 @@ func (p *prober) setupOf(path string, extras bool) ownSetup {
 	return out
 }
 
+// clearsIn tells whether the probe tries in a menu what clears an argument.
+func clearsIn(path string) bool {
+	_, guarded := pathGuards[path]
+	return !guarded && !freshSkip[path]
+}
+
 // clearInto measures a menu into cleared, and returns what it could not measure.
 func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cleared map[string]clearBehavior) (unprobed []string) {
 	var got map[string]clearBehavior
 	err := errors.New("the menu is behind a guard")
-	if _, guarded := pathGuards[path]; !guarded && !freshSkip[path] {
+	if clearsIn(path) {
 		got, err = p.clearMenu(ctx, path, dump)
 	}
 	if err != nil {
@@ -87,6 +93,27 @@ func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cl
 		}
 	}
 	return unprobed
+}
+
+// nothingMeasured is the error of a run that was asked for these menus and has not
+// measured in one of them what clears an argument: the files look complete then, and say
+// nothing. Of the existing menus some have only an argument that nobody can measure, so
+// that it takes all of them.
+func nothingMeasured(menus, without []string, existing bool) error {
+	if len(without) == 0 || existing && len(without) < len(menus) {
+		return nil
+	}
+	return fmt.Errorf("nothing was measured of what clears the arguments of %s; the reasons are above", strings.Join(without, ", "))
+}
+
+// measured tells whether there is a measurement among them.
+func measured(cleared map[string]clearBehavior) bool {
+	for _, b := range cleared {
+		if b.Obs != clearUnknown {
+			return true
+		}
+	}
+	return false
 }
 
 // clearMenu measures the arguments of a menu, without those that add requires:
@@ -492,17 +519,20 @@ func (p *prober) farValue(path, arg string, a argSyntax) string {
 func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump, before map[string]string) map[string]clearBehavior {
 	cleanCtx := context.WithoutCancel(ctx)
 	t := &probeTarget{path: path, values: maps.Clone(before)}
+	works := false // An export has shown a setting.
 	export := func() (string, error) {
 		_, done, err := p.r.run(ctx, "/execute", "=script="+path+"/export show-sensitive", "=as-string=")
-		return done["ret"], err
+		if err != nil {
+			return "", err
+		}
+		text, err := exported(done["ret"])
+		works = works || text != ""
+		return text, err
 	}
 	out := map[string]clearBehavior{}
 	first, err := export()
-	if err != nil || !strings.Contains(first, "/") {
-		why := "the router gives no export of the menu"
-		if err != nil {
-			why += ": " + routerMessage(err)
-		}
+	if err != nil {
+		why := "the router gives no export of the menu: " + routerMessage(err)
 		for _, arg := range dump.args(path) {
 			out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
 		}
@@ -510,6 +540,21 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 	}
 	args := slices.DeleteFunc(dump.args(path), func(arg string) bool {
 		return arg == "comment" || arg == "name" || hardwareSkip(path, arg) || skipArg(path, arg)
+	})
+	if first == "" {
+		log.Printf("%s: the export has no setting, so every one should be the default", path)
+	}
+	// Those that print shows first: they tell whether an export shows what is set.
+	slices.SortStableFunc(args, func(a, b string) int {
+		_, one := before[a]
+		_, two := before[b]
+		switch {
+		case one == two:
+			return 0
+		case one:
+			return -1
+		}
+		return 1
 	})
 	// A value that print does not show could not be put back.
 	hidden := map[string]bool{}
@@ -544,6 +589,10 @@ func (p *prober) clearSettings(ctx context.Context, path string, dump syntaxDump
 			out[arg] = clearBehavior{Obs: clearUnknown, Why: "print does not show the value it has, so it could not be put back"}
 			continue
 		}
+		if _, shown := before[arg]; !shown && !works {
+			out[arg] = clearBehavior{Obs: clearUnknown, Why: "print does not show it, and no export has shown a setting, so it may have a value that could not be put back"}
+			continue
+		}
 		results := []clearResult{p.clearOn(ctx, t, dump, arg, export)}
 		if results[0].why == "" {
 			second := clearResult{why: "RouterOS took none of the other arguments"}
@@ -565,6 +614,33 @@ func hiddenArgs(hidden map[string]bool) map[string]string {
 		out[arg] = ""
 	}
 	return out
+}
+
+// exported is an export without its comments: "" for a menu where every setting is the
+// default. Then only the header is there (date, release, software ID). An error of the
+// command comes as text, too, and one of the export as a comment ("#error exporting").
+func exported(text string) (string, error) {
+	var lines []string
+	for line := range strings.Lines(text) {
+		line = strings.TrimSpace(line)
+		if comment, ok := strings.CutPrefix(line, "#"); ok {
+			if strings.HasPrefix(strings.TrimSpace(comment), "error") {
+				return "", errors.New(line)
+			}
+		} else if line != "" {
+			lines = append(lines, line)
+		}
+	}
+	if len(lines) == 0 {
+		return "", nil
+	}
+	if !strings.HasPrefix(lines[0], "/") {
+		if strings.Contains(lines[0], "=") { // It may be a secret.
+			return "", errors.New("it does not begin with the menu")
+		}
+		return "", errors.New(lines[0])
+	}
+	return strings.Join(lines, "\n"), nil
 }
 
 // exports tells whether an export has a value for an argument.

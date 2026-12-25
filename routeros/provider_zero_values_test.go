@@ -2,8 +2,10 @@ package routeros
 
 import (
 	"cmp"
+	"errors"
 	"fmt"
 	"os"
+	"slices"
 	"strings"
 	"testing"
 
@@ -15,7 +17,8 @@ import (
 
 // A false, 0, "" or [] in the configuration is a value, although the SDK takes
 // it for none: it is written also where the state does not have the attribute,
-// and the router another value.
+// and the router another value. One run of Terraform has a resource of each kind:
+// a run for each of them took a third of the time of all unit tests.
 func TestZeroValues(t *testing.T) {
 	type zero struct {
 		resource, path, args string
@@ -31,6 +34,8 @@ func TestZeroValues(t *testing.T) {
 	text, list := network, network
 	text.zero, text.field, text.other = `domain = ""`, "domain", "example.com"
 	list.zero, list.field, list.other = `dns_server = []`, "dns-server", "192.0.2.53"
+	list.args, list.item, list.change = `address = "198.51.100.0/24"`, MikrotikItem{".id": "*A2", "address": "198.51.100.0/24"},
+		"address = \"198.51.100.0/24\"\ncomment = \"a\""
 	kinds := map[string]zero{
 		// For a login without the policy sensitive.
 		"hidden secret": {resource: "routeros_radius", path: "/radius", args: `address = "192.0.2.1"`, zero: `secret = ""`, field: "secret", other: hiddenSecret},
@@ -118,55 +123,91 @@ func TestZeroValues(t *testing.T) {
 		},
 	}
 	if name := os.Getenv(envFakeProcess); name != "" {
-		part := strings.Split(name, "/")
-		transport, way := part[0], part[1]
-		k := kinds[part[2]]
+		transport, way, _ := strings.Cut(name, "/")
 		f := testFakeRouter(t, &lifecycleRun{})
-		if k.id != "" {
-			f.settings[k.path], f.menus[k.path] = true, []MikrotikItem{{}}
+		f.hides = map[string]string{}
+		tested := []string{}
+		for kind, k := range kinds {
+			if (kind == "in a block" && way != "from the start") || (kind == "hidden secret") != (way == "hidden") {
+				continue
+			}
+			tested = append(tested, kind)
+			if k.id != "" {
+				f.settings[k.path], f.menus[k.path] = true, []MikrotikItem{{}}
+			}
+			if strings.HasPrefix(way, "imported") {
+				if k.id != "" {
+					f.menus[k.path] = nil
+				}
+				f.menus[k.path] = append(f.menus[k.path], k.item)
+			}
+			if strings.HasSuffix(way, "not reported") {
+				f.hides[k.field] = k.sent
+			}
 		}
-		if strings.HasPrefix(way, "imported") {
-			f.menus[k.path] = []MikrotikItem{k.item}
-		}
-		if strings.HasSuffix(way, "not reported") {
-			f.hides = map[string]string{k.field: k.sent}
-		}
+		slices.Sort(tested)
 		if transport == "API" {
 			testFakeAPI(t, f)
 		}
-		address := k.resource + ".test"
-		configs := map[string]string{"args": k.args, "zero": k.args + "\n" + k.zero, "change": k.change, "change+zero": k.change + "\n" + k.zero}
-		onRouter := map[string]string{"sent": k.sent, "other": k.other, "cleared": k.cleared}
+		address := func(kind string) string { return kinds[kind].resource + "." + strings.ReplaceAll(kind, " ", "_") }
+		onRouter := func(kind, value string) string {
+			k := kinds[kind]
+			return map[string]string{"sent": k.sent, "other": k.other, "cleared": k.cleared}[value]
+		}
+		// The item of a kind: two of them have the same menu.
+		item := func(kind string) MikrotikItem {
+			k := kinds[kind]
+			for _, item := range f.menus[k.path] {
+				if item["address"] == k.item["address"] || k.path != network.path {
+					return item
+				}
+			}
+			return nil
+		}
 		steps := []resource.TestStep{}
 		for i, w := range ways[way] {
-			s := resource.TestStep{Config: fmt.Sprintf("%s\nresource %q \"test\" {\n%s\n}\n", providerConfig, k.resource, configs[w.config]),
-				ProtoV5ProviderFactories: testAccProviderFactories}
+			s := resource.TestStep{Config: providerConfig, ProtoV5ProviderFactories: testAccProviderFactories}
+			for _, kind := range tested {
+				k := kinds[kind]
+				args := map[string]string{"args": k.args, "zero": k.args + "\n" + k.zero, "change": k.change, "change+zero": k.change + "\n" + k.zero}[w.config]
+				s.Config += fmt.Sprintf("\nresource %q %q {\n%s\n}\n", k.resource, strings.ReplaceAll(kind, " ", "_"), args)
+				s.ConfigPlanChecks.PreApply = append(s.ConfigPlanChecks.PreApply, plancheck.ExpectResourceAction(address(kind), w.action))
+			}
 			if w.byHand != "" {
 				s.PreConfig = func() {
 					f.mu.Lock()
 					defer f.mu.Unlock()
-					if delete(f.menus[k.path][0], k.field); w.byHand != "gone" {
-						f.menus[k.path][0][k.field] = onRouter[w.byHand]
+					for _, kind := range tested {
+						if delete(item(kind), kinds[kind].field); w.byHand != "gone" {
+							item(kind)[kinds[kind].field] = onRouter(kind, w.byHand)
+						}
 					}
 				}
 			}
 			if w.by == "import" {
-				s.ResourceName, s.ImportState, s.ImportStatePersist = address, true, true
-				s.ImportStateIdFunc = func(*terraform.State) (string, error) { return cmp.Or(k.id, f.menus[k.path][0][".id"]), nil }
-				steps = append(steps, s)
+				s.ConfigPlanChecks = resource.ConfigPlanChecks{}
+				s.ImportState, s.ImportStatePersist = true, true
+				for _, kind := range tested {
+					s.ResourceName = address(kind)
+					s.ImportStateIdFunc = func(*terraform.State) (string, error) { return cmp.Or(kinds[kind].id, item(kind)[".id"]), nil }
+					steps = append(steps, s)
+				}
 				continue
 			}
 			if w.by == "release" {
 				s.ProtoV5ProviderFactories = protoFactories{"routeros": func() (tfprotov5.ProviderServer, error) { return released(), nil }}
 			}
-			s.ConfigPlanChecks.PreApply = []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, w.action)}
 			s.Check = func(*terraform.State) error {
 				f.mu.Lock()
 				defer f.mu.Unlock()
-				if got, ok := f.menus[k.path][0][k.field]; w.want != "" && got != onRouter[w.want] {
-					return fmt.Errorf("step %d: %s on the router is %q (%v), want %q", i+1, k.field, got, ok, onRouter[w.want])
+				var errs []error
+				for _, kind := range tested {
+					field := kinds[kind].field
+					if got, ok := item(kind)[field]; w.want != "" && got != onRouter(kind, w.want) {
+						errs = append(errs, fmt.Errorf("step %d, %s: %s on the router is %q (%v), want %q", i+1, kind, field, got, ok, onRouter(kind, w.want)))
+					}
 				}
-				return nil
+				return errors.Join(errs...)
 			}
 			steps = append(steps, s)
 		}
@@ -178,18 +219,13 @@ func TestZeroValues(t *testing.T) {
 	}
 	for _, transport := range testNames {
 		for way := range ways {
-			for kind := range kinds {
-				if (kind == "in a block" && way != "from the start") || (kind == "hidden secret") != (way == "hidden") {
-					continue
+			name := transport + "/" + way
+			t.Run(name, func(t *testing.T) {
+				t.Parallel()
+				if out, err := testFakeProcess(t, name); err != nil {
+					t.Errorf("%v\n%s", err, out)
 				}
-				name := transport + "/" + way + "/" + kind
-				t.Run(name, func(t *testing.T) {
-					t.Parallel()
-					if out, err := testFakeProcess(t, name); err != nil {
-						t.Errorf("%v\n%s", err, out)
-					}
-				})
-			}
+			})
 		}
 	}
 }

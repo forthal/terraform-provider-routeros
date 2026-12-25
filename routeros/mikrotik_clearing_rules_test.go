@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"fmt"
 	"maps"
 	"os"
 	"slices"
@@ -26,6 +27,11 @@ var fromExport = map[string][]string{
 func TestClearingRules(t *testing.T) {
 	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
 	RouterOSVersion = "7.25.3" // 7.26 has an unset for more fields
+	// What an item has that was added without the field, by "make schema-probe".
+	added, err := os.ReadFile("../tools/schema_changes/added/7.25.3.txt")
+	if err != nil {
+		t.Fatal(err)
+	}
 	measured := map[string][]string{}
 	for _, menu := range clearedMenus {
 		for line := range strings.Lines(menu.fields) {
@@ -38,6 +44,12 @@ func TestClearingRules(t *testing.T) {
 			item := maps.Clone(menu.item)
 			if item == nil {
 				item = MikrotikItem{}
+			}
+			if v, ok := item[field]; ok && v == way && !strings.Contains(string(added), fmt.Sprintf("\n%s %s default=%s\n", menu.path, field, map[string]string{"yes": "true", "no": "false"}[v])) {
+				t.Errorf("%s %s: the item has it as %s, so that this is no proof that a new item has it", menu.path, field, way)
+			}
+			if v := menu.unreported[field]; v != "" && v != way {
+				t.Errorf("%s %s: a new item has %s, and %s is to clear it", menu.path, field, v, way)
 			}
 			maps.Copy(item, parseUnsettableFields(t, args)[field])
 			got := clearingOfField(menu.path, field, itemValues(item))
@@ -115,16 +127,23 @@ func TestClearingOf(t *testing.T) {
 		"of the provider":     {"routeros_system_script", "launch_trigger", nil, clearing{}},
 		"needed for no value that has a default": {"routeros_ip_dns_record", "address", nil,
 			clearing{refused: "while type is not set", or: "Or change type, too."}},
-		"never":        {"routeros_system_led", "leds", nil, clearing{refused: "no way to clear it", or: "Or name other LEDs."}},
-		"not measured": {"routeros_interface_lte", "band", nil, clearing{refused: notMeasured}},
-		"assumed":      {"routeros_interface_ethernet_switch", "cpu_flow_control", nil, clearing{key: "cpu-flow-control", value: "yes"}},
-		"on purpose":   {"routeros_system_user", "password", nil, clearing{refused: "without a password"}},
-		"gone":         {"routeros_ip_ssh_server", "allow_none_crypto", nil, clearing{}},
+		"never":                 {"routeros_system_led", "leds", nil, clearing{refused: "no way to clear it", or: "Or name other LEDs."}},
+		"not measured":          {"routeros_interface_lte", "band", nil, clearing{refused: notMeasured}},
+		"assumed":               {"routeros_interface_ethernet_switch", "cpu_flow_control", nil, clearing{key: "cpu-flow-control", value: "yes"}},
+		"on purpose":            {"routeros_system_user", "password", nil, clearing{refused: "without a password"}},
+		"gone":                  {"routeros_ip_ssh_server", "allow_none_crypto", nil, clearing{}},
+		"by the prefix, 64":     {"routeros_ipv6_address", "advertise", map[string]cty.Value{"address": str("2001:db8::1/64")}, clearing{key: "advertise", value: "yes"}},
+		"by the prefix, 128":    {"routeros_ipv6_address", "advertise", map[string]cty.Value{"address": str("2001:db8::1/128")}, clearing{key: "advertise", value: "no"}},
+		"by the prefix, 6":      {"routeros_ipv6_address", "advertise", map[string]cty.Value{"address": str("2001:db8::1/6")}, clearing{key: "advertise", value: "no"}},
+		"by the prefix, none":   {"routeros_ipv6_address", "advertise", map[string]cty.Value{"address": str("2001:db8::1")}, clearing{refused: "address has none", or: "Or write the prefix length into address, too."}},
+		"by the prefix, unread": {"routeros_ipv6_address", "advertise", nil, clearing{refused: "address has none", or: "Or write the prefix length into address, too."}},
 		"needed": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": str("reject")},
 			clearing{refused: `while action is "reject"`, or: "Or change action, too."}},
 		"not needed": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": str("accept")}, clearing{}},
 		"not known": {"routeros_ip_firewall_filter", "reject_with", map[string]cty.Value{"action": cty.UnknownVal(cty.String)},
-			clearing{}},
+			clearing{undecided: true}},
+		"by the prefix, not known": {"routeros_ipv6_address", "advertise", map[string]cty.Value{"address": cty.UnknownVal(cty.String)},
+			clearing{key: "advertise", value: "yes", undecided: true}},
 		"needed for no value": {"routeros_ip_dns_record", "name", nil, clearing{refused: "while regexp is not set", or: "Or set regexp instead."}},
 		"needed for one of a list": {"routeros_ipv6_dhcp_client", "pool_name", map[string]cty.Value{"request": list("address", "prefix")},
 			clearing{refused: `while request has "prefix"`, or: "Or change request, too."}},
@@ -139,7 +158,7 @@ func TestClearingOf(t *testing.T) {
 			}
 			maps.Copy(planned, tt.planned)
 			got := clearingOf(r.Schema, tt.attribute, cty.ObjectVal(planned))
-			if got.key != tt.want.key || got.value != tt.want.value || got.or != tt.want.or || (got.refused == "") != (tt.want.refused == "") ||
+			if got.key != tt.want.key || got.value != tt.want.value || got.or != tt.want.or || got.undecided != tt.want.undecided || (got.refused == "") != (tt.want.refused == "") ||
 				!strings.Contains(got.refused, tt.want.refused) {
 				t.Errorf("%+v, want %+v", got, tt.want)
 			}
@@ -289,4 +308,45 @@ func TestAccClearNeededFields(t *testing.T) {
 			})
 		}
 	})
+}
+
+// What clears a field that has its default by another one depends on that one, as for
+// a field of neededWith.
+func TestRemovalOfDepends(t *testing.T) {
+	want := map[string]map[string]bool{}
+	for path, fields := range neededWith {
+		want[path] = map[string]bool{}
+		for field := range fields {
+			want[path][field] = true
+		}
+	}
+	for path, fields := range defaultBy {
+		if want[path] == nil {
+			want[path] = map[string]bool{}
+		}
+		for field := range fields {
+			want[path][field] = true
+		}
+	}
+	seen := 0
+	for name, r := range Provider().ResourcesMap {
+		meta := r.Schema[MetaResourcePath]
+		if meta == nil {
+			continue
+		}
+		path, _ := meta.Default.(string)
+		for attr, field := range attributeFields(r.Schema) {
+			switch got := RemovalOf(r.Schema, attr); {
+			case (got == "depends") && !want[path][field]:
+				t.Errorf("%s.%s: depends, and no table says on what", name, attr)
+			case got == "depends":
+				seen++
+			case defaultBy[path][field].clear != nil:
+				t.Errorf("%s.%s: want depends, got %q", name, attr, got)
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no field depends on another one")
+	}
 }

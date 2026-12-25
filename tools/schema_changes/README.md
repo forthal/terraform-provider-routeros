@@ -147,7 +147,10 @@ reason why nobody can.
    go run ./tools/schema_changes -generate routeros_ip_socks   # the gaps that are left, or the files
    ```
 
-3. `make generate`, then `make docs`. Where RouterOS offers to unset a field, the
+3. `make generate`, then `make docs`.
+4. The tables by hand, where a unit test asks for a line: a secret is in `secretItems`
+   or `secretsNotRead` (`TestSecretItems`, see above) and in `log_mask.go`; a name that
+   only sounds like a secret in `notSecret`. Where RouterOS offers to unset a field, the
    files in `unset/` need the line of the menu: `TestAccUnsetCompletions` prints it.
 
 If the probe cannot add an item, or wants another one next to it, write a first own
@@ -287,10 +290,14 @@ The probe enables an item only to measure `disabled`, and only in the menus of
 `enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere
 `disabled` stays without a measurement, and the report says so: an enabled VRF, dot1x
 server or queue with the sample values takes the connection away. An enabled item
-never gets `all`, `static`, `dynamic` or `ether1` for an interface. The probe changes
-the router, as for the lists below: use a test router. What `careful` does not allow it never writes,
-wherever the value is from: an argument is then measured with the safe values, or
-not at all. Write `careful` before the first probe of such a menu.
+never gets `all`, `static`, `dynamic` or `ether1` for an interface in a menu that has
+`disabled`. The probe changes the router, as for the lists below: use a test router.
+What `careful` does not allow it never writes, wherever the value is from: an argument
+is then measured with the safe values, or not at all. Write `careful` before the first
+probe of such a menu.
+
+With `-menu` the probe fails when it has measured nothing in one of the menus (with
+`existing`: in none of them). The files are written all the same, with the reasons.
 
 `risky.go` has the fields that can restart, reset or lock out a router in any menu,
 such as `watch-address` of the watchdog, with the values that are safe. The probe and
@@ -486,6 +493,8 @@ transport tests, the dynamic row of `/ip/service`) skip where
 `ROS_HARDWARE` is set or `ROS_TEST_API_PORT` is not (`testPlainAPI`), and
 provisioning turns the plain API off; only a CHR of testenv has it, on
 127.0.0.1.
+No `ROS_TEST_HTTP_PORT` either: provisioning turns the web server off, and
+without it `TestAccSystemCertificateReplaceRevoked` does not check the CRL.
 
 On the hAP ax3 everything passes but what needs a package it does not have
 (`wireless`: CAPsMAN v1, wireless access list and security profiles). The

@@ -44,7 +44,8 @@ const (
 	unitTime     = "unit-time " // starts a line with a time in the output
 	unitListed   = 0.5          // seconds from which a test is in unit_times.txt
 	unitUnlisted = 0.1          // what another one counts
-	unitTimeout  = 15 * time.Minute
+	// Less than the job in CI has, so that the output says which test hangs.
+	unitTimeout = 15 * time.Minute
 )
 
 // reUnitTest is what go test runs without -bench.

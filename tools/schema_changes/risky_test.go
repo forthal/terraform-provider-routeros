@@ -141,6 +141,18 @@ func TestEnabledMenus(t *testing.T) {
 			t.Errorf("%s: no reason, or no dump has it with disabled", menu)
 		}
 	}
+	// The router of the command has the rule, for the menus of the dump.
+	c, err := newCarefulRouter(routerFunc(func(...string) ([]map[string]string, map[string]string, error) { return nil, nil, nil }), nil, dumps["7.25.3"])
+	if err != nil {
+		t.Fatal(err)
+	}
+	for sentence, want := range map[string]string{"/ip/vrf/add =name=x": "enabledMenus", "/ip/vrf/add =name=x =disabled=yes": "",
+		"/ip/cloud/set =back-to-home-vpn=enabled": "back-to-home-vpn"} {
+		_, _, err := c.run(t.Context(), strings.Fields(sentence)...)
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: want %q, got %v", sentence, want, err)
+		}
+	}
 	const listed = "/ip/dns/static"
 	for name, tt := range map[string]struct {
 		item     map[string]string // *1, as it is now
@@ -164,6 +176,7 @@ func TestEnabledMenus(t *testing.T) {
 		"static":                   {sentence: listed + "/add =in-interface-list=!static", err: "interface of the connection"},
 		"dynamic":                  {sentence: listed + "/add =interfaces=bridge1,dynamic", err: "interface of the connection"},
 		"ether1":                   {sentence: listed + "/add =interfaces=ether2,ether1", err: "interface of the connection"},
+		"all but one":              {sentence: listed + "/add =interface=!ether2", err: "interface of the connection"},
 		"ether11":                  {sentence: listed + "/add =interfaces=ether2,ether11"},
 		"all, for another item":    {setup: true, sentence: "/m/add =interface=all", err: "interface of the connection"},
 		"all, disabled":            {sentence: "/m/add =interface=all =disabled=yes"},

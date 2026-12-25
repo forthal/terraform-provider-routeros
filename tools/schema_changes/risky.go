@@ -92,12 +92,17 @@ var enabledMenus = map[string]string{
 // the probe is connected through.
 var everyInterface = []string{"all", "static", "dynamic", "ether1"}
 
-// takesEveryInterface tells whether a value of an argument does that.
+// takesEveryInterface tells whether a value of an argument does that. "All but one"
+// (!ether2) nearly always has the one of the connection in it, so it does, too.
 func takesEveryInterface(arg, v string) bool {
 	return strings.Contains(arg, "interface") && slices.ContainsFunc(strings.Split(v, ","), func(part string) bool {
-		return slices.Contains(everyInterface, strings.TrimLeft(part, " !"))
+		part = strings.TrimSpace(part)
+		return strings.HasPrefix(part, "!") || slices.Contains(everyInterface, part)
 	})
 }
+
+// whyNotEvery is the reason.
+const whyNotEvery = "it takes in the interface of the connection"
 
 // builtinChain is one that the router sends its own traffic through.
 func builtinChain(v string) bool {

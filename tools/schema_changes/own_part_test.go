@@ -37,7 +37,11 @@ func TestOwnPartOfExisting(t *testing.T) {
 		"routeros_tool_romon": {"rename:\n  romon_id: id\n", "keep: [romon_id, secrets]", "set: ReadContext, to: 'readAnew("},
 		// CustomizeDiff, written inside the function of the resource.
 		"routeros_ip_address": {"set: CustomizeDiff, to: resourceIPAddressCustomizeDiff()", "func resourceIPAddressCustomizeDiff() schema.CustomizeDiffFunc {",
-			"broadcast: TODO why the resource does not have it"},
+			"broadcast: TODO why the resource does not have it",
+			"to: 'validation.All(validation.StringIsNotEmpty, ValidationIpAddress)'"},
+		// Validations that take more, or less, than the dump has.
+		"routeros_ppp_secret": {`"any", "async", "isdn", "l2tp"`},
+		"routeros_ip_route":   {"set: ValidateFunc, to: validation.IsCIDR"},
 		// The router makes the items.
 		"routeros_ip_hotspot_service_port": {"adopted:\n  by: name\n", "habits: [no_description, read_only]"},
 	}

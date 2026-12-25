@@ -574,7 +574,7 @@ func (m *moved) take(f *facts, d difference) bool {
 	took := false
 	sets := []string{schemaFieldOf(d.field)}
 	switch d.field {
-	case "Validation":
+	case "Validation", "Validation" + sourceText, "Validated":
 		sets = []string{"ValidateFunc", "ValidateDiagFunc"}
 	case "Items":
 		sets = []string{"MinItems", "MaxItems"}
@@ -598,8 +598,10 @@ func (m *moved) habit(entry *ownAttribute, d difference, fields map[string]strin
 	name := ""
 	const plain = "&schema.Schema{Type: schema.TypeString}"
 	switch schemaFieldOf(d.field) {
-	case "Validation", "Elem":
-		if elem := oneLine(fields["Elem"]); fields["ValidateFunc"]+fields["ValidateDiagFunc"] == "" && (elem == "" || elem == plain) {
+	case "Validation", "Validated", "Elem":
+		if fields["Computed"] == "true" && fields["Optional"]+fields["Required"] == "" {
+			name = "read_only" // which leaves it out
+		} else if elem := oneLine(fields["Elem"]); fields["ValidateFunc"]+fields["ValidateDiagFunc"] == "" && (elem == "" || elem == plain) {
 			name = "unchecked"
 		}
 	case "Computed", "Optional", "Required":
@@ -742,7 +744,7 @@ func (m *moved) answer(f *facts, err error) bool {
 // takes the differences into the own parts, until nothing is left to take.
 func (f *facts) proveAll(root string, all []*moved) error {
 	const rounds = 8
-	for round := range rounds {
+	for round := 0; ; {
 		f.makeAll(all)
 		var made []*generated
 		byName := map[string]*moved{}
@@ -784,7 +786,7 @@ func (f *facts) proveAll(root string, all []*moved) error {
 			if !found {
 				return err
 			}
-			continue
+			continue // Not a round: the others are not compared yet.
 		}
 		took := false
 		for _, m := range byName {
@@ -804,11 +806,10 @@ func (f *facts) proveAll(root string, all []*moved) error {
 				}
 			}
 		}
-		if !took {
+		if round++; !took || round == rounds {
 			return nil
 		}
 	}
-	return nil
 }
 
 // ownFile is resource_<name>_own.go: the functions that were inside the function

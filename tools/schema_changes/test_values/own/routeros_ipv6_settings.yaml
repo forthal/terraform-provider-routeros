@@ -2,21 +2,42 @@
 resource: routeros_ipv6_settings
 menu: /ipv6/settings
 careful:
+  accept_router_advertisements:
+    only: ["no", yes-if-forwarding-disabled]
+    why: The router takes an address and a default route from whoever answers.
+  accept_router_advertisements_on:
+    only: [none, lifecycle-a, lifecycle-b]
+    why: The router takes an address and a default route from whoever answers on these interfaces.
   disable_ipv6:
     only: ["no"]
     why: It takes the IPv6 addresses of the router away, and with them a connection over IPv6.
+  disable_link_local_address:
+    only: ["no"]
+    why: Without these addresses the router finds no neighbor over IPv6, and routes to it stop.
+  forward:
+    only: ["yes"]
+    why: Without it the router passes no IPv6 on, also not to a test in another network.
   max_neighbor_entries:
     only: ["8000", "9000"]
     why: With too few entries the router finds none of its neighbors, and answers nobody.
 test:
+  config:
+    why: Interface lists that the values name.
+    hcl: |
+      resource "routeros_interface_list" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_list" "b" {
+        name = "lifecycle-b"
+      }
   values:
     accept_redirects: ["no", yes-if-forwarding-disabled]
-    accept_router_advertisements: ["no", "yes"]
-    accept_router_advertisements_on: [all, dynamic]
+    accept_router_advertisements: [yes-if-forwarding-disabled, "no"]
+    accept_router_advertisements_on: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
     allow_fast_path: [false, true]
     disable_ipv6: [false, false]
-    disable_link_local_address: [false, true]
-    forward: [false, true]
+    disable_link_local_address: [false, false]
+    forward: [true, true]
     max_neighbor_entries: [8000, 9000]
     min_neighbor_entries: [100, 200]
     multipath_hash_policy: [l3, l3-inner]
@@ -25,3 +46,5 @@ test:
     stale_neighbor_timeout: ["70", "80"]
   fixed:
     disable_ipv6: It takes the IPv6 addresses of the router away.
+    disable_link_local_address: It takes the addresses away that IPv6 neighbors find the router by.
+    forward: Without it the router passes no IPv6 on.

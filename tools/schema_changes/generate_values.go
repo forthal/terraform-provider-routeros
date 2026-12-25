@@ -327,10 +327,11 @@ func (f *facts) madeUp(menu, arg string, syntax argSyntax) []string {
 	return v
 }
 
-// notOfTheProbe leaves out items that only the probe makes, and its texts.
+// notOfTheProbe leaves out items that only the probe makes, or the setup of an own part
+// (the names of objects.yaml), and its texts.
 func notOfTheProbe(v []string) []string {
 	switch {
-	case slices.ContainsFunc(v, func(s string) bool { return strings.Contains(s, "t012-") }):
+	case slices.ContainsFunc(v, func(s string) bool { return strings.Contains(s, "t012-") || s == "lifecycle-a" || s == "lifecycle-b" }):
 		return nil
 	case slices.ContainsFunc(v, func(s string) bool { return strings.HasPrefix(s, "t012") }):
 		return []string{"lifecycle", "lifecycle-changed"}

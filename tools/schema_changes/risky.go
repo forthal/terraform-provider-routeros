@@ -90,7 +90,7 @@ var enabledMenus = map[string]string{
 
 // everyInterface are the values of an interface argument that take in the one that
 // the probe is connected through.
-var everyInterface = []string{"all", "static", "dynamic", "ether1"}
+var everyInterface = []string{"all", "any", "static", "dynamic", "ether1"}
 
 // takesEveryInterface tells whether a value of an argument does that. "All but one"
 // (!ether2) nearly always has the one of the connection in it, so it does, too.

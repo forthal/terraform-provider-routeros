@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"os"
+	"path"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -87,5 +88,52 @@ func TestTargetSamples(t *testing.T) {
 	}
 	if s := p.sampleValues("/other", "rd", argSyntax{}); len(s) != 0 {
 		t.Errorf("other menu: got %v", s)
+	}
+}
+
+// Every value of samples.txt is one that the guard lets through, and so is what it needs
+// first. A line of a single menu names an argument that a release has.
+func TestSamplesAreSafe(t *testing.T) {
+	lines, err := loadSamples(filepath.Join("..", "..", samplesFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	menus := map[string]map[string]bool{}
+	for _, dump := range dumps {
+		for key := range dump {
+			menu, arg, _ := strings.Cut(key, " ")
+			if menus[menu] == nil {
+				menus[menu] = map[string]bool{}
+			}
+			menus[menu][arg] = true
+		}
+	}
+	for _, s := range lines {
+		if !strings.Contains(s.path, "*") && !menus[s.path][s.arg] {
+			t.Errorf("%s: no release has %s", s.path, s.arg)
+		}
+		writes := [][2]string{}
+		for _, v := range s.values {
+			writes = append(writes, [2]string{s.arg, v})
+		}
+		for menu, args := range menus {
+			if ok, _ := path.Match(s.path, menu); !ok || !args[s.arg] {
+				continue
+			}
+			risky := riskyOf(menu)
+			for _, w := range slices.Concat(writes, s.with) {
+				name, unset := strings.CutPrefix(w[0], "!")
+				if rule, ok := risky[snake(name)]; ok && !unset && !rule.allows(w[1], false) {
+					t.Errorf("%s %s: risky.go does not allow %s=%s: %s", menu, s.arg, name, w[1], rule.Why)
+				}
+				if !unset && takesEveryInterface(name, w[1]) {
+					t.Errorf("%s %s: %s=%s: %s", menu, s.arg, name, w[1], whyNotEvery)
+				}
+			}
+		}
 	}
 }

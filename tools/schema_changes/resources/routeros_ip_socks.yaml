@@ -11,9 +11,16 @@ setup:
     - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
     - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
     - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
+careful:
+  enabled:
+    only: [false]
+    why: >-
+      A server that is on without a password is a proxy for everybody who reaches its port. The probe changes one field
+      at a time, so it would run like that for a while.
 removal:
   unknown: [auth_method, max_connections, port, version, vrf]
   keep: [connection_idle_timeout]
+  "no": [enabled] # The default. The probe cannot measure it, as it does not write yes.
 example: |
   variable "socks_password" {
     type      = string
@@ -69,11 +76,9 @@ test:
         name       = "lifecycle-b"
         interfaces = [routeros_interface_bridge.b.name]
       }
-  # The server runs only together with a password, and no user exists: nobody can use it.
   values:
     auth_method: [none, password]
     connection_idle_timeout: [3m, 5m]
-    enabled: [false, true]
     max_connections: [100, 300]
     port: [1081, 1082]
     version: ["4", "5"]
@@ -82,8 +87,8 @@ probe:
   auth_method: Is password refused with version=4? Is the default none, and does none clear it?
   connection_idle_timeout: Is the default 2m?
   enabled: >-
-    Write yes only together with version=5 and auth-method=password, or anybody can use the router as a proxy. Is the
-    default no, and does no clear it?
+    By hand only, as `careful` keeps the probe and the test from it: write yes together with version=5 and
+    auth-method=password, without a user. Is the default no, and does no clear it?
   max_connections: Is the default 200?
   port: Is the default 1080?
   version: Is the default 4? Is a change to 4 refused while auth-method is password?

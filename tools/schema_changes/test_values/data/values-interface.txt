@@ -123,7 +123,7 @@
 /interface/bridge/filter out-interface-list all dynamic # measured, see lists/
 /interface/bridge/filter packet-mark lifecycle lifecycle-changed # text
 /interface/bridge/filter packet-type broadcast host # measured, see lists/
-/interface/bridge/filter passthrough no yes # yes or no
+/interface/bridge/filter passthrough yes no with=action=set-priority # RouterOS shows it for this action, and a removal sets yes: see the tests of the resource
 /interface/bridge/filter src-address 192.0.2.1/32 192.0.2.0/24 with=mac-protocol=ip # measured, see samples.txt
 /interface/bridge/filter src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF # measured, see samples.txt
 /interface/bridge/filter src-port 80 443 with=mac-protocol=ip,ip-protocol=tcp # measured, see samples.txt

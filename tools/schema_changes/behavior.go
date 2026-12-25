@@ -32,7 +32,7 @@ const addedDir = "tools/schema_changes/added"
 // argBehavior is what the probe saw of one argument.
 type argBehavior struct {
 	Obs listObservation
-	Why string // why there is no verdict (unknown)
+	Why string // why there is no verdict (unknown), or no order= and dup=
 	// JSON type of the value in print with .json, RouterOS 7.26 and later:
 	// array, string, number, bool or null; "" when not read. An array is a
 	// list even with one value or none.
@@ -142,7 +142,7 @@ func (b argBehavior) line(key string) string {
 		f = append(f, "fixed")
 	}
 	line := strings.Join(f, " ")
-	if b.Obs == obsUnknown && b.Why != "" {
+	if b.Why != "" {
 		line += " # " + strings.Join(strings.Fields(b.Why), " ")
 	}
 	return line

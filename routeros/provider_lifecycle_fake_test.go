@@ -34,6 +34,7 @@ type fakeRouter struct {
 	version  string
 	mu       sync.Mutex
 	settings map[string]bool           // the menus with set and no add
+	keys     map[string]string         // what says which item it is, by such a menu: set does not take it
 	menus    map[string][]MikrotikItem // the items by path
 	last     int
 	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
@@ -108,7 +109,10 @@ func testInOwnProcess(t *testing.T) bool {
 // testFakeRouter starts a router for the test r and points the provider at it.
 func testFakeRouter(t *testing.T, r *lifecycleRun) *fakeRouter {
 	t.Helper()
-	f := &fakeRouter{version: fakeVersion, settings: map[string]bool{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}}
+	f := &fakeRouter{version: fakeVersion, settings: map[string]bool{}, keys: map[string]string{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}}
+	if r.by != "" {
+		f.keys[r.path] = r.field(r.by)
+	}
 	if r.settings {
 		item := MikrotikItem{}
 		f.settings[r.path] = true
@@ -248,6 +252,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case http.MethodPost:
 		if menu, ok := strings.CutSuffix(menu, "/set"); ok {
+			if _, ok := sent[f.keys[menu]]; ok {
+				reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter " + f.keys[menu]})
+				return
+			}
 			for _, item := range f.menus[menu] {
 				if item[".id"] == sent[".id"] || f.settings[menu] && item[".id"] == "" {
 					item.set(sent)

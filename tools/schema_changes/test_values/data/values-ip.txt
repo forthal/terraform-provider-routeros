@@ -625,7 +625,7 @@
 /ip/ssh ciphers 3des-cbc aes-cbc # measured, see lists/
 /ip/ssh forwarding-enabled both no # measured, see lists/
 /ip/ssh host-key-size 2048 # fixed: another size makes a new host key, and SSH clients refuse the router
-/ip/ssh host-key-type ed25519 rsa # measured, see lists/
+/ip/ssh host-key-type rsa # fixed: another type makes a new host key, and SSH clients refuse the router
 /ip/ssh known-hosts-trusted-subnets 192.0.2.0/24 198.51.100.0/24 # measured, see samples.txt
 /ip/ssh known-hosts-validation no yes # yes or no
 /ip/ssh password-authentication no yes # measured, see lists/

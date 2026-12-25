@@ -91,18 +91,10 @@ func (c *queryClient) SendRequest(_ crudMethod, url *URL, _ MikrotikItem, _ inte
 
 // Every data source with a filter has the block, next to the filter, and sends it.
 func TestDatasourceMatchEverywhere(t *testing.T) {
-	// The data source has these sections and does not read them, whatever filter they have.
-	notRead := []string{"routeros_ipv6_firewall mangle", "routeros_ipv6_firewall nat"}
 	checked := 0
 	check := func(name, section string) {
 		t.Helper()
 		checked++
-		if slices.Contains(notRead, name+" "+section) {
-			if slices.Contains(ipv6firewallSections, section) {
-				t.Errorf("%s %s is read now: remove it from notRead", name, section)
-			}
-			return
-		}
 		config := map[string]any{KeyFilter: map[string]any{"id": "*3"}, KeyMatch: []any{matchBlock("id", "*1", "*2")}}
 		if section != "" {
 			config = map[string]any{section: []any{config}}
@@ -514,6 +506,45 @@ func TestDatasourceBridgeFilterPassthrough(t *testing.T) {
 		}
 		if n := len(d.Get("filters").([]any)); n != 1 {
 			t.Errorf("%d rules, want 1", n)
+		}
+	})
+}
+
+// One rule with a negated number does not break the read of the others, and is found by that value.
+func TestDatasourceNegatedNumbers(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		for _, tt := range []struct{ name, list, path string }{
+			{"routeros_ip_firewall", "rules", "/ip/firewall/filter"},
+			{"routeros_ip_firewall", "mangle", "/ip/firewall/mangle"},
+			{"routeros_ip_firewall", "nat", "/ip/firewall/nat"},
+			{"routeros_ipv6_firewall", "rules", "/ipv6/firewall/filter"},
+			{"routeros_ipv6_firewall", "mangle", "/ipv6/firewall/mangle"},
+			{"routeros_ipv6_firewall", "nat", "/ipv6/firewall/nat"},
+		} {
+			for _, field := range []string{"dscp", "priority", "ingress-priority"} {
+				r.set(func(r *menuRouter) {
+					r.menus[tt.path] = []MikrotikItem{{".id": "*1", field: "!3"}, {".id": "*2", field: "3"}, {".id": "*3"}}
+				})
+				attr := KebabToSnake(field)
+				ds := Provider().DataSourcesMap[tt.name]
+				d := schema.TestResourceDataRaw(t, ds.Schema, map[string]any{tt.list: []any{map[string]any{}}})
+				if diags := ds.ReadContext(t.Context(), d, c); len(diags) > 0 {
+					t.Errorf("%s %s with %s: %v", tt.name, tt.list, attr, diags)
+					continue
+				}
+				got := []string{}
+				for _, item := range d.Get(tt.list).([]any) {
+					got = append(got, fmt.Sprint(item.(map[string]any)[attr]))
+				}
+				if want := []string{"!3", "3", ""}; !slices.Equal(got, want) {
+					t.Errorf("%s %s: %s is %q, want %q", tt.name, tt.list, attr, got, want)
+				}
+				found := datasourceItems(t, c, tt.name, tt.list, map[string]any{tt.list: []any{
+					map[string]any{KeyFilter: map[string]any{attr: "!3"}}}})
+				if !slices.Equal(found, []string{"*1"}) {
+					t.Errorf("%s %s: %s = !3 finds %q", tt.name, tt.list, attr, found)
+				}
+			}
 		}
 	})
 }

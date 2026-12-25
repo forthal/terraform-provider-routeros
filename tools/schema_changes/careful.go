@@ -5,11 +5,9 @@ import (
 	"errors"
 	"fmt"
 	"maps"
+	"regexp"
 	"slices"
 	"strings"
-
-	api "github.com/go-routeros/routeros/v3"
-	"github.com/go-routeros/routeros/v3/proto"
 )
 
 // ownCareful is an attribute where a value can cut the connection of the probe
@@ -34,10 +32,10 @@ func (c ownCareful) allows(v string, disabled bool) bool {
 }
 
 // carefulRouter refuses what an own part calls careful, and the risky fields
-// (risky.go), as RouterOS refuses a value. Everything that the probe writes goes
-// through here, wherever the value is from: the syntax, samples.txt, a setup, or
-// what puts a field back. Only an unset (the default) and the value of the router
-// before the probe always pass.
+// (risky.go), with a guardRefusal. Everything that the probe writes goes through
+// here, wherever the value is from: the syntax, samples.txt, a setup, or what puts a
+// field back. Only an unset (the default) and the value of the router before the
+// probe always pass.
 type carefulRouter struct {
 	probeRouter
 	careful map[string]map[string]ownCareful // by menu and attribute
@@ -67,6 +65,26 @@ func (c *carefulRouter) run(ctx context.Context, sentence ...string) ([]map[stri
 	return rows, done, err
 }
 
+// guardRefusal is the error of a command that the probe did not send. RouterOS has not
+// seen it, so it says nothing about what RouterOS takes: whatever would follow from the
+// answer is unknown, with this as the reason.
+type guardRefusal struct{ path, arg, value, why string }
+
+func (e *guardRefusal) Error() string {
+	return fmt.Sprintf("the probe does not write %s %s=%s: %s", e.path, e.arg, e.value, e.why)
+}
+
+// ofGuard tells whether an error is one.
+func ofGuard(err error) bool {
+	var refusal *guardRefusal
+	return errors.As(err, &refusal)
+}
+
+// routerSays tells whether RouterOS refused a command with a message like this.
+func routerSays(re *regexp.Regexp, err error) bool {
+	return err != nil && !ofGuard(err) && re.MatchString(err.Error())
+}
+
 // ofSetup marks the context of an item that another one needs, which a person has
 // written: it can be enabled.
 type ofSetup struct{}
@@ -89,8 +107,7 @@ func (c *carefulRouter) remember(path string, rows []map[string]string) {
 
 func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []string, rules map[string]ownCareful) error {
 	refusedFor := func(arg, v, why string) error {
-		return &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{
-			"message": fmt.Sprintf("the probe does not write %s %s=%s: %s", path, arg, v, why)}}}
+		return &guardRefusal{path, arg, v, why}
 	}
 	refused := func(arg, v string) error { return refusedFor(arg, v, rules[snake(arg)].Why) }
 	args := map[string]string{} // what the command writes

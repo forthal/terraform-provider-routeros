@@ -92,7 +92,9 @@ clean:
 #       otherwise on that version (4 routers). TOOL_TESTS=0 skips the unit
 #       tests of tools/, which CI runs in tool_testing.yml. PART=1/2 runs one half of the
 #       acceptance tests, OFFLINE=0 skips what needs no router. See TESTING.md.
-#   make check-offline [TOOL_TESTS=0]    the part of make check that needs no router
+#   make check-offline [TOOL_TESTS=0]    the part of make check that needs no router:
+#   make check-static [TOOL_TESTS=0]     build, vet, tests of tools/, examples and schema-check, and
+#   make check-unit [PART=1/2]           the unit tests of the provider, or one part of them
 #   make check-plan [SHARDS=n] [PARTS=n] [RUN=regex]
 #       which router of make check runs each test, without starting one
 #   make check-arm64 [CHANNEL=... | VERSION=...]
@@ -129,7 +131,7 @@ CI_REPO := forthal/terraform-provider-routeros
 unexport RUN RELEASES
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe generate own-part check check-offline check-plan check-arm64 check-container ci-test
+	schema-dump schema-probe generate own-part check check-offline check-static check-unit check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -203,13 +205,19 @@ ci-test:
 	if [ -n "$$(git status --porcelain)" ]; then echo "ci-test: uncommitted changes are not tested" >&2; fi; \
 	gh workflow run selected_testing.yml -R $(CI_REPO) --ref "$$branch" -f run="$$run" -f releases='$(subst ','\'',$(value RELEASES))'
 
-check-offline:
+# All unit tests: the PART of make check is one of the acceptance tests.
+check-offline: check-static
+	PART= $(TESTENV) unit
+
+check-static:
 	go build ./...
 	go vet ./...
 	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
-	env -u TF_ACC go test -count=1 ./routeros
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
+
+check-unit:
+	$(if $(PART),PART='$(PART)') $(TESTENV) unit
 
 check: $(if $(filter 0,$(OFFLINE)),,check-offline)
 	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(value RUN),RUN='$(value RUN)') \

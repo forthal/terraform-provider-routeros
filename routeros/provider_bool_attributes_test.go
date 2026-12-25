@@ -293,6 +293,9 @@ func TestAccFirewallFragment(t *testing.T) {
 // The bools of the CRS VLAN translations, which no test router has: left out, nothing is sent for a new item and an
 // item keeps its value when another attribute changes; true to false and back is sent.
 func TestCrsVlanTranslationBools(t *testing.T) {
+	if !testInOwnProcess(t) {
+		return
+	}
 	for _, name := range []string{"ingress", "egress"} {
 		t.Run(name, func(t *testing.T) {
 			p := Provider()

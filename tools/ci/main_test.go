@@ -156,10 +156,12 @@ func TestWatch(t *testing.T) {
 
 func TestSummary(t *testing.T) {
 	_, _, summary := fakeCI(t, "/repos/o/r/actions/runs/42/jobs", "filter=latest&per_page=100", http.StatusOK, map[string]any{
-		"total_count": 10,
+		"total_count": 12,
 		"jobs": []map[string]any{
 			{"name": "Resolve channels", "conclusion": "success"},
-			{"name": "Unit tests, examples and schema", "conclusion": "failure"},
+			{"name": "Unit tests 1/2", "conclusion": "success"},
+			{"name": "Unit tests 2/2", "conclusion": "failure"},
+			{"name": "Examples and schema", "conclusion": "success"},
 			{"name": "x86 long-term (7.24.8) 1/2", "conclusion": "success"},
 			{"name": "x86 long-term (7.24.8) 2/2", "conclusion": "failure"},
 			{"name": "x86 long-term (7.24.8) container", "conclusion": "success"},
@@ -176,15 +178,18 @@ func TestSummary(t *testing.T) {
 		`{"version":"7.25.3","channels":"stable","required":true},`+
 		`{"version":"7.26rc2","channels":"testing,development","required":false}]}`)
 	t.Setenv("PARTS", `["1/2","2/2","container"]`)
+	t.Setenv("UNIT_PARTS", `["1/2","2/2"]`)
 	if err := cmdSummary(context.Background(), &bytes.Buffer{}); err != nil {
 		t.Fatal(err)
 	}
 	got := readFile(t, summary)
-	if n := strings.Count(got, "\n| "); n != 13 {
-		t.Errorf("%d rows, want one for each of the 13 jobs:\n%s", n, got)
+	if n := strings.Count(got, "\n| "); n != 15 {
+		t.Errorf("%d rows, want one for each of the 15 jobs:\n%s", n, got)
 	}
 	for _, row := range []string{
-		"| all | all | no router | ❌ failure |",
+		"| all | all | no router, unit tests 1/2 | ✅ passed |",
+		"| all | all | no router, unit tests 2/2 | ❌ failure |",
+		"| all | all | no router, examples and schema | ✅ passed |",
 		"| long-term | 7.24.8 | x86 1/2 | ✅ passed |",
 		"| long-term | 7.24.8 | x86 2/2 | ❌ failure |",
 		"| long-term | 7.24.8 | x86 container | ✅ passed |",
@@ -235,7 +240,7 @@ func TestSelectedRunsAreNotAcceptanceRuns(t *testing.T) {
 		return names
 	}
 	full, part := names(acceptance), names(selected)
-	if !slices.Contains(full, "Acceptance result") || !slices.Contains(full, offlineJob) || len(part) != 3 {
+	if !slices.Contains(full, "Acceptance result") || !slices.Contains(full, unitJob) || !slices.Contains(full, staticJob) || len(part) != 3 {
 		t.Fatalf("names of module_testing.yml %q, of selected_testing.yml %q", full, part)
 	}
 	for _, p := range part {

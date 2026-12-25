@@ -170,7 +170,7 @@ func TestZeroValues(t *testing.T) {
 			}
 			steps = append(steps, s)
 		}
-		resource.UnitTest(t, resource.TestCase{Steps: steps})
+		testUnitTest(t, resource.TestCase{Steps: steps})
 		return
 	}
 	if os.Getenv("TF_ACC") != "" || testing.Short() {

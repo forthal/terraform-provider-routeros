@@ -227,6 +227,12 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       router (`make check-offline`) runs once for all versions. "Acceptance
       result" needs all of them. More routers on one runner were not an
       option: it has four CPUs, and each router has two.
+    - *(added 2026-12-25)* The unit tests have jobs of their own, split by their
+      times in the same way (`make check-unit PART=1/2`), and examples and
+      schema another one (`make check-static`). The common test of each resource
+      also runs on a fake router there, so they grow with every resource that
+      uses it: they took over ten minutes with the new steps. Terraform now gets
+      only the resources that a test names, which halves the CPU time.
     - `TestAccListAttributes` is three tests with a third of its table each.
     - The QEMU packages come from the Actions cache, with a checksum, and from
       apt when they are not there (`.github/actions/install-qemu`). Fewer
@@ -237,16 +243,18 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
       longest x86 job took 28 minutes before (7.26rc4) and 12 after (7.24.8,
       on a slow machine; the others took 8 to 10). A pull request leaves the
       pairs out; its run is not measured yet.
-    - A run has up to 13 jobs at the same time (four for each of three
-      versions, and the one without a router), 17 when all four channels have
+    - A run has up to 15 jobs at the same time (four for each of three
+      versions, and three without a router; one of those until 2026-12-25), 19
+      when all four channels have
       versions of their own. A pull request that changes the provider starts
       four short jobs besides (generated docs, tool tests, lint, Go cache),
       and one that changes `go.mod` six (also govulncheck and the check of the
-      release watch): 17 or 19 jobs with three versions, 21 or 23 with four.
+      release watch): 19 or 21 jobs with three versions, 23 or 25 with four.
       GitHub runs 20 jobs at a time for an account on the Free plan
       and 40 on Pro (docs.github.com, "Actions limits", read 2026-12-24), and
-      the others wait. So on Free one pull request fits with three versions.
-      With four, one to three of its jobs wait until a short one is done, and
+      the others wait. So on Free one pull request fits with three versions,
+      but for one job when it changes `go.mod`.
+      With four, three to five of its jobs wait until a short one is done, and
       the jobs of a second pull request at the same time wait for the first.
     *Amended 2026-12-24:* CI can also run only the tests that a change needs,
     started by hand on a branch (`make ci-test`). Before, a change was tested on
@@ -308,6 +316,7 @@ Extrapolated, a full run takes roughly 5–10 minutes per router.
     | `make testenv-down [NAME=…]` | Stops the router and deletes its overlay |
     | `make check [CHANNEL=… \| VERSION=…]` | *(added)* Builds, vets, runs unit tests, examples and `schema-check`, then the acceptance tests on fresh routers (4 shards for one version, 2 each for all channels; the first shard also runs the smoke test) and removes the routers. *(2026-12-23)* `PART=1/2` runs half of the tests, `OFFLINE=0` skips the steps before them |
     | `make check-offline`, `make check-plan` | *(added 2026-12-23)* The steps of `make check` that need no router; which router runs which test |
+    | `make check-unit [PART=1/2]`, `make check-static` | *(added 2026-12-25)* The two halves of `make check-offline`: the unit tests of the provider, or a part of them; everything else |
     | `make check-arm64 VERSION=…` | *(added)* The `_arm64` tests and the smoke test on arm64 CHR |
     | `make check-container VERSION=…` | *(added 2026-12-22)* The container test on a router with device-mode `container=yes`; CI runs it on x86 |
     | `make smoke`, `make examples` | *(added)* `terraform apply` of a small configuration; `terraform validate` of every example |

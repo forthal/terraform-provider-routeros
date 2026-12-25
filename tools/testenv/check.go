@@ -256,6 +256,13 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 	if run == "" {
 		run = "^TestAcc"
 	}
+	return listMatching(ctx, root, testBin, run, reAccTest)
+}
+
+var reAccTest = regexp.MustCompile(`^TestAcc`)
+
+// listMatching returns what of the test binary matches run, of the names in keep.
+func listMatching(ctx context.Context, root, testBin, run string, keep *regexp.Regexp) ([]string, error) {
 	cmd := exec.CommandContext(ctx, testBin, "-test.list", run)
 	cmd.Dir = filepath.Join(root, "routeros")
 	b, err := cmd.Output()
@@ -264,7 +271,7 @@ func listTests(ctx context.Context, root, testBin, run string) ([]string, error)
 	}
 	var tests []string
 	for _, line := range strings.Split(string(b), "\n") {
-		if strings.HasPrefix(line, "TestAcc") {
+		if keep.MatchString(line) {
 			tests = append(tests, line)
 		}
 	}

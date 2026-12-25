@@ -17,6 +17,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"syscall"
 	"time"
 
 	api "github.com/go-routeros/routeros/v3"
@@ -533,7 +534,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		}
 	}
 	for _, it := range extras {
-		id, err := p.addItem(ctx, it)
+		id, err := p.addItem(withSetup(ctx), it)
 		if err != nil {
 			return fail(fmt.Errorf("extra item %s: %w", it.path, err))
 		}
@@ -572,7 +573,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		setup.items, setup.args = nil, own.Set
 	}
 	for _, it := range setup.items {
-		id, err := p.addItem(ctx, it)
+		id, err := p.addItem(withSetup(ctx), it)
 		if err != nil {
 			return fail(err)
 		}
@@ -1376,7 +1377,7 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 		}
 	}()
 	for _, it := range setup.Needs {
-		id, err := p.addItem(ctx, probeItem{it.Menu, it.Set})
+		id, err := p.addItem(withSetup(ctx), probeItem{it.Menu, it.Set})
 		if err != nil {
 			return menuFresh{Why: fmt.Sprintf("setup %s: %v", it.Menu, err)}, true
 		}
@@ -1567,7 +1568,8 @@ func menuCandidates(dump syntaxDump, path string, have []probeCandidate) []probe
 	for _, arg := range dump.args(path) {
 		a, _ := dump.get(path, arg)
 		t := classify(arg, a)
-		if !t.List && !t.Unknown && !t.asksList() || hardwareSkip(path, arg) || skipArg(path, arg) ||
+		only, few := onlyArgs[path]
+		if !t.List && !t.Unknown && !t.asksList() || hardwareSkip(path, arg) || skipArg(path, arg) || few && !only[arg] ||
 			slices.ContainsFunc(out, func(c probeCandidate) bool { return c.arg == arg }) {
 			continue
 		}
@@ -1637,7 +1639,7 @@ func listProbeCmd(filter string) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 3*time.Hour)
 	defer cancel()
 	sig := make(chan os.Signal, 1)
-	signal.Notify(sig, os.Interrupt)
+	signal.Notify(sig, os.Interrupt, syscall.SIGTERM) // CI cancels with SIGTERM
 	defer signal.Stop(sig)
 	go func() {
 		select {
@@ -1720,7 +1722,7 @@ func listProbeCmd(filter string) error {
 	if err != nil {
 		return err
 	}
-	p.r, p.setups = &carefulRouter{probeRouter: router, careful: careful}, own.setups
+	p.r, p.setups = &carefulRouter{probeRouter: router, careful: careful, switched: switchedMenus(dump)}, own.setups
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
@@ -1730,6 +1732,9 @@ func listProbeCmd(filter string) error {
 	if slices.Equal(menus, []string{existingMenus}) {
 		cleared, err1 := loadCleared(files.cleared)
 		info, err2 := loadMenus(filepath.Join(menusDir, version+".txt"))
+		if errors.Is(err2, fs.ErrNotExist) {
+			err2 = fmt.Errorf("-menu existing needs what RouterOS %s can unset: run -menu-dump %s first", version, version)
+		}
 		if err := errors.Join(err1, err2); err != nil {
 			return err
 		}
@@ -1771,8 +1776,14 @@ func listProbeCmd(filter string) error {
 		}
 		return strings.HasPrefix(path, filter)
 	}
-	res, err := files.kept(wanted, filter == "" && len(menus) == 0)
+	all := filter == "" && len(menus) == 0
+	res, err := files.kept(wanted, all)
 	if err != nil {
+		return err
+	}
+	// Until the last menu the files keep the lines of those that are not done yet.
+	old, err := files.kept(func(string) bool { return false }, false)
+	if err != nil && !all {
 		return err
 	}
 	if p.samples, err = loadSamples(samplesFile); err != nil {
@@ -1791,29 +1802,44 @@ func listProbeCmd(filter string) error {
 	}
 	slices.Sort(paths)
 	var unprobed []string
+	written := 0
 	for _, path := range paths {
 		if ctx.Err() != nil || router.lost != nil {
 			break
 		}
+		one := newProbeResults()
 		if fresh[path] {
 			if m, ok := p.fresh(ctx, path, dump); ok {
-				res.menus[path] = m
+				one.menus[path] = m
 				if !m.Added {
 					unprobed = append(unprobed, fmt.Sprintf("%s: no new item (%s)", path, m.Why))
 				}
 			}
 		}
 		if len(cands[path]) > 0 && ctx.Err() == nil {
-			p.guardedMenu(ctx, path, dump, cands[path], res.args, &unprobed)
+			p.guardedMenu(ctx, path, dump, cands[path], one.args, &unprobed)
 		}
 		if whole[path] && ctx.Err() == nil {
-			unprobed = append(unprobed, p.clearInto(ctx, path, dump, res.cleared)...)
+			unprobed = append(unprobed, p.clearInto(ctx, path, dump, one.cleared)...)
 		}
+		if ctx.Err() != nil || router.lost != nil {
+			break // The menu is not done.
+		}
+		res.add(one)
+		old.drop(path)
+		if err := files.write(version, res.over(old)); err != nil {
+			return errors.Join(err, errors.New(restoreReport(p.failedRestores)))
+		}
+		written++
 	}
-	if router.lost != nil {
-		return fmt.Errorf("%v, nothing written; %s", router.lost, restoreReport(p.failedRestores))
+	stopped := router.lost
+	if stopped == nil {
+		stopped = ctx.Err()
 	}
-	return p.finish(ctx, files, version, res, unprobed)
+	if stopped != nil {
+		return fmt.Errorf("stopped (%w), %d of %d menus written; %s", stopped, written, len(paths), restoreReport(p.failedRestores))
+	}
+	return p.finish(files, version, res, unprobed)
 }
 
 // guardedMenu probes a menu behind its guard (pathGuards), if it has one,
@@ -1919,27 +1945,57 @@ type probeResults struct {
 	cleared map[string]clearBehavior // "path argument"
 }
 
-// finish writes what the probe saw, unless it was stopped.
-func (p *prober) finish(ctx context.Context, files probeFiles, version string, res probeResults, unprobed []string) error {
-	if err := ctx.Err(); err != nil {
-		return fmt.Errorf("stopped (%v), nothing written; %s", err, restoreReport(p.failedRestores))
+func newProbeResults() probeResults {
+	return probeResults{map[string]argBehavior{}, map[string]menuFresh{}, map[string]clearBehavior{}}
+}
+
+func (r probeResults) add(o probeResults) {
+	maps.Copy(r.args, o.args)
+	maps.Copy(r.menus, o.menus)
+	maps.Copy(r.cleared, o.cleared)
+}
+
+// drop removes a menu.
+func (r probeResults) drop(path string) {
+	of := func(key string) bool { menu, _, _ := strings.Cut(key, " "); return menu == path }
+	maps.DeleteFunc(r.args, func(k string, _ argBehavior) bool { return of(k) })
+	maps.DeleteFunc(r.menus, func(k string, _ menuFresh) bool { return of(k) })
+	maps.DeleteFunc(r.cleared, func(k string, _ clearBehavior) bool { return of(k) })
+}
+
+// over is r, and what only o has.
+func (r probeResults) over(o probeResults) probeResults {
+	out := newProbeResults()
+	if o.args != nil {
+		out.add(o)
 	}
+	out.add(r)
+	return out
+}
+
+// write writes the files of a release.
+func (files probeFiles) write(version string, res probeResults) error {
 	for _, file := range []string{files.lists, files.added, files.cleared} {
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			return err
 		}
 	}
-	if err := writeLists(files.lists, version, res.args); err != nil {
+	if err := errors.Join(writeLists(files.lists, version, res.args), writeAdded(files.added, version, res.menus)); err != nil {
 		return err
 	}
-	if err := writeAdded(files.added, version, res.menus); err != nil {
+	if len(res.cleared) == 0 {
+		return nil
+	}
+	return writeCleared(files.cleared, version, res.cleared)
+}
+
+// finish writes the files with what the probe saw, and reports.
+func (p *prober) finish(files probeFiles, version string, res probeResults, unprobed []string) error {
+	if err := files.write(version, res); err != nil {
 		return err
 	}
 	wrote := files.lists + " and " + files.added
 	if len(res.cleared) > 0 {
-		if err := writeCleared(files.cleared, version, res.cleared); err != nil {
-			return err
-		}
 		wrote += " and " + files.cleared
 	}
 	log.Printf("wrote %s; no verdict:", wrote)
@@ -1973,7 +2029,7 @@ func isTestenv(ctx context.Context, r probeRouter) error {
 // menus that are not wanted, or nothing when it probes all of them. A file that
 // cannot be read stops the probe, which would otherwise drop the other menus.
 func (files probeFiles) kept(wanted func(path string) bool, all bool) (probeResults, error) {
-	res := probeResults{map[string]argBehavior{}, map[string]menuFresh{}, map[string]clearBehavior{}}
+	res := newProbeResults()
 	if all {
 		return res, nil
 	}

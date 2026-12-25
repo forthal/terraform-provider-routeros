@@ -100,7 +100,7 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 	added := []string{}
 	defer func() { p.cleanup(context.WithoutCancel(ctx), &probeTarget{setup: added}) }()
 	for _, it := range setup.Needs {
-		id, err := p.addItem(ctx, probeItem{it.Menu, it.Set})
+		id, err := p.addItem(withSetup(ctx), probeItem{it.Menu, it.Set})
 		if err != nil {
 			return nil, fmt.Errorf("setup %s: %w", it.Menu, err)
 		}

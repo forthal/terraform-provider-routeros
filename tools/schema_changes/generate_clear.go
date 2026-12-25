@@ -155,7 +155,7 @@ func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, erro
 			continue
 		}
 		v := f.sample(own.Menu, arg)
-		if c, ok := own.Careful[snake(arg)]; ok && len(c.Only) > 0 {
+		if c, ok := own.safe()[snake(arg)]; ok && len(c.Only) > 0 {
 			v = c.Only[0]
 		}
 		if v == "" {
@@ -165,6 +165,11 @@ func (f *facts) sampleItem(own *ownPart, info menuInfo) (map[string]string, erro
 	}
 	if _, ok := f.arguments(own.Menu)["disabled"]; ok {
 		item["disabled"] = "yes"
+	}
+	for _, arg := range slices.Sorted(maps.Keys(item)) {
+		if c, ok := own.safe()[snake(arg)]; ok && !c.allows(item[arg], item["disabled"] == "yes") {
+			return nil, fmt.Errorf("setup.set: careful does not allow %s=%s: %s", arg, item[arg], c.Why)
+		}
 	}
 	return item, nil
 }
@@ -184,11 +189,17 @@ func (f *facts) sample(menu, arg string) string {
 }
 
 // clearLine is a line of the tables for the tests on a router: "field=value",
-// and what has to be set with it.
+// and what has to be set with it. "" is for a field that nobody writes.
 func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	menu, v := own.Menu, a.clear.value
-	if c, ok := own.Careful[a.name]; ok && v == "" {
-		v = c.Only[0]
+	_, disabled := f.arguments(menu)["disabled"] // sampleItem has it then
+	rules := own.safe()
+	if c, ok := rules[a.name]; ok && (v == "" || !c.allows(v, disabled)) {
+		i := slices.IndexFunc(c.Only, func(v string) bool { return v != "" })
+		if i < 0 {
+			return "", nil // Nobody writes it.
+		}
+		v = c.Only[i]
 	}
 	if v == "" {
 		v = f.sample(menu, a.arg)
@@ -200,6 +211,9 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	line := a.arg + "=" + escape(v)
 	if s, ok := samplesFor(f.samples, menu, a.arg); ok {
 		for _, kv := range s.with {
+			if c, ok := rules[snake(kv[0])]; ok && !c.allows(kv[1], disabled) {
+				return "", fmt.Errorf("%s: samples.txt has it with %s=%s, which careful does not allow: %s", a.name, kv[0], kv[1], c.Why)
+			}
 			line += " " + kv[0] + "=" + escape(kv[1])
 		}
 	}

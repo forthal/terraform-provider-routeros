@@ -125,6 +125,9 @@ func (f *fakeQueueTypes) reported(item MikrotikItem) MikrotikItem {
 }
 
 func TestQueueTypeTerraform(t *testing.T) {
+	if !testInOwnProcess(t) {
+		return
+	}
 	if _, err := exec.LookPath("terraform"); err != nil {
 		t.Skip("needs terraform")
 	}
@@ -135,7 +138,7 @@ func TestQueueTypeTerraform(t *testing.T) {
 	t.Run("steps on a router", func(t *testing.T) {
 		fake := testFakeQueueTypes(t)
 		defer func() { t.Log(strings.Join(fake.sent, "\n")) }()
-		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
+		testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: queueTypeSchemeSteps()})
 	})
 	// RouterOS does not report cake-mpu when it is 0: a value removed outside Terraform is set again.
 	t.Run("cake_mpu changed on the router", func(t *testing.T) {
@@ -154,7 +157,7 @@ resource "routeros_queue_type" "test" {
 			}
 			return nil
 		}
-		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+		testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 			{Config: config, Check: mpu},
 			{
 				PreConfig: func() {
@@ -170,7 +173,7 @@ resource "routeros_queue_type" "test" {
 	for attr, steps := range queueTypeHiddenSchemeSteps(t) {
 		t.Run("hidden scheme/"+attr, func(t *testing.T) {
 			testFakeQueueTypes(t)
-			resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+			testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 		})
 	}
 	for _, c := range []struct {
@@ -253,5 +256,5 @@ resource "routeros_queue_type" "test" {
 }
 %s`, providerConfig, a, other)})
 	}
-	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+	testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 }

@@ -26,7 +26,8 @@ import (
 // with it.
 
 // schemaFields are the fields of an attribute as text, by name. A function is
-// what it does with sample values, or the name of the helper.
+// the name of the helper, or what it does with sample values, and next to that how
+// it is written (compare_source.go).
 type schemaFields map[string]string
 
 // describeResource has the attributes of a resource, and "" for the resource.
@@ -44,8 +45,13 @@ func describeResource(r *schema.Resource, samples []string) map[string]schemaFie
 		out[name] = describeSchema(s, samples)
 		if block, ok := s.Elem.(*schema.Resource); ok {
 			for inside, fields := range describeResource(block, samples) {
-				if inside != "" {
-					out[name+"."+inside] = fields
+				if inside == "" {
+					continue
+				}
+				out[name+"."+inside] = fields
+				if r.Schema[routeros.MetaResourcePath] != nil {
+					path, _ := r.Schema[routeros.MetaResourcePath].Default.(string)
+					fields["Since"] = routeros.MinVersionAttributes()[path][name+"."+inside]
 				}
 			}
 		}
@@ -66,7 +72,8 @@ func describeResource(r *schema.Resource, samples []string) map[string]schemaFie
 func describeSchema(s *schema.Schema, samples []string) schemaFields {
 	f := schemaFields{"Type": strings.TrimPrefix(s.Type.String(), "Type"), "Description": strings.TrimSpace(s.Description), "Deprecated": s.Deprecated}
 	for name, v := range map[string]bool{"Required": s.Required, "Optional": s.Optional, "Computed": s.Computed,
-		"ForceNew": s.ForceNew, "Sensitive": s.Sensitive} {
+		"ForceNew": s.ForceNew, "Sensitive": s.Sensitive, "DiffSuppressOnRefresh": s.DiffSuppressOnRefresh,
+		"Validated": s.ValidateFunc != nil || s.ValidateDiagFunc != nil} {
 		if v {
 			f[name] = "true"
 		}
@@ -84,6 +91,9 @@ func describeSchema(s *schema.Schema, samples []string) schemaFields {
 		if len(v) > 0 {
 			f[name] = strings.Join(v, ",")
 		}
+	}
+	if s.ConfigMode != schema.SchemaConfigModeAuto {
+		f["ConfigMode"] = fmt.Sprint(s.ConfigMode)
 	}
 	f["DiffSuppressFunc"] = funcName(s.DiffSuppressFunc)
 	f["StateFunc"] = funcName(s.StateFunc)
@@ -165,7 +175,9 @@ func schemaOfCmd(resources string) error {
 // and the ends of the ranges of the menu, the numbers next to them, and
 // values of other kinds.
 func (f *facts) validationSamples(menu string) []string {
-	out := []string{"", "x", "a,b", "0", "1", "-1", "5s", "1m30s", "192.0.2.1", "2001:db8::1", "02:00:00:00:00:01", "yes", "none"}
+	out := []string{"", "x", "a,b", "0", "1", "-1", "5s", "1m30s", "192.0.2.1", "2001:db8::1", "02:00:00:00:00:01", "yes", "none",
+		"192.0.2.1/24", "192.0.2.0/24", "2001:db8::/64", "192.0.2.1-192.0.2.9", "02:00:00:00:00:01/FF:FF:FF:FF:FF:FF",
+		"!x", "!1", "!192.0.2.1", "!192.0.2.0/24", "!02:00:00:00:00:01", "1-5", "1,5-9", "1.5", "0x1f", "100%"}
 	for arg := range f.arguments(menu) {
 		t, _ := f.typeOf(menu, arg)
 		out = append(out, t.samples()...)
@@ -295,6 +307,11 @@ func (f *facts) compareGenerated(root, dir string, all []*generated, own map[str
 		names = append(names, g.own.Resource)
 		samples[g.own.Resource] = f.validationSamples(g.own.Menu)
 	}
+	// How the functions are written, on both sides.
+	texts, err := functionTextsOf(filepath.Join(root, "routeros"), files, all, samples)
+	if err != nil {
+		return nil, err
+	}
 	in, err := json.Marshal(samples)
 	if err != nil {
 		return nil, err
@@ -326,6 +343,9 @@ func (f *facts) compareGenerated(root, dir string, all []*generated, own map[str
 		}
 		for _, a := range slices.Sorted(maps.Keys(attributes)) {
 			old, new := byHand[a], generated[name][a]
+			if len(old) > 0 && len(new) > 0 {
+				old, new = withTexts(old, texts[name][0][a]), withTexts(new, texts[name][1][a])
+			}
 			fields := map[string]bool{}
 			for k := range old {
 				fields[k] = true

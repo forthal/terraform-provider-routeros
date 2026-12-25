@@ -105,8 +105,8 @@ writes. The rest comes from the files here. `make generate` writes, for each own
 part:
 
 - `routeros/resource_<name>.go`, and the data of its test in
-  `routeros/resource_<name>_lifecycle_test.go`, with the test function unless
-  there is one by hand in `routeros/resource_<name>_test.go`;
+  `routeros/resource_<name>_lifecycle_test.go`, with the test function. A test by
+  hand of the same name is an error: what is special in it goes into `test`;
 - `examples/resources/<resource>/`, the example and the import;
 - its lines in `routeros/provider_generated.go`: the resource, what clears its
   attributes, which can be unset, and the first release with an attribute; and in
@@ -123,6 +123,11 @@ again, changes every attribute to a second value, changes the item behind the ba
 of Terraform, adds a second item, imports it, and leaves out each attribute. Without
 a router it runs on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. An
 attribute without two values, and without a reason in `test`, is a gap.
+
+An argument that is a secret needs one thing by hand: `TestSecretItems` fails until
+`secretItems` in `routeros/provider_hidden_secrets_acc_test.go` has it, with an item
+on which the test sees that RouterOS hides the value, or `secretsNotRead` has the
+reason why nobody can.
 
 ### A new menu
 
@@ -187,7 +192,7 @@ more than fill `resSchema` and return the resource.
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
@@ -229,6 +234,15 @@ test:
   so on. `{object: menu}` stands for the first and the second, and adds them to the
   configuration. For a list it is the first alone, and then both. An item that is not
   there goes into `config`, with `{ref: expression, is: value}`.
+- `{lookup: function, offline: value}` is a value that only the router knows, such as
+  the name of its radio. The function is in the own test file, and the tests without a
+  router have `offline`.
+- `skip` names a step of the common test (TESTING.md), with the reason.
+- What `careful` or `risky.go` does not allow is an error in each of these places, and
+  one that is safe only while the item is disabled wherever a step enables the item or
+  leaves `disabled` out. Such an attribute takes no `lookup`, and a `ref` only to
+  another resource. One without any safe value goes to `untested` by itself, with the
+  reason of `risky.go`.
 - A value that RouterOS takes only next to another one (`with=` in `samples.txt`)
   gets a test of its own when the generator made it up, and is an error in `values`:
   move it to `apart`. Such a test keeps what `add` requires, and a fixed `disabled`.
@@ -268,18 +282,25 @@ that depends on another argument, `never` one that nothing clears, and `unknown`
 the reason why there is no verdict. In a menu with settings the export tells what is
 a default.
 
-The probe enables an item only to measure `disabled`. It changes the router, as for
-the lists below: use a test router. What `careful` does not allow it never writes,
+The probe enables an item only to measure `disabled`, and only in the menus of
+`enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere
+`disabled` stays without a measurement, and the report says so: an enabled VRF, dot1x
+server or queue with the sample values takes the connection away. An enabled item
+never gets `all`, `static`, `dynamic` or `ether1` for an interface. The probe changes
+the router, as for the lists below: use a test router. What `careful` does not allow it never writes,
 wherever the value is from: an argument is then measured with the safe values, or
 not at all. Write `careful` before the first probe of such a menu.
 
 `risky.go` has the fields that can restart, reset or lock out a router in any menu,
 such as `watch-address` of the watchdog, with the values that are safe. The probe and
 the tests keep to them without an own part, an own part may allow less and never more,
-and a new resource with such a field has to name it in `careful`.
+and `disabled` gives way only to an own part that names it, or the chain of a firewall
+rule (`safeBy`).
 
 `-menu existing` stands for the menus of the provider with an argument whose clearing
-value has no source: a plan cannot show the removal of such an argument.
+value has no source: a plan cannot show the removal of such an argument. The probe
+writes its files after each menu, so that a run that is stopped, or takes more than
+three hours, keeps the menus that are done.
 
 ### The tests of the generator
 

@@ -178,9 +178,9 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSev
 //  2. created with the first values
 //  3. changed in place to the second values, or replaced where an attribute needs
 //     that
-//  4. put back to them after somebody else has changed the item on the router, and
-//     in the other spellings
-//  5. next to a second item, which has the first values
+//  4. in the other spellings of a value, with an empty plan
+//  5. put back to the second values after somebody else has changed the item on the
+//     router, next to a second item, which has the first values
 //  6. the own steps
 //  7. imported by the ID and by the name, and compared
 //  8. without the optional attributes: the router loses the values whose removal
@@ -590,18 +590,19 @@ func (r *lifecycleRun) run(t *testing.T) {
 
 	test := func(steps ...resource.TestStep) {
 		t.Helper()
-		run := resource.Test
-		if r.offline {
-			run = resource.UnitTest
-		}
-		run(t, resource.TestCase{
+		c := resource.TestCase{
 			// Without clearedServer: the steps check every attribute on the router themselves.
 			ProtoV5ProviderFactories: protoFactories{
 				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
 			},
 			Steps:        steps,
 			CheckDestroy: r.checkDestroyed,
-		})
+		}
+		if r.offline {
+			testUnitTest(t, c)
+		} else {
+			resource.Test(t, c)
+		}
 		if t.Failed() {
 			t.FailNow()
 		}
@@ -634,9 +635,6 @@ func (r *lifecycleRun) run(t *testing.T) {
 	} else {
 		update = create
 	}
-	if r.runs(t, stepDrift) {
-		steps = append(steps, r.driftStep(t, create, update)...)
-	}
 	if len(r.own.spelled) > 0 {
 		body := maps.Clone(update)
 		for name, s := range r.own.spelled {
@@ -646,10 +644,14 @@ func (r *lifecycleRun) run(t *testing.T) {
 		}
 		steps = append(steps, resource.TestStep{Config: providerConfig + r.own.config.hcl + r.hcl(body), PlanOnly: true})
 	}
-	if r.runs(t, stepSeveral) {
-		steps = append(steps, r.severalStep(create, update)...)
+	var drift []resource.TestStep
+	if r.runs(t, stepDrift) {
+		drift = r.driftStep(t, create, update)
 	}
-
+	if r.runs(t, stepSeveral) {
+		drift = r.withOther(t, drift, create, update)
+	}
+	steps = append(steps, drift...)
 	for _, s := range r.own.beforeImport {
 		body := maps.Clone(update)
 		maps.Copy(body, s.values)
@@ -671,17 +673,28 @@ func (r *lifecycleRun) run(t *testing.T) {
 		ResourceName:      r.address(),
 		ImportState:       true,
 		ImportStateVerify: true,
+		ImportStateCheck:  r.isImported(create, update),
 		ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
 			slices.Sorted(maps.Keys(r.notImported))),
 	}
 	if r.runs(t, stepImport) {
 		steps = append(steps, imported)
 	}
-	if id := r.importName(update); id != "" && r.runs(t, stepImportByName) {
-		imported.ImportStateId = id
-		steps = append(steps, imported)
+	if r.runs(t, stepImportByName) {
+		switch id := r.importName(update); {
+		case id != "":
+			imported.ImportStateId = id
+			steps = append(steps, imported)
+		case !r.settings:
+			t.Logf("without the step %q: the values have no name and no comment that RouterOS shows", stepImportByName)
+		}
 	}
 	if r.runs(t, stepLeftOut) {
+		for _, name := range slices.Sorted(maps.Keys(update)) {
+			if r.oneOf(name) {
+				t.Logf("the step %q keeps %s: the schema wants it, or another one in its place", stepLeftOut, name)
+			}
+		}
 		steps = append(steps, r.leftOutSteps(create, update)...)
 	}
 	test(steps...)
@@ -1139,19 +1152,79 @@ func (r *lifecycleRun) importName(values map[string]any) string {
 	return ""
 }
 
-// severalStep adds a second item with the first values. The provider must not take
-// the one for the other. A menu whose items have an order has that in orderSteps.
-func (r *lifecycleRun) severalStep(create, update map[string]any) []resource.TestStep {
-	if r.settings || settable(r.schema, KeyPlaceBefore) || sameValues(create, update) {
+// isImported checks that an import has the item of the test, and not the second
+// one next to it: that is in the state, too, and ImportStateVerify would compare it
+// with itself.
+func (r *lifecycleRun) isImported(create, update map[string]any) resource.ImportStateCheckFunc {
+	want := map[string]string{}
+	for _, name := range slices.Sorted(maps.Keys(update)) {
+		if r.notReported[name] || r.notImported[name] || sameValues(map[string]any{"": create[name]}, map[string]any{"": update[name]}) {
+			continue
+		}
+		switch v := update[name].(type) {
+		case string:
+			if name == KeyName || name == KeyComment { // The state can have another one written otherwise.
+				want[name] = v
+			}
+		case int, bool:
+			want[name] = fmt.Sprint(v)
+		}
+	}
+	return func(states []*terraform.InstanceState) error {
+		if len(states) != 1 {
+			return fmt.Errorf("the import has %d items, want 1", len(states))
+		}
+		for _, name := range slices.Sorted(maps.Keys(want)) {
+			if got := states[0].Attributes[name]; got != want[name] {
+				return fmt.Errorf("the import has another item: %s is %q, and the one of the test has %q", name, got, want[name])
+			}
+		}
 		return nil
 	}
-	if name, ok := create[KeyName]; ok && reflect.DeepEqual(name, update[KeyName]) {
-		return nil // Two items cannot have one name.
+}
+
+// withOther adds a second item with the first values, to the step of the drift
+// where there is one: each step takes ten runs of Terraform. The provider must not
+// take the one item for the other: the second one is there first, and then this one
+// is changed. Without a step of the drift it is changed here, and back. A menu whose items have an order has that in
+// orderSteps.
+//
+// The item of the test depends on the second one, so that Terraform removes that
+// before it changes this one: the next step can give it the name that the second
+// one has, and RouterOS takes no name twice.
+func (r *lifecycleRun) withOther(t *testing.T, drift []resource.TestStep, create, update map[string]any) []resource.TestStep {
+	t.Helper()
+	if r.settings || settable(r.schema, KeyPlaceBefore) {
+		return drift
 	}
-	step := r.step(update, r.expectSet(update))
-	step.Config += r.hclOf("other", create)
-	step.Check = resource.ComposeAggregateTestCheckFunc(step.Check, r.checkItem(r.resource+".other", r.expectSet(create)))
-	return []resource.TestStep{step}
+	without := func(why string) []resource.TestStep {
+		t.Logf("without the step %q: %s", stepSeveral, why)
+		return drift
+	}
+	if sameValues(create, update) {
+		return without("every argument has one value, and a second item would be the same")
+	}
+	if name, ok := create[KeyName]; ok && reflect.DeepEqual(name, update[KeyName]) {
+		return without("two items cannot have one name")
+	}
+	if len(drift) == 0 {
+		drift = []resource.TestStep{r.step(update, r.expectSet(update))}
+		for _, name := range slices.Sorted(maps.Keys(update)) {
+			if name != KeyName && !r.replaced[name] && !reflect.DeepEqual(create[name], update[name]) {
+				changed := maps.Clone(update)
+				changed[name] = create[name]
+				drift = []resource.TestStep{r.step(changed, r.expectSet(changed)), drift[0]}
+				break
+			}
+		}
+	}
+	other := r.resource + ".other"
+	for i := range drift {
+		step := &drift[i]
+		step.Config = strings.TrimSuffix(step.Config, "}\n") + "  depends_on = [" + other + "]\n}\n" + r.hclOf("other", create)
+		step.Check = resource.ComposeAggregateTestCheckFunc(step.Check, r.checkItem(other, r.expectSet(create)))
+	}
+	return drift
 }
 
 // driftStep changes the item behind the back of Terraform, back to the values of

@@ -68,6 +68,15 @@ attributes:
     description: >-
       A set of router services that will use the RADIUS server. Possible values: `hotspot`, `login`, `ppp`, `wireless`,
       `dhcp`, `ipsec`, `dot1x`.
+    own:
+      - kind: old
+        set: Elem
+        to: |-
+          &schema.Schema{
+            Type:         schema.TypeString,
+            ValidateFunc: validation.StringInSlice([]string{"hotspot", "login", "ppp", "wireless", "dhcp", "ipsec", "dot1x"}, false),
+          }
+        why: The message for another word names them in this order.
   src_address:
     description: Source IPv4/IPv6 address of the packets sent to the RADIUS server.
   status:

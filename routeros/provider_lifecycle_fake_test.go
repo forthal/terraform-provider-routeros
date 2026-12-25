@@ -23,6 +23,8 @@ import (
 	"time"
 
 	"github.com/go-routeros/routeros/v3/proto"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // fakeRouter is the REST service of a router that takes every argument of every
@@ -77,13 +79,30 @@ func testFakeProcess(t *testing.T, name string) (string, error) {
 	defer cancel()
 	cmd := exec.CommandContext(ctx, os.Args[0], "-test.run="+strings.Join(run, "/"), "-test.v", "-test.timeout="+limit.String())
 	cmd.WaitDelay = 5 * time.Second
-	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"))
+	// Terraform and this process live for moments: they need not tidy up often.
+	cmd.Env = append(os.Environ(), envFakeProcess+"="+cmp.Or(name, "-"), "GOGC="+cmp.Or(os.Getenv("GOGC"), "400"))
 	b, err := cmd.CombinedOutput()
 	out := string(b)
 	if err == nil && !strings.Contains(out, "--- PASS: "+strings.Split(t.Name(), "/")[0]+" ") {
 		err = errors.New("the process did not run the test")
 	}
 	return out, err
+}
+
+// testInOwnProcess tells whether to run the test here: in a process of its own, or
+// with TF_ACC or -short as any other. Otherwise it starts that process, next to
+// those of other tests. For a test that takes long and changes what belongs to the
+// whole process.
+func testInOwnProcess(t *testing.T) bool {
+	t.Helper()
+	if os.Getenv(envFakeProcess) != "" || os.Getenv("TF_ACC") != "" || testing.Short() {
+		return true
+	}
+	t.Parallel()
+	if out, err := testFakeProcess(t, ""); err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+	return false
 }
 
 // testFakeRouter starts a router for the test r and points the provider at it.
@@ -130,6 +149,9 @@ func (f *fakeRouter) drift(menu string, have map[string]expected, to MikrotikIte
 }
 
 func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
+	if r.Method == http.MethodDelete {
+		time.Sleep(50 * time.Millisecond) // A change of another item at the same time comes first.
+	}
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	reply := func(code int, v any) {
@@ -162,6 +184,12 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	menu, id := path, ""
 	if i := strings.LastIndex(path, "/"); strings.HasPrefix(path[i+1:], "*") {
 		menu, id = path[:i], path[i+1:]
+	}
+	if name, ok := sent[KeyName]; ok && r.Method != http.MethodPost && slices.ContainsFunc(f.menus[menu], func(i MikrotikItem) bool {
+		return i[KeyName] == name && i[".id"] != id
+	}) {
+		reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "failure: must use unique name"})
+		return
 	}
 
 	switch r.Method {
@@ -246,8 +274,13 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		case "/certificate/remove", "/file/remove":
 			menu := strings.TrimSuffix(path, "/remove")
-			f.menus[menu] = slices.DeleteFunc(f.menus[menu],
-				func(item MikrotikItem) bool { return item[".id"] == sent["numbers"] || item["name"] == sent["numbers"] })
+			which := cmp.Or(sent[".id"], sent["numbers"])
+			left := slices.DeleteFunc(slices.Clone(f.menus[menu]),
+				func(item MikrotikItem) bool { return item[".id"] == which || item[KeyName] == which })
+			if len(left) == len(f.menus[menu]) {
+				break // No such item.
+			}
+			f.menus[menu] = left
 			reply(http.StatusOK, []MikrotikItem{})
 			return
 		}
@@ -378,6 +411,7 @@ var brokenLifecycles = map[string]struct {
 	lifecycle lifecycle
 	own       lifecycleOwn
 	before    func()
+	provider  func(p *schema.Provider) // changes the provider
 	broken    func(method, path string, item MikrotikItem) (ignore bool)
 	byCommand bool // the change behind the back of Terraform is the one for RouterOS
 	want      string
@@ -390,7 +424,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 1/7.*RouterOS reports rrm = "" .*want "true": set to it`,
+		want: `Step 1/6.*RouterOS reports rrm = "" .*want "true": set to it`,
 	},
 	"changed without a value": {
 		lifecycle: lifecycleWifiSteering,
@@ -400,7 +434,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 2/7.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
+		want: `Step 2/6.*RouterOS reports neighbor-group = "lifecycle-b,lifecycle-a" .*want "lifecycle-a": set to it`,
 	},
 	"changed by hand, and not put back": {
 		lifecycle: lifecycleWifiSteering,
@@ -410,7 +444,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return method == http.MethodPatch && patches == 2
 		},
-		want: `Step 3/7.*RouterOS reports rrm = "true" .*want "false": set to it`,
+		want: `Step 3/6.*RouterOS reports rrm = "true" .*want "false": set to it`,
 	},
 	"changed by hand on RouterOS, and not put back": {
 		lifecycle: lifecycleWifiSteering,
@@ -421,7 +455,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return method == http.MethodPatch && patches == 2
 		},
-		want: `Step 3/7 error: Check failed: \S+ RouterOS reports comment = "lifecycle" .*want "lifecycle changed": set to it`,
+		want: `Step 3/6 error: .*steering.test: RouterOS reports comment = "lifecycle" .*want "lifecycle changed": set to it`,
 	},
 	"two items mixed up": {
 		lifecycle: lifecycleWifiSteering,
@@ -434,12 +468,12 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 4/7.*wifi_steering.other: RouterOS reports rrm = "no" .*want "true": set to it`,
+		want: `Step 3/6.*wifi_steering.other: RouterOS reports rrm = "no" .*want "true": set to it`,
 	},
 	"another spelling is a change": {
 		lifecycle: lifecycleWifiSteering,
 		own:       lifecycleOwn{spelled: map[string]ownSpelling{"comment": {"Lifecycle changed", "a test"}}},
-		want:      `Step 4/8.*plan was not empty.*will be updated in-place`,
+		want:      `Step 3/7.*plan was not empty.*will be updated in-place`,
 	},
 	"a value of a newer release": {
 		lifecycle: lifecycleWifiSteering,
@@ -451,7 +485,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 2/7.*RouterOS reports comment = "refused" .*want "newer": set to it`,
+		want: `Step 2/6.*RouterOS reports comment = "refused" .*want "newer": set to it`,
 	},
 	"left out and overwritten": {
 		lifecycle: lifecycleWifiSteering,
@@ -461,7 +495,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 7/7.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
+		want: `Step 6/6.*RouterOS reports disabled = "true" .*want "false": left out: the router keeps it`,
 	},
 	"left out and not cleared": {
 		lifecycle: lifecycleWifiSteering,
@@ -471,7 +505,7 @@ var brokenLifecycles = map[string]struct {
 			}
 			return false
 		},
-		want: `Step 7/7.*RouterOS reports comment = "lifecycle changed" .*want no value`,
+		want: `Step 6/6.*RouterOS reports comment = "lifecycle changed" .*want no value`,
 	},
 	"not sent, and not reported by RouterOS": {
 		lifecycle: lifecycleSystemRouterboardUsb,
@@ -522,6 +556,37 @@ var brokenLifecycles = map[string]struct {
 		},
 		want: `routeros_wifi_access_list.test is at 1 on the router, not before routeros_wifi_access_list.other at 0`,
 	},
+	"imported another item": {
+		lifecycle: lifecycleWifiSteering,
+		provider: func(p *schema.Provider) {
+			p.ResourcesMap["routeros_wifi_steering"].Importer = &schema.ResourceImporter{
+				StateContext: func(_ context.Context, d *schema.ResourceData, m any) ([]*schema.ResourceData, error) {
+					id, err := lastItem("/interface/wifi/steering", m)
+					d.SetId(id)
+					return []*schema.ResourceData{d}, err
+				},
+			}
+		},
+		want: `the import has another item: comment is "lifecycle", and the one of the test has "lifecycle changed"`,
+	},
+	"changed another item": {
+		lifecycle: lifecycleWifiSteering,
+		provider: func(p *schema.Provider) {
+			res := p.ResourcesMap["routeros_wifi_steering"]
+			update := res.UpdateContext
+			res.UpdateContext = func(ctx context.Context, d *schema.ResourceData, m any) diag.Diagnostics {
+				id, err := lastItem("/interface/wifi/steering", m)
+				if err != nil {
+					return diag.FromErr(err)
+				}
+				own := d.Id()
+				defer d.SetId(own)
+				d.SetId(id)
+				return update(ctx, d, m)
+			}
+		},
+		want: `Step 3/`,
+	},
 	"not removed": {
 		lifecycle: lifecycleWifiSteering,
 		broken:    func(method, _ string, _ MikrotikItem) bool { return method == http.MethodDelete },
@@ -532,7 +597,7 @@ var brokenLifecycles = map[string]struct {
 		own: lifecycleOwn{beforeImport: []ownStep{{
 			why: "the provider changes it in place", values: map[string]any{"rrm": true}, replaced: true,
 		}}},
-		want: `Step 5/9.*expected Replace, got action\(s\): \[update\]`,
+		want: `Step 4/8.*expected Replace, got action\(s\): \[update\]`,
 	},
 	"own check": {
 		lifecycle: lifecycleWifiSteering,
@@ -540,7 +605,7 @@ var brokenLifecycles = map[string]struct {
 			why:   "a check that fails",
 			check: testCheckRouterItemAttr("routeros_wifi_steering.test", "/interface/wifi/steering", "rrm", "own"),
 		}}},
-		want: `Step 5/9.*RouterOS reports rrm = "no", want "own"`,
+		want: `Step 4/8.*RouterOS reports rrm = "no", want "own"`,
 	},
 	"settings not put back": {
 		lifecycle: lifecycleRadiusIncoming,
@@ -551,6 +616,15 @@ var brokenLifecycles = map[string]struct {
 		broken: func(method, _ string, _ MikrotikItem) bool { return method == http.MethodPost && ignoreSet },
 		want:   `/radius/incoming is not as it was before the test: \[accept port\]`,
 	},
+}
+
+// lastItem is the ID of the item that was added last.
+func lastItem(path string, m any) (string, error) {
+	items, err := ReadItems(nil, path, m.(Client))
+	if err != nil || len(*items) == 0 {
+		return "", err
+	}
+	return (*items)[len(*items)-1][".id"], nil
 }
 
 // orderedItems is as small as the test of an ordered menu can be. A function, as it
@@ -596,6 +670,9 @@ func TestLifecycleVariants(t *testing.T) {
 		"settings with a name": {"routeros_system_identity", "/system/identity", true, map[string]pair{"name": text}, lifecycleOwn{}},
 		"one of two arguments": {"routeros_ip_dns_adlist", "/ip/dns/adlist", false,
 			map[string]pair{"url": {"https://example.com/a", "https://example.com/b"}}, lifecycleOwn{}},
+		// The second item has the name that the first one gets back.
+		"a second item without a change by hand": {"routeros_wifi_steering", "/interface/wifi/steering", false,
+			map[string]pair{"name": text, "comment": text}, lifecycleOwn{skip: map[lifecycleStep]string{stepDrift: "a test"}}},
 		"another spelling, and a newer release": {"routeros_capsman_configuration", "/caps-man/configuration", false,
 			map[string]pair{"name": text, "comment": text, "disconnect_timeout": {"1s", "1m30s"}}, lifecycleOwn{
 				replaced: why{"a test": {"name"}},
@@ -623,6 +700,7 @@ func TestLifecycleFails(t *testing.T) {
 		if b.before != nil {
 			b.before()
 		}
+		testBreakProvider = b.provider
 		r, err := newLifecycleRun(t, b.lifecycle, b.own)
 		if err != nil {
 			t.Fatal(err)

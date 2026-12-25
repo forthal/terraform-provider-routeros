@@ -5,6 +5,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -23,28 +24,39 @@ type sources struct {
 	text      map[string]string // by file
 	imports   map[string][]string
 	functions map[string]*ast.FuncDecl
-	constants map[string]string // KeyVrf: vrf
-	resources map[string]string // resource: function, from provider.go
-	order     []string          // the resources in the order of provider.go
+	constants map[string]string   // KeyVrf: vrf
+	variables map[string]ast.Expr // Validation64k: validation.IntBetween(0, math.MaxUint16)
+	resources map[string]string   // resource: function, from provider.go
+	order     []string            // the resources in the order of provider.go
 }
 
-func loadSources(dir string) (*sources, error) {
+// loadSources reads the package in dir, with files in the place of those that it has (overlayFiles).
+func loadSources(dir string, overlay ...map[string]string) (*sources, error) {
 	s := &sources{fset: token.NewFileSet(), text: map[string]string{}, imports: map[string][]string{}, functions: map[string]*ast.FuncDecl{},
-		constants: map[string]string{}, resources: map[string]string{}}
+		constants: map[string]string{}, variables: map[string]ast.Expr{}, resources: map[string]string{}}
 	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 	if err != nil {
 		return nil, err
 	}
 	for _, file := range files {
-		if strings.HasSuffix(file, "_test.go") {
-			continue
-		}
 		b, err := os.ReadFile(file)
 		if err != nil {
 			return nil, err
 		}
 		s.text[file] = string(b)
-		parsed, err := parser.ParseFile(s.fset, file, b, parser.ParseComments)
+	}
+	for _, files := range overlay {
+		for file, text := range files {
+			if filepath.Dir(file) == filepath.Clean(dir) {
+				s.text[file] = text
+			}
+		}
+	}
+	for _, file := range slices.Sorted(maps.Keys(s.text)) {
+		if strings.HasSuffix(file, "_test.go") || s.text[file] == "" {
+			continue
+		}
+		parsed, err := parser.ParseFile(s.fset, file, s.text[file], parser.ParseComments)
 		if err != nil {
 			return nil, err
 		}
@@ -61,10 +73,14 @@ func loadSources(dir string) (*sources, error) {
 			case *ast.GenDecl:
 				for _, spec := range d.Specs {
 					v, ok := spec.(*ast.ValueSpec)
-					if !ok || d.Tok != token.CONST || len(v.Values) != len(v.Names) {
+					if !ok || len(v.Values) != len(v.Names) {
 						continue
 					}
 					for i, name := range v.Names {
+						if d.Tok == token.VAR {
+							s.variables[name.Name] = v.Values[i]
+							continue
+						}
 						if l, ok := v.Values[i].(*ast.BasicLit); ok && l.Kind == token.STRING {
 							s.constants[name.Name], _ = strconv.Unquote(l.Value)
 						}

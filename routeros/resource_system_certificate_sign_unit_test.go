@@ -115,6 +115,9 @@ func (r *signRouter) run(command string, args MikrotikItem, query map[string]str
 				}
 			}
 			row := maps.Clone(cert)
+			if args[".proplist"] != "" && row["revoked"] != "" {
+				row["revoked"] = "2026-12-25 09:56:52" // as RouterOS shows it then
+			}
 			if list := args[".proplist"]; list != "" { // only these fields
 				fields := strings.Split(list, ",")
 				maps.DeleteFunc(row, func(k, _ string) bool { return !slices.Contains(fields, k) })
@@ -660,6 +663,67 @@ func TestCertificateSignWithoutConnection(t *testing.T) {
 	}
 	if dialError(&net.OpError{Op: "read", Err: io.EOF}) {
 		t.Error("an error of a connection taken for one without a connection")
+	}
+}
+
+// A certificate that was revoked keeps its name on the router. The error says what to do about it, and only then.
+func TestCertificateRevokedName(t *testing.T) {
+	if _, err := exec.LookPath("terraform"); err != nil {
+		t.Skip("needs terraform")
+	}
+	const revoked = `the router has a revoked certificate with the name "web" (id *7). Rename it on the router, for example to ` +
+		`"web-revoked-5E7", or choose another name for the new one`
+	content := testPEM("CERTIFICATE", "a certificate")
+	fingerprints, _ := readPEM(content)
+	for _, tt := range []struct {
+		name, block string
+		cert        MikrotikItem // changes to the certificate on the router
+		want        string
+	}{
+		{"sign", `sign {}`, nil, revoked},
+		{"import", `import { cert_file_name = "web.crt" }`, nil, revoked},
+		{"import, not revoked", `import { cert_file_name = "web.crt" }`, MikrotikItem{"revoked": ""},
+			`the router already has a certificate with the name "web" (id *7): choose another name, or delete it`},
+		{"import, the same one", "import {\n    cert_file_content = <<EOT\n" + content + "\nEOT\n  }",
+			MikrotikItem{"name": "old", "fingerprint": fingerprints[0]},
+			`the router already has this certificate, with the name "old" (id *7), and it is revoked: RouterOS does not import it again`},
+	} {
+		for name, transport := range testTransports {
+			t.Run(tt.name+"/"+name, func(t *testing.T) {
+				r := &signRouter{last: 7}
+				r.start(t, transport)
+				r.certs["*7"] = MikrotikItem{".id": "*7", "name": "web", "fingerprint": "f7", "serial-number": "5E7", "ca": "ca", "revoked": "true"}
+				maps.Copy(r.certs["*7"], tt.cert)
+				want := regexp.MustCompile(` +`).ReplaceAllString(regexp.QuoteMeta(tt.want), `[\s│]+`) // Terraform breaks the lines
+				resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{{
+					Config: providerConfig + fmt.Sprintf(`
+resource "routeros_system_certificate" "web" {
+  name        = "web"
+  common_name = "web.example"
+  %s
+}
+`, tt.block),
+					ExpectError: regexp.MustCompile(want),
+				}}})
+			})
+		}
+	}
+}
+
+// The name of a certificate that is not revoked is taken, too, and the answer of the router says all about it.
+func TestCertificateNameTakenNotRevoked(t *testing.T) {
+	r := &signRouter{}
+	r.start(t, TransportREST)
+	provider := Provider()
+	if diags := provider.Configure(t.Context(), terraform.NewResourceConfigRaw(nil)); diags.HasError() {
+		t.Fatal(diags)
+	}
+	r.certs["*7"] = MikrotikItem{".id": "*7", "name": "web", "serial-number": "5E7"}
+	r.certs["*8"] = MikrotikItem{".id": "*8", "name": "other", "serial-number": "5E8", "revoked": "true"}
+	diags := diag.Errorf("Name exists")
+	explainRevokedName(diags, "web", provider.Meta().(Client))
+	if len(diags) != 1 || diags[0].Detail != "" {
+		t.Errorf("%v, want no word on a revoked certificate", diags)
 	}
 }
 

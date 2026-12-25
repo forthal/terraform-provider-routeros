@@ -1,5 +1,5 @@
 # What no other file has about the test of a resource, with the keys of `test` in an own part.
-# config names menus of config.yaml.
+# config names menus of ../../objects.yaml.
 routeros_capsman_interface:
   untested:
     master_interface: Needs another interface with a radio.

@@ -34,7 +34,6 @@ test:
     log: [false, true]
     log_prefix: [lifecycle, lifecycle-changed]
     mac_protocol: ["802.2", arp]
-    new_priority: [from-ingress, "5"]
     out_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
     out_bridge_list: [all, dynamic]
     out_interface: [ether2, ether3]
@@ -64,10 +63,11 @@ test:
         src_address: [192.0.2.1/32, 192.0.2.0/24]
         src_port: ["80", "443"]
         tls_host: [example.com, example.org]
-    - why: These need `mac_protocol = ip`.
-      with: {mac_protocol: ip}
+    - why: These need `action = set-priority` and `mac_protocol = ip`.
+      with: {action: set-priority, mac_protocol: ip}
       values:
         ip_protocol: [dccp, '!47']
+        new_priority: [from-ingress, "5"]
     - why: These need `dst_mac_address = 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF` and `mac_protocol = length`.
       with: {dst_mac_address: '01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF', mac_protocol: length}
       values:

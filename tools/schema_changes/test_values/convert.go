@@ -43,7 +43,7 @@ type carefulRule struct {
 
 // extraTest is what no other file says about the test of a resource.
 type extraTest struct {
-	Config       string               `yaml:"config"` // menus of config.yaml, with a space between
+	Config       string               `yaml:"config"` // menus of ../objects.yaml, with a space between
 	Values       map[string]yaml.Node `yaml:"values"`
 	Untested     map[string]string    `yaml:"untested"`
 	Fixed        map[string]string    `yaml:"fixed"`
@@ -73,8 +73,14 @@ func newConverter(root string) (*converter, error) {
 	if c.data, err = loadData(filepath.Join(dir, "test_values", "data")); err != nil {
 		return nil, err
 	}
-	for file, into := range map[string]any{"config.yaml": &c.targets, "careful.yaml": &c.careful, "extra.yaml": &c.extra, "needs.yaml": &c.needs} {
-		b, err := os.ReadFile(filepath.Join(dir, "test_values", "data", file))
+	data := filepath.Join("test_values", "data")
+	for file, into := range map[string]any{
+		"objects.yaml":                      &c.targets, // of the generator, too
+		filepath.Join(data, "careful.yaml"): &c.careful,
+		filepath.Join(data, "extra.yaml"):   &c.extra,
+		filepath.Join(data, "needs.yaml"):   &c.needs,
+	} {
+		b, err := os.ReadFile(filepath.Join(dir, file))
 		if err != nil {
 			return nil, err
 		}
@@ -451,7 +457,7 @@ func (c *converter) convert(name string, s map[string]*schema.Schema) ([]byte, e
 		}
 		for _, need := range needs {
 			if c.targets[need].Ref == "" {
-				fail("%s: config.yaml has no %s", attr, need)
+				fail("%s: objects.yaml has no %s", attr, need)
 			}
 			needed[need] = true
 		}

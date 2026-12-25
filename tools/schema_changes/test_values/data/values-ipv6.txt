@@ -162,7 +162,7 @@
 /ipv6/firewall/mangle new-mss 40 41 with=action=change-mss,protocol=tcp,tcp-flags=syn # measured, see lists/
 /ipv6/firewall/mangle new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
 /ipv6/firewall/mangle new-priority from-dscp from-dscp-high-3-bits with=action=set-priority # measured, see lists/
-/ipv6/firewall/mangle new-routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ipv6/firewall/mangle new-routing-mark lifecycle-a lifecycle-b with=action=mark-routing needs=/routing/table # names of the two items in setup.txt
 /ipv6/firewall/mangle nth 2%2C1 3%2C1 # measured, see samples.txt
 /ipv6/firewall/mangle out-bridge-port all-ethernet all-ppp # measured, see lists/
 /ipv6/firewall/mangle out-bridge-port-list all dynamic # measured, see lists/

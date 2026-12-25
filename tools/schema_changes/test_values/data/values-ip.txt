@@ -269,11 +269,11 @@
 /ip/firewall/mangle log no yes # yes or no
 /ip/firewall/mangle log-prefix lifecycle lifecycle-changed # text
 /ip/firewall/mangle new-connection-mark lifecycle lifecycle-changed with=action=mark-connection # chosen by hand from the syntax, not tried
-/ip/firewall/mangle new-dscp 5 6 # taken by a router in the tests of the client
+/ip/firewall/mangle new-dscp 5 6 with=action=change-dscp # taken by a router in the tests of the client
 /ip/firewall/mangle new-mss 40 41 with=action=change-mss,protocol=tcp,tcp-flags=syn # measured, see lists/
 /ip/firewall/mangle new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
 /ip/firewall/mangle new-priority from-dscp from-dscp-high-3-bits with=action=set-priority # measured, see lists/
-/ip/firewall/mangle new-routing-mark lifecycle-a lifecycle-b needs=/routing/table # names of the two items in setup.txt
+/ip/firewall/mangle new-routing-mark lifecycle-a lifecycle-b with=action=mark-routing needs=/routing/table # names of the two items in setup.txt
 /ip/firewall/mangle new-ttl set:5 set:64 with=action=change-ttl # chosen by hand from the syntax, not tried
 /ip/firewall/mangle nth 2%2C1 3%2C1 # measured, see samples.txt
 /ip/firewall/mangle out-bridge-port all-ethernet all-ppp # measured, see lists/

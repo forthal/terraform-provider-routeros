@@ -42,7 +42,7 @@ A field that a test of the client writes, without Terraform, counts as never set
 | File | Becomes |
 |---|---|
 | `values-*.txt`, `none.txt` | `test.values`, `test.apart`, `test.fixed`, `test.untested` |
-| `config.yaml` | `test.config`: the resources that `needs=` stands for |
+| `../objects.yaml` | `test.config`: the resources that `needs=` stands for |
 | `items.txt`, `setup.txt` | `setup`, for the probe |
 | `careful.yaml` | `careful`: fields that can restart, reset or lock out a router |
 | `needs.yaml` | `needs` |

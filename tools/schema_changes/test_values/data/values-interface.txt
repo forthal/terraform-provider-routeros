@@ -116,7 +116,7 @@
 /interface/bridge/filter log-prefix lifecycle lifecycle-changed # text
 /interface/bridge/filter mac-protocol 802.2 arp # measured, see lists/
 /interface/bridge/filter new-packet-mark lifecycle lifecycle-changed with=action=mark-packet # chosen by hand from the syntax, not tried
-/interface/bridge/filter new-priority from-ingress 5 # taken by a router in the tests of the client, and from the syntax
+/interface/bridge/filter new-priority from-ingress 5 with=action=set-priority # taken by a router in the tests of the client, and from the syntax
 /interface/bridge/filter out-bridge lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
 /interface/bridge/filter out-bridge-list all dynamic # measured, see lists/
 /interface/bridge/filter out-interface ether2 ether3 # measured, see lists/

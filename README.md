@@ -17,6 +17,30 @@ AI coding assistants are used to develop this fork: to write code, tests and doc
 - `make schema-check` compares every resource and attribute with the RouterOS schemas of each channel and of real devices;
 - the whole pull request is reviewed for bugs before it is merged, and the maintainer merges.
 
+### Other forks and providers
+
+Compared on 2026-12-25, from the code, documentation, workflows and Registry pages of each project; the other projects were not run. The column names are the GitHub accounts of the projects.
+
+| | This fork | the-maldridge | TohaUA | ripclap | ebogdum |
+|---|---|---|---|---|---|
+| Version compared | 2.17.0 | 1.100.0 | 2.11.0 | 2.0.4 | 5.0.1 |
+| Origin | fork of upstream | fork of upstream | fork of upstream | fork of upstream | written from scratch |
+| License | MPL-2.0 | MPL-2.0 | MPL-2.0 | MPL-2.0 | MIT |
+| Registry | Terraform | Terraform | Terraform | OpenTofu | Terraform and OpenTofu |
+| RouterOS, as the project states | current long-term and stable | long-term | 7.25 and later | 7.23 | 7.1 and later |
+| Menus with a resource, of 441 with settings in RouterOS 7.25.3 | about 235 | about 225 | about 245 | about 365 | about 295 |
+| Data sources | 17 | 16 | 32 | 308 | 286 |
+| Transport | API and REST | API and REST | API and REST | API and REST | REST |
+| Acceptance tests in CI | pull requests, on the current release of all four channels | pull requests, on 7.12 to 7.24 | pull requests, on 7.25.2 | started by hand, on 7.12 to 7.16; unit tests on pull requests | no CI in the repository; tests are run by hand |
+| Moving from upstream | names stay; many attributes change type, and almost every firewall rule needs an edit | names stay | 25 old resource names are gone; secrets need an edit | names stay; a few attributes change | new configuration |
+| Secrets kept out of the state | no | no | most of those you set (Terraform 1.11 and later) | no | the password of `routeros_user` (Terraform 1.11 and later) |
+| Order of firewall rules | `routeros_move_items` | `routeros_move_items` | `routeros_move_items`, and an optional check of the order for the IPv4 filter | `routeros_move_items` | `routeros_rule_order` |
+| Refuses changes that lock you out | no | no | IP services and MAC WinBox | firewall filter, IP services and MAC server | firewall, users, IP services, MAC server and more |
+| Router certificate pinned by its fingerprint | yes | no | yes | no | no |
+| Several routers in one provider block | no | no | no | no | yes |
+
+ripclap covers the most menus, about 135 that this fork does not have. This fork has put its work into testing on every supported release and into attributes with the types RouterOS has. The number of menus is counted from the paths in the code; it does not say how many settings of a menu a resource has, or how well it is tested. Is something here wrong or out of date? Please open an issue.
+
 ### Switching from terraform-routeros/routeros
 
 The full guide, with breaking changes and deprecations, is [Switching from terraform-routeros/routeros](docs/guides/migrate_from_upstream.md). In short:
@@ -164,8 +188,8 @@ servers = ["192.0.2.1", "192.0.2.2"]
 For a detailed changelog, please see the [changelog.md](CHANGELOG.md).
 
 ## Contributing
-This version of the module greatly simplifies the process of adding new resources.
-You are welcome!
+You are welcome! [CONTRIBUTING.md](CONTRIBUTING.md) says how to report a bug and how to
+get a change in. Report a vulnerability in private, as [SECURITY.md](SECURITY.md) describes.
 
 ### Testing
 
@@ -245,3 +269,7 @@ go run ../tools/drift/main.go
 - Submit your changes!
 
 [Here](https://github.com/terraform-routeros/terraform-provider-routeros/pull/758/files) is a example of pull request.
+
+## License
+
+[Mozilla Public License 2.0](LICENSE.md) (MPL-2.0). It is the license of upstream, whose code this fork is built on, so it stays.

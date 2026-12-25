@@ -1,0 +1,78 @@
+name: Bug report
+description: The provider does something wrong, or fails
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This issue is public.** Do not paste passwords, private keys, pre-shared keys, a state file or a whole `/export` of your router. Replace secrets and public addresses with made-up values, also in logs.
+
+        A vulnerability? [Report it in private](https://github.com/forthal/terraform-provider-routeros/security/advisories/new) instead.
+  - type: input
+    id: provider-version
+    attributes:
+      label: Provider version
+      description: The version of `forthal/routeros` that `terraform version` shows. Please try the latest release first.
+      placeholder: 2.17.0
+    validations:
+      required: true
+  - type: input
+    id: routeros-version
+    attributes:
+      label: RouterOS version
+      description: From `/system/resource/print`. The current long-term and stable releases are supported.
+      placeholder: 7.25.3 (stable)
+    validations:
+      required: true
+  - type: dropdown
+    id: transport
+    attributes:
+      label: Transport
+      description: How `hosturl` begins.
+      options:
+        - https:// (REST)
+        - http:// (REST)
+        - apis:// (API)
+        - api:// (API)
+    validations:
+      required: true
+  - type: input
+    id: terraform-version
+    attributes:
+      label: Terraform or OpenTofu version
+      placeholder: Terraform 1.14.0
+  - type: input
+    id: device
+    attributes:
+      label: Device
+      description: The model, if the bug is about hardware such as a switch chip, WiFi, LTE or PoE.
+      placeholder: hAP ax3
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Configuration
+      description: The smallest configuration that shows the bug, without secrets. It is shown as code.
+      render: terraform
+    validations:
+      required: true
+  - type: textarea
+    id: what-happens
+    attributes:
+      label: What happens, and what did you expect?
+      description: With the steps to repeat it, and the error or the plan as text.
+    validations:
+      required: true
+  - type: textarea
+    id: log
+    attributes:
+      label: Log
+      description: |
+        If it helps, the part of the output of `TF_LOG=DEBUG terraform apply` with the failing request. The provider masks the secrets it knows, but not those in scripts, for example. Read it before you paste it.
+      render: text
+  - type: checkboxes
+    id: no-secrets
+    attributes:
+      label: Secrets
+      options:
+        - label: I checked that there are no passwords, keys or other secrets in this issue.
+          required: true

@@ -164,6 +164,11 @@ last three here **change what the router does**:
   `+ ingress_priority = "0"`, and the rule then matches only priority 0 (or
   VLAN 0). Remove the attribute to keep the rule as it is.
 
+The first plan also shows every value that only the router has as a removal, with
+a warning that names it: the apply clears it on the router. Write the ones to
+keep into the configuration before. The start page has more about
+[the first apply](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider).
+
 Leave out `-refresh=false` until the first apply: with it, the plan also shows
 an update without a change for every resource that has an attribute hidden now,
 and it does not show the blackhole routes above.

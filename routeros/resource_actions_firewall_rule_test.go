@@ -105,8 +105,8 @@ provider "routeros" {
 ` + steps[i].Config
 	}
 	resource.UnitTest(t, resource.TestCase{
-		ProviderFactories: map[string]func() (*schema.Provider, error){
-			"routeros": func() (*schema.Provider, error) { return p, nil },
+		ProtoV5ProviderFactories: protoFactories{
+			"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(p), nil },
 		},
 		Steps: steps,
 	})

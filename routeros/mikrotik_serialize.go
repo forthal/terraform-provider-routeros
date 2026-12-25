@@ -286,7 +286,12 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			fmt.Println(rawConfig.GetAttr(terraformSnakeName).IsKnown())
 			fmt.Printf("%25s - old: '%10v', new: '%10v', isNull: %v", terraformSnakeName, old, new, conf)
 		*/
-		if terraformMetadata.Optional && !d.HasChange(terraformSnakeName) &&
+		removed := false
+		if _, block := terraformMetadata.Elem.(*schema.Resource); !block && terraformMetadata.Optional &&
+			!terraformMetadata.Computed && terraformMetadata.Default == nil {
+			removed = removedFromConfig(d, terraformSnakeName)
+		}
+		if terraformMetadata.Optional && !removed && !d.HasChange(terraformSnakeName) &&
 			isEmpty(terraformSnakeName, s[terraformSnakeName], d, rawConfig.GetAttr(terraformSnakeName)) {
 			// fmt.Println(" ... skipped")
 			continue
@@ -305,6 +310,18 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 		if transformSet != nil && terraformMetadata.Type != schema.TypeMap {
 			if new, ok := transformSet[terraformSnakeName]; ok {
 				mikrotikKebabName = SnakeToKebab(new)
+			}
+		}
+
+		if removed && isZeroValue(value) { // Otherwise the update of the resource has a value for it.
+			// One that cannot be cleared stays: leftOutServer has told why, or that it was never configured.
+			// Any other without a rule is one whose removal the plan mostly hides: it is sent as empty.
+			c := clearingOf(s, terraformSnakeName, d.GetRawPlan())
+			if c.key != "" {
+				item[c.key] = c.value
+			}
+			if c.refused == "" || slices.Contains(shownWhenLeftOut(s), terraformSnakeName) {
+				continue
 			}
 		}
 

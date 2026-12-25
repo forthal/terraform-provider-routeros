@@ -97,10 +97,10 @@ func TestAccInterfaceBridgeTest_agentIds(t *testing.T) {
 	dhcp_agent_remote_id    = "remote-2"
 	dhcpv6_snooping         = true`),
 						Check: resource.ComposeTestCheckFunc(
-							resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds, "dhcp_agent_circuit_id", ""),
-							resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds, "dhcp_agent_remote_id", "remote-2"),
-							resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds, "dhcpv6_agent_circuit_id", ""),
-							resource.TestCheckResourceAttr(testInterfaceBridgeAgentIds, "dhcpv6_agent_remote_id", ""),
+							testCheckRouterItemAttr(testInterfaceBridgeAgentIds, "/interface/bridge", "dhcp-agent-circuit-id", ""),
+							testCheckRouterItemAttr(testInterfaceBridgeAgentIds, "/interface/bridge", "dhcp-agent-remote-id", "remote-2"),
+							testCheckRouterItemAttr(testInterfaceBridgeAgentIds, "/interface/bridge", "dhcpv6-agent-circuit-id", ""),
+							testCheckRouterItemAttr(testInterfaceBridgeAgentIds, "/interface/bridge", "dhcpv6-agent-remote-id", ""),
 						),
 					},
 					{

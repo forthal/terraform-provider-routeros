@@ -1,0 +1,396 @@
+package routeros
+
+import (
+	"context"
+	"encoding/json"
+	"maps"
+	"slices"
+
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/go-cty/cty/msgpack"
+	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
+)
+
+// The state is the record of what the configuration has (ADR-0003, decision 8):
+// an attribute that is not in it has no value there, whatever the router
+// reports, and one that is has its value. So the plan shows the removal of an
+// attribute that was in the configuration, and nothing for one that never was.
+//
+// A state from an import, or from a release before this, is no record: it has
+// what the router reports. The first apply makes it one (recordKey).
+//
+// This is for the attributes whose removal a plan shows. For the others
+// (Computed, a Default, AlwaysPresentNotUserProvided) the state has the value
+// of the router.
+//
+// It works on the messages between Terraform and the SDK, as the SDK cannot
+// write "no value" for a bool or a number, nor plan the removal of a false or 0.
+
+// alwaysManaged are the attributes that a plan removes also when they were
+// never in the configuration (the exceptions of ADR-0003, decision 8).
+var alwaysManaged = map[string][]string{
+	"/ip/route":                {"blackhole"},
+	"/ipv6/route":              {"blackhole"},
+	"/user-manager/user/group": {"inner_auths", "outer_auths"},
+}
+
+// shownWhenLeftOut returns the attributes of the schema for which the plan
+// shows value -> null when the configuration does not have them.
+func shownWhenLeftOut(s map[string]*schema.Schema) (names []string) {
+	path, _ := s[MetaResourcePath].Default.(string)
+	for name, attr := range s {
+		if reMetadataFields.MatchString(name) || !attr.Optional || attr.Computed || attr.Default != nil {
+			continue
+		}
+		if _, block := attr.Elem.(*schema.Resource); block || slices.Contains(alwaysManaged[path], name) {
+			continue
+		}
+		if !keptWhenLeftOut(s, name) {
+			names = append(names, name)
+		}
+	}
+	slices.Sort(names)
+	return names
+}
+
+// keptWhenLeftOut tells whether the DiffSuppressFunc of an attribute hides its
+// removal from the configuration (AlwaysPresentNotUserProvided and others).
+func keptWhenLeftOut(s map[string]*schema.Schema, name string) bool {
+	if s[name].DiffSuppressFunc == nil {
+		return false
+	}
+	leftOut := cty.ObjectVal(map[string]cty.Value{name: cty.NullVal(cty.DynamicPseudoType)})
+	d, err := schema.InternalMap(s).Data(nil, &terraform.InstanceDiff{RawConfig: leftOut})
+	return err == nil && s[name].DiffSuppressFunc(name, "1", "2", d)
+}
+
+// NewProviderServer is the provider as Terraform talks to it.
+func NewProviderServer() tfprotov5.ProviderServer { return providerServer(Provider()) }
+
+func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
+	s := &leftOutServer{GRPCProviderServer: schema.NewGRPCProviderServer(p), resources: map[string]leftOutResource{}}
+	for name, r := range p.ResourcesMap {
+		if _, ok := r.Schema[MetaResourcePath]; !ok {
+			continue
+		}
+		if names := shownWhenLeftOut(r.Schema); len(names) > 0 {
+			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, r.Schema}
+		}
+	}
+	return s
+}
+
+type leftOutServer struct {
+	*schema.GRPCProviderServer
+	resources map[string]leftOutResource
+}
+
+type leftOutResource struct {
+	stateType cty.Type
+	names     []string // sorted
+	schema    map[string]*schema.Schema
+}
+
+// The keys in the private data of a resource.
+const (
+	// recordKey has the attributes that the configuration had in the last
+	// apply: the state is a record. One without a value in the state is there,
+	// too: RouterOS does not report every false, so null alone does not tell
+	// whether the configuration has it. A state that was imported, or written by
+	// a release before this, is no record until it is applied, and what the
+	// configuration lacks there is a removal. Nor is one that such a release has
+	// refreshed since: it has values of other attributes, too.
+	recordKey = "configured"
+	// firstApplyKey is only in a plan: the state before it was no record.
+	firstApplyKey = "first_apply"
+)
+
+func privateData(private []byte) (map[string]any, error) {
+	m := map[string]any{}
+	if len(private) == 0 {
+		return m, nil
+	}
+	err := json.Unmarshal(private, &m)
+	if m == nil {
+		m = map[string]any{}
+	}
+	return m, err
+}
+
+// configured returns the attributes in recordKey, or false without one.
+func configured(private []byte) (names []string, ok bool) {
+	m, err := privateData(private)
+	list, ok := m[recordKey].([]any)
+	if err != nil || !ok {
+		return nil, false
+	}
+	names = []string{} // Not nil, which is no record for withRecord.
+	for _, v := range list {
+		name, _ := v.(string)
+		names = append(names, name)
+	}
+	return names, true
+}
+
+// isRecord tells whether the state is a record: recordKey has all of its values.
+func (r leftOutResource) isRecord(private []byte, state cty.Value) bool {
+	names, ok := configured(private)
+	return ok && !slices.ContainsFunc(r.withValue(state), func(name string) bool { return !slices.Contains(names, name) })
+}
+
+// withValue returns the attributes that have a value.
+func (r leftOutResource) withValue(state cty.Value) []string {
+	names := []string{}
+	for _, name := range r.names {
+		if !state.IsNull() && !state.GetAttr(name).IsNull() {
+			names = append(names, name)
+		}
+	}
+	return names
+}
+
+// withRecord returns the private data with the names in recordKey, or without the key for nil.
+func withRecord(private []byte, names []string, firstApply bool) ([]byte, error) {
+	m, err := privateData(private)
+	if err != nil {
+		return private, err
+	}
+	delete(m, recordKey)
+	delete(m, firstApplyKey)
+	if names != nil {
+		m[recordKey] = names
+	}
+	if firstApply {
+		m[firstApplyKey] = true
+	}
+	return json.Marshal(m)
+}
+
+func (r leftOutResource) decode(values ...*tfprotov5.DynamicValue) ([]cty.Value, error) {
+	decoded := make([]cty.Value, len(values))
+	for i, v := range values {
+		var err error
+		if decoded[i], err = msgpack.Unmarshal(v.MsgPack, r.stateType); err != nil {
+			return nil, err
+		}
+	}
+	return decoded, nil
+}
+
+// replace encodes the object with other values of some attributes.
+func (r leftOutResource) replace(object cty.Value, values map[string]cty.Value) (*tfprotov5.DynamicValue, error) {
+	b, err := msgpack.Marshal(withValues(object, values), r.stateType)
+	return &tfprotov5.DynamicValue{MsgPack: b}, err
+}
+
+func withValues(object cty.Value, values map[string]cty.Value) cty.Value {
+	attrs := object.AsValueMap()
+	maps.Copy(attrs, values)
+	return cty.ObjectVal(attrs)
+}
+
+func hasError(diags []*tfprotov5.Diagnostic) bool {
+	return slices.ContainsFunc(diags, func(d *tfprotov5.Diagnostic) bool { return d.Severity == tfprotov5.DiagnosticSeverityError })
+}
+
+// ReadResource leaves out of a record what the router has in other attributes.
+func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadResourceRequest) (*tfprotov5.ReadResourceResponse, error) {
+	resp, err := s.GRPCProviderServer.ReadResource(ctx, req)
+	r, ok := s.resources[req.TypeName]
+	if !ok || err != nil || resp.NewState == nil {
+		return resp, err
+	}
+	v, err := r.decode(req.CurrentState, resp.NewState)
+	if err != nil {
+		return resp, err
+	}
+	before, now := v[0], v[1]
+	if before.IsNull() || now.IsNull() || !r.isRecord(req.Private, before) {
+		return resp, nil
+	}
+	names, _ := configured(req.Private)
+	changed := map[string]cty.Value{}
+	for _, name := range r.names {
+		if !slices.Contains(names, name) {
+			changed[name] = before.GetAttr(name) // null
+		}
+	}
+	resp.NewState, err = r.replace(now, changed)
+	return resp, err
+}
+
+// PlanResourceChange has what the SDK does not show, as it takes a false, 0, ""
+// and [] for no value: their removal, and that one is new in the configuration
+// (the state does not tell what the router has there). It has an error for a
+// removal that the router cannot do. The state of an import or of a release
+// before this has values that maybe nobody configured: their removal gets a
+// warning, and what the router cannot clear stays, so that such a plan never
+// fails for it.
+func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
+	resp, err := s.GRPCProviderServer.PlanResourceChange(ctx, req)
+	r, ok := s.resources[req.TypeName]
+	if !ok || err != nil || resp.PlannedState == nil || hasError(resp.Diagnostics) {
+		return resp, err
+	}
+	v, err := r.decode(req.PriorState, req.Config, resp.PlannedState)
+	if err != nil {
+		return resp, err
+	}
+	prior, config, planned := v[0], v[1], v[2]
+	if planned.IsNull() || config.IsNull() {
+		return resp, nil
+	}
+	record := prior.IsNull() || r.isRecord(req.PriorPrivate, prior)
+	recorded, _ := configured(req.PriorPrivate)
+	names := []string{}
+	changed := map[string]cty.Value{}
+	removed := removedValues{}
+	for _, name := range r.names {
+		now, none := planned.GetAttr(name), cty.NullVal(r.stateType.AttributeType(name))
+		before := none
+		if !prior.IsNull() {
+			before = prior.GetAttr(name)
+		}
+		switch {
+		case !config.GetAttr(name).IsNull(): // Or ignore_changes, for which Terraform puts the value of the state there.
+			names = append(names, name)
+			added := record && !slices.Contains(recorded, name) && !r.schema[name].ForceNew && !onlyInProvider(r.schema, name)
+			if now.IsNull() && (prior.IsNull() || !before.IsNull() || added) {
+				changed[name] = config.GetAttr(name)
+			}
+		case before.IsNull():
+			changed[name] = none
+		case !record && (isZeroCty(before) || now.RawEquals(before)):
+			// Not on the plan of the SDK. It is not in the state after the apply.
+			changed[name] = before
+		case before.Type() == cty.String && before.IsKnown() && isHidden(before.AsString()):
+			changed[name] = none // The asterisks of an older release, which nobody sends (leaveHidden).
+		default: // The SDK plans an empty list as [].
+			changed[name], removed[name] = none, before
+		}
+	}
+	planned = withValues(planned, changed)
+	refused := r.refused(removed, planned)
+	undecided := map[string]cty.Value{}
+	for name := range removed {
+		if !record && clearingOf(r.schema, name, planned).undecided {
+			undecided[name] = cty.UnknownVal(r.stateType.AttributeType(name)) // It is cleared, or stays: the apply plans again.
+		}
+	}
+	if resp.PlannedState, err = r.replace(planned, undecided); err != nil {
+		return resp, err
+	}
+	if !record && len(refused) > 0 {
+		// Not replaced for an attribute that stays. The SDK then has the ID as a reason, too.
+		reason := slices.ContainsFunc(resp.RequiresReplace, func(p *tftypes.AttributePath) bool {
+			for name := range refused {
+				if p.Equal(tftypes.NewAttributePath().WithAttributeName(name)) {
+					return false
+				}
+			}
+			return !p.Equal(tftypes.NewAttributePath().WithAttributeName("id"))
+		})
+		if !reason {
+			stay := maps.Clone(undecided)
+			resp.RequiresReplace = nil
+			for name := range refused {
+				stay[name] = removed[name]
+				delete(removed, name)
+			}
+			if resp.PlannedState, err = r.replace(planned, stay); err != nil {
+				return resp, err
+			}
+		}
+	}
+	maps.DeleteFunc(removed, func(name string, _ cty.Value) bool { return onlyInProvider(r.schema, name) })
+	switch {
+	case !record && len(removed) > 0:
+		resp.Diagnostics = append(resp.Diagnostics, firstApplyWarning(removed, undecided, refused, len(resp.RequiresReplace) > 0))
+	case record && len(resp.RequiresReplace) == 0:
+		resp.Diagnostics = append(resp.Diagnostics, r.removalErrors(removed, refused)...)
+	}
+	resp.PlannedPrivate, err = withRecord(resp.PlannedPrivate, names, !record)
+	return resp, err
+}
+
+// removedValues are attributes that a change removes, with the value they have.
+type removedValues map[string]cty.Value
+
+// refused returns those that RouterOS cannot clear, with the reason. A "" or []
+// is no value on the router either: there is nothing to clear.
+func (r leftOutResource) refused(removed removedValues, planned cty.Value) map[string]clearing {
+	refused := map[string]clearing{}
+	for name, v := range removed {
+		empty := isZeroCty(v) && v.Type() != cty.Bool && v.Type() != cty.Number
+		if c := clearingOf(r.schema, name, planned); c.refused != "" && !empty {
+			refused[name] = c
+		}
+	}
+	return refused
+}
+
+// ApplyResourceChange keeps the values of the configuration in the state, and
+// records which attributes have one. Terraform plans again right before, with
+// all values known, so a removal that the router cannot do has failed there.
+func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.ApplyResourceChangeRequest) (*tfprotov5.ApplyResourceChangeResponse, error) {
+	r, ok := s.resources[req.TypeName]
+	if !ok {
+		return s.GRPCProviderServer.ApplyResourceChange(ctx, req)
+	}
+	v, err := r.decode(req.PriorState, req.PlannedState)
+	if err != nil {
+		return nil, err
+	}
+	prior, planned := v[0], v[1]
+	names, _ := configured(req.PlannedPrivate)
+	private, err := privateData(req.PlannedPrivate)
+	if err != nil {
+		return nil, err
+	}
+	first := private[firstApplyKey] == true
+	resp, err := s.GRPCProviderServer.ApplyResourceChange(ctx, req)
+	if err != nil || resp.NewState == nil {
+		return resp, err
+	}
+	if v, err = r.decode(resp.NewState); err != nil || v[0].IsNull() || planned.IsNull() {
+		return resp, err
+	}
+	now, failed := v[0], hasError(resp.Diagnostics)
+	changed := map[string]cty.Value{}
+	for _, name := range r.names {
+		switch {
+		case slices.Contains(names, name):
+		case failed && !prior.IsNull() && !prior.GetAttr(name).IsNull():
+			changed[name] = prior.GetAttr(name) // Not removed: the next plan has to show it again.
+		default:
+			changed[name] = cty.NullVal(now.GetAttr(name).Type())
+		}
+	}
+	if resp.NewState, err = r.replace(now, changed); err != nil {
+		return resp, err
+	}
+	switch {
+	case failed && first:
+		names = nil // Still no record.
+	case failed: // Not what is new and was maybe not written.
+		names = r.withValue(withValues(now, changed))
+	}
+	resp.Private, err = withRecord(resp.Private, names, false)
+	return resp, err
+}
+
+// isZeroCty tells whether a value is what the SDK has for no value.
+func isZeroCty(v cty.Value) bool {
+	switch v.Type() {
+	case cty.Bool:
+		return v.False()
+	case cty.String:
+		return v.AsString() == ""
+	case cty.Number:
+		return v.AsBigFloat().Sign() == 0
+	}
+	return v.CanIterateElements() && v.LengthInt() == 0
+}

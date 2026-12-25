@@ -19,7 +19,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 
 ### Required
 
-- `action` (String) Action to take if a packet is matched by the rule.
+- `action` (String) Action to take if a packet is matched by the rule. RouterOS keeps the argument of an action when the action changes, and uses it again when the action comes back, without a change in the plan. So write it then, or create the rule again with `terraform apply -replace`. This is so for `new_dscp` (`change-dscp`), `new_hop_limit` (`change-hop-limit`), `new_mss` (`change-mss`), `new_priority` (`set-priority`), `new_routing_mark` (`mark-routing`).
 - `chain` (String) Specifies to which chain rule will be added. If the input does not match the name of an already defined chain, a new chain will be created.
 
 ### Optional

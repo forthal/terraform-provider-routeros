@@ -8,11 +8,9 @@ import (
 func TestAccSystemLedTest_basic(t *testing.T) {
 	led := lookup{offline: []string{"led1"}, find: testFreeLed}
 	testLifecycle(t, lifecycleSystemLed, lifecycleOwn{
-		values:    map[string]ownValue{"leds": {pair{led, led}, "a LED of this board, free for the test"}},
-		fixed:     why{"another LED would have to be freed, too": {"leds"}},
-		refused:   why{refusesEmpty: {"leds"}},
-		refusedAs: map[string]string{"leds": "failure: led required"},
-		required:  why{"an add without it fails with missing =type=": {"type"}},
+		values:   map[string]ownValue{"leds": {pair{led, led}, "a LED of this board, free for the test"}},
+		fixed:    why{"another LED would have to be freed, too": {"leds"}},
+		required: why{"an add without it fails with missing =type=": {"type"}},
 		untested: why{
 			"no test router has a LED with colours":  {"color"},
 			"of the LEDs of a modem, which none has": {"modem_signal_threshold"},

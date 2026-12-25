@@ -22,14 +22,15 @@ The provider uses plugin protocol 5, so any Terraform since 0.12 and OpenTofu ca
 
 ## Attributes you leave out or remove
 
-An update writes what the configuration has. For an attribute that it does not have, because you removed it or because only the router has a value (after an import, for example), the plan shows which of four things happens:
+**An attribute that was never in the configuration is left alone.** Terraform does not change it, a change on the router does not show in a plan, and what refers to it gets `null`. When you add it later, the plan shows it as new (`+`), also a `false`, `0`, `""` or `[]`, and the apply writes it.
 
-- **No change:** the router keeps the value, and Terraform no longer manages it. This is the case for most settings. A `false` or a `0` that you remove shows no change either, unless the provider has another default or the attribute is text, such as `fragment` of a firewall rule: its removal shows `"false" -> null`.
-- **`-> null`:** the apply takes the value away. A text, a list, a matcher of a firewall rule and a block such as `output` of a BGP connection are cleared. **Any other number becomes `0`, and any other yes/no setting becomes `no`**, with few exceptions. A `0` can be a real setting, such as `tx_power = 0` (0 dBm) of a WiFi configuration, so write the number you want.
+**An attribute that you remove from the configuration** gives one of these plans:
+
+- **`-> null`:** the apply clears the value on the router, or sets the default of RouterOS where an empty value is none. After that, Terraform does not manage it any more.
+- **An error, `... cannot be removed from the configuration`:** RouterOS cannot clear it, this provider does not know yet how, or it does not do it on purpose: an empty `password` of `routeros_system_user` would let anybody log in. The error says what to put back, and where the router has the value. It shows the value itself only if that cannot be a secret: `true` or `false`, a number, or a word of a fixed list. Nothing is changed on the router.
+- **No change:** the router keeps the value, and Terraform still shows it in the state. This is so for many settings that always have a value, such as `igmp_snooping` of a bridge. To turn such a setting off, write the new value instead of removing the line.
 - **Another value:** the apply writes the default of the provider, such as `distance = 1` of a route.
-- **`# forces replacement`:** the apply deletes the object and creates it again without the attribute. Examples are `file` of a container and `copy_from` of a certificate.
-
-So to turn a setting off, write the new value instead of removing the line:
+- **`# forces replacement`:** the apply deletes the object and creates it again without the attribute, such as `copy_from` of a certificate.
 
 ```terraform
 resource "routeros_interface_bridge" "lan" {
@@ -38,6 +39,25 @@ resource "routeros_interface_bridge" "lan" {
   igmp_snooping = true   # removed: no change, IGMP snooping stays on; to turn it off, set false
 }
 ```
+
+### The first apply after an import or an update of the provider
+
+The state of an import, or of a release up to 2.17, has the values of the router, and not which of them are in the configuration. So the first plan shows what only the router has as a removal, with a warning:
+
+```text
+Warning: Not in the configuration, and cleared on the router: comment, src_address
+
+Only the router has a value there, and the plan shows it. The first apply
+after an import or an update of the provider clears it on the router. To keep
+a value, write it into the configuration before.
+```
+
+- **Read the whole plan before this apply**, and write the lines you want to keep into the configuration. Of several warnings with the same names, Terraform shows only the first one in full (`and 49 more similar warnings elsewhere`). The `-> null` lines of the plan have all of them, with the values.
+- **`maybe cleared on the router`** is in the warning for an attribute that shows as `-> (known after apply)`: whether the provider can clear it depends on a value that is known only in the apply.
+- **What the provider cannot clear stays on the router**, and is no error in this apply. The warning names it if there is also something to clear. Examples are `band` and `pin` of `routeros_interface_lte`: a modem keeps them, and Terraform does not manage them without a line in the configuration.
+- **A `false`, a `0` or an empty text** that only the router has is left alone, without a line in the plan.
+- **A resource without a change is not applied**, so it stays as it was imported or as the older release left it, until an apply changes it. Until then a change on the router can still show, and an attribute that cannot be cleared can be removed without an error: the router keeps it.
+- **After you go back to an older release and return**, the first plan is like this again for the resources that the older release refreshed.
 
 ## Attributes of newer releases
 
@@ -71,7 +91,7 @@ RouterOS shows a login without the policy `sensitive` five asterisks (`*****`) i
 - **After an import** the state has no secret. The plan shows an update that sets the one of the configuration, once. If the configuration has none, the plan does not say that the router may have one. The two keys of a WireGuard peer are an exception: the state has the asterisks until the configuration sets a key, `auto` or `none`, because `auto` must not replace a key that is in use.
 - **A key that RouterOS makes itself**, such as `private_key` of a WireGuard interface that the configuration gives none, is empty in the state, and so is what refers to it. For `auto` of a WireGuard peer it is the word `auto`: another peer that refers to it gets a key of its own. To use such a key elsewhere, set it in the configuration, or give the login `sensitive`.
 - **A state of an older release** can have the asterisks in place of the secret. The next refresh removes them (but for the keys of a WireGuard peer, see above), as if the resource was just imported: a secret of the configuration is set once, and without one the plan shows nothing and the router keeps what it has. That can be the asterisks themselves, or no secret at all, see below. With `-refresh=false` the plan may still show `-> null` for such a secret; the apply does not clear it on the router.
-- **To clear a hidden secret**, set any value and apply, then set `""` and apply again (`[]` for a list such as `secrets` of ROMON). `""` alone changes nothing, as the state has no secret to compare with. This works for most attributes. Where the plan shows no change for `""`, as for `ppk_secret` of an IPsec peer, clear the secret on the router.
+- **To clear a hidden secret**, set any value and apply, then set `""` and apply again (`[]` for a list such as `secrets` of ROMON). `""` alone changes nothing where the state does not tell that there is a secret, as after an import. This works for most attributes. Where the plan shows no change for `""`, as for `ppk_secret` of an IPsec peer, clear the secret on the router.
 - **Five asterisks as a secret** are refused, because they cannot be told from a hidden one. A password that really is `*****` has to be changed. The error also shows for asterisks that come from a data source, or with `-refresh=false` from another resource.
 
 **Check the router if an older release used a login without `sensitive`.** A secret that is on the router but not in the configuration may have been replaced with the asterisks, which are easy to guess, or with an empty value. After the update of the provider no plan shows this, with either login.

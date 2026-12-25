@@ -48,33 +48,100 @@ type menuRouter struct {
 }
 
 // queryFinds tells whether a query finds the item, as RouterOS works it out: name=value puts on a stack whether the item
-// has that value, the operations of a word with # change the top of the stack, and in the end all of it has to be true.
+// has that value, and name whether it has the field, -name whether not. The operations of a word with # change the top of
+// the stack, and in the end all of it has to be true.
+//
+// A comparison with blackhole of a route, which RouterOS reports without a value, is odd: it finds the item, but only if
+// nothing else is on the stack (TestQueryFinds has what was measured).
 func queryFinds(item MikrotikItem, query []string) bool {
-	var stack []bool
+	const no, yes, odd, notOdd = 0, 1, 2, 3
+	is := func(b bool) int {
+		if b {
+			return yes
+		}
+		return no
+	}
+	var stack []int
 	for _, word := range query {
 		operations, ok := strings.CutPrefix(word, "#")
 		if !ok {
 			// The API also takes ?=name=value.
-			field, value, _ := strings.Cut(strings.TrimPrefix(word, "="), "=")
+			field, value, compare := strings.Cut(strings.TrimPrefix(word, "="), "=")
 			got, set := item[field]
-			stack = append(stack, set && got == value)
+			switch {
+			case !compare && strings.HasPrefix(field, "-"):
+				_, set = item[field[1:]]
+				stack = append(stack, is(!set))
+			case !compare:
+				stack = append(stack, is(set))
+			case set && got == "" && field == "blackhole":
+				stack = append(stack, odd)
+			default:
+				stack = append(stack, is(set && got == value))
+			}
 			continue
 		}
 		for _, operation := range operations {
 			top := len(stack) - 1
 			switch operation {
 			case '!':
-				stack[top] = !stack[top]
+				stack[top] = []int{no: yes, yes: no, odd: notOdd, notOdd: odd}[stack[top]]
 			case '|':
-				stack = append(stack[:top-1], stack[top-1] || stack[top])
+				a, b := stack[top-1], stack[top]
+				switch stack = stack[:top]; {
+				case a == yes || b == yes || a != b && a != no && b != no:
+					stack[top-1] = yes
+				default:
+					stack[top-1] = max(a, b)
+				}
 			case '&':
-				stack = append(stack[:top-1], stack[top-1] && stack[top])
+				stack = append(stack[:top-1], is(stack[top-1] == yes && stack[top] == yes))
 			default:
 				panic(fmt.Sprintf("query %q", query))
 			}
 		}
 	}
-	return !slices.Contains(stack, false)
+	for _, result := range stack {
+		if result != yes && (result != odd || len(stack) > 1) {
+			return false
+		}
+	}
+	return true
+}
+
+// What RouterOS 7.24.8, 7.25.3 and 7.26rc4 find, over the API and REST, for two blackhole routes and one that is none.
+func TestQueryFinds(t *testing.T) {
+	hole := MikrotikItem{"distance": "45", "blackhole": "", "static": "true", "active": "true"}
+	plain := MikrotikItem{"distance": "45", "static": "true"}
+	for _, tt := range []struct {
+		query       string
+		hole, plain bool
+	}{
+		{"blackhole=true", true, false},
+		{"blackhole=true #!", false, true},
+		{"blackhole=true #! #!", true, false},
+		{"distance=45", true, true},
+		{"distance=45 blackhole=true", false, false},
+		{"blackhole=true distance=45", false, false},
+		{"distance=45 blackhole=true #!", false, true},
+		{"distance=45 blackhole=true #! #!", false, false},
+		{"blackhole=true #! #! distance=45", false, false},
+		{"distance=45 blackhole=true #!!", false, false},
+		{"distance=45 blackhole=true #&", false, false},
+		{"distance=45 blackhole=true blackhole=true #|", false, false},
+		{"distance=45 blackhole=true #! blackhole=true #|", true, true},
+		{"distance=45 blackhole", true, false},
+		{"distance=45 blackhole=", false, false},
+		{"distance=45 -blackhole #!", true, false},
+		{"distance=45 static=true #! #!", true, true},
+		{"distance=45 active=true", true, false},
+		{"distance=45 active=true #! #!", true, false},
+	} {
+		query := strings.Fields(tt.query)
+		if h, p := queryFinds(hole, query), queryFinds(plain, query); h != tt.hole || p != tt.plain {
+			t.Errorf("%s: blackhole route %v, want %v; other route %v, want %v", tt.query, h, tt.hole, p, tt.plain)
+		}
+	}
 }
 
 // answer returns the items a request finds.

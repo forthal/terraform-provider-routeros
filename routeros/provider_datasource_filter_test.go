@@ -117,7 +117,8 @@ func TestDatasourceMatchEverywhere(t *testing.T) {
 		}
 		for _, query := range c.queries {
 			i := slices.Index(query, "?.id=*1")
-			if i < 0 || !slices.Equal(query[i:], []string{"?.id=*1", "?.id=*2", "?#|"}) || !slices.Contains(query[:i], "?.id=*3") {
+			if i < 0 || i+3 > len(query) || !slices.Equal(query[i:i+3], []string{"?.id=*1", "?.id=*2", "?#|"}) ||
+				!slices.Contains(query[:i], "?.id=*3") {
 				t.Errorf("%s %s sends the query %q", name, section, query)
 			}
 		}
@@ -226,6 +227,166 @@ func TestDatasourceMatch(t *testing.T) {
 	})
 }
 
+// false finds what the data source shows as false: RouterOS leaves many flags out of its reply while they are not set.
+func TestDatasourceFalse(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		r.set(func(r *menuRouter) {
+			r.menus["/ip/route"] = []MikrotikItem{
+				{".id": "*1", "active": "true", "dynamic": "false", "comment": "a"},
+				{".id": "*2", "dynamic": "false", "comment": "a"},
+				{".id": "*3", "active": "true", "dynamic": "true", "comment": "b"},
+				{".id": "*4", "disabled": "true", "comment": "b"},
+				{".id": "*5", "blackhole": "", "active": "true", "comment": "b"},
+			}
+			r.menus["/ip/firewall/filter"] = []MikrotikItem{
+				{".id": "*1", "chain": "input", "fragment": "true"},
+				{".id": "*2", "chain": "input", "fragment": "false", "log": "true"},
+				{".id": "*3", "chain": "input", "disabled": "true"},
+				{".id": "*4", "chain": "output"},
+			}
+			r.menus["/ip/dhcp-server/lease"] = []MikrotikItem{
+				{".id": "*1"}, {".id": "*2", "allow-dual-stack-queue": "false"}, {".id": "*3", "allow-dual-stack-queue": "true"},
+			}
+			r.menus["/ip/service"] = []MikrotikItem{
+				{".id": "*1", "name": "ssh", "dynamic": "false", "invalid": "false"},
+				{".id": "*2", "name": "www", "dynamic": "false", "invalid": "true"},
+				{".id": "*3", "name": "ssh", "dynamic": "true", "connection": "true"},
+			}
+		})
+		// find returns the items of the values: with match, and with filter if it is one value.
+		find := func(name, list string, section bool, filter map[string]any, property string, values ...any) []string {
+			t.Helper()
+			read := func(config map[string]any) []string {
+				t.Helper()
+				if section {
+					config = map[string]any{list: []any{config}}
+				}
+				return datasourceItems(t, c, name, list, config)
+			}
+			got := read(map[string]any{KeyFilter: filter, KeyMatch: []any{matchBlock(property, values...)}})
+			if len(values) == 1 {
+				all := map[string]any{property: values[0]}
+				for k, v := range filter {
+					all[k] = v
+				}
+				if f := read(map[string]any{KeyFilter: all}); !slices.Equal(f, got) {
+					t.Errorf("%s %s=%v: filter finds %q, and match %q", list, property, values[0], f, got)
+				}
+			}
+			return got
+		}
+		routes, rules := []string{"routeros_ip_routes", "routes"}, []string{"routeros_ip_firewall", "rules"}
+		leases := []string{"routeros_ip_dhcp_server_leases", "data"}
+		services, dynamic := []string{"routeros_ip_services", "services"}, []string{"routeros_ip_services", "dynamic_services"}
+		for _, tt := range []struct {
+			source   []string
+			filter   map[string]any
+			property string
+			values   []any
+			want     []string
+		}{
+			{routes, nil, "active", []any{"true"}, []string{"*1", "*3", "*5"}},
+			{routes, nil, "active", []any{"false"}, []string{"*2", "*4"}},
+			{routes, nil, "active", []any{"yes"}, []string{"*1", "*3", "*5"}},
+			{routes, nil, "active", []any{"no"}, []string{"*2", "*4"}},
+			{routes, nil, "active", []any{"true", "false"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{routes, nil, "active", []any{"false", "true"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{routes, nil, "active", []any{"false", "false"}, []string{"*2", "*4"}},
+			{routes, nil, "dynamic", []any{"false"}, []string{"*1", "*2", "*4", "*5"}},
+			{routes, nil, "blackhole", []any{"true"}, []string{"*5"}},
+			{routes, nil, "blackhole", []any{"false"}, []string{"*1", "*2", "*3", "*4"}},
+			{routes, nil, "blackhole", []any{"true", "false"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{routes, nil, "blackhole", []any{"false", "true"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{routes, map[string]any{"comment": "b"}, "active", []any{"false"}, []string{"*4"}},
+			{routes, map[string]any{"comment": "b"}, "blackhole", []any{"true"}, []string{"*5"}},
+			{routes, map[string]any{"blackhole": "true"}, "comment", []any{"a", "b"}, []string{"*5"}},
+			{routes, map[string]any{"comment": "b"}, "blackhole", []any{"true", "false"}, []string{"*3", "*4", "*5"}},
+			{routes, map[string]any{"disabled": "false", "comment": "b"}, "blackhole", []any{"false"}, []string{"*3"}},
+			// A flag that RouterOS has no value for at all, and text that is not a bool.
+			{routes, nil, "ecmp", []any{"false"}, []string{"*1", "*2", "*3", "*4", "*5"}},
+			{routes, nil, "comment", []any{"false"}, []string{}},
+			{rules, nil, "disabled", []any{"false"}, []string{"*1", "*2", "*4"}},
+			{rules, map[string]any{"chain": "input"}, "log", []any{"false"}, []string{"*1", "*3"}},
+			{rules, nil, "fragment", []any{"yes"}, []string{"*1"}},
+			// Not set is something else than no.
+			{rules, nil, "fragment", []any{"false"}, []string{"*2"}},
+			{rules, nil, "fragment", []any{"no"}, []string{"*2"}},
+			{rules, nil, "fragment", []any{"true", "false"}, []string{"*1", "*2"}},
+			{leases, nil, "allow_dual_stack_queue", []any{"false"}, []string{"*2"}},
+			{leases, nil, "allow_dual_stack_queue", []any{"true"}, []string{"*3"}},
+			{leases, nil, "block_access", []any{"false"}, []string{"*1", "*2", "*3"}},
+			// The two lists of the services have a query for dynamic of their own.
+			{services, nil, "dynamic", []any{"false"}, []string{"*1", "*2"}},
+			{services, nil, "dynamic", []any{"true"}, []string{}},
+			{services, nil, "dynamic", []any{"true", "false"}, []string{"*1", "*2"}},
+			{dynamic, nil, "dynamic", []any{"false"}, []string{}},
+			{dynamic, nil, "dynamic", []any{"true"}, []string{"*3"}},
+			{dynamic, nil, "dynamic", []any{"true", "false"}, []string{"*3"}},
+			{dynamic, nil, "connection", []any{"true"}, []string{"*3"}},
+			{services, nil, "connection", []any{"false"}, []string{"*1", "*2"}},
+			// Text in this data source.
+			{services, nil, "invalid", []any{"false"}, []string{"*1"}},
+		} {
+			got := find(tt.source[0], tt.source[1], tt.source[1] == "rules", tt.filter, tt.property, tt.values...)
+			if !slices.Equal(got, tt.want) {
+				t.Errorf("%s %v and %s=%v: got %q, want %q", tt.source[1], tt.filter, tt.property, tt.values, got, tt.want)
+			}
+		}
+	})
+}
+
+// false finds the items that the data source shows with false, and true the others, for every bool, but for those of
+// exactFlag, whose descriptions say so. An item has a flag with a value, without one, or not at all.
+func TestDatasourceFlagWords(t *testing.T) {
+	used := map[string]bool{}
+	for name, ds := range Provider().DataSourcesMap {
+		for list, attr := range ds.Schema {
+			items, ok := attr.Elem.(*schema.Resource)
+			path := ds.Schema[MetaResourcePath]
+			if !ok || list == KeyMatch {
+				continue
+			}
+			menu := "/ip/firewall/" + strings.Replace(SnakeToKebab(list), "rules", "filter", 1)
+			if name == "routeros_ipv6_firewall" {
+				menu = "/ipv6" + strings.TrimPrefix(menu, "/ip")
+			} else if path != nil {
+				menu = path.Default.(string)
+			}
+			for a, s := range items.Schema {
+				key := menu + " " + a
+				words, special := datasourceFlagWords[key]
+				used[key] = used[key] || special
+				if special && s.Type != schema.TypeBool {
+					t.Errorf("%s of %s is no bool", a, name)
+				}
+				exact := special && slices.Equal(words.no, []string{SnakeToKebab(a) + "=false"}) && key != "/ip/service dynamic"
+				if exact != strings.Contains(s.Description, notSetIsNotFalse) {
+					t.Errorf("%s: %s: the description and datasourceFlagWords do not agree", name, a)
+				}
+			}
+		}
+	}
+	for key := range datasourceFlagWords {
+		if !used[key] {
+			t.Errorf("no data source has %s", key)
+		}
+	}
+}
+
+// A data source of the services without conditions sends what it always sent, over REST a GET.
+func TestDatasourceServicesRequests(t *testing.T) {
+	testMenuRouter(t, map[string]any{}, func(t *testing.T, r *menuRouter, c Client) {
+		r.requests()
+		for _, config := range []map[string]any{nil, {KeyFilter: map[string]any{"name": "ssh"}}} {
+			datasourceItems(t, c, "routeros_ip_services", "services", config)
+		}
+		want := "GET /ip/service dynamic=false GET /ip/service dynamic=true"
+		if got := strings.ReplaceAll(strings.Join(r.requests(), " "), " =", " "); !strings.HasPrefix(got, want) || c.GetTransport() == TransportREST && strings.Contains(got, "PRINT") {
+			t.Errorf("sent %q", got)
+		}
+	})
+}
+
 // wrongItemClient answers every request with the same item.
 type wrongItemClient struct{ queryClient }
 
@@ -252,7 +413,8 @@ func TestReadDatasourceItemsChecks(t *testing.T) {
 		{nil, []any{matchBlock("", "a")}, "needs a property and values"},
 		{nil, []any{nil}, "needs a property and values"},
 	} {
-		items, err := readDatasourceItems(tt.filter, tt.match, "/interface", &wrongItemClient{})
+		list := DatasourceInterfaces().Schema["interfaces"]
+		items, err := readDatasourceItems(tt.filter, tt.match, list, "/interface", &wrongItemClient{})
 		if tt.want == "" && (err != nil || len(*items) != 1) {
 			t.Errorf("%v %v: got %v, %v, want the item", tt.filter, tt.match, *items, err)
 		}

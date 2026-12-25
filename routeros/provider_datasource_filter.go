@@ -78,9 +78,11 @@ func propMatch(attributes []string) *schema.Schema {
 						ValidateFunc: validation.StringIsNotEmpty,
 					},
 					Description: "The values, of which the item has to have one. An empty list and an empty value are " +
-						"errors. Each value is looked for as in `filter`: a comma is part of it, and no character needs " +
-						"URL (percent) encoding. Where RouterOS has a list, such as the connection states of a firewall " +
-						"rule, a value is the whole list as RouterOS shows it: `established,related`.",
+						"errors. Each value is looked for as in `filter`: a comma is part of it, no character needs URL " +
+						"(percent) encoding, and `false` finds every item that the data source shows with `false`, " +
+						"unless the attribute says something else. " +
+						"Where RouterOS has a list, such as the connection states of a firewall rule, a value is the " +
+						"whole list as RouterOS shows it: `established,related`.",
 				},
 			},
 		},
@@ -88,24 +90,32 @@ func propMatch(attributes []string) *schema.Schema {
 }
 
 // readDatasourceItems reads the items of the menu at path that the 'filter' and
-// the blocks KeyMatch of a data source find.
-func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikItem, error) {
-	words := datasourceFilterWords(filter, path)
+// the blocks KeyMatch of a data source find. list is the attribute that the
+// items go into.
+func readDatasourceItems(filter, match any, list *schema.Schema, path string, c Client) (*[]MikrotikItem, error) {
+	attributes := list.Elem.(*schema.Resource).Schema
+	var query []string
+	found := map[string][][]string{} // the values an item may have, by property
+	plain := true                    // only name=value, which ReadItemsFiltered can send
+
+	m, _ := filter.(map[string]any)
+	for name, value := range m {
+		v := fmt.Sprint(value)
+		words := valueWords(attributes, path, name, v)
+		plain = plain && len(words) == 1 && strings.Contains(words[0], "=")
+		query = append(query, words...)
+		property := routerPropertyName(path, name)
+		found[property] = append(found[property], []string{v})
+	}
 	blocks, _ := match.([]any)
-	if len(blocks) == 0 {
-		return ReadItemsFiltered(words, path, c)
+	if len(blocks) == 0 && plain {
+		return ReadItemsFiltered(query, path, c)
 	}
 
 	// The same query on both transports. RouterOS puts the result of each
 	// comparison on a stack, '#|' joins the upper two with "or", and at the end
 	// all that is left has to be true. The '#|' comes after each further value,
 	// so the stack stays short however many values there are.
-	query := slices.Clone(words)
-	found := map[string][][]string{} // the values an item may have, by property
-	for _, word := range words {
-		name, value, _ := strings.Cut(word, "=")
-		found[name] = append(found[name], []string{value})
-	}
 	for _, block := range blocks {
 		b, _ := block.(map[string]any)
 		property, _ := b[keyMatchProperty].(string)
@@ -114,15 +124,15 @@ func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikI
 			// The schema refuses it. Without the block the query would find too much.
 			return &[]MikrotikItem{}, fmt.Errorf("a block %q needs a %s and %s", KeyMatch, keyMatchProperty, keyMatchValues)
 		}
-		name := routerPropertyName(path, property)
 		values := make([]string, len(elems))
 		for i, elem := range elems {
 			values[i] = fmt.Sprint(elem)
-			query = append(query, name+"="+values[i])
+			query = append(query, valueWords(attributes, path, property, values[i])...)
 			if i > 0 {
 				query = append(query, "#|")
 			}
 		}
+		name := routerPropertyName(path, property)
 		found[name] = append(found[name], values)
 	}
 
@@ -140,15 +150,69 @@ func readDatasourceItems(filter, match any, path string, c Client) (*[]MikrotikI
 	return &items, nil
 }
 
-// datasourceFilterWords returns the 'filter' of a data source as name=value,
-// with the names that RouterOS has.
-func datasourceFilterWords(filter any, path string) []string {
-	var words []string
-	m, _ := filter.(map[string]any)
-	for name, value := range m {
-		words = append(words, fmt.Sprintf("%s=%v", routerPropertyName(path, name), value))
+// flagWords are the query words that find the items with a flag, and those
+// without it, each with one result on the stack of RouterOS.
+type flagWords struct{ yes, no []string }
+
+// datasourceFlagWords are the bools of data sources that do not follow the rule
+// of valueWords, by menu and attribute.
+var datasourceFlagWords = map[string]flagWords{
+	// RouterOS reports this flag without a value, and only for a blackhole route.
+	// blackhole=true finds these alone, but not next to another condition; the
+	// word without a value asks whether the item has the flag. The negation of
+	// blackhole=true is right in both cases (RouterOS 7.24.8 to 7.26rc4).
+	"/ip/route blackhole": {[]string{"blackhole"}, []string{"blackhole=true", "#!"}},
+
+	// A rule without it matches both, and with no only what is no fragment
+	// (ADR-0005).
+	"/ip/firewall/filter fragment": exactFlag("fragment"),
+	"/ip/firewall/mangle fragment": exactFlag("fragment"),
+	"/ip/firewall/nat fragment":    exactFlag("fragment"),
+	// RouterOS can unset it, so "not set" is something else than no.
+	"/ip/dhcp-server/lease allow_dual_stack_queue": exactFlag("allow-dual-stack-queue"),
+	// Only for action=fasttrack-connection. Not measured: a virtual router does
+	// not know it. So false stays what it was.
+	"/ip/firewall/filter hw_offload": exactFlag("hw-offload"),
+
+	// Always reported. Without '#!', a data source without conditions sends a
+	// plain GET.
+	"/ip/service dynamic": exactFlag("dynamic"),
+}
+
+// exactFlag is for a flag where "not set" is something else than no.
+func exactFlag(name string) flagWords {
+	return flagWords{[]string{name + "=true"}, []string{name + "=false"}}
+}
+
+// notSetIsNotFalse is in the description of a flag that a data source shows as
+// false also where it is not set, and that has exactFlag for this reason.
+const notSetIsNotFalse = "It is `false` also where it is not set. `false` in `filter` and `" + KeyMatch +
+	"` finds only the items where it is set to `no`."
+
+// valueWords returns the query words for the items that have the value: one
+// result on the stack of RouterOS.
+//
+// A bool of the data source is false for all items where RouterOS does not
+// report true, so false is "not true". RouterOS leaves many flags out of its
+// reply while they are not set (disabled of a route, log of a firewall rule),
+// and name=false does not find these. datasourceFlagWords has the exceptions.
+func valueWords(attributes map[string]*schema.Schema, path, name, value string) []string {
+	word := routerPropertyName(path, name) + "="
+	attr, ok := attributes[name]
+	if !ok || attr.Type != schema.TypeBool {
+		return []string{word + value}
 	}
-	return words
+	words, ok := datasourceFlagWords[path+" "+name]
+	if !ok {
+		words = flagWords{[]string{word + "true"}, []string{word + "true", "#!"}}
+	}
+	switch value {
+	case "true", "yes":
+		return words.yes
+	case "false", "no":
+		return words.no
+	}
+	return []string{word + value}
 }
 
 // routerPropertyName returns the name that RouterOS has for an attribute of the

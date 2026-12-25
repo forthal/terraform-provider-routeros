@@ -11,6 +11,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_nat":     ResourceInterfaceBridgeNat,
 	"routeros_ipv6_dhcp_server_binding": ResourceIpv6DhcpServerBinding,
 	"routeros_ipv6_firewall_raw":        ResourceIpv6FirewallRaw,
+	"routeros_system_ntp_key":           ResourceSystemNtpKey,
 }
 
 var generatedUnsettableFields = map[string][]string{

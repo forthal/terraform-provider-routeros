@@ -26,7 +26,7 @@ const (
 // secretItem is an item with secrets. RouterOS hides those in hidden from a
 // login without the policy sensitive, and shows those in shown, which the
 // provider has as sensitive, too. What it does with those in either is not
-// known: no test router of the maintainer has the menu.
+// known: no test router of the maintainer has the menu, or it is new.
 type secretItem struct {
 	path                  string
 	needs                 []unsettableNeed
@@ -114,6 +114,7 @@ func secretItems() []secretItem {
 			shown:  MikrotikItem{"name": "t047"}},
 		{path: "/system/keymat-provider", item: MikrotikItem{"name": "t047", "type": "hkdf", "key-size": "128"},
 			hidden: MikrotikItem{"hkdf-secret": strings.Repeat("0A", 32)}},
+		{path: "/system/ntp/key", item: MikrotikItem{"key-id": "47"}, either: MikrotikItem{"key-val": "S3cret035"}},
 		{path: "/tool/romon/port", item: MikrotikItem{"interface": "ether4", "disabled": "yes"},
 			hidden: MikrotikItem{"secrets": "S3cret035,S3cret036"}},
 		{path: "/user-manager/router", item: MikrotikItem{"name": "t047", "address": "192.0.2.47", "disabled": "yes"},

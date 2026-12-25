@@ -114,6 +114,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tls-host=a.example.com protocol=tcp
 		tos=16`,
 	},
+	"/system/ntp/key": {
+		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
+	},
 }
 
 var generatedClearedMenus = []clearedMenu{

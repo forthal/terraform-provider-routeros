@@ -1,0 +1,42 @@
+resource: routeros_system_ntp_key
+menu: /system/ntp/key
+docs: https://manual.mikrotik.com/docs/cli-reference/system/ntp/key/
+description: >-
+  A key that the NTP client and the NTP server of the router prove themselves with. The other side needs the same
+  number and the same key.
+replaced: {}
+secrets: {}
+not_secrets:
+  key_id: The number of the key.
+example: |
+  variable "ntp_key" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_system_ntp_key" "key" {
+    key_id  = 1
+    key_val = var.ntp_key
+  }
+
+  resource "routeros_system_ntp_client_servers" "server" {
+    address  = "192.0.2.123"
+    auth_key = routeros_system_ntp_key.key.key_id
+  }
+attributes:
+  key_id:
+    description: The number of the key, which `auth_key` of the client and of the server names.
+  key_val:
+    description: The key itself.
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    key_id: [101, 102]
+    key_val: [lifecycle-Test-1, lifecycle-Test-2]
+probe:
+  required: The manual requires key-id and key-val. Is that so?
+  key_id: Is a number that is already there refused? Does auth-key follow when the number of a key changes?
+  key_val: >-
+    The manual says that print and export do not show it. Do the API and REST return it, as it is, hidden, or not at
+    all? If not at all, a change on the router cannot be seen, and an import has no value. Which hash is used, and is
+    there a longest key?

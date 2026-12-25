@@ -1,12 +1,20 @@
 package routeros
 
 import (
+	"errors"
+	"fmt"
+	"maps"
+	"os"
 	"regexp"
+	"strconv"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov5"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 const testBridgeFilterRule = "routeros_interface_bridge_filter.rule"
@@ -360,5 +368,299 @@ resource "routeros_interface_bridge_filter" "rule" {
 				},
 			})
 		})
+	}
+}
+
+// testBridgeFilterPackets sends packets out of the bridge of 192.0.2.74/30, and returns how many of them each rule saw.
+func testBridgeFilterPackets(c Client, rules ...string) (seen []int, err error) {
+	counters := func() (packets []int, err error) {
+		for _, id := range rules {
+			items, err := ReadItems(&ItemId{Id, id}, "/interface/bridge/filter", c)
+			if err != nil || len(*items) != 1 {
+				return nil, fmt.Errorf("reading rule %s: %v, %v", id, items, err)
+			}
+			n, err := strconv.Atoi((*items)[0]["packets"])
+			if err != nil {
+				return nil, fmt.Errorf("packets of rule %s: %w", id, err)
+			}
+			packets = append(packets, n)
+		}
+		return packets, nil
+	}
+	before, err := counters()
+	if err != nil {
+		return nil, err
+	}
+	method := crudUnknown // The API has the command in the path.
+	if c.GetTransport() == TransportREST {
+		method = crudPost
+	}
+	// Nobody has the address: the router asks for it with ARP, which goes out of the port.
+	if err := c.SendRequest(method, &URL{Path: "/ping"}, MikrotikItem{"address": "192.0.2.73", "count": "3"}, nil); err != nil {
+		return nil, err
+	}
+	if seen, err = counters(); err != nil {
+		return nil, err
+	}
+	for i := range seen {
+		seen[i] -= before[i]
+	}
+	if seen[0] == 0 {
+		return nil, errors.New("the first rule saw no packets, so the test shows nothing")
+	}
+	return seen, nil
+}
+
+// testBridgeFilterPassesOn checks whether the second rule of testBridgeFilterTraffic sees the packets of the first one.
+func testBridgeFilterPassesOn(want bool) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		c, done, err := testRouterClient()
+		if err != nil {
+			return err
+		}
+		defer done()
+		id := func(name string) string { return s.RootModule().Resources[name].Primary.ID }
+		seen, err := testBridgeFilterPackets(c, id(testBridgeFilterRule), id("routeros_interface_bridge_filter.count"))
+		if err != nil {
+			return err
+		}
+		if (seen[1] > 0) != want {
+			return fmt.Errorf("the rule saw %d packets, and the next one %d: it passes them on: %v, want %v", seen[0], seen[1], seen[1] > 0, want)
+		}
+		return nil
+	}
+}
+
+const (
+	testMarkPacket  = "action = \"mark-packet\"\n  new_packet_mark = \"t074\""
+	testSetPriority = "action = \"set-priority\"\n  new_priority = 3"
+)
+
+// testBridgeFilterTraffic is a rule, and one after it that counts what the first one lets pass.
+func testBridgeFilterTraffic(action, comment, passthrough string) string {
+	return providerConfig + `
+resource "routeros_interface_bridge" "t074" {
+  name          = "t074"
+  protocol_mode = "none"
+}
+resource "routeros_interface_bridge_port" "t074" {
+  bridge    = routeros_interface_bridge.t074.name
+  interface = "ether4"
+}
+resource "routeros_ip_address" "t074" {
+  address   = "192.0.2.74/30"
+  interface = routeros_interface_bridge.t074.name
+}
+resource "routeros_interface_bridge_filter" "rule" {
+  chain      = "output"
+  out_bridge = routeros_interface_bridge.t074.name
+  comment    = "` + comment + `"
+  ` + action + `
+  ` + passthrough + `
+}
+resource "routeros_interface_bridge_filter" "count" {
+  chain      = "output"
+  out_bridge = routeros_interface_bridge.t074.name
+  action     = "passthrough"
+  depends_on = [routeros_interface_bridge_filter.rule, routeros_interface_bridge_port.t074, routeros_ip_address.t074]
+}
+`
+}
+
+func testBridgeFilterTrafficCase(t *testing.T, transport string, steps ...resource.TestStep) {
+	resource.Test(t, resource.TestCase{
+		PreCheck: func() {
+			testAccPreCheck(t)
+			testSetTransportEnv(t, transport)
+		},
+		ProtoV5ProviderFactories: testAccProviderFactories,
+		CheckDestroy:             testCheckResourceDestroy("/interface/bridge/filter", "routeros_interface_bridge_filter"),
+		Steps:                    steps,
+	})
+}
+
+var testBridgeFilterUpdate = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+	plancheck.ExpectResourceAction(testBridgeFilterRule, plancheck.ResourceActionUpdate),
+}}
+
+// passthrough of a rule reaches the router with every change of the configuration. RouterOS does not report it for
+// mark-packet, so the test looks at what the rule does: it sends packets out of a bridge, and a second rule counts those
+// that the first one lets pass. A rule from which it was removed does the same as one that never had it.
+func TestAccBridgeFilterPassthrough(t *testing.T) {
+	const yes, no = "passthrough = true", "passthrough = false"
+	update, passes := testBridgeFilterUpdate, testBridgeFilterPassesOn
+	for name, tt := range map[string]struct {
+		action  string
+		ignored bool // RouterOS does not follow a false (TestAccBridgeFilterMarkPacket).
+	}{
+		"mark-packet":  {testMarkPacket, true},
+		"set-priority": {testSetPriority, false},
+	} {
+		config := func(comment, passthrough string) string {
+			return testBridgeFilterTraffic(tt.action, comment, passthrough)
+		}
+		for _, transport := range testNames {
+			t.Run(name+"/"+transport, func(t *testing.T) {
+				testBridgeFilterTrafficCase(t, transport,
+					resource.TestStep{Config: config("a", ""), Check: passes(true)},
+					// Once this sent nothing, and the plan did not show it.
+					resource.TestStep{Config: config("a", no), ConfigPlanChecks: update, Check: passes(tt.ignored)},
+					resource.TestStep{Config: config("b", no), ConfigPlanChecks: update, Check: passes(tt.ignored)},
+					resource.TestStep{Config: config("b", yes), ConfigPlanChecks: update, Check: passes(true)},
+					resource.TestStep{Config: config("b", no), ConfigPlanChecks: update, Check: passes(tt.ignored)},
+					// Nor did this.
+					resource.TestStep{Config: config("b", ""), ConfigPlanChecks: update, Check: passes(true)},
+				)
+				testBridgeFilterTrafficCase(t, transport, resource.TestStep{Config: config("a", no), Check: passes(tt.ignored)})
+			})
+		}
+	}
+}
+
+// RouterOS takes passthrough with the actions that have no use for it, too: a rule that changes to one of them and loses
+// the line, and one that has it from the start. A no from before does not come back with a later action.
+func TestAccBridgeFilterPassthroughOtherActions(t *testing.T) {
+	const no, drop, accept = "passthrough = false", `action = "drop"`, `action = "accept"`
+	config, update, passes := testBridgeFilterTraffic, testBridgeFilterUpdate, testBridgeFilterPassesOn
+	for _, transport := range testNames {
+		t.Run(transport, func(t *testing.T) {
+			testBridgeFilterTrafficCase(t, transport,
+				resource.TestStep{Config: config(testMarkPacket, "a", no), Check: passes(true)},
+				resource.TestStep{Config: config(drop, "a", ""), ConfigPlanChecks: update, Check: passes(false)},
+				resource.TestStep{Config: config(testSetPriority, "a", ""), ConfigPlanChecks: update, Check: passes(true)},
+				resource.TestStep{Config: config(testSetPriority, "a", no), ConfigPlanChecks: update, Check: passes(false)},
+				resource.TestStep{Config: config(accept, "a", ""), ConfigPlanChecks: update, Check: passes(false)},
+				resource.TestStep{Config: config(testSetPriority, "a", ""), ConfigPlanChecks: update, Check: passes(true)},
+			)
+			testBridgeFilterTrafficCase(t, transport,
+				resource.TestStep{Config: config(accept, "a", no), Check: passes(false)},
+				resource.TestStep{Config: config(accept, "b", no), ConfigPlanChecks: update, Check: passes(false)},
+				resource.TestStep{Config: config(accept, "b", ""), ConfigPlanChecks: update, Check: passes(false)},
+			)
+		})
+	}
+}
+
+// RouterOS takes passthrough=no for mark-packet and passes the packet on all the same, however the rule got it. It keeps
+// the value, though: with another action the rule follows it. When this fails on a new release, look at
+// warnIgnoredPassthrough, the description of passthrough and its rule in clearingWays.
+func TestAccBridgeFilterMarkPacket(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	const path = "/interface/bridge/filter"
+	prio := MikrotikItem{"action": "set-priority", "new-priority": "1"}
+	no, off, on := MikrotikItem{"passthrough": "no"}, MikrotikItem{"disabled": "yes"}, MikrotikItem{"disabled": "no"}
+	testWithClients(t, func(t *testing.T, c Client) {
+		testAddItem(t, c, "/interface/bridge", MikrotikItem{"name": "t074", "protocol-mode": "none"})
+		testAddItem(t, c, "/interface/bridge/port", MikrotikItem{"bridge": "t074", "interface": "ether4"})
+		testAddItem(t, c, "/ip/address", MikrotikItem{"address": "192.0.2.74/30", "interface": "t074"})
+		for _, tt := range []struct {
+			name     string
+			with     MikrotikItem   // of the new rule
+			sets     []MikrotikItem // one after the other
+			moved    bool
+			next     MikrotikItem // a rule between it and the one that counts
+			reported string
+			passes   bool
+		}{
+			{name: "new", with: no, passes: true},
+			{name: "set", sets: []MikrotikItem{no}, passes: true},
+			{name: "new, disabled and enabled", with: no, sets: []MikrotikItem{off, on}, passes: true},
+			{name: "set, disabled and enabled", sets: []MikrotikItem{no, off, on}, passes: true},
+			{name: "set while disabled", sets: []MikrotikItem{off, no, on}, passes: true},
+			{name: "new, moved", with: no, moved: true, passes: true},
+			{name: "set, moved", sets: []MikrotikItem{no}, moved: true, passes: true},
+			// What the documentation says to do instead.
+			{name: "accept after it", next: MikrotikItem{"action": "accept"}},
+			{name: "no, then another action", with: no, sets: []MikrotikItem{prio}, reported: "false"},
+			{name: "no, then drop, then another action", with: no, sets: []MikrotikItem{{"action": "drop"}, prio}, reported: "false"},
+			// What the provider sends when the line is removed. A no does not come back then.
+			{name: "yes, then another action", with: no, sets: []MikrotikItem{{"passthrough": "yes"}, prio}, reported: "true", passes: true},
+			{name: "drop with yes", with: no, sets: []MikrotikItem{{"action": "drop", "passthrough": "yes"}}},
+			{name: "drop with yes, then another action", with: no, reported: "true", passes: true,
+				sets: []MikrotikItem{{"action": "drop", "passthrough": "yes"}, prio}},
+			{name: "accept with no", with: MikrotikItem{"action": "accept", "passthrough": "no"}},
+			// The test sees a no that RouterOS follows.
+			{name: "set-priority", with: MikrotikItem{"action": "set-priority", "new-priority": "1", "passthrough": "no"}, reported: "false"},
+		} {
+			t.Run(tt.name, func(t *testing.T) {
+				add := func(items ...MikrotikItem) string {
+					rule := MikrotikItem{"chain": "output", "out-bridge": "t074"}
+					for _, item := range items {
+						maps.Copy(rule, item)
+					}
+					return testAddItem(t, c, path, rule)
+				}
+				mark := MikrotikItem{"action": "mark-packet", "new-packet-mark": "t074"}
+				if tt.with["action"] != "" {
+					mark = nil
+				}
+				id := add(mark, tt.with)
+				if tt.next != nil {
+					add(tt.next)
+				}
+				counter := add(MikrotikItem{"action": "passthrough"})
+				for _, item := range tt.sets {
+					if _, err := UpdateItem(&ItemId{Id, id}, path, maps.Clone(item), c); err != nil {
+						t.Fatalf("setting %v: %v", item, err)
+					}
+				}
+				if tt.moved { // Behind the one that counts, and back.
+					move := path
+					if c.GetTransport() == TransportREST {
+						move += "/move"
+					}
+					for _, rules := range [][2]string{{counter, id}, {id, counter}} {
+						if err := c.SendRequest(crudMove, &URL{Path: move}, MikrotikItem{"numbers": rules[0], "destination": rules[1]}, nil); err != nil {
+							t.Fatal(err)
+						}
+					}
+				}
+				items, err := ReadItems(&ItemId{Id, id}, path, c)
+				if err != nil || len(*items) != 1 {
+					t.Fatalf("reading the rule: %v, %v", items, err)
+				}
+				if got := (*items)[0]["passthrough"]; got != tt.reported {
+					t.Errorf("RouterOS reports passthrough %q, want %q", got, tt.reported)
+				}
+				seen, err := testBridgeFilterPackets(c, id, counter)
+				if err != nil {
+					t.Fatal(err)
+				}
+				t.Logf("MEASURED: the rule saw %d packets, and the one that counts %d", seen[0], seen[1])
+				if passes := seen[1] > 0; passes != tt.passes {
+					t.Errorf("the rule passes the packets on: %v, want %v", passes, tt.passes)
+				}
+			})
+		}
+	})
+}
+
+// The warning about a false that RouterOS ignores, and only then.
+func TestBridgeFilterPassthroughWarning(t *testing.T) {
+	r := Provider().ResourcesMap["routeros_interface_bridge_filter"]
+	mark, no := cty.StringVal("mark-packet"), cty.False
+	for name, tt := range map[string]struct {
+		action, passthrough cty.Value
+		want                bool
+	}{
+		"ignored":             {mark, no, true},
+		"true":                {mark, cty.True, false},
+		"not configured":      {mark, cty.NullVal(cty.Bool), false},
+		"not known yet":       {mark, cty.UnknownVal(cty.Bool), false},
+		"action not known":    {cty.UnknownVal(cty.String), no, false},
+		"no action":           {cty.NullVal(cty.String), no, false},
+		"RouterOS follows it": {cty.StringVal("set-priority"), no, false},
+	} {
+		var resp schema.ValidateResourceConfigFuncResponse
+		for _, f := range r.ValidateRawResourceConfigFuncs {
+			f(t.Context(), schema.ValidateResourceConfigFuncRequest{
+				RawConfig: rawConfigFor(r, map[string]cty.Value{"action": tt.action, "passthrough": tt.passthrough})}, &resp)
+		}
+		if resp.Diagnostics.HasError() || len(resp.Diagnostics) > 1 || (len(resp.Diagnostics) == 1) != tt.want {
+			t.Errorf("%s: %v, want a warning: %v", name, resp.Diagnostics, tt.want)
+		}
 	}
 }

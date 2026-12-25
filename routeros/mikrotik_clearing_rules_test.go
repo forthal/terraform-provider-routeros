@@ -22,6 +22,12 @@ var fromExport = map[string][]string{
 	"/ipv6/settings": {"disable-ipv6"}, // A yes takes the IPv6 addresses of the router away.
 }
 
+// fromTraffic are more of them: a new item does not report the field, and with
+// the value it does the same as without. The test that shows it is in the comment.
+var fromTraffic = map[string][]string{
+	"/interface/bridge/filter": {"passthrough"}, // TestAccBridgeFilterPassthrough
+}
+
 // clearingWays, neededWith and neverCleared say the same as what the routers did.
 func TestClearingRules(t *testing.T) {
 	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
@@ -73,7 +79,7 @@ func TestClearingRules(t *testing.T) {
 		}
 	}
 	each(clearingWays, func(path, field string) {
-		if !slices.Contains(measured[path], field) && !slices.Contains(fromExport[path], field) {
+		if !slices.Contains(measured[path], field) && !slices.Contains(fromExport[path], field) && !slices.Contains(fromTraffic[path], field) {
 			t.Errorf("%s %s: no line in clearedMenus", path, field)
 		}
 	})

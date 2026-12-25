@@ -4,6 +4,8 @@ import (
 	"context"
 	"math"
 
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
 )
@@ -259,8 +261,9 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Whether to let the packet to pass further (like action passthrough) into the " +
-				"filter or not (property only valid some actions).",
-			DiffSuppressFunc: AlwaysPresentNotUserProvided,
+				"filter or not (property only valid some actions). Its removal from the configuration sets it to `true`. " +
+				"RouterOS ignores `false` for `mark-packet`, where the packet always goes on to the next rule, and does not " +
+				"show the value. To end the chain for it, add a rule with the action `accept` and the same matchers after this one.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"src_address": {
@@ -400,7 +403,28 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		"stp_port", "stp_root_cost", "stp_root_priority", "stp_sender_priority"), schema.TypeBool, "arp_gratuitous")
 	last := &r.StateUpgraders[len(r.StateUpgraders)-1]
 	last.Upgrade = arpGratuitousStateUpgrade(last.Upgrade)
+	r.ValidateRawResourceConfigFuncs = append(r.ValidateRawResourceConfigFuncs, warnIgnoredPassthrough)
 	return upgradeNumbersToStrings(r, "arp_hardware_type", "ingress_priority", KeyVlanId, "vlan_priority")
+}
+
+// warnIgnoredPassthrough warns about a false that RouterOS takes and does not
+// follow (TestAccBridgeFilterMarkPacket). It is no error, as configurations have it.
+func warnIgnoredPassthrough(_ context.Context, req schema.ValidateResourceConfigFuncRequest, resp *schema.ValidateResourceConfigFuncResponse) {
+	if req.RawConfig.IsNull() || !req.RawConfig.IsKnown() {
+		return
+	}
+	action, passthrough := req.RawConfig.GetAttr("action"), req.RawConfig.GetAttr("passthrough")
+	if action.IsNull() || !action.IsKnown() || action.AsString() != "mark-packet" ||
+		passthrough.IsNull() || !passthrough.IsKnown() || passthrough.True() {
+		return
+	}
+	resp.Diagnostics = append(resp.Diagnostics, diag.Diagnostic{
+		Severity: diag.Warning,
+		Summary:  "RouterOS ignores passthrough = false with action = \"mark-packet\"",
+		Detail: "It takes the value, but the packet still goes on to the next rule. Remove passthrough. To end the chain for the " +
+			"packet, add a rule with action = \"accept\" and the same matchers after this one.",
+		AttributePath: cty.GetAttrPath("passthrough"),
+	})
 }
 
 // bridgeFilterNumber is a number to match. The attribute is a string, as a

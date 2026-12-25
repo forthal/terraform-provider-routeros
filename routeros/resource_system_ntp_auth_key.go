@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"errors"
+	"fmt"
 	"strings"
 	"time"
 
@@ -26,8 +27,11 @@ func waitForNtpKeyUpTo(r *schema.Resource, timeout time.Duration) *schema.Resour
 		return func(ctx context.Context, d *schema.ResourceData, m any) (diags diag.Diagnostics) {
 			_ = retry.RetryContext(ctx, timeout, func() *retry.RetryError {
 				diags = send(ctx, d, m)
-				for _, problem := range diags {
+				for i, problem := range diags {
 					if problem.Severity == diag.Error && strings.Contains(problem.Summary, "input does not match any value of auth-key") {
+						diags[i].Detail = fmt.Sprintf("RouterOS has no such key in /system/ntp/key, or did not know it after %s. "+
+							"auth_key is the key_id of a routeros_system_ntp_key: name it as routeros_system_ntp_key.<name>.key_id, so that "+
+							"Terraform adds the key first.", timeout)
 						return retry.RetryableError(errors.New(problem.Summary))
 					}
 				}

@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
@@ -42,6 +43,9 @@ func TestWaitForNtpKey(t *testing.T) {
 				got := ""
 				if diags := run(); len(diags) > 0 {
 					got = diags[0].Summary
+					if named := strings.Contains(diags[0].Detail, "/system/ntp/key"); named != (c.tries == 0) {
+						t.Errorf("%s: the error says %q", method, diags[0].Detail)
+					}
 				}
 				if got != c.want || c.tries > 0 && tries != c.tries || c.tries == 0 && tries < 2 {
 					t.Errorf("%s: %q after %d tries, want %q after %d", method, got, tries, c.want, c.tries)

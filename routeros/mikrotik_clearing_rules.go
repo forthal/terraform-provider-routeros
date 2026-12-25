@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -169,7 +170,7 @@ var clearingWays = map[string]map[string][]string{
 	"/ip/traffic-flow":         {"no": {"packet-sampling"}, "0": {"sampling-interval", "sampling-space"}},
 	"/ip/traffic-flow/target":  {"9": {"version"}},
 	"/ip/upnp":                 {"no": {"allow-disable-external-interface"}, "yes": {"show-dummy-rule"}},
-	"/ipv6/address":            {"empty": {"from-pool"}, "no": {"eui-64", "no-dad"}, "yes": {"advertise"}},
+	"/ipv6/address":            {"empty": {"from-pool"}, "no": {"eui-64", "no-dad"}},
 	"/ipv6/dhcp-client":        {"empty": {"script"}, "no": {"use-interface-duid"}, "yes": {"rapid-commit"}},
 	"/ipv6/dhcp-client/option": {"empty": {"value"}},
 	"/ipv6/dhcp-server": {
@@ -334,6 +335,34 @@ var neededWith = map[string]map[string]need{
 	"/system/logging/action": {"script": {"target", []string{"script"}, "empty"}},
 }
 
+// defaultBy has the fields whose default depends on the value of another field, and
+// what clears them with that value.
+var defaultBy = map[string]map[string]defaultOf{
+	"/ipv6/address": {"advertise": {"address", advertiseDefault}},
+}
+
+type defaultOf struct {
+	field string
+	clear func(attribute, value string) clearing
+}
+
+// advertiseDefault is yes for a prefix length of 64, also for a link-local address
+// or one from a pool. For any other RouterOS refuses a yes, and the whole update
+// with it. An address without a length keeps the one it has on the router, so only
+// the router knows the default (TestAccIPv6AddressAdvertise).
+func advertiseDefault(attribute, address string) clearing {
+	switch _, length, ok := strings.Cut(address, "/"); {
+	case !ok:
+		return clearing{
+			refused: fmt.Sprintf("Its default depends on the prefix length, and %s has none.", attribute),
+			or:      fmt.Sprintf("Or write the prefix length into %s, too.", attribute),
+		}
+	case length == "64":
+		return clearing{value: "yes"}
+	}
+	return clearing{value: "no"}
+}
+
 type need struct {
 	field   string
 	values  []string
@@ -438,6 +467,17 @@ func clearingOfField(path, field string, planned func(field string) (attribute s
 		return clearing{refused: noWayToClear, or: or}
 	}
 	if c, ok := keptOnPurpose[path][field]; ok {
+		return c
+	}
+	if d, ok := defaultBy[path][field]; ok {
+		attribute, values := planned(d.field)
+		if len(values) != 1 {
+			return clearing{key: field, value: "yes", undecided: true}
+		}
+		c := d.clear(attribute, values[0])
+		if c.refused == "" {
+			c.key = field
+		}
 		return c
 	}
 	if n, ok := neededWith[path][field]; ok {

@@ -5,6 +5,12 @@ description: >-
   The SOCKS server of the router. Without a rule in `routeros_ip_socks_access` and without `auth_method = "password"`
   everybody who reaches the port can use it.
 secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf1}}
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
+    - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
+    - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
 removal:
   unknown: [auth_method, max_connections, port, version, vrf]
   keep: [connection_idle_timeout]

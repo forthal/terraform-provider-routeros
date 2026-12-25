@@ -4,15 +4,14 @@ docs: https://manual.mikrotik.com/docs/cli-reference/queue/interface/
 description: >-
   The queue type of an interface. RouterOS has one item for each interface, which cannot be added or removed: this
   resource takes it over, and `terraform destroy` leaves it as it is.
-# Not in the standard yet: adopted works by name only, and this item has no name.
 adopted: {by: interface, why: "RouterOS makes and removes the item together with the interface."}
 secrets: {}
 careful:
   interface:
-    only: [ether2, ether3]
+    only: [ether2]
     why: >-
       Not the port that the test comes in by, which is ether1 on the virtual routers. On a hardware router look first,
-      and take other ports if it is one of these two.
+      and take another port if it is this one.
 removal:
   unknown: [queue]
 example: |
@@ -33,12 +32,7 @@ attributes:
     read_only: String
     description: The queue type that RouterOS gives this interface by itself.
   interface:
-    read_only: String
     description: Name of the interface.
-    own:
-      - {kind: own, set: Required, to: "true", why: "It tells which item to take over."}
-      - {kind: own, set: ForceNew, to: "true", why: "Another interface is another item."}
-      - {kind: own, set: Computed, to: "", why: "It is given and not only read."}
   queue:
     list: false
     description: Name of a queue type (`routeros_queue_type`), or `no-queue`.
@@ -56,7 +50,7 @@ test:
         kind = "pfifo"
       }
   values:
-    interface: [ether2, ether3]
+    interface: [ether2, ether2]
     queue: [{ref: routeros_queue_type.a.name, is: lifecycle-a}, {ref: routeros_queue_type.b.name, is: lifecycle-b}]
 probe:
   interface: >-

@@ -4,6 +4,10 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/
 description: Passes DHCPv6 messages between the clients on an interface and DHCPv6 servers elsewhere.
 replaced: {}
 secrets: {}
+setup:
+  needs:
+    - {menu: /ipv6/dhcp-relay/option, set: {name: t012-extra1, code: "65001"}}
+    - {menu: /ipv6/dhcp-relay/option, set: {name: t012-extra2, code: "65002"}}
 removal:
   unknown: [dhcp_options, link_address]
   keep: [delay_threshold, disabled]

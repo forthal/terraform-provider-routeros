@@ -6,6 +6,10 @@ description: >-
   it starts with the first share that is not disabled.
 replaced: {}
 secrets: {}
+setup:
+  needs:
+    - {menu: /ip/smb/users, set: {name: t012-extra1, password: t012-extra1}}
+    - {menu: /ip/smb/users, set: {name: t012-extra2, password: t012-extra2}}
 removal:
   unknown: [directory, invalid_users, valid_users]
   keep: [disabled]

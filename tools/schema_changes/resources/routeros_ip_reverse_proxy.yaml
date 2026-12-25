@@ -23,6 +23,13 @@ example: |
     port        = 8080
   }
 setup:
+  needs:
+    - {menu: /certificate, set: {name: t012-extra1, common-name: t012-extra1, key-size: prime256v1}}
+    - {menu: /certificate, set: {name: t012-extra2, common-name: t012-extra2, key-size: prime256v1}}
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf1}}
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
+    - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
+    - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
   set: {disabled: "yes"}
 attributes:
   certificate:

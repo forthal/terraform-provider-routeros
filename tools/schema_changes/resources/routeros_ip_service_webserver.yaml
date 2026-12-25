@@ -6,6 +6,8 @@ description: >-
   403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or
   `rest_secure = false` (`https://`).
 secrets: {}
+removal:
+  "yes": [rest_plain, rest_secure] # The default. The probe cannot measure it, as it does not write no.
 careful:
   rest_plain:
     only: [true]

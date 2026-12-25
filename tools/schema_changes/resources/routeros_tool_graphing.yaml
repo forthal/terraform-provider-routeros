@@ -1,5 +1,6 @@
 resource: routeros_tool_graphing
 menu: /tool/graphing
+file: tool_graphing_settings # resource_tool_graphing.go has the three resources for the graphs, by hand
 docs: https://manual.mikrotik.com/docs/cli-reference/tool/graphing/
 description: >-
   Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`,

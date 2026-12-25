@@ -8,6 +8,10 @@ replaced: {}
 secrets: {}
 not_secrets:
   auth_key: The number of a key in /system/ntp/key and not the key.
+setup:
+  needs:
+    - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
+    - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
 removal:
   unknown: [auth_key, max_poll, min_poll]
   keep: [disabled]

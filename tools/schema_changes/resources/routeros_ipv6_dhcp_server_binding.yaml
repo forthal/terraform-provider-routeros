@@ -8,6 +8,16 @@ skipped:
   expires_after: Counts down.
   last_seen: Counts up.
   reconfigure_last_sent: A counter of messages.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra1}}
+    - {menu: /interface/bridge, set: {name: t012-extra2}}
+    - {menu: /ipv6/pool, set: {name: t012-extra1, prefix: "2001:db8:a::/48", prefix-length: "64"}}
+    - {menu: /ipv6/pool, set: {name: t012-extra2, prefix: "2001:db8:b::/48", prefix-length: "64"}}
+    - {menu: /ipv6/dhcp-server, set: {name: t012-extra1, interface: t012-extra1, disabled: "yes"}}
+    - {menu: /ipv6/dhcp-server, set: {name: t012-extra2, interface: t012-extra2, disabled: "yes"}}
+    - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra1, code: "23", value: "'2001:db8::53'"}}
+    - {menu: /ipv6/dhcp-server/option, set: {name: t012-extra2, code: "24", value: "'example.org'"}}
 removal:
   unknown: [address, address_lists, dhcp_option, ia_type, prefix_pool, rate_limit, server]
   keep: [disabled, life_time]

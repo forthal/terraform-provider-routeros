@@ -199,6 +199,40 @@
 /interface/bridge/msti bridge single values=t012-extra1,t012-extra2
 /interface/bridge/msti priority single values=0x1000,0x2000
 /interface/bridge/msti vlan-mapping list order=other dup=dropped values=200,201
+/interface/bridge/nat arp-dst-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/nat arp-dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat arp-src-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/nat arp-src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat dst-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/nat dst-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/nat dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat dst-port single values=80,443
+/interface/bridge/nat in-bridge single values=bridge
+/interface/bridge/nat in-bridge-list single values=all,dynamic
+/interface/bridge/nat in-interface single values=ether2,ether3
+/interface/bridge/nat in-interface-list single values=all,dynamic
+/interface/bridge/nat limit single values=10%2C5,20%2C5
+/interface/bridge/nat out-bridge single values=bridge
+/interface/bridge/nat out-bridge-list single values=all,dynamic
+/interface/bridge/nat out-interface single values=ether2,ether3
+/interface/bridge/nat out-interface-list single values=all,dynamic
+/interface/bridge/nat src-address single values=192.0.2.1/32,192.0.2.0/24
+/interface/bridge/nat src-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/nat src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat src-port single values=80,443
+/interface/bridge/nat stp-forward-delay single values=5,6
+/interface/bridge/nat stp-hello-time single values=5,6
+/interface/bridge/nat stp-max-age single values=5,6
+/interface/bridge/nat stp-msg-age single values=5,6
+/interface/bridge/nat stp-port single values=5,6
+/interface/bridge/nat stp-root-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat stp-root-cost single values=5,6
+/interface/bridge/nat stp-root-priority single values=5,6
+/interface/bridge/nat stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat stp-sender-priority single values=5,6
+/interface/bridge/nat to-arp-reply-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/nat to-dst-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/nat to-src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/bridge/port bridge single values=bridge
 /interface/bridge/port edge single values=auto,no
 /interface/bridge/port frame-types single values=admit-all,admit-only-untagged-and-priority-tagged
@@ -721,6 +755,9 @@
 /ip/dhcp-server relay single values=192.0.2.1,192.0.2.2
 /ip/dhcp-server server-address single values=192.0.2.1,192.0.2.2
 /ip/dhcp-server use-radius single values=accounting,no
+/ip/dhcp-server/alert interface unknown values=lifecycle-a,lifecycle-b # the probe does not write /ip/dhcp-server/alert interface=lifecycle-a,lifecycle-b: The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The address of the router can come from there.
+/ip/dhcp-server/alert on-alert both order=kept dup=kept values=t012a,t012b
+/ip/dhcp-server/alert valid-server list order=sorted dup=dropped values=02:00:00:00:01:01,02:00:00:00:01:02
 /ip/dhcp-server/lease address single values=dhcp
 /ip/dhcp-server/lease address-lists list order=kept dup=kept values=t012a,t012b
 /ip/dhcp-server/lease dhcp-option unknown # no sample value
@@ -1096,6 +1133,9 @@
 /ipv6/dhcp-server interface single values=bridge,ether2
 /ipv6/dhcp-server parent-queue unknown values=none hidden # one sample value only, not shown when read back
 /ipv6/dhcp-server use-radius single values=accounting,no
+/ipv6/dhcp-server/binding address single values=2001:db8:1::/64,2001:db8:2::/64
+/ipv6/dhcp-server/binding address-lists list order=kept dup=kept values=t012a,t012b
+/ipv6/dhcp-server/binding queue-type single values=default-small,ethernet-default
 /ipv6/dhcp-server/option/sets options unknown # no item to probe (from RouterOS device: missing =options= (no sample value for options))
 /ipv6/firewall/address-list address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/filter action single values=accept,add-dst-to-address-list
@@ -1235,6 +1275,34 @@
 /ipv6/firewall/nat to-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat to-ports single values=8080,8081
 /ipv6/firewall/nat tos unknown # no sample value
+/ipv6/firewall/raw dst-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ipv6/firewall/raw dst-address-type both order=sorted dup=dropped values=anycast,multicast
+/ipv6/firewall/raw dst-limit single values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
+/ipv6/firewall/raw dst-port both order=kept dup=kept values=80,443
+/ipv6/firewall/raw headers single values=hop:exact,frag:contains
+/ipv6/firewall/raw icmp-options single values=128:0,129:0
+/ipv6/firewall/raw in-bridge-port single values=all-ethernet,all-ppp
+/ipv6/firewall/raw in-bridge-port-list single values=all,dynamic
+/ipv6/firewall/raw in-interface single values=all-ethernet,all-ppp
+/ipv6/firewall/raw in-interface-list single values=all,dynamic
+/ipv6/firewall/raw limit single values=10%2C5:packet,20%2C5:packet
+/ipv6/firewall/raw nth single values=2%2C1,3%2C1
+/ipv6/firewall/raw out-bridge-port single values=all-ethernet,all-ppp
+/ipv6/firewall/raw out-bridge-port-list single values=all,dynamic
+/ipv6/firewall/raw out-interface single values=all-ethernet,all-ppp
+/ipv6/firewall/raw out-interface-list single values=all,dynamic
+/ipv6/firewall/raw packet-size single values=100-200,300-400
+/ipv6/firewall/raw per-connection-classifier single values=both-addresses:2/0,both-addresses:2/1
+/ipv6/firewall/raw port both order=kept dup=kept values=80,443
+/ipv6/firewall/raw random single values=1,2
+/ipv6/firewall/raw src-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ipv6/firewall/raw src-address-type both order=sorted dup=dropped values=anycast,multicast
+/ipv6/firewall/raw src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/ipv6/firewall/raw src-port both order=kept dup=kept values=80,443
+/ipv6/firewall/raw tcp-flags both order=sorted dup=dropped values=syn,ack
+/ipv6/firewall/raw tcp-mss single values=100-200,300-400
+/ipv6/firewall/raw time unknown # 10s refused: from RouterOS device: invalid value for argument time
+/ipv6/firewall/raw tos unknown # 16 written, "0x10" read back
 /ipv6/nd advertise-dns single values=no,self
 /ipv6/nd dns list order=kept dup=kept values=2001:db8::1,2001:db8::2
 /ipv6/nd hop-limit single values=1,2
@@ -1460,6 +1528,7 @@
 /system/ntp/client mode single values=broadcast,manycast
 /system/ntp/client servers list order=ignored dup=dropped values=2001:db8::1,2001:db8::2
 /system/ntp/client vrf single values=main
+/system/ntp/client/servers address both order=kept dup=kept values=192.0.2.1,192.0.2.2
 /system/ntp/server auth-key single values=none
 /system/ntp/server broadcast-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
 /system/ntp/server vrf single values=main

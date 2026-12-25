@@ -717,9 +717,11 @@ the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
 the probe set up less (a container, ZeroTier), where the syntax of the
 argument is the same on both: where it differs, it may be another argument
-on the router. Where no probe can have a verdict, `manual_verdicts.txt`
-gives one from the MikroTik manual, never taken for a probe's (see
-"Verdicts from the manual").
+on the router. A release whose probe never saw a menu takes the verdict of
+another release, where the syntax of the argument is the same on both: "Menu
+probe" measures a new menu on the channels of the day only. Where no probe
+can have a verdict, `manual_verdicts.txt` gives one from the MikroTik manual,
+never taken for a probe's (see "Verdicts from the manual").
 
 ### Menus behind a guard
 
@@ -884,8 +886,22 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. There are none now: every attribute has a verdict of a probe
-or, below, of the manual.
+settles each. Every other attribute has a verdict of a probe or, below, of the
+manual.
+
+* The next run of "Menu probe", with the samples that `samples.txt` has now:
+  `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
+  and `/ipv6/firewall/raw tos`.
+* The next run of "Menu probe" for that menu: `/ipv6/dhcp-server/binding dhcp_option`.
+  The first one, before the provider had the menu, did not try two values; now
+  that the attribute is a list, the probe does.
+* A probe of a real router, whose interfaces have other names in the syntax. A
+  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
+  `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
+  `/ipv6/firewall/raw out_interface`.
+* None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
+  its own there, one at a time.
 
 ### Verdicts from the manual
 

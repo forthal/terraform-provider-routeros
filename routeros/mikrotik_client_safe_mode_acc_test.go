@@ -3,9 +3,13 @@ package routeros
 import (
 	"crypto/rand"
 	"fmt"
+	"io"
+	"net"
 	"os"
 	"regexp"
+	"slices"
 	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -142,9 +146,12 @@ resource "routeros_ip_firewall_filter" "test" {
 					},
 					{
 						PreConfig: func() {
-							rules, err := ReadItemsFiltered([]string{"comment=" + safeModeMark}, "/ip/firewall/filter", rest)
-							if n := safeModeCount(t, rest); err != nil || n != 0 || len(*rules) != 0 {
-								t.Errorf("on the router after the undo: %d entries, rules %v, %v", n, rules, err)
+							for _, when := range []string{"at once", "three seconds later"} {
+								rules, err := ReadItemsFiltered([]string{"comment=" + safeModeMark}, "/ip/firewall/filter", rest)
+								if n := safeModeCount(t, rest); err != nil || n != 0 || len(*rules) != 0 {
+									t.Errorf("on the router after the undo, %s: %d entries, rules %v, %v", when, n, rules, err)
+								}
+								time.Sleep(3 * time.Second)
 							}
 						},
 						Config: config(more, `"1"`),
@@ -164,6 +171,136 @@ resource "routeros_ip_firewall_filter" "test" {
 			})
 		})
 	}
+}
+
+// testKeepingProxy returns the address of a proxy to the router that keeps a connection to it when the client has
+// dropped its own, with what is stuck in it, as a tunnel, or the network of a virtual router, can do.
+func testKeepingProxy(t *testing.T, router string) string {
+	t.Helper()
+	l, err := net.Listen("tcp", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = l.Close() })
+	go func() {
+		for {
+			client, err := l.Accept()
+			if err != nil {
+				return
+			}
+			conn, err := net.Dial("tcp", router)
+			if err != nil {
+				_ = client.Close()
+				continue
+			}
+			t.Cleanup(func() { _ = conn.Close() })
+			go func() { _, _ = io.Copy(client, conn); _ = client.Close() }()
+			go func() { _, _ = io.Copy(conn, client) }()
+		}
+	}()
+	return l.Addr().String()
+}
+
+// When the provider says that the router undid a change, it has: the undo has ended, and a write that was stuck in the
+// connection does not arrive later. That is so for a create, an update and a delete, and what RouterOS does not undo is
+// in the error.
+func TestAccSafeModeUndoIsComplete(t *testing.T) {
+	const filter = "/ip/firewall/filter"
+	rest, safe := testSafeModeRouter(t)
+	add := func(t *testing.T, path string, item MikrotikItem) string {
+		t.Helper()
+		res, err := CreateItem(t.Context(), item, path, rest)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return res.GetID(Id)
+	}
+	for _, method := range []crudMethod{crudCreate, crudUpdate, crudDelete} {
+		t.Run("stuck"+strings.ReplaceAll(apiMethodName[method], "/", " "), func(t *testing.T) {
+			t.Cleanup(func() { removeSafeModeItems(t, rest) })
+			var ids []string
+			for n := 1; n <= 3; n++ {
+				ids = append(ids, add(t, safeModeList, safeModeEntry(n)))
+			}
+			rule := add(t, filter, MikrotikItem{"chain": safeModeMark, "action": "passthrough", "comment": safeModeMark})
+			items := func() string {
+				t.Helper()
+				var res []string
+				for path, field := range map[string]string{safeModeList: "list", filter: "comment"} {
+					rows, err := ReadItemsFiltered([]string{field + "=" + safeModeMark}, path, rest)
+					if err != nil {
+						t.Fatal(err)
+					}
+					for _, row := range *rows {
+						res = append(res, strings.Join([]string{row.GetID(Id), row["address"], row["disabled"], row["comment"], row["action"]}, " "))
+					}
+				}
+				slices.Sort(res)
+				return strings.Join(res, "\n")
+			}
+			before := items()
+
+			c := safe()
+			c.HostURL = testKeepingProxy(t, c.HostURL)
+			c.times.timeout, c.times.margin = 9*time.Second, 3*time.Second
+			var wg sync.WaitGroup
+			var source error // of the change of src-address
+			send := func(after time.Duration, method crudMethod, path, id string, item MikrotikItem) {
+				wg.Add(1)
+				go func() {
+					defer wg.Done()
+					time.Sleep(after)
+					url := &URL{Path: path}
+					switch method {
+					case crudDelete:
+						url.Query = []string{"=.id=" + id}
+					case crudUpdate:
+						item[".id"] = id
+					}
+					err := c.SendRequest(method, url, item, &MikrotikItem{})
+					wantSafeModeError(t, err, "the router undid it")
+					if item["src-address"] != "" {
+						source = err
+					} else if err != nil && strings.Contains(err.Error(), "RouterOS") {
+						t.Errorf("%v: %v", item, err)
+					}
+				}()
+			}
+			send(0, crudUpdate, safeModeList, ids[0], MikrotikItem{"disabled": "yes"})
+			send(0, crudDelete, safeModeList, ids[1], nil)
+			send(0, crudUpdate, filter, rule, MikrotikItem{"src-address": "192.0.2.1"})
+			send(0, crudCreate, safeModeList, "", safeModeEntry(4))
+			send(300*time.Millisecond, crudCreate, filter, "", MikrotikItem{"chain": "input", "action": "drop", "protocol": "tcp",
+				"dst-port": "8728,8729", "comment": safeModeMark})
+			// The rule works now, and the group still takes writes.
+			switch method {
+			case crudCreate:
+				send(1500*time.Millisecond, method, safeModeList, "", safeModeEntry(5))
+			case crudUpdate:
+				send(1500*time.Millisecond, method, safeModeList, ids[2], MikrotikItem{"disabled": "yes"})
+			case crudDelete:
+				send(1500*time.Millisecond, method, safeModeList, ids[2], nil)
+			}
+			wg.Wait()
+			for _, when := range []string{"at once", "three seconds later"} {
+				if after := items(); after != before {
+					t.Errorf("%s the router has\n%s\nand not\n%s", when, after, before)
+				}
+				time.Sleep(3 * time.Second)
+			}
+			// RouterOS 7.25.3 does not put back a field that had no value.
+			rules, err := ReadItemsFiltered([]string{"comment=" + safeModeMark}, filter, rest)
+			if err != nil || len(*rules) != 1 {
+				t.Fatalf("the rule: %v %v", rules, err)
+			}
+			kept := (*rules)[0]["src-address"] != ""
+			if says := source != nil && strings.Contains(source.Error(), "did not undo src-address"); says != kept {
+				t.Errorf("src-address is still on the router: %v, but the error says %v: %v", kept, says, source)
+			}
+			t.Logf("RouterOS keeps an address that a rule did not have before: %v", kept)
+		})
+	}
+	checkSafeModeFree(t, safe())
 }
 
 // The provider writes nothing while somebody else holds Safe Mode, and leaves it and its changes alone.
@@ -236,7 +373,7 @@ func TestAccSafeModeKilled(t *testing.T) {
 		t.Errorf("the Safe Mode of the next run: %+v %v, %d entries", state, err, safeModeCount(t, rest))
 	}
 
-	// The job does undo while the session is there.
+	// The job does undo while the session is there, and ends it.
 	_ = next.Close()
 	waitSafeMode(t, rest, 0, 3*time.Second)
 	if next, err = c.open(); err != nil {
@@ -247,6 +384,9 @@ func TestAccSafeModeKilled(t *testing.T) {
 	}
 	waitSafeMode(t, rest, 1, time.Second)
 	waitSafeMode(t, rest, 0, 7*time.Second)
+	if _, err := next.state(c.timeout); err == nil {
+		t.Error("the job has left the session")
+	}
 }
 
 // What the provider relies on, and what ADR-0006 measured on one release only.

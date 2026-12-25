@@ -179,7 +179,10 @@ ROS_BULK_READ_REFRESH=true ROS_TEST_BULK_READ=1 make testacc
 does (`TestSafeMode*`), and acceptance tests with rules that really block the
 API (`TestAccSafeMode*`). `TestAccSafeModeOfRouterOS` checks what the provider
 relies on and ADR-0006 measured on one release: the limit of 100 changes, how
-long a rule takes to work, and what RouterOS cannot undo. The rules leave REST
+long a rule takes to work, and what RouterOS cannot undo.
+`TestAccSafeModeUndoIsComplete` goes through a proxy that keeps a connection
+which the provider has dropped, as the network of the CHR in CI does: a write
+that is stuck there must not reach the router after the undo. The rules leave REST
 alone, over which the tests look at the router and clean up. To run any other
 test with the option, over the API only:
 

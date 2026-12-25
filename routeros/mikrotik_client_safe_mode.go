@@ -77,7 +77,9 @@ type safeModeWrite struct {
 	item   MikrotikItem
 	result interface{}
 
-	noUndo bool // the history of the router has no undo for it
+	before *MikrotikItem // the item before the write, empty without one, nil if that is not known
+	noUndo bool          // the history of the router has no undo for it, or for a part of it
+	kept   string        // what the router has not undone, for the error
 	err    error
 	done   chan error
 }
@@ -98,8 +100,9 @@ type safeModeSession struct {
 // safeModeError is what a write returns if it was not made, or undone. It does not wrap the error behind it: callers
 // that wait after a request without an answer, because the router may have carried it out, must not do so here.
 type safeModeError struct {
-	text  string
-	cause bool // one of the writes of the group is the cause
+	text   string
+	cause  bool // one of the writes of the group is the cause
+	undone bool // the router has ended the undo
 }
 
 func (e safeModeError) Error() string { return "Safe Mode: " + e.text }
@@ -240,6 +243,9 @@ func (c *safeModeClient) runGroup() (undone bool) {
 	}
 
 	err = c.confirm(s, writes, last)
+	for _, w := range writes { // before the first of them returns: its resource could be read or written again
+		w.kept = c.keptByRouter(err, w)
+	}
 	for _, w := range writes {
 		var refused *routeros.DeviceError
 		if err != nil && !errors.As(w.err, &refused) { // the reason of the router is worth more
@@ -280,8 +286,8 @@ func (s *safeModeSession) do(timeout time.Duration, words ...string) (*routeros.
 	return s.run(words)
 }
 
-// reset ends the connection with a reset, which throws away what was not delivered. A write that is stuck in it would
-// otherwise reach the router after the undo, and stay.
+// reset ends the connection with a reset, which throws away what this computer has not delivered. A write that is stuck
+// in it would otherwise reach the router after the undo. Behind a proxy or a tunnel that is not enough: see drop.
 func (s *safeModeSession) reset() {
 	conn := s.conn
 	if t, ok := conn.(*tls.Conn); ok {
@@ -374,9 +380,10 @@ func (c *safeModeClient) take() (*safeModeSession, error) {
 	}
 }
 
-// startJob starts a job on the router that undoes the changes after the timeout. The router itself notices only after
-// a quarter of an hour or more that a connection is cut. The job outlives the session. It does nothing if the session
-// has ended, and with it the Safe Mode: by then the next session of the same user may hold it.
+// startJob starts a job on the router that ends the session after the timeout, and so undoes the changes. The router
+// itself notices only after a quarter of an hour or more that a connection is cut. The job outlives the session. It ends
+// the session and not only its Safe Mode: a write that is stuck in the connection arrives when the undo has removed the
+// rule in its way, and the session would carry it out, for good.
 func (c *safeModeClient) startJob(s *safeModeSession) error {
 	if s.login == "" {
 		login, err := s.findLogin(c.times.dial)
@@ -387,8 +394,8 @@ func (c *safeModeClient) startJob(s *safeModeSession) error {
 	}
 	s.deadline = time.Now().Add(c.times.timeout)
 	reply, err := s.do(c.times.dial, "/execute", fmt.Sprintf(
-		"=script=:delay %ds; :if ([:len [/system script job find where .id=%s]] > 0) do={/safe-mode/unroll}",
-		int((c.times.timeout+time.Second-1)/time.Second), s.login))
+		"=script=:delay %ds; :if ([:len [/system script job find where .id=%s]] > 0) do={/system script job remove %s}",
+		int((c.times.timeout+time.Second-1)/time.Second), s.login, s.login))
 	if err != nil {
 		return err
 	}
@@ -434,6 +441,9 @@ func (s *safeModeSession) findLogin(timeout time.Duration) (string, error) {
 
 // write sends a write, and looks whether the router can undo it.
 func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
+	if w.method != crudCreate {
+		w.before = c.look(s, w)
+	}
 	s.timeout = min(c.timeout, max(time.Until(c.checkBy(s))-c.times.settle-c.times.dial, c.times.pause))
 	if w.err = s.SendRequest(w.method, w.url, w.item, w.result); s.broken != nil {
 		return
@@ -454,6 +464,95 @@ func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 		w.noUndo = w.noUndo || re.Map["undo"] == ""
 	}
 	s.changes += len(reply.Re)
+}
+
+// look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.
+func (c *safeModeClient) look(s *safeModeSession, w *safeModeWrite) *MikrotikItem {
+	id := w.item[Id.String()]
+	switch w.method {
+	case crudCreate:
+		if res, ok := w.result.(*MikrotikItem); ok {
+			id = (*res)["ret"]
+		}
+		if id == "" {
+			return nil
+		}
+	case crudDelete:
+		if len(w.url.Query) != 1 || !strings.HasPrefix(w.url.Query[0], "=.id=") {
+			return nil
+		}
+		id = strings.TrimPrefix(w.url.Query[0], "=.id=")
+	case crudUpdate, crudPost: // of an item, or of a menu with settings
+		if w.item["numbers"] != "" {
+			return nil
+		}
+	default:
+		return nil
+	}
+	words := []string{w.url.Path + "/print"}
+	if id != "" {
+		words = append(words, "?.id="+id)
+	}
+	reply, err := s.do(c.times.dial, words...)
+	if err != nil || len(reply.Re) > 1 {
+		return nil
+	}
+	item := MikrotikItem{}
+	if len(reply.Re) == 1 {
+		item = reply.Re[0].Map
+	}
+	return &item
+}
+
+// keptByRouter compares the item of a write with that from before, after the undo, and returns what to say of the
+// changes that are still there. The history does not tell: RouterOS puts back much that has no undo there, and does not
+// put back a field that had no value, although the undo has the other fields.
+func (c *safeModeClient) keptByRouter(err error, w *safeModeWrite) string {
+	var e safeModeError
+	if !errors.As(err, &e) || !e.cause || w.err != nil && !noAnswer(w.err) {
+		return ""
+	}
+	var after *MikrotikItem
+	if e.undone && c.spare != nil {
+		after = c.look(c.spare, w)
+		if c.spare.broken != nil {
+			c.dropSpare()
+		}
+	}
+	unsure := ""
+	if w.noUndo {
+		unsure = fmt.Sprintf(". RouterOS may have no undo for %s, though: look whether this change is still on the router", w)
+	}
+	switch {
+	case after == nil || w.before == nil && w.method != crudCreate:
+		return unsure
+	case w.method == crudCreate:
+		if len(*after) > 0 {
+			return fmt.Sprintf(". But what %s added is still on the router, and not in the state", w)
+		}
+		return ""
+	case len(*w.before) > 0 && len(*after) == 0:
+		return fmt.Sprintf(". But RouterOS did not put back what %s removed", w)
+	}
+	var kept, hidden []string
+	for field, value := range w.item {
+		field = strings.TrimPrefix(field, "!")
+		was, had := (*w.before)[field]
+		is, has := (*after)[field]
+		if was != is {
+			kept = append(kept, field)
+		} else if !had && !has && value != "" {
+			hidden = append(hidden, field)
+		}
+	}
+	if len(kept) > 0 {
+		slices.Sort(kept)
+		return fmt.Sprintf(". But RouterOS did not undo %s of %s: the change is still on the router", strings.Join(kept, ", "), w)
+	}
+	if len(hidden) > 0 { // such as a password
+		return unsure
+	}
+	return ""
 }
 
 // confirm keeps the changes if the router can be reached with a new connection, and otherwise undoes them.
@@ -502,8 +601,7 @@ func (c *safeModeClient) keep(s *safeModeSession) error {
 		c.dropSpare()
 		text := "the connection to the router ended while the provider confirmed the change (" + safeModeCause(err) + "), so "
 		if err := c.drop(s); err != nil {
-			text += "the provider cannot tell whether the router has kept it. It cannot connect to the router any more: " +
-				safeModeCause(err)
+			text += "the provider cannot tell whether the router has kept it: " + safeModeCause(err)
 		} else {
 			text += "the router has kept it or not. The next plan shows it"
 		}
@@ -546,7 +644,6 @@ func (c *safeModeClient) ended(s *safeModeSession) error {
 func (c *safeModeClient) undo(s *safeModeSession, what string, cause error) error {
 	c.dropSpare()
 	what += " (" + safeModeCause(cause) + "), so "
-	undone := false
 	if s.broken == nil {
 		state, err := s.state(c.times.dial)
 		switch {
@@ -557,67 +654,77 @@ func (c *safeModeClient) undo(s *safeModeSession, what string, cause error) erro
 			_, _ = s.do(c.times.dial, "/safe-mode/release")
 			c.removeJob(s, s.job)
 			_ = s.Close()
-			return safeModeError{what + "it should be undone. But RouterOS has kept it: it turns Safe Mode off after " +
-				"100 changes, and those of others count, too", true}
+			return safeModeError{text: what + "it should be undone. But RouterOS has kept it: it turns Safe Mode off after " +
+				"100 changes, and those of others count, too", cause: true}
 		default:
-			reply, err := s.do(c.times.margin-2*time.Second, "/safe-mode/unroll")
-			undone = err == nil && BoolFromMikrotikJSON(reply.Done.Map["ret"])
+			// Its answer does not matter: drop waits for the end of the undo.
+			_, _ = s.do(c.times.margin-2*time.Second, "/safe-mode/unroll")
 		}
 	}
-	var err error
-	if undone {
-		c.removeJob(s, s.job)
-		_ = s.Close()
-		var fresh *safeModeSession
-		if fresh, err = c.reach(time.Now().Add(c.times.back)); err == nil {
-			c.keepSpare(fresh)
-		}
-	} else {
-		err = c.drop(s)
-	}
+	err := c.drop(s)
+	var held safeModeError
 	switch {
 	case errors.Is(err, errSafeModeRestart):
-		return safeModeError{what + "it should be undone. But the router restarted meanwhile, and RouterOS then keeps the " +
-			"change. The next plan shows it", true}
+		return safeModeError{text: what + "it should be undone. But the router restarted meanwhile, and RouterOS then keeps " +
+			"the change. The next plan shows it", cause: true}
+	case errors.As(err, &held):
+		return safeModeError{text: what + "the router undoes it. The provider cannot tell whether that has ended: " + held.text,
+			cause: true}
 	case err != nil:
-		return safeModeError{what + "the router undoes it. The provider still cannot connect: " + safeModeCause(err), true}
+		return safeModeError{text: what + "the router undoes it. The provider still cannot connect: " + safeModeCause(err),
+			cause: true}
 	}
-	return safeModeError{what + "the router undid it", true}
+	return safeModeError{text: what + "the router undid it", cause: true, undone: true}
 }
 
 var errSafeModeRestart = errors.New("the router restarted")
 
-// drop ends a session that may be cut off, and waits until its Safe Mode has ended: at once if the router gets the end
-// of the connection, otherwise when the job acts. It returns an error if the provider cannot connect again.
+// drop ends a session that may be cut off, and waits until the undo of its Safe Mode has ended. It returns an error if
+// the provider cannot connect again.
 func (c *safeModeClient) drop(s *safeModeSession) error {
 	s.reset()
-	acted := s.deadline.Add(2 * time.Second) // the clock of a job starts a little later
-	for {
-		fresh, err := c.reach(s.deadline.Add(c.times.back))
+	for until := s.deadline.Add(c.times.back); ; time.Sleep(c.times.pause) {
+		fresh, err := c.reach(until)
 		if err != nil {
 			return err
 		}
-		for {
-			var state safeModeState
-			if state, err = fresh.state(c.times.dial); err != nil || !state.enabled || time.Now().After(acted) {
-				break
-			}
-			time.Sleep(c.times.pause)
+		if fresh.startedAfter(s.started, c.times.dial) {
+			c.keepSpare(fresh)
+			return errSafeModeRestart // and another session or job may have the ids
 		}
+		if err = c.waitForUndo(fresh, s); fresh.broken == nil {
+			c.removeJob(fresh, s.job)
+			c.keepSpare(fresh)
+			return err
+		}
+		fresh.reset()
+		if time.Now().After(until) {
+			return err
+		}
+	}
+}
+
+// waitForUndo ends the session s on the router, which may not know yet that it has ended: a proxy, a tunnel or the
+// network can keep it and the writes that are stuck in it. Then it takes Safe Mode: RouterOS gives it only after the
+// undo. /safe-mode/print shows enabled=false up to a second before.
+func (c *safeModeClient) waitForUndo(fresh, s *safeModeSession) error {
+	if _, err := fresh.do(c.times.dial, "/system/script/job/remove", "=.id="+s.login); fresh.broken != nil {
+		return err
+	}
+	for start := time.Now(); ; time.Sleep(c.times.pause) {
+		reply, err := fresh.do(c.times.dial, "/safe-mode/take")
 		if err != nil {
-			fresh.reset()
-			if time.Now().After(s.deadline.Add(c.times.back)) {
+			return newSafeModeError("%s", safeModeCause(err))
+		}
+		if BoolFromMikrotikJSON(reply.Done.Map["ret"]) {
+			if _, err := fresh.do(c.times.dial, "/safe-mode/release"); fresh.broken != nil {
 				return err
 			}
-			time.Sleep(c.times.pause)
-			continue
+			return nil
 		}
-		c.keepSpare(fresh)
-		if fresh.startedAfter(s.started, c.times.dial) {
-			return errSafeModeRestart
+		if time.Since(start) > c.times.hold {
+			return newSafeModeError("somebody else has held Safe Mode since")
 		}
-		c.removeJob(fresh, s.job) // not after a restart: another job may have the id
-		return nil
 	}
 }
 
@@ -631,16 +738,14 @@ func (s *safeModeSession) startedAfter(t time.Time, timeout time.Duration) bool 
 	return err == nil && uptime+2*time.Second < time.Since(t)
 }
 
-// writeError returns the error of one write of a group: it names the others, and says if the router has no undo for
-// this one.
+// writeError returns the error of one write of a group: it names the others, and says what of this one the router has
+// not undone.
 func (c *safeModeClient) writeError(err error, w *safeModeWrite, writes []*safeModeWrite) error {
 	var e safeModeError
 	if !errors.As(err, &e) || !e.cause {
 		return err
 	}
-	if w.noUndo {
-		e.text += fmt.Sprintf(". RouterOS has no undo for %s, though: this change is probably still on the router", w)
-	}
+	e.text += w.kept
 	if len(writes) > 1 {
 		names := make([]string, len(writes))
 		for i, other := range writes {

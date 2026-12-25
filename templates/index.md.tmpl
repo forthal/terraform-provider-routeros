@@ -49,16 +49,16 @@ resource "routeros_interface_bridge" "lan" {
 
 ### The first apply after an import or an update of the provider
 
-The state of an import, or of a release up to 2.17, has the values of the router, and not which of them are in the configuration. So the first plan shows what only the router has as a removal, with a warning:
+The state of an import, or of a release up to 2.17, has the values of the router, and not which of them are in the configuration. So the first plan shows what only the router has as a removal, or as a change to a default of the provider, with a warning:
 
 ```text
 Warning: Not in the configuration. These protect the router or its clients,
 and are cleared: src_address. Also cleared on the router: comment
 
-These protect the router or its clients: src_address. Without them, the router
-can let through, accept or block other things than now, or leave data without
-protection. Write them into the configuration before the apply, unless you want
-that.
+These protect the router or its clients: src_address. Without the values they
+have now, the router can let through, accept or block other things, or leave
+data without protection. Write them into the configuration before the apply,
+unless you want that.
 
 Only the router has a value there, and the plan shows it. The first apply
 after an import or an update of the provider clears it on the router. To keep
@@ -68,7 +68,7 @@ a value, write it into the configuration before.
 - **Look first at what protects the router or its clients.** The warning names it before the rest: passwords and keys, certificates, routing filters, the addresses a user can log in from, the lists that a firewall goes by, and what a rule matches. Without its `src_address`, a rule that accepts one network accepts all of them.
 
 - **Read the whole plan before this apply**, and write the lines you want to keep into the configuration. Of several warnings with the same names, Terraform shows only the first one in full (`and 49 more similar warnings elsewhere`). The `-> null` lines of the plan have all of them, with the values.
-- **An attribute with a default of the provider is set to it**, such as `security` of `routeros_snmp_community` to `none`, or `action` of `routeros_wifi_access_list` to `accept`. The plan shows it as a change (`~`), and the warning does not name it. Read these lines of the first plan, too.
+- **An attribute with a default of the provider is set to it**, such as `security` of `routeros_snmp_community` to `none`, or `action` of `routeros_wifi_access_list` to `accept`. The plan shows it as a change (`~`), and the warning has it as `set to a default of the provider`. After the first apply, such a change shows only in the plan. A value that the state does not have, as with `-refresh=false`, shows as new (`+`), and the warning does not name it.
 - **`maybe cleared on the router`** is in the warning for an attribute that shows as `-> (known after apply)`: whether the provider can clear it depends on a value that is known only in the apply.
 - **What the provider cannot clear stays on the router**, and is no error in this apply. The warning has it as `kept on the router`, and the plan shows `-> null`, as it leaves the state. Examples are `band` and `pin` of `routeros_interface_lte`: a modem keeps them, and Terraform does not manage them without a line in the configuration.
 - **A `false`, a `0` or an empty text of the configuration** can show as new. Older releases did not send one that was added to an existing resource, and the state has no value for it if the router does not report one. The apply writes it.

@@ -170,14 +170,15 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
      cleared stays then, without an error, so that an update of the provider
      never blocks a plan. The warning has first the attributes that protect the
      router or its clients (`protectiveAttributes`): the owner agreed to clear
-     them like the others, and nobody must overlook it.
+     them like the others, and nobody must overlook it. It also names what the
+     apply sets to a `Default` of the provider instead of the value on the router.
    - *Blocks are not covered*, nor are the other exceptions above: left out, a
      block or an attribute in it is cleared also when it was never in the
      configuration, after the first apply as well. The warning of the first apply
      names them, as `input.filter`.
    - *Not changed:* attributes whose removal the provider hides
-     (`AlwaysPresentNotUserProvided` and the like), those with a `Default` and
-     `Computed` ones keep the value of the router.
+     (`AlwaysPresentNotUserProvided` and the like) and `Computed` ones keep the
+     value of the router, and those with a `Default` are set to it.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

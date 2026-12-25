@@ -185,6 +185,11 @@ func TestNamedAttributesExist(t *testing.T) {
 				}
 			}
 		}
+		for name, attr := range r.Schema {
+			if attr.Default != nil && !keptWhenLeftOut(r.Schema, name) {
+				cleared[path+" "+name] = true
+			}
+		}
 		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
 			if _, ok := r.Schema[name]; ok {
 				cleared[path+" "+name] = true
@@ -202,14 +207,14 @@ func TestNamedAttributesExist(t *testing.T) {
 		}
 		for _, name := range names {
 			if !cleared[path+" "+name] || !protects(path, name) {
-				t.Errorf("protectiveAttributes: nothing clears %s of %s", name, path)
+				t.Errorf("protectiveAttributes: nothing clears or resets %s of %s", name, path)
 			}
 		}
 	}
 	for path, names := range noMatchers {
 		for _, name := range names {
 			if !cleared[path+" "+name] || protects(path, name) {
-				t.Errorf("noMatchers: nothing clears %s of %s", name, path)
+				t.Errorf("noMatchers: nothing clears or resets %s of %s", name, path)
 			}
 		}
 		if !protects(path, "src_address") {
@@ -221,6 +226,14 @@ func TestNamedAttributesExist(t *testing.T) {
 func TestFirstApplyWarning(t *testing.T) {
 	const cleared = "Only the router has a value there, and the plan shows it. The first apply after an import or an update of the provider " +
 		"clears it on the router. To keep a value, write it into the configuration before."
+	reset := func(names string) string {
+		return "The provider has a default for " + names + ". The first apply after an import or an update of the provider sets it on the router, " +
+			"and the plan shows it as a change. To keep the value of the router, write it into the configuration before."
+	}
+	protect := func(names string) string {
+		return "These protect the router or its clients: " + names + ". Without the values they have now, the router can let through, accept or block other things, " +
+			"or leave data without protection. Write them into the configuration before the apply, unless you want that.\n\n"
+	}
 	if got := (firstApply{path: "/ip/pool"}).warning(); got != nil {
 		t.Errorf("a warning about nothing: %v", got)
 	}
@@ -233,13 +246,22 @@ func TestFirstApplyWarning(t *testing.T) {
 			"The provider cannot clear band, pin. The router keeps what it has there, and Terraform does not manage it."},
 		{firstApply{path: "/ip/hotspot/ip-binding", cleared: []string{"type", "comment", "mac_address"}},
 			"Not in the configuration. These protect the router or its clients, and are cleared: mac_address, type. Also cleared on the router: comment",
-			"These protect the router or its clients: mac_address, type. Without them, the router can let through, accept or block other things than now, or leave data without protection. " +
+			"These protect the router or its clients: mac_address, type. Without the values they have now, the router can let through, accept or block other things, or leave data without protection. " +
 				"Write them into the configuration before the apply, unless you want that.\n\n" + cleared},
 		{firstApply{path: "/ip/ipsec/identity", maybe: []string{"secret", "certificate"}},
 			"Not in the configuration. These protect the router or its clients, and are cleared: secret (maybe). Also maybe cleared on the router: certificate",
-			"These protect the router or its clients: secret (maybe). Without them, the router can let through, accept or block other things than now, or leave data without protection. " +
+			"These protect the router or its clients: secret (maybe). Without the values they have now, the router can let through, accept or block other things, or leave data without protection. " +
 				"Write them into the configuration before the apply, unless you want that.\n\n" + cleared + "\n\nWhether the provider can clear certificate, secret " +
 				"depends on a value that is known only in the apply. If it cannot, the router keeps it."},
+		{firstApply{path: "/interface/bonding", defaults: []string{"mtu", "arp"}}, "Not in the configuration, and set to a default of the provider: arp, mtu", reset("arp, mtu")},
+		{firstApply{path: "/snmp/community", defaults: []string{"security", "read_access"}},
+			"Not in the configuration. These protect the router or its clients, and are set to a default of the provider: read_access, security",
+			protect("read_access, security") + reset("read_access, security")},
+		{firstApply{path: "/ppp/secret", cleared: []string{"comment", "caller_id"}, stays: []string{"routes"}, defaults: []string{"limit_bytes_in", "service", "a"}},
+			"Not in the configuration. These protect the router or its clients, and are cleared: caller_id. These protect them, too, and are set to a default of the " +
+				"provider: limit_bytes_in, service. Also cleared on the router: comment; kept on the router: routes. Also set to a default of the provider: a",
+			protect("caller_id, limit_bytes_in, service") + cleared + "\n\n" + reset("a, limit_bytes_in, service") +
+				"\n\nThe provider cannot clear routes. The router keeps what it has there, and Terraform does not manage it."},
 	} {
 		if got := tt.warning(); len(got) != 1 || got[0].Summary != tt.summary || got[0].Detail != tt.detail {
 			t.Errorf("got %s\nwant %s\n%s", diagText(got), tt.summary, tt.detail)

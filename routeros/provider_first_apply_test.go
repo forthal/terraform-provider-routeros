@@ -208,6 +208,42 @@ func TestFirstApplyReferences(t *testing.T) {
 	}
 }
 
+// Only the first apply warns about a default of the provider, also for a resource
+// that has nothing to clear.
+func TestFirstApplyDefaults(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	f.settings["/interface/bridge/settings"], f.menus["/interface/bridge/settings"] = true, []MikrotikItem{{}}
+	for _, tt := range []struct{ name, path, required, field, attribute, byHand, now string }{
+		{"routeros_snmp_community", "/snmp/community", "name = \"a\"", "security", "security = \"private\"", "private", "none"},
+		{"routeros_interface_bridge_settings", "/interface/bridge/settings", "", "use-ip-firewall", "use_ip_firewall = true", "yes", "no"},
+	} {
+		tf := testTerraform{t, t.TempDir()}
+		config := func(args string) string {
+			return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", tt.name, tt.required, args)
+		}
+		byHand := func(want string) {
+			t.Helper()
+			if got := f.menus[tt.path][0][tt.field]; got != want {
+				t.Errorf("%s on the router is %q, want %q", tt.field, got, want)
+			}
+			f.menus[tt.path][0].set(MikrotikItem{tt.field: tt.byHand})
+		}
+		attribute, _, _ := strings.Cut(tt.attribute, " ")
+		warning := "Not in the configuration. These protect the router or its clients, and are set to a default of the provider: " + attribute
+		tf.run(released, config(""), "apply -auto-approve")
+		byHand(tt.now)
+		tf.contains(tf.run(NewProviderServer, config(tt.attribute), "plan"), "!Warning")
+		tf.contains(tf.run(NewProviderServer, config(""), "plan"), warning, "1 to change")
+		tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), warning, "1 changed")
+		byHand(tt.now)
+		tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), "!Warning", "1 changed")
+		byHand(tt.now)
+	}
+}
+
 // The SDK has the timeouts block in the private data, too. TestCertificateSignTerraform
 // shows that it counts.
 func TestRecordAndTimeouts(t *testing.T) {
@@ -516,6 +552,29 @@ func TestFirstPlan(t *testing.T) {
 			config: values{"name": text("a"), "remote": block("remote", values{"address": text("192.0.2.1")})},
 			want: "WARNING: Not in the configuration. These protect the router or its clients, and are cleared: input.filter, output.filter_chain, remote.ttl. " +
 				"Also cleared on the router: output.network"},
+		"defaults": {resource: "routeros_snmp_community",
+			state:  values{"name": text("a"), "security": text("private"), "authentication_protocol": text("SHA1"), "encryption_protocol": text("DES"), "comment": text("b")},
+			config: values{"name": text("a")}, planned: values{"security": text("none"), "authentication_protocol": text("MD5")},
+			want: "WARNING: Not in the configuration. These protect the router or its clients, and are set to a default of the provider: authentication_protocol, security. " +
+				"Also cleared on the router: comment"},
+		"a default, configured": {resource: "routeros_snmp_community", state: values{"name": text("a"), "security": text("private")},
+			config: values{"name": text("a"), "security": text("none")}, planned: values{"security": text("none")}},
+		"a default, and a record": {resource: "routeros_snmp_community", state: values{"name": text("a"), "security": text("private")},
+			config: values{"name": text("a")}, private: `{"configured":["name"]}`, planned: values{"security": text("none")}},
+		"a default, of a value that the state does not have": {resource: "routeros_snmp_community", state: values{"name": text("a")},
+			config: values{"name": text("a")}, planned: values{"security": text("none")}},
+		"a default that the plan does not set": {resource: "routeros_ppp_aaa", state: values{"interim_update": text("5m")},
+			config: values{}, planned: values{"interim_update": text("5m")}},
+		"a default, and nothing to clear in the resource": {resource: "routeros_interface_bridge_settings", state: values{"use_ip_firewall": yes},
+			config: values{}, planned: values{"use_ip_firewall": cty.False},
+			want: "WARNING: Not in the configuration. These protect the router or its clients, and are set to a default of the provider: use_ip_firewall"},
+		"a default, and not of the router": {resource: "routeros_container", state: values{"interface": cty.ListVal([]cty.Value{text("veth1")}), "running": cty.False},
+			config: values{"interface": cty.ListVal([]cty.Value{text("veth1")})}, planned: values{"running": yes}},
+		"a default in a block": {resource: "routeros_routing_bgp_connection",
+			state:  values{"name": text("a"), "local": block("local", values{"role": text("ebgp"), "port": cty.NumberIntVal(1790)}), "listen": cty.False},
+			config: values{"name": text("a"), "local": block("local", values{"role": text("ebgp")})}, planned: values{"listen": yes},
+			want: "WARNING: Not in the configuration. These protect the router or its clients, and are set to a default of the provider: listen. " +
+				"Also set to a default of the provider: local.port"},
 		"always managed": {resource: "routeros_ip_route", state: values{"dst_address": text("192.0.2.0/24"), "blackhole": yes},
 			config: values{"dst_address": text("192.0.2.0/24")}, planned: values{"blackhole": cty.NullVal(cty.Bool)},
 			want: "WARNING: Not in the configuration. These protect the router or its clients, and are cleared: blackhole"},

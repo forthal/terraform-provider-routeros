@@ -56,6 +56,7 @@ func (r leftOutResource) removalErrors(removed removedValues, refused map[string
 type firstApply struct {
 	path                  string
 	cleared, maybe, stays []string // maybe: a value that is not known yet decides
+	defaults              []string // set to the default of the provider
 }
 
 // warning names them. Terraform shows the full text of only one of several warnings
@@ -63,10 +64,10 @@ type firstApply struct {
 // router or its clients. The values are only in the plan: Terraform hides there what
 // comes from a sensitive variable, which the provider cannot know.
 func (a firstApply) warning() []*tfprotov5.Diagnostic {
-	if len(a.cleared)+len(a.maybe)+len(a.stays) == 0 {
+	if len(a.cleared)+len(a.maybe)+len(a.stays)+len(a.defaults) == 0 {
 		return nil
 	}
-	var protective, cleared, maybe, summary, detail []string
+	var protective, protectiveDefaults, cleared, maybe, defaults, summary, detail []string
 	for _, name := range slices.Sorted(slices.Values(a.cleared)) {
 		if protects(a.path, name) {
 			protective = append(protective, name)
@@ -81,6 +82,13 @@ func (a firstApply) warning() []*tfprotov5.Diagnostic {
 			maybe = append(maybe, name)
 		}
 	}
+	for _, name := range slices.Sorted(slices.Values(a.defaults)) {
+		if protects(a.path, name) {
+			protectiveDefaults = append(protectiveDefaults, name)
+		} else {
+			defaults = append(defaults, name)
+		}
+	}
 	if len(cleared) > 0 {
 		summary = append(summary, "cleared on the router: "+strings.Join(cleared, ", "))
 	}
@@ -91,19 +99,44 @@ func (a firstApply) warning() []*tfprotov5.Diagnostic {
 	if stays != "" {
 		summary = append(summary, "kept on the router: "+stays)
 	}
-	text := "Not in the configuration, and " + strings.Join(summary, "; ")
+	const toDefault = "set to a default of the provider: "
+	var sentences []string
 	if len(protective) > 0 {
-		names := strings.Join(protective, ", ")
-		text = "Not in the configuration. These protect the router or its clients, and are cleared: " + names
-		if len(summary) > 0 {
-			text += ". Also " + strings.Join(summary, "; ")
+		sentences = append(sentences, "These protect the router or its clients, and are cleared: "+strings.Join(protective, ", "))
+	}
+	if len(protectiveDefaults) > 0 {
+		they := "These protect the router or its clients, and are "
+		if len(protective) > 0 {
+			they = "These protect them, too, and are "
 		}
-		detail = append(detail, "These protect the router or its clients: "+names+". Without them, the router can let through, "+
-			"accept or block other things than now, or leave data without protection. Write them into the configuration before the apply, unless you want that.")
+		sentences = append(sentences, they+toDefault+strings.Join(protectiveDefaults, ", "))
+	}
+	if len(defaults) > 0 {
+		defaults = []string{toDefault + strings.Join(defaults, ", ")}
+	}
+	if len(summary) > 0 {
+		defaults = slices.Insert(defaults, 0, strings.Join(summary, "; "))
+	}
+	text := "Not in the configuration"
+	for i, others := range defaults {
+		if i == 0 && len(sentences) == 0 {
+			text += ", and " + others
+		} else {
+			sentences = append(sentences, "Also "+others)
+		}
+	}
+	text = strings.Join(slices.Insert(sentences, 0, text), ". ")
+	if names := strings.Join(slices.Concat(protective, protectiveDefaults), ", "); names != "" {
+		detail = append(detail, "These protect the router or its clients: "+names+". Without the values they have now, the router can let through, "+
+			"accept or block other things, or leave data without protection. Write them into the configuration before the apply, unless you want that.")
 	}
 	if len(a.cleared)+len(a.maybe) > 0 {
 		detail = append(detail, "Only the router has a value there, and the plan shows it. The first apply after an import or an update of the provider "+
 			"clears it on the router. To keep a value, write it into the configuration before.")
+	}
+	if len(a.defaults) > 0 {
+		detail = append(detail, "The provider has a default for "+strings.Join(slices.Sorted(slices.Values(a.defaults)), ", ")+". The first apply after an import or "+
+			"an update of the provider sets it on the router, and the plan shows it as a change. To keep the value of the router, write it into the configuration before.")
 	}
 	if len(a.maybe) > 0 {
 		detail = append(detail, "Whether the provider can clear "+strings.Join(slices.Sorted(slices.Values(a.maybe)), ", ")+

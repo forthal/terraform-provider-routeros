@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"maps"
 	"slices"
+	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/go-cty/cty/convert"
@@ -78,7 +79,7 @@ func providerServer(p *schema.Provider) tfprotov5.ProviderServer {
 		if _, ok := r.Schema[MetaResourcePath]; !ok {
 			continue
 		}
-		if names := shownWhenLeftOut(r.Schema); len(names) > 0 {
+		if names := shownWhenLeftOut(r.Schema); len(names) > 0 || hasDefault(r.Schema) {
 			s.resources[name] = leftOutResource{r.CoreConfigSchema().ImpliedType(), names, r.Schema}
 		}
 	}
@@ -233,8 +234,8 @@ func (s *leftOutServer) ReadResource(ctx context.Context, req *tfprotov5.ReadRes
 // (the state does not tell what the router has there; a release before this never
 // sent one that was added). It has an error for a
 // removal that the router cannot do. The state of an import or of a release
-// before this has values that maybe nobody configured: their removal gets a
-// warning, and what the router cannot clear stays, so that such a plan never
+// before this has values that maybe nobody configured: their removal, or the
+// default of the provider that takes their place, gets a warning, and what the router cannot clear stays, so that such a plan never
 // fails for it.
 func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.PlanResourceChangeRequest) (*tfprotov5.PlanResourceChangeResponse, error) {
 	resp, err := s.GRPCProviderServer.PlanResourceChange(ctx, req)
@@ -331,7 +332,8 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	case record && len(resp.RequiresReplace) == 0:
 		resp.Diagnostics = append(resp.Diagnostics, r.removalErrors(removed, refused)...)
 	case !record && change != noChange:
-		w := firstApply{path: r.schema[MetaResourcePath].Default.(string), cleared: r.removedOthers(prior, config, planned)}
+		w := firstApply{path: r.schema[MetaResourcePath].Default.(string)}
+		w.cleared, w.defaults = r.removedOthers(prior, config, planned)
 		for name := range removed {
 			if v, ok := undecided[name]; ok && !v.IsKnown() {
 				w.maybe = append(w.maybe, name)
@@ -377,9 +379,10 @@ func changes(prior, planned cty.Value) change {
 	return c
 }
 
-// removedOthers returns what a plan removes from the router besides r.names, and
-// the configuration does not have: the blocks, as input.filter, and alwaysManaged.
-func (r leftOutResource) removedOthers(prior, config, planned cty.Value) (names []string) {
+// removedOthers returns what a plan changes on the router besides r.names, and the
+// configuration does not have. It removes what is in the blocks, as input.filter,
+// and alwaysManaged, and sets others to the default of the provider.
+func (r leftOutResource) removedOthers(prior, config, planned cty.Value) (names, defaults []string) {
 	gone := func(prior, config, planned cty.Value) bool {
 		return config.IsNull() && !prior.IsNull() && !isZeroCty(prior) && (planned.IsNull() || planned.IsKnown() && isZeroCty(planned))
 	}
@@ -388,7 +391,14 @@ func (r leftOutResource) removedOthers(prior, config, planned cty.Value) (names 
 			names = append(names, name)
 		}
 	}
+	reset := func(attr *schema.Schema, prior, config, planned cty.Value) bool {
+		return config.IsNull() && !prior.IsNull() && !planned.IsNull() && planned.IsKnown() && !planned.RawEquals(prior) && isDefault(attr, planned)
+	}
 	for name, attr := range r.schema {
+		if attr.Default != nil && !reMetadataFields.MatchString(name) && !onlyInProvider(r.schema, name) &&
+			reset(attr, prior.GetAttr(name), config.GetAttr(name), planned.GetAttr(name)) {
+			defaults = append(defaults, name)
+		}
 		block, ok := attr.Elem.(*schema.Resource)
 		if !ok || attr.Type != schema.TypeList || attr.MaxItems != 1 || onlyInProvider(r.schema, name) {
 			continue
@@ -412,12 +422,15 @@ func (r leftOutResource) removedOthers(prior, config, planned cty.Value) (names 
 			return v.GetAttr(name)
 		}
 		for inner, attr := range block.Schema {
-			if v := field(before, inner); gone(v, field(in, inner), field(now, inner)) && !isDefault(attr, v) {
+			switch v := field(before, inner); {
+			case reset(attr, v, field(in, inner), field(now, inner)):
+				defaults = append(defaults, name+"."+inner)
+			case gone(v, field(in, inner), field(now, inner)) && !isDefault(attr, v):
 				names = append(names, name+"."+inner)
 			}
 		}
 	}
-	return names
+	return names, defaults
 }
 
 // removedValues are attributes that a change removes, with the value they have.
@@ -512,6 +525,16 @@ func isZeroCty(v cty.Value) bool {
 		return v.AsBigFloat().Sign() == 0
 	}
 	return v.CanIterateElements() && v.LengthInt() == 0
+}
+
+// hasDefault tells whether the provider has a default for a setting of the router.
+func hasDefault(s map[string]*schema.Schema) bool {
+	for name, attr := range s {
+		if attr.Default != nil && !reMetadataFields.MatchString(name) && !onlyInProvider(s, name) {
+			return strings.HasPrefix(s[MetaResourcePath].Default.(string), "/") // Not the keys that only Terraform has.
+		}
+	}
+	return false
 }
 
 // isDefault tells whether a value is the Default of the schema.

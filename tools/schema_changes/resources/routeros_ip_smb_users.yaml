@@ -1,0 +1,27 @@
+resource: routeros_ip_smb_users
+menu: /ip/smb/users
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/smb/users/
+description: A user of the SMB server. The router comes with `guest`, which has no password.
+replaced: {}
+secrets: {}
+removal:
+  unknown: [password, read_only]
+  keep: [disabled]
+attributes:
+  name:
+    description: Name to log in with.
+  password:
+    description: Password to log in with.
+  read_only:
+    description: The user can read files and not change them, whatever the share allows. The router has `true`.
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    read_only: [true, false]
+probe:
+  required: The manual requires name. Is that all, or does add want a password, too?
+  password: Is it in what the API and REST return? If so, as it is or hidden? Does an empty value clear it, and may anybody log in then?
+  read_only: Is the default yes, and what puts it back?

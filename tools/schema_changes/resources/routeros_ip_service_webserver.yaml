@@ -1,0 +1,56 @@
+resource: routeros_ip_service_webserver
+menu: /ip/service/webserver
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/service/webserver/
+description: >-
+  What the web server of the router offers over HTTP (`_plain`) and over HTTPS (`_secure`). A part that is off answers
+  403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or
+  `rest_secure = false` (`https://`).
+secrets: {}
+removal:
+  unknown: [acme_plain, crl_plain, graphs_plain, graphs_secure, index_plain, index_secure, rest_plain, rest_secure, scep_plain, webfig_plain, webfig_secure]
+attributes:
+  acme_plain:
+    description: Answers for a certificate from an ACME service such as Let's Encrypt (HTTP-01), over HTTP.
+  crl_plain:
+    description: Certificate revocation lists, over HTTP.
+  graphs_plain:
+    description: The graphs of `/tool/graphing`, over HTTP.
+  graphs_secure:
+    description: The graphs of `/tool/graphing`, over HTTPS.
+  index_plain:
+    description: The start page and its files, over HTTP. It stays on while `webfig_plain` or `graphs_plain` is on.
+  index_secure:
+    description: The start page and its files, over HTTPS. It stays on while `webfig_secure` or `graphs_secure` is on.
+  rest_plain:
+    description: The REST API, over HTTP. `false` locks out a provider with an `http://` address.
+  rest_secure:
+    description: The REST API, over HTTPS. `false` locks out a provider with an `https://` address.
+  scep_plain:
+    description: The SCEP server, over HTTP.
+  webfig_plain:
+    description: WebFig, over HTTP.
+  webfig_secure:
+    description: WebFig, over HTTPS.
+test:
+  # The test routers are reached with https://. With http:// rest_plain is the one that must not change.
+  untested:
+    rest_secure: With no the test loses the router over REST.
+  values:
+    acme_plain: [true, false]
+    crl_plain: [true, false]
+    graphs_plain: [true, false]
+    graphs_secure: [true, false]
+    index_plain: [true, false]
+    index_secure: [true, false]
+    rest_plain: [true, false]
+    scep_plain: [true, false]
+    webfig_plain: [true, false]
+    webfig_secure: [true, false]
+probe:
+  rest_plain: >-
+    Do not write no while connected with http://, it locks the probe out. Is the default yes?
+  rest_secure: >-
+    Do not write no while connected with https://, as the test routers are. Over the API: is the default yes? The test
+    could have it in the API run only.
+  acme_plain: Is the default yes, as in the manual for all of them, and what puts it back? RouterOS has no unset here.
+  index_plain: Is no kept as written while webfig-plain is yes?

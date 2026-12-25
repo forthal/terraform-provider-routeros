@@ -1,0 +1,64 @@
+resource: routeros_ip_socks
+menu: /ip/socks
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/
+description: >-
+  The SOCKS server of the router. Without a rule in `routeros_ip_socks_access` and without `auth_method = "password"`
+  everybody who reaches the port can use it.
+secrets: {}
+removal:
+  unknown: [auth_method, enabled, max_connections, port, version, vrf]
+  keep: [connection_idle_timeout]
+attributes:
+  auth_method:
+    words: closed
+    description: >-
+      `password` asks for a user of `routeros_ip_socks_users` and needs `version = 5`; without any user the server then
+      refuses everybody. `none` asks for nothing.
+  connection_idle_timeout:
+    description: How long a connection without traffic stays open.
+  enabled:
+    description: Run the SOCKS server.
+  max_connections:
+    description: How many connections can be open at a time.
+  port:
+    description: TCP port of the server.
+  version:
+    description: The version of SOCKS that clients have to use, `4` or `5`. The router takes only this one.
+  vrf:
+    list: false
+    description: The VRF that clients come from. The port is closed in all others.
+test:
+  config:
+    why: VRFs for the server.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.a.name]
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.b.name]
+      }
+  # The server runs only together with a password, and no user exists: nobody can use it.
+  values:
+    auth_method: [none, password]
+    connection_idle_timeout: [3m, 5m]
+    enabled: [false, true]
+    max_connections: [100, 300]
+    port: [1081, 1082]
+    version: ["4", "5"]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+probe:
+  auth_method: Is password refused with version=4? Is the default none, and does none clear it?
+  connection_idle_timeout: Is the default 2m?
+  enabled: Is the default no, and does no clear it?
+  max_connections: Is the default 200?
+  port: Is the default 1080?
+  version: Is the default 4? Is a change to 4 refused while auth-method is password?
+  vrf: Is the default main, and does main clear it?

@@ -1,0 +1,36 @@
+resource: routeros_ip_socks_users
+menu: /ip/socks/users
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/users/
+description: A user of the SOCKS server, for `auth_method = "password"` of `routeros_ip_socks`.
+replaced: {}
+secrets: {}
+removal:
+  unknown: [only_one, rate_limit]
+  keep: [disabled]
+attributes:
+  name:
+    description: Name to log in with, up to 255 characters.
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}
+  only_one:
+    description: Allow one connection of the user at a time.
+  password:
+    description: Password to log in with, up to 255 characters.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationSecretLen(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}
+  rate_limit:
+    description: Limit for the traffic of the user in bits per second, such as `64000`.
+test:
+  values:
+    disabled: [true, false]
+    name: [lifecycle, lifecycle-changed]
+    only_one: [false, true]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    rate_limit: ["64000", "128000"]
+probe:
+  required: The manual requires name and password. Is that so?
+  only_one: What does it limit? The manual says nothing; that it is one connection at a time is a guess from the name. Is the default no, and does no clear it?
+  password: The manual says that print does not show it. Do the API and REST return it, as it is or hidden? If it can be left out, what clears it?
+  rate_limit: >-
+    Is 64k taken, and read back as 64000? Does it take two values (rx/tx)? What is there without a limit, and what
+    clears it? If k and M are taken, it needs BitsEqual.

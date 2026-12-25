@@ -1,0 +1,78 @@
+resource: routeros_ip_reverse_proxy
+menu: /ip/reverse-proxy
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/
+description: >-
+  Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router listens on the port of the
+  `reverse-proxy` service in `/ip/service`, and only while a rule is enabled.
+replaced: {}
+secrets: {}
+removal:
+  unknown: [certificate, vrf]
+  keep: [disabled]
+attributes:
+  certificate:
+    list: false
+    description: >-
+      Name of the certificate for this host name. With `none` it is the one of the `reverse-proxy` service, and without
+      that no client can connect.
+  ip_address:
+    list: false
+    description: IP address of the web server.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}
+  port:
+    description: TCP port of the web server. It has to speak plain HTTP there, also on 443.
+  sni:
+    description: The host name, exactly as clients ask for it. A `*` matches nothing.
+  vrf:
+    list: false
+    description: The VRF to reach the web server through. The one for the clients is in the `reverse-proxy` service.
+test:
+  config:
+    why: Certificates and VRFs to name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.a.name]
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.b.name]
+      }
+  values:
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    ip_address: [192.0.2.1, "2001:db8::1"]
+    port: [8080, 8081]
+    sni: [a.example.com, b.example.com]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+probe:
+  required: The manual requires sni, ip-address and port. Is that so?
+  certificate: Is the default none, and does none clear it?
+  ip_address: How is an IPv6 address in its long form read back?
+  port: The syntax takes 0. Does the router?
+  sni: Can two rules have the same name? Is a name in capitals read back as written?
+  vrf: >-
+    Is the default main, and does main clear it? A sample of 7.23 in a fork has no vrf at all: does reading leave it
+    out when it is main?

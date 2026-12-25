@@ -91,18 +91,10 @@ func (c *queryClient) SendRequest(_ crudMethod, url *URL, _ MikrotikItem, _ inte
 
 // Every data source with a filter has the block, next to the filter, and sends it.
 func TestDatasourceMatchEverywhere(t *testing.T) {
-	// The data source has these sections and does not read them, whatever filter they have.
-	notRead := []string{"routeros_ipv6_firewall mangle", "routeros_ipv6_firewall nat"}
 	checked := 0
 	check := func(name, section string) {
 		t.Helper()
 		checked++
-		if slices.Contains(notRead, name+" "+section) {
-			if slices.Contains(ipv6firewallSections, section) {
-				t.Errorf("%s %s is read now: remove it from notRead", name, section)
-			}
-			return
-		}
 		config := map[string]any{KeyFilter: map[string]any{"id": "*3"}, KeyMatch: []any{matchBlock("id", "*1", "*2")}}
 		if section != "" {
 			config = map[string]any{section: []any{config}}
@@ -526,6 +518,8 @@ func TestDatasourceNegatedNumbers(t *testing.T) {
 			{"routeros_ip_firewall", "mangle", "/ip/firewall/mangle"},
 			{"routeros_ip_firewall", "nat", "/ip/firewall/nat"},
 			{"routeros_ipv6_firewall", "rules", "/ipv6/firewall/filter"},
+			{"routeros_ipv6_firewall", "mangle", "/ipv6/firewall/mangle"},
+			{"routeros_ipv6_firewall", "nat", "/ipv6/firewall/nat"},
 		} {
 			for _, field := range []string{"dscp", "priority", "ingress-priority"} {
 				r.set(func(r *menuRouter) {

@@ -21,9 +21,6 @@ var datasourceLeftOut = map[string]string{
 	"/interface/bridge/filter passthrough": "never reported for mark-packet, so nobody can tell yes from no",
 }
 
-// datasourceNotRead are lists that the data source has and does not read.
-var datasourceNotRead = []string{"routeros_ipv6_firewall mangle", "routeros_ipv6_firewall nat"}
-
 // resourceOnly are attributes of resources that RouterOS does not report.
 var resourceOnly = []string{"numbers", "place_before"}
 
@@ -43,7 +40,7 @@ func TestDatasourceFields(t *testing.T) {
 	for name, ds := range routeros.Provider().DataSourcesMap {
 		for list, attr := range ds.Schema {
 			items, ok := attr.Elem.(*schema.Resource)
-			if !ok || list == routeros.KeyMatch || slices.Contains(datasourceNotRead, name+" "+list) {
+			if !ok || list == routeros.KeyMatch {
 				continue
 			}
 			path, ok := firewalls[name]
@@ -116,7 +113,7 @@ func TestDatasourceFields(t *testing.T) {
 	if negatable < 100 {
 		t.Errorf("only %d arguments that take a !: the comparison does not work", negatable)
 	}
-	// 14 lists with a menu, in six dumps.
+	// 16 lists with a menu, in six dumps.
 	if compared < 1000 {
 		t.Errorf("only %d arguments compared: the comparison does not work", compared)
 	}

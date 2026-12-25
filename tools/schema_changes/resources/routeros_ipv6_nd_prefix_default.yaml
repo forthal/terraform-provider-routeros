@@ -20,7 +20,9 @@ attributes:
       How long hosts use an address from the prefix for new connections; `infinity` for ever. Not longer than
       `valid_lifetime`.
   valid_lifetime:
-    description: How long an address from the prefix is valid at all; `infinity` for ever.
+    description: >-
+      How long an address from the prefix is valid at all; `infinity` for ever. RouterOS refuses one that is shorter
+      than `preferred_lifetime`.
 test:
   values:
     autonomous: [true, false]

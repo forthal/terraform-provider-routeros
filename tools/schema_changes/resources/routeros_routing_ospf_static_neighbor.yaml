@@ -25,6 +25,7 @@ setup:
   needs:
     - {menu: /routing/ospf/instance, set: {name: lifecycle-1}}
     - {menu: /routing/ospf/area, set: {name: lifecycle-1, instance: lifecycle-1}}
+    - {menu: /routing/ospf/area, set: {name: lifecycle-2, instance: lifecycle-1, area-id: 0.0.0.2}}
   set: {area: lifecycle-1}
 attributes:
   address:

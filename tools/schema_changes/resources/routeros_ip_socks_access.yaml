@@ -29,8 +29,9 @@ attributes:
   dst_address:
     list: false
     description: >-
-      Where the client wants to go: an IPv4 address, network or range, an IPv6 network, or a domain name. A name
-      matches only a client that asks for the name and not for an address. With `!` in front, all others.
+      Where the client wants to go: an IPv4 address, network or range, an IPv6 address, or a domain name. A name
+      matches only a client that asks for the name and not for an address. With `!` in front, all others. Write no
+      IPv6 network here: RouterOS takes it and shows only its first address, a change in every plan.
   dst_port:
     list: false
     description: The port the client wants to go to, or a range such as `1024-65535`. With `!` in front, all others.
@@ -53,8 +54,8 @@ probe:
   required: The manual marks nothing as mandatory. Does add work without any argument?
   action: Is the default allow, and does allow clear it?
   dst_address: >-
-    Is a single address read back without /32 and /128? Is a domain name read back as written? Is the ! kept with a
-    name?
+    Is a single address read back without /32? Is a domain name read back as written? Is the ! kept with a name? Does
+    a rule with an IPv6 network match the whole network? It is read back without the length (7.24 to 7.26).
   dst_port: Is 80-80 read back as 80? Is it one range only, or does 80,443 work, too?
   src_address: The same questions as for dst_address.
   src_port: The same questions as for dst_port.

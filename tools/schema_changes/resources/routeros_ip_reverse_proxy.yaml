@@ -48,7 +48,10 @@ attributes:
     description: The host name, exactly as clients ask for it. A `*` matches nothing.
   vrf:
     list: false
-    description: The VRF to reach the web server through. The one for the clients is in the `reverse-proxy` service.
+    description: >-
+      The VRF to reach the web server through. The one for the clients is in the `reverse-proxy` service. RouterOS 7.24
+      and 7.25 take it and do not show it, so there Terraform does not see a change that somebody else makes, and an
+      import leaves it empty.
 test:
   fixed:
     disabled: It can cut the connection of the test, see careful. A rule without it is on.
@@ -70,5 +73,4 @@ probe:
   port: The syntax takes 0. Does the router?
   sni: Can two rules have the same name? Is a name in capitals read back as written?
   vrf: >-
-    Is the default main, and does main clear it? A sample of 7.23 in a fork has no vrf at all: does reading leave it
-    out when it is main?
+    On 7.26 the default is main, and main clears it. On 7.24 and 7.25 nothing shows it: does main clear it there, too?

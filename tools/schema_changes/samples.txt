@@ -230,6 +230,7 @@
 # From the manual, for menus that the provider does not have yet: not tried on a
 # router. The probe of the menu tries them; then the line loses its "not tried".
 /interface/bridge/* stp-msg-age 5 6 with=mac-protocol=length,dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/filter/, not tried
+/ip/socks/access dst-address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/, not tried; an IPv6 network loses its length (7.24 to 7.26)
 /ip/socks/access dst-port 80 443 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/, not tried
 /ip/socks/access src-port 1024 2048 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/, not tried
 /ipv6/firewall/raw headers hop:exact frag:contains # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
@@ -267,6 +268,8 @@
 /ipv6/dhcp-server/binding server t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/binding/, not tried
 /ipv6/nd/proxy address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/, not tried
 /routing/ospf/static-neighbor address 192.0.2.1%25bridge 192.0.2.2%25bridge # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/, not tried
+/routing/ospf/static-neighbor area lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/, not tried
+/ipv6/nd/prefix/default valid-lifetime 5w 6w # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/prefix/default/, not tried; not below preferred-lifetime, 1w
 /system/ntp/client/servers address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried
 /system/ntp/client/servers auth-key 101 102 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried
 /system/ntp/client/servers max-poll 11 12 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried

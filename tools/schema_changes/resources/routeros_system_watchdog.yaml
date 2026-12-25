@@ -1,0 +1,63 @@
+resource: routeros_system_watchdog
+menu: /system/watchdog
+docs: https://manual.mikrotik.com/docs/cli-reference/system/watchdog/
+description: >-
+  Restarts the router when it hangs, or when an address does not answer any more. While `watch_address` stays out of
+  reach the router restarts again and again, so choose one that always answers.
+secrets: {}
+removal:
+  unknown: [auto_send_supout, automatic_supout, send_email_from, send_email_to, send_smtp_server, watch_address, watchdog_timer]
+  keep: [ping_start_after_boot, ping_timeout]
+attributes:
+  auto_send_supout:
+    description: Send the support file of `automatic_supout` to `send_email_to`.
+  automatic_supout:
+    description: >-
+      Write a support file, `autosupout.rif`, when the software fails. The one before is kept as `autosupout.old.rif`.
+      A restart because of `watch_address` writes none.
+  ping_start_after_boot:
+    description: >-
+      How long to wait after a start before the first ping to `watch_address`. It has to be longer than the connection
+      needs to come up.
+  ping_timeout:
+    description: How long `watch_address` may stay silent, from 10 s to 10 min. The router sends six pings in this time.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ValidationDurationBetween(10, 600)", why: "The dumps have 10s..10m, a range of times, which the generator does not read."}
+  send_email_from:
+    description: Sender of the email with the support file. Without it the one of `/tool/e-mail` is used.
+  send_email_to:
+    description: Email address for the support file.
+  send_smtp_server:
+    list: false
+    description: Mail server for the support file, an IPv4 address or a name. Without it the one of `/tool/e-mail` is used.
+  watch_address:
+    list: false
+    description: >-
+      IP address to ping; the router restarts when it does not answer. `none` turns this off. A link-local address needs
+      an interface: `fe80::1%ether1`.
+  watchdog_timer:
+    description: Restart the router when it does not respond for a minute.
+test:
+  # Only addresses of the router itself: it restarts when watch_address does not answer.
+  values:
+    auto_send_supout: [false, true]
+    automatic_supout: [true, false]
+    ping_start_after_boot: [6m, 7m]
+    ping_timeout: [2m, 3m]
+    send_email_from: [router-a@example.com, router-b@example.com]
+    send_email_to: [support-a@example.com, support-b@example.com]
+    send_smtp_server: [192.0.2.25, smtp.example.com]
+    watch_address: [127.0.0.1, "::1"]
+    watchdog_timer: [true, false]
+probe:
+  watch_address: >-
+    Write only 127.0.0.1 and ::1 here. Any other address restarts the router after ping-timeout, at once on a router
+    that has been up longer than ping-start-after-boot. Do both of these answer? Does none clear it?
+  auto_send_supout: Is yes refused without send-email-to? Is the default no?
+  automatic_supout: Is the default yes, and what puts it back?
+  ping_start_after_boot: Is the default 5m?
+  ping_timeout: Is the default 1m? Is a time that six does not divide read back as written?
+  send_email_from: Does an empty value clear it, and is the field shown then? The sample of a fork lacks it.
+  send_email_to: The same question.
+  send_smtp_server: The same question; an IPv4 address and a name are two kinds of value.
+  watchdog_timer: Is the default yes? Does a change need a restart?

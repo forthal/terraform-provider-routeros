@@ -1,0 +1,40 @@
+resource: routeros_ipv6_nd_proxy
+menu: /ipv6/nd/proxy
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/
+description: >-
+  Lets the router answer Neighbor Discovery for the IPv6 address of a host on another network, as if both networks were
+  one link.
+replaced: {}
+secrets: {}
+removal:
+  unknown: [address, interface]
+  keep: [disabled]
+attributes:
+  address:
+    list: false
+    description: The IPv6 address to answer for.
+    own:
+      - {kind: dump, set: ValidateFunc, to: validation.IsIPv6Address, why: "The manual has ip6Addr; the dumps have no type (see documentation)."}
+      - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}
+  interface:
+    list: false
+    description: The interface to answer on.
+test:
+  config:
+    why: Interfaces to answer on.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    address: ["2001:db8::1", "2001:db8::2"]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+probe:
+  required: The manual marks nothing as mandatory. Does add work without address, without interface, without both?
+  address: Is a prefix refused? How is an address in capitals or in its long form read back? If add does not require it, what clears it?
+  interface: If add does not require it, what does reading show without one, and what clears it?

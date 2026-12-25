@@ -21,7 +21,7 @@ func TestAccInterfaceBridgeMlagTest_moved(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: providerConfig + `

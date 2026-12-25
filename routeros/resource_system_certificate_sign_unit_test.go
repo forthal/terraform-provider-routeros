@@ -323,7 +323,7 @@ resource "routeros_system_certificate" "web" {
 		t.Run("signed late/"+name, func(t *testing.T) {
 			r := &signRouter{signedAt: 2}
 			r.start(t, transport)
-			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+			resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 				{Config: config(""), Check: signed},
 			}})
 		})
@@ -334,7 +334,7 @@ resource "routeros_system_certificate" "web" {
 			r := &signRouter{signedAt: neverSigned}
 			r.start(t, transport)
 			short := config(`timeouts { create = "1s" }`)
-			resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+			resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 				{Config: short, ExpectError: regexp.MustCompile(`"ca"\s+\(id\s+\*1\)\s+is\s+on\s+the\s+router`)},
 				{
 					PreConfig: func() { r.signedAt = 0 },
@@ -353,7 +353,7 @@ resource "routeros_system_certificate" "web" {
 	t.Run("never signed, destroy", func(t *testing.T) {
 		r := &signRouter{signedAt: neverSigned}
 		r.start(t, TransportREST)
-		resource.UnitTest(t, resource.TestCase{ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 			{Config: config(`timeouts { create = "1s" }`), ExpectError: regexp.MustCompile(`has\s+not\s+signed\s+it`)},
 		}})
 		if got, want := r.writes(), "add sign remove"; got != want {

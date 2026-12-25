@@ -18,8 +18,8 @@ func TestAccInterfaceDot1xServerTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/dot1x/server", "routeros_interface_dot1x_server"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/dot1x/server", "routeros_interface_dot1x_server"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceDot1xServerConfig("1h"),

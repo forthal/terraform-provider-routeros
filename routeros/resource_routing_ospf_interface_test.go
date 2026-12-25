@@ -19,8 +19,8 @@ func TestAccRoutingOspfInterfaceTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/ospf/interface", "routeros_routing_ospf_interface"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/ospf/interface", "routeros_routing_ospf_interface"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingOspfInterfaceConfig(`interface = "ether3"
@@ -128,8 +128,8 @@ func TestAccRoutingOspfInterfaceTest_virtualLink(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/ospf/interface", "routeros_routing_ospf_interface"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/ospf/interface", "routeros_routing_ospf_interface"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccRoutingOspfInterfaceConfig(`type = "virtual-link"

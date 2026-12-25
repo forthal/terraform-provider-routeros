@@ -17,8 +17,8 @@ func TestAccInterfaceIpipv6Test_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
 				Steps: []resource.TestStep{
 					{
 						// Only what RouterOS requires.
@@ -139,8 +139,8 @@ func TestAccInterfaceIpipv6Test_noKeepalive(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_interface_ipipv6"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceIpipv6Config(`remote_address = "2001:db8::1"

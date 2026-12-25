@@ -18,8 +18,8 @@ func TestAccIpIpsecKeyTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/ipsec/key/rsa", "routeros_ip_ipsec_key"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/ipsec/key/rsa", "routeros_ip_ipsec_key"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIpIpsecKeyConfig(),

@@ -21,7 +21,7 @@ func testAccMatch(t *testing.T, steps ...resource.TestStep) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: resource.ComposeTestCheckFunc(
 					testCheckResourceDestroy("/ip/firewall/address-list", "routeros_ip_firewall_addr_list"),
 					testCheckResourceDestroy("/ip/firewall/filter", "routeros_ip_firewall_filter"),

@@ -137,7 +137,7 @@ resource "routeros_interface_wireless" "test" {
 					testSetTransportEnv(t, name)
 					start(t)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{Config: config(`band = "2ghz-g/n"`), Check: check("2ghz-g/n", "20/40mhz-Ce")},
 					{Config: config(`band = "2ghz-b"`), ExpectError: incompatible},

@@ -164,9 +164,9 @@ resource "routeros_interface_wireless_access_list" "t" {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(tt.path, tt.address[:len(tt.address)-2]),
-					Steps:             steps,
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(tt.path, tt.address[:len(tt.address)-2]),
+					Steps:                    steps,
 				})
 			})
 		}

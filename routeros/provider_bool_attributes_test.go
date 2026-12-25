@@ -265,8 +265,8 @@ func TestAccFirewallFragment(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, transport)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(path, name),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(path, name),
 					Steps: []resource.TestStep{
 						{Config: config("a", ""), Check: onRouter("")},
 						{Config: config("b", ""), Check: onRouter("")},

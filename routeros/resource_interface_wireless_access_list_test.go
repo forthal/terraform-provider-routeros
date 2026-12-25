@@ -19,7 +19,7 @@ func TestAccInterfaceWirelessAccessListTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: testCheckResourceDestroy("/interface/wireless/access-list",
 					"routeros_interface_wireless_access_list"),
 				Steps: []resource.TestStep{

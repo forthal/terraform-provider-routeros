@@ -16,8 +16,8 @@ func TestAccIPFirewallFilterTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/firewall/filter", "routeros_firewall_filter"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/firewall/filter", "routeros_firewall_filter"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccIPFirewallFilterConfig(),

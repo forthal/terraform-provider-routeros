@@ -20,8 +20,8 @@ func TestAccInterfaceBridgeVlanTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/bridge/vlan", "routeros_interface_bridge_vlan"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/bridge/vlan", "routeros_interface_bridge_vlan"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceBridgeVlanConfig(),

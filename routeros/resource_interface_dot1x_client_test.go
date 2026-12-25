@@ -20,8 +20,8 @@ func TestAccInterfaceDot1xClientTest_checkCertificate(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/dot1x/client", "routeros_interface_dot1x_client"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/dot1x/client", "routeros_interface_dot1x_client"),
 				Steps: []resource.TestStep{
 					{
 						// Left out: works on every release.

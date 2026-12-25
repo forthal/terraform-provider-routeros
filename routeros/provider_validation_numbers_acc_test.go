@@ -57,8 +57,8 @@ resource "routeros_routing_bgp_connection" "t049" {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/routing/bgp/connection", "routeros_routing_bgp_connection"),
 				Steps: []resource.TestStep{
 					{Config: config("1.10", "43/34"), Check: check("65546", "43/34")},
 					{Config: config("65546", "43/34"), PlanOnly: true},
@@ -216,9 +216,9 @@ resource "routeros_interface_pppoe_client" "t049" {
 			Check: testCheckRouterItemAttr(name, "/interface/pppoe-client", "host-uniq", v[1])})
 	}
 	resource.Test(t, resource.TestCase{
-		PreCheck:          func() { testAccPreCheck(t) },
-		ProviderFactories: testAccProviderFactories,
-		CheckDestroy:      testCheckResourceDestroy("/interface/pppoe-client", "routeros_interface_pppoe_client"),
-		Steps:             steps,
+		PreCheck:                 func() { testAccPreCheck(t) },
+		ProtoV5ProviderFactories: testAccProviderFactories,
+		CheckDestroy:             testCheckResourceDestroy("/interface/pppoe-client", "routeros_interface_pppoe_client"),
+		Steps:                    steps,
 	})
 }

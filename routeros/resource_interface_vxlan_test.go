@@ -21,8 +21,8 @@ func TestAccInterfaceVxlanTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/interface/vxlan", "routeros_interface_vxlan"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/interface/vxlan", "routeros_interface_vxlan"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccInterfaceVxlanConfig(vni),

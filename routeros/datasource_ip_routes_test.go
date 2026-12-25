@@ -17,7 +17,7 @@ func TestAccDatasourceIpRoutesTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config: testAccDatasourceIpRoutesConfig(),
@@ -59,8 +59,8 @@ func TestAccDatasourceIpRoutes_blackhole(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ip/route", "routeros_ip_route"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ip/route", "routeros_ip_route"),
 				Steps: []resource.TestStep{
 					{
 						Config: providerConfig + `

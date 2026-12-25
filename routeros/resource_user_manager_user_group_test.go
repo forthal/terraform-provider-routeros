@@ -40,9 +40,9 @@ func testAccUserManagerUserGroup(t *testing.T, min string, steps func(newer bool
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/user-manager/user/group", "routeros_user_manager_user_group"),
-				Steps:             steps(testCheckMinVersion(t, "7.26")),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/user-manager/user/group", "routeros_user_manager_user_group"),
+				Steps:                    steps(testCheckMinVersion(t, "7.26")),
 			})
 		})
 	}

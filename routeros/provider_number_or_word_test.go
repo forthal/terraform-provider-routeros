@@ -176,9 +176,9 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, 
 					},
 					testAccStepNoChange(config),
 					{
-						ProviderFactories: testAccProviderFactories,
-						Config:            changedConfig,
-						Check:             resource.TestCheckResourceAttr(address, attr, changedValue),
+						ProtoV5ProviderFactories: testAccProviderFactories,
+						Config:                   changedConfig,
+						Check:                    resource.TestCheckResourceAttr(address, attr, changedValue),
 					},
 				},
 			})
@@ -199,8 +199,8 @@ func testAccStateUpgradeFromRelease(t *testing.T, path, address, releaseConfig, 
 // corrects it: the unit tests of the upgraders check that.
 func testAccStepNoChange(config string) resource.TestStep {
 	return resource.TestStep{
-		ProviderFactories: testAccProviderFactories,
-		Config:            config,
+		ProtoV5ProviderFactories: testAccProviderFactories,
+		Config:                   config,
 		ConfigPlanChecks: resource.ConfigPlanChecks{
 			PreApply: []plancheck.PlanCheck{plancheck.ExpectEmptyPlan()},
 		},

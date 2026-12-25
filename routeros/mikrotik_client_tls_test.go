@@ -318,7 +318,7 @@ data "routeros_system_resource" "test" {}
 `, fingerprint)
 			}
 			resource.Test(t, resource.TestCase{
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					// Not the last step: the destroy at the end uses the configuration of that one.
 					{

@@ -510,9 +510,9 @@ resource %q "test" {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
-					Steps:             steps,
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
+					Steps:                    steps,
 				})
 			})
 		}
@@ -538,8 +538,8 @@ func TestAccNegatedListsMore(t *testing.T) {
 						testAccPreCheck(t)
 						testSetTransportEnv(t, name)
 					},
-					ProviderFactories: testAccProviderFactories,
-					CheckDestroy:      testCheckResourceDestroy(r.path, r.resource),
+					ProtoV5ProviderFactories: testAccProviderFactories,
+					CheckDestroy:             testCheckResourceDestroy(r.path, r.resource),
 					Steps: []resource.TestStep{{
 						Config: fmt.Sprintf("%s\nresource %q \"test\" {\n%s\ndisabled = true\n%s = %s\n}\n",
 							providerConfig, r.resource, r.base, r.attr, hclList(r.values)),

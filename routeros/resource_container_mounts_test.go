@@ -23,8 +23,8 @@ func TestAccContainerMountsTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/container/mounts", "routeros_container_mounts"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/container/mounts", "routeros_container_mounts"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccContainerMountsConfig(name, "rw"),

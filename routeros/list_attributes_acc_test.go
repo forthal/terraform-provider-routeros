@@ -371,7 +371,7 @@ func testListAttributes(t *testing.T, transport, resourceType, path, base, other
 		return nil, true
 	})
 	test := resource.TestCase{
-		ProviderFactories: testAccProviderFactories,
+		ProtoV5ProviderFactories: testAccProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: config(func(a listAttribute) ([]string, bool) { return values(a), true }),

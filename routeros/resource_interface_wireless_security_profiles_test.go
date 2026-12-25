@@ -19,7 +19,7 @@ func TestAccInterfaceWirelessSecurityProfilesTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy: testCheckResourceDestroy("/interface/wireless/security-profiles",
 					"routeros_interface_wireless_security_profiles"),
 				Steps: []resource.TestStep{

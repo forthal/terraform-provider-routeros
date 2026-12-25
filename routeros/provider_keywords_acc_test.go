@@ -353,8 +353,8 @@ resource "routeros_interface_bridge_port" "test" {
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
-				PreCheck:          func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
-				ProviderFactories: testAccProviderFactories,
+				PreCheck:                 func() { testAccPreCheck(t); testSetTransportEnv(t, name) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
 				Steps: []resource.TestStep{
 					{
 						Config:      config("no"),

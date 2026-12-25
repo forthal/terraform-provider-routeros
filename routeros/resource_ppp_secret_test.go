@@ -16,8 +16,8 @@ func TestAccPPPSecretTest_basic(t *testing.T) {
 					testAccPreCheck(t)
 					testSetTransportEnv(t, name)
 				},
-				ProviderFactories: testAccProviderFactories,
-				CheckDestroy:      testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/ppp/secret", "routeros_ppp_secret"),
 				Steps: []resource.TestStep{
 					{
 						Config: testAccPPPSecretConfig(),

@@ -12,8 +12,8 @@ func TestAccResourceWireGuardKeys_basic(t *testing.T) {
 	// t.Parallel()
 	t.Run("WG keys", func(t *testing.T) {
 		resource.Test(t, resource.TestCase{
-			PreCheck:          func() { testAccPreCheck(t) },
-			ProviderFactories: testAccProviderFactories,
+			PreCheck:                 func() { testAccPreCheck(t) },
+			ProtoV5ProviderFactories: testAccProviderFactories,
 			Steps: []resource.TestStep{
 				{
 					Config: testAccResourceWireGuardKeysConfig(),

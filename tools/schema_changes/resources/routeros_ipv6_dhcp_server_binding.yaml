@@ -68,6 +68,7 @@ attributes:
       `0x00030001020000000101`. RouterOS wants the `0x`, with a small x.
     own:
       - {kind: own, set: DiffSuppressFunc, to: dhcpv6DuidEqual, why: "RouterOS shows it in small letters."}
+      - {kind: own, set: ValidateFunc, to: ValidationDuid, why: "RouterOS refuses one without `0x`."}
   ia_type:
     words: closed
     description: >-

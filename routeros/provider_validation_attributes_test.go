@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"math"
 	"slices"
@@ -647,6 +648,30 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 			if !seen[path+" "+key] {
 				t.Errorf("%s has no %s", path, key)
 			}
+		}
+	}
+}
+
+func TestValidationIPv4Network(t *testing.T) {
+	for v, want := range map[string]string{
+		"": "", "192.0.2.0/24": "", "!192.0.2.0/24": "", "192.0.2.1/32": "", "!192.0.2.1/32": "", "0.0.0.0/0": "",
+		"192.0.2.1": "write 192.0.2.1/32", "!192.0.2.1": "write !192.0.2.1/32", "192.0.2.77/24": "starts at 192.0.2.0/24",
+		"2001:db8::/32": "no IPv4 network", "2001:db8::1": "no IPv4 network", "192.0.2.0/33": "no IPv4 network", "lan": "no IPv4 network", "!": "no IPv4 network",
+	} {
+		_, errs := ValidationIPv4Network(v, "src_address")
+		if got := errors.Join(errs...); want == "" && got != nil || want != "" && (got == nil || !strings.Contains(got.Error(), want)) {
+			t.Errorf("%q: %v, want %q", v, got, want)
+		}
+	}
+}
+
+func TestValidationDuid(t *testing.T) {
+	for v, ok := range map[string]bool{
+		"0x00030001020000000101": true, "0x000300010200000001ab": true, "0x000300010200000001AB": true,
+		"00030001020000000101": false, "0X00030001020000000101": false, "0x": false, "0x00:03": false, "": false,
+	} {
+		if _, errs := ValidationDuid(v, "duid"); (len(errs) == 0) != ok {
+			t.Errorf("%q: %v", v, errs)
 		}
 	}
 }

@@ -54,6 +54,8 @@ attributes:
     description: >-
       IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs
       `mac_protocol = "arp"`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: ValidationIPv4Network, why: "RouterOS refuses an address without its length."}
   arp_dst_mac_address:
     list: false
     description: >-
@@ -80,6 +82,8 @@ attributes:
     description: >-
       IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs
       `mac_protocol = "arp"`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: ValidationIPv4Network, why: "RouterOS refuses an address without its length."}
   arp_src_mac_address:
     list: false
     description: >-
@@ -93,6 +97,8 @@ attributes:
     description: >-
       Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol =
       "ip"`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: ValidationIPv4Network, why: "RouterOS refuses an address without its length."}
   dst_address6:
     list: false
     description: Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
@@ -180,6 +186,8 @@ attributes:
     description: >-
       Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`.
       With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: ValidationIPv4Network, why: "RouterOS refuses an address without its length."}
   src_address6:
     list: false
     description: Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.

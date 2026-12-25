@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"math"
+	"net/netip"
 	"net/url"
 	"regexp"
 	"slices"
@@ -444,4 +445,40 @@ func stateTypeStringsTo(old schema.ValueType, t cty.Type, keys []string) cty.Typ
 		}
 	}
 	return cty.Object(attrs)
+}
+
+// ValidationIPv4Network takes an IPv4 network with its length, also with a `!` in front, or an empty text. RouterOS
+// 7.24.8, 7.25.3 and 7.26rc4 refuse a single address without /32 in the bridge firewall ("invalid value for argument"),
+// and an address that is not the first of its network ("bad source").
+func ValidationIPv4Network(i any, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	text := strings.TrimPrefix(v, "!")
+	if v == "" {
+		return nil, nil
+	}
+	if address, err := netip.ParseAddr(text); err == nil && address.Is4() {
+		return nil, []error{fmt.Errorf("%s: RouterOS needs the length of the network here: write %s/32 for the address %s", k, v, text)}
+	}
+	network, err := netip.ParsePrefix(text)
+	if err != nil || !network.Addr().Is4() {
+		return nil, []error{fmt.Errorf("%s: %q is no IPv4 network such as 192.0.2.0/24", k, v)}
+	}
+	if first := network.Masked(); first != network {
+		return nil, []error{fmt.Errorf("%s: RouterOS refuses %s, as the network starts at %s: write that, or %s/32 for the address", k, text, first, network.Addr())}
+	}
+	return nil, nil
+}
+
+var reDuid = regexp.MustCompile(`^0x[0-9A-Fa-f]+$`)
+
+// ValidationDuid takes a DUID as a binding of the DHCPv6 server does: RouterOS 7.24.8, 7.25.3 and 7.26rc4 refuse one
+// without 0x, or with 0X ("Invalid DUID!").
+func ValidationDuid(i any, k string) ([]string, []error) {
+	if v, ok := i.(string); !ok || !reDuid.MatchString(v) {
+		return nil, []error{fmt.Errorf("%s: a DUID is 0x, with a small x, and hexadecimal digits, such as 0x00030001020000000101", k)}
+	}
+	return nil, nil
 }

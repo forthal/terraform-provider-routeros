@@ -23,12 +23,13 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"accept", "arp-reply", "drop", "dst-nat", "jump", "log", "mark-packet", "passthrough", "redirect", "return", "set-priority", "src-nat"}, false),
 			Required:     true,
 		},
+		// ValidateFunc (own): RouterOS refuses an address without its length.
 		"arp_dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "IPv4 address or network of the target in an ARP packet. A single address needs its length, " +
 				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIpAddress,
+			ValidateFunc: ValidationIPv4Network,
 		},
 		"arp_dst_mac_address": {
 			Type:     schema.TypeString,
@@ -71,12 +72,13 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     arpPacketTypes.Validate,
 			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
+		// ValidateFunc (own): RouterOS refuses an address without its length.
 		"arp_src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "IPv4 address or network of the sender in an ARP packet. A single address needs its length, " +
 				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIpAddress,
+			ValidateFunc: ValidationIPv4Network,
 		},
 		"arp_src_mac_address": {
 			Type:     schema.TypeString,
@@ -95,12 +97,13 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
+		// ValidateFunc (own): RouterOS refuses an address without its length.
 		"dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
 				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIpAddress,
+			ValidateFunc: ValidationIPv4Network,
 		},
 		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"dst_address6": {
@@ -252,12 +255,13 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 				"whether this menu does, too.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
+		// ValidateFunc (own): RouterOS refuses an address without its length.
 		"src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
 				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIpAddress,
+			ValidateFunc: ValidationIPv4Network,
 		},
 		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
 		"src_address6": {

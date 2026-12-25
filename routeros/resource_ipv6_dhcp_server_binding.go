@@ -53,12 +53,14 @@ func ResourceIpv6DhcpServerBinding() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		// DiffSuppressFunc (own): RouterOS shows it in small letters.
+		// ValidateFunc (own): RouterOS refuses one without `0x`.
 		"duid": {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "The DUID (DHCP Unique Identifier), by which DHCPv6 knows the client, in hexadecimal, such as " +
 				"`0x00030001020000000101`. RouterOS wants the `0x`, with a small x.",
 			DiffSuppressFunc: dhcpv6DuidEqual,
+			ValidateFunc:     ValidationDuid,
 		},
 		KeyDynamic: PropDynamicRo,
 		"fqdn": {

@@ -4,9 +4,12 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
 // Two functions that do the same with every sample, or have the same name in the
@@ -74,5 +77,43 @@ func TestValidationSamples(t *testing.T) {
 	}
 	if !slices.Contains(f.validationSamples("/ppp/secret"), "!192.0.2.1") {
 		t.Error("no value with !")
+	}
+}
+
+// Every field of a schema is compared, also one that no resource has yet.
+func TestDescribeSchema(t *testing.T) {
+	kind := reflect.TypeFor[schema.Schema]()
+	for _, name := range described {
+		if _, ok := kind.FieldByName(name); !ok {
+			t.Errorf("a schema has no field %s", name)
+		}
+	}
+	plain := describeSchema(&schema.Schema{Type: schema.TypeString}, nil)
+	for i := range kind.NumField() {
+		field := kind.Field(i)
+		s := &schema.Schema{Type: schema.TypeString}
+		switch v := reflect.ValueOf(s).Elem().Field(i); field.Type.Kind() {
+		case reflect.Bool:
+			v.SetBool(true)
+		case reflect.String:
+			v.SetString("x")
+		case reflect.Int:
+			v.SetInt(int64(schema.TypeInt)) // for the type, too
+		case reflect.Slice:
+			v.Set(reflect.ValueOf([]string{"x"}))
+		case reflect.Func:
+			v.Set(reflect.MakeFunc(field.Type, func([]reflect.Value) []reflect.Value {
+				out := make([]reflect.Value, field.Type.NumOut())
+				for i := range out {
+					out[i] = reflect.Zero(field.Type.Out(i))
+				}
+				return out
+			}))
+		default: // Default and Elem
+			v.Set(reflect.ValueOf(&schema.Schema{Type: schema.TypeInt}))
+		}
+		if got := describeSchema(s, nil); maps.Equal(got, plain) {
+			t.Errorf("nobody compares %s", field.Name)
+		}
 	}
 }

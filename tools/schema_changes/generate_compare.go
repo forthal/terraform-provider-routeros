@@ -69,6 +69,12 @@ func describeResource(r *schema.Resource, samples []string) map[string]schemaFie
 	return out
 }
 
+// described are the fields that describeSchema has a line for. Any other one is compared
+// as it is, so that no difference stays unseen.
+var described = []string{"Type", "Description", "Deprecated", "Required", "Optional", "Computed", "ForceNew", "Sensitive",
+	"DiffSuppressOnRefresh", "ValidateFunc", "ValidateDiagFunc", "Default", "MinItems", "MaxItems", "ConflictsWith", "ExactlyOneOf",
+	"AtLeastOneOf", "RequiredWith", "ConfigMode", "DiffSuppressFunc", "StateFunc", "Elem"}
+
 func describeSchema(s *schema.Schema, samples []string) schemaFields {
 	f := schemaFields{"Type": strings.TrimPrefix(s.Type.String(), "Type"), "Description": strings.TrimSpace(s.Description), "Deprecated": s.Deprecated}
 	for name, v := range map[string]bool{"Required": s.Required, "Optional": s.Optional, "Computed": s.Computed,
@@ -123,6 +129,16 @@ func describeSchema(s *schema.Schema, samples []string) schemaFields {
 		}
 	case *schema.Resource:
 		f["Elem"] = "a block" // its attributes are next to it (describeResource)
+	}
+	// Every other field, also one that a later SDK has.
+	all := reflect.ValueOf(*s)
+	for i := range all.NumField() {
+		if name, v := all.Type().Field(i).Name, all.Field(i); !v.IsZero() && !slices.Contains(described, name) {
+			f[name] = fmt.Sprint(v)
+			if v.Kind() == reflect.Func {
+				f[name] = "a function"
+			}
+		}
 	}
 	maps.DeleteFunc(f, func(_, v string) bool { return v == "" })
 	return f

@@ -126,19 +126,21 @@ entries that are not the standard:
 | Entries | Resources |
 |---|---|
 | 0 | 13 |
-| 1 to 5 | 90 |
-| 6 to 15 | 91 |
-| 16 and more | 40 |
+| 1 to 5 | 78 |
+| 6 to 15 | 93 |
+| 16 and more | 50 |
 
-"The same" is the schema with every field, what a removal does, the values that a
+"The same" is every field of the schema, what a removal does, the values that a
 validation takes from a set of samples, and the text of the functions: `ValidateFunc`,
 `ValidateDiagFunc`, `DiffSuppressFunc` and `Elem` as they are written, with their
 arguments. Formatting and the order of the words in a list do not count, and a shared
-attribute stands for its own text. Another text is an entry (`old`) that a person reads,
-also where the function may do the same. Not compared: what a shared function does inside,
+attribute stands for its own text. Every difference is an entry that a person reads, also
+where the function may do the same: about half of them are own entries of the kind
+`old`, and the others are a habit, a default, a release (`since`), or a removal that
+stays as it is (`removal: old`). Not compared: what a shared function does inside,
 functions around the resource, and what a removal does inside a block. The test of the
-resource has to show that. Each own part also has questions for a person, 10 on average: why an entry is there, two values for the
-test, why a field is not shown.
+resource has to show that. Each own part also has questions for a person, 12 on average:
+why an entry is there, two values for the test, why a field is not shown.
 
 What made most of the difference is in the standard: blocks and maps, names that do not
 follow from the argument, a function around the resource, items that the router makes,

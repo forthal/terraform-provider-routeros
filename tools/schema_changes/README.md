@@ -301,6 +301,18 @@ that depends on another argument, `never` one that nothing clears, and `unknown`
 the reason why there is no verdict. In a menu with settings the export tells what is
 a default.
 
+`never` has what RouterOS said to each way. Where a new item does not report the
+argument, and RouterOS took a value and reports that, it is `unknown`: `no` may be the
+default all the same, as for `log` of a firewall rule, and a person has to say so. The
+date and the time of the add (`start-time` of a scheduler) are no default either.
+
+An item that was there before the probe, or a menu with settings, has to be as before
+afterwards. So the probe first writes the value that an argument has once more, which
+changes nothing, and leaves it alone where RouterOS refuses that. One without a value it
+writes only when it is known to lose it again: the menu can unset it (`menus/`), or a
+measurement has cleared it with an unset or an empty value (`cleared/`). All others are
+`unknown` with that reason, such as `speed` of an Ethernet port.
+
 A menu without `add`, such as `/queue/interface`, is measured like settings, on two of
 the items that the router has: those that the own part allows (`adopted`, and `careful`
 for that attribute). They are put back, and no other item changes. If the router has only

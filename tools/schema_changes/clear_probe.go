@@ -12,6 +12,7 @@ import (
 	"slices"
 	"strconv"
 	"strings"
+	"time"
 )
 
 // The probe of what clears an argument: what an update has to send, when the
@@ -55,6 +56,8 @@ type clearResult struct {
 	guarded bool     // nothing but the guard of the probe was in the way (guardRefusal)
 	alone   bool     // there is no other argument, so the item would be the one before again
 	untried bool     // the guard refused one of the ways
+	taken   []string // where nothing cleared it: the ways that RouterOS took all the same, and what it has after each
+	refused []string // and those that it refused
 }
 
 // notMeasured is the result of an item where an error ended the measurement.
@@ -245,6 +248,21 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 		b.Obs = clearDone
 	case cleared == 0:
 		b.Obs = clearNever
+		// A new item does not report the argument, so what RouterOS took and reports can
+		// be the default all the same: no answer that nothing clears it.
+		for i, r := range results {
+			if r.why == "" && r.fresh == "-" && len(r.taken) > 0 {
+				return clearBehavior{Obs: clearUnknown, Why: fmt.Sprintf(
+					"a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: %s: %s",
+					names[i], r.tried())}
+			}
+		}
+		for _, r := range results {
+			if r.why == "" {
+				b.Why = r.tried()
+				break
+			}
+		}
 	default:
 		b.Obs = clearDiffers
 		var each []string
@@ -290,6 +308,9 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	for _, kv := range line.with {
 		with[kv[0]] = kv[1]
 	}
+	if _, ok := with[arg]; ok {
+		return clearResult{why: "its sample needs a value of its own first, so the item is not one without it"}
+	}
 	if len(with) > 0 {
 		if export != nil { // It stops at a value that could not be put back.
 			if _, err := export(); err != nil {
@@ -332,8 +353,11 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	if shown && !changed {
 		r.fresh = start
 	}
+	if p.isNow(ctx, start) {
+		return clearResult{why: "a new item has the date or the time at which it was added, so no value is the one of a new item"}
+	}
 	var why []string
-	guarded, others := false, false // what was in the way
+	guarded, other := false, false // what was in the way
 	for _, v := range p.clearValues(t.path, arg, a) {
 		if yesNo(start) == v && !changed {
 			why = append(why, v+" is what a new item has")
@@ -341,7 +365,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		}
 		if err := p.set(ctx, t, arg, v); err != nil {
 			why = append(why, strings.Join(strings.Fields(refusedWhy(v, err)), " "))
-			guarded, others = guarded || ofGuard(err), others || !ofGuard(err)
+			guarded, other = guarded || ofGuard(err), other || !ofGuard(err)
 			continue
 		}
 		now, _, exported, err := read()
@@ -349,7 +373,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			return clearResult{why: err.Error()}
 		}
 		if cleared(now, exported) {
-			why, others = append(why, v+" written, and nothing shows it"), true
+			why, other = append(why, v+" written, and nothing shows it"), true
 			continue
 		}
 		r.value = v
@@ -359,14 +383,19 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		if len(why) == 0 {
 			why = []string{"no sample value"}
 		}
-		return clearResult{why: strings.Join(why, ", "), guarded: guarded && !others}
+		return clearResult{why: strings.Join(why, ", "), guarded: guarded && !other}
 	}
 
+	var others []string
 	var notSent error // the last way that the probe does not write
 	refused := false  // RouterOS refused one, or it did not clear the argument
 	try := func(way string) (bool, error) {
 		if err := p.set(ctx, t, arg, r.value); err != nil {
 			return false, fmt.Errorf("%s, written a second time: %w", r.value, err)
+		}
+		before, _, _, err := read()
+		if err != nil {
+			return false, err
 		}
 		// Twice: an empty value can leave a new item with the only pool there is.
 		for range 2 {
@@ -377,7 +406,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 				if ofGuard(err) {
 					notSent = err
 				} else {
-					refused = true
+					refused, r.refused = true, append(r.refused, way)
 				}
 				return false, nil
 			}
@@ -387,6 +416,9 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			}
 			if !cleared(now, exported) {
 				refused = true
+				if yesNo(now) != yesNo(before) {
+					r.taken = append(r.taken, way+" ("+readBack(arg, now, shown)+")")
+				}
 				return false, nil
 			}
 			if export != nil && shown {
@@ -405,7 +437,11 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	if v := yesNo(start); shown && v != "" && !changed && !slices.Contains(ways, v) {
 		ways = append(ways, v)
 	}
-	for _, list := range [][]string{ways, slices.Concat(clearOthers, typ.Words)} {
+	others = slices.Concat(clearOthers, typ.Words, fewNumbers(typ.Ints))
+	if reSecretArg.MatchString(arg) {
+		ways, others = []string{"unset", "empty"}, nil // A word would be the secret.
+	}
+	for _, list := range [][]string{ways, others} {
 		for _, way := range list {
 			if way == r.value || slices.Contains(r.ways, way) {
 				continue
@@ -435,6 +471,71 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		r.fresh = "redacted"
 	}
 	return r
+}
+
+// tried says what became of the ways that did not clear an argument.
+func (r clearResult) tried() string {
+	var out []string
+	if len(r.taken) > 0 {
+		few := r.taken[:min(4, len(r.taken))]
+		if more := len(r.taken) - len(few); more > 0 {
+			few = append(slices.Clone(few), fmt.Sprintf("and %d more", more))
+		}
+		out = append(out, "taken "+strings.Join(few, ", "))
+	}
+	if len(r.refused) > 0 {
+		out = append(out, "refused "+strings.Join(r.refused, ", "))
+	}
+	return strings.Join(out, "; ")
+}
+
+// readBack is what an argument has, for the reason of a result.
+func readBack(arg, now string, shown bool) string {
+	switch {
+	case !shown:
+		return "then not reported"
+	case reSecretArg.MatchString(arg) && now != "":
+		return "then another value"
+	}
+	return "then " + strconv.Quote(now)
+}
+
+// fewNumbers are all the numbers of a range that has only a few, as 1..8 of a priority:
+// the default is one of them.
+func fewNumbers(ranges []intRange) []string {
+	var out []string
+	for _, r := range ranges {
+		if r.Max-r.Min >= 16 {
+			continue
+		}
+		for n := r.Min; n <= r.Max; n++ {
+			out = append(out, strconv.FormatInt(n, 10))
+		}
+	}
+	return out
+}
+
+var reClock = regexp.MustCompile(`^(?:\d{4}-\d\d-\d\d|\d\d:\d\d:\d\d)$`)
+
+// isNow tells whether a value is the date of the router, or its time up to an hour ago.
+func (p *prober) isNow(ctx context.Context, v string) bool {
+	if !reClock.MatchString(v) {
+		return false
+	}
+	rows, _, err := p.r.run(ctx, "/system/clock/print")
+	if err != nil || len(rows) != 1 {
+		return false
+	}
+	if v == rows[0]["date"] {
+		return true
+	}
+	now, err1 := time.Parse(time.TimeOnly, rows[0]["time"])
+	at, err2 := time.Parse(time.TimeOnly, v)
+	if err1 != nil || err2 != nil {
+		return false
+	}
+	ago := (now.Sub(at) + 24*time.Hour) % (24 * time.Hour) // also over midnight
+	return ago < time.Hour
 }
 
 // yesNo is a value as it is written: RouterOS reads yes back as true.
@@ -671,10 +772,11 @@ type foundItem struct {
 	before   map[string]string
 	others   []string // what says which one it is, of the other items of the menu
 	args     []string
-	notShown []string        // of these, those that print does not show
-	works    bool            // an export has shown a setting
-	hidden   map[string]bool // the arguments with a value that only an export shows
-	written  map[string]bool // those of notShown that the probe may have written
+	notShown []string          // of these, those that print does not show
+	works    bool              // an export has shown a setting
+	hidden   map[string]bool   // the arguments with a value that only an export shows
+	written  map[string]bool   // those of notShown that the probe may have written
+	stuck    map[string]string // why the probe could not put them back (noWayBack)
 }
 
 // clearFound measures the arguments on items that are there, and puts all of them back.
@@ -694,6 +796,12 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 	}
 	for _, it := range items {
 		defer p.putAllBack(context.WithoutCancel(ctx), it)
+		it.stuck = map[string]string{}
+		for _, arg := range args {
+			if why, _ := p.noWayBack(ctx, it.t, arg); why != "" {
+				it.stuck[arg] = why
+			}
+		}
 	}
 	// Those that print shows first: they tell whether an export shows what is set.
 	args = slices.Clone(args)
@@ -744,12 +852,12 @@ func (p *prober) clearFoundOn(ctx context.Context, it *foundItem, dump syntaxDum
 	if others {
 		leave := map[string]string{} // Also those that nothing puts back, such as the key.
 		for _, other := range dump.args(it.t.path) {
-			if it.hidden[other] || !slices.Contains(it.args, other) {
+			if it.hidden[other] || it.stuck[other] != "" || !slices.Contains(it.args, other) {
 				leave[other] = ""
 			}
 		}
 		for _, other := range it.notShown {
-			if other != arg && !it.hidden[other] {
+			if other != arg && !it.hidden[other] && it.stuck[other] == "" {
 				it.written[other] = true
 			}
 		}
@@ -789,6 +897,8 @@ func (it *foundItem) blocked(arg string) string {
 		return "the probe does not put it back"
 	case it.hidden[arg]:
 		return whyHidden
+	case it.stuck[arg] != "":
+		return it.stuck[arg]
 	case slices.Contains(it.notShown, arg) && !it.written[arg] && !it.works:
 		return whyNoSight
 	}
@@ -868,7 +978,7 @@ func (p *prober) putAllBack(ctx context.Context, it *foundItem) {
 	for _, arg := range p.different(ctx, it) {
 		by := restoreCommand(it.t.path, it.t.id, map[string]string{arg: it.before[arg]})
 		if it.before[arg] == "" {
-			by = unsetCommand(it.t.path, it.t.id, arg)
+			by = clearCommand(it.t.path, it.t.id, arg)
 		}
 		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not as before; by hand: %s", it.t.path, arg, by))
 	}

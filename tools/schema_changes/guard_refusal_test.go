@@ -93,7 +93,7 @@ func TestGuardIsNoVerdictOfClearing(t *testing.T) {
 		"one that does not":        {[]string{"1", "2"}, nil, "/m a unknown", notWritten + "a="},
 		"another way clears it":    {[]string{"1", "2"}, []string{"!"}, "/m a cleared ways=unset", ""},
 		"every value of the probe": {[]string{"7"}, []string{"!"}, "/m a unknown", "1 not written: " + notWritten + "a=1: a test"},
-		"no guard":                 {nil, nil, "/m a never", ""},
+		"no guard":                 {nil, nil, "/m a unknown # a new item does not report it", `needed: taken no (then "false")`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"a": by(tt.ways...)}}
@@ -188,6 +188,7 @@ func TestTriedMenus(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &clearRouter{t: t, required: "address", set: map[string]func(map[string]string, string) (string, error){
+				"mode": by("!"),
 				"address": func(_ map[string]string, v string) (string, error) {
 					if tt.refuse != "" {
 						return "", refusal(tt.refuse)

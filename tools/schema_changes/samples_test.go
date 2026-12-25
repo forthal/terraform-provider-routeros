@@ -64,7 +64,7 @@ func TestSamplesFile(t *testing.T) {
 func TestProbeWith(t *testing.T) {
 	f := &fakeRouter{values: map[string]string{"a": "old"},
 		behavior: map[string]string{"a": "needs-b"}}
-	p := &prober{r: f}
+	p := &prober{r: f, undo: map[string]bool{"/m b": true}}
 	tg := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
 	b := p.probeWith(context.Background(), tg, "a", []string{"s1", "s2"}, [][2]string{{"b", "yes"}})
 	if b.Obs == obsUnknown {

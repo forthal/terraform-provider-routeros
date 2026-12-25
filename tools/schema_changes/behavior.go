@@ -217,7 +217,7 @@ type menuFresh struct {
 // freshValue is the value a new item has of an argument nobody set.
 type freshValue struct {
 	Value  string
-	Picked bool   // differs between two new items: RouterOS picked it
+	Picked bool   // differs between two new items, or is the date or time of the add: RouterOS picked it
 	JSON   string // its JSON type in print .json (7.26+)
 }
 

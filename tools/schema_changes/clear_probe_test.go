@@ -169,12 +169,16 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 func (f *clearRouter) probe() *prober {
 	f.items, f.addedBy, f.written = map[string]map[string]string{}, map[string][]string{}, map[string][]string{}
 	f.exports, f.firstWrite = 0, map[string]int{}
-	return &prober{r: f}
+	return &prober{r: f, undo: map[string]bool{"/m filter": true, "/m servers": true}}
 }
 
 // refusal is how RouterOS refuses a command; any other error is a lost connection.
 func refusal(message string) error {
 	return &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{"message": message}}}
+}
+
+func number(lo, hi int) argSyntax {
+	return words(fmt.Sprintf("%d..%d    (integer number)", lo, hi))
 }
 
 func words(list string) argSyntax {
@@ -200,7 +204,7 @@ func TestClearMenu(t *testing.T) {
 	dump := syntaxDump{
 		"/m address": prefix, "/m disabled": words("yes | no"), "/m advertise": words("yes | no"), "/m note": text,
 		"/m pool": {Syntax: text.Syntax, Completion: map[string][]string{"none": {"dhcp"}}}, "/m limit": words("low | high"),
-		"/m stuck": text, "/m silent": text, "/m mode": words("a | b"), "/m speed": words("slow | fast"), "/m comment": text,
+		"/m stuck": text, "/m silent": text, "/m solid": words("a"), "/m priority": number(1, 8), "/m secret": text, "/m mode": words("a | b"), "/m speed": words("slow | fast"), "/m comment": text,
 	}
 	f := &clearRouter{t: t, required: "address", hidden: []string{"silent"},
 		defaults: func(it map[string]string) map[string]string {
@@ -233,6 +237,15 @@ func TestClearMenu(t *testing.T) {
 				}
 				return v, nil
 			},
+			"solid": func(_ map[string]string, v string) (string, error) {
+				if v != "a" {
+					return "", refusal("failure: invalid value")
+				}
+				return v, nil
+			},
+			"priority": by("8"),
+			// It takes a word for the secret, and shows none that is too short.
+			"secret": by("", "none", "no"),
 		},
 	}
 	p := f.probe()
@@ -246,8 +259,14 @@ func TestClearMenu(t *testing.T) {
 		"note":      "cleared ways=empty value=t012a items=needed,other,full new=-,-,-",
 		"pool":      "cleared ways=none value=dhcp items=needed,other,full new=-,-,-",
 		"limit":     "cleared ways=unset,none value=high items=needed,other,full new=-,-,-",
-		"stuck":     "never value=t012a items=needed,other,full new=-,-,-",
-		"speed":     "differs value=fast items=needed,other,full new=slow,slow,fast # what clears it depends on the item: needed slow, other slow, full fast",
+		// Every value that it takes can be the default, which a new item does not report.
+		"stuck": "unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one " +
+			`is the default: needed: taken none (then "none"), no (then "false"), 0 (then "0"), auto (then "auto"), and 9 more`,
+		"solid": "never value=a items=needed,other,full new=-,-,- # refused unset, empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any",
+		// What a priority has that nobody gave: not reported, as every other total of a queue.
+		"priority": "cleared ways=8 value=1 items=needed,other,full new=-,-,-",
+		"secret":   "cleared ways=empty value=t012a items=needed,other,full new=-,-,-",
+		"speed":    "differs value=fast items=needed,other,full new=slow,slow,fast # what clears it depends on the item: needed slow, other slow, full fast",
 	} {
 		if line := got[arg].line("/m " + arg); line != "/m "+arg+" "+want {
 			t.Errorf("got  %s\nwant /m %s %s", line, arg, want)
@@ -596,7 +615,7 @@ func TestClearAdopted(t *testing.T) {
 			for _, it := range r.rows {
 				before = append(before, maps.Clone(it))
 			}
-			p := &prober{r: r, samples: []sampleLine{{path: "/m", arg: "interface", values: []string{"ether3", "ether4"}}}}
+			p := &prober{r: r, undo: map[string]bool{"/m filter": true}, samples: []sampleLine{{path: "/m", arg: "interface", values: []string{"ether3", "ether4"}}}}
 			if tt.only != nil {
 				p.items = map[string]ownItems{"/m": {"interface", tt.only}}
 			}

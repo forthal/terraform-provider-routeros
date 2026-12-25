@@ -172,6 +172,21 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
      router or its clients (`protectiveAttributes`): the owner agreed to clear
      them like the others, and nobody must overlook it. It also names what the
      apply sets to a `Default` of the provider instead of the value on the router.
+     *Amended 2026-12-25:* the first apply also clears a `false` or a `0`, and
+     the warning names it, where the router has another value, or none, without
+     the attribute: what clears it is `yes`, another number or an unset.
+     Before, each `false`, `0`, `""` and `[]` counted as nothing there, so that
+     a `conflict_detection = false` stayed, and nothing said so. This is no
+     noise in each first plan: a new item does not report such a `false` or `0`
+     (`TestAccNewItems`, for the types, actions and roles that can matter), and
+     what the router does not report is `null` in the state (tried with 2.17.0
+     and with an import). A value that was reset by hand on the router shows
+     once. A `false` or a `0` that is the default, and each empty text or list,
+     stay as they are.
+     The default can depend on the item (`defaultBy`). `advertise` of an IPv6
+     address is `yes` for a prefix length of 64. For any other it is `no`, and
+     RouterOS refuses a `yes`, so there a `false` is the default. If the plan
+     does not know the next address, the warning has `advertise (maybe)`.
    - *Blocks are not covered*, nor are the other exceptions above: left out, a
      block or an attribute in it is cleared also when it was never in the
      configuration, after the first apply as well. The warning of the first apply

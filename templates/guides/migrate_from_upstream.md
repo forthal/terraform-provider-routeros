@@ -165,15 +165,18 @@ last three here **change what the router does**:
   `+ ingress_priority = "0"`, and the rule then matches only priority 0 (or
   VLAN 0). Remove the attribute to keep the rule as it is.
 
-The first plan also shows most values that only the router has as a removal, with
-a warning that names them: the apply clears them on the router. The warning has
-first what protects the router or its clients, such as `src_address` of a
-firewall rule, `mac_address` of a hotspot IP binding or the routing filters of a
-BGP connection. An attribute with a default of the provider shows as a change to
-that default, such as `security` of `routeros_snmp_community` to `none`, and the
-warning names it, too. One that always has a value, such as `igmp_snooping` of a
-bridge, does not show, and the router keeps it. Write the values to keep into the
-configuration before. The start page has more about
+The first plan also shows most values that only the router has as a removal,
+with a warning that names them: the apply clears them on the router. The
+warning has first what protects the router or its clients, such as
+`src_address` of a firewall rule, `mac_address` of a hotspot IP binding or the
+routing filters of a BGP connection. An attribute with a default of the
+provider shows as a change to that default, such as `security` of
+`routeros_snmp_community` to `none`, and the warning names it, too. A `false`
+or a `0` shows where RouterOS has another value without it, such as
+`conflict_detection` of `routeros_ip_dhcp_server`. An attribute that always has
+a value, such as `igmp_snooping` of a bridge, does not show, and the router
+keeps it. Write the values to keep into the configuration before. The start
+page has more about
 [the first apply](../index.md#the-first-apply-after-an-import-or-an-update-of-the-provider).
 
 The first plan can also add a `false`, a `0` or an empty text that has been in

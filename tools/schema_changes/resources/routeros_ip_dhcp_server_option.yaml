@@ -29,6 +29,9 @@ setup:
     code: "78"
     value: "0x01"
 test:
+  before_import:
+    - why: RouterOS computes raw_value from the value.
+      check: testDhcpServerOptionRawValue
   values:
     code:
       - "77"

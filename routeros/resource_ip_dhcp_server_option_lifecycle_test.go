@@ -16,4 +16,13 @@ var lifecycleIpDhcpServerOption = lifecycle{
 	},
 }
 
-func TestAccIpDhcpServerOptionTest_basic(t *testing.T) { testLifecycle(t, lifecycleIpDhcpServerOption) }
+func TestAccIpDhcpServerOptionTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleIpDhcpServerOption, lifecycleOwn{
+		beforeImport: []ownStep{
+			{
+				why:   "RouterOS computes raw_value from the value.",
+				check: testDhcpServerOptionRawValue,
+			},
+		},
+	})
+}

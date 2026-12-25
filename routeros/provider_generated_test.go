@@ -54,7 +54,7 @@ var generatedClearedMenus = []clearedMenu{
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
-		next-pool=t012-extra1 | none`,
+		next-pool=lifecycle-a | none`,
 	},
 	{path: "/ip/upnp",
 		fields: `

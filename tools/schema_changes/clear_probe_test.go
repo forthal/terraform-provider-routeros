@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -30,6 +31,8 @@ type clearRouter struct {
 	noRemove func(item map[string]string) error
 	// hidden arguments are not reported.
 	hidden []string
+	// noGet arguments get says nothing of. It has the others, also the hidden ones.
+	noGet []string
 	// noExport is what the router answers instead of an export.
 	noExport string
 	// emptyExports is how many exports come without a setting, by mistake.
@@ -59,6 +62,29 @@ func (f *clearRouter) read(item map[string]string) map[string]string {
 		}
 	}
 	return out
+}
+
+var reFakeGet = regexp.MustCompile(`^:put \[(:typeof \[)?/m get (?:(\*\S+) )?([^\s\]]+)\]`)
+
+// get is what the console says of an argument, or of its type.
+func (f *clearRouter) get(typeOf bool, id, arg string) string {
+	item := f.settings
+	if item == nil {
+		item = f.items[id]
+	}
+	v, ok := item[arg]
+	if !ok && f.defaults != nil {
+		v, ok = f.defaults(item)[arg]
+	}
+	switch {
+	case slices.Contains(f.noGet, arg):
+		return ""
+	case !ok:
+		return "nil"
+	case typeOf:
+		return "str"
+	}
+	return v
 }
 
 func (f *clearRouter) write(item map[string]string, k, v string) error {
@@ -149,6 +175,9 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		maps.Copy(item, next)
 		return nil, nil, nil
 	case "/execute":
+		if get := reFakeGet.FindStringSubmatch(args["script"]); get != nil {
+			return nil, map[string]string{"ret": f.get(get[1] != "", get[2], get[3])}, nil
+		}
 		if args["script"] != "/m/export show-sensitive" {
 			return nil, nil, fmt.Errorf("fake: %v", s)
 		}

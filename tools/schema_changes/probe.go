@@ -2255,8 +2255,9 @@ func (files probeFiles) kept(wanted func(path string) bool, all bool) (probeResu
 	return res, nil
 }
 
-// restoreReport says what the probe could not put back on the router.
+// restoreReport says what the probe could not put back on the router, each line once.
 func restoreReport(failed []string) string {
+	failed = uniqueSorted(slices.Clone(failed))
 	if len(failed) == 0 {
 		return "everything the probe changed was put back"
 	}

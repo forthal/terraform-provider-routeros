@@ -176,9 +176,24 @@ and `test` come from there. What the generator refuses in the test is a line wit
 `TODO` at the top. Code from inside the function of the resource is printed as
 `resource_<name>_own.go`.
 
-To move the resource, put the own part into `resources/`, answer the `TODO`s, delete
-`routeros/resource_<name>.go` and its line in `provider.go`, and run
-`make generate`. In the file the command writes, `existing: true` allows what a new
+Probe the menu before the move (`-menu existing`): a rule of the own part (`removal`)
+is not the same as a measured one. The first apply after an update treats a yes, no or
+number differently (`zeroIsSet`), and `TestAccClearFields` tries only what was measured.
+
+To move the resource:
+
+1. put the own part into `resources/`, and answer the `TODO`s;
+2. delete `routeros/resource_<name>.go`, its line in `provider.go`, and its test by hand:
+   what that one checks, and the common test does not, goes into `test`;
+3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
+   and `test_values/own/<resource>.yaml`;
+4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
+   `mikrotik_clear_fields_menus_test.go` and `mikrotik_unset_fields_menus_test.go`. A
+   resource by hand of the same menu needs them: then both move together;
+5. run `make generate`, `make docs` and `go test ./routeros ./tools/...`. In the
+   documentation only the import may change.
+
+In the file the command writes, `existing: true` allows what a new
 resource may not have: `old` entries, `habits` and `default`. The resources of
 certificates keep their own functions.
 

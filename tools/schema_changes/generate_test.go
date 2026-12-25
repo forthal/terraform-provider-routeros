@@ -272,7 +272,11 @@ func TestGenerateNewMenu(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := f.changes(root, []*generated{g})
+	all, err := testFacts(t).fromDir("resources") // They stay in the tables, or the tests miss them.
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := f.changes(root, append(all, g))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -309,6 +313,23 @@ func TestGenerateNewMenu(t *testing.T) {
 	for _, name := range tests {
 		if !strings.Contains(string(out), "--- PASS: "+name+" ") {
 			t.Errorf("%s has not passed:\n%s", name, out)
+		}
+	}
+}
+
+// The import takes the name from the example, where that is a plain text.
+func TestExampleValue(t *testing.T) {
+	for name, tt := range map[string]struct{ example, want string }{
+		"a text":           {`name = "domain-search"`, "domain-search"},
+		"a reference":      {"name = routeros_interface_bridge.a.name", ""},
+		"a part of it is":  {`name = "a-${var.b}"`, ""},
+		"a number":         {"name = 5", ""},
+		"not for a shell":  {`name = "a$(b)"`, ""},
+		"not there at all": {"code = 5", ""},
+	} {
+		o := ownPart{Resource: "routeros_x", Example: "resource \"routeros_y\" \"y\" {\n  name = \"other\"\n}\nresource \"routeros_x\" \"x\" {\n  " + tt.example + "\n}\n"}
+		if got := o.exampleValue("name"); got != tt.want {
+			t.Errorf("%s: %q, want %q", name, got, tt.want)
 		}
 	}
 }

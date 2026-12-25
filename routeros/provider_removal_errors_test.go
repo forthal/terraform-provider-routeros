@@ -216,6 +216,13 @@ func TestNamedAttributesExist(t *testing.T) {
 			}
 		}
 	}
+	for path, names := range protectiveFalses {
+		for _, name := range names {
+			if !cleared[path+" "+name] || protects(path, name) {
+				t.Errorf("protectiveFalses: nothing clears %s of %s, or it is in both lists", name, path)
+			}
+		}
+	}
 	for path, names := range noMatchers {
 		for _, name := range names {
 			if !cleared[path+" "+name] || protects(path, name) {

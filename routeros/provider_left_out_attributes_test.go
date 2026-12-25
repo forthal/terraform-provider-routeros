@@ -122,9 +122,10 @@ func TestLeftOutAttribute(t *testing.T) {
 				s.PreConfig = byHand("no")
 				return s
 			}(),
-			step(enabled, "no", noop),
+			step(enabled, cleared, update), // The default is yes, so the no is a value.
+			step(enabled, cleared, noop),
+			{PreConfig: byHand("no"), Config: upnpConfig(enabled), PlanOnly: true, ProtoV5ProviderFactories: testAccProviderFactories},
 			step("enabled = false", "no", update),
-			{PreConfig: byHand("yes"), Config: upnpConfig("enabled = false"), PlanOnly: true, ProtoV5ProviderFactories: testAccProviderFactories},
 		},
 		"state of a release, in the configuration": {
 			byRelease(step(enabled+"\n"+dummy, "yes", create)),

@@ -172,6 +172,15 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
      router or its clients (`protectiveAttributes`): the owner agreed to clear
      them like the others, and nobody must overlook it. It also names what the
      apply sets to a `Default` of the provider instead of the value on the router.
+     *Amended 2026-12-25:* so is a `false` or a `0` where the router has another
+     value, or none, without it: what clears it is `yes`, another number or an
+     unset. Before, each `false`, `0`, `""` and `[]` counted as nothing there, so
+     that a `conflict_detection = false` stayed, and nothing said so. The state
+     of an older release or of an import has a `false` only if somebody set the
+     attribute, in the configuration or on the router: what the router does not
+     report is `null` (tried with 2.17.0). So it is no noise in each first plan.
+     One that was reset by hand on the router shows once. A `false` or `0` that is the
+     default, and each empty text or list, stay as they are.
    - *Blocks are not covered*, nor are the other exceptions above: left out, a
      block or an attribute in it is cleared also when it was never in the
      configuration, after the first apply as well. The warning of the first apply

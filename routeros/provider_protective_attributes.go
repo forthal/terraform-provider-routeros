@@ -11,8 +11,8 @@ import "slices"
 // client or a yes that allows something, and so for the defaults of the provider.
 var protectiveAttributes = map[string][]string{
 	"/caps-man/access-list": {
-		"action", "client_to_client_forwarding", "interface", "mac_address", "mac_address_mask", "private_passphrase",
-		"signal_range", "ssid_regexp", "time", "vlan_mode",
+		"action", "interface", "mac_address", "mac_address_mask", "private_passphrase", "signal_range", "ssid_regexp",
+		"time", "vlan_mode",
 	},
 	"/caps-man/datapath":          {"interface_list", "vlan_mode"},
 	"/caps-man/manager":           {"ca_certificate", "certificate", "require_peer_certificate"},
@@ -114,6 +114,15 @@ var protectiveAttributes = map[string][]string{
 	"/user/aaa":                {"default_group", "exclude_groups"},
 	"/user/group":              {"skin"},
 	"/user/settings":           {"minimum_categories", "minimum_password_length"},
+}
+
+// protectiveFalses are those whose false protects, and not their true: without it,
+// clients reach each other, or a MAC address is enough to log in, or the router
+// announces the prefix of the address to its clients.
+var protectiveFalses = map[string][]string{
+	"/caps-man/access-list":    {"client_to_client_forwarding"},
+	"/ip/hotspot/user/profile": {"add_mac_cookie"},
+	"/ipv6/address":            {"advertise"},
 }
 
 // noMatchers are the attributes of a rule that do not say which traffic it is for.

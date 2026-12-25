@@ -244,6 +244,90 @@ func TestFirstApplyDefaults(t *testing.T) {
 	}
 }
 
+func TestZeroIsSet(t *testing.T) {
+	for _, tt := range []struct {
+		resource, name string
+		v              cty.Value
+		want           bool
+	}{
+		{"routeros_ip_upnp", "show_dummy_rule", cty.False, true},                     // yes
+		{"routeros_ip_upnp", "show_dummy_rule", cty.True, false},                     // no zero value
+		{"routeros_ip_upnp", "allow_disable_external_interface", cty.False, false},   // no
+		{"routeros_wifi_security", "ft", cty.False, true},                            // unset
+		{"routeros_tool_netwatch", "ttl", cty.Zero, true},                            // unset
+		{"routeros_queue_simple", "total_priority", cty.Zero, true},                  // 8
+		{"routeros_queue_simple", "total_limit_at", cty.Zero, false},                 // 0
+		{"routeros_routing_ospf_area", "no_summaries", cty.False, false},             // a flag
+		{"routeros_capsman_datapath", "mtu", cty.Zero, false},                        // nothing clears it
+		{"routeros_routing_id", "disabled", cty.False, false},                        // no
+		{"routeros_interface_ethernet_switch", "cpu_flow_control", cty.False, false}, // assumed
+		{"routeros_ip_firewall_nat", "same_not_by_dst", cty.False, false},            // the action does not have it
+		{"routeros_ip_pool", "next_pool", cty.StringVal(""), false},                  // none
+		{"routeros_wifi_security", "passphrase", cty.StringVal(""), false},           // unset
+	} {
+		l := newLeftOutTest(t, tt.resource)
+		r := l.server.(*leftOutServer).resources[tt.resource]
+		if got := r.zeroIsSet(tt.name, tt.v, cty.ObjectVal(nullAttributes(l.ty))); got != tt.want {
+			t.Errorf("%s of %s, %#v: %v, want %v", tt.name, tt.resource, tt.v, got, tt.want)
+		}
+	}
+}
+
+// A false or a 0 that somebody set, where the router has another value without it:
+// the first apply clears it like any other. What the router leaves out is no false.
+func TestFirstApplyFalse(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{})
+	for _, tt := range []struct{ name, path, args, attribute, zero, field, onRouter, cleared string }{
+		{"routeros_ip_dhcp_server", "/ip/dhcp-server", "name = \"a\"\n  interface = \"b\"", "conflict_detection", "false", "conflict-detection", "no", "yes"},
+		{"routeros_routing_bgp_template", "/routing/bgp/template", "name = \"a\"\n  as = \"65000\"", "use_bfd", "false", "use-bfd", "no", ""},
+		{"routeros_tool_netwatch", "/tool/netwatch", "host = \"192.0.2.1\"\n  type = \"icmp\"", "ttl", "0", "ttl", "0", ""},
+	} {
+		f.menus[tt.path], f.hides = nil, map[string]string{tt.field: "yes"}
+		config := func(args string) string {
+			return fmt.Sprintf("resource %q \"test\" {\n  %s\n  %s\n}\n", tt.name, tt.args, args)
+		}
+		zero := tt.attribute + " = " + tt.zero
+		warning, removal := "cleared on the router: "+tt.attribute, "- "+zero+" -> null"
+		onRouter := func(want string) {
+			t.Helper()
+			if got := f.menus[tt.path][0][tt.field]; got != want {
+				t.Errorf("%s on the router is %q, want %q", tt.field, got, want)
+			}
+		}
+		first := func(tf testTerraform) {
+			t.Helper()
+			tf.contains(tf.run(NewProviderServer, config(zero), "plan"), "!Warning", "!"+tt.attribute)
+			tf.contains(tf.run(NewProviderServer, config(""), "apply -auto-approve"), warning, removal, "1 changed")
+			onRouter(tt.cleared)
+			tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+			f.menus[tt.path][0].set(MikrotikItem{tt.field: tt.onRouter}) // By hand: not in the configuration.
+			tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+		}
+		imported := func() testTerraform {
+			tf := testTerraform{t, t.TempDir()}
+			tf.run(NewProviderServer, config(""), "import "+tt.name+".test "+f.menus[tt.path][0][".id"])
+			return tf
+		}
+		tf := testTerraform{t, t.TempDir()}
+		tf.run(released, config(zero), "apply -auto-approve")
+		onRouter(tt.onRouter)
+		tf.contains(tf.run(released, config(""), "apply -auto-approve"), "0 changed") // The release does not see it.
+		first(tf)
+		first(imported())
+
+		if delete(f.menus[tt.path][0], tt.field); tt.cleared != "" {
+			f.menus[tt.path][0][tt.field] = tt.cleared
+		}
+		tf.contains(imported().run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+		f.menus[tt.path], tf = nil, testTerraform{t, t.TempDir()}
+		tf.run(released, config(""), "apply -auto-approve")
+		tf.contains(tf.run(NewProviderServer, config(""), "plan"), "No changes", "!Warning")
+	}
+}
+
 // The SDK has the timeouts block in the private data, too. TestCertificateSignTerraform
 // shows that it counts.
 func TestRecordAndTimeouts(t *testing.T) {
@@ -512,8 +596,29 @@ func TestFirstPlan(t *testing.T) {
 		"all names, in one": {resource: "routeros_ip_pool", state: values{"name": text("a"), "comment": text("b"), "next_pool": text("c")},
 			config: values{"name": text("a")}, planned: values{"comment": cty.NullVal(cty.String)},
 			want: "WARNING: Not in the configuration, and cleared on the router: comment, next_pool"},
-		"a false is not shown": {resource: "routeros_ip_upnp", state: values{"show_dummy_rule": cty.False, "enabled": yes}, config: values{"enabled": yes},
-			planned: values{"show_dummy_rule": cty.False}},
+		"a false is not shown": {resource: "routeros_ip_upnp", state: values{"allow_disable_external_interface": cty.False, "enabled": yes}, config: values{"enabled": yes},
+			planned: values{"allow_disable_external_interface": cty.False}},
+		"a false, and the default is yes": {resource: "routeros_ip_upnp", state: values{"show_dummy_rule": cty.False, "enabled": yes}, config: values{"enabled": yes},
+			planned: values{"show_dummy_rule": cty.NullVal(cty.Bool)}, want: "WARNING: Not in the configuration, and cleared on the router: show_dummy_rule"},
+		"a false that protects": {resource: "routeros_ipv6_address", state: values{"interface": text("a"), "advertise": cty.False, "comment": text("b")},
+			config: values{"interface": text("a")}, planned: values{"advertise": cty.NullVal(cty.Bool)},
+			want: "WARNING: Not in the configuration. These protect the router or its clients, and are cleared: advertise. Also cleared on the router: comment"},
+		"a true, and only the false protects": {resource: "routeros_ipv6_address", state: values{"interface": text("a"), "advertise": yes},
+			config: values{"interface": text("a")}, want: "WARNING: Not in the configuration, and cleared on the router: advertise"},
+		"a false to unset, and only the true protects": {resource: "routeros_wifi_datapath", state: values{"name": text("a"), "client_isolation": cty.False},
+			config: values{"name": text("a")}, planned: values{"client_isolation": cty.NullVal(cty.Bool)},
+			want: "WARNING: Not in the configuration, and cleared on the router: client_isolation"},
+		"a false of a flag": {resource: "routeros_routing_ospf_area", state: values{"name": text("a"), "instance": text("b"), "no_summaries": cty.False},
+			config: values{"name": text("a"), "instance": text("b")}},
+		"a 0 to unset": {resource: "routeros_interface_ethernet_switch_rule",
+			state:  values{"switch": text("a"), "ports": cty.SetVal([]cty.Value{text("b")}), "dscp": cty.Zero},
+			config: values{"switch": text("a"), "ports": cty.SetVal([]cty.Value{text("b")})}, planned: values{"dscp": cty.NullVal(cty.Number)},
+			want: "WARNING: Not in the configuration. These protect the router or its clients, and are cleared: dscp"},
+		"a 0, and the default is another": {resource: "routeros_queue_simple", state: values{"name": text("a"), "total_priority": cty.Zero, "total_limit_at": cty.Zero},
+			config: values{"name": text("a")}, planned: values{"total_priority": cty.NullVal(cty.Number)},
+			want: "WARNING: Not in the configuration, and cleared on the router: total_priority"},
+		"a 0 that cannot be cleared": {resource: "routeros_capsman_datapath", state: values{"name": text("a"), "mtu": cty.Zero},
+			config: values{"name": text("a")}, planned: values{"mtu": cty.Zero}},
 		"an empty text or list is not shown": {resource: "routeros_system_user",
 			state: values{"name": text("a"), "group": text("read"), "comment": text(""), "address": cty.SetValEmpty(cty.String)}, config: values{"name": text("a"), "group": text("read")},
 			planned: values{"comment": text(""), "address": cty.SetValEmpty(cty.String)}},

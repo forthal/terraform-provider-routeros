@@ -19,8 +19,8 @@ const testAccUnrecordedRelease = "2.17.0"
 // configured, takes arguments out of the configuration, and updates the provider
 // at once: what can be cleared is, and the rest stays, without an error.
 func firstApplySteps() []resource.TestStep {
-	const pool, user, rule = "routeros_ip_pool.first_apply", "routeros_system_user.first_apply", "routeros_ip_firewall_filter.first_apply"
-	config := func(poolArgs, userArgs, ruleArgs string) string {
+	const pool, user, rule, dns = "routeros_ip_pool.first_apply", "routeros_system_user.first_apply", "routeros_ip_firewall_filter.first_apply", "routeros_ip_dns_forwarders.first_apply"
+	config := func(poolArgs, userArgs, ruleArgs, dnsArgs string) string {
 		return providerConfig + `
 resource "routeros_ip_pool" "first_apply_next" {
   name   = "first-apply-next"
@@ -47,11 +47,18 @@ resource "routeros_ip_firewall_filter" "first_apply" {
   disabled = true
 ` + ruleArgs + `
 }
+
+resource "routeros_ip_dns_forwarders" "first_apply" {
+  name        = "first-apply"
+  dns_servers = ["192.0.2.53"]
+` + dnsArgs + `
+}
 `
 	}
 	all := config("  comment   = \"by the release\"\n  next_pool = \"first-apply-next\"", "  address = [\"192.0.2.0/24\"]\n  comment = \"by the release\"",
-		"  reject_with = \"icmp-admin-prohibited\"\n  comment     = \"by the release\"")
-	left := config("", "", "")
+		"  reject_with = \"icmp-admin-prohibited\"\n  comment     = \"by the release\"",
+		"  verify_doh_cert = false")
+	left := config("", "", "", "")
 	return []resource.TestStep{
 		{
 			ExternalProviders: map[string]resource.ExternalProvider{
@@ -66,6 +73,7 @@ resource "routeros_ip_firewall_filter" "first_apply" {
 				plancheck.ExpectResourceAction(pool, plancheck.ResourceActionUpdate),
 				plancheck.ExpectResourceAction(user, plancheck.ResourceActionUpdate),
 				plancheck.ExpectResourceAction(rule, plancheck.ResourceActionUpdate),
+				plancheck.ExpectResourceAction(dns, plancheck.ResourceActionUpdate),
 			}},
 			Check: resource.ComposeTestCheckFunc(
 				testCheckRouterItemAttr(pool, "/ip/pool", "comment", ""),
@@ -76,6 +84,18 @@ resource "routeros_ip_firewall_filter" "first_apply" {
 				// The action needs it, so the provider does not clear it.
 				testCheckRouterItemAttr(rule, "/ip/firewall/filter", "reject-with", "icmp-admin-prohibited"),
 				resource.TestCheckNoResourceAttr(rule, "reject_with"),
+				// Its default is yes, so the false is a value, and not one that the router lacks.
+				func(s *terraform.State) error {
+					var item MikrotikItem
+					if err := testCheckResourceExists(dns, "/ip/dns/forwarders", &item)(s); err != nil {
+						return err
+					}
+					if got := item["verify-doh-cert"]; !slices.Contains([]string{"", "yes", "true"}, got) {
+						return fmt.Errorf("%s: RouterOS reports verify-doh-cert = %q after the apply", dns, got)
+					}
+					return nil
+				},
+				resource.TestCheckNoResourceAttr(dns, "verify_doh_cert"),
 			),
 		},
 		testAccStepNoChange(left),

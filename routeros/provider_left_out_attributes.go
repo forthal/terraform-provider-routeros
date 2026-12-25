@@ -272,7 +272,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 			}
 		case before.IsNull():
 			changed[name] = none
-		case !record && (isZeroCty(before) || now.RawEquals(before)):
+		case !record && (isZeroCty(before) || now.RawEquals(before)) && !r.zeroIsSet(name, before, planned):
 			// Not on the plan of the SDK, and not sent.
 			changed[name], stays = before, append(stays, name)
 		case before.Type() == cty.String && before.IsKnown() && isHidden(before.AsString()):
@@ -339,6 +339,9 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 				w.maybe = append(w.maybe, name)
 			} else {
 				w.cleared = append(w.cleared, name)
+			}
+			if removed[name].Type() == cty.Bool && removed[name].False() {
+				w.falses = append(w.falses, name)
 			}
 		}
 		if len(resp.RequiresReplace) == 0 {
@@ -525,6 +528,25 @@ func isZeroCty(v cty.Value) bool {
 		return v.AsBigFloat().Sign() == 0
 	}
 	return v.CanIterateElements() && v.LengthInt() == 0
+}
+
+// zeroIsSet tells whether a false or a 0 is a value that somebody set on the router:
+// what clears the attribute brings another one, or none. An empty text or list is
+// none, and so is a false of what is only there or not, as a flag.
+func (r leftOutResource) zeroIsSet(name string, v, planned cty.Value) bool {
+	if typ := v.Type(); typ != cty.Bool && typ != cty.Number || !isZeroCty(v) {
+		return false
+	}
+	if meta, ok := r.schema[MetaSetUnsetFields]; ok && v.Type() == cty.Bool {
+		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+			return false
+		}
+	}
+	c := clearingOf(r.schema, name, planned)
+	if slices.Contains(assumedWays[r.schema[MetaResourcePath].Default.(string)][c.value], c.key) {
+		return false // Nobody measured its default: it can be this value.
+	}
+	return c.key != "" && c.value != "no" && c.value != "0" // Without a key, nothing clears it.
 }
 
 // hasDefault tells whether the provider has a default for a setting of the router.

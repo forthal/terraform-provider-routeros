@@ -41,14 +41,19 @@ func TestTargetWithSecret(t *testing.T) {
 		commands []string
 		own      bool
 	}{
-		"a key":         {map[string]string{"private-key": "k"}, []string{"add", "set"}, true},
-		"a mask":        {map[string]string{"note": "*****"}, []string{"add", "set"}, true},
-		"no key":        {map[string]string{"private-key": ""}, []string{"add", "set"}, false},
-		"no way to add": {map[string]string{"private-key": "k"}, []string{"set"}, false},
+		"a key":                {map[string]string{"private-key": "k"}, []string{"add", "set"}, true},
+		"a mask":               {map[string]string{"note": "*****"}, []string{"add", "set"}, true},
+		"no key":               {map[string]string{"private-key": ""}, []string{"add", "set"}, false},
+		"no way to add":        {map[string]string{"private-key": "k"}, []string{"set"}, false},
+		"no file has the menu": {map[string]string{"private-key": "k"}, nil, true},
 	} {
 		t.Run(name, func(t *testing.T) {
 			items := map[string]map[string]string{"*7": tt.item}
-			p := &prober{menus: map[string]menuInfo{path: {Commands: tt.commands}}, r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+			menus := map[string]menuInfo{path: {Commands: tt.commands}}
+			if tt.commands == nil {
+				menus = nil
+			}
+			p := &prober{menus: menus, r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
 				args, query := sentenceArgs(s)
 				switch s[0] {
 				case path + "/print":

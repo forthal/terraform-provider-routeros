@@ -846,7 +846,9 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		defer p.putAllBack(context.WithoutCancel(ctx), it)
 		it.stuck = map[string]string{}
 		for _, arg := range args {
-			if why, _ := p.noWayBack(ctx, it.t, arg); why != "" {
+			if it.t.notRead[arg] { // Nobody could tell whether it is as before.
+				it.stuck[arg] = whyNotRead
+			} else if why, _ := p.noWayBack(ctx, it.t, arg); why != "" {
 				it.stuck[arg] = why
 			}
 		}
@@ -1019,10 +1021,10 @@ func (p *prober) putBack(ctx context.Context, it *foundItem) {
 	p.restoreAll(ctx, it.t, p.different(ctx, it))
 }
 
-// putAllBack is the last one: what is still not as before goes into the report.
+// putAllBack is the last one: what is still not as before goes into the report. It only
+// adds to the list, as asBefore knows by its length which lines are of this item.
 func (p *prober) putAllBack(ctx context.Context, it *foundItem) {
 	p.putBack(ctx, it)
-	p.failedRestores = uniqueSorted(p.failedRestores)
 	for _, arg := range p.different(ctx, it) {
 		by := restoreCommand(it.t.path, it.t.id, map[string]string{arg: it.before[arg]})
 		if it.before[arg] == "" {

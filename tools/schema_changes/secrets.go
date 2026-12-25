@@ -60,9 +60,11 @@ func holdsSecret(path string, it map[string]string) string {
 	return ""
 }
 
-// ownInstead tells whether the probe adds an item rather than changing this one.
+// ownInstead tells whether the probe adds an item rather than changing this one. Where
+// menus/ does not have the menu it tries to: without an add the menu stays unknown.
 func (p *prober) ownInstead(path string, it map[string]string) bool {
-	return p.menus[path].has("add") && holdsSecret(path, it) != ""
+	m, known := p.menus[path]
+	return (m.has("add") || !known) && holdsSecret(path, it) != ""
 }
 
 // changedSecret says what became of a secret, without a value in it.

@@ -139,7 +139,7 @@ func TestProbeMenuAsBefore(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			before := map[string]string{"a": "old", "c": "x", "the-secret": "hunter"}
 			values, wrote := maps.Clone(before), false
-			p := &prober{r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+			p := &prober{menus: map[string]menuInfo{"/m": {Commands: []string{"set"}}}, r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
 				args, _ := sentenceArgs(s)
 				switch s[0] {
 				case "/m/print":
@@ -386,5 +386,52 @@ func TestClearNeedsItself(t *testing.T) {
 	got, err := p.clearMenu(context.Background(), "/m", syntaxDump{"/m a": words("x | y"), "/m b": words("x | y")})
 	if b := got["a"]; err != nil || b.Obs != clearUnknown || !strings.Contains(b.Why, "a value of its own first") {
 		t.Errorf("%+v %v", b, err)
+	}
+}
+
+// The list of what was not put back keeps what other menus have in it: the comparison
+// takes away lines of its own item alone, and the report has each line once.
+func TestClearSettingsKeepsReport(t *testing.T) {
+	stays := func(item map[string]string, _ string) (string, error) { return item["comment"], nil }
+	f := &clearRouter{t: t, settings: map[string]string{"mode": "a", "comment": "mine"},
+		defaults: func(map[string]string) map[string]string { return map[string]string{"mode": "a"} },
+		set: map[string]func(map[string]string, string) (string, error){"comment": stays,
+			"mode": func(item map[string]string, v string) (string, error) {
+				if v == "b" {
+					item["comment"] = "moved"
+				}
+				return v, nil
+			}}}
+	p := f.probe()
+	earlier := []string{"/z b: not restored", "/z b: not restored", "/z b: not restored", "/a a: not restored"}
+	p.failedRestores = slices.Clone(earlier)
+	if _, err := p.clearMenu(context.Background(), "/m", syntaxDump{"/m mode": words("a | b"), "/m comment": words("x")}); err != nil {
+		t.Fatal(err)
+	}
+	if n := len(earlier); len(p.failedRestores) != n+1 || !slices.Equal(p.failedRestores[:n], earlier) || !strings.HasPrefix(p.failedRestores[n], "/m comment: ") {
+		t.Errorf("%q", p.failedRestores)
+	}
+	report := restoreReport(p.failedRestores)
+	if !strings.HasPrefix(report, "3 change(s)") || strings.Count(report, "/z b") != 1 || p.failedRestores[0] != earlier[0] {
+		t.Error(report)
+	}
+}
+
+// What neither print nor get shows the clear half does not write either, also where an
+// unset is known to take it back, for itself or next to another.
+func TestClearSettingsNotRead(t *testing.T) {
+	for name, noGet := range map[string][]string{"read": nil, "not read": {"filter"}} {
+		f := &clearRouter{t: t, settings: map[string]string{"mode": "a", "speed": "2"}, hidden: []string{"filter"}, noGet: noGet,
+			defaults: func(map[string]string) map[string]string { return map[string]string{"mode": "a", "speed": "1"} },
+			set:      map[string]func(map[string]string, string) (string, error){"filter": by("!")}}
+		p := f.probe()
+		got, err := p.clearMenu(context.Background(), "/m", syntaxDump{"/m mode": words("a | b"), "/m filter": words("a | b"), "/m speed": words("1 | 2")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, wrote := got["filter"], slices.Contains(f.written[""], "filter")
+		if noGet == nil && (!wrote || len(p.notCompared) != 0) || noGet != nil && (wrote || b.Obs != clearUnknown || b.Why != whyNotRead || !slices.Equal(p.notCompared, []string{"/m filter"})) {
+			t.Errorf("%s: %+v, written %v, not compared %v", name, b, f.written[""], p.notCompared)
+		}
 	}
 }

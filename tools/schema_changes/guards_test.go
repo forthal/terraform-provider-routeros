@@ -311,6 +311,27 @@ func TestCheckHardwareBoard(t *testing.T) {
 	}
 }
 
+// The command by hand is in the log of a public run: it names a secret, and does not have it.
+func TestRestoreCommandSecret(t *testing.T) {
+	got := restoreCommand("/interface/wireguard", "*7", map[string]string{"mtu": "1400", "private-key": "hunter"})
+	if want := `/interface wireguard set *7 mtu="1400" private-key="<the old value, a secret>"`; got != want {
+		t.Error(got)
+	}
+	// A menu that the provider does not have: the name of the argument tells.
+	if got := restoreCommand("/a/menu", "", map[string]string{"auth-password": "hunter"}); strings.Contains(got, "hunter") {
+		t.Error(got)
+	}
+	// None is no secret, and whoever writes the command has to know it.
+	if got := restoreCommand("/interface/wireguard", "*7", map[string]string{"private-key": ""}); got != `/interface wireguard set *7 private-key=""` {
+		t.Error(got)
+	}
+	// The same in the report of a restore that failed.
+	target := &probeTarget{path: "/interface/wireguard", id: "*7", values: map[string]string{"private-key": "hunter"}}
+	if got := notPutBack(target, "private-key", errSecret); strings.Contains(got, "hunter") {
+		t.Error(got)
+	}
+}
+
 func TestRestoreCommand(t *testing.T) {
 	if got := restoreCommand("/interface/ethernet", "*3", map[string]string{"mtu": "1500"}); got != `/interface ethernet set *3 mtu="1500"` {
 		t.Error(got)

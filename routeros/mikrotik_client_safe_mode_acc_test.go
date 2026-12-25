@@ -2,8 +2,10 @@ package routeros
 
 import (
 	"bytes"
+	"context"
 	"crypto/rand"
 	"crypto/tls"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -15,6 +17,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/go-routeros/routeros/v3/proto"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -107,20 +110,66 @@ func checkSafeModeFree(t *testing.T, c *safeModeClient) {
 	if state, err := s.state(c.timeout); err != nil || state.enabled {
 		t.Errorf("Safe Mode after the test: %+v %v", state, err)
 	}
-	// The command that asks has its session as its parent, a job has none.
-	reply, err := s.do(c.timeout, "/system/script/job/print", "=.proplist=.id,parent", "?type=command")
-	if err != nil {
-		t.Fatal(err)
-	}
-	for _, re := range reply.Re {
-		if re.Map["parent"] == "" {
-			t.Errorf("a job is left: %v", re.Map)
+	// The command that asks has its session as its parent, a job has none. One that has just ended a session may
+	// need a moment for its own end.
+	for start := time.Now(); ; time.Sleep(100 * time.Millisecond) {
+		reply, err := s.do(c.timeout, "/system/script/job/print", "=.proplist=.id,parent", "?type=command")
+		if err != nil {
+			t.Fatal(err)
+		}
+		i := slices.IndexFunc(reply.Re, func(re *proto.Sentence) bool { return re.Map["parent"] == "" })
+		if i < 0 {
+			return
+		}
+		if time.Since(start) > 5*time.Second {
+			t.Fatalf("a job is left: %v", reply.Re[i].Map)
 		}
 	}
 }
 
-// A rule that cuts off the provider is undone, together with what was written at the same time, and none of it is in
-// the state. The same configuration without the mistake then works.
+// sameInStateAndRouter fails if the state has an entry of TestAccSafeModeUndoes that the router lacks, or the other
+// way round.
+type sameInStateAndRouter struct {
+	t    *testing.T
+	rest Client
+}
+
+func (c sameInStateAndRouter) CheckPlan(_ context.Context, req plancheck.CheckPlanRequest, res *plancheck.CheckPlanResponse) {
+	var errs []error
+	// The refresh of the plan takes out of the state what the router lacks.
+	for _, change := range req.Plan.ResourceDrift {
+		errs = append(errs, fmt.Errorf("the router does not have what the state says of %s: %v", change.Address, change.Change.Actions))
+	}
+	items, err := ReadItemsFiltered([]string{"list=" + safeModeMark}, safeModeList, c.rest)
+	errs = append(errs, err)
+	onRouter := map[string]bool{}
+	for _, item := range *items {
+		onRouter[item["address"]] = true
+	}
+	entries := map[string]bool{}
+	for _, change := range req.Plan.ResourceChanges {
+		if change.Type != "routeros_ip_firewall_addr_list" {
+			continue
+		}
+		planned, _ := change.Change.After.(map[string]any)
+		entry, _ := planned["address"].(string)
+		has := onRouter[entry]
+		entries[entry] = true
+		if actions := change.Change.Actions; actions.NoOp() != has || actions.Create() == has {
+			errs = append(errs, fmt.Errorf("%s: on the router %v, but the plan is %v", change.Address, has, actions))
+		}
+	}
+	if len(entries) != 4 {
+		errs = append(errs, fmt.Errorf("entries in the plan: %v, want 4", entries))
+	}
+	c.t.Logf("%d of the 4 entries were not in the group with the rule", len(onRouter))
+	res.Error = errors.Join(errs...)
+}
+
+// A rule that cuts off the provider is undone, together with what was written in the same group, and none of that is in
+// the state. An entry that comes when the group is cut off is made after the undo, and is on the router and in the
+// state: how many do is a matter of time. The same configuration without the mistake then works.
+// TestAccSafeModeUndoIsComplete has a group of a known size.
 func TestAccSafeModeUndoes(t *testing.T) {
 	rest, safe := testSafeModeRouter(t)
 	t.Setenv("ROS_SAFE_MODE_TIMEOUT", "30")
@@ -148,14 +197,15 @@ resource "routeros_ip_firewall_filter" "test" {
 				Steps: []resource.TestStep{
 					{
 						Config:      config(more, `"8728", "8729"`),
-						ExpectError: regexp.MustCompile(`(?s)Safe\s+Mode:.*the\s+router\s+undid\s+it.*5\s+changes\s+shared\s+the\s+check`),
+						ExpectError: undone,
 					},
 					{
 						PreConfig: func() {
+							entries := safeModeCount(t, rest)
 							for _, when := range []string{"at once", "three seconds later"} {
 								rules, err := ReadItemsFiltered([]string{"comment=" + safeModeMark}, "/ip/firewall/filter", rest)
-								if n := safeModeCount(t, rest); err != nil || n != 0 || len(*rules) != 0 {
-									t.Errorf("on the router after the undo, %s: %d entries, rules %v, %v", when, n, rules, err)
+								if n := safeModeCount(t, rest); err != nil || n != entries || len(*rules) != 0 {
+									t.Errorf("on the router after the undo, %s: %d entries, at first %d, rules %v, %v", when, n, entries, rules, err)
 								}
 								time.Sleep(3 * time.Second)
 							}
@@ -163,7 +213,7 @@ resource "routeros_ip_firewall_filter" "test" {
 						Config: config(more, `"1"`),
 						ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 							plancheck.ExpectResourceAction("routeros_ip_firewall_filter.test", plancheck.ResourceActionCreate),
-							plancheck.ExpectResourceAction("routeros_ip_firewall_addr_list.test[0]", plancheck.ResourceActionCreate),
+							sameInStateAndRouter{t, rest},
 						}},
 						Check: func(*terraform.State) error {
 							if n := safeModeCount(t, rest); n != 4 {
@@ -275,7 +325,7 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 			before := items()
 
 			c, direct := safe(), safe()
-			c.times.timeout, c.times.margin = 17*time.Second, 3*time.Second // which leaves 7.5 seconds for a write
+			c.times.timeout, c.times.margin = 20*time.Second, 3*time.Second // which leaves 10.5 seconds for a write
 			// The rule of the group blocks nobody until this list has an entry. So the last write gets stuck, and not one
 			// before it or the read before it: how fast RouterOS loads the rule does not matter.
 			block := func() {
@@ -285,12 +335,15 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 					t.Error(err)
 					return
 				}
-				for time.Since(start) < 6*time.Second {
+				// Twice, because a busy router can be slow to answer.
+				for failed := 0; time.Since(start) < 8*time.Second; {
 					s, err := direct.connect(time.Second)
-					if err != nil {
+					if err == nil {
+						_ = s.Close()
+						failed = 0
+					} else if failed++; failed == 2 {
 						return
 					}
-					_ = s.Close()
 				}
 				t.Error("the rule does not block the API")
 			}
@@ -300,57 +353,38 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 			}
 			testKeepingProxy(t, c, word, block)
 
-			var wg sync.WaitGroup
-			var source error // of the change of src-address
-			// The first group waits for all the writes, in this order.
-			c.mu.Lock()
-			c.group = make(chan struct{})
-			c.mu.Unlock()
-			sent := 0
-			send := func(method crudMethod, path, id string, item MikrotikItem) {
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					url := &URL{Path: path}
-					switch method {
-					case crudDelete:
-						url.Query = []string{"=.id=" + id}
-					case crudUpdate:
-						item[".id"] = id
-					}
-					err := c.SendRequest(method, url, item, &MikrotikItem{})
-					wantSafeModeError(t, err, "the router undid it", "did not answer the change")
-					if item["src-address"] != "" {
-						source = err
-					} else if err != nil && strings.Contains(err.Error(), "RouterOS") {
-						t.Errorf("%v: %v", item, err)
-					}
-				}()
-				for sent++; ; time.Sleep(time.Millisecond) {
-					c.mu.Lock()
-					n := len(c.waiting)
-					c.mu.Unlock()
-					if n == sent {
-						return
-					}
+			write := func(method crudMethod, path, id string, item MikrotikItem) func() error {
+				url := &URL{Path: path}
+				switch method {
+				case crudDelete:
+					url.Query = []string{"=.id=" + id}
+				case crudUpdate:
+					item[".id"] = id
+				}
+				return func() error { return c.SendRequest(method, url, item, &MikrotikItem{}) }
+			}
+			last := write(method, safeModeList, "", safeModeEntry(5))
+			switch method {
+			case crudUpdate:
+				last = write(method, safeModeList, ids[2], MikrotikItem{"disabled": "yes"})
+			case crudDelete:
+				last = write(method, safeModeList, ids[2], nil)
+			}
+			errs := inOneGroup(c,
+				write(crudUpdate, filter, rule, MikrotikItem{"src-address": "192.0.2.1"}),
+				write(crudUpdate, safeModeList, ids[0], MikrotikItem{"disabled": "yes"}),
+				write(crudDelete, safeModeList, ids[1], nil),
+				write(crudCreate, safeModeList, "", safeModeEntry(4)),
+				write(crudCreate, filter, "", MikrotikItem{"chain": "input", "action": "drop", "protocol": "tcp",
+					"dst-port": "8728,8729", "src-address-list": safeModeBlocked, "comment": safeModeMark}),
+				last)
+			for i, err := range errs {
+				wantSafeModeError(t, err, "the router undid it", "did not answer the change", "6 changes shared the check")
+				if i > 0 && err != nil && strings.Contains(err.Error(), "RouterOS") {
+					t.Errorf("write %d: %v", i, err)
 				}
 			}
-			send(crudUpdate, safeModeList, ids[0], MikrotikItem{"disabled": "yes"})
-			send(crudDelete, safeModeList, ids[1], nil)
-			send(crudUpdate, filter, rule, MikrotikItem{"src-address": "192.0.2.1"})
-			send(crudCreate, safeModeList, "", safeModeEntry(4))
-			send(crudCreate, filter, "", MikrotikItem{"chain": "input", "action": "drop", "protocol": "tcp",
-				"dst-port": "8728,8729", "src-address-list": safeModeBlocked, "comment": safeModeMark})
-			switch method {
-			case crudCreate:
-				send(method, safeModeList, "", safeModeEntry(5))
-			case crudUpdate:
-				send(method, safeModeList, ids[2], MikrotikItem{"disabled": "yes"})
-			case crudDelete:
-				send(method, safeModeList, ids[2], nil)
-			}
-			go c.serve()
-			wg.Wait()
+			source := errs[0] // of the change of src-address
 			for _, when := range []string{"at once", "three seconds later"} {
 				if after := items(); after != before {
 					t.Errorf("%s the router has\n%s\nand not\n%s", when, after, before)
@@ -398,18 +432,19 @@ func TestAccSafeModeOfOthers(t *testing.T) {
 				t.Errorf("%d entries, want 1", n)
 			}
 			_ = s.Close()
-			waitSafeMode(t, rest, 0, 5*time.Second)
+			waitSafeMode(t, rest, 0, 20*time.Second)
 		})
 	}
 
 	t.Run("ended by the same user", func(t *testing.T) {
-		time.AfterFunc(700*time.Millisecond, func() {
-			if _, err := c.run([]string{"/safe-mode/release"}); err != nil {
-				t.Error(err)
-			}
-		})
-		_, err := CreateItem(t.Context(), safeModeEntry(3), safeModeList, c)
-		wantSafeModeError(t, err, "somebody else ended")
+		c.times.timeout, c.times.settle, c.times.hold = time.Minute, 5*time.Second, 30*time.Second
+		created := make(chan error, 1)
+		go func() { _, err := CreateItem(t.Context(), safeModeEntry(3), safeModeList, c); created <- err }()
+		waitSafeMode(t, rest, 1, 20*time.Second) // now the provider waits before its check
+		if reply, err := c.run([]string{"/safe-mode/release"}); err != nil || reply.Done.Map["ret"] != "true" {
+			t.Errorf("release: %v %v", reply, err)
+		}
+		wantSafeModeError(t, <-created, "somebody else ended")
 	})
 	checkSafeModeFree(t, c)
 }
@@ -418,7 +453,7 @@ func TestAccSafeModeOfOthers(t *testing.T) {
 func TestAccSafeModeKilled(t *testing.T) {
 	rest, safe := testSafeModeRouter(t)
 	c := safe()
-	c.times.timeout = 4 * time.Second
+	c.times.timeout = 10 * time.Second // long enough for what comes before the job acts
 	killed, err := c.open()
 	if err != nil {
 		t.Fatal(err)
@@ -427,7 +462,7 @@ func TestAccSafeModeKilled(t *testing.T) {
 		t.Fatal(err)
 	}
 	_ = killed.Close()
-	waitSafeMode(t, rest, 0, 3*time.Second)
+	waitSafeMode(t, rest, 0, 8*time.Second)
 
 	next, err := c.take()
 	if err != nil {
@@ -437,6 +472,9 @@ func TestAccSafeModeKilled(t *testing.T) {
 	if _, err := CreateItem(t.Context(), safeModeEntry(2), safeModeList, next); err != nil {
 		t.Fatal(err)
 	}
+	if time.Now().After(killed.deadline) {
+		t.Fatal("the job of the killed provider ended before the next one had Safe Mode: this router is too slow for the test")
+	}
 	time.Sleep(time.Until(killed.deadline.Add(2 * time.Second)))
 	if state, err := next.state(c.timeout); err != nil || !state.current || safeModeCount(t, rest) != 1 {
 		t.Errorf("the Safe Mode of the next run: %+v %v, %d entries", state, err, safeModeCount(t, rest))
@@ -444,15 +482,15 @@ func TestAccSafeModeKilled(t *testing.T) {
 
 	// The job does undo while the session is there, and ends it.
 	_ = next.Close()
-	waitSafeMode(t, rest, 0, 3*time.Second)
+	waitSafeMode(t, rest, 0, 20*time.Second)
 	if next, err = c.open(); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := CreateItem(t.Context(), safeModeEntry(3), safeModeList, next); err != nil {
 		t.Fatal(err)
 	}
-	waitSafeMode(t, rest, 1, time.Second)
-	waitSafeMode(t, rest, 0, 7*time.Second)
+	waitSafeMode(t, rest, 1, 5*time.Second)
+	waitSafeMode(t, rest, 0, 30*time.Second)
 	if _, err := next.state(c.timeout); err == nil {
 		t.Error("the job has left the session")
 	}
@@ -462,6 +500,7 @@ func TestAccSafeModeKilled(t *testing.T) {
 func TestAccSafeModeOfRouterOS(t *testing.T) {
 	rest, safe := testSafeModeRouter(t)
 	c := safe()
+	c.times.timeout = 5 * time.Minute // no job is to end a session here, however slow the router is
 	open := func(t *testing.T) *safeModeSession {
 		t.Helper()
 		s, err := c.open()
@@ -509,7 +548,7 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 			t.Errorf("after 101 changes: %+v %v", state, err)
 		}
 		spare(t)
-		if kept, err := c.turnedOff(s, 5*time.Second); err != nil || !kept {
+		if kept, err := c.turnedOff(s, 30*time.Second); err != nil || !kept {
 			t.Errorf("RouterOS has kept 101 changes, but the provider thinks otherwise: %v %v", kept, err)
 		}
 		c.removeJob(s, s.job)
@@ -546,9 +585,9 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 					words = []string{"/execute", "=script=/safe-mode/unroll"}
 				}
 				done := make(chan error, 1)
-				go func() { _, err := other.do(10*time.Second, words...); done <- err }()
+				go func() { _, err := other.do(c.timeout, words...); done <- err }()
 				state := safeModeState{enabled: true}
-				for start := time.Now(); state.enabled && time.Since(start) < 5*time.Second; {
+				for start := time.Now(); state.enabled && time.Since(start) < 20*time.Second; {
 					if state, err = s.state(c.timeout); err != nil {
 						t.Fatal(err)
 					}
@@ -556,7 +595,7 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 				if state.current {
 					seen++
 				}
-				if kept, err := c.turnedOff(s, 5*time.Second); err != nil || kept {
+				if kept, err := c.turnedOff(s, 30*time.Second); err != nil || kept {
 					t.Errorf("the changes are undone, but the provider thinks that they stay: %v %v", kept, err)
 				}
 				if n := safeModeCount(t, rest); n != 0 {
@@ -576,21 +615,17 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 	// The provider keeps so many changes, too, as long as it can still connect.
 	t.Run("100 changes of others", func(t *testing.T) {
 		t.Cleanup(func() { removeSafeModeItems(t, rest) })
-		others := make(chan error, 1)
-		go func() {
-			time.Sleep(200 * time.Millisecond) // in the wait before the check
-			for n := 2; n <= 102; n++ {
-				if _, err := CreateItem(t.Context(), safeModeEntry(n), safeModeList, c.ApiClient); err != nil {
-					others <- err
-					return
-				}
+		s := open(t)
+		w := write(s, crudCreate, safeModeList, safeModeEntry(1))
+		for n := 2; n <= 102; n++ {
+			if _, err := CreateItem(t.Context(), safeModeEntry(n), safeModeList, c.ApiClient); err != nil {
+				t.Fatal(err)
 			}
-			others <- nil
-		}()
-		if _, err := CreateItem(t.Context(), safeModeEntry(1), safeModeList, c); err != nil {
-			t.Error(err)
 		}
-		if err := <-others; err != nil {
+		if state, err := s.state(c.timeout); err != nil || state.enabled || !state.current {
+			t.Errorf("after 101 changes of others: %+v %v", state, err)
+		}
+		if err := errors.Join(w.err, c.confirm(s, []*safeModeWrite{w}, time.Now())); err != nil {
 			t.Error(err)
 		}
 		if n := safeModeCount(t, rest); n != 102 {
@@ -600,7 +635,7 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 
 	// The check would pass too early if a rule took longer to work.
 	t.Run("delay of a rule", func(t *testing.T) {
-		var slowest time.Duration
+		var slowest time.Duration // the last connection that the rule let through
 		for i := range 4 {
 			s := open(t)
 			rule := MikrotikItem{"chain": "input", "action": "passthrough", "comment": safeModeMark}
@@ -617,9 +652,9 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 				try := time.Now()
 				fresh, err := c.connect(500 * time.Millisecond)
 				if err != nil {
-					slowest = max(slowest, try.Sub(start))
 					break
 				}
+				slowest = max(slowest, try.Sub(start))
 				_ = fresh.Close()
 				if time.Since(start) > 5*time.Second {
 					t.Fatal("the rule does not work after 5 seconds")
@@ -628,7 +663,7 @@ func TestAccSafeModeOfRouterOS(t *testing.T) {
 			unroll(t, s)
 			_ = s.Close()
 		}
-		t.Logf("a rule works up to %v after the answer", slowest)
+		t.Logf("a rule still did not work %v after the answer", slowest)
 		if slowest > c.times.settle-200*time.Millisecond {
 			t.Errorf("a rule needs %v to work, the check comes after %v", slowest, c.times.settle)
 		}

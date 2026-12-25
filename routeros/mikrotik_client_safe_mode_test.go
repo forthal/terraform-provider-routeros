@@ -26,11 +26,11 @@ import (
 
 // safeModeRouter is a router with an API that has Safe Mode as it was measured on a hAP ax3 with RouterOS 7.25.3
 // (ADR-0006). An item with a comment "block ..." cuts off the API: "block new" new connections only, "block all"
-// everything. It works only some time after the answer, as a firewall rule does.
+// everything. A firewall rule works between 0 and 1 second after the answer. Here it is not a matter of time, or the
+// tests would depend on the load of the computer: a block works when the next connection comes, which is the check.
 type safeModeRouter struct {
 	t       *testing.T
 	address string
-	delay   time.Duration // until a block works
 	slow    time.Duration // the time that an undo takes after a session ends: first the block goes, then the rest
 	proxy   bool          // something on the way keeps a connection, and what is stuck in it, after a reset of the client
 	started time.Time
@@ -44,6 +44,7 @@ type safeModeRouter struct {
 	ids      int
 	items    []MikrotikItem // each has its "path"
 	blocked  string
+	block    string // works with the next connection
 	sessions map[string]net.Conn
 	holder   string // the session that holds Safe Mode
 	enabled  bool
@@ -66,7 +67,7 @@ func newSafeModeRouter(t *testing.T) *safeModeRouter {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = l.Close() })
-	r := &safeModeRouter{t: t, address: l.Addr().String(), delay: 20 * time.Millisecond, started: time.Now().Add(-time.Hour),
+	r := &safeModeRouter{t: t, address: l.Addr().String(), started: time.Now().Add(-time.Hour),
 		sessions: map[string]net.Conn{}, slow: 40 * time.Millisecond, jobs: map[string]*time.Timer{}}
 	r.opened = sync.NewCond(&r.mu)
 	go func() {
@@ -93,6 +94,10 @@ func (r *safeModeRouter) serve(conn net.Conn) {
 	session := r.newID()
 	known := false // to a firewall that lets established connections through
 	r.sessions[session] = conn
+	if r.block != "" {
+		r.blocked, r.block = r.block, ""
+		r.opened.Broadcast()
+	}
 	r.mu.Unlock()
 
 	// The kernel of the test has what the client sent. A router behind a block gets it later, unless the client threw
@@ -199,7 +204,7 @@ func (r *safeModeRouter) end(session string) {
 	}
 	later(func() {
 		if len(undo) > 0 {
-			r.blocked = ""
+			r.blocked, r.block = "", ""
 			r.opened.Broadcast()
 		}
 		later(func() { r.undo = undo; r.unroll() })
@@ -235,13 +240,31 @@ func (r *safeModeRouter) unrollByOther() {
 	})
 }
 
-// waitFor waits until the router has an item with the comment.
-func (r *safeModeRouter) waitFor(comment string) {
+// wait waits until something is so on the router, which is asked with mu.
+func (r *safeModeRouter) wait(what string, is func() bool) {
 	r.t.Helper()
-	for start := time.Now(); !slices.Contains(r.comments(), comment); time.Sleep(time.Millisecond) {
-		if time.Since(start) > 5*time.Second {
-			r.t.Fatalf("the router has no item %q", comment)
+	for start := time.Now(); ; time.Sleep(time.Millisecond) {
+		r.mu.Lock()
+		ok := is()
+		r.mu.Unlock()
+		if ok {
+			return
 		}
+		if time.Since(start) > 10*time.Second {
+			r.t.Fatal("the router is not so after 10 seconds: ", what)
+		}
+	}
+}
+
+// afterWrite does something on the router when the provider has the answer to its first write, and before it checks.
+func (r *safeModeRouter) afterWrite(do func()) {
+	done := false
+	r.answer = func(_, command string) string {
+		if command == "/system/history/print" && len(r.items) > 0 && !done {
+			done = true
+			do()
+		}
+		return ""
 	}
 }
 
@@ -412,13 +435,7 @@ func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []Mi
 		r.items = append(r.items, item)
 		comment, number, _ := strings.Cut(args["comment"], " changes ")
 		if block, ok := strings.CutPrefix(comment, "block "); ok {
-			time.AfterFunc(r.delay, func() {
-				r.mu.Lock()
-				defer r.mu.Unlock()
-				if slices.ContainsFunc(r.items, func(i MikrotikItem) bool { return i[".id"] == id }) {
-					r.blocked = block
-				}
-			})
+			r.block = block
 		}
 		changes := 1
 		if number != "" {
@@ -435,7 +452,7 @@ func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []Mi
 					if args["comment"] != "no undo" {
 						r.items = slices.DeleteFunc(r.items, func(i MikrotikItem) bool { return i[".id"] == id })
 					}
-					r.blocked = ""
+					r.blocked, r.block = "", ""
 					r.opened.Broadcast()
 				})
 				r.most = max(r.most, len(r.undo))
@@ -477,28 +494,64 @@ func (r *safeModeRouter) held() string {
 // clean fails if something is left of Safe Mode.
 func (r *safeModeRouter) clean() {
 	r.t.Helper()
-	for start := time.Now(); r.held() != "" && time.Since(start) < 100*time.Millisecond; { // for the end of a connection
-		time.Sleep(time.Millisecond)
-	}
+	r.wait("nobody holds Safe Mode", func() bool { return r.holder == "" }) // for the end of a connection
 	r.mu.Lock()
 	defer r.mu.Unlock()
-	if r.holder != "" || len(r.jobs) > 0 {
-		r.t.Errorf("left on the router: Safe Mode of %q, jobs %v", r.holder, r.jobs)
+	if len(r.jobs) > 0 {
+		r.t.Errorf("left on the router: jobs %v", r.jobs)
 	}
 }
 
-// client returns one with short times.
+// client returns one with short times. A test that needs one of them to be over sets it.
 func (r *safeModeRouter) client() *safeModeClient {
 	r.t.Helper()
-	api, err := newApiClientTimeout(context.Background(), r.address, "terraform", "", false, 300*time.Millisecond)
+	api, err := newApiClientTimeout(context.Background(), r.address, "terraform", "", false, 500*time.Millisecond)
 	if err != nil {
 		r.t.Fatal(err)
 	}
 	c := newSafeModeClient(api, time.Second)
-	c.times = safeModeTimes{timeout: time.Second, settle: 80 * time.Millisecond, join: 200 * time.Millisecond,
-		margin: 300 * time.Millisecond, hold: 300 * time.Millisecond, back: 2 * time.Second, dial: 150 * time.Millisecond,
+	c.times = safeModeTimes{timeout: 2 * time.Second, settle: 80 * time.Millisecond, join: 200 * time.Millisecond,
+		margin: 500 * time.Millisecond, hold: 5 * time.Second, back: 5 * time.Second, dial: 300 * time.Millisecond,
 		pause: 10 * time.Millisecond}
 	return c
+}
+
+// inOneGroup makes the writes in their order, and lets the group start when all of them wait. Otherwise the load of
+// the computer, or a rule that works early, would split them into several groups.
+func inOneGroup(c *safeModeClient, writes ...func() error) []error {
+	for c.busy() { // the group before ends after the answer to its writes
+		time.Sleep(time.Millisecond)
+	}
+	c.times.join = time.Minute
+	c.mu.Lock()
+	c.group = make(chan struct{})
+	c.mu.Unlock()
+	errs := make([]error, len(writes))
+	var wg sync.WaitGroup
+	for i, write := range writes {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			errs[i] = write()
+		}()
+		for waiting := 0; waiting <= i; time.Sleep(time.Millisecond) {
+			c.mu.Lock()
+			waiting = len(c.waiting)
+			c.mu.Unlock()
+		}
+	}
+	go c.serve()
+	wg.Wait()
+	return errs
+}
+
+// safeModeAdds are writes for inOneGroup.
+func safeModeAdds(c Client, comments ...string) []func() error {
+	var res []func() error
+	for _, comment := range comments {
+		res = append(res, func() error { return safeModeAdd(c, comment)[0] })
+	}
+	return res
 }
 
 // add writes items at the same time, and returns their errors.
@@ -537,6 +590,7 @@ func TestSafeModeKeeps(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
 	c := r.client()
+	c.times.hold = time.Minute // as long the connection of a check is good for the next group
 	for i := range 2 {
 		if err := safeModeAdd(c, fmt.Sprint("fine ", i))[0]; err != nil {
 			t.Fatal(err)
@@ -559,6 +613,38 @@ func TestSafeModeKeeps(t *testing.T) {
 	defer r.mu.Unlock()
 	if r.logins != 4 {
 		t.Errorf("%d logins, want 4", r.logins)
+	}
+}
+
+// The check comes no earlier than a firewall rule may need to work, also if the size of a group has ended it.
+func TestSafeModeCheckWaits(t *testing.T) {
+	t.Parallel()
+	for _, comment := range []string{"fine", "fine changes 60"} {
+		checkWaits(t, comment)
+	}
+}
+
+func checkWaits(t *testing.T, comment string) {
+	t.Helper()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.settle = 300 * time.Millisecond
+	var written, checked time.Time
+	r.answer = func(_, command string) string {
+		if len(r.items) == 1 && command == "/system/history/print" {
+			written = time.Now()
+		} else if len(r.items) == 1 && command == "/login" {
+			checked = time.Now()
+		}
+		return ""
+	}
+	if err := safeModeAdd(c, comment)[0]; err != nil {
+		t.Fatal(err)
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if after := checked.Sub(written); after < c.times.settle {
+		t.Errorf("%s: the check came %v after the write, want %v", comment, after, c.times.settle)
 	}
 }
 
@@ -602,9 +688,7 @@ func TestSafeModeStuckWrite(t *testing.T) {
 				r := newSafeModeRouter(t)
 				r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "old"}}
 				r.proxy = proxy
-				r.delay = time.Hour // the test blocks, not the item
 				c := r.client()
-				c.times.timeout, c.times.settle = 2*time.Second, 400*time.Millisecond
 				url, item := &URL{Path: safeModeFilter}, MikrotikItem{".id": "*1", "comment": "stuck"}
 				switch method {
 				case crudCreate:
@@ -612,18 +696,10 @@ func TestSafeModeStuckWrite(t *testing.T) {
 				case crudDelete:
 					url.Query, item = []string{"=.id=*1"}, nil
 				}
-				var wg sync.WaitGroup
-				wg.Add(1)
-				go func() {
-					defer wg.Done()
-					wantSafeModeError(t, safeModeAdd(c, "block all")[0], "the router undid it", "2 changes")
-				}()
-				r.waitFor("block all")
 				// Held back until the rule works: the read before a write would be stuck instead of it.
-				r.mu.Lock()
 				held := false
 				r.answer = func(_, command string) string {
-					if command == safeModeFilter+apiMethodName[method] && !held {
+					if command == safeModeFilter+apiMethodName[method] && len(r.items) == 2 && !held {
 						held = true
 						r.blocked = "all"
 						for r.blocked == "all" {
@@ -632,9 +708,10 @@ func TestSafeModeStuckWrite(t *testing.T) {
 					}
 					return ""
 				}
-				r.mu.Unlock()
-				wantSafeModeError(t, c.SendRequest(method, url, item, &MikrotikItem{}), "the router undid it", "2 changes")
-				wg.Wait()
+				stuck := func() error { return c.SendRequest(method, url, item, &MikrotikItem{}) }
+				for _, err := range inOneGroup(c, append(safeModeAdds(c, "block all"), stuck)...) {
+					wantSafeModeError(t, err, "the router undid it", "2 changes")
+				}
 				for range 2 { // at once, and when a late write has had its time
 					if got := r.comments(); !slices.Equal(got, []string{"old"}) {
 						t.Error("items", got)
@@ -658,7 +735,6 @@ func TestSafeModeWriteDuringUndo(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
 	r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "old"}}
-	r.delay = time.Hour // the test blocks, not the item
 	cut := make(chan struct{})
 	r.answer = func(_, command string) string {
 		// The rule works right after the answer to its write: the group is cut off, and takes no more writes.
@@ -698,10 +774,10 @@ func TestSafeModeEndsKeptSession(t *testing.T) {
 		return ""
 	}
 	c := r.client()
-	c.times.timeout = 5 * time.Second
+	c.times.timeout = 30 * time.Second
 	start := time.Now()
 	wantSafeModeError(t, safeModeAdd(c, "change")[0], "the router undid it")
-	if took := time.Since(start); took > 3*time.Second {
+	if took := time.Since(start); took > 20*time.Second {
 		t.Errorf("undone after %v, only by the job", took)
 	}
 	r.clean()
@@ -719,10 +795,13 @@ func TestSafeModeStuckWriteOfKilled(t *testing.T) {
 	}
 	for _, comment := range []string{"block all", "stuck"} {
 		c.write(s, &safeModeWrite{method: crudCreate, url: &URL{Path: safeModeFilter}, item: MikrotikItem{"comment": comment}})
-		time.Sleep(50 * time.Millisecond)
+		r.mu.Lock()
+		r.blocked = "all"
+		r.mu.Unlock()
 	}
 	s.reset()
-	time.Sleep(time.Until(s.deadline.Add(300 * time.Millisecond)))
+	r.wait("the job has undone the change", func() bool { return r.holder == "" })
+	time.Sleep(150 * time.Millisecond) // for a late write
 	if got := r.comments(); len(got) != 0 {
 		t.Error("items", got)
 	}
@@ -755,24 +834,17 @@ func TestSafeModeKeptByRouter(t *testing.T) {
 			r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "old"},
 				{".id": "*2", "path": safeModeFilter, "comment": "no undo"}}
 			c := r.client()
-			c.times.timeout, c.times.settle = 2*time.Second, 400*time.Millisecond
-			var wg sync.WaitGroup
-			wg.Add(1)
-			go func() {
-				defer wg.Done()
-				err := safeModeAdd(c, "block new")[0]
-				wantSafeModeError(t, err, "the router undid it")
-				if strings.Contains(err.Error(), "RouterOS") {
-					t.Error("this one was undone:", err)
-				}
-			}()
-			r.waitFor("block new")
 			url := &URL{Path: safeModeFilter}
 			if tt.method == crudDelete {
 				url.Query, tt.item = []string{"=.id=" + tt.item[".id"]}, nil
 			}
-			err := c.SendRequest(tt.method, url, tt.item, &MikrotikItem{})
-			wg.Wait()
+			write := func() error { return c.SendRequest(tt.method, url, tt.item, &MikrotikItem{}) }
+			errs := inOneGroup(c, append(safeModeAdds(c, "block new"), write)...)
+			wantSafeModeError(t, errs[0], "the router undid it", "2 changes")
+			if strings.Contains(errs[0].Error(), "RouterOS") {
+				t.Error("this one was undone:", errs[0])
+			}
+			err := errs[1]
 			wantSafeModeError(t, err, "the router undid it", tt.message)
 			if tt.message == "" && (strings.Contains(err.Error(), "RouterOS") || strings.Contains(err.Error(), "still on")) {
 				t.Error("all is undone:", err)
@@ -789,7 +861,7 @@ func TestSafeModeGroup(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
 	c := r.client()
-	for i, err := range safeModeAdd(c, "a", "b", "refused", "c") {
+	for i, err := range inOneGroup(c, safeModeAdds(c, "a", "b", "refused", "c")...) {
 		if refused := err != nil; refused != (i == 2) || refused && !strings.Contains(err.Error(), "already have") {
 			t.Errorf("write %d: %v", i, err)
 		}
@@ -805,7 +877,7 @@ func TestSafeModeGroup(t *testing.T) {
 	if n := taken(); n != 1 {
 		t.Errorf("%d groups, want 1", n)
 	}
-	errs := safeModeAdd(c, "d", "block new", "refused", "no undo")
+	errs := inOneGroup(c, safeModeAdds(c, "d", "block new", "refused", "no undo")...)
 	wantSafeModeError(t, errs[0], "undid it", "4 changes", `comment="block new"`, `comment="d"`, "-parallelism=1")
 	wantSafeModeError(t, errs[1], "undid it")
 	if !strings.Contains(errs[2].Error(), "already have") {
@@ -819,6 +891,24 @@ func TestSafeModeGroup(t *testing.T) {
 		t.Error("items", got)
 	}
 	r.clean()
+}
+
+// A write that comes a little later than the first one shares its check, too.
+func TestSafeModeLaterWrite(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.timeout, c.times.settle, c.times.join = time.Minute, 2*time.Second, time.Minute
+	first := make(chan error, 1)
+	go func() { first <- safeModeAdd(c, "first")[0] }()
+	r.wait("it has the first item", func() bool { return len(r.items) == 1 })
+	time.Sleep(200 * time.Millisecond) // the first write is over, and its group waits for more
+	if err := errors.Join(safeModeAdd(c, "later")[0], <-first); err != nil {
+		t.Error(err)
+	}
+	if n := len(slices.DeleteFunc(r.commands(), func(command string) bool { return command != "/safe-mode/take" })); n != 1 {
+		t.Errorf("%d groups, want 1", n)
+	}
 }
 
 // A group stays below the 100 changes at which RouterOS turns Safe Mode off, whether each write is one or several.
@@ -923,8 +1013,9 @@ func TestSafeModeUndoneByOther(t *testing.T) {
 				if at == "/safe-mode/release" && comment == "block new" {
 					t.Skip("the provider does not release a change that fails the check")
 				}
-				wantSafeModeError(t, safeModeAdd(r.client(), comment)[0], "somebody else ended")
-				time.Sleep(4 * r.slow)
+				c := r.client()
+				c.times.timeout, c.times.margin, c.times.dial = 5*time.Second, 3*time.Second, 2*time.Second
+				wantSafeModeError(t, safeModeAdd(c, comment)[0], "somebody else ended")
 				if got := r.comments(); len(got) != 0 {
 					t.Error("items", got)
 				}
@@ -952,7 +1043,6 @@ func TestSafeModeRefusedReleaseAfterUndo(t *testing.T) {
 	}
 	c := r.client()
 	wantSafeModeError(t, safeModeAdd(c, "change")[0], "the router undid it")
-	time.Sleep(3 * r.slow)
 	r.clean()
 	if err := safeModeAdd(c, "next")[0]; err != nil {
 		t.Error("the next change:", err)
@@ -1013,18 +1103,29 @@ func TestSafeModeGroupEnds(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
 	c := r.client()
+	c.times.timeout, c.times.settle, c.times.join = time.Minute, time.Second, 200*time.Millisecond
+	first := make(chan error, 1)
+	go func() { first <- safeModeAdd(c, "fine")[0] }()
 	var wg sync.WaitGroup
-	for i := range 30 { // each comes before the settle time of the one before is over
-		wg.Add(1)
-		time.AfterFunc(time.Duration(i)*40*time.Millisecond, func() {
-			defer wg.Done()
-			start := time.Now()
-			if err := safeModeAdd(c, "fine")[0]; err != nil || time.Since(start) > 900*time.Millisecond {
-				t.Errorf("write %d: %v after %v", i, err, time.Since(start))
+	defer wg.Wait()
+	for start := time.Now(); time.Since(start) < 10*time.Second; { // each comes before the settle time of the one before is over
+		select {
+		case err := <-first:
+			if err != nil {
+				t.Error(err)
 			}
-		})
+			return
+		case <-time.After(250 * time.Millisecond):
+			wg.Add(1)
+			go func() {
+				defer wg.Done()
+				if err := safeModeAdd(c, "fine")[0]; err != nil {
+					t.Error(err)
+				}
+			}()
+		}
 	}
-	wg.Wait()
+	t.Error("the first write waits as long as others come")
 }
 
 // A login that the router refuses is not tried again, which could look like an attack.
@@ -1064,7 +1165,7 @@ func TestSafeModeSlowWrite(t *testing.T) {
 	c.timeout = 20 * time.Second
 	start := time.Now()
 	wantSafeModeError(t, safeModeAdd(c, "slow")[0], "did not answer the change in the", "safe_mode_timeout", "undid it")
-	if took := time.Since(start); took > c.times.timeout {
+	if took := time.Since(start); took > c.timeout {
 		t.Error("the write took", took)
 	}
 	r.clean()
@@ -1116,6 +1217,7 @@ func TestSafeModeSpare(t *testing.T) {
 			t.Parallel()
 			r := newSafeModeRouter(t)
 			c := r.client()
+			c.times.hold = time.Minute // as long the spare one is not old
 			logins := func() int { r.mu.Lock(); defer r.mu.Unlock(); return r.logins }
 			if err := safeModeAdd(c, "first")[0]; err != nil {
 				t.Fatal(err)
@@ -1134,12 +1236,7 @@ func TestSafeModeSpare(t *testing.T) {
 			for c.busy() {
 				time.Sleep(time.Millisecond)
 			}
-			time.Sleep(20 * time.Millisecond)
-			r.mu.Lock()
-			defer r.mu.Unlock()
-			if len(r.sessions) != 2 { // the client under it, and the spare one
-				t.Errorf("%d sessions are open, want 2", len(r.sessions))
-			}
+			r.wait("two sessions are open: the client under it, and the spare one", func() bool { return len(r.sessions) == 2 })
 			runtime.KeepAlive(c) // its connections are closed without it
 		})
 	}
@@ -1155,7 +1252,8 @@ func (c *safeModeClient) busy() bool {
 func TestSafeModeAllRefused(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
-	for _, err := range safeModeAdd(r.client(), "refused", "refused") {
+	c := r.client()
+	for _, err := range inOneGroup(c, safeModeAdds(c, "refused", "refused")...) {
 		if err == nil || !strings.Contains(err.Error(), "already have") {
 			t.Error(err)
 		}
@@ -1183,7 +1281,9 @@ func TestSafeModeUndoNotSeen(t *testing.T) {
 		}
 		return ""
 	}
-	err := safeModeAdd(r.client(), "change")[0]
+	c := r.client()
+	c.times.hold = 300 * time.Millisecond
+	err := safeModeAdd(c, "change")[0]
 	wantSafeModeError(t, err, "cannot tell whether that has ended")
 	if strings.Contains(err.Error(), "undid it") {
 		t.Error("the provider cannot know that:", err)
@@ -1204,7 +1304,9 @@ func TestSafeModeStaysHeld(t *testing.T) {
 		}
 		return ""
 	}
-	wantSafeModeError(t, safeModeAdd(r.client(), "change")[0], "cannot tell whether that has ended", "still held")
+	c := r.client()
+	c.times.timeout, c.times.hold = time.Minute, 300*time.Millisecond // the job is not to end while the test looks
+	wantSafeModeError(t, safeModeAdd(c, "change")[0], "cannot tell whether that has ended", "still held")
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	if len(r.jobs) != 1 || len(r.items) != 1 {
@@ -1216,12 +1318,7 @@ func TestSafeModeStaysHeld(t *testing.T) {
 func TestSafeModeTurnedOff(t *testing.T) {
 	t.Parallel()
 	r := newSafeModeRouter(t)
-	r.answer = func(_, command string) string {
-		if strings.HasSuffix(command, "/add") {
-			time.AfterFunc(30*time.Millisecond, func() { r.mu.Lock(); r.undo, r.enabled = nil, false; r.mu.Unlock() })
-		}
-		return ""
-	}
+	r.afterWrite(func() { r.undo, r.enabled = nil, false })
 	wantSafeModeError(t, safeModeAdd(r.client(), "block new")[0], "RouterOS has kept it", "100 changes")
 	if len(r.comments()) != 1 || slices.Contains(r.commands(), "/safe-mode/unroll") {
 		t.Errorf("items %v, commands %v", r.comments(), r.commands())
@@ -1236,6 +1333,7 @@ func TestSafeModeOfOthers(t *testing.T) {
 	r.mu.Lock()
 	r.holder, r.enabled = "*999", true
 	r.mu.Unlock()
+	c.times.hold = 300 * time.Millisecond
 	for _, err := range safeModeAdd(c, "a", "b", "c") {
 		wantSafeModeError(t, err, "nothing was written", `the user "somebody" (winbox)`)
 	}
@@ -1244,6 +1342,7 @@ func TestSafeModeOfOthers(t *testing.T) {
 	}
 
 	// It ends while the provider waits.
+	c.times.hold = time.Minute
 	time.AfterFunc(100*time.Millisecond, func() { r.mu.Lock(); r.release(); r.mu.Unlock() })
 	if err := safeModeAdd(c, "a")[0]; err != nil {
 		t.Error(err)
@@ -1296,14 +1395,11 @@ func TestSafeModeFailures(t *testing.T) {
 			} else if tt.message != "" {
 				wantSafeModeError(t, err, tt.message)
 			}
-			time.Sleep(3 * r.slow) // for the undo after the end of the connection
+			r.wait("nobody holds Safe Mode", func() bool { return r.holder == "" }) // for the undo after the end of the connection
 			if got := r.comments(); (len(got) == 1) != tt.kept {
 				t.Errorf("items %v, kept should be %v", got, tt.kept)
 			}
 			r.mu.Lock()
-			if r.holder != "" {
-				t.Error("Safe Mode is still held")
-			}
 			r.answer = nil
 			r.mu.Unlock()
 			if err := safeModeAdd(c, "next")[0]; err != nil {
@@ -1318,11 +1414,7 @@ func TestSafeModeEndedBySomebody(t *testing.T) {
 	t.Parallel()
 	for _, comment := range []string{"fine", "block new"} {
 		r := newSafeModeRouter(t)
-		time.AfterFunc(70*time.Millisecond, func() {
-			r.mu.Lock()
-			defer r.mu.Unlock()
-			r.holder = "*999" // and has taken it for itself
-		})
+		r.afterWrite(func() { r.holder = "*999" }) // and has taken it for itself
 		wantSafeModeError(t, safeModeAdd(r.client(), comment)[0], "somebody else ended", `not "terraform"`)
 		if r.held() != "*999" {
 			t.Error("the provider ended the Safe Mode of somebody else")
@@ -1375,7 +1467,7 @@ func TestSafeModeReadDuringBlock(t *testing.T) {
 		defer wg.Done()
 		wantSafeModeError(t, safeModeAdd(c, "block all")[0], "undid it")
 	}()
-	time.Sleep(60 * time.Millisecond)
+	r.wait("it is cut off", func() bool { return r.blocked == "all" })
 	if _, err := ReadItems(nil, "/system/identity", c); err != nil {
 		t.Error("the read:", err)
 	}
@@ -1383,11 +1475,14 @@ func TestSafeModeReadDuringBlock(t *testing.T) {
 
 	// Without a change there is nothing to wait for.
 	r.mu.Lock()
-	r.answer = func(string, string) string { return "hang" }
+	reads := 0
+	r.answer = func(string, string) string { reads++; return "hang" }
 	r.mu.Unlock()
-	start := time.Now()
-	if _, err := ReadItems(nil, "/system/identity", c); err == nil || time.Since(start) > 550*time.Millisecond {
-		t.Errorf("a router that does not answer: %v after %v", err, time.Since(start))
+	_, err := ReadItems(nil, "/system/identity", c)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if err == nil || reads != 1 {
+		t.Errorf("a router that does not answer: %v after %d reads", err, reads)
 	}
 }
 

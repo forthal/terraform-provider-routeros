@@ -350,6 +350,7 @@ var clearedMenus = append([]clearedMenu{
 	{path: "/interface/gre6", item: MikrotikItem{"name": "t070", "remote-address": "2001:db8::1", "disabled": "yes"}, fields: `keepalive=20s | 10s,10`},
 	{path: "/interface/ipip", item: MikrotikItem{"name": "t070", "remote-address": "192.0.2.1", "allow-fast-path": "no", "disabled": "yes"},
 		fields: `keepalive=20s | 10s,10`},
+	{path: "/interface/ipipv6", item: MikrotikItem{"name": "t070", "remote-address": "2001:db8::1", "disabled": "yes"}, fields: `keepalive=20s | 10s,10`},
 	{path: "/routing/ospf/interface", needs: []unsettableNeed{
 		{"/routing/ospf/instance", MikrotikItem{"name": "t070", "version": "2", "disabled": "yes"}},
 		{"/routing/ospf/area", MikrotikItem{"name": "t070", "instance": "t070"}},

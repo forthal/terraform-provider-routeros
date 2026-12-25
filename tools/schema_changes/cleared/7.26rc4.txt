@@ -650,7 +650,7 @@
 /interface/ovpn-client verify-server-certificate cleared ways=no value=yes items=needed,other,full new=false,false,false
 /interface/ovpn-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/ovpn-server/server auth cleared ways=sha1%2Cmd5%2Csha256%2Csha512 value=md5 items=needed,other,full new=sha1%2Cmd5%2Csha256%2Csha512,sha1%2Cmd5%2Csha256%2Csha512,sha1%2Cmd5%2Csha256%2Csha512
-/interface/ovpn-server/server certificate cleared ways=*0 value=ssl items=needed,other,full new=*0,*0,*0
+/interface/ovpn-server/server certificate unknown # a new item has *0, a number that RouterOS gives, and nothing else cleared it
 /interface/ovpn-server/server cipher cleared ways=blowfish128%2Caes128-cbc value=aes128-cbc items=needed,other,full new=blowfish128%2Caes128-cbc,blowfish128%2Caes128-cbc,blowfish128%2Caes128-cbc
 /interface/ovpn-server/server default-profile cleared ways=default value=default-encryption items=needed,other,full new=default,default,default
 /interface/ovpn-server/server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -1401,7 +1401,7 @@
 /interface/wireless/security-profiles static-sta-private-algo unknown # measured on 1 item(s), and it takes two: needed: 104bit-wep refused: from RouterOS device: failure: too short key, 40bit-wep refused: from RouterOS device: failure: too short key; other: 104bit-wep refused: from RouterOS device: failure: too short key, 40bit-wep refused: from RouterOS device: failure: too short key
 /interface/wireless/security-profiles static-sta-private-key unknown # measured on 1 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: bad key length, need even number of characters, t012b refused: from RouterOS device: failure: bad key length, need even number of characters; other: t012a refused: from RouterOS device: failure: bad key length, need even number of characters, t012b refused: from RouterOS device: failure: bad key length, need even number of characters
 /interface/wireless/security-profiles static-transmit-key cleared ways=key-0 value=key-1 items=needed,other,full new=key-0,key-0,key-0
-/interface/wireless/security-profiles supplicant-identity cleared ways=MikroTik value=t012a items=needed,other,full new=MikroTik,MikroTik,MikroTik
+/interface/wireless/security-profiles supplicant-identity unknown # its value on a new item is of this router: it is the name of the router, so nothing tells whether another one has it, too
 /interface/wireless/security-profiles tls-certificate unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; other: none is what a new item has; full: none is what a new item has
 /interface/wireless/security-profiles tls-mode cleared ways=no,no-certificates value=dont-verify-certificate items=needed,other,full new=no-certificates,no-certificates,no-certificates
 /interface/wireless/security-profiles unicast-ciphers cleared ways=aes-ccm value=tkip items=needed,other,full new=aes-ccm,aes-ccm,aes-ccm
@@ -2057,7 +2057,7 @@
 /ip/tftp/settings max-block-size unknown # measured on 0 item(s), and it takes two: as found: no sample value
 /ip/tftp/settings vrf unknown # measured on 0 item(s), and it takes two: as found: main is what a new item has
 /ip/traffic-flow active-flow-timeout cleared ways=30m value=10s items=as%20found,others%20changed new=30m,30m
-/ip/traffic-flow cache-entries cleared ways=256k value=128k items=as%20found,others%20changed new=256k,256k
+/ip/traffic-flow cache-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ip/traffic-flow enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/traffic-flow inactive-flow-timeout cleared ways=15s value=10s items=as%20found,others%20changed new=15s,15s
 /ip/traffic-flow interfaces cleared ways=all value=dynamic items=as%20found,others%20changed new=all,all
@@ -2390,7 +2390,7 @@
 /ipv6/settings disable-link-local-address cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings forward cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ipv6/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ipv6/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ipv6/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
-/ipv6/settings min-neighbor-entries cleared ways=4096 value=1 items=as%20found,others%20changed new=4096,4096
+/ipv6/settings min-neighbor-entries unknown # its value on a new item is of this router: measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)
 /ipv6/settings multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
 /ipv6/settings soft-max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries, 2 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries
 /ipv6/settings stale-neighbor-detect-interval cleared ways=30 value=1 items=as%20found,others%20changed new=30,30
@@ -2554,7 +2554,7 @@
 /routing/bfd/configuration multiplier cleared ways=unset value=1 items=needed,full new=-,-
 /routing/bfd/configuration vrf cleared ways=unset value=main items=needed,full new=-,-
 /routing/bgp/connection afi cleared ways=unset,empty value=evpn items=needed,other,full new=-,-,-
-/routing/bgp/connection as cleared ways=65000 value=1 items=needed,other,full new=65000,65000,65000
+/routing/bgp/connection as unknown # its value on a new item is of this router: a new connection has it from its instance
 /routing/bgp/connection cisco-vpls-nlri-len-fmt cleared ways=unset value=auto-bits items=needed,other,full new=-,-,-
 /routing/bgp/connection connect unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -2842,12 +2842,12 @@
 /system/scheduler disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /system/scheduler interval cleared ways=0,0s value=10s items=needed,other,full new=0s,0s,0s
 /system/scheduler on-event cleared ways=empty value=t012a items=needed,other,full new=,,
-/system/scheduler policy cleared ways=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon value=read items=needed,other,full new=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon,ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon,ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
+/system/scheduler policy unknown # its value on a new item is of this router: it can be from the user that the probe logs in as, and no other one was tried
 /system/scheduler start-date unknown # measured on 0 item(s), and it takes two: needed: a new item has the date or the time at which it was added, so no value is the one of a new item; other: a new item has the date or the time at which it was added, so no value is the one of a new item; full: 2030-01-01 written, and nothing shows it, 2030-01-02 written, and nothing shows it
 /system/scheduler start-time unknown # measured on 0 item(s), and it takes two: needed: a new item has the date or the time at which it was added, so no value is the one of a new item; other: a new item has the date or the time at which it was added, so no value is the one of a new item; full: a new item has the date or the time at which it was added, so no value is the one of a new item
 /system/script dont-require-permissions cleared ways=no value=yes items=needed,full new=false,false
-/system/script owner cleared ways=admin value=t012a items=needed,full new=admin,admin
-/system/script policy cleared ways=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon value=ftp items=needed,full new=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon,ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
+/system/script owner unknown # its value on a new item is of this router: it is the user that adds the script
+/system/script policy unknown # its value on a new item is of this router: it can be from the user that the probe logs in as, and no other one was tried
 /system/script source cleared ways=empty value=t012a items=needed,full new=,
 /tool/bandwidth-server allocate-udp-ports-from cleared ways=2000 value=1000 items=as%20found,others%20changed new=2000,2000
 /tool/bandwidth-server allowed-addresses4 cleared ways=empty value=192.0.2.0/24 items=as%20found,others%20changed new=,

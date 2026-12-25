@@ -149,9 +149,9 @@
 2.2 TestAccIpDhcpClientTest_basic
 1.4 TestAccIpDhcpRelayTest_basic
 8.7 TestAccIpDhcpServerLeaseTest_basic
-2.6 TestAccIpDhcpServerNetworkOptionSet_basic
 2.4 TestAccIpDhcpServerNetworkOption_basic
 2.3 TestAccIpDhcpServerNetworkTest_basic
+2.6 TestAccIpDhcpServerOptionSetsTest_basic
 7.1 TestAccIpDhcpServerTest_basic
 2.7 TestAccIpDnsForwardersTest_basic
 3.0 TestAccIpDnsRecordTest_basic
@@ -187,6 +187,7 @@
 8.8 TestAccIpTrafficFlowIpfixTest_basic
 4.0 TestAccIpTrafficFlowTargetTest_basic
 5.0 TestAccIpTrafficFlowTest_basic
+4.1 TestAccIpUpnpTest_basic
 2.5 TestAccIpVrfTest_basic
 2.6 TestAccIpv6DhcpServerOptionSetsTest_basic
 2.4 TestAccIpv6DhcpServerOptionTest_basic
@@ -290,7 +291,6 @@
 4.4 TestAccToolsMacServerTest_basic
 1.9 TestAccToolsMacServerWinBoxTest_basic
 4.3 TestAccUPNPInterfacesTest_basic
-4.1 TestAccUPNPSettingsTest_basic
 0.4 TestAccUnsetCompletions
 38.5 TestAccUnsetOutsideTerraform
 0.0 TestAccUnsettableContainerFields

@@ -117,12 +117,6 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 	set := map[string]string{}
 	for _, kv := range with {
 		k, isUnset := strings.CutPrefix(kv[0], "!")
-		if _, shown := t.values[k]; !shown {
-			if v, err := p.get(ctx, t, k); err == nil && v != "" && v != "nil" {
-				t.values = maps.Clone(t.values)
-				t.values[k] = strings.ReplaceAll(v, ";", ",")
-			}
-		}
 		keys = append(keys, k)
 		if isUnset {
 			unset = append(unset, k)
@@ -133,10 +127,11 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 		}
 	}
 	for i, k := range keys {
-		if strings.HasPrefix(with[i][0], "!") && t.values[k] == "" {
+		why, _ := p.noWayBackUnseen(ctx, t, k)
+		if strings.HasPrefix(with[i][0], "!") && t.values[k] == "" && why != whyNotRead {
 			continue // Nothing changes.
 		}
-		if why, _ := p.noWayBack(ctx, t, k); why != "" {
+		if why != "" {
 			return argBehavior{Obs: obsUnknown, Why: k + ", needed first: " + why}
 		}
 	}

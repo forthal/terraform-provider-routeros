@@ -263,6 +263,7 @@ type probeTarget struct {
 	setup    []string          // items added for it (path id), removed after it
 	json     map[string]any    // the item in print .json (7.26+), before the probe
 	renamed  bool              // it got another id when the probe changed it (renameArgs)
+	notRead  map[string]bool   // arguments that neither print nor get shows (asBefore)
 }
 
 func (t *probeTarget) idArgs() []string {
@@ -1008,15 +1009,7 @@ func (p *prober) clear(ctx context.Context, t *probeTarget, arg string) error {
 // DHCP network) or one value that may hold commas (endpoint-address of a
 // WireGuard peer, which reads 192.0.2.1,192.0.2.2 as an array): both.
 func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) argBehavior {
-	if _, shown := t.values[arg]; !shown {
-		// print does not show it (frame-types of a bridge without
-		// vlan-filtering), but it may have a value to put back.
-		if v, err := p.get(ctx, t, arg); err == nil && v != "" && v != "nil" {
-			t.values = maps.Clone(t.values)
-			t.values[arg] = strings.ReplaceAll(v, ";", ",") // an array: a;b
-		}
-	}
-	if why, err := p.noWayBack(ctx, t, arg); why != "" {
+	if why, err := p.noWayBackUnseen(ctx, t, arg); why != "" {
 		b := argBehavior{Obs: obsUnknown, Why: why, Fixed: routerSays(reFixed, err)}
 		if v, ok := t.json[arg]; ok {
 			b.JSON = jsonType(v)
@@ -2021,14 +2014,27 @@ func (p *prober) guardedMenu(ctx context.Context, path string, dump syntaxDump, 
 // of their own (argTargets, argItems).
 func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, cands []probeCandidate,
 	seen map[string]argBehavior, unprobed *[]string) {
-	t, err := p.target(ctx, path, dump)
-	if err != nil {
+	none := func(err error) {
 		*unprobed = append(*unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
 		for _, cand := range cands {
 			seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("no item to probe (%v)", err)}
 		}
+	}
+	t, err := p.target(ctx, path, dump)
+	if err != nil {
+		none(err)
 		return
 	}
+	compare, err := p.asBefore(ctx, t, dump)
+	if err != nil {
+		none(err)
+		p.cleanup(context.WithoutCancel(ctx), t)
+		return
+	}
+	defer func() {
+		compare(context.WithoutCancel(ctx))
+		p.cleanup(context.WithoutCancel(ctx), t)
+	}()
 	for _, cand := range cands {
 		if ctx.Err() != nil {
 			break
@@ -2052,7 +2058,12 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 				if with == nil {
 					with = line.with
 				}
-				b = p.probeWith(ctx, own, cand.arg, samples, with)
+				if compare, err := p.asBefore(ctx, own, dump); err != nil {
+					b.Why = fmt.Sprintf("no item for it (%v)", err)
+				} else {
+					b = p.probeWith(ctx, own, cand.arg, samples, with)
+					compare(context.WithoutCancel(ctx))
+				}
 				if check != nil {
 					if err := check(context.WithoutCancel(ctx)); err != nil {
 						p.failedRestores = append(p.failedRestores, err.Error())
@@ -2077,7 +2088,6 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 		}
 		seen[path+" "+cand.arg] = b
 	}
-	p.cleanup(context.WithoutCancel(ctx), t)
 	log.Printf("%s: %d argument(s)", path, len(cands))
 }
 

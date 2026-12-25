@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -108,7 +109,15 @@ func TestClearingRules(t *testing.T) {
 			if !slices.Contains(measured[path], field) {
 				t.Errorf("%s %s: no line in clearedMenus", path, field)
 			}
-			if !slices.Contains(unsettableFields[path], field) {
+			inSchema := slices.ContainsFunc(slices.Collect(maps.Values(Provider().ResourcesMap)), func(r *schema.Resource) bool {
+				meta := r.Schema[MetaSetUnsetFields]
+				if meta == nil || r.Schema[MetaResourcePath].Default != path {
+					return false
+				}
+				_, ok := loadSkipFields(meta.Default.(string))[KebabToSnake(field)]
+				return ok
+			})
+			if !slices.Contains(unsettableFields[path], field) && !inSchema {
 				t.Errorf("%s %s: RouterOS cannot unset it, so it belongs in clearingWays", path, field)
 			}
 		}
@@ -160,6 +169,8 @@ func TestClearingOf(t *testing.T) {
 		"unset":            {"routeros_wifi_security", "sae_pwe", nil, clearing{key: "!sae-pwe"}},
 		"no unset in 7.25": {"routeros_interface_wireguard_peer", "client_dns", nil, clearing{key: "client-dns"}},
 		"a new item has another value than after an unset": {"routeros_interface_gre", "keepalive", nil,
+			clearing{key: "keepalive", value: "10s,10"}},
+		"the same, in MetaSetUnsetFields": {"routeros_interface_ipipv6", "keepalive", nil,
 			clearing{key: "keepalive", value: "10s,10"}},
 		"a new item has the value of another one": {"routeros_routing_bgp_connection", "as", nil,
 			clearing{refused: "takes the AS number of its instance", or: "Or write the AS number of the instance into it."}},

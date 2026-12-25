@@ -356,8 +356,8 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	if shown && !changed {
 		r.fresh = start
 	}
-	if p.isNow(ctx, start) {
-		return clearResult{why: "a new item has the date or the time at which it was added, so no value is the one of a new item"}
+	if why := p.ofRouter(ctx, t.path, arg, start); why != "" {
+		return clearResult{why: why}
 	}
 	var why []string
 	guarded, other := false, false // what was in the way
@@ -437,7 +437,8 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		// only one there is, and the router of the probe can have two.
 		ways = []string{"unset", "none", "empty", "no", "0", "auto"}
 	}
-	if v := yesNo(start); shown && v != "" && !changed && !slices.Contains(ways, v) {
+	number := reNoItem.MatchString(start)
+	if v := yesNo(start); shown && v != "" && !changed && !number && !slices.Contains(ways, v) {
 		ways = append(ways, v)
 	}
 	others = slices.Concat(clearOthers, typ.Words, fewNumbers(typ.Ints))
@@ -465,6 +466,9 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		r := notMeasured("nothing cleared it of what the probe writes, and it did not try all: ", notSent)
 		r.guarded = !refused
 		return r
+	}
+	if len(r.ways) == 0 && number {
+		return clearResult{why: "a new item has " + start + ", a number that RouterOS gives, and nothing else cleared it"}
 	}
 	if len(r.ways) == 0 && changed {
 		return clearResult{why: "it was changed before the probe, so its default is not known, and nothing else cleared it"}
@@ -539,6 +543,35 @@ func (p *prober) isNow(ctx context.Context, v string) bool {
 	}
 	ago := (now.Sub(at) + 24*time.Hour) % (24 * time.Hour) // also over midnight
 	return ago < time.Hour
+}
+
+// routerValues are arguments that a new item has from the router at hand, and nothing in
+// the value tells: on another router it would be wrong.
+var routerValues = map[string]string{
+	"/ip/traffic-flow cache-entries":      "RouterOS picks it by the memory of the router (manual)",
+	"/ipv6/settings min-neighbor-entries": "measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)",
+	"/routing/bgp/connection as":          "a new connection has it from its instance",
+	"/system/scheduler policy":            "it can be from the user that the probe logs in as, and no other one was tried",
+	"/system/script owner":                "it is the user that adds the script",
+	"/system/script policy":               "it can be from the user that the probe logs in as, and no other one was tried",
+}
+
+// ofRouter tells why the value of a new item is none for every router, or "".
+func (p *prober) ofRouter(ctx context.Context, path, arg, v string) string {
+	if why := routerValues[path+" "+arg]; why != "" {
+		return "its value on a new item is of this router: " + why
+	}
+	if p.isNow(ctx, v) {
+		return "a new item has the date or the time at which it was added, so no value is the one of a new item"
+	}
+	if v == "" || path == "/system/identity" {
+		return ""
+	}
+	rows, _, err := p.r.run(ctx, "/system/identity/print")
+	if err == nil && len(rows) == 1 && rows[0]["name"] == v {
+		return "its value on a new item is of this router: it is the name of the router, so nothing tells whether another one has it, too"
+	}
+	return ""
 }
 
 // yesNo is a value as it is written: RouterOS reads yes back as true.

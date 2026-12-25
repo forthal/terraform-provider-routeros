@@ -131,7 +131,7 @@ var protectiveFalses = map[string][]string{
 // Each other one that a plan removes, or sets to a default, is a matcher, and
 // without it the rule is for more traffic, networks or clients than before.
 var noMatchers = map[string][]string{
-	"/interface/bridge/filter":        {"comment", "jump_target", "log_prefix", "new_packet_mark", "place_before"},
+	"/interface/bridge/filter":        {"comment", "jump_target", "log_prefix", "new_packet_mark", "passthrough", "place_before"},
 	"/interface/ethernet/switch/rule": {"comment", "copy_to_cpu", "mirror", "mirror_ports", "new_dst_ports", "redirect_to_cpu"},
 	"/ip/firewall/filter":             {"address_list", "comment", "hw_offload", "jump_target", "log_prefix", "place_before", "reject_with"},
 	"/ip/firewall/mangle": {

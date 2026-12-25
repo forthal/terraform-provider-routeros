@@ -30,7 +30,9 @@ type ApiClient struct {
 	conn net.Conn // under the client, for the deadline of a request
 	// broken is the error that left the connection mid-reply; the next
 	// request connects again.
-	broken  error
+	broken error
+	// single: the client does not connect again. Its session has a meaning of its own (safeModeSession).
+	single  bool
 	useTLS  bool
 	tlsConf *tls.Config
 	// client is reached only through run, never directly.
@@ -156,6 +158,9 @@ func (c *ApiClient) connect() error {
 func (c *ApiClient) run(cmd []string) (*routeros.Reply, error) {
 	c.mu.Lock()
 	defer c.mu.Unlock()
+	if c.broken != nil && c.single {
+		return nil, fmt.Errorf("the connection has ended: %w", c.broken)
+	}
 	if c.broken != nil {
 		c.client.Close()
 		if err := c.connect(); err != nil {

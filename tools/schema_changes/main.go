@@ -41,8 +41,8 @@ var (
 		"syntax dumps into "+keywordsFile)
 	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
 		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
-	generate = flag.String("generate", "", "Print the Go files of a resource that has an own part in "+resourcesDir+
-		" (routeros_ip_pool), or a first own part for a menu (/ip/pool)")
+	generate = flag.String("generate", "", "all: write the resources that have an own part in "+resourcesDir+" into the "+
+		"provider (make generate); a resource (routeros_ip_pool): print its files; a menu (/ip/pool): print a first own part")
 	schemaOf = flag.String("schema-of", "", "Print the schema of resources as JSON, for the comparison with generated ones")
 	menuDump = flag.String("menu-dump", "", "Write the commands, read-only and unset fields of every menu of a version "+
 		"into "+menusDir+"/<version>.txt, from its command tree")

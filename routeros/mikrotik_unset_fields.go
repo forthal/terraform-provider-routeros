@@ -34,7 +34,7 @@ import (
 // master-interface of a WiFi interface, which RouterOS offers to unset and then
 // refuses to; the PoE and SFP settings of /interface/ethernet, which no test
 // router has.
-var unsettableFields = map[string][]string{
+var unsettableFields = withGenerated(map[string][]string{
 	"/caps-man/access-list": {
 		"action", "allow-signal-out-of-range", "ap-tx-limit", "client-to-client-forwarding",
 		"client-tx-limit", "interface", "mac-address", "mac-address-mask", "private-passphrase",
@@ -197,14 +197,14 @@ var unsettableFields = map[string][]string{
 		"thr-loss-percent", "thr-max", "thr-resolve-time", "thr-stdev", "thr-tcp-conn-time", "timeout",
 		"ttl", "up-script",
 	},
-}
+}, generatedUnsettableFields)
 
 // unsettableSince has the first release that can unset a field, where older
 // ones have the field and cannot. What it means there that a reply lacks the
 // field is not known, so a read clears it only from this release on.
-var unsettableSince = map[string]map[string]string{
+var unsettableSince = withGenerated(map[string]map[string]string{
 	"/interface/wireguard/peers": {"client-address": "7.26", "client-allowed-address": "7.26", "client-dns": "7.26"},
-}
+}, generatedUnsettableSince)
 
 // unreportedValues are the values RouterOS takes for a field it can unset, or
 // for a comment, and then does not report, as if the field was not set. No

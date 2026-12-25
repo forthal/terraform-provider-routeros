@@ -7,6 +7,11 @@ secrets: {}
 removal:
   unknown: [on_alert, valid_server]
   keep: [alert_timeout, disabled]
+example: |
+  resource "routeros_ip_dhcp_server_alert" "alert" {
+    interface    = "bridge"
+    valid_server = ["02:00:00:00:00:01"]
+  }
 attributes:
   alert_timeout:
     description: How long an unknown server stays on the list before it raises an alert again; `none` for no limit.

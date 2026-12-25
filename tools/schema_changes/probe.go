@@ -1703,11 +1703,14 @@ func listProbeCmd(filter string) error {
 		return fmt.Errorf("no syntax dump of RouterOS %s: run -syntax-dump first", version)
 	}
 	files := filesOf(version)
-	own, setups, err := ownMenus(resourcesDir)
+	own, err := loadProbeParts(resourcesDir)
 	if err != nil {
 		return err
 	}
-	p.setups = setups
+	if err := checkCareful(own.careful, dumps); err != nil {
+		return err
+	}
+	p.r, p.setups = &carefulRouter{probeRouter: router, careful: own.careful}, own.setups
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
@@ -1724,7 +1727,7 @@ func listProbeCmd(filter string) error {
 	}
 	// The menus where every argument is probed, and what clears it.
 	whole := map[string]bool{}
-	for _, path := range slices.Concat(own, menus) {
+	for _, path := range slices.Concat(own.menus, menus) {
 		if len(dump.args(path)) == 0 || skipPath(path) || hardwareSkip(path, "") {
 			continue
 		}

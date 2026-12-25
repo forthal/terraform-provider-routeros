@@ -268,6 +268,9 @@ func TestSelectedRunsAreNotAcceptanceRuns(t *testing.T) {
 	for _, line := range valuesInScripts(selected) {
 		t.Errorf("selected_testing.yml: a value in a script: %s", line)
 	}
+	for _, line := range valuesInScripts(workflow("menu_probe.yml")) {
+		t.Errorf("menu_probe.yml: a value in a script: %s", line)
+	}
 }
 
 // valuesInScripts returns the lines of the scripts (run:) of a workflow that

@@ -75,8 +75,12 @@ clean:
 #                                        of every channel, names and types (tools/schema_changes)
 #   make schema-dump [NAME=...]          syntax of every add and set argument of a test router
 #                                        into tools/schema_changes/syntax/<version>.json
-#   make schema-probe [NAME=...]         which arguments take a list, tried on a test router
-#                                        (it changes the router) into tools/schema_changes/lists
+#   make schema-probe [NAME=...] [MENU=/a,/b]
+#                                        which arguments take a list, tried on a test router
+#                                        (it changes the router) into tools/schema_changes/lists; of
+#                                        a MENU, also without a resource, everything the generator asks
+#   make generate                        the resources with an own part in tools/schema_changes/resources,
+#                                        and the tables made from the schemas (adr/0007)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
@@ -121,7 +125,7 @@ CI_REPO := forthal/terraform-provider-routeros
 unexport RUN RELEASES
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-offline check-plan check-arm64 check-container ci-test
+	schema-dump schema-probe generate check check-offline check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -164,10 +168,16 @@ check-container:
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 
+# The generator first: the other two read the schemas of the provider that it writes.
+generate:
+	go run ./tools/schema_changes -generate all
+	go run ./tools/schema_changes -keywords >/dev/null
+	go run ./tools/schema_changes -list-tests
+
 schema-dump schema-probe:
 	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
 	if [ -z "$$ROS_TEST_API_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
-	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
+	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe$(if $(value MENU), -menu '$(subst ','\'',$(value MENU))'))
 
 check-plan:
 	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(value RUN),RUN='$(value RUN)') $(TESTENV) plan

@@ -12,6 +12,11 @@ removal:
 extra:
   - {kind: own, set: SchemaVersion, to: "1", why: "Version 0 had one service, as a string."}
   - {kind: own, set: StateUpgraders, to: upgradeRadius(), why: "service becomes a list."}
+example: |
+  resource "routeros_radius" "user_manager" {
+    address = "127.0.0.1"
+    service = ["ppp", "login"]
+  }
 attributes:
   accounting_backup:
     description: An option whether the configuration is for the backup RADIUS server.

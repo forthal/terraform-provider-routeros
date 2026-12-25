@@ -1,0 +1,104 @@
+# Tries menus of RouterOS on fresh routers of the three channels: what add
+# requires, which arguments take a list, what a new item has, and what clears each
+# argument. The files it writes are the artifact, to be put into
+# tools/schema_changes by hand and read before they are committed. The generator
+# makes a resource from them (ADR-0007). The menus need no resource:
+#
+#   gh workflow run menu_probe.yml -f menus=/ip/socks,/ip/dhcp-server/alert
+#
+# A menu that a CHR does not have is probed on a real router (-hardware, in
+# tools/schema_changes/README.md).
+#
+# Actions are pinned to a commit, as in release.yml; the comment names the tag.
+name: Menu probe
+
+on:
+  workflow_dispatch:
+    inputs:
+      menus:
+        description: Menus of RouterOS, separated by commas (/ip/socks,/ip/dhcp-server/alert)
+        type: string
+        required: true
+  # Checks a change to the probe, on an item and on settings.
+  pull_request:
+    branches:
+      - 'main'
+      - 'devel'
+    paths:
+      - '.github/workflows/menu_probe.yml'
+      - 'tools/schema_changes/probe.go'
+      - 'tools/schema_changes/clear_probe.go'
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    name: Probe on ${{ matrix.channel }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    # As the acceptance tests: testing does not decide a merge.
+    continue-on-error: ${{ matrix.channel == 'testing' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [long-term, stable, testing]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version-file: go.mod
+          cache: false
+
+      - name: Resolve the version behind the channel
+        id: resolve
+        run: |
+          version=$(go run ./tools/testenv versions | awk -v c="$CHANNEL" '$1 == c {print $2}')
+          test -n "$version"
+          echo "version=$version" | tee -a "$GITHUB_OUTPUT"
+        env:
+          CHANNEL: ${{ matrix.channel }}
+
+      - uses: ./.github/actions/prepare-router
+        with:
+          version: ${{ steps.resolve.outputs.version }}
+          arch: x86_64
+          save-cache: 'false'
+
+      - name: Start the router
+        run: make testenv-up VERSION="$ROUTEROS" NAME=probe PACKAGES=all
+        env:
+          ROUTEROS: ${{ steps.resolve.outputs.version }}
+
+      # The probe takes the arguments of a menu from the syntax dump of the
+      # release, and a new release has none yet.
+      - name: Probe the menus
+        run: |
+          eval "$(make -s testenv-env NAME=probe)"
+          test -f "tools/schema_changes/syntax/$ROUTEROS.json" || go run ./tools/schema_changes -syntax-dump
+          go run ./tools/schema_changes -list-probe -menu "$MENUS"
+          for dir in lists added cleared; do
+            echo "== $dir"
+            while IFS= read -r menu; do
+              grep -F "$menu " "tools/schema_changes/$dir/$ROUTEROS.txt" || true
+            done < <(tr ',' '\n' <<< "$MENUS")
+          done
+        env:
+          ROUTEROS: ${{ steps.resolve.outputs.version }}
+          MENUS: ${{ github.event_name == 'pull_request' && '/ip/dhcp-server/alert,/ip/socks' || inputs.menus }}
+
+      - name: Upload the files
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: probe-${{ matrix.channel }}
+          path: |
+            tools/schema_changes/lists/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/added/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/cleared/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/syntax/${{ steps.resolve.outputs.version }}.json
+          if-no-files-found: ignore
+          retention-days: 7

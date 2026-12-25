@@ -9,6 +9,7 @@ import (
 	"math"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strconv"
@@ -50,21 +51,37 @@ type ownPart struct {
 	// place_before. Asked where the menu has move.
 	Ordered *bool `yaml:"ordered"`
 	// Removal: what clears a field when its value is removed from the
-	// configuration, where RouterOS has no unset for it: empty, or the value to
-	// send (none, no). keep: nothing does, or the value of the router is good; it
-	// stays, and the plan shows nothing. unknown: not measured on a router; the
-	// plan refuses the removal.
+	// configuration, where RouterOS has no unset for it and the probe could not
+	// measure it: empty, or the value to send (none, no). keep: the value of the
+	// router stays, and the plan shows nothing. unknown: the plan refuses the
+	// removal.
 	Removal map[string][]string `yaml:"removal"`
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
 
+	// Example is the text of examples/resources/<resource>/resource.tf.
+	Example string `yaml:"example"`
+	// Needs is what a router needs for the tests, where a CHR lacks it.
+	Needs ownNeeds `yaml:"needs"`
 	// Setup is what the probe and the tests need to add an item.
 	Setup ownSetup `yaml:"setup"`
+	// Careful are the attributes that the probe and the tests write only some
+	// values of.
+	Careful map[string]ownCareful `yaml:"careful"`
 
 	Attributes map[string]ownAttribute `yaml:"attributes"`
 	// Extra are fields of schema.Resource, such as StateUpgraders: a call of a
 	// function in resource_<name>_own.go.
 	Extra []ownChange `yaml:"extra"`
+}
+
+// ownNeeds is needs of the lifecycle test (routeros/provider_lifecycle_test.go),
+// without the release: the dumps have that.
+type ownNeeds struct {
+	Package    string `yaml:"package"`
+	Arch       string `yaml:"arch"`
+	DeviceMode string `yaml:"device_mode"`
+	Hardware   string `yaml:"hardware"`
 }
 
 // ownSetup has the names and values of RouterOS, not of Terraform.
@@ -81,32 +98,53 @@ type setupItem struct {
 	Set  map[string]string `yaml:"set"`
 }
 
-// ownMenus are the menus with an own part, and the setup of those that have one.
-// The probe reads them before the gaps are filled, so it takes a part with a TODO.
-func ownMenus(dir string) (menus []string, setups map[string]ownSetup, err error) {
+// probeParts is what the probe reads in the own parts.
+type probeParts struct {
+	menus   []string
+	setups  map[string]ownSetup
+	careful map[string]map[string]ownCareful
+}
+
+// loadProbeParts takes parts with a TODO, as the probe runs before the gaps are
+// filled. A key that nobody knows is an error: it could be a misspelled careful.
+func loadProbeParts(dir string) (*probeParts, error) {
 	files, err := filepath.Glob(filepath.Join(dir, "*.yaml"))
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
-	setups = map[string]ownSetup{}
+	known := map[string]bool{}
+	for _, field := range reflect.VisibleFields(reflect.TypeFor[ownPart]()) {
+		known[field.Tag.Get("yaml")] = true
+	}
+	out := &probeParts{setups: map[string]ownSetup{}, careful: map[string]map[string]ownCareful{}}
 	for _, file := range files {
 		b, err := os.ReadFile(file)
 		if err != nil {
-			return nil, nil, err
+			return nil, err
 		}
+		var keys map[string]any
 		var own struct {
-			Menu  string    `yaml:"menu"`
-			Setup *ownSetup `yaml:"setup"`
+			Menu    string                `yaml:"menu"`
+			Setup   *ownSetup             `yaml:"setup"`
+			Careful map[string]ownCareful `yaml:"careful"`
 		}
-		if err := yaml.Unmarshal(b, &own); err != nil {
-			return nil, nil, fmt.Errorf("%s: %w", file, err)
+		if err := errors.Join(yaml.Unmarshal(b, &keys), yaml.Unmarshal(b, &own)); err != nil {
+			return nil, fmt.Errorf("%s: %w", file, err)
 		}
-		menus = append(menus, own.Menu)
+		for _, key := range slices.Sorted(maps.Keys(keys)) {
+			if !known[key] {
+				return nil, fmt.Errorf("%s: an own part has no key %s", file, key)
+			}
+		}
+		out.menus = append(out.menus, own.Menu)
 		if own.Setup != nil {
-			setups[own.Menu] = *own.Setup
+			out.setups[own.Menu] = *own.Setup
+		}
+		if own.Careful != nil {
+			out.careful[own.Menu] = own.Careful
 		}
 	}
-	return menus, setups, nil
+	return out, nil
 }
 
 type ownAttribute struct {
@@ -150,11 +188,15 @@ type genAttribute struct {
 	helper    string  // the whole schema: PropCommentRw
 	fields    []field // or its fields
 	values    string  // two values for the test, "" without
+	fixed     bool    // both are the same: careful has no other
+	since     string  // the first release with it, "" where long-term or the first release of the menu has it
+	clear     clearRule
 }
 
 type generated struct {
 	own        *ownPart
 	info       menuInfo
+	since      string // the first release with the menu, where long-term lacks it
 	attributes []genAttribute
 }
 
@@ -163,6 +205,7 @@ type facts struct {
 	syntax  map[string]syntaxDump
 	menus   map[string]map[string]menuInfo
 	probes  map[string]probeDump
+	cleared map[string]map[string]clearBehavior
 	samples []sampleLine
 }
 
@@ -194,6 +237,9 @@ func loadFacts(dir string) (*facts, error) {
 	if f.probes, err = loadProbeDumps(filepath.Join(dir, "lists"), filepath.Join(dir, "added")); err != nil {
 		return nil, err
 	}
+	if f.cleared, err = loadClearedDumps(filepath.Join(dir, "cleared")); err != nil {
+		return nil, err
+	}
 	f.samples, err = loadSamples(filepath.Join(dir, "samples.txt"))
 	return f, err
 }
@@ -214,20 +260,48 @@ func (f *facts) info(menu string) (menuInfo, bool) {
 }
 
 // arguments lists the arguments of a menu, with the first release that has one
-// long-term lacks.
+// the first release with the menu lacks. That a real router has one more does not
+// tell since when.
 func (f *facts) arguments(menu string) map[string]string {
 	out := map[string]string{}
-	for _, v := range syntaxOrder {
-		for _, arg := range f.syntax[v].args(menu) {
+	first := ""
+	for _, v := range sortedVersions(f.syntax) {
+		args := f.syntax[v].args(menu)
+		if strings.Contains(v, "-") || len(args) == 0 {
+			continue
+		}
+		since := minorOf(v)
+		if first == "" || first == since {
+			first, since = minorOf(v), ""
+		}
+		for _, arg := range args {
 			if _, ok := out[arg]; !ok {
-				out[arg] = minorOf(v)
+				out[arg] = since
 			}
 		}
 	}
-	for _, arg := range f.syntax["7.24.8"].args(menu) {
-		out[arg] = ""
+	for _, v := range syntaxOrder {
+		for _, arg := range f.syntax[v].args(menu) {
+			if strings.Contains(v, "-") && (out[arg] == minorOf(v) || !slices.Contains(slices.Collect(maps.Keys(out)), arg)) {
+				out[arg] = ""
+			}
+		}
 	}
 	return out
+}
+
+// menuSince is the first release with a menu that long-term lacks, or "".
+func (f *facts) menuSince(menu string) string {
+	since := ""
+	for i, v := range slices.DeleteFunc(sortedVersions(f.syntax), func(v string) bool { return strings.Contains(v, "-") }) {
+		if len(f.syntax[v].args(menu)) > 0 {
+			if i > 0 {
+				since = minorOf(v)
+			}
+			break
+		}
+	}
+	return since
 }
 
 // typeOf joins the types that the releases give an argument.
@@ -354,7 +428,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	if !ok || len(args) == 0 {
 		return nil, fmt.Errorf("%s: no dump has the menu %s", own.Resource, own.Menu)
 	}
-	g.info = info
+	g.info, g.since = info, f.menuSince(own.Menu)
 	item := info.has("add")
 	if !item && info.has("find") {
 		return nil, fmt.Errorf("%s: gap: %s has items and no add: the router makes them, and the standard has no create "+
@@ -393,6 +467,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	if own.Replaced == nil && item {
 		gap("replaced: which changes need a new item")
 	}
+	if own.Example == "" {
+		gap("example: the text of resource.tf")
+	} else if _, err := own.exampleLabel(); err != nil {
+		wrong("%w", err)
+	}
 	if own.Secrets == nil {
 		gap("secrets: arguments that are a secret although the name does not tell")
 	}
@@ -426,6 +505,12 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		}
 	}
 	known("required", own.Required...)
+	for _, n := range slices.Sorted(maps.Keys(own.Careful)) {
+		known("careful", n)
+		if err := own.Careful[n].check(); err != nil {
+			wrong("careful: %s: %w", n, err)
+		}
+	}
 	for _, way := range slices.Sorted(maps.Keys(own.Removal)) {
 		known("removal: "+way, own.Removal[way]...)
 	}
@@ -505,7 +590,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	t, syntax := f.typeOf(own.Menu, arg)
 	b, probed := f.probe(own.Menu, arg)
-	out := &genAttribute{name: name, arg: arg}
+	out := &genAttribute{name: name, arg: arg, since: since}
 
 	secret := own.Secrets[name] != "" || reSecretName.MatchString(name) && own.NotSecrets[name] == ""
 	replaced := own.Replaced[name] != ""
@@ -518,10 +603,21 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.helper = "KeyDisabled: PropDisabledRw"
 		out.values = "{true, false}"
 	}
+	safe, careful := own.Careful[name]
 	if out.helper != "" && len(a.Own) == 0 {
+		if careful {
+			out.values, out.fixed = safe.testValues("Bool", secret)
+		}
 		return out, nil
 	}
 	out.helper = ""
+	sets := func(field string) (string, bool) { // what the own part has for a field
+		i := slices.IndexFunc(a.Own, func(c ownChange) bool { return c.Set == field })
+		if i < 0 {
+			return "", false
+		}
+		return a.Own[i].To, true
+	}
 	if (!entry || a.Description == "") && (name != "name" || !replaced) {
 		gap("no entry with a description")
 	}
@@ -608,6 +704,26 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		validate = addressValidation(syntax)
 	}
 
+	// Where the syntax says more than the standard reads, it would write a type or
+	// a validation that refuses what RouterOS takes.
+	_, ownType := sets("Type")
+	_, ownValidate := sets("ValidateFunc")
+	_, ownElem := sets("Elem")
+	_, ownCompare := sets("DiffSuppressFunc")
+	if kind == "Int" && t.Plural && !ownType {
+		gap("Type: the syntax has only %s, which can be a part of the value: is it a number? Say so in own", syntax.Syntax[0].Symbol)
+	}
+	if strings.Contains(syntaxText(syntax), "[!]") {
+		switch {
+		case elem != "" && elem != "ListElem()" && !ownElem:
+			gap("Elem: RouterOS takes a value with !, and %s refuses it: one in own that does not", elem)
+		case kind == "Int" && !ownType:
+			gap("Type: RouterOS takes a value with !, which a number cannot have: a Type and a ValidateFunc in own")
+		case validate != "" && !ownValidate:
+			gap("ValidateFunc: RouterOS takes a value with !, and %s refuses it: one in own that does not", validate)
+		}
+	}
+
 	// What happens to it.
 	var ways []string
 	for _, way := range slices.Sorted(maps.Keys(own.Removal)) {
@@ -619,17 +735,20 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	switch never := required || replaced || name == "name"; {
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
-	case never:
-	case hides && !keep:
-		gap("removal: keep, as %s hides that the value was removed; or an own comparison", compare)
-	case slices.Contains(info.Unset, arg) && !hides:
-		if len(ways) > 0 {
-			errs = append(errs, fmt.Errorf("%s: removal: %s: RouterOS can unset %s", own.Resource, ways[0], name))
+	case never, name == "enabled" && t.Bool && len(a.Own) == 0: // PropEnabled keeps the value, as PropDisabledRw
+	default:
+		hiddenBy := ""
+		if hides && !ownCompare {
+			hiddenBy = compare
 		}
-	case len(ways) == 0:
-		gap("removal: what clears it (empty, none, no, ...), keep or unknown; RouterOS cannot unset it")
-	case len(ways) > 1:
-		gap("removal: one of %s", strings.Join(ways, ", "))
+		var err error
+		if out.clear, err = f.clearRuleOf(own.Menu, arg, ways, hiddenBy); err != nil {
+			if text, ok := strings.CutPrefix(err.Error(), "gap: "); ok {
+				gap("%s", text)
+			} else {
+				errs = append(errs, fmt.Errorf("%s: %s: %w", own.Resource, name, err))
+			}
+		}
 	}
 
 	switch {
@@ -677,7 +796,13 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 		out.fields = changed(out.fields, a.Own)
 	}
-	if out.values == "" {
+	if to, ok := sets("Type"); ok {
+		kind = strings.TrimPrefix(to, "schema.Type")
+	}
+	switch {
+	case careful:
+		out.values, out.fixed = safe.testValues(kind, secret)
+	case out.values == "":
 		out.values = f.testValues(own.Menu, name, arg, kind, secret, t, syntax)
 	}
 	return out, errors.Join(errs...)
@@ -736,6 +861,26 @@ func (f *facts) testValues(menu, name, arg, kind string, secret bool, t rosType,
 	default:
 		v = sampleValues(arg, syntax)
 	}
+	return valuePair(kind, v)
+}
+
+// testValues are those that are safe, and whether there is only one.
+func (c ownCareful) testValues(kind string, secret bool) (pair string, fixed bool) {
+	switch {
+	case len(c.Only) == 0 || secret:
+		return "", false
+	case kind == "Bool" && len(c.Only) == 1:
+		v := yesNo(c.Only[0]) == "yes"
+		return fmt.Sprintf("{%[1]t, %[1]t}", v), true
+	case kind == "Bool":
+		return "{true, false}", false
+	case len(c.Only) == 1:
+		return "", false // The test asks for a second one, or for a reason.
+	}
+	return valuePair(kind, c.Only), false
+}
+
+func valuePair(kind string, v []string) string {
 	if len(v) < 2 || v[0] == v[1] {
 		return ""
 	}
@@ -786,7 +931,7 @@ func (o *ownPart) function() string {
 func (g *generated) source() ([]byte, error) {
 	var b strings.Builder
 	o := g.own
-	fmt.Fprintf(&b, "// Code generated by tools/schema_changes from resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
+	fmt.Fprintf(&b, generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
 	body := g.body()
 	b.WriteString("import (\n\"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema\"\n")
 	if strings.Contains(body, "validation.") {
@@ -828,8 +973,12 @@ func (g *generated) body() string {
 		b.WriteString("},\n")
 	}
 	b.WriteString("}\n\nreturn &schema.Resource{\n")
-	if o.Description != "" {
-		fmt.Fprintf(&b, "Description: %s,\n", goText(o.Description))
+	description := o.Description
+	if g.since != "" {
+		description = strings.TrimSpace(description + " RouterOS " + g.since + "+.")
+	}
+	if description != "" {
+		fmt.Fprintf(&b, "Description: %s,\n", goText(description))
 	}
 	for _, c := range []string{"Create", "Read", "Update", "Delete"} {
 		function := "Default" + system + c
@@ -846,14 +995,27 @@ func (g *generated) body() string {
 	return b.String()
 }
 
-// testData is the file of the lifecycle test.
-func (g *generated) testData() ([]byte, error) {
+// testData is the file of the lifecycle test. function: also the test itself.
+func (g *generated) testData(function bool) ([]byte, error) {
 	var b strings.Builder
 	o := g.own
-	fmt.Fprintf(&b, "// Code generated by tools/schema_changes from resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
+	fmt.Fprintf(&b, generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
+	if function {
+		b.WriteString("import \"testing\"\n\n")
+	}
 	fmt.Fprintf(&b, "var %s = lifecycle{\nresource: %q,\npath: %q,\n", o.lifecycleName(), o.Resource, o.Menu)
 	if !g.info.has("add") {
 		b.WriteString("settings: true,\n")
+	}
+	var needs []string
+	for _, n := range [][2]string{{"since", g.since}, {"pkg", o.Needs.Package}, {"arch", o.Needs.Arch},
+		{"deviceMode", o.Needs.DeviceMode}, {"hardware", o.Needs.Hardware}} {
+		if n[1] != "" {
+			needs = append(needs, fmt.Sprintf("%s: %q", n[0], n[1]))
+		}
+	}
+	if len(needs) > 0 {
+		b.WriteString("needs: needs{" + strings.Join(needs, ", ") + "},\n")
 	}
 	b.WriteString("values: map[string]pair{\n")
 	for _, a := range g.attributes {
@@ -862,6 +1024,20 @@ func (g *generated) testData() ([]byte, error) {
 		}
 	}
 	b.WriteString("},\n}\n")
+	if function {
+		var fixed strings.Builder
+		for _, a := range g.attributes {
+			if a.fixed {
+				fmt.Fprintf(&fixed, "%s: {%q},\n", goText(a.name+": "+o.Careful[a.name].Why), a.name)
+			}
+		}
+		own := ""
+		if fixed.Len() > 0 {
+			own = ", lifecycleOwn{fixed: why{\n" + fixed.String() + "}}"
+		}
+		fmt.Fprintf(&b, "\nfunc TestAcc%sTest_basic(t *testing.T) { testLifecycle(t, %s%s) }\n",
+			strings.TrimPrefix(o.lifecycleName(), "lifecycle"), o.lifecycleName(), own)
+	}
 	return format.Source([]byte(b.String()))
 }
 
@@ -890,6 +1066,7 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 	if info.has("move") {
 		b.WriteString("ordered: TODO true, if the order of the items means something, or false\n")
 	}
+	fmt.Fprintf(&b, "example: TODO the text of examples/resources/%s/resource.tf\n", resource)
 	have := descriptions(menu)
 	describe := func(name string) string {
 		if have[name] == "" || strings.Contains(have[name], "\n") {
@@ -903,9 +1080,13 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 	for _, arg := range slices.Sorted(maps.Keys(args)) {
 		name := snake(arg)
 		if name != "comment" && name != "name" && !slices.Contains(info.Unset, arg) && !slices.Contains(fresh.Required, arg) {
-			if name == "disabled" {
+			t, _ := f.typeOf(menu, arg)
+			_, err := f.clearRuleOf(menu, arg, nil, "")
+			switch hides := t.Time || len(t.Ints) > 0 && len(t.Words) > 0; {
+			case name == "disabled" || name == "enabled":
+			case hides:
 				keep = append(keep, name)
-			} else {
+			case err != nil:
 				open = append(open, name)
 			}
 		}
@@ -937,8 +1118,13 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 	}
 	fmt.Fprintf(&b, "secrets: TODO attribute and why, or {} # by the name already: %s\n", strings.Join(maybe, " "))
 	if len(open)+len(keep) > 0 {
-		fmt.Fprintf(&b, "removal: # RouterOS cannot unset these: what clears them (empty, none, no, ...), keep or unknown\n"+
-			"  empty: TODO of %s\n  keep: [%s]\n", strings.Join(open, " "), strings.Join(keep, ", "))
+		b.WriteString("removal: # what clears a value: empty, or what to send (none, no, ...); keep or unknown\n")
+		if len(open) > 0 {
+			fmt.Fprintf(&b, "  empty: TODO of %s # neither an unset nor a measurement\n", strings.Join(open, " "))
+		}
+		if len(keep) > 0 {
+			fmt.Fprintf(&b, "  keep: [%s] # the comparison hides a removal\n", strings.Join(keep, ", "))
+		}
 	}
 	b.WriteString("attributes:\n" + attrs.String())
 	return []byte(b.String()), nil
@@ -960,8 +1146,16 @@ func descriptions(menu string) map[string]string {
 }
 
 // generateCmd writes the skeleton of a menu (/ip/pool) that has no own part, or
-// lists what is missing in the own part of a resource.
+// lists what is missing in the own part of a resource; all writes the resources
+// with an own part into the provider.
 func generateCmd(what string) error {
+	if what == "all" {
+		root, err := os.Getwd()
+		if err != nil {
+			return err
+		}
+		return generateAll(root)
+	}
 	f, err := loadFacts("tools/schema_changes")
 	if err != nil {
 		return err
@@ -977,7 +1171,8 @@ func generateCmd(what string) error {
 	if err != nil {
 		return err
 	}
-	for _, part := range []func() ([]byte, error){g.source, g.testData} {
+	data := func() ([]byte, error) { return g.testData(true) }
+	for _, part := range []func() ([]byte, error){g.source, data, g.importText} {
 		b, err := part()
 		if err != nil {
 			return err

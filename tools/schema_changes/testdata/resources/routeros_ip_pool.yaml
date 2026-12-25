@@ -14,6 +14,11 @@ removal:
 extra:
   - {kind: own, set: SchemaVersion, to: "1", why: "Version 0 had the name as the ID."}
   - {kind: own, set: StateUpgraders, to: upgradeIPPool(resSchema), why: "The ID becomes .id."}
+example: |
+  resource "routeros_ip_pool" "pool" {
+    name   = "my_ip_pool"
+    ranges = ["10.0.0.100-10.0.0.200"]
+  }
 attributes:
   next_pool:
     description: >-

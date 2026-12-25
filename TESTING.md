@@ -48,6 +48,7 @@ versions should work, but nobody checks them.
 |---|---|---|
 | `go test ./routeros` (without `TF_ACC`) | no | Unit tests: serialisation, drift table, compatibility conversions, schema helpers; `testLifecycle` on a fake router |
 | `go test ./tools/...` | no | The tools themselves: the test environment, the schema check and the CI steps (`tools/ci`) |
+| `make generate` | no | Writes the resources that have an own part (`tools/schema_changes/README.md`, "Generated resources"). `go test ./tools/...` fails when it would change a file, or an own part has a gap. |
 | `make lint` | no | Static analysis with golangci-lint, only issues that are new since `origin/main`, and the use of the shared helpers. See "Static analysis". |
 | `make vulncheck` | no | Known vulnerabilities in the dependencies and in Go's standard library that the code reaches. See "Static analysis". |
 | `make examples` | no | `terraform validate` of every example in `examples/` against the provider built from the checkout. These examples are the code shown in the documentation. |

@@ -98,33 +98,111 @@ and needs no router; a release with a dump in `syntax/` needs a file here:
 go run ./tools/schema_changes -menu-dump 7.25.3
 ```
 
-## Generated resources (a proposal, ADR-0007)
+## Generated resources (ADR-0007)
 
-The generator writes a resource and its test data from the files above and from
-`resources/<resource>.yaml`, the part a person writes. Nothing in `routeros/`
-is generated yet: `testdata/generated` has what it writes for three resources
-that exist and for a menu that is missing.
+A generated resource has an own part, `resources/<resource>.yaml`, that a person
+writes. The rest comes from the files here. `make generate` writes, for each own
+part:
 
-```
-go run ./tools/schema_changes -generate /ip/pool           # the start of an own part
-go run ./tools/schema_changes -generate routeros_ip_pool   # the resource, or its gaps
-```
+- `routeros/resource_<name>.go`, and the data of its test in
+  `routeros/resource_<name>_lifecycle_test.go`, with the test function unless
+  there is one by hand in `routeros/resource_<name>_test.go`;
+- `examples/resources/<resource>/`, the example and the import;
+- its lines in `routeros/provider_generated.go`: the resource, what clears its
+  attributes, which can be unset, and the first release with an attribute; and in
+  `routeros/provider_generated_test.go` the items on which the tests try that on
+  a router.
 
-What the files do not say is a `TODO` in the start of an own part: a secret whose
-name does not tell, what `add` requires, what replaces the item, what clears a
-field, whether an argument takes several values and their order means something,
-a read-only field or a counter. The generator names each one that is left, and
-an argument without a description, and writes nothing. An entry in `own` is a
-difference from the standard and has a `kind`:
+It writes nothing while an own part has a gap, or when the provider would not
+compile. A resource that has no own part any more goes, but for its example. `TestGenerated` runs in CI and fails
+on a gap and on a file that is not what the generator writes: change the own part,
+never the file.
+
+### A new menu
+
+1. Probe it, on the three releases. Either start the workflow "Menu probe"
+   (`gh workflow run menu_probe.yml -f menus=/ip/socks`) and put the files of its
+   artifacts here, or use a test router:
+
+   ```
+   make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all
+   make schema-probe NAME=probe MENU=/ip/socks,/ip/dhcp-server/alert
+   ```
+
+2. Write the start of the own part, and answer each `TODO` in it:
+
+   ```
+   go run ./tools/schema_changes -generate /ip/socks > tools/schema_changes/resources/routeros_ip_socks.yaml
+   go run ./tools/schema_changes -generate routeros_ip_socks   # the gaps that are left, or the files
+   ```
+
+3. `make generate`, then `make docs`. Where RouterOS offers to unset a field, the
+   files in `unset/` need the line of the menu: `TestAccUnsetCompletions` prints it.
+
+If the probe cannot add an item, or wants another one next to it, write a first own
+part with only `menu` and `setup`, and probe again: `needs` are items of other
+menus, `set` are arguments that `add` needs and does not name in its error, or that
+name an item of `needs`, and `other` are arguments for a second item of another kind.
+
+### The own part
+
+| Key | What it has |
+|---|---|
+| `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation |
+| `example` | `resource.tf`, as `terraform fmt` writes it |
+| `required` | What `add` refuses to go without, only where the probe has not measured it |
+| `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
+| `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
+| `ordered` | Where the menu has `move`: whether the order of the items means something |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal) |
+| `skipped` | Read-only fields without an attribute: counters, with why |
+| `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
+| `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
+| `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks |
+| `extra` | Fields of the resource, such as `StateUpgraders` |
+
+An entry in `own` of an attribute, or in `extra`, is a difference from the standard.
+It has a reason (`why`) and a `kind`:
 
 - `dump`: the dumps do not have it, or have it wrong;
 - `own`: this menu needs it;
 - `old`: a habit or a mistake of the provider that configurations may rely on.
 
-`TestGenerateSameSchema` compiles the generated files in place of the ones in
+Code goes into `routeros/resource_<name>_own.go`, and the own part names the
+function.
+
+### What clears an attribute
+
+`cleared/<version>.txt` has what the probe measured, one argument a line:
+
+```
+/ip/socks port cleared ways=1080 value=1 items=as%20found,others%20changed new=1080,1080
+```
+
+`ways=` are `unset`, `empty` or the value to send, the best one first. An argument is
+measured on two items or more that differ in their other arguments. Each was added
+without it, and the value written first (`value=`) is one that a new item does not
+have, so the measurement cannot prove only what the probe sent. A way counts when it
+gives each item what it had without the argument (`new=`). `differs` is a default
+that depends on another argument, `never` one that nothing clears, and `unknown` has
+the reason why there is no verdict. In a menu with settings the export tells what is
+a default.
+
+The probe enables an item only to measure `disabled`. It changes the router, as for
+the lists below: use a test router. What `careful` does not allow it never writes,
+wherever the value is from: an argument is then measured with the safe values, or
+not at all. Write `careful` before the first probe of such a menu.
+
+### The tests of the generator
+
+`testdata/resources` has the own parts of three resources that the provider has by
+hand and of a menu that it lacks, and `testdata/generated` what the generator writes
+for them. `TestGenerateSameSchema` compiles these files in place of the ones in
 `routeros/` (`go build -overlay`) and compares the schemas: they are the same with
 the own entries, and `testdata/generated/differences.txt` has what differs without
-them. `TestGenerateLifecycle` runs the common test of the resources on them. After
+them. `TestGenerateLifecycle` runs the common test of the resources on them, and
+`TestGenerateNewMenu` the tests of the provider's tables on the menu it lacks. After
 a change: `go test ./tools/schema_changes -run TestGenerate -update`, and read the
 difference.
 
@@ -331,7 +409,7 @@ remove it when the router is done with tests:
 
 ```
 make testenv-up VERSION=7.25.3 NAME=probe PACKAGES=all DEVICE_MODE=container
-make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns]
+make schema-probe NAME=probe   # go run ./tools/schema_changes -list-probe [-f /ip/dns | -menu /ip/dns,/ip/pool]
 make testenv-down NAME=probe
 ```
 

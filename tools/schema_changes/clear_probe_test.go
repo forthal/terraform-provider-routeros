@@ -365,12 +365,12 @@ func TestProbeNewMenu(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dir, "a.yaml"), []byte(part), 0o644); err != nil {
 		t.Fatal(err)
 	}
-	menus, setups, err := ownMenus(dir)
-	if err != nil || !slices.Equal(menus, []string{"/ip/dhcp-server/alert"}) {
-		t.Fatalf("%v %v", menus, err)
+	parts, err := loadProbeParts(dir)
+	if err != nil || !slices.Equal(parts.menus, []string{"/ip/dhcp-server/alert"}) {
+		t.Fatalf("%v %v", parts, err)
 	}
-	p := &prober{setups: setups}
-	if s := p.setupOf(menus[0], true); s.Set["interface"] != "t012-probe" || s.Needs[0].Menu != "/interface/bridge" {
+	p := &prober{setups: parts.setups}
+	if s := p.setupOf(parts.menus[0], true); s.Set["interface"] != "t012-probe" || s.Needs[0].Menu != "/interface/bridge" {
 		t.Errorf("setup %+v", s)
 	}
 	if s := p.setupOf("/ip/pool", true); len(s.Needs) != 2 {

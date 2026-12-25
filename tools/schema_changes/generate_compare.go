@@ -164,7 +164,7 @@ func (f *facts) validationSamples(menu string) []string {
 // overlayFiles are the files that put a generated resource into the provider
 // at root, in the place of the one written by hand: its function and its test
 // data get another name, which nothing uses.
-func overlayFiles(root string, all []*generated, tests bool) (map[string]string, error) {
+func (f *facts) overlayFiles(root string, all []*generated, tests bool) (map[string]string, error) {
 	out := map[string]string{}
 	read := func(path string) (string, error) {
 		if s, ok := out[path]; ok {
@@ -177,58 +177,53 @@ func overlayFiles(root string, all []*generated, tests bool) (map[string]string,
 	if err != nil {
 		return nil, err
 	}
-	replace := func(old, new string) (bool, error) {
+	replace := func(old, new string) error {
 		for _, file := range files {
 			s, err := read(file)
 			if err != nil {
-				return false, err
+				return err
 			}
 			if strings.Contains(s, "\n"+old) {
 				out[file] = strings.Replace(s, "\n"+old, "\n"+new, 1)
-				return true, nil
+				return nil
 			}
 		}
-		return false, nil
+		return nil
+	}
+	written, err := f.outputs(root, all)
+	if err != nil {
+		return nil, err
+	}
+	for path, src := range written {
+		name := filepath.Base(path)
+		if filepath.Dir(path) != "routeros" || strings.HasSuffix(name, "_test.go") && !tests {
+			continue
+		}
+		if !strings.HasPrefix(name, "provider_generated") {
+			name = "zz_generated_" + name
+		}
+		out[filepath.Join(root, "routeros", name)] = src
 	}
 	for _, g := range all {
-		src, err := g.source()
-		if err != nil {
+		if err := replace("func "+g.own.function()+"(", "func byHand"+g.own.function()+"("); err != nil {
 			return nil, err
 		}
-		name := strings.TrimPrefix(g.own.Resource, "routeros_")
-		out[filepath.Join(root, "routeros", "zz_generated_"+name+".go")] = string(src)
-		fn := g.own.function()
-		found, err := replace("func "+fn+"(", "func byHand"+fn+"(")
-		if err != nil {
+		if err := replace("var "+g.own.lifecycleName()+" ", "var byHand"+g.own.lifecycleName()+" "); err != nil {
 			return nil, err
-		}
-		if !found { // a new resource
-			line := "ResourcesMap: map[string]*schema.Resource{\n"
-			file := filepath.Join(root, "routeros", "provider.go")
-			s, err := read(file)
-			if err != nil {
-				return nil, err
-			}
-			out[file] = strings.Replace(s, line, line+fmt.Sprintf("%q: %s(),\n", g.own.Resource, fn), 1)
-		}
-		if tests {
-			data, err := g.testData()
-			if err != nil {
-				return nil, err
-			}
-			out[filepath.Join(root, "routeros", "zz_generated_"+name+"_lifecycle_test.go")] = string(data)
-			if _, err := replace("var "+g.own.lifecycleName()+" ", "var byHand"+g.own.lifecycleName()+" "); err != nil {
-				return nil, err
-			}
 		}
 	}
 	return out, nil
 }
 
-// overlayCommand runs go with files in the place of those of the repository.
+// overlayCommand runs go with files in the place of those of the repository. One
+// without a text is not there.
 func overlayCommand(root, dir string, files map[string]string, stdin io.Reader, args ...string) ([]byte, error) {
 	replace := map[string]string{}
 	for i, path := range slices.Sorted(maps.Keys(files)) {
+		if files[path] == "" {
+			replace[path] = ""
+			continue
+		}
 		tmp := filepath.Join(dir, fmt.Sprintf("%d_%s", i, filepath.Base(path)))
 		if err := os.WriteFile(tmp, []byte(files[path]), 0o644); err != nil {
 			return nil, err
@@ -265,7 +260,7 @@ func (d difference) String() string {
 // compareGenerated compares the generated resources with those in routeros/.
 // own are Go files of the own part, by name.
 func (f *facts) compareGenerated(root, dir string, all []*generated, own map[string]string) ([]difference, error) {
-	files, err := overlayFiles(root, all, false)
+	files, err := f.overlayFiles(root, all, false)
 	if err != nil {
 		return nil, err
 	}

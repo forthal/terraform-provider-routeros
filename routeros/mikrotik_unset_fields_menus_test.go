@@ -121,7 +121,7 @@ const firewall6Fields = `
 	to-ports=8080 protocol=tcp
 `
 
-var unsettableMenus = map[string]unsettableMenu{
+var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/caps-man/access-list": {
 		item: MikrotikItem{},
 		fields: `
@@ -1330,4 +1330,4 @@ var unsettableMenus = map[string]unsettableMenu{
 	"/zerotier/interface": {
 		item: MikrotikItem{"name": "t047", "instance": "zt1", "network": "0000000000000001", "disabled": "yes"},
 	},
-}
+}, generatedUnsettableMenus)

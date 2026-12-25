@@ -2,6 +2,8 @@
 
 package routeros
 
+import "testing"
+
 var lifecycleIpDhcpServerAlert = lifecycle{
 	resource: "routeros_ip_dhcp_server_alert",
 	path:     "/ip/dhcp-server/alert",
@@ -14,3 +16,5 @@ var lifecycleIpDhcpServerAlert = lifecycle{
 		"valid_server":  {[]string{"02:00:00:00:01:01"}, []string{"02:00:00:00:01:01", "02:00:00:00:01:02"}},
 	},
 }
+
+func TestAccIpDhcpServerAlertTest_basic(t *testing.T) { testLifecycle(t, lifecycleIpDhcpServerAlert) }

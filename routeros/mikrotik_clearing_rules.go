@@ -23,7 +23,7 @@ import (
 // but does not offer it (the others are in unsettableFields), "empty", or the
 // value that means none or is the default. The default of the settings that are
 // not in clearedMenus is from an export, which leaves out the defaults.
-var clearingWays = map[string]map[string][]string{
+var clearingWays = withGenerated(map[string]map[string][]string{
 	"/caps-man/manager":           {"empty": {"package-path"}, "no": {"require-peer-certificate"}},
 	"/caps-man/manager/interface": {"no": {"forbid"}},
 	"/caps-man/provisioning": {
@@ -236,7 +236,7 @@ var clearingWays = map[string]map[string][]string{
 	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
 	"/user-manager/user/group": {"empty": {"attributes"}},
 	"/zerotier/controller":     {"empty": {"ip-range", "ip6-range", "routes"}},
-}
+}, generatedClearingWays)
 
 // assumedWays has the same for fields that were not measured, as no test router has
 // the hardware or reports the field. Most are what an update sent before there were rules:
@@ -246,7 +246,7 @@ var clearingWays = map[string]map[string][]string{
 //     measured;
 //   - yes, no and 0: the default in the manual of RouterOS, or in what a router
 //     reported. Where neither has one it is no, which RouterOS takes for each yes or no.
-var assumedWays = map[string]map[string][]string{
+var assumedWays = withGenerated(map[string]map[string][]string{
 	"/caps-man/datapath": {"unset": {"openflow-switch"}},
 	"/container": {
 		"empty": {"domain-name", "envlists", "hostname", "labels", "mountlists"},
@@ -286,7 +286,7 @@ var assumedWays = map[string]map[string][]string{
 	"/ip/hotspot/profile":          {"empty": {"rate-limit"}},
 	"/ipv6/route":                  {"no": {"suppress-hw-offload"}},
 	"/system/routerboard/settings": {"no": {"disable-pci"}},
-}
+}, generatedAssumedWays)
 
 // neededWith has the fields that RouterOS needs, or cannot clear, while another
 // field has one of the values. "" is no value. Otherwise an update clears the
@@ -342,13 +342,13 @@ type need struct {
 
 // neverCleared has the fields that nothing clears, and what else a user can do
 // about each one.
-var neverCleared = map[string]map[string]string{
+var neverCleared = withGenerated(map[string]map[string]string{
 	"/caps-man/datapath": {"arp": orReplace, "l2mtu": orReplace, "mtu": orReplace},
 	"/caps-man/security": {"tls-certificate": orReplace, "tls-mode": orReplace},
 	"/interface/wifi":    {"master-interface": ""},
 	"/ip/ipsec/policy":   {"peer": "Or name another peer.", "template": orReplace},
 	"/system/leds":       {"leds": "Or name other LEDs."},
-}
+}, generatedNeverCleared)
 
 // orReplace is for an item that can be created without the field. The option
 // -replace is no way: Terraform plans the change first, and that is refused.

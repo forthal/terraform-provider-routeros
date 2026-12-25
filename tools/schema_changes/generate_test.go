@@ -3,42 +3,55 @@ package main
 import (
 	"flag"
 	"fmt"
+	"maps"
 	"os"
 	"path/filepath"
 	"regexp"
 	"slices"
 	"strings"
 	"testing"
+
+	"gopkg.in/yaml.v3"
 )
 
-// The generator is a proposal (ADR-0007): the resources it writes are in
-// testdata/generated, and routeros/ does not use them yet. These tests are the
-// proof that it could. After a change of the generator or of an own part:
+// The own parts in testdata/resources are three resources that the provider has by
+// hand and a menu that it lacks. testdata/generated has what the generator writes
+// for them: they are the proof that it could write the ones by hand. After a change
+// of the generator or of one of them:
 //
 //	go test ./tools/schema_changes -run TestGenerate -update
 var updateGenerated = flag.Bool("update", false, "write testdata/generated again")
 
-const generatedDir = "testdata/generated"
+const (
+	examplesOfParts = "testdata/resources"
+	generatedDir    = "testdata/generated"
+)
 
-// ownParts reads all of resources/.
+// ownParts reads all of testdata/resources.
 func ownParts(t *testing.T, f *facts) []*generated {
 	t.Helper()
-	files, err := filepath.Glob("resources/*.yaml")
-	if err != nil || len(files) == 0 {
-		t.Fatalf("no own parts: %v", err)
-	}
-	var all []*generated
-	for _, file := range files {
-		g, err := f.fromFile(file)
-		if err != nil {
-			t.Fatal(err)
-		}
-		if want := g.own.Resource + ".yaml"; filepath.Base(file) != want {
-			t.Errorf("%s: it is of %s", file, g.own.Resource)
-		}
-		all = append(all, g)
+	all, err := f.fromDir(examplesOfParts)
+	if err != nil || len(all) == 0 {
+		t.Fatalf("own parts: %v", err)
 	}
 	return all
+}
+
+// TestGenerated is the check of CI: the provider has what the generator writes for
+// the own parts in resources/, and no part has a gap.
+func TestGenerated(t *testing.T) {
+	f := testFacts(t)
+	all, err := f.fromDir("resources")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := f.changes("../..", all)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, path := range slices.Sorted(maps.Keys(files)) {
+		t.Errorf("%s is not what the generator writes now: run make generate, and change the own part, not the file", path)
+	}
 }
 
 func testFacts(t *testing.T) *facts {
@@ -69,17 +82,18 @@ func golden(t *testing.T, name string, got []byte) {
 }
 
 func TestGenerateFiles(t *testing.T) {
-	for _, g := range ownParts(t, testFacts(t)) {
-		name := "resource_" + strings.TrimPrefix(g.own.Resource, "routeros_")
-		for file, write := range map[string]func() ([]byte, error){
-			name + ".go": g.source, name + "_lifecycle_test.go": g.testData,
-		} {
-			b, err := write()
-			if err != nil {
+	f := testFacts(t)
+	files, err := f.outputs("../..", ownParts(t, f))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, src := range files {
+		if *updateGenerated {
+			if err := os.MkdirAll(filepath.Dir(filepath.Join(generatedDir, path)), 0o755); err != nil {
 				t.Fatal(err)
 			}
-			golden(t, file, b)
 		}
+		golden(t, path, []byte(src))
 	}
 }
 
@@ -185,7 +199,8 @@ func TestGenerateLifecycle(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	files, err := overlayFiles(root, ownParts(t, testFacts(t)), true)
+	f := testFacts(t)
+	files, err := f.overlayFiles(root, ownParts(t, f), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -194,6 +209,87 @@ func TestGenerateLifecycle(t *testing.T) {
 	}
 	tests := []string{"TestAccIpPoolTest_basic", "TestAccUPNPSettingsTest_basic", "TestAccRadiusTest_basic", "TestAccIpDhcpServerAlertTest_basic"}
 	out, err := overlayCommand(root, t.TempDir(), files, nil, "test", "-v", "-run", "^("+strings.Join(tests, "|")+")$", "./routeros")
+	if err != nil {
+		t.Fatalf("%v\n%s", err, out)
+	}
+	for _, name := range tests {
+		if !strings.Contains(string(out), "--- PASS: "+name+" ") {
+			t.Errorf("%s has not passed:\n%s", name, out)
+		}
+	}
+}
+
+// measuredAlert is the menu that the provider lacks as if it had been probed: the
+// verdicts are made up, and the files of the probe have none.
+func measuredAlert(t *testing.T) (*facts, *ownPart) {
+	t.Helper()
+	f := testFacts(t)
+	const menu = "/ip/dhcp-server/alert"
+	two := []string{"needed", "full"}
+	f.cleared = map[string]map[string]clearBehavior{
+		"7.24.8": {menu + " on-alert": {Obs: clearDone, Ways: []string{"empty", "none"}, Value: "t012a", Items: two, New: []string{"-", "-"}},
+			menu + " valid-server": {Obs: clearNever, Value: "02:00:00:00:01:01", Items: two, New: []string{"-", "-"}}},
+		"7.25.3": {menu + " on-alert": {Obs: clearDone, Ways: []string{"unset", "empty"}, Value: "t012a", Items: two, New: []string{"-", "-"}},
+			menu + " valid-server": {Obs: clearUnknown, Why: "a test"}},
+	}
+	b, err := os.ReadFile(filepath.Join(examplesOfParts, "routeros_ip_dhcp_server_alert.yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own, err := readOwnPart("test", []byte(strings.Replace(string(b), "  unknown: [on_alert, valid_server]\n", "", 1)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	own.Setup = ownSetup{Needs: []setupItem{{Menu: "/interface/bridge", Set: map[string]string{"name": "t068"}}}, Set: map[string]string{"interface": "t068"}}
+	return f, own
+}
+
+// What the probe measured is in the tables for the provider and in those for the
+// tests on a router, and the tests of the provider take a new menu as it is.
+func TestGenerateNewMenu(t *testing.T) {
+	t.Parallel()
+	f, own := measuredAlert(t)
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	root, err := filepath.Abs("../..")
+	if err != nil {
+		t.Fatal(err)
+	}
+	files, err := f.changes(root, []*generated{g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for path, want := range map[string]string{
+		"routeros/provider_generated.go":                               `"empty": {"on-alert"}`,
+		"routeros/provider_generated_test.go":                          "on-alert=t012a | empty\n\t\tvalid-server=02:00:00:00:01:01 | never`",
+		"routeros/resource_ip_dhcp_server_alert.go":                    "func ResourceIpDhcpServerAlert()",
+		"routeros/resource_ip_dhcp_server_alert_lifecycle_test.go":     "func TestAccIpDhcpServerAlertTest_basic(",
+		"examples/resources/routeros_ip_dhcp_server_alert/import.sh":   `terraform import routeros_ip_dhcp_server_alert.alert "*1"`,
+		"examples/resources/routeros_ip_dhcp_server_alert/resource.tf": `interface    = "bridge"`,
+	} {
+		if !strings.Contains(files[path], want) {
+			t.Errorf("%s has no %s:\n%s", path, want, files[path])
+		}
+	}
+	if len(files) != 6 {
+		t.Errorf("%d files", len(files))
+	}
+	if testing.Short() {
+		t.Skip("compiles the tests of the provider")
+	}
+	overlay := map[string]string{}
+	const byHand = "resource_ip_dhcp_server_alert_own.go"
+	overlay[filepath.Join(root, "routeros", byHand)] = ownFiles(t, false)[byHand]
+	for path, src := range files {
+		overlay[filepath.Join(root, path)] = src
+	}
+	// Those that read the tables and the resources, and the test of the menu. (All
+	// others passed, too, in the nine minutes that they take.)
+	tests := []string{"TestUnsettableFieldsTables", "TestUnsettableFieldsComplete", "TestClearingRules", "TestGeneratedTables",
+		"TestSecretsAreSensitive", "TestAccIpDhcpServerAlertTest_basic"}
+	out, err := overlayCommand(root, t.TempDir(), overlay, nil, "test", "-v", "-run", "^("+strings.Join(tests, "|")+")$", "./routeros")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)
 	}
@@ -223,7 +319,7 @@ func TestGenerateGaps(t *testing.T) {
 	}
 
 	read := func(name string) string {
-		b, err := os.ReadFile(filepath.Join("resources", name+".yaml"))
+		b, err := os.ReadFile(filepath.Join(examplesOfParts, name+".yaml"))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -276,7 +372,7 @@ func TestGenerateGaps(t *testing.T) {
 // A name that sounds like a secret is Sensitive, and only a reason changes that.
 func TestGenerateSecrets(t *testing.T) {
 	f := testFacts(t)
-	b, err := os.ReadFile("resources/routeros_radius.yaml")
+	b, err := os.ReadFile(filepath.Join(examplesOfParts, "routeros_radius.yaml"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -306,5 +402,76 @@ func TestGenerateSecrets(t *testing.T) {
 	m := regexp.MustCompile("reSecretAttribute = regexp.MustCompile\\(`([^`]*)` \\+\\n\\t`([^`]*)`\\)").FindSubmatch(src)
 	if m == nil || string(m[1])+string(m[2]) != reSecretName.String() {
 		t.Errorf("reSecretName is not reSecretAttribute: %q", m)
+	}
+}
+
+// Syntax that the standard cannot write is a gap, and never a type or a
+// validation that refuses what RouterOS takes.
+func TestGenerateMisread(t *testing.T) {
+	f := testFacts(t)
+	for _, tt := range []struct{ menu, arg, own, want string }{
+		{"/ipv6/firewall/raw", "dst-limit", "", "gap: dst_limit: Type: the syntax has only Count"},
+		{"/ipv6/firewall/raw", "dst-limit", "{kind: dump, set: Type, to: schema.TypeString, why: Cut short.}", ""},
+		{"/interface/bridge/nat", "vlan-id", "", "gap: vlan_id: Type: RouterOS takes a value with !"},
+		{"/interface/bridge/nat", "src-mac-address", "", "gap: src_mac_address: ValidateFunc: RouterOS takes a value with !"},
+		{"/interface/bridge/nat", "src-mac-address", "{kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: A mask.}", ""},
+	} {
+		var a ownAttribute
+		list := false
+		a.Description, a.List = "A test.", &list
+		if tt.own != "" {
+			var c ownChange
+			if err := yaml.Unmarshal([]byte(tt.own), &c); err != nil {
+				t.Fatal(err)
+			}
+			a.Own = []ownChange{c}
+		}
+		name := snake(tt.arg)
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Attributes: map[string]ownAttribute{name: a},
+			Removal: map[string][]string{"unknown": {name}}}
+		info, _ := f.info(tt.menu)
+		info.Unset = nil
+		for v := range f.menus {
+			m := f.menus[v][tt.menu]
+			m.Unset = nil
+			f.menus[v][tt.menu] = m
+		}
+		got, err := f.argument(own, info, name, tt.arg, "", false)
+		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
+			t.Errorf("%s %q: want %q, got %v", tt.arg, tt.own, tt.want, err)
+		}
+		if tt.arg == "dst-limit" && tt.own != "" && !strings.HasPrefix(got.values, `{"`) {
+			t.Errorf("the values of a text: %s", got.values)
+		}
+	}
+}
+
+// The tests write only the values that the own part calls safe.
+func TestGenerateCareful(t *testing.T) {
+	f, own := measuredAlert(t)
+	own.Setup.Set = nil
+	own.Careful = map[string]ownCareful{
+		"interface": {Only: []string{"safe-a", "safe-b"}, Why: "The router can be behind another one."},
+		"disabled":  {Only: []string{"yes"}, Why: "It sends requests."},
+	}
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	b, err := g.testData(true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{`{"safe-a", "safe-b"}`, "{true, true}", `"disabled: It sends requests.": {"disabled"}`} {
+		if !strings.Contains(string(b), want) {
+			t.Errorf("no %s in\n%s", want, b)
+		}
+	}
+	if item, err := f.sampleItem(own, g.info); err != nil || item["interface"] != "safe-a" {
+		t.Errorf("%v %v", item, err)
+	}
+	own.Careful["watch"] = ownCareful{Only: []string{"no"}, Why: "A typo."}
+	if _, err := f.generate(own); err == nil || !strings.Contains(err.Error(), "careful: /ip/dhcp-server/alert has no argument for watch") {
+		t.Errorf("%v", err)
 	}
 }

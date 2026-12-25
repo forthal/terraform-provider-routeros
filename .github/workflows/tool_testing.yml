@@ -17,8 +17,10 @@ on:
       - 'devel'
     paths:
       - 'tools/**'
-      # The type check reads the provider's schemas.
+      # The type check reads the provider's schemas, and TestGenerated the
+      # generated resources and their examples.
       - 'routeros/**'
+      - 'examples/resources/**'
       # tools/helpers compares its rules with the table of helpers there.
       - 'AGENTS.md'
       - 'go.mod'
@@ -52,6 +54,9 @@ jobs:
       - name: go vet ./tools/...
         run: go vet ./tools/...
 
+      # TestGenerated fails on a gap in an own part, and where make generate would
+      # write another file than the one in the branch.
+      #
       # As if this were a run on main started by the release watch: the tests
       # must not take the run's own GITHUB_* variables for theirs.
       - name: go test ./tools/...

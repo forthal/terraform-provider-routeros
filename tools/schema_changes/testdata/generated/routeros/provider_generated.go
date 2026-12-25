@@ -23,6 +23,9 @@ var generatedClearingWays = map[string]map[string][]string{}
 
 // What the own part says.
 var generatedAssumedWays = map[string]map[string][]string{
+	"/ip/dhcp-server/alert": {
+		"empty": {"on-alert", "valid-server"},
+	},
 	"/ip/pool": {
 		"none": {"next-pool"},
 	},

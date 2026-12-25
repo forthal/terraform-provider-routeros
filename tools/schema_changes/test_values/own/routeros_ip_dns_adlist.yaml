@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dns_adlist
+menu: /ip/dns/adlist
+setup:
+  needs:
+    - {menu: /file, set: {contents: 0.0.0.0 a.example, name: lifecycle-a.txt}}
+    - {menu: /file, set: {contents: 0.0.0.0 b.example, name: lifecycle-b.txt}}
+  set: {file: lifecycle-a.txt}
+  other: {file: lifecycle-b.txt}
+test:
+  config:
+    why: Files that the values name.
+    hcl: |
+      resource "routeros_file" "a" {
+        name     = "lifecycle-a.txt"
+        contents = "0.0.0.0 a.example"
+      }
+      resource "routeros_file" "b" {
+        name     = "lifecycle-b.txt"
+        contents = "0.0.0.0 b.example"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    file: [{ref: routeros_file.a.name, is: lifecycle-a.txt}, {ref: routeros_file.b.name, is: lifecycle-b.txt}]
+    ssl_verify: [false, true]
+  apart:
+    - why: The schema refuses these next to another one of the first test.
+      values:
+        url: ['https://192.0.2.1/a', 'https://192.0.2.1/b']

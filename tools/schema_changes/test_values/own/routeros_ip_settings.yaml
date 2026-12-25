@@ -1,0 +1,31 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_settings
+menu: /ip/settings
+careful:
+  ip_forward:
+    only: ["yes"]
+    why: Without it the router passes nothing on, also not to a test in another network.
+  max_neighbor_entries:
+    only: ["8000", "9000"]
+    why: With too few entries the router finds none of its neighbors, and answers nobody.
+test:
+  values:
+    accept_redirects: [false, true]
+    accept_source_route: [false, true]
+    allow_fast_path: [false, true]
+    arp_timeout: [10s, 20s]
+    icmp_errors_use_inbound_interface_address: [false, true]
+    icmp_rate_limit: [20, 30]
+    icmp_rate_mask: ["1", "2"]
+    ip_forward: [true, true]
+    ipv4_fragment_time: [20, 25]
+    ipv4_high_fragment_thresh: [4194303, 4194302]
+    ipv4_multipath_hash_policy: [l3, l3-inner]
+    max_neighbor_entries: [8000, 9000]
+    rp_filter: [loose, "no"]
+    secure_redirects: [false, true]
+    send_redirects: [false, true]
+    tcp_syncookies: [false, true]
+    tcp_timestamps: [disabled, enabled]
+  fixed:
+    ip_forward: Without it the router routes nothing, also not for the test.

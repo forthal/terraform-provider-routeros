@@ -1,0 +1,21 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_access_list
+menu: /interface/wifi/access-list
+setup:
+  other: {action: reject, interface: any}
+test:
+  values:
+    action: [accept, query-radius]
+    allow_signal_out_of_range: [always, 10s]
+    client_isolation: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interface: [all, any]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    mac_address_mask: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    passphrase: [lifecycle-Test-1, lifecycle-Test-2]
+    radius_accounting: [false, true]
+    signal_range: ["1", "2"]
+    ssid_regexp: [lifecycle, lifecycle-changed]
+    time: [1h-2h, 3h-4h]
+    vlan_id: ["3", "4"]

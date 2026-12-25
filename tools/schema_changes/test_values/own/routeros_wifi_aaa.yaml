@@ -1,0 +1,17 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_aaa
+menu: /interface/wifi/aaa
+setup:
+  other: {mac-caching: 1m}
+test:
+  values:
+    called_format: ['AA-AA-AA-AA-AA-AA:S', 'AA:AA:AA:AA:AA:AA:S']
+    calling_format: ['AA:AA:AA:AA:AA:AA', AA-AA-AA-AA-AA-AA]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interim_update: [disabled, "90"]
+    mac_caching: [disabled, "90"]
+    name: [lifecycle, lifecycle-changed]
+    nas_identifier: [lifecycle, lifecycle-changed]
+    password_format: ['AA:AA:AA:AA:AA:AA', AA-AA-AA-AA-AA-AA]
+    username_format: ['AA:AA:AA:AA:AA:AA', AA-AA-AA-AA-AA-AA]

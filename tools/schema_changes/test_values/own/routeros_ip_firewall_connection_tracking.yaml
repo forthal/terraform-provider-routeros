@@ -1,0 +1,26 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_firewall_connection_tracking
+menu: /ip/firewall/connection/tracking
+careful:
+  enabled:
+    only: [auto, "yes"]
+    why: Without connection tracking NAT stops, and a firewall that lets established connections in drops them.
+test:
+  values:
+    enabled: [auto, "yes"]
+    generic_timeout: [3m, 4m]
+    icmp_timeout: [3m, 4m]
+    liberal_tcp_tracking: [false, true]
+    loose_tcp_tracking: [false, true]
+    tcp_close_timeout: [3m, 4m]
+    tcp_close_wait_timeout: [3m, 4m]
+    tcp_established_timeout: [3m, 4m]
+    tcp_fin_wait_timeout: [3m, 4m]
+    tcp_last_ack_timeout: [3m, 4m]
+    tcp_max_retrans_timeout: [3m, 4m]
+    tcp_syn_received_timeout: [3m, 4m]
+    tcp_syn_sent_timeout: [3m, 4m]
+    tcp_time_wait_timeout: [3m, 4m]
+    tcp_unacked_timeout: [3m, 4m]
+    udp_stream_timeout: [3m, 4m]
+    udp_timeout: [3m, 4m]

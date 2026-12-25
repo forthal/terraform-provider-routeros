@@ -1,0 +1,55 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_hotspot
+menu: /ip/hotspot
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it stops everybody on the interface who has not logged in.
+  interface:
+    only: [lifecycle-a, lifecycle-b, lifecycle-hotspot-a, lifecycle-hotspot-b]
+    why: A hotspot stops everybody on its interface who has not logged in.
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+    - {menu: /ip/hotspot/profile, set: {name: lifecycle-a}}
+    - {menu: /ip/hotspot/profile, set: {name: lifecycle-b}}
+  set: {disabled: "yes", interface: lifecycle-a}
+  other: {disabled: "yes", interface: lifecycle-b, profile: lifecycle-a}
+test:
+  config:
+    why: Bridges, hotspot profiles and address pools that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ip_hotspot_profile" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_hotspot_profile" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+  values:
+    address_pool: [{ref: routeros_ip_pool.a.name, is: lifecycle-a}, {ref: routeros_ip_pool.b.name, is: lifecycle-b}]
+    addresses_per_mac: ["1", "3"]
+    disabled: [true, true]
+    idle_timeout: [6m, 7m]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    login_timeout: [6m, 7m]
+    name: [lifecycle, lifecycle-changed]
+    profile: [{ref: routeros_ip_hotspot_profile.a.name, is: lifecycle-a}, {ref: routeros_ip_hotspot_profile.b.name, is: lifecycle-b}]
+  untested:
+    keepalive_timeout: 'The provider never sends it: MetaSkipFields has it.'
+  fixed:
+    disabled: Enabled, it takes over the traffic of the interface.

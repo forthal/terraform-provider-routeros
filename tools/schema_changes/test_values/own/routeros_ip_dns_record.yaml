@@ -1,0 +1,50 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_dns_record
+menu: /ip/dns/static
+setup:
+  set: {address: 192.0.2.1, type: A}
+  other: {address: '2001:db8::1', ttl: 1h, type: AAAA}
+test:
+  values:
+    address: [192.0.2.1, 192.0.2.2]
+    address_list: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    match_subdomain: [false, true]
+    name: [lifecycle, lifecycle-changed]
+    ttl: [8m, 10m]
+    type: [A, A]
+  fixed:
+    type: The other types take other arguments, and have tests of their own.
+  apart:
+    - why: These need `name = lifecycle.example` and `type = CNAME`.
+      with: {name: lifecycle.example, type: CNAME}
+      values:
+        cname: [lifecycle.example, lifecycle-changed.example]
+    - why: These need `name = lifecycle.example` and `type = FWD`.
+      with: {name: lifecycle.example, type: FWD}
+      values:
+        forward_to: [192.0.2.1, 192.0.2.2]
+    - why: These need `name = lifecycle.example` and `type = MX`.
+      with: {name: lifecycle.example, type: MX}
+      values:
+        mx_exchange: [lifecycle.example, lifecycle-changed.example]
+        mx_preference: [35, 36]
+    - why: These need `name = lifecycle.example` and `type = NS`.
+      with: {name: lifecycle.example, type: NS}
+      values:
+        ns: [lifecycle.example, lifecycle-changed.example]
+    - why: These need no `name`.
+      values:
+        regexp: [lifecycle, lifecycle-changed]
+    - why: These need `name = lifecycle.example` and `type = SRV`.
+      with: {name: lifecycle.example, type: SRV}
+      values:
+        srv_port: [5060, 5061]
+        srv_priority: [3, 4]
+        srv_target: [lifecycle.example, lifecycle-changed.example]
+        srv_weight: ["5", "6"]
+    - why: These need `name = lifecycle.example` and `type = TXT`.
+      with: {name: lifecycle.example, type: TXT}
+      values:
+        text: [lifecycle, lifecycle-changed]

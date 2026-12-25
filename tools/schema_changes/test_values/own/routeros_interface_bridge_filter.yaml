@@ -1,0 +1,90 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_bridge_filter
+menu: /interface/bridge/filter
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [input, forward, output]
+    why: A rule in a chain of the router can drop the connection of the test.
+setup:
+  set: {action: accept, chain: lifecycle-1}
+  other: {action: drop, chain: lifecycle, mac-protocol: ip}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    action: [passthrough, return]
+    chain: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dst_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+    in_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    in_bridge_list: [all, dynamic]
+    in_interface: [ether2, ether3]
+    in_interface_list: [all, dynamic]
+    ingress_priority: ["1", "4"]
+    limit: ['10,5', '20,5']
+    log: [false, true]
+    log_prefix: [lifecycle, lifecycle-changed]
+    mac_protocol: ["802.2", arp]
+    out_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    out_bridge_list: [all, dynamic]
+    out_interface: [ether2, ether3]
+    out_interface_list: [all, dynamic]
+    packet_mark: [lifecycle, lifecycle-changed]
+    packet_type: [broadcast, host]
+    src_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+  apart:
+    - why: These need `action = jump` and `mac_protocol = arp`.
+      with: {action: jump, mac_protocol: arp}
+      values:
+        arp_dst_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+        arp_gratuitous: ["no", "yes"]
+        arp_hardware_type: ["1", '!1']
+        arp_opcode: [request, reply]
+        arp_packet_type: ["0x800", "5"]
+        arp_src_address: [192.0.2.1/32, 192.0.2.0/24]
+        arp_src_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+        jump_target: [lifecycle-jump, lifecycle-jump-changed]
+    - why: These need `action = mark-packet` and `ip_protocol = tcp` and `mac_protocol = ip`.
+      with: {action: mark-packet, ip_protocol: tcp, mac_protocol: ip}
+      values:
+        dst_address: [192.0.2.1/32, 192.0.2.0/24]
+        dst_port: ["80", "443"]
+        new_packet_mark: [lifecycle, lifecycle-changed]
+        src_address: [192.0.2.1/32, 192.0.2.0/24]
+        src_port: ["80", "443"]
+        tls_host: [example.com, example.org]
+    - why: These need `action = set-priority` and `mac_protocol = ip`.
+      with: {action: set-priority, mac_protocol: ip}
+      values:
+        ip_protocol: [dccp, '!47']
+        new_priority: [from-ingress, "5"]
+        passthrough: [true, false]
+    - why: These need `dst_mac_address = 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF` and `mac_protocol = length`.
+      with: {dst_mac_address: '01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF', mac_protocol: length}
+      values:
+        stp_flags: [topology-change, topology-change-ack]
+        stp_forward_delay: ["5", "6"]
+        stp_hello_time: ["5", "6"]
+        stp_max_age: ["5", "6"]
+        stp_port: ["5", "6"]
+        stp_root_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+        stp_root_cost: ["5", "6"]
+        stp_root_priority: ["5", "6"]
+        stp_sender_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+        stp_sender_priority: ["5", "6"]
+        stp_type: [config, tcn]
+    - why: These need `mac_protocol = vlan`.
+      with: {mac_protocol: vlan}
+      values:
+        vlan_encap: [ip, arp]
+        vlan_id: ["5", "4095"]
+        vlan_priority: ["1", "3"]

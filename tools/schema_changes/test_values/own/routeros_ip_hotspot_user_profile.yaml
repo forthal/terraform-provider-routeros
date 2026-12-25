@@ -1,0 +1,59 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_hotspot_user_profile
+menu: /ip/hotspot/user/profile
+setup:
+  other: {add-mac-cookie: "no", shared-users: "4"}
+test:
+  config:
+    why: Address pools and simple queues that the values name.
+    hcl: |
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+      resource "routeros_queue_simple" "a" {
+        name   = "lifecycle-a"
+        target = ["192.0.2.101/32"]
+      }
+      resource "routeros_queue_simple" "b" {
+        name   = "lifecycle-b"
+        target = ["192.0.2.102/32"]
+      }
+  values:
+    add_mac_cookie: [true, false]
+    address_list: [[lifecycle], [lifecycle-changed]]
+    address_pool: [{ref: routeros_ip_pool.a.name, is: lifecycle-a}, {ref: routeros_ip_pool.b.name, is: lifecycle-b}]
+    advertise_timeout: [immediately, never]
+    advertise_url: ['https://192.0.2.1/a', 'https://192.0.2.1/b']
+    idle_timeout: [6m, 7m]
+    incoming_filter: [lifecycle, lifecycle-changed]
+    incoming_packet_mark: [lifecycle, lifecycle-changed]
+    insert_queue_before: [bottom, first]
+    keepalive_timeout: [3m, 4m]
+    mac_cookie_timeout: [3d, 1d]
+    name: [lifecycle, lifecycle-changed]
+    on_login: [':log info lifecycle', ':log info lifecycle-changed']
+    on_logout: [':log info lifecycle', ':log info lifecycle-changed']
+    open_status_page: [always, http-login]
+    outgoing_filter: [lifecycle, lifecycle-changed]
+    outgoing_packet_mark: [lifecycle, lifecycle-changed]
+    parent_queue: [{ref: routeros_queue_simple.a.name, is: lifecycle-a}, {ref: routeros_queue_simple.b.name, is: lifecycle-b}]
+    queue_type: [default-small, ethernet-default]
+    rate_limit: [1M/1M, 2M/2M]
+    session_timeout: [1h, 2h]
+    shared_users: ["2", "3"]
+    status_autorefresh: [2m, 3m]
+    transparent_proxy: [false, true]
+  apart:
+    - why: These need `advertise_url = https://192.0.2.1/a` and `transparent_proxy = yes`.
+      with: {advertise_url: 'https://192.0.2.1/a', transparent_proxy: true}
+      values:
+        advertise: [false, true]
+    - why: These need `advertise = yes` and `transparent_proxy = yes`.
+      with: {advertise: true, transparent_proxy: true}
+      values:
+        advertise_interval: [[10s], [20s]]

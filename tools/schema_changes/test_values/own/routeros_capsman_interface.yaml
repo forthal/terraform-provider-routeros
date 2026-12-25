@@ -1,0 +1,26 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_interface
+menu: /caps-man/interface
+needs: {package: wireless}
+setup:
+  needs:
+    - {menu: /caps-man/configuration, set: {name: lifecycle-a}}
+    - {menu: /caps-man/configuration, set: {name: lifecycle-b}}
+  set: {radio-mac: '02:00:00:00:44:01'}
+  other: {configuration: lifecycle-a, radio-mac: '02:00:00:00:44:03'}
+test:
+  values:
+    arp_timeout: [1m, auto]
+    channel: [{frequency: "2412"}, {frequency: "2437"}]
+    comment: [lifecycle, lifecycle changed]
+    configuration: [{ssid: lifecycle}, {ssid: lifecycle-changed}]
+    datapath: [{client_to_client_forwarding: "true"}, {client_to_client_forwarding: "false"}]
+    disabled: [true, false]
+    mac_address: ['02:00:00:00:44:01', '02:00:00:00:44:03']
+    name: [lifecycle, lifecycle-changed]
+    radio_mac: ['02:00:00:00:44:02', '02:00:00:00:44:04']
+    radio_name: [lifecycle, lifecycle-changed]
+    rates: [{basic: '6Mbps,12Mbps'}, {basic: 24Mbps}]
+    security: [{authentication_types: wpa2-psk, passphrase: lifecycle-Test-1}, {authentication_types: wpa2-eap, passphrase: lifecycle-Test-2}]
+  untested:
+    master_interface: Needs another interface with a radio.

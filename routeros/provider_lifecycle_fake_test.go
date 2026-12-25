@@ -34,6 +34,7 @@ type fakeRouter struct {
 	version  string
 	mu       sync.Mutex
 	settings map[string]bool           // the menus with set and no add
+	keys     map[string]string         // what says which item it is, by such a menu: set does not take it
 	menus    map[string][]MikrotikItem // the items by path
 	last     int
 	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
@@ -108,14 +109,18 @@ func testInOwnProcess(t *testing.T) bool {
 // testFakeRouter starts a router for the test r and points the provider at it.
 func testFakeRouter(t *testing.T, r *lifecycleRun) *fakeRouter {
 	t.Helper()
-	f := &fakeRouter{version: fakeVersion, settings: map[string]bool{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}}
+	f := &fakeRouter{version: fakeVersion, settings: map[string]bool{}, keys: map[string]string{}, menus: map[string][]MikrotikItem{}, refuses: map[string]string{}}
+	if r.by != "" {
+		f.keys[r.path] = r.field(r.by)
+	}
 	if r.settings {
 		item := MikrotikItem{}
-		if v, ok := r.values[KeyName]; ok && r.named() {
-			item = MikrotikItem{".id": "*A", KeyName: fmt.Sprint(plain(v[0]))}
-		}
 		f.settings[r.path] = true
-		f.menus[r.path] = []MikrotikItem{item}
+		if v, ok := r.values[r.key()]; ok {
+			item = MikrotikItem{".id": "*A", r.field(r.key()): fmt.Sprint(plain(v[0]))}
+			f.menus[r.path] = []MikrotikItem{{".id": "*9", r.field(r.key()): "of-the-router"}}
+		}
+		f.menus[r.path] = append(f.menus[r.path], item)
 	}
 	srv := httptest.NewServer(f)
 	t.Cleanup(srv.Close)
@@ -247,8 +252,12 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 	case http.MethodPost:
 		if menu, ok := strings.CutSuffix(menu, "/set"); ok {
+			if _, ok := sent[f.keys[menu]]; ok {
+				reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "unknown parameter " + f.keys[menu]})
+				return
+			}
 			for _, item := range f.menus[menu] {
-				if item[".id"] == sent[".id"] || f.settings[menu] {
+				if item[".id"] == sent[".id"] || f.settings[menu] && item[".id"] == "" {
 					item.set(sent)
 					reply(http.StatusOK, []MikrotikItem{})
 					return
@@ -340,7 +349,7 @@ func (f *fakeRouter) serveAPI(conn net.Conn) {
 		}
 		item, query := MikrotikItem{}, url.Values{}
 		for _, word := range words[1:] {
-			k, v, _ := strings.Cut(word[1:], "=")
+			k, v, _ := strings.Cut(strings.TrimPrefix(word[1:], "="), "=") // ?name=value, or ?=name=value
 			if word[0] == '?' {
 				query.Set(k, v)
 			} else {
@@ -834,6 +843,8 @@ func TestLifecycleData(t *testing.T) {
 		"fixed": {steering(same), lifecycleOwn{fixed: why{"x": {"rrm"}},
 			values: map[string]ownValue{"rrm": {pair{true, true}, "x"}}}, ""},
 		"fixed with two values":   {steering(same), lifecycleOwn{fixed: why{"x": {"rrm"}}}, "rrm is fixed and has two values"},
+		"by, with two values":     {steering(func(l *lifecycle) { l.settings, l.by = true, "name" }), lifecycleOwn{}, "by: name says which item"},
+		"by, not a settings menu": {steering(func(l *lifecycle) { l.by, l.values["name"] = "name", pair{"a", "a"} }), lifecycleOwn{fixed: why{"x": {"name"}}}, "by: name says which item"},
 		"own value, no reason":    {steering(same), lifecycleOwn{values: map[string]ownValue{"rrm": {pair: pair{false, true}}}}, "values: no reason for rrm"},
 		"another type":            {steering(func(l *lifecycle) { l.values["rrm"] = pair{"yes", false} }), lifecycleOwn{}, "rrm is a TypeBool"},
 		"unknown argument":        {steering(func(l *lifecycle) { l.values["x"] = pair{"a", "b"} }), lifecycleOwn{}, "values: no argument x"},

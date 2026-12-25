@@ -314,6 +314,10 @@ func (f *facts) testPlan(g *generated) (map[string]testPair, []apartTest, error)
 		if name == o.Adopted.By && pair.values[0] == pair.values[1] && pair.fixed == "" {
 			pair.fixed = "it says which item it is"
 		}
+		if name == o.Adopted.By && pair.values[0] != pair.values[1] {
+			fail("test.values: %s says which item it is: the same value twice, as the test puts back only that item", name)
+			continue
+		}
 		switch same := pair.values[0] == pair.values[1]; {
 		case same && pair.fixed == "":
 			fail("test: %s has the same value twice: another one, or a reason in test.fixed", name)
@@ -447,6 +451,9 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		fmt.Fprintf(&b, "var %s = lifecycle{\nresource: %q,\npath: %q,\n", name, o.Resource, o.Menu)
 		if !g.info.has("add") {
 			b.WriteString("settings: true,\n")
+		}
+		if _, ok := plan[o.Adopted.By]; ok && o.Adopted.By != "" {
+			fmt.Fprintf(&b, "by: %q,\n", o.Adopted.By)
 		}
 		var needs []string
 		for _, n := range [][2]string{{"since", g.since}, {"pkg", o.Needs.Package}, {"arch", o.Needs.Arch},

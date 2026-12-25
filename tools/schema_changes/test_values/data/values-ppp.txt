@@ -1,0 +1,20 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/ppp/aaa accounting yes no # yes or no
+/ppp/aaa enable-ipv6-accounting no yes # yes or no
+/ppp/aaa interim-update 1m 2m # chosen by hand from the syntax, not tried
+/ppp/aaa use-circuit-id-in-nas-port-id no yes # yes or no
+/ppp/aaa use-radius no yes # yes or no
+/ppp/secret caller-id lifecycle lifecycle-changed # text
+/ppp/secret comment lifecycle lifecycle%20changed # text
+/ppp/secret disabled no yes # yes or no
+/ppp/secret ipv6-routes 2001:db8:1::/64 2001:db8:2::/64 # chosen by hand from the syntax, not tried
+/ppp/secret limit-bytes-in 1000 2000 # chosen by hand from the syntax, not tried
+/ppp/secret limit-bytes-out 1000 2000 # chosen by hand from the syntax, not tried
+/ppp/secret local-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ppp/secret name lifecycle lifecycle-changed # text
+/ppp/secret password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/ppp/secret profile default default-encryption # measured, see lists/
+/ppp/secret remote-address 192.0.2.1 192.0.2.2 # measured, see lists/
+/ppp/secret remote-ipv6-prefix 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/ppp/secret routes 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
+/ppp/secret service any async # measured, see lists/

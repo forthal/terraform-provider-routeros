@@ -1,0 +1,46 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_route
+menu: /ipv6/route
+careful:
+  dst_address:
+    only: ['2001:db8:1::/64', '2001:db8:2::/64', '2001:db8:47::/64', '2001:db8:48::/64']
+    why: Another route can take the connection of the test; nobody has these addresses.
+setup:
+  needs:
+    - {menu: /routing/table, set: {fib: "", name: lifecycle-a}}
+    - {menu: /routing/table, set: {fib: "", name: lifecycle-b}}
+  set: {dst-address: '2001:db8:47::/64', gateway: '2001:db8::1'}
+  other: {distance: "30", dst-address: '2001:db8:48::/64', gateway: '2001:db8::2', routing-table: lifecycle-a}
+test:
+  config:
+    why: Bridges and routing tables that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_routing_table" "a" {
+        name = "lifecycle-a"
+        fib  = true
+      }
+      resource "routeros_routing_table" "b" {
+        name = "lifecycle-b"
+        fib  = true
+      }
+  values:
+    blackhole: [false, true]
+    check_gateway: [arp, bfd]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    distance: [5, 35]
+    dst_address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    gateway: ['2001:db8::1', '2001:db8::2']
+    pref_src: ['2001:db8::1', '2001:db8::2']
+    routing_table: [{ref: routeros_routing_table.a.name, is: lifecycle-a}, {ref: routeros_routing_table.b.name, is: lifecycle-b}]
+    scope: [20, 25]
+    target_scope: [11, 12]
+    vrf_interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+  untested:
+    suppress_hw_offload: No router that was measured has it.

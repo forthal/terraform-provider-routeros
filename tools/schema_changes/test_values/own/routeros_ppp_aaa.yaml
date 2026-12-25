@@ -1,0 +1,10 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ppp_aaa
+menu: /ppp/aaa
+test:
+  values:
+    accounting: [true, false]
+    enable_ipv6_accounting: [false, true]
+    interim_update: [1m, 2m]
+    use_circuit_id_in_nas_port_id: [false, true]
+    use_radius: [false, true]

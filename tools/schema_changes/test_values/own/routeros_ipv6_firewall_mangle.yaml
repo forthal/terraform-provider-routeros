@@ -1,0 +1,110 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_firewall_mangle
+menu: /ipv6/firewall/mangle
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [prerouting, input, forward, output, postrouting]
+    why: A rule in a chain of the router can send the connection of the test elsewhere.
+setup:
+  set: {action: accept, chain: lifecycle-1}
+  other: {action: mark-packet, chain: lifecycle-2, new-packet-mark: other, passthrough: "no"}
+test:
+  config:
+    why: Routing tables that the values name.
+    hcl: |
+      resource "routeros_routing_table" "a" {
+        name = "lifecycle-a"
+        fib  = true
+      }
+      resource "routeros_routing_table" "b" {
+        name = "lifecycle-b"
+        fib  = true
+      }
+  values:
+    action: [passthrough, return]
+    chain: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    connection_bytes: ["1", "2"]
+    connection_mark: [lifecycle, lifecycle-changed]
+    connection_nat_state: [[dstnat], [srcnat]]
+    connection_rate: [0-1000, 1000-2000]
+    connection_state: [[established], [invalid]]
+    connection_type: [ftp, h323]
+    content: [lifecycle, lifecycle-changed]
+    disabled: [false, true]
+    dscp: ["1", "2"]
+    dst_address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    dst_address_list: [lifecycle, lifecycle-changed]
+    dst_address_type: [[anycast], [multicast]]
+    dst_limit: ['10,5,dst-address/1m', '20,5,src-address/1m']
+    hop_limit: ['equal:5', 'equal:64']
+    in_bridge_port: [all-ethernet, all-ppp]
+    in_bridge_port_list: [all, dynamic]
+    in_interface: [all-ethernet, all-ppp]
+    in_interface_list: [all, dynamic]
+    ingress_priority: ["1", "2"]
+    ipsec_policy: ['in,ipsec', 'in,none']
+    limit: ['10,5:packet', '20,5:packet']
+    log: [false, true]
+    log_prefix: [lifecycle, lifecycle-changed]
+    nth: ['2,1', '3,1']
+    out_bridge_port: [all-ethernet, all-ppp]
+    out_bridge_port_list: [all, dynamic]
+    out_interface: [all-ethernet, all-ppp]
+    out_interface_list: [all, dynamic]
+    packet_mark: [lifecycle, lifecycle-changed]
+    packet_size: [100-200, 300-400]
+    passthrough: [false, true]
+    per_connection_classifier: ['both-addresses:2/0', 'both-addresses:2/1']
+    priority: ["1", "2"]
+    protocol: [dccp, ddp]
+    random: ["1", "2"]
+    routing_mark: [{ref: routeros_routing_table.a.name, is: lifecycle-a}, {ref: routeros_routing_table.b.name, is: lifecycle-b}]
+    src_address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    src_address_list: [lifecycle, lifecycle-changed]
+    src_address_type: [[anycast], [multicast]]
+    src_mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    time: [[1h-2h, mon], [8h-16h, mon, tue]]
+  apart:
+    - why: These need `action = add-src-to-address-list` and `protocol = tcp`.
+      with: {action: add-src-to-address-list, protocol: tcp}
+      values:
+        address_list: [lifecycle, lifecycle-changed]
+        address_list_timeout: [1m, 2m]
+        connection_limit: ['100,64', '200,48']
+        dst_port: [["80"], ["443"]]
+        port: [["80"], ["443"]]
+        src_port: [["80"], ["443"]]
+        tcp_flags: [syn, ack]
+        tcp_mss: [100-200, 300-400]
+        tls_host: [example.com, example.org]
+    - why: These need `action = mark-connection` and `protocol = icmpv6`.
+      with: {action: mark-connection, protocol: icmpv6}
+      values:
+        icmp_options: ['128:0', '129:0']
+        new_connection_mark: [lifecycle, lifecycle-changed]
+    - why: These need `action = change-dscp`.
+      with: {action: change-dscp}
+      values:
+        new_dscp: [5, 6]
+    - why: These need `action = change-hop-limit`.
+      with: {action: change-hop-limit}
+      values:
+        new_hop_limit: ['set:5', 'set:64']
+    - why: These need `action = change-mss` and `protocol = tcp` and `tcp_flags = syn`.
+      with: {action: change-mss, protocol: tcp, tcp_flags: syn}
+      values:
+        new_mss: ["40", "41"]
+    - why: These need `action = mark-packet`.
+      with: {action: mark-packet}
+      values:
+        new_packet_mark: [lifecycle, lifecycle-changed]
+    - why: These need `action = set-priority`.
+      with: {action: set-priority}
+      values:
+        new_priority: [from-dscp, from-dscp-high-3-bits]
+    - why: These need `action = mark-routing`.
+      with: {action: mark-routing}
+      values:
+        new_routing_mark: [{ref: routeros_routing_table.a.name, is: lifecycle-a}, {ref: routeros_routing_table.b.name, is: lifecycle-b}]

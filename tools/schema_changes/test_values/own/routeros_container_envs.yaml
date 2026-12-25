@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_container_envs
+menu: /container/envs
+needs: {package: container, device_mode: container}
+setup:
+  set: {key: A, list: lifecycle-1, value: a}
+  other: {key: B, list: lifecycle-2, value: b}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    key: [lifecycle, lifecycle-changed]
+    name: [lifecycle, lifecycle-changed]
+    value: [lifecycle-Test-1, lifecycle-Test-2]

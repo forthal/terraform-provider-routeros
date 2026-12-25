@@ -1,0 +1,33 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_wireguard
+menu: /interface/wireguard
+setup:
+  other: {listen-port: "13239"}
+test:
+  config:
+    why: VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    listen_port: [51849, 51850]
+    mtu: ["1400", "1380"]
+    name: [lifecycle, lifecycle-changed]
+    private_key: [aGlmZWN5Y2xlLVRlc3QtMWxpZmVjeWNsZS1UZXN0LXE=, aGlmZWN5Y2xlLVRlc3QtMmxpZmVjeWNsZS1UZXN0LXI=]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+  replaced:
+    name: The schema has it so.

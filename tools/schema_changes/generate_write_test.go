@@ -56,6 +56,27 @@ func TestGenerateChanges(t *testing.T) {
 			t.Errorf("%v", err)
 		}
 	})
+	t.Run("a file by hand, and another name", func(t *testing.T) {
+		own.File = "ip_dhcp_server_alerts"
+		defer func() { own.File = "" }()
+		root := repository(t, map[string]string{"routeros/provider.go": "package routeros\n", resource: "package routeros\n"})
+		files, err := f.changes(root, all)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, path := range []string{"routeros/resource_ip_dhcp_server_alerts.go", "routeros/resource_ip_dhcp_server_alerts_lifecycle_test.go"} {
+			if files[path] == "" {
+				t.Errorf("no %s in %v", path, slices.Collect(maps.Keys(files)))
+			}
+		}
+		if _, ok := files[resource]; ok {
+			t.Errorf("%s changes", resource)
+		}
+		// The name of another generated one is taken, too.
+		if _, err := f.outputs(root, []*generated{g, g}, false); err == nil || !strings.Contains(err.Error(), "two resources have this file") {
+			t.Errorf("%v", err)
+		}
+	})
 	t.Run("in provider.go", func(t *testing.T) {
 		root := repository(t, map[string]string{"routeros/provider.go": "\t\"routeros_ip_dhcp_server_alert\":   ResourceIpDhcpServerAlert(),\n"})
 		if _, err := f.changes(root, all); err == nil || !strings.Contains(err.Error(), "provider.go has it, too") {
@@ -92,7 +113,7 @@ func TestClearRuleOf(t *testing.T) {
 		"another way on another release": {old: done("empty"), new: done("none"), err: "gap: removal: what clears it"},
 		"cleared on one release only":    {old: done("empty"), new: clearBehavior{Obs: clearNever}, err: "cleared on one release, never on 7.25.3"},
 		"depends on another field":       {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, err: "the prefix"},
-		"the person decides then":        {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, ways: []string{"unknown"}},
+		"the person decides then":        {old: clearBehavior{Obs: clearDiffers, Why: "the prefix"}, ways: []string{"unknown"}, want: clearRule{unmeasured: true}},
 		"nothing clears it":              {old: clearBehavior{Obs: clearNever, Value: "v"}, want: clearRule{never: true, measured: true, value: "v"}},
 		"an answer to what was measured": {old: done("empty"), ways: []string{"none"}, err: "the probe has measured it (empty): leave it out"},
 		"an answer to never":             {old: clearBehavior{Obs: clearNever}, ways: []string{"none"}, err: "nothing clears it: leave it out"},
@@ -133,5 +154,24 @@ func TestClearRuleOf(t *testing.T) {
 				t.Errorf("got %+v, want %+v (%v)", got, tt.want, err)
 			}
 		})
+	}
+}
+
+// Go leaves out a file with such a name on every other system, without a word.
+func TestFileForEverySystem(t *testing.T) {
+	for file, want := range map[string]string{
+		"a_linux": "system", "a_arm64": "system", "a_linux_arm64": "system", "linux": "system", "a_windows": "system",
+		"a_test": "between", "A": "between",
+		"a_linux_settings": "", "alinux": "", "tool_graphing_settings": "",
+	} {
+		_, err := readOwnPart("x", []byte("resource: routeros_x\nmenu: /x\nfile: "+file+"\n"))
+		if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+			t.Errorf("%s: want %q, got %v", file, want, err)
+		}
+	}
+	for part, ok := range map[string]bool{"": false, "file: x_linux_settings\n": true} {
+		if _, err := readOwnPart("x", []byte("resource: routeros_x_linux\nmenu: /x\n"+part)); (err == nil) != ok {
+			t.Errorf("routeros_x_linux, %q: %v", part, err)
+		}
 	}
 }

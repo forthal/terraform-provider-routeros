@@ -1,0 +1,49 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_rule
+menu: /interface/ethernet/switch/rule
+needs: {hardware: switch}
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, a rule without new ports drops what it matches, also the connection of the test.
+setup:
+  set: {disabled: "yes", ports: ether2, switch: switch1}
+  other: {disabled: "yes", mac-protocol: ip, ports: ether3, switch: switch1}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    copy_to_cpu: [false, true]
+    disabled: [true, true]
+    dscp: [5, 6]
+    dst_address: [192.0.2.1/255.255.255.255, 10.0.0.0/255.0.0.0]
+    dst_address6: ['2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', '2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff']
+    dst_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+    flow_label: [5, 6]
+    mac_protocol: ["802.2", arp]
+    mirror: [false, true]
+    new_dst_ports: [[ether3], [ether4]]
+    new_vlan_id: [1, 2]
+    new_vlan_priority: [1, 2]
+    ports: [[ether2], [ether3]]
+    protocol: [dccp, ddp]
+    rate: [1000000, 2000000]
+    redirect_to_cpu: [false, true]
+    src_address: [192.0.2.1/255.255.255.255, 10.0.0.0/255.0.0.0]
+    src_address6: ['2001:db8::1/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff', '2001:db8::2/ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff']
+    src_mac_address: ['02:00:00:00:01:01/FF:FF:FF:FF:FF:FF', '02:00:00:00:01:02/FF:FF:FF:FF:FF:FF']
+    switch: [switch1, switch1]
+    traffic_class: [5, 6]
+    vlan_header: [not-present, present]
+    vlan_id: [1, 2]
+    vlan_priority: [5, 6]
+  untested:
+    mirror_ports: No router that was measured has it.
+  fixed:
+    disabled: Enabled, a rule without new ports drops what it matches.
+    switch: The test routers have one switch.
+  apart:
+    - why: These need `mac_protocol = ip` and `protocol = tcp`.
+      with: {mac_protocol: ip, protocol: tcp}
+      values:
+        dst_port: ["80", "443"]
+        src_port: ["80", "443"]

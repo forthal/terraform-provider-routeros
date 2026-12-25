@@ -1,0 +1,18 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_user_group
+menu: /user-manager/user/group
+needs: {package: user-manager}
+setup:
+  other: {outer-auths: pap}
+test:
+  values:
+    allowed_auth_methods: [[pap, eap-ttls-pap], [pap, eap-tls]]
+    attributes: [['Framed-IP-Address:192.0.2.1'], ['Framed-IP-Address:192.0.2.2']]
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    offered_eap_methods: [[ttls], [tls]]
+  apart:
+    - why: The schema refuses these next to another one of the first test.
+      values:
+        inner_auths: [[peap-mschap2], [ttls-chap]]
+        outer_auths: [[chap], [eap-mschap2]]

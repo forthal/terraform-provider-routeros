@@ -1,0 +1,24 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_zerotier
+menu: /zerotier
+needs: {package: zerotier, arch: arm64}
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the servers of ZeroTier.
+setup:
+  set: {disabled: "yes", port: "9996"}
+  other: {disabled: "yes", port: "9997", route-distance: "4"}
+test:
+  values:
+    backup_priorities: [['ether3:10'], ['ether4:20']]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    interfaces: [[all], [dynamic]]
+    name: [lifecycle, lifecycle-changed]
+    port: [9994, 9995]
+    route_distance: [2, 3]
+  untested:
+    identity: Only the router can make one.
+  fixed:
+    disabled: Enabled, the router connects to servers of ZeroTier.

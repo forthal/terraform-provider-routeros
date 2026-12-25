@@ -1,0 +1,15 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_firewall_addr_list
+menu: /ipv6/firewall/address-list
+setup:
+  set: {address: '2001:db8::1/128', list: lifecycle-1}
+  other: {address: '2001:db8::2/128', list: lifecycle-2}
+test:
+  values:
+    address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    list: [lifecycle, lifecycle-changed]
+    timeout: [2h, 1h]
+  not_reported:
+    timeout: The router reports the time that is left, and raising the time plans no change.

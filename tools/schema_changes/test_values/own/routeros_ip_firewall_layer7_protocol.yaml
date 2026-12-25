@@ -1,0 +1,11 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_firewall_layer7_protocol
+menu: /ip/firewall/layer7-protocol
+setup:
+  set: {regexp: a}
+  other: {regexp: b}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    regexp: [lifecycle, lifecycle-changed]

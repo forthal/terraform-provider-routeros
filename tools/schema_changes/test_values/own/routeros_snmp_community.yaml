@@ -1,0 +1,19 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_snmp_community
+menu: /snmp/community
+setup:
+  other: {authentication-password: lifecycle-Test-1, encryption-password: lifecycle-Test-2, security: private}
+test:
+  values:
+    addresses: [['2001:db8:1::/64'], ['2001:db8:2::/64']]
+    authentication_password: [lifecycle-Test-1, lifecycle-Test-2]
+    authentication_protocol: [MD5, SHA1]
+    comment: [lifecycle, lifecycle changed]
+    denied_oids: [[1.3.6.1.2.1.1], [1.3.6.1.2.1.2]]
+    disabled: [false, true]
+    encryption_password: [lifecycle-Test-1, lifecycle-Test-2]
+    encryption_protocol: [DES, AES]
+    name: [lifecycle-Test-1, lifecycle-Test-2]
+    read_access: [true, false]
+    security: [private, authorized]
+    write_access: [false, true]

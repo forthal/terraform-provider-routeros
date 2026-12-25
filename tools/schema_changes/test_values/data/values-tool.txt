@@ -1,0 +1,69 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/tool/bandwidth-server allocate-udp-ports-from 2001 3000 # chosen by hand from the syntax, not tried
+/tool/bandwidth-server allowed-addresses4 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
+/tool/bandwidth-server allowed-addresses6 2001:db8:1::/64 2001:db8:2::/64 # measured, see lists/
+/tool/bandwidth-server authenticate no yes # yes or no
+/tool/bandwidth-server enabled no yes # yes or no
+/tool/bandwidth-server max-sessions 50 60 # chosen by hand from the syntax, not tried
+/tool/e-mail certificate-verification no yes # measured, see lists/
+/tool/e-mail from a@example.com b@example.com # chosen by hand from the syntax, not tried
+/tool/e-mail password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/tool/e-mail port 1 2 # measured, see lists/
+/tool/e-mail server 192.0.2.1 192.0.2.2 # measured, see lists/
+/tool/e-mail tls no starttls # measured, see lists/
+/tool/e-mail tls-version any min-1.2 # measured, see lists/
+/tool/e-mail user lifecycle lifecycle-changed # text
+/tool/e-mail vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/tool/graphing/interface allow-address 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
+/tool/graphing/interface comment lifecycle lifecycle%20changed # text
+/tool/graphing/interface disabled no yes # yes or no
+/tool/graphing/interface interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
+/tool/graphing/interface store-on-disk yes no # yes or no
+/tool/graphing/resource allow-address 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
+/tool/graphing/resource comment lifecycle lifecycle%20changed # text
+/tool/graphing/resource disabled no yes # yes or no
+/tool/graphing/resource store-on-disk yes no # yes or no
+/tool/mac-server allowed-interface-list all dynamic # measured, see lists/
+/tool/mac-server/mac-winbox allowed-interface-list all dynamic # measured, see lists/
+/tool/mac-server/ping enabled no yes # yes or no
+/tool/netwatch accept-icmp-time-exceeded no yes # yes or no
+/tool/netwatch certificate lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
+/tool/netwatch check-certificate no yes # yes or no
+/tool/netwatch comment lifecycle lifecycle%20changed # text
+/tool/netwatch disabled yes # fixed: enabled, the router sends probes
+/tool/netwatch dns-server 192.0.2.53 192.0.2.54 with=type=dns,host=example.com # measured, see samples.txt
+/tool/netwatch down-script :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried
+/tool/netwatch early-failure-detection no yes # yes or no
+/tool/netwatch early-success-detection no yes # yes or no
+/tool/netwatch host 192.0.2.1 192.0.2.2 # measured, see samples.txt
+/tool/netwatch http-codes 200 301 # measured, see samples.txt
+/tool/netwatch http-host netwatch.example other.example # chosen by hand from the syntax, not tried
+/tool/netwatch http-path /status /health # chosen by hand from the syntax, not tried
+/tool/netwatch ignore-initial-down no yes # yes or no
+/tool/netwatch ignore-initial-up no yes # yes or no
+/tool/netwatch interval 1m 30s # taken by a router in the tests of the client, and from the syntax
+/tool/netwatch name lifecycle lifecycle-changed # text
+/tool/netwatch packet-count 5 6 with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch packet-interval 60ms 70ms with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch packet-size 100 200 with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch port 81 443 with=type=tcp-conn # chosen by hand from the syntax, not tried
+/tool/netwatch record-type A AAAA # measured, see lists/
+/tool/netwatch sni sni.example other-sni.example # chosen by hand from the syntax, not tried
+/tool/netwatch src-address 192.0.2.5 192.0.2.6 # measured, see samples.txt
+/tool/netwatch start-delay 1s 2s # chosen by hand from the syntax, not tried
+/tool/netwatch startup-delay 1m 2m # chosen by hand from the syntax, not tried
+/tool/netwatch test-script :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried
+/tool/netwatch thr-avg 200ms 300ms with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-fail-count 1 3 # taken by a router in the tests of the client, and from the syntax
+/tool/netwatch thr-http-time 5s 6s with=type=http-get # chosen by hand from the syntax, not tried
+/tool/netwatch thr-jitter 200ms 300ms with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-loss-count 3 4 with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-loss-percent 50 60 with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-max 200ms 300ms with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-resolve-time 1m 200ms # taken by a router in the tests of the client, and from the syntax
+/tool/netwatch thr-stdev 200ms 300ms with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch thr-tcp-conn-time 2s 3s with=type=tcp-conn # chosen by hand from the syntax, not tried
+/tool/netwatch timeout 1s 2s # chosen by hand from the syntax, not tried
+/tool/netwatch ttl 60 61 with=type=icmp # chosen by hand from the syntax, not tried
+/tool/netwatch type http-get icmp # from its own test, and from the syntax
+/tool/netwatch up-script :log%20info%20lifecycle :log%20info%20lifecycle-changed # chosen by hand from the syntax, not tried

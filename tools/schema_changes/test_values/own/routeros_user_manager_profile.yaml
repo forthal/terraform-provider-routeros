@@ -1,0 +1,17 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_profile
+menu: /user-manager/profile
+needs: {package: user-manager}
+setup:
+  other: {starts-when: first-auth, validity: 3d}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    name_for_users: [lifecycle, lifecycle-changed]
+    override_shared_users: [off, unlimited]
+    price: [10, 20]
+    starts_when: [assigned, first-auth]
+    validity: [1d, 2d]
+  required:
+    validity: RouterOS refuses an item without it.

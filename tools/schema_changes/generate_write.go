@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"go/format"
@@ -138,7 +139,7 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 		case byTool && !wanted:
 			files[path] = ""
 		case !byTool && wanted:
-			err = errors.Join(err, fmt.Errorf("%s was written by hand, and the generator would write over it", path))
+			err = errors.Join(err, fmt.Errorf("%s was written by hand, and the generator would write over it: with other resources in it, choose another name (file in the own part)", path))
 		}
 	}
 	if err != nil {
@@ -162,6 +163,9 @@ func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]s
 	files := map[string]string{}
 	var errs []error
 	put := func(path string, src []byte, err error) {
+		if _, ok := files[path]; ok {
+			err = errors.Join(err, errors.New("two resources have this file"))
+		}
 		if err != nil {
 			errs = append(errs, fmt.Errorf("%s: %w", path, err))
 		}
@@ -170,7 +174,7 @@ func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]s
 	src, err := tables(all)
 	put("routeros/provider_generated.go", src, err)
 	for _, g := range all {
-		name := "routeros/resource_" + strings.TrimPrefix(g.own.Resource, "routeros_")
+		name := "routeros/resource_" + cmp.Or(g.own.File, strings.TrimPrefix(g.own.Resource, "routeros_"))
 		src, err := g.source()
 		put(name+".go", src, err)
 		if !tests {
@@ -215,14 +219,15 @@ func (g *generated) importText() ([]byte, error) {
 		return nil, err
 	}
 	address := g.own.Resource + "." + label
-	if !g.info.has("add") {
+	if !g.info.has("add") && g.own.Adopted.By == "" {
 		return []byte("terraform import " + address + " .\n"), nil
 	}
 	text := "#The ID can be found via API or the terminal\n" +
 		"#The command for the terminal is -> :put [" + g.own.Menu + " get [print show-ids]]\n" +
 		"terraform import " + address + " \"*1\"\n"
-	if slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == "name" }) {
-		text += "#Or you can import a resource using one of its attributes\nterraform import " + address + " \"name=xxx\"\n"
+	by := cmp.Or(g.own.Adopted.By, "name")
+	if slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == by }) {
+		text += "#Or you can import a resource using one of its attributes\nterraform import " + address + " \"" + by + "=xxx\"\n"
 	}
 	return []byte(text), nil
 }
@@ -307,7 +312,7 @@ func tables(all []*generated) ([]byte, error) {
 // try on a router what clears a field.
 func (f *facts) testTables(all []*generated) ([]byte, error) {
 	var errs []error
-	var unset, cleared strings.Builder
+	var unset, cleared, unmeasured strings.Builder
 	item := func(m map[string]string) string {
 		var out []string
 		for _, k := range slices.Sorted(maps.Keys(m)) {
@@ -317,11 +322,14 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 	}
 	for _, g := range all {
 		fail := func(err error) { errs = append(errs, fmt.Errorf("%s: %w", g.own.Resource, err)) }
-		var unsetLines, clearLines []string
+		var unsetLines, clearLines, unknown []string
 		for _, a := range g.attributes {
 			ways := []string{a.clear.way}
 			if a.clear.never {
 				ways[0] = "never"
+			}
+			if a.clear.unmeasured && !g.own.Existing {
+				unknown = append(unknown, a.arg)
 			}
 			if !a.clear.unset && !a.clear.measured {
 				continue
@@ -340,6 +348,9 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			if a.clear.measured {
 				clearLines = append(clearLines, line+" | "+strings.ReplaceAll(ways[0], " ", "%20"))
 			}
+		}
+		if len(unknown) > 0 {
+			fmt.Fprintf(&unmeasured, "%q: %q,\n", g.own.Menu, strings.Join(unknown, " "))
 		}
 		// A comment can be cleared, too, and needs an item to try it on.
 		comment := g.info.has("add") && slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == "comment" })
@@ -377,6 +388,7 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 	}
 	src, err := format.Source([]byte(generatedMark + "resources/*.yaml; DO NOT EDIT.\n\npackage routeros\n\n" +
 		"var generatedUnsettableMenus = map[string]unsettableMenu{\n" + unset.String() + "}\n\n" +
-		"var generatedClearedMenus = []clearedMenu{\n" + cleared.String() + "}\n"))
+		"var generatedClearedMenus = []clearedMenu{\n" + cleared.String() + "}\n\n" +
+		"// What the probe has tried, and could not measure.\nvar generatedUnmeasured = map[string]string{\n" + unmeasured.String() + "}\n"))
 	return src, errors.Join(append(errs, err)...)
 }

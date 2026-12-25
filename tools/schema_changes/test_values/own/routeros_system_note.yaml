@@ -1,0 +1,8 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_note
+menu: /system/note
+test:
+  values:
+    note: [lifecycle, lifecycle-changed]
+    show_at_cli_login: [false, true]
+    show_at_login: [false, true]

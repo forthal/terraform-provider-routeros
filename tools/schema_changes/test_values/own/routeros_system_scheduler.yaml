@@ -1,0 +1,22 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_scheduler
+menu: /system/scheduler
+careful:
+  on_event:
+    only: [':log info lifecycle', ':log info lifecycle-changed', '#']
+    why: The router runs it, whatever it does.
+setup:
+  set: {on-event: '#'}
+  other: {interval: 3h, on-event: '#', start-date: "2036-01-05", start-time: '12:00:00'}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interval: [1h, 2h]
+    name: [lifecycle, lifecycle-changed]
+    on_event: [':log info lifecycle', ':log info lifecycle-changed']
+    policy: [[read], [write]]
+    start_date: ["2036-01-02", "2036-01-03"]
+    start_time: ['10:00:00', '11:00:00']
+  replaced:
+    name: The schema has it so.

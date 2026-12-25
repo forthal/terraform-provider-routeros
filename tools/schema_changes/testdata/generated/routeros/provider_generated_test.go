@@ -4,7 +4,7 @@ package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ip/dhcp-server/alert": {
-		item: MikrotikItem{"disabled": "yes", "interface": "bridge"},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
 	},
 	"/ip/pool": {
 		item: MikrotikItem{"ranges": "192.0.2.1"},
@@ -15,3 +15,6 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{}
+
+// What the probe has tried, and could not measure.
+var generatedUnmeasured = map[string]string{}

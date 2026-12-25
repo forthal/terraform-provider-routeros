@@ -1,0 +1,26 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_datapath
+menu: /interface/wifi/datapath
+setup:
+  other: {vlan-id: "3"}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    bridge_cost: ["1", "2"]
+    bridge_horizon: [none, "10"]
+    client_isolation: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interface_list: [all, dynamic]
+    name: [lifecycle, lifecycle-changed]
+    traffic_processing: [on-cap, on-capsman]
+    vlan_id: ["3", "4"]

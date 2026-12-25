@@ -67,6 +67,8 @@ var (
 	// of the router's (a file of testenv or of a package).
 	ownItemPaths = map[string]bool{"/user": true, "/user/group": true, "/certificate": true, "/user/ssh-keys": true,
 		"/file": true,
+		// The others are the apps of the catalog, which nobody can add again.
+		"/app": true,
 		// A router may show an entry default, a QKD provider without an
 		// address: it takes no change, and a reboot removes it.
 		"/system/keymat-provider": true}
@@ -81,6 +83,43 @@ func skipPath(path string) bool {
 		return !*accessProbe
 	}
 	return probeSkipPaths[path]
+}
+
+// whyLeftAlone tells why the probe does not touch a menu, or "" where it does.
+func whyLeftAlone(path string) string {
+	switch {
+	case skipPath(path) && accessPaths[path]:
+		return "the probe changes this menu of access to the router only with -access, on a CHR"
+	case skipPath(path):
+		return "the probe leaves this menu alone, as it keeps the router reachable and running"
+	case hardwareSkip(path, ""):
+		return "the probe leaves the power of the ports of a real router alone"
+	}
+	return ""
+}
+
+// askedMenus are those of -menu that can be probed on a release, and why the others
+// cannot. A menu that no release has is a typo.
+func askedMenus(asked []string, dumps map[string]syntaxDump, version string) (menus []string, skipped map[string]string, err error) {
+	skipped = map[string]string{}
+	for _, path := range asked {
+		known := false
+		for _, dump := range dumps {
+			known = known || len(dump.args(path)) > 0
+		}
+		why := whyLeftAlone(path)
+		switch {
+		case !known:
+			return nil, nil, fmt.Errorf("-menu: no syntax dump has a menu %s", path)
+		case len(dumps[version].args(path)) == 0:
+			skipped[path] = fmt.Sprintf("the syntax dump of RouterOS %s has no such menu", version)
+		case why != "":
+			skipped[path] = why
+		default:
+			menus = append(menus, path)
+		}
+	}
+	return menus, skipped, nil
 }
 
 func skipArg(path, arg string) bool {
@@ -160,9 +199,10 @@ func (a *apiRouter) run(_ context.Context, sentence ...string) ([]map[string]str
 // lostConnection tells a lost connection from a refusal: only a !trap of
 // RouterOS refuses a command. Anything else (EOF, a reset, a !fatal that
 // ends the session) leaves what the command did unknown, so no verdict may
-// rest on it and the probe writes nothing.
+// rest on it and the probe writes nothing. What the guard of the probe refuses was
+// not sent, and the connection is there.
 func lostConnection(err error) bool {
-	if err == nil {
+	if err == nil || ofGuard(err) {
 		return false
 	}
 	var dev *api.DeviceError
@@ -208,6 +248,7 @@ type prober struct {
 	// why (a RouterBOARD setting the first read did not show).
 	leaveAlone map[string]string
 	setups     map[string]ownSetup // what the own part of a menu says it needs
+	items      map[string]ownItems // and which items of the router it allows
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -242,8 +283,11 @@ var (
 // error: "missing =name=", "missing value(s) of argument(s) a,b" and "X
 // required" name them for sure; otherwise arguments of the menu the error
 // mentions that are not set yet ("name or regexp required") are only
-// needed here, not proven required.
+// needed here, not proven required. The guard of the probe asks for none.
 func missingArgs(err error, path string, dump syntaxDump, args map[string]string) (names []string, sure bool) {
+	if ofGuard(err) {
+		return nil, false
+	}
 	msg := err.Error()
 	if m := reMissing.FindStringSubmatch(msg); m != nil {
 		return strings.Split(m[1]+m[2], ","), true
@@ -276,11 +320,14 @@ var probeSetup = map[string]struct {
 		map[string]string{"area": "t012-probe", "prefix": "192.0.2.0/24"}},
 	"/routing/ospf/interface":          {[]probeItem{ospfInstance, ospfArea}, map[string]string{"area": "t012-probe"}},
 	"/routing/ospf/interface-template": {[]probeItem{ospfInstance, ospfArea}, map[string]string{"area": "t012-probe"}},
-	"/ip/arp":                          {nil, map[string]string{"address": "192.0.2.1", "interface": "ether2"}},
-	"/ip/ipsec/identity":               {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe"}},
-	"/ip/ipsec/policy":                 {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe", "tunnel": "yes"}},
-	"/interface/bridge/port":           {nil, map[string]string{"bridge": "bridge", "interface": "ether4"}},
-	"/interface/bridge/vlan":           {nil, map[string]string{"bridge": "bridge", "vlan-ids": "100"}},
+	// Not an interface that has a DHCP client, as the alert sends requests of its own.
+	"/ip/dhcp-server/alert": {[]probeItem{{"/interface/bridge", map[string]string{"name": "lifecycle-a"}},
+		{"/interface/bridge", map[string]string{"name": "lifecycle-b"}}}, nil},
+	"/ip/arp":                {nil, map[string]string{"address": "192.0.2.1", "interface": "ether2"}},
+	"/ip/ipsec/identity":     {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe"}},
+	"/ip/ipsec/policy":       {[]probeItem{ipsecPeer}, map[string]string{"peer": "t012-probe", "tunnel": "yes"}},
+	"/interface/bridge/port": {nil, map[string]string{"bridge": "bridge", "interface": "ether4"}},
+	"/interface/bridge/vlan": {nil, map[string]string{"bridge": "bridge", "vlan-ids": "100"}},
 	"/interface/bridge/host": {nil, map[string]string{"bridge": "bridge", "interface": "ether4",
 		"mac-address": "02:00:00:00:01:03"}},
 	// MST instances need a bridge with MSTP and VLAN filtering, and an entry
@@ -555,6 +602,9 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 	}
 	for _, it := range rows {
 		if name, ok := targetNames[path]; ok && it["name"] != name || ownItemPaths[path] {
+			continue
+		}
+		if o, ok := p.items[path]; ok && !slices.Contains(o.only, it[o.arg]) {
 			continue
 		}
 		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
@@ -914,6 +964,7 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	// vlan-filtering): hidden. One it reads back as before took the value
 	// and ignored it.
 	effect, hasEffect := effectArgs[t.path+" "+arg]
+	guarded := ""
 	write := func(v string) (got string, hidden bool, why string) {
 		var before, beforeArg string
 		if hasEffect {
@@ -933,10 +984,11 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 				b.Fixed = true // the old id is gone
 				return "", false, err.Error()
 			}
-			if reFixed.MatchString(err.Error()) {
-				b.Fixed = true
+			b.Fixed = b.Fixed || routerSays(reFixed, err)
+			if ofGuard(err) {
+				guarded = "order not measured: " + err.Error()
 			}
-			return "", false, fmt.Sprintf("%s refused: %v", v, err)
+			return "", false, refusedWhy(v, err)
 		}
 		if t.renamed {
 			// Taken, but the item has another id: the provider, which
@@ -974,9 +1026,6 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	}
 	finish := func(obs listObservation, why string) argBehavior {
 		b.Obs, b.Why = obs, why
-		if obs != obsUnknown {
-			b.Why = ""
-		}
 		if len(read) > 0 {
 			b.Values = samples[:len(read)]
 			if !b.Hidden && !slices.Equal(read, b.Values) {
@@ -1021,15 +1070,18 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 		// The verdict stands; the second value, if taken, gives the order.
 		if why == "" && !hidden2 {
 			read = append(read, got)
-			b.Order, b.Dup, b.DupErr = p.order(ctx, t, arg, samples, read)
+			b.Order, b.Dup, b.DupErr, why = p.order(ctx, t, arg, samples, read)
+			return finish(obsList, why)
 		}
-		return finish(obsList, "")
+		return finish(obsList, guarded)
 	}
 	if why != "" {
 		return finish(obsUnknown, why)
 	}
 	read = append(read, got)
-	if err := p.set(ctx, t, arg, samples[0]+","+samples[1]); err != nil {
+	if err := p.set(ctx, t, arg, samples[0]+","+samples[1]); ofGuard(err) {
+		return finish(obsUnknown, err.Error())
+	} else if err != nil {
 		return finish(obsSingle, "") // each value taken alone: the comma is refused
 	}
 	if hidden || hidden2 {
@@ -1040,8 +1092,8 @@ func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, sampl
 	case err != nil:
 		return finish(obsUnknown, err.Error())
 	case holds(two, samples[0]) && holds(two, samples[1]):
-		b.Order, b.Dup, b.DupErr = p.order(ctx, t, arg, samples, read)
-		return finish(obsBoth, "")
+		b.Order, b.Dup, b.DupErr, why = p.order(ctx, t, arg, samples, read)
+		return finish(obsBoth, why)
 	case two == got || two == samples[0] || two == samples[1]:
 		// Taken but not made, or made as one of the values: one value.
 		return finish(obsSingle, "")
@@ -1111,7 +1163,7 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 	for _, v := range samples {
 		r, ty, err := add(v)
 		if err != nil {
-			b.Why = fmt.Sprintf("%s; a new item with %s refused: %v", why, v, err)
+			b.Why = fmt.Sprintf("%s; a new item with %s", why, refusedWhy(v, err))
 			return b
 		}
 		if ty == "array" {
@@ -1140,6 +1192,8 @@ func (p *prober) atAdd(ctx context.Context, t *probeTarget, arg string, samples 
 	}
 	two, ty, err := add(samples[0] + "," + samples[1])
 	switch {
+	case ofGuard(err):
+		b.Why = fmt.Sprintf("%s; a new item with both: %v", why, err)
 	case err != nil:
 		b.Obs, b.Why = obsSingle, ""
 	case ty == "array" || two == read[0]+","+read[1]:
@@ -1168,6 +1222,9 @@ func (p *prober) oneSample(ctx context.Context, t *probeTarget, arg, v, got stri
 		return finish(obsUnknown, "one sample value only, not shown when read back")
 	}
 	if err := p.set(ctx, t, arg, v+","+v); err != nil {
+		if ofGuard(err) {
+			return finish(obsUnknown, "one sample value only; "+err.Error())
+		}
 		if reDuplicate.MatchString(err.Error()) {
 			// A list that refuses duplicates (ranges of a pool) says so.
 			return finish(obsUnknown, fmt.Sprintf("one sample value only; %s,%s refused as a duplicate: %s",
@@ -1195,11 +1252,15 @@ func (p *prober) oneSample(ctx context.Context, t *probeTarget, arg, v, got stri
 // same values in another order. An order that looks kept is written the
 // other way round too: RouterOS may sort in an order of its own that
 // happens to be b,a; and then b,a once more over a,b, which RouterOS may
-// ignore (ignored: kept as written, but a reorder does nothing).
-func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read []string) (order, dup, dupErr string) {
-	var lastErr error
+// ignore (ignored: kept as written, but a reorder does nothing). What takes a
+// write that the guard of the probe refuses stays empty, and why says so.
+func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read []string) (order, dup, dupErr, why string) {
+	var lastErr, guarded error
 	try := func(v string) (string, bool) {
 		if lastErr = p.set(ctx, t, arg, v); lastErr != nil {
+			if ofGuard(lastErr) {
+				guarded = lastErr
+			}
 			return "", false
 		}
 		got, err := p.value(ctx, t, arg)
@@ -1231,8 +1292,13 @@ func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read 
 	default:
 		order = "other"
 	}
+	if guarded != nil {
+		order, why = "", "order not measured: "+guarded.Error()
+	}
 	got, ok = try(s[0] + "," + s[0])
 	switch {
+	case ofGuard(lastErr):
+		why = strings.TrimPrefix(why+"; duplicates not measured: "+lastErr.Error(), "; ")
 	case !ok && lastErr != nil:
 		dup, dupErr = "refused", routerMessage(lastErr)
 	case !ok:
@@ -1244,7 +1310,15 @@ func (p *prober) order(ctx context.Context, t *probeTarget, arg string, s, read 
 	default:
 		dup = "other"
 	}
-	return order, dup, dupErr
+	return order, dup, dupErr, why
+}
+
+// refusedWhy says that a value was refused, and whether by RouterOS.
+func refusedWhy(v string, err error) string {
+	if ofGuard(err) {
+		return v + " not written: " + err.Error()
+	}
+	return fmt.Sprintf("%s refused: %v", v, err)
 }
 
 // routerMessage is RouterOS's answer in an error of the API, without the
@@ -1716,11 +1790,12 @@ func listProbeCmd(filter string) error {
 	if p.r, err = newCarefulRouter(router, own.careful, dump); err != nil {
 		return err
 	}
-	p.setups = own.setups
+	p.setups, p.items = own.setups, own.items
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
-	if len(menus) > 0 && filter != "" {
+	asked := len(menus) > 0
+	if asked && filter != "" {
 		return errors.New("-menu names whole menus and -f the start of a path: give one of them")
 	}
 	existing := slices.Equal(menus, []string{existingMenus})
@@ -1745,13 +1820,9 @@ func listProbeCmd(filter string) error {
 		}
 		log.Printf("%d menus of the provider with %d arguments where the plan hides a removal", len(menus), arguments)
 	}
-	for _, path := range menus {
-		if len(dump.args(path)) == 0 {
-			return fmt.Errorf("-menu: the syntax dump of RouterOS %s has no menu %s", version, path)
-		}
-		if skipPath(path) || hardwareSkip(path, "") {
-			return fmt.Errorf("-menu: the probe leaves %s alone", path)
-		}
+	menus, skipped, err := askedMenus(menus, dumps, version)
+	if err != nil {
+		return err
 	}
 	// The menus where every argument is probed, and what clears it.
 	whole := map[string]bool{}
@@ -1766,12 +1837,12 @@ func listProbeCmd(filter string) error {
 		}
 	}
 	wanted := func(path string) bool {
-		if len(menus) > 0 {
+		if asked {
 			return slices.Contains(menus, path)
 		}
 		return strings.HasPrefix(path, filter)
 	}
-	all := filter == "" && len(menus) == 0
+	all := filter == "" && !asked
 	res, err := files.kept(wanted, all)
 	if err != nil {
 		return err
@@ -1796,7 +1867,11 @@ func listProbeCmd(filter string) error {
 		}
 	}
 	slices.Sort(paths)
-	var unprobed, without []string
+	var unprobed, tried, without []string
+	for _, path := range slices.Sorted(maps.Keys(skipped)) {
+		res.skip(path, dump, skipped[path])
+		unprobed = append(unprobed, fmt.Sprintf("%s: skipped (%s)", path, skipped[path]))
+	}
 	written := 0
 	for _, path := range paths {
 		if ctx.Err() != nil || router.lost != nil {
@@ -1815,10 +1890,13 @@ func listProbeCmd(filter string) error {
 			p.guardedMenu(ctx, path, dump, cands[path], one.args, &unprobed)
 		}
 		if whole[path] && ctx.Err() == nil {
-			whys := p.clearInto(ctx, path, dump, one.cleared)
+			whys, try := p.clearInto(ctx, path, dump, one.cleared)
 			unprobed = append(unprobed, whys...)
-			if len(menus) > 0 && clearsIn(path) && len(whys) > 0 && !measured(one.cleared) {
-				without = append(without, path)
+			if asked && try {
+				tried = append(tried, path)
+				if len(whys) > 0 && !measured(one.cleared) {
+					without = append(without, path)
+				}
 			}
 		}
 		if ctx.Err() != nil || router.lost != nil {
@@ -1838,7 +1916,7 @@ func listProbeCmd(filter string) error {
 	if stopped != nil {
 		return fmt.Errorf("stopped (%w), %d of %d menus written; %s", stopped, written, len(paths), restoreReport(p.failedRestores))
 	}
-	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(menus, without, existing))
+	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(tried, without, existing))
 }
 
 // guardedMenu probes a menu behind its guard (pathGuards), if it has one,
@@ -1952,6 +2030,18 @@ func (r probeResults) add(o probeResults) {
 	maps.Copy(r.args, o.args)
 	maps.Copy(r.menus, o.menus)
 	maps.Copy(r.cleared, o.cleared)
+}
+
+// skip gives the reason why a menu was not probed. What an earlier run measured stays.
+func (r probeResults) skip(path string, dump syntaxDump, why string) {
+	if !r.menus[path].Added {
+		r.menus[path] = menuFresh{Why: why}
+	}
+	for arg, b := range leftAlone(path, dump, "", why) {
+		if was := r.cleared[path+" "+arg].Obs; was == "" || was == clearUnknown {
+			r.cleared[path+" "+arg] = b
+		}
+	}
 }
 
 // drop removes a menu.

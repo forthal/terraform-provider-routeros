@@ -1,0 +1,32 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_ntp_server
+menu: /system/ntp/server
+test:
+  config:
+    why: VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    broadcast: [false, true]
+    broadcast_addresses: [[192.0.2.1], [192.0.2.2]]
+    enabled: [false, true]
+    local_clock_stratum: [5, 6]
+    manycast: [false, true]
+    multicast: [false, true]
+    use_local_clock: [false, true]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+  untested:
+    auth_key: Needs the resource of /system/ntp/key, which the provider lacks.

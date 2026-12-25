@@ -1,0 +1,70 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_firewall_raw
+menu: /ip/firewall/raw
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [prerouting, output]
+    why: A rule in a chain of the router can drop the connection of the test.
+setup:
+  set: {action: accept, chain: lifecycle-1}
+  other: {action: notrack, chain: lifecycle-2, protocol: udp}
+test:
+  values:
+    action: [passthrough, return]
+    chain: [lifecycle, lifecycle-changed]
+    comment: [lifecycle, lifecycle changed]
+    content: [lifecycle, lifecycle-changed]
+    disabled: [false, true]
+    dscp: ["1", "2"]
+    dst_address: [192.0.2.1, 192.0.2.2]
+    dst_address_list: [lifecycle, lifecycle-changed]
+    dst_address_type: [[blackhole], [broadcast]]
+    dst_limit: ['10,5,dst-address/1m', '20,5,src-address/1m']
+    fragment: ["no", "yes"]
+    hotspot: [[auth], [from-client]]
+    in_bridge_port: [all-ethernet, all-ppp]
+    in_bridge_port_list: [all, dynamic]
+    in_interface: [all-ethernet, all-ppp]
+    in_interface_list: [all, dynamic]
+    ingress_priority: ["1", "2"]
+    ipsec_policy: ['in,ipsec', 'in,none']
+    ipv4_options: [any, loose-source-routing]
+    limit: ['10,5:packet', '20,5:packet']
+    log: [false, true]
+    log_prefix: [lifecycle, lifecycle-changed]
+    nth: ['2,1', '3,1']
+    out_bridge_port: [all-ethernet, all-ppp]
+    out_bridge_port_list: [all, dynamic]
+    out_interface: [all-ethernet, all-ppp]
+    out_interface_list: [all, dynamic]
+    packet_mark: [lifecycle, lifecycle-changed]
+    packet_size: [100-200, 300-400]
+    per_connection_classifier: ['both-addresses:2/0', 'both-addresses:2/1']
+    priority: ["1", "2"]
+    protocol: [dccp, ddp]
+    random: ["1", "2"]
+    src_address: [192.0.2.1, 192.0.2.2]
+    src_address_list: [lifecycle, lifecycle-changed]
+    src_address_type: [[blackhole], [broadcast]]
+    src_mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    time: [[1h-2h, mon], [8h-16h, mon, tue]]
+    ttl: ['equal:5', 'equal:64']
+  apart:
+    - why: These need `action = add-src-to-address-list` and `protocol = tcp`.
+      with: {action: add-src-to-address-list, protocol: tcp}
+      values:
+        address_list: [lifecycle, lifecycle-changed]
+        address_list_timeout: [1m, 2m]
+        dst_port: [["80"], ["443"]]
+        port: [["80"], ["443"]]
+        psd: ['21,3s,3,1', '30,3s,3,1']
+        src_port: [["80"], ["443"]]
+        tcp_flags: [syn, ack]
+        tcp_mss: [100-200, 300-400]
+        tls_host: [example.com, example.org]
+    - why: These need `action = jump` and `protocol = icmp`.
+      with: {action: jump, protocol: icmp}
+      values:
+        icmp_options: ['8:0', '0:0']
+        jump_target: [lifecycle-jump, lifecycle-jump-changed]

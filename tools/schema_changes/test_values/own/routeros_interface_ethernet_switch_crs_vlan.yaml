@@ -1,0 +1,20 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_crs_vlan
+menu: /interface/ethernet/switch/vlan
+needs: {hardware: switch-crs}
+setup:
+  set: {ports: ether2, switch: switch1, vlan-id: "3"}
+  other: {ports: ether3, switch: switch1, vlan-id: "4"}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    flood: [false, true]
+    ingress_mirror: [false, true]
+    learn: [true, false]
+    ports: [[ether2], [ether3]]
+    qos_group: [none, lifecycle]
+    svl: [false, true]
+    vlan_id: [100, 200]
+  required:
+    ports: RouterOS refuses an item without it.

@@ -1,0 +1,271 @@
+# path arg=value ... [needs=menu,..] : two items of each menu that differ in more than their names: see ../README.md
+/caps-man/access-list disabled=yes
+/caps-man/access-list disabled=no action=reject interface=any
+/caps-man/channel name=lifecycle-1
+/caps-man/channel name=lifecycle-2 band=2ghz-b/g frequency=2412
+/caps-man/configuration name=lifecycle-1
+/caps-man/configuration name=lifecycle-2 mode=ap ssid=lifecycle country=albania
+/caps-man/datapath name=lifecycle-1
+/caps-man/datapath name=lifecycle-2 local-forwarding=yes
+/caps-man/interface name=lifecycle-1 radio-mac=02:00:00:00:44:01 disabled=yes
+/caps-man/interface name=lifecycle-2 radio-mac=02:00:00:00:44:03 configuration=lifecycle-a disabled=no needs=/caps-man/configuration
+/caps-man/manager/interface interface=ether2 disabled=yes
+/caps-man/manager/interface interface=ether3 disabled=no forbid=yes
+/caps-man/provisioning master-configuration=lifecycle-a disabled=yes needs=/caps-man/configuration
+/caps-man/provisioning master-configuration=lifecycle-b disabled=no action=create-dynamic-enabled name-format=identity needs=/caps-man/configuration
+/caps-man/rates name=lifecycle-1
+/caps-man/rates name=lifecycle-2 basic=6Mbps supported=6Mbps
+/caps-man/security name=lifecycle-1
+/caps-man/security name=lifecycle-2 authentication-types=wpa2-psk encryption=aes-ccm passphrase=lifecycle-Test-1
+/certificate/scep-server ca-cert=lifecycle-a path=/scep/lifecycle-1 disabled=yes needs=/certificate
+/certificate/scep-server ca-cert=lifecycle-b path=/scep/lifecycle-2 disabled=no days-valid=20 needs=/certificate
+/container/envs list=lifecycle-1 key=A value=a
+/container/envs list=lifecycle-2 key=B value=b
+/container/mounts list=lifecycle-1 src=/lifecycle-1 dst=/data
+/container/mounts list=lifecycle-2 src=/lifecycle-2 dst=/other
+/interface/6to4 name=lifecycle-1 disabled=yes
+/interface/6to4 name=lifecycle-2 disabled=no remote-address=192.0.2.1 local-address=192.0.2.3 mtu=1400
+/interface/bonding name=lifecycle-1 slaves=ether3 disabled=yes
+/interface/bonding name=lifecycle-2 slaves=ether4 mode=802.3ad disabled=no
+/interface/bridge name=lifecycle-1 disabled=yes
+/interface/bridge name=lifecycle-2 disabled=no protocol-mode=mstp vlan-filtering=yes igmp-snooping=yes
+/interface/bridge/filter chain=lifecycle-1 action=accept disabled=yes
+/interface/bridge/filter chain=lifecycle action=drop disabled=no mac-protocol=ip
+/interface/dot1x/client interface=ether3 identity=lifecycle eap-methods=eap-tls certificate=lifecycle-a disabled=yes needs=/certificate
+/interface/dot1x/client interface=ether4 identity=lifecycle-2 eap-methods=eap-peap password=lifecycle-Test-1 disabled=yes
+/interface/dot1x/server interface=ether3 disabled=yes
+/interface/dot1x/server interface=ether4 auth-types=mac-auth disabled=yes
+/interface/ethernet/switch/host mac-address=02:00:00:00:01:03 ports=ether2 switch=switch1
+/interface/ethernet/switch/host mac-address=02:00:00:00:01:04 ports=ether3 switch=switch1 drop=yes
+/interface/ethernet/switch/rule ports=ether2 switch=switch1 disabled=yes
+/interface/ethernet/switch/rule ports=ether3 switch=switch1 mac-protocol=ip disabled=yes
+/interface/ethernet/switch/vlan ports=ether2 switch=switch1 vlan-id=3 disabled=yes
+/interface/ethernet/switch/vlan ports=ether3 switch=switch1 vlan-id=4 disabled=no
+/interface/gre6 name=lifecycle-1 remote-address=2001:db8::1 disabled=yes
+/interface/gre6 name=lifecycle-2 remote-address=2001:db8::2 local-address=2001:db8::3 mtu=1400 disabled=no
+/interface/l2tp-client name=lifecycle-1 connect-to=192.0.2.1 user=lifecycle disabled=yes
+/interface/l2tp-client name=lifecycle-2 connect-to=192.0.2.2 user=lifecycle-2 add-default-route=yes default-route-distance=35 disabled=yes
+/interface/list name=lifecycle-1
+/interface/list name=lifecycle-2 include=static
+/interface/list/member list=lifecycle-a interface=ether2 disabled=yes needs=/interface/list
+/interface/list/member list=lifecycle-b interface=ether3 disabled=no needs=/interface/list
+/interface/lte/apn name=lifecycle-1 apn=lifecycle
+/interface/lte/apn name=lifecycle-2 apn=other authentication=chap user=lifecycle
+/interface/macvlan name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
+/interface/macvlan name=lifecycle-2 interface=lifecycle-b mode=private disabled=no needs=/interface/bridge
+/interface/ovpn-client name=lifecycle-1 connect-to=192.0.2.1 user=lifecycle disabled=yes
+/interface/ovpn-client name=lifecycle-2 connect-to=192.0.2.2 user=lifecycle-2 mode=ethernet disabled=yes
+/interface/ovpn-server name=lifecycle-1 user=lifecycle-1 disabled=yes
+/interface/ovpn-server name=lifecycle-2 user=lifecycle-2 disabled=no
+/interface/pppoe-client name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
+/interface/pppoe-client name=lifecycle-2 interface=lifecycle-b add-default-route=yes default-route-distance=35 disabled=yes needs=/interface/bridge
+/interface/pppoe-server name=lifecycle-1 user=lifecycle-1 service=lifecycle-1 disabled=yes
+/interface/pppoe-server name=lifecycle-2 user=lifecycle-2 service=lifecycle-2 disabled=no
+/interface/pppoe-server/server interface=lifecycle-a service-name=lifecycle-1 disabled=yes needs=/interface/bridge
+/interface/pppoe-server/server interface=lifecycle-b service-name=lifecycle-2 one-session-per-host=yes disabled=no needs=/interface/bridge
+/interface/sstp-client name=lifecycle-1 connect-to=192.0.2.1 user=lifecycle password=lifecycle-Test-1 disabled=yes
+/interface/sstp-client name=lifecycle-2 connect-to=192.0.2.2 user=lifecycle-2 password=lifecycle-Test-2 add-default-route=yes default-route-distance=35 disabled=yes
+/interface/veth name=lifecycle-1 disabled=yes
+/interface/veth name=lifecycle-2 address=192.0.2.21/24 gateway=192.0.2.1 disabled=no
+/interface/vlan name=lifecycle-1 interface=lifecycle-a vlan-id=47 disabled=yes needs=/interface/bridge
+/interface/vlan name=lifecycle-2 interface=lifecycle-b vlan-id=48 mtu=1400 disabled=no needs=/interface/bridge
+/interface/vxlan name=lifecycle-1 vni=4711 disabled=yes
+/interface/vxlan name=lifecycle-2 vni=4712 bridge=lifecycle-a disabled=no needs=/interface/bridge
+/interface/vxlan/vteps interface=lifecycle-a remote-ip=192.0.2.1 disabled=yes needs=/interface/vxlan
+/interface/vxlan/vteps interface=lifecycle-b remote-ip=192.0.2.2 disabled=no needs=/interface/vxlan
+/interface/wifi name=lifecycle-1 master-interface=wifi1 disabled=yes
+/interface/wifi name=lifecycle-2 master-interface=wifi1 configuration=lifecycle-a disabled=yes needs=/interface/wifi/configuration
+/interface/wifi/aaa name=lifecycle-1 disabled=yes
+/interface/wifi/aaa name=lifecycle-2 disabled=no mac-caching=1m
+/interface/wifi/access-list disabled=yes
+/interface/wifi/access-list disabled=no action=reject interface=any
+/interface/wifi/channel name=lifecycle-1 disabled=yes
+/interface/wifi/channel name=lifecycle-2 disabled=no band=2ghz-ax frequency=2412
+/interface/wifi/configuration name=lifecycle-1 disabled=yes
+/interface/wifi/configuration name=lifecycle-2 disabled=no mode=ap ssid=lifecycle
+/interface/wifi/datapath name=lifecycle-1 disabled=yes
+/interface/wifi/datapath name=lifecycle-2 disabled=no vlan-id=3
+/interface/wifi/interworking name=lifecycle-1 disabled=yes
+/interface/wifi/interworking name=lifecycle-2 disabled=no internet=yes
+/interface/wifi/provisioning action=create-disabled disabled=yes
+/interface/wifi/provisioning action=create-dynamic-enabled master-configuration=lifecycle-a disabled=no needs=/interface/wifi/configuration
+/interface/wifi/security name=lifecycle-1 disabled=yes
+/interface/wifi/security name=lifecycle-2 disabled=no authentication-types=wpa2-psk passphrase=lifecycle-Test-1
+/interface/wifi/security/multi-passphrase group=lifecycle-1 passphrase=lifecycle-Test-3 disabled=yes
+/interface/wifi/security/multi-passphrase group=lifecycle-2 passphrase=lifecycle-Test-4 vlan-id=4 disabled=no
+/interface/wifi/steering name=lifecycle-1 disabled=yes
+/interface/wifi/steering name=lifecycle-2 disabled=no rrm=yes
+/interface/wireguard name=lifecycle-1 disabled=yes
+/interface/wireguard name=lifecycle-2 listen-port=13239 disabled=no
+/interface/wireless/access-list disabled=yes
+/interface/wireless/access-list disabled=no interface=any authentication=no
+/interface/wireless/connect-list interface=wlan1 disabled=yes
+/interface/wireless/connect-list interface=wlan2 connect=no disabled=no
+/interface/wireless/security-profiles name=lifecycle-1
+/interface/wireless/security-profiles name=lifecycle-2 mode=dynamic-keys authentication-types=wpa2-psk wpa2-pre-shared-key=lifecycle-Test-1
+/ip/dhcp-client interface=lifecycle-a disabled=yes needs=/interface/bridge
+/ip/dhcp-client interface=lifecycle-b add-default-route=yes default-route-distance=35 disabled=yes needs=/interface/bridge
+/ip/dhcp-client/option name=lifecycle-1 code=77 value='x'
+/ip/dhcp-client/option name=lifecycle-2 code=78 value=0x01
+/ip/dhcp-relay name=lifecycle-1 interface=lifecycle-a dhcp-server=192.0.2.1 disabled=yes needs=/interface/bridge
+/ip/dhcp-relay name=lifecycle-2 interface=lifecycle-b dhcp-server=192.0.2.2 add-relay-info=yes disabled=no needs=/interface/bridge
+/ip/dhcp-server name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
+/ip/dhcp-server name=lifecycle-2 interface=lifecycle-b bootp-support=dynamic lease-time=2h disabled=no needs=/interface/bridge
+/ip/dhcp-server/lease address=192.0.2.44 mac-address=02:00:00:00:44:01 disabled=yes
+/ip/dhcp-server/lease address=192.0.2.45 mac-address=02:00:00:00:44:02 server=lifecycle-a disabled=no needs=/ip/dhcp-server
+/ip/dhcp-server/matcher name=lifecycle-1 server=lifecycle-a code=60 matching-type=exact value='x' disabled=yes needs=/ip/dhcp-server
+/ip/dhcp-server/matcher name=lifecycle-2 server=lifecycle-b code=61 matching-type=substring value=0x01 disabled=no needs=/ip/dhcp-server
+/ip/dhcp-server/network address=192.0.2.0/24
+/ip/dhcp-server/network address=198.51.100.0/24 gateway=198.51.100.1 netmask=25
+/ip/dhcp-server/option name=lifecycle-1 code=77 value='x'
+/ip/dhcp-server/option name=lifecycle-2 code=78 value=0x01
+/ip/dhcp-server/option/sets name=lifecycle-1 options=lifecycle-a needs=/ip/dhcp-server/option
+/ip/dhcp-server/option/sets name=lifecycle-2 options=lifecycle-b needs=/ip/dhcp-server/option
+/ip/dns/adlist file=lifecycle-a.txt disabled=yes needs=/file
+/ip/dns/adlist file=lifecycle-b.txt disabled=no needs=/file
+/ip/dns/forwarders name=lifecycle-1 dns-servers=192.0.2.1 disabled=yes
+/ip/dns/forwarders name=lifecycle-2 doh-servers=https://192.0.2.2/dns-query disabled=no
+/ip/dns/static name=lifecycle-1.example type=A address=192.0.2.1 disabled=yes
+/ip/dns/static name=lifecycle-2.example type=AAAA address=2001:db8::1 ttl=1h disabled=no
+/ip/firewall/address-list list=lifecycle-1 address=192.0.2.1 disabled=yes
+/ip/firewall/address-list list=lifecycle-2 address=192.0.2.2 disabled=no
+/ip/firewall/filter chain=lifecycle-1 action=accept disabled=yes
+/ip/firewall/filter chain=lifecycle-2 action=drop protocol=tcp disabled=no
+/ip/firewall/layer7-protocol name=lifecycle-1 regexp=a
+/ip/firewall/layer7-protocol name=lifecycle-2 regexp=b
+/ip/firewall/mangle chain=lifecycle-1 action=accept disabled=yes
+/ip/firewall/mangle chain=lifecycle-2 action=mark-packet new-packet-mark=other passthrough=no disabled=no
+/ip/firewall/nat chain=lifecycle-1 action=accept disabled=yes
+/ip/firewall/nat chain=lifecycle-2 action=dst-nat to-addresses=192.0.2.3 disabled=no
+/ip/firewall/raw chain=lifecycle-1 action=accept disabled=yes
+/ip/firewall/raw chain=lifecycle-2 action=notrack protocol=udp disabled=no
+/ip/hotspot name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
+/ip/hotspot name=lifecycle-2 interface=lifecycle-b profile=lifecycle-a disabled=yes needs=/interface/bridge,/ip/hotspot/profile
+/ip/hotspot/ip-binding mac-address=02:00:00:00:44:01 disabled=yes
+/ip/hotspot/ip-binding address=192.0.2.44 type=blocked disabled=no
+/ip/hotspot/user name=lifecycle-1 disabled=yes
+/ip/hotspot/user name=lifecycle-2 profile=lifecycle-a password=lifecycle-Test-1 disabled=no needs=/ip/hotspot/user/profile
+/ip/hotspot/user/profile name=lifecycle-1
+/ip/hotspot/user/profile name=lifecycle-2 shared-users=4 add-mac-cookie=no
+/ip/hotspot/walled-garden dst-host=a.example disabled=yes
+/ip/hotspot/walled-garden dst-host=b.example action=deny disabled=no
+/ip/hotspot/walled-garden/ip dst-host=a.example action=accept disabled=yes
+/ip/hotspot/walled-garden/ip dst-address=192.0.2.1 action=reject disabled=no
+/ip/ipsec/identity peer=lifecycle-a secret=lifecycle-Test-3 disabled=yes needs=/ip/ipsec/peer
+/ip/ipsec/identity peer=lifecycle-b auth-method=digital-signature certificate=lifecycle-a disabled=yes needs=/certificate,/ip/ipsec/peer
+/ip/ipsec/mode-config name=lifecycle-1 responder=no
+/ip/ipsec/mode-config name=lifecycle-2 responder=yes address=192.0.2.9 system-dns=no
+/ip/ipsec/peer name=lifecycle-1 address=192.0.2.1/32 disabled=yes
+/ip/ipsec/peer name=lifecycle-2 address=192.0.2.2/32 exchange-mode=ike2 passive=yes disabled=yes
+/ip/ipsec/policy src-address=192.0.2.0/24 dst-address=198.51.100.0/24 template=yes disabled=yes
+/ip/ipsec/policy peer=lifecycle-a tunnel=yes src-address=192.0.2.0/25 dst-address=203.0.113.0/24 disabled=yes needs=/ip/ipsec/peer
+/ip/ipsec/policy/group name=lifecycle-1
+/ip/ipsec/policy/group name=lifecycle-2
+/ip/ipsec/profile name=lifecycle-1
+/ip/ipsec/profile name=lifecycle-2 hash-algorithm=sha256 dpd-interval=30s
+/ip/ipsec/proposal name=lifecycle-1 disabled=yes
+/ip/ipsec/proposal name=lifecycle-2 auth-algorithms=sha256 pfs-group=none disabled=no
+/ip/nat-pmp/interfaces interface=lifecycle-a type=internal disabled=yes needs=/interface/bridge
+/ip/nat-pmp/interfaces interface=lifecycle-b type=external disabled=no needs=/interface/bridge
+/ip/pool name=lifecycle-1 ranges=198.51.100.1-198.51.100.9
+/ip/pool name=lifecycle-2 ranges=198.51.100.11-198.51.100.19 next-pool=lifecycle-a needs=/ip/pool
+/ip/route dst-address=198.51.100.0/24 gateway=192.0.2.1 disabled=yes
+/ip/route dst-address=203.0.113.0/24 gateway=192.0.2.2 routing-table=lifecycle-a distance=30 disabled=no needs=/routing/table
+/ip/tftp req-filename=a disabled=yes
+/ip/tftp req-filename=b read-only=no allow=no disabled=no
+/ip/traffic-flow/target dst-address=192.0.2.1 disabled=yes
+/ip/traffic-flow/target dst-address=192.0.2.2 version=5 disabled=no
+/ip/upnp/interfaces interface=lifecycle-a type=internal disabled=yes needs=/interface/bridge
+/ip/upnp/interfaces interface=lifecycle-b type=external disabled=no needs=/interface/bridge
+/ip/vrf name=lifecycle-1 interfaces=none disabled=yes
+/ip/vrf name=lifecycle-2 interfaces=none disabled=no
+/ipv6/address address=2001:db8:47::1/64 interface=lifecycle-a advertise=no disabled=yes needs=/interface/bridge
+/ipv6/address address=2001:db8:48::1/64 interface=lifecycle-b advertise=yes disabled=no needs=/interface/bridge
+/ipv6/dhcp-client interface=lifecycle-a request=prefix disabled=yes needs=/interface/bridge
+/ipv6/dhcp-client interface=lifecycle-b request=address add-default-route=yes default-route-distance=30 disabled=yes needs=/interface/bridge
+/ipv6/dhcp-client/option name=lifecycle-1 code=77 value='x'
+/ipv6/dhcp-client/option name=lifecycle-2 code=78 value=0x01
+/ipv6/dhcp-server name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
+/ipv6/dhcp-server name=lifecycle-2 interface=lifecycle-b lease-time=3h disabled=no needs=/interface/bridge
+/ipv6/dhcp-server/option name=lifecycle-1 code=77 value='x'
+/ipv6/dhcp-server/option name=lifecycle-2 code=78 value=0x01
+/ipv6/dhcp-server/option/sets name=lifecycle-1 options=lifecycle-a needs=/ipv6/dhcp-server/option
+/ipv6/dhcp-server/option/sets name=lifecycle-2 options=lifecycle-b needs=/ipv6/dhcp-server/option
+/ipv6/firewall/address-list list=lifecycle-1 address=2001:db8::1/128 disabled=yes
+/ipv6/firewall/address-list list=lifecycle-2 address=2001:db8::2/128 disabled=no
+/ipv6/firewall/filter chain=lifecycle-1 action=accept disabled=yes
+/ipv6/firewall/filter chain=lifecycle-2 action=drop protocol=tcp disabled=no
+/ipv6/firewall/mangle chain=lifecycle-1 action=accept disabled=yes
+/ipv6/firewall/mangle chain=lifecycle-2 action=mark-packet new-packet-mark=other passthrough=no disabled=no
+/ipv6/firewall/nat chain=lifecycle-1 action=accept disabled=yes
+/ipv6/firewall/nat chain=lifecycle-2 action=dst-nat to-address=2001:db8::3/128 disabled=no
+/ipv6/nd interface=lifecycle-a disabled=yes needs=/interface/bridge
+/ipv6/nd interface=lifecycle-b managed-address-configuration=yes disabled=no needs=/interface/bridge
+/ipv6/nd/prefix interface=lifecycle-a prefix=2001:db8:3::/64 disabled=yes needs=/interface/bridge
+/ipv6/nd/prefix interface=lifecycle-b prefix=2001:db8:4::/64 autonomous=no disabled=no needs=/interface/bridge
+/ipv6/pool name=lifecycle-1 prefix=2001:db8:10::/48 prefix-length=64
+/ipv6/pool name=lifecycle-2 prefix=2001:db8:11::/48 prefix-length=60
+/ipv6/route dst-address=2001:db8:47::/64 gateway=2001:db8::1 disabled=yes
+/ipv6/route dst-address=2001:db8:48::/64 gateway=2001:db8::2 routing-table=lifecycle-a distance=30 disabled=no needs=/routing/table
+/ppp/secret name=lifecycle-1 disabled=yes
+/ppp/secret name=lifecycle-2 service=ovpn password=lifecycle-Test-1 disabled=no
+/queue/tree name=lifecycle-1 parent=global disabled=yes
+/queue/tree name=lifecycle-2 parent=ether2 packet-mark=lifecycle max-limit=2M disabled=no
+/radius address=192.0.2.1 service=ppp disabled=yes
+/radius address=2001:db8::1 src-address=2001:db8::2 service=login protocol=radsec disabled=yes
+/routing/bfd/configuration addresses=192.0.2.3 disabled=yes
+/routing/bfd/configuration interfaces=ether2 forbid-bfd=yes disabled=no
+/routing/bgp/evpn name=lifecycle-1 instance=lifecycle-a disabled=yes needs=/routing/bgp/instance
+/routing/bgp/evpn name=lifecycle-2 instance=lifecycle-b vni=1012 disabled=no needs=/routing/bgp/instance
+/routing/bgp/instance name=lifecycle-1 as=65001 disabled=yes
+/routing/bgp/instance name=lifecycle-2 as=65002 router-id=192.0.2.3 disabled=no
+/routing/bgp/vpn name=lifecycle-1 instance=lifecycle-a label-allocation-policy=per-vrf route-distinguisher=192.0.2.1:1 vrf=main disabled=yes needs=/routing/bgp/instance
+/routing/bgp/vpn name=lifecycle-2 instance=lifecycle-b label-allocation-policy=per-prefix route-distinguisher=192.0.2.1:2 vrf=lifecycle-a disabled=no needs=/ip/vrf,/routing/bgp/instance
+/routing/filter/rule chain=lifecycle-1 rule=accept disabled=yes
+/routing/filter/rule chain=lifecycle-2 rule=reject disabled=no
+/routing/id name=lifecycle-1 disabled=yes
+/routing/id name=lifecycle-2 id=192.0.2.3 disabled=no
+/routing/igmp-proxy/interface interface=lifecycle-a disabled=yes needs=/interface/bridge
+/routing/igmp-proxy/interface interface=lifecycle-b upstream=yes disabled=yes needs=/interface/bridge
+/routing/ospf/area name=lifecycle-1 instance=lifecycle-a area-id=0.0.0.1 disabled=yes needs=/routing/ospf/instance
+/routing/ospf/area name=lifecycle-2 instance=lifecycle-b area-id=0.0.0.2 type=stub disabled=no needs=/routing/ospf/instance
+/routing/ospf/area/range area=lifecycle-a prefix=192.0.2.0/24 disabled=yes needs=/routing/ospf/area
+/routing/ospf/area/range area=lifecycle-b prefix=198.51.100.0/24 advertise=no disabled=no needs=/routing/ospf/area
+/routing/ospf/instance name=lifecycle-1 version=2 disabled=yes
+/routing/ospf/instance name=lifecycle-2 version=3 router-id=192.0.2.3 disabled=no
+/routing/ospf/interface-template area=lifecycle-a interfaces=ether2 disabled=yes needs=/routing/ospf/area
+/routing/ospf/interface-template area=lifecycle-b networks=192.0.2.0/24 type=ptp disabled=no needs=/routing/ospf/area
+/routing/rule action=lookup table=lifecycle-a src-address=203.0.113.0/24 disabled=yes needs=/routing/table
+/routing/rule action=lookup-only-in-table table=lifecycle-b dst-address=203.0.113.0/24 disabled=yes needs=/routing/table
+/snmp/community name=lifecycle-1 disabled=yes
+/snmp/community name=lifecycle-2 security=private authentication-password=lifecycle-Test-1 encryption-password=lifecycle-Test-2 disabled=no
+/system/scheduler name=lifecycle-1 on-event=%23 disabled=yes
+/system/scheduler name=lifecycle-2 on-event=%23 start-date=2036-01-05 start-time=12:00:00 interval=3h disabled=no
+/tool/graphing/interface interface=lifecycle-a disabled=yes needs=/interface/bridge
+/tool/graphing/interface interface=lifecycle-b store-on-disk=no disabled=no needs=/interface/bridge
+/tool/graphing/resource disabled=yes
+/tool/graphing/resource allow-address=192.0.2.0/24 disabled=no
+/tool/netwatch host=192.0.2.1 type=simple disabled=yes
+/tool/netwatch host=192.0.2.2 type=icmp interval=30s disabled=yes
+/user-manager/attribute name=lifecycle-1 type-id=246 value-type=string
+/user-manager/attribute name=lifecycle-2 type-id=247 value-type=uint32
+/user-manager/limitation name=lifecycle-1
+/user-manager/limitation name=lifecycle-2 rate-limit-rx=1200000 rate-limit-tx=1200000
+/user-manager/profile name=lifecycle-1
+/user-manager/profile name=lifecycle-2 validity=3d starts-when=first-auth
+/user-manager/profile-limitation profile=lifecycle-a limitation=lifecycle-a needs=/user-manager/limitation,/user-manager/profile
+/user-manager/profile-limitation profile=lifecycle-b limitation=lifecycle-b weekdays=sunday needs=/user-manager/limitation,/user-manager/profile
+/user-manager/router name=lifecycle-1 address=192.0.2.1 shared-secret=lifecycle-Test-3 disabled=yes
+/user-manager/router name=lifecycle-2 address=192.0.2.2 shared-secret=lifecycle-Test-4 coa-port=3802 disabled=no
+/user-manager/user name=lifecycle-1 disabled=yes
+/user-manager/user name=lifecycle-2 password=lifecycle-Test-3 shared-users=3 disabled=no
+/user-manager/user-profile user=lifecycle-a profile=lifecycle-a needs=/user-manager/profile,/user-manager/user
+/user-manager/user-profile user=lifecycle-b profile=lifecycle-b needs=/user-manager/profile,/user-manager/user
+/user-manager/user/group name=lifecycle-1
+/user-manager/user/group name=lifecycle-2 outer-auths=pap
+/user/group name=lifecycle-1 policy=read
+/user/group name=lifecycle-2 policy=read%2Ctest
+/zerotier name=lifecycle-1 port=9996 disabled=yes
+/zerotier name=lifecycle-2 port=9997 route-distance=4 disabled=yes
+/zerotier/interface name=lifecycle-1 instance=lifecycle-a network=0000000000000003 disabled=yes needs=/zerotier
+/zerotier/interface name=lifecycle-2 instance=lifecycle-b network=0000000000000004 allow-managed=no disabled=yes needs=/zerotier

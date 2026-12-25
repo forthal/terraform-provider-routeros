@@ -1,0 +1,62 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_sstp_client
+menu: /interface/sstp-client
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+setup:
+  set: {connect-to: 192.0.2.1, disabled: "yes", password: lifecycle-Test-1, user: lifecycle}
+  other: {add-default-route: "yes", connect-to: 192.0.2.2, default-route-distance: "35", disabled: "yes", password: lifecycle-Test-2, user: lifecycle-2}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    add_default_route: [true, true]
+    add_sni: [true, false]
+    authentication: [[mschap1, mschap2], [mschap2]]
+    certificate:
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-a}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-b}
+    ciphers: [[aes256-sha], [aes256-sha, aes256-gcm-sha384]]
+    comment: [lifecycle, lifecycle changed]
+    connect_to: [192.0.2.44, 192.0.2.45]
+    default_route_distance: ["5", "6"]
+    dial_on_demand: [true, false]
+    disabled: [true, true]
+    http_proxy: [192.0.2.46, 192.0.2.47]
+    keepalive_timeout: ["30", "40"]
+    max_mru: [1400, 1410]
+    max_mtu: [1400, 1410]
+    mrru: ["1600", "1700"]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    pfs: ["yes", required]
+    port: ["8443", "9443"]
+    profile: [default, default-encryption]
+    proxy_port: ["8080", "8081"]
+    tls_version: [only-1.2, any]
+    user: [lifecycle, lifecycle-changed]
+    verify_server_address_from_certificate: [false, true]
+    verify_server_certificate: [true, false]
+  fixed:
+    add_default_route: RouterOS shows default-route-distance only with it.
+    disabled: Enabled, the router would connect, and add a default route.
+  before_import:
+    - why: The other value of add_default_route.
+      values: {add_default_route: false, default_route_distance: null}

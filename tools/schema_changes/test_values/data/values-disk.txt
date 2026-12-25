@@ -1,0 +1,5 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/disk/settings auto-media-interface ether2 ether3 # measured, see lists/
+/disk/settings auto-media-sharing no yes # yes or no
+/disk/settings auto-smb-sharing no yes # yes or no
+/disk/settings default-mount-point-template [slot] [model]-[slot] # chosen by hand from the syntax, not tried

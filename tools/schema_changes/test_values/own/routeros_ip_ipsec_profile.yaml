@@ -1,0 +1,19 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_profile
+menu: /ip/ipsec/profile
+setup:
+  other: {dpd-interval: 30s, hash-algorithm: sha256}
+test:
+  values:
+    dh_group: [[ecp256], [ecp384]]
+    dpd_interval: [10s, 20s]
+    dpd_maximum_failures: [7, 8]
+    enc_algorithm: [[3des], [aes-128]]
+    hash_algorithm: [sha1, md5]
+    lifebytes: [1000, 2000]
+    lifetime: [2h, 3h]
+    name: [lifecycle, lifecycle-changed]
+    nat_traversal: [true, false]
+    ppk: ["no", psk]
+    prf_algorithm: [auto, sha1]
+    proposal_check: [claim, exact]

@@ -1,0 +1,7 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_led_settings
+menu: /system/leds/settings
+needs: {item: LEDs, menu: /system/leds}
+test:
+  values:
+    all_leds_off: [after-1h, after-1min]

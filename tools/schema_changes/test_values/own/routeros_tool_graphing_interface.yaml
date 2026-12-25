@@ -1,0 +1,27 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_tool_graphing_interface
+menu: /tool/graphing/interface
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+  other: {interface: lifecycle-b, store-on-disk: "no"}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    allow_address: [192.0.2.0/24, 198.51.100.0/24]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    store_on_disk: [true, false]
+  replaced:
+    interface: The schema has it so.

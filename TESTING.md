@@ -273,6 +273,9 @@ provider sent and no configuration of the test has, unless its schema has a defa
 for it, on its own or in a block. RouterOS has values of its own, so there nobody
 can tell. A menu with `set` only (`settings: true`) has
 nothing to remove: the test puts the values from before back, and compares them.
+Where RouterOS makes the items of such a menu, `by` is the attribute that says which
+one the test takes (`by: "interface"`). It has one value, and the import finds the
+item by it, too.
 
 A test has two parts, in two files:
 

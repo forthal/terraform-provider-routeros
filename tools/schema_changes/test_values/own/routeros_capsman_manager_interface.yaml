@@ -1,0 +1,13 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_manager_interface
+menu: /caps-man/manager/interface
+needs: {package: wireless}
+setup:
+  set: {interface: ether2}
+  other: {forbid: "yes", interface: ether3}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    forbid: [false, true]
+    interface: [ether2, ether3]

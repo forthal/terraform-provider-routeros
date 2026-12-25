@@ -1,0 +1,14 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_routerboard_usb
+menu: /system/routerboard/usb
+needs: {item: a USB port}
+test:
+  values:
+    type: [USB-type-A, auto]
+    usb_mode: [force-host, automatic]
+  not_reported:
+    type: RouterOS takes it and shows it nowhere (7.25.3, hAP ax3).
+    usb_mode: RouterOS takes it and shows it nowhere (7.25.3, hAP ax3).
+  before:
+    - why: Nothing tells the values from before, so the test ends with the defaults.
+      func: testRestoreRouterboardUsb

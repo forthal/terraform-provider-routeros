@@ -37,7 +37,10 @@ type lifecycle struct {
 	// settings: the menu has set and no add. A destroy leaves it alone, and the
 	// test puts back the values from before.
 	settings bool
-	needs    needs
+	// by is the attribute that says which item it is, in a menu where the router makes
+	// the items: the interface in /queue/interface. It has one value.
+	by    string
+	needs needs
 }
 
 // pair is the value of an attribute at the creation and after the change: a
@@ -437,6 +440,9 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 			wrong("values: no argument %s", name)
 		}
 	}
+	if _, ok := r.values[r.by]; r.by != "" && (!r.settings || !ok || !r.fixed[r.by]) {
+		wrong("by: %s says which item of a settings menu it is: one value, twice, and why in fixed", r.by)
+	}
 	first, second := map[string]any{}, map[string]any{}
 	for name, v := range r.values {
 		if settable(r.schema, name) {
@@ -451,8 +457,16 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 }
 
 // named tells whether the settings are those of one item among others, such as an
-// interface: the name says which one, and is the same in every step.
-func (r *lifecycleRun) named() bool { return r.settings && r.fixed[KeyName] }
+// interface: the key says which one, and is the same in every step.
+func (r *lifecycleRun) named() bool { return r.key() != "" }
+
+// key is the attribute that says which item of a settings menu it is, or "".
+func (r *lifecycleRun) key() string {
+	if r.by == "" && r.settings && r.fixed[KeyName] {
+		return KeyName
+	}
+	return r.by
+}
 
 // inEveryStep tells whether every configuration of the test has the attribute.
 func (r *lifecycleRun) inEveryStep(name string) bool {
@@ -1017,8 +1031,8 @@ func (r *lifecycleRun) minimalSteps(t *testing.T, minimal map[string]any, values
 func (r *lifecycleRun) setByHand(t *testing.T, item MikrotikItem, values map[string]pair) {
 	t.Helper()
 	item = maps.Clone(item)
-	if name, ok := values[KeyName]; ok && r.named() {
-		found, err := testReadItem(r.path, []string{KeyName + "=" + fmt.Sprint(name[0])})
+	if key, ok := values[r.key()]; ok {
+		found, err := testReadItem(r.path, []string{r.field(r.key()) + "=" + fmt.Sprint(plain(key[0]))})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -1123,8 +1137,11 @@ func (r *lifecycleRun) fakeVersions() []string {
 }
 
 // importName is what the import finds the item by instead of the ID: its name, or
-// a comment. A settings menu has no other item.
+// a comment. A settings menu has no other item, or the key says which one it is.
 func (r *lifecycleRun) importName(values map[string]any) string {
+	if v, ok := plain(values[r.by]).(string); ok {
+		return r.by + "=" + v
+	}
 	if r.settings {
 		return ""
 	}
@@ -1466,8 +1483,8 @@ func (r *lifecycleRun) checkDestroyed(s *terraform.State) error {
 func (r *lifecycleRun) restoreSettings(t *testing.T, values map[string]pair) {
 	t.Helper()
 	var find []string
-	if name, ok := values[KeyName]; ok && r.named() {
-		find = []string{KeyName + "=" + fmt.Sprint(name[0])}
+	if key, ok := values[r.key()]; ok {
+		find = []string{r.field(r.key()) + "=" + fmt.Sprint(plain(key[0]))}
 	}
 	before, err := testReadItem(r.path, find)
 	if err != nil {
@@ -1475,7 +1492,7 @@ func (r *lifecycleRun) restoreSettings(t *testing.T, values map[string]pair) {
 	}
 	want := map[string]expected{}
 	for name, v := range values {
-		if name != KeyName || !r.named() {
+		if name != r.key() {
 			r.expect(want, name, v[0], "")
 			r.expect(want, name, v[1], "")
 		}

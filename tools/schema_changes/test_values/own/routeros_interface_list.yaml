@@ -1,0 +1,13 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_list
+menu: /interface/list
+setup:
+  other: {include: static}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    exclude: [[all], [dynamic]]
+    include: [[all], [dynamic]]
+    name: [lifecycle, lifecycle-changed]
+  replaced:
+    name: The schema has it so.

@@ -1,0 +1,236 @@
+# Arguments that can restart, reset or lock out a router, or let it reach out to
+# others, with the values that a test may write: by menu and attribute.
+/caps-man/manager:
+  enabled:
+    only: ["no"]
+    why: Enabled, the CAPsMAN makes certificates of its own and takes over radios.
+/interface/bonding:
+  slaves:
+    only: [ether2, ether3, ether4]
+    why: A port in a bond answers no more on its own; the test must not take the one that it is connected to.
+/interface/bridge/filter:
+  chain:
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [input, forward, output]
+    why: A rule in a chain of the router can drop the connection of the test.
+/interface/detect-internet:
+  detect_interface_list:
+    only: [none, dynamic]
+    why: The router starts a DHCP client on each interface of the list, which can take a default route and DNS servers.
+  internet_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+  lan_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+  wan_interface_list:
+    only: [none, dynamic]
+    why: The router changes interface lists that firewalls use.
+/interface/dot1x/client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the port has to authenticate before it passes anything.
+/interface/dot1x/server:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the port is closed to everybody who has not authenticated.
+/interface/ethernet/switch/rule:
+  disabled:
+    only: ["yes"]
+    why: Enabled, a rule without new ports drops what it matches, also the connection of the test.
+/interface/l2tp-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+/interface/ovpn-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+/interface/pppoe-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+/interface/sstp-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects, and can take a default route.
+/interface/wifi:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the access point is on the air.
+/interface/wifi/cap:
+  enabled:
+    only: ["no"]
+    why: Enabled, the router gives its radios to a CAPsMAN, and with them who is connected by wifi.
+/interface/wifi/capsman:
+  enabled:
+    only: ["no"]
+    why: Enabled, the CAPsMAN makes certificates of its own and takes over radios.
+/interface/wireless/cap:
+  enabled:
+    only: ["no"]
+    why: Enabled, the router gives its radios to a CAPsMAN, and with them who is connected by wifi.
+/ip/cloud:
+  back_to_home_vpn:
+    only: [revoked-and-disabled]
+    why: Enabled, the router connects to the cloud of MikroTik and lets others in from there.
+/ip/dhcp-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it can take an address, a default route and DNS servers.
+/ip/dhcp-server:
+  interface:
+    only: [lifecycle-a, lifecycle-b, lifecycle-dhcp-a, lifecycle-dhcp-b]
+    why: A second DHCP server on a network with clients gives them wrong addresses.
+/ip/firewall/connection/tracking:
+  enabled:
+    only: [auto, "yes"]
+    why: Without connection tracking NAT stops, and a firewall that lets established connections in drops them.
+/ip/firewall/filter:
+  chain: &chain
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [input, forward, output]
+    why: A rule in a chain of the router can drop the connection of the test.
+/ip/firewall/mangle:
+  chain: &hooks
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [prerouting, input, forward, output, postrouting]
+    why: A rule in a chain of the router can send the connection of the test elsewhere.
+/ip/firewall/nat:
+  chain: &nat
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [srcnat, dstnat, input, output]
+    why: A rule in a chain of the router can send the connection of the test elsewhere.
+/ip/firewall/raw:
+  chain:
+    only: [lifecycle, lifecycle-changed, lifecycle-1, lifecycle-2]
+    disabled: [prerouting, output]
+    why: A rule in a chain of the router can drop the connection of the test.
+/ip/hotspot:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it stops everybody on the interface who has not logged in.
+  interface:
+    only: [lifecycle-a, lifecycle-b, lifecycle-hotspot-a, lifecycle-hotspot-b]
+    why: A hotspot stops everybody on its interface who has not logged in.
+/ip/ipsec/identity:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the peer.
+/ip/ipsec/peer:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the peer.
+/ip/ipsec/policy:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it drops or encrypts what it matches, also the connection of the test.
+/ip/route:
+  dst_address:
+    only: [192.0.2.0/24, 198.51.100.0/24, 203.0.113.0/24]
+    why: Another route can take the connection of the test; nobody has these addresses.
+/ip/settings:
+  ip_forward:
+    only: ["yes"]
+    why: Without it the router passes nothing on, also not to a test in another network.
+  max_neighbor_entries: &neighbors
+    only: ["8000", "9000"]
+    why: With too few entries the router finds none of its neighbors, and answers nobody.
+/ip/ssh:
+  host_key_size:
+    only: ["2048"]
+    why: Another size makes a new host key, and SSH clients refuse the router.
+  host_key_type:
+    only: [rsa]
+    why: Another type makes a new host key, and SSH clients refuse the router.
+/ip/vrf:
+  interfaces:
+    only: [none, lifecycle-a, lifecycle-b, lifecycle-vrf-a, lifecycle-vrf-b]
+    why: An interface in a VRF leaves the main routing table, and the services of the router do not answer there.
+/ipv6/dhcp-client:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it can take an address, a default route and DNS servers.
+/ipv6/dhcp-server:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: A second DHCP server on a network with clients gives them wrong addresses.
+/ipv6/firewall/filter:
+  chain: *chain
+/ipv6/firewall/mangle:
+  chain: *hooks
+/ipv6/firewall/nat:
+  chain: *nat
+/ipv6/nd:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: The router tells everybody on the interface to use it as their router.
+/ipv6/route:
+  dst_address:
+    only: ["2001:db8:1::/64", "2001:db8:2::/64", "2001:db8:47::/64", "2001:db8:48::/64"]
+    why: Another route can take the connection of the test; nobody has these addresses.
+/ipv6/settings:
+  accept_router_advertisements:
+    only: ["no", yes-if-forwarding-disabled]
+    why: The router takes an address and a default route from whoever answers.
+  accept_router_advertisements_on:
+    only: [none, lifecycle-a, lifecycle-b]
+    why: The router takes an address and a default route from whoever answers on these interfaces.
+  disable_ipv6:
+    only: ["no"]
+    why: It takes the IPv6 addresses of the router away, and with them a connection over IPv6.
+  disable_link_local_address:
+    only: ["no"]
+    why: Without these addresses the router finds no neighbor over IPv6, and routes to it stop.
+  forward:
+    only: ["yes"]
+    why: Without it the router passes no IPv6 on, also not to a test in another network.
+  max_neighbor_entries: *neighbors
+/radius:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router asks the server for logins.
+/routing/igmp-proxy/interface:
+  disabled:
+    only: ["yes"]
+    why: RouterOS 7.25 and 7.26 hang when an enabled one is removed.
+/routing/rule:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it can take the route of the connection of the test, or drop it.
+/system/routerboard/settings:
+  boot_protocol:
+    only: [bootp]
+    why: With another protocol the router can fail to start from the network, which is the last way to repair it.
+  cpu_frequency:
+    only: [auto]
+    why: At another frequency the router can fail to start.
+  force_backup_booter:
+    only: ["no"]
+    why: The backup boot loader can lack support for the router.
+  preboot_etherboot:
+    only: [disabled]
+    why: The router then waits for a server at each start.
+  protected_routerboot:
+    only: [disabled]
+    why: Enabled, there is no way back into the router without its password, and a wrong press of the button erases it.
+/system/scheduler:
+  on_event:
+    only: [":log info lifecycle", ":log info lifecycle-changed", "#"]
+    why: The router runs it, whatever it does.
+/tool/netwatch:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router sends probes, and runs scripts at each change.
+/user/aaa:
+  default_group:
+    only: [read]
+    why: A login by RADIUS without a group would get the rights of this one.
+/zerotier:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the servers of ZeroTier.
+/zerotier/interface:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router joins a network of others.

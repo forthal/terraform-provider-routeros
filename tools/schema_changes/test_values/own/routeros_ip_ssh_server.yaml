@@ -1,0 +1,27 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ssh_server
+menu: /ip/ssh
+careful:
+  host_key_size:
+    only: ["2048"]
+    why: Another size makes a new host key, and SSH clients refuse the router.
+  host_key_type:
+    only: [rsa]
+    why: Another type makes a new host key, and SSH clients refuse the router.
+test:
+  values:
+    ciphers: [[3des-cbc], [aes-cbc]]
+    forwarding_enabled: [both, "no"]
+    host_key_size: [2048, 2048]
+    host_key_type: [rsa, rsa]
+    known_hosts_trusted_subnets: [[192.0.2.0/24], [198.51.100.0/24]]
+    known_hosts_validation: [false, true]
+    password_authentication: ["no", "yes"]
+    publickey_authentication_options: [none, touch-required]
+    strong_crypto: [false, true]
+  untested:
+    allow_none_crypto: It is deprecated, and no configuration should have it.
+    always_allow_password_login: It is deprecated, and no configuration should have it.
+  fixed:
+    host_key_size: Another size makes a new host key, and SSH clients refuse the router.
+    host_key_type: Another type makes a new host key, and SSH clients refuse the router.

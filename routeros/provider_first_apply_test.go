@@ -124,18 +124,19 @@ func TestFirstApply(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := testFakeRouter(t, r)
+	const lte1 = 1 // The first item of the menu is another one.
 	onRouter := func(want MikrotikItem) {
 		t.Helper()
 		f.mu.Lock()
 		defer f.mu.Unlock()
-		got := f.menus[path][0]
+		got := f.menus[path][lte1]
 		for field, v := range want {
 			if got[field] != v {
 				t.Errorf("%s on the router is %q, want %q", field, got[field], v)
 			}
 		}
 	}
-	f.menus[path][0].set(MikrotikItem{"comment": "by hand", "band": "3,7", "pin": pin})
+	f.menus[path][lte1].set(MikrotikItem{"comment": "by hand", "band": "3,7", "pin": pin})
 	before := MikrotikItem{"comment": "by hand", "band": "3,7", "pin": pin}
 
 	tf := testTerraform{t, t.TempDir()}
@@ -162,13 +163,13 @@ func TestFirstApply(t *testing.T) {
 	after := MikrotikItem{"comment": "", "band": "3,7", "pin": pin}
 	onRouter(after)
 	contains(tf.run(NewProviderServer, modem(""), "plan"), "No changes", "!Warning")
-	f.menus[path][0].set(before) // By hand, again: not in the configuration.
+	f.menus[path][lte1].set(before) // By hand, again: not in the configuration.
 	contains(tf.run(NewProviderServer, modem(""), "plan"), "No changes", "!Warning")
 	contains(tf.run(NewProviderServer, modem(""), "plan -refresh-only"), "No changes", "!Warning")
 
 	// Back to the release, which writes the values of the router into the state again.
 	contains(tf.run(released, modem(""), "apply -auto-approve"), "1 changed")
-	f.menus[path][0].set(before)
+	f.menus[path][lte1].set(before)
 	tf.run(released, modem(""), "apply -refresh-only -auto-approve")
 	contains(tf.run(NewProviderServer, modem(""), "plan"), warning, "The provider cannot clear band, pin.", "!Error")
 	contains(tf.run(NewProviderServer, modem("  band = [3]\n"), "apply -auto-approve"),

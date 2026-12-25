@@ -1,0 +1,10 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_database
+menu: /user-manager/database
+needs: {package: user-manager}
+test:
+  values:
+    db_path: [/lifecycle-um-a, /lifecycle-um-b]
+  before:
+    - why: The database leaves its files in every directory it was in.
+      func: testRemoveUserManagerFiles

@@ -1,0 +1,34 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_peer
+menu: /ip/ipsec/peer
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the peer.
+setup:
+  set: {address: 192.0.2.1/32, disabled: "yes"}
+  other: {address: 192.0.2.2/32, disabled: "yes", exchange-mode: ike2, passive: "yes"}
+test:
+  config:
+    why: IPsec profiles that the values name.
+    hcl: |
+      resource "routeros_ip_ipsec_profile" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_ipsec_profile" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    exchange_mode: [main, ike2]
+    local_address: [192.0.2.1, 192.0.2.2]
+    name: [lifecycle, lifecycle-changed]
+    passive: [true, false]
+    port: [501, 502]
+    ppk_secret: [lifecycle-Test-1, lifecycle-Test-2]
+    profile: [{ref: routeros_ip_ipsec_profile.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_profile.b.name, is: lifecycle-b}]
+    send_initial_contact: [true, false]
+  fixed:
+    disabled: Enabled, the router connects.

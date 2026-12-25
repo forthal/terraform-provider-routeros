@@ -169,7 +169,7 @@ func TestLeftOutAttribute(t *testing.T) {
 // unmeasured has the attributes with no rule in mikrotik_clearing_rules.go, by the
 // names of RouterOS: a plan that removes one fails. A new attribute needs a rule
 // there, or a line here with the reason.
-var unmeasured = map[string]string{
+var unmeasured = withGenerated(map[string]string{
 	// An empty value could take the modem off its network, and no test router has one.
 	"/interface/lte": "band nr-band pin",
 	// For old cards that no test router has. RouterOS takes no empty value for a word
@@ -180,7 +180,7 @@ var unmeasured = map[string]string{
 	"/interface/ethernet/switch/ingress-vlan-translation": "protocol",
 	// Its removal replaces the container.
 	"/container": "file",
-}
+}, generatedUnmeasured)
 
 // Every attribute whose removal a plan shows has a rule, or is in unmeasured.
 func TestEveryRemovalHasARule(t *testing.T) {

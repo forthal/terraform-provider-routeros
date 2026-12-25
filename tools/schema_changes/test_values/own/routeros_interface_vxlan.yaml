@@ -1,0 +1,63 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_vxlan
+menu: /interface/vxlan
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {vni: "4711"}
+  other: {bridge: lifecycle-a, vni: "4712"}
+test:
+  config:
+    why: Bridges and VRFs that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+  values:
+    allow_fast_path: [true, false]
+    arp: [enabled, disabled]
+    arp_accept: [false, true]
+    arp_timeout: [1m, 2m]
+    bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    bridge_pvid: [35, 36]
+    checksum: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dont_fragment: [auto, disabled]
+    hw: [true, false]
+    learning: [true, false]
+    local_address: [192.0.2.1, 192.0.2.2]
+    loop_protect: [off, on]
+    loop_protect_disable_time: [1m, 2m]
+    loop_protect_send_interval: [10s, 20s]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    max_fdb_size: [1000, 2000]
+    mtu: ["68", "69"]
+    name: [lifecycle, lifecycle-changed]
+    port: [4790, 4791]
+    rem_csum: [none, both]
+    ttl: [auto, "64"]
+    vni: [4711, 4712]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vteps_ip_version: [ipv4, ipv6]
+  untested:
+    group: The provider takes the words IPv4 and IPv6 only, and RouterOS an address.
+    interface: RouterOS takes it with a group only, and the provider refuses every address in group.

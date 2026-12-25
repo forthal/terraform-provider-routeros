@@ -1,0 +1,148 @@
+# What no other file has about the test of a resource, with the keys of `test` in an own part.
+# config names menus of ../../objects.yaml.
+routeros_capsman_interface:
+  untested:
+    master_interface: Needs another interface with a radio.
+routeros_interface_sstp_client:
+  config: /certificate
+  values:
+    add_default_route: [true, true]
+    certificate: &certificate
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-a}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-b}
+    disabled: [true, true]
+  fixed:
+    add_default_route: RouterOS shows default-route-distance only with it.
+    disabled: Enabled, the router would connect, and add a default route.
+  before_import:
+    - why: The other value of add_default_route.
+      values: {add_default_route: false, default_route_distance: null}
+routeros_interface_wireless_cap:
+  values:
+    enabled: [false, false]
+  fixed:
+    enabled: Enabled, the router would give its radios to a CAPsMAN.
+routeros_ip_firewall_addr_list:
+  not_reported: &left
+    timeout: The router reports the time that is left, and raising the time plans no change.
+routeros_ip_pool:
+  config: /ip/pool
+  values:
+    next_pool:
+      - {ref: routeros_ip_pool.a.name, is: lifecycle-a}
+      - {ref: routeros_ip_pool.b.name, is: lifecycle-b}
+routeros_ipv6_firewall_addr_list:
+  not_reported: *left
+routeros_radius:
+  config: /certificate
+  values:
+    certificate: *certificate
+    disabled: [true, true]
+  fixed:
+    disabled: Enabled, the router would ask the server.
+  before_import:
+    - why: The addresses take IPv6, too, and only both of the same kind.
+      values: {address: "2001:db8::44", src_address: "2001:db8::1"}
+routeros_radius_incoming:
+  values:
+    vrf: [main, main]
+  fixed:
+    vrf: Another VRF would take the port away from the router itself.
+routeros_routing_bgp_evpn:
+  values:
+    export:
+      - {route_targets: ["65000:1"]}
+      - {route_targets: ["65000:1", "65000:2"]}
+    import:
+      - {route_targets: ["65000:3"]}
+      - {route_targets: ["65000:3", "65000:4"]}
+routeros_routing_bgp_vpn:
+  config: /routing/bgp/instance
+  values:
+    instance:
+      - &instance {ref: routeros_routing_bgp_instance.a.name, is: lifecycle-a}
+      - *instance
+    vrf: [main, main]
+  fixed:
+    instance: One instance is enough.
+    vrf: Another VRF would have to exist first.
+  untested:
+    export.filter_chain: &filter Needs a routing filter; TestAccUnsettableFields sets it.
+    export.filter_select: *filter
+    import.filter_chain: *filter
+routeros_system_led:
+  values:
+    leds:
+      - &led {lookup: testFreeLed, offline: [led1]}
+      - *led
+  fixed:
+    leds: Another LED would have to be freed, too.
+  required:
+    type: RouterOS refuses an item without it.
+  untested:
+    color: No test router has a LED with colours.
+    modem_signal_threshold: It is of the LEDs of a modem, which no test router has.
+routeros_system_routerboard_usb:
+  not_reported:
+    type: &usb RouterOS takes it and shows it nowhere (7.25.3, hAP ax3).
+    usb_mode: *usb
+  before:
+    - why: Nothing tells the values from before, so the test ends with the defaults.
+      func: testRestoreRouterboardUsb
+routeros_user_manager_database:
+  before:
+    - why: The database leaves its files in every directory it was in.
+      func: testRemoveUserManagerFiles
+routeros_user_manager_settings:
+  config: /certificate
+  values:
+    certificate: *certificate
+    radsec_certificate: *certificate
+routeros_user_manager_user_profile:
+  config: /user-manager/user /user-manager/profile
+  values:
+    profile:
+      - &profileA {ref: routeros_user_manager_profile.a.name, is: lifecycle-a}
+      - {ref: routeros_user_manager_profile.b.name, is: lifecycle-b}
+    user:
+      - &userA {ref: routeros_user_manager_user.a.name, is: lifecycle-a}
+      - {ref: routeros_user_manager_user.b.name, is: lifecycle-b}
+  replaced:
+    profile: RouterOS has no set in this menu.
+    user: RouterOS has no set in this menu.
+  before_import:
+    - why: Another user alone replaces it, too.
+      values: {user: *userA}
+      replaced: true
+    - why: And another profile alone.
+      values: {user: *userA, profile: *profileA}
+      replaced: true
+routeros_wifi:
+  values:
+    disabled: [true, true]
+    master_interface:
+      - &radio {lookup: testWifiRadio, offline: wifi1}
+      - *radio
+  fixed:
+    disabled: Enabled, the access point would be on the air.
+    master_interface: Without it, the item is no access point.
+  untested:
+    aaa: &profile The profiles of this menu have a resource and a test of their own.
+    channel: *profile
+    interworking: *profile
+    l2mtu: &mtu A virtual access point has the one of its radio.
+    mtu: *mtu
+routeros_wifi_capsman:
+  config: /certificate
+  values:
+    ca_certificate: *certificate
+    certificate: *certificate
+    enabled: [false, false]
+  fixed:
+    enabled: Enabled, the CAPsMAN would make certificates of its own.
+routeros_wifi_security:
+  config: /certificate
+  values:
+    eap_tls_certificate: *certificate
+  fixed:
+    owe_transition_interface: Every other value is an interface.

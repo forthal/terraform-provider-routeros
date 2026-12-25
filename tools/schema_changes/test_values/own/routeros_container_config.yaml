@@ -1,0 +1,12 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_container_config
+menu: /container/config
+needs: {package: container, device_mode: container}
+test:
+  values:
+    layer_dir: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    ram_high: ["268435456", "536870912"]
+    registry_url: ['https://example.com', 'https://example.org']
+    tmpdir: [lifecycle, lifecycle-changed]
+    username: [lifecycle, lifecycle-changed]

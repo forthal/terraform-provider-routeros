@@ -1,0 +1,19 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_system_led
+menu: /system/leds
+needs: {item: LEDs}
+test:
+  values:
+    disabled: [false, true]
+    interface: [[ether3], [ether4, ether3]]
+    leds:
+      - {lookup: testFreeLed, offline: [led1]}
+      - {lookup: testFreeLed, offline: [led1]}
+    type: [interface-activity, interface-status]
+  untested:
+    color: No test router has a LED with colours.
+    modem_signal_threshold: It is of the LEDs of a modem, which no test router has.
+  fixed:
+    leds: Another LED would have to be freed, too.
+  required:
+    type: RouterOS refuses an item without it.

@@ -1,0 +1,12 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ipv6_dhcp_server_option
+menu: /ipv6/dhcp-server/option
+setup:
+  set: {code: "77", value: '''x'''}
+  other: {code: "78", value: "0x01"}
+test:
+  values:
+    code: [24, 25]
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    value: ['''y''', '''z''']

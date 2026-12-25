@@ -1,0 +1,62 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_security
+menu: /interface/wifi/security
+setup:
+  other: {authentication-types: wpa2-psk, passphrase: lifecycle-Test-1}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    authentication_types: [[wpa2-psk, wpa3-psk], [wpa2-eap, wpa3-eap]]
+    comment: [lifecycle, lifecycle changed]
+    connect_group: [lifecycle, lifecycle-changed]
+    connect_priority: ["1", "2"]
+    dh_groups: [[19, 20], [21]]
+    disable_pmkid: [true, false]
+    disabled: [true, false]
+    eap_accounting: [true, false]
+    eap_anonymous_identity: [lifecycle, lifecycle-changed]
+    eap_certificate_mode: [verify-certificate, dont-verify-certificate]
+    eap_methods: [[peap], [ttls]]
+    eap_password: [lifecycle-Test-1, lifecycle-Test-2]
+    eap_tls_certificate:
+      - {ref: routeros_system_certificate.a.name, is: lifecycle-a}
+      - {ref: routeros_system_certificate.b.name, is: lifecycle-b}
+    eap_username: [lifecycle, lifecycle-changed]
+    encryption: [[ccmp, gcmp], [ccmp]]
+    ft: [true, false]
+    ft_mobility_domain: ["0x44", "0x45"]
+    ft_nas_identifier: [lifecycle, lifecycle-changed]
+    ft_over_ds: [true, false]
+    ft_preserve_vlanid: [true, false]
+    ft_r0_key_lifetime: [10m, 20m]
+    ft_reassociation_deadline: [10s, 20s]
+    group_encryption: [ccmp, gcmp]
+    group_key_update: [10m, 20m]
+    management_encryption: [cmac, gmac]
+    management_protection: [allowed, required]
+    multi_passphrase_group: [lifecycle, lifecycle-changed]
+    name: [lifecycle, lifecycle-changed]
+    owe_transition_interface: [auto, auto]
+    passphrase: [lifecycle-Test-3, lifecycle-Test-4]
+    sae_anti_clogging_threshold: ["5", disabled]
+    sae_max_failure_rate: ["40", disabled]
+    sae_pwe: [both, hash-to-element]
+    wps: [disable, push-button]
+  fixed:
+    owe_transition_interface: Every other value is an interface.

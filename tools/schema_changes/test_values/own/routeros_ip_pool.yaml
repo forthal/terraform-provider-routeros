@@ -1,0 +1,30 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_pool
+menu: /ip/pool
+setup:
+  needs:
+    - {menu: /ip/pool, set: {name: lifecycle-a, ranges: 198.51.100.11-198.51.100.19}}
+    - {menu: /ip/pool, set: {name: lifecycle-b, ranges: 198.51.100.21-198.51.100.29}}
+  set: {ranges: 198.51.100.1-198.51.100.9}
+  other: {next-pool: lifecycle-a, ranges: 198.51.100.11-198.51.100.19}
+test:
+  config:
+    why: Address pools that the values name.
+    hcl: |
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]
+    next_pool:
+      - {ref: routeros_ip_pool.a.name, is: lifecycle-a}
+      - {ref: routeros_ip_pool.b.name, is: lifecycle-b}
+    ranges: [[192.0.2.10-192.0.2.20], [192.0.2.10-192.0.2.20, 192.0.2.30-192.0.2.40]]
+  replaced:
+    name: The schema has it so.

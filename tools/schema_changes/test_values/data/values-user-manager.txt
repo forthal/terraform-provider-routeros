@@ -1,0 +1,56 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/user-manager/limitation comment lifecycle lifecycle%20changed # text
+/user-manager/limitation download-limit 1000 2000 # chosen by hand from the syntax, not tried
+/user-manager/limitation name lifecycle lifecycle-changed # text
+/user-manager/limitation rate-limit-burst-rx 2000000 3000000 with=rate-limit-rx=1000000,rate-limit-burst-threshold-rx=1000000,rate-limit-burst-time-rx=10s # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-burst-threshold-rx 1000000 1500000 with=rate-limit-rx=1000000,rate-limit-burst-rx=2000000,rate-limit-burst-time-rx=10s # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-burst-threshold-tx 1000000 1500000 with=rate-limit-tx=1000000,rate-limit-burst-tx=2000000,rate-limit-burst-time-tx=10s # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-burst-time-rx 10s 12s with=rate-limit-rx=1000000,rate-limit-burst-rx=2000000,rate-limit-burst-threshold-rx=1000000 # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-burst-time-tx 10s 12s with=rate-limit-tx=1000000,rate-limit-burst-tx=2000000,rate-limit-burst-threshold-tx=1000000 # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-burst-tx 2000000 3000000 with=rate-limit-tx=1000000,rate-limit-burst-threshold-tx=1000000,rate-limit-burst-time-tx=10s # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-min-rx 500000 600000 with=rate-limit-rx=1000000 # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-min-tx 500000 600000 with=rate-limit-tx=1000000 # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-priority 1 2 # from the syntax, not tried
+/user-manager/limitation rate-limit-rx 1000000 1500000 # chosen by hand from the syntax, not tried
+/user-manager/limitation rate-limit-tx 1000000 1500000 # chosen by hand from the syntax, not tried
+/user-manager/limitation reset-counters-interval daily weekly # chosen by hand from the syntax, not tried
+/user-manager/limitation reset-counters-start-time 2030-01-01%2000:00:00 2030-01-02%2000:00:00 # measured, see samples.txt
+/user-manager/limitation transfer-limit 1000 2000 # chosen by hand from the syntax, not tried
+/user-manager/limitation upload-limit 1000 2000 # chosen by hand from the syntax, not tried
+/user-manager/limitation uptime-limit 1h 2h # chosen by hand from the syntax, not tried
+/user-manager/profile comment lifecycle lifecycle%20changed # text
+/user-manager/profile name lifecycle lifecycle-changed # text
+/user-manager/profile name-for-users lifecycle lifecycle-changed # text
+/user-manager/profile override-shared-users off unlimited # measured, see lists/
+/user-manager/profile price 10 20 # chosen by hand from the syntax, not tried
+/user-manager/profile starts-when assigned first-auth # measured, see lists/
+/user-manager/profile validity 1d 2d # chosen by hand from the syntax, not tried
+/user-manager/profile-limitation comment lifecycle lifecycle%20changed # text
+/user-manager/profile-limitation from-time 1h 2h # chosen by hand from the syntax, not tried
+/user-manager/profile-limitation limitation lifecycle-a lifecycle-b needs=/user-manager/limitation # names of the two items in setup.txt
+/user-manager/profile-limitation profile lifecycle-a lifecycle-b needs=/user-manager/profile # names of the two items in setup.txt
+/user-manager/profile-limitation till-time 3h 4h # chosen by hand from the syntax, not tried
+/user-manager/profile-limitation weekdays friday monday # from the syntax, not tried
+/user-manager/router address 192.0.2.0/24 198.51.100.0/24 # measured, see lists/
+/user-manager/router coa-port 3800 3801 # chosen by hand from the syntax, not tried
+/user-manager/router comment lifecycle lifecycle%20changed # text
+/user-manager/router disabled no yes # yes or no
+/user-manager/router name lifecycle lifecycle-changed # text
+/user-manager/router protocol udp radsec # measured, see lists/
+/user-manager/router shared-secret lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/user-manager/user attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # measured, see samples.txt
+/user-manager/user caller-id 02:00:00:00:01:01 02:00:00:00:01:02 # chosen by hand from the syntax, not tried
+/user-manager/user comment lifecycle lifecycle%20changed # text
+/user-manager/user disabled no yes # yes or no
+/user-manager/user group lifecycle-a lifecycle-b needs=/user-manager/user/group # names of the two items in setup.txt
+/user-manager/user name lifecycle lifecycle-changed # text
+/user-manager/user otp-secret MFRGGZDF JBSWY3DPEHPK3PXP # chosen by hand from the syntax, not tried
+/user-manager/user password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/user-manager/user shared-users unlimited 5 # taken by a router in the tests of the client, and from the syntax
+/user-manager/user/group allowed-auth-methods pap%2Ceap-ttls-pap pap%2Ceap-tls # from its own test, and from the syntax
+/user-manager/user/group attributes Framed-IP-Address:192.0.2.1 Framed-IP-Address:192.0.2.2 # measured, see samples.txt
+/user-manager/user/group comment lifecycle lifecycle%20changed # text
+/user-manager/user/group inner-auths peap-mschap2 ttls-chap # measured, see lists/
+/user-manager/user/group name lifecycle lifecycle-changed # text
+/user-manager/user/group offered-eap-methods ttls tls # from its own test, and from the syntax
+/user-manager/user/group outer-auths chap eap-mschap2 # measured, see lists/

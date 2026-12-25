@@ -1,0 +1,21 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_gre6
+menu: /interface/gre6
+setup:
+  set: {remote-address: '2001:db8::1'}
+  other: {local-address: '2001:db8::3', mtu: "1400", remote-address: '2001:db8::2'}
+test:
+  values:
+    clamp_tcp_mss: [true, false]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dont_fragment: ["no", inherit]
+    dscp: [inherit, "10"]
+    ipsec_secret: [lifecycle-Test-1, lifecycle-Test-2]
+    keepalive: [10s, 20s]
+    local_address: ['2001:db8::1', '2001:db8::2']
+    mtu: [auto, "1400"]
+    name: [lifecycle, lifecycle-changed]
+    remote_address: ['2001:db8::1', '2001:db8::2']
+  replaced:
+    name: The schema has it so.

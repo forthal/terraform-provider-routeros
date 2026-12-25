@@ -161,6 +161,26 @@ func TestMacEqual(t *testing.T) {
 	}
 }
 
+// A list of MAC addresses is the same in another form, and not with another address.
+func TestMacListEqual(t *testing.T) {
+	r := &schema.Resource{Schema: map[string]*schema.Schema{
+		"macs": {Type: schema.TypeSet, Optional: true, Elem: ListElem(), DiffSuppressFunc: macListEqual}}}
+	old := []string{"02:00:00:00:01:0A", "02:00:00:00:01:0B"}
+	for _, c := range []struct {
+		config []string
+		plans  bool
+	}{
+		{[]string{"2:0:0:0:1:b", "0200.0000.010a"}, false},
+		{[]string{"2:0:0:0:1:b", "0200.0000.010c"}, true},
+		{[]string{"02-00-00-00-01-0a"}, true},
+		{nil, true},
+	} {
+		if got := listAttributePlans(t, r, "macs", old, c.config); got != c.plans {
+			t.Errorf("%v: a change is planned: %v", c.config, got)
+		}
+	}
+}
+
 // The comparison of macAttributes comes on top of the one an attribute has: a
 // MAC address that is left out stays, and is not sent.
 func TestMacAddressLeftOut(t *testing.T) {

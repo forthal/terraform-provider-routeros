@@ -1,0 +1,28 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_dot1x_server
+menu: /interface/dot1x/server
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the port is closed to everybody who has not authenticated.
+setup:
+  set: {disabled: "yes", interface: ether3}
+  other: {auth-types: mac-auth, disabled: "yes", interface: ether4}
+test:
+  values:
+    accounting: [true, false]
+    auth_timeout: [30s, 40s]
+    auth_types: [[dot1x], [mac-auth]]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    guest_vlan_id: [1, 2]
+    interface: [all, dynamic]
+    interim_update: [1m, 2m]
+    mac_auth_mode: [mac-as-username, mac-as-username-and-password]
+    radius_mac_format: ['XX:XX:XX:XX:XX:XX', XX-XX-XX-XX-XX-XX]
+    reauth_timeout: [1m, 1h]
+    reject_vlan_id: [1, 2]
+    retrans_timeout: [20s, 25s]
+    server_fail_vlan_id: [1, 2]
+  fixed:
+    disabled: Enabled, the port is closed to others.

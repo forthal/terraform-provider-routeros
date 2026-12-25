@@ -135,7 +135,7 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 	restore := func() { p.restoreAll(context.WithoutCancel(ctx), t, keys) }
 	refused := func(err error) argBehavior {
 		restore()
-		return argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("%s, needed first, refused: %v", strings.Join(written, ","), err)}
+		return argBehavior{Obs: obsUnknown, Why: refusedWhy(strings.Join(written, ",")+", needed first,", err)}
 	}
 	for _, k := range unset {
 		q := []string{t.path + "/unset", "=value-name=" + k}

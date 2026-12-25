@@ -1,0 +1,12 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/container/config layer-dir lifecycle lifecycle-changed # text
+/container/config memory-high 268435456 536870912 # chosen by hand from the syntax, not tried
+/container/config password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/container/config registry-url https://example.com https://example.org # chosen by hand from the syntax, not tried
+/container/config tmpdir lifecycle lifecycle-changed # text
+/container/config username lifecycle lifecycle-changed # text
+/container/envs comment lifecycle lifecycle%20changed # text
+/container/envs disabled no yes # yes or no
+/container/envs key lifecycle lifecycle-changed # text
+/container/envs list lifecycle lifecycle-changed # text
+/container/envs value lifecycle-Test-1 lifecycle-Test-2 # a made-up secret

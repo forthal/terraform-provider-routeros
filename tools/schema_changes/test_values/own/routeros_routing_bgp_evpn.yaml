@@ -1,0 +1,49 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_bgp_evpn
+menu: /routing/bgp/evpn
+setup:
+  needs:
+    - {menu: /routing/bgp/instance, set: {as: "65001", name: lifecycle-a}}
+    - {menu: /routing/bgp/instance, set: {as: "65002", name: lifecycle-b}}
+  set: {instance: lifecycle-a}
+  other: {instance: lifecycle-b, vni: "1012"}
+test:
+  config:
+    why: VRFs and BGP instances that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "vrf_a" {
+        name = "lifecycle-vrf-a"
+      }
+      resource "routeros_ip_vrf" "a" {
+        name       = "lifecycle-a"
+        interfaces = [routeros_interface_bridge.vrf_a.name]
+      }
+      resource "routeros_interface_bridge" "vrf_b" {
+        name = "lifecycle-vrf-b"
+      }
+      resource "routeros_ip_vrf" "b" {
+        name       = "lifecycle-b"
+        interfaces = [routeros_interface_bridge.vrf_b.name]
+      }
+      resource "routeros_routing_bgp_instance" "a" {
+        name = "lifecycle-a"
+        as   = "65001"
+      }
+      resource "routeros_routing_bgp_instance" "b" {
+        name = "lifecycle-b"
+        as   = "65002"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    export:
+      - {route_targets: ["65000:1"]}
+      - {route_targets: ["65000:1", "65000:2"]}
+    import:
+      - {route_targets: ["65000:3"]}
+      - {route_targets: ["65000:3", "65000:4"]}
+    instance: [{ref: routeros_routing_bgp_instance.a.name, is: lifecycle-a}, {ref: routeros_routing_bgp_instance.b.name, is: lifecycle-b}]
+    name: [lifecycle, lifecycle-changed]
+    rd: ['65000:1', '65000:2']
+    vni: [1010, 1011]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]

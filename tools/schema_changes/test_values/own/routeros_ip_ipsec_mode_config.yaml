@@ -1,0 +1,35 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_mode_config
+menu: /ip/ipsec/mode-config
+setup:
+  set: {responder: "no"}
+  other: {address: 192.0.2.9, responder: "yes", system-dns: "no"}
+test:
+  config:
+    why: Address pools that the values name.
+    hcl: |
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+  values:
+    address: [192.0.2.1, 192.0.2.2]
+    address_prefix_length: [28, 29]
+    connection_mark: [lifecycle, lifecycle-changed]
+    name: [lifecycle, lifecycle-changed]
+    responder: [true, false]
+    split_dns: [[lifecycle], [lifecycle-changed]]
+    split_include: [[192.0.2.0/24], [198.51.100.0/24]]
+    system_dns: [true, false]
+    use_responder_dns: [exclusively, "no"]
+  apart:
+    - why: These need `responder = no` and `system_dns = no`.
+      with: {responder: false, system_dns: false}
+      values:
+        address_pool: [{ref: routeros_ip_pool.a.name, is: lifecycle-a}, {ref: routeros_ip_pool.b.name, is: lifecycle-b}]
+        src_address_list: [lifecycle, lifecycle-changed]
+        static_dns: [[192.0.2.1], [192.0.2.2]]

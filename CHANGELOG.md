@@ -1,3 +1,9 @@
+## [2.19.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.18.0...v2.19.0) (2026-12-25)
+
+### Features
+
+* **provider:** undo a change that cuts the provider off, with `safe_mode` ([953321d](https://github.com/forthal/terraform-provider-routeros/commit/953321d916f47cd4ba2a1590f9423994c3d02bc1))
+
 ## [2.18.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.17.0...v2.18.0) (2026-12-25)
 
 ### ⚠ BREAKING CHANGES

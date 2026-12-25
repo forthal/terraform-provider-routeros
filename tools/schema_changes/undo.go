@@ -23,6 +23,7 @@ const (
 	whyNoUndo = "it has no value on this item, which was there before the probe, and nothing says that RouterOS can take " +
 		"one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)"
 	whyNotRead   = "print does not show it, and RouterOS does not say whether it has a value (get), so it could not be put back"
+	whyMasked    = "RouterOS shows only a mask of its value, so it could not be put back"
 	whyNoRestore = "RouterOS does not take the value it has a second time, so it could not be put back"
 )
 
@@ -30,6 +31,10 @@ const (
 // or "", and what RouterOS says to the old value.
 func (p *prober) noWayBack(ctx context.Context, t *probeTarget, arg string) (string, error) {
 	switch old := t.values[arg]; {
+	case !t.created && secretArg(t.path, arg):
+		return whySecret, nil
+	case !t.created && reMasked.MatchString(old):
+		return whyMasked, nil
 	case t.created, old == "" && p.undo[t.path+" "+arg]:
 		return "", nil
 	case old == "":
@@ -61,11 +66,17 @@ func (p *prober) noWayBackUnseen(ctx context.Context, t *probeTarget, arg string
 	return p.noWayBack(ctx, t, arg)
 }
 
-// notShown is the value of an argument that print leaves out, "" without one.
+// notShown is the value of an argument that print leaves out, "" without one. An empty
+// answer alone does not say that: the type does.
 func (p *prober) notShown(ctx context.Context, t *probeTarget, arg string) (string, error) {
 	v, err := p.get(ctx, t, arg)
 	if err != nil || v == "nil" {
 		return "", err
+	}
+	if v == "" {
+		if ty, err := p.typeOf(ctx, t, arg); err != nil || ty == "" {
+			return "", errors.Join(err, errors.New("no answer"))
+		}
 	}
 	return strings.ReplaceAll(v, ";", ","), nil // an array: a;b
 }
@@ -94,8 +105,9 @@ func (p *prober) wholeItem(ctx context.Context, t *probeTarget, args []string) (
 // asBefore reads an item that was there before the probe, and returns what compares it
 // with that at the end. A write can be taken back and have changed the item all the same:
 // RouterOS takes the old value and ignores it, or it has changed another argument, too.
-// What differs is put back once more, and what still does goes into the report. An item
-// of the probe is removed anyway.
+// What differs is put back once more, and what still does goes into the report. An
+// argument that RouterOS says nothing about is not compared, and listed. An item of the
+// probe is removed anyway.
 func (p *prober) asBefore(ctx context.Context, t *probeTarget, dump syntaxDump) (compare func(context.Context), err error) {
 	if t.created {
 		return func(context.Context) {}, nil
@@ -105,37 +117,64 @@ func (p *prober) asBefore(ctx context.Context, t *probeTarget, dump syntaxDump) 
 	if err != nil {
 		return nil, err
 	}
+	shown := map[string]bool{} // print has them, so it tells whether they are as before
+	for arg := range t.values {
+		shown[arg] = true
+	}
 	t.notRead = notRead
+	for _, arg := range slices.Sorted(maps.Keys(notRead)) {
+		p.notCompared = append(p.notCompared, itemArg(t, arg))
+	}
 	reported := len(p.failedRestores)
 	return func(ctx context.Context) {
 		old := &probeTarget{path: t.path, id: t.id, values: before}
-		differ := func() ([]string, error) {
-			now, lost, err := p.wholeItem(ctx, old, args)
+		var now map[string]string
+		var lost map[string]bool
+		differ := func() (left []string, err error) {
+			if now, lost, err = p.wholeItem(ctx, old, args); err != nil {
+				return nil, err
+			}
 			return slices.DeleteFunc(slices.Clone(args), func(arg string) bool {
 				return notRead[arg] || !lost[arg] && now[arg] == before[arg]
-			}), err
+			}), nil
 		}
+		refused := map[string]error{}
 		left, err := differ()
 		if err == nil && len(left) > 0 {
 			// Only where the probe may write: the power of a port is reported alone.
-			p.restoreAll(ctx, old, slices.DeleteFunc(slices.Clone(left), func(arg string) bool { return hardwareSkip(t.path, arg) }))
+			keys, errs := p.tryRestore(ctx, old, slices.DeleteFunc(slices.Clone(left), func(arg string) bool { return hardwareSkip(t.path, arg) }))
+			for i, arg := range keys {
+				refused[arg] = errs[i]
+			}
 			left, err = differ()
 		}
 		if err != nil {
 			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not read after the probe, so nobody has compared it: %v", t.path, t.id, err))
 			return
 		}
-		// The comparison knows better than each restore on its own.
+		// The comparison knows better than each restore on its own, but for what print does
+		// not show: there the export can have said more (putAllBack).
 		p.failedRestores = append(p.failedRestores[:reported:reported], slices.DeleteFunc(p.failedRestores[reported:], func(line string) bool {
 			return slices.ContainsFunc(args, func(arg string) bool {
-				return !notRead[arg] && strings.HasPrefix(line, fmt.Sprintf("%s %s %s: ", t.path, t.id, arg))
+				return !notRead[arg] && (shown[arg] || slices.Contains(left, arg)) && strings.HasPrefix(line, itemArg(old, arg)+": ")
 			})
 		})...)
 		for _, arg := range left {
-			p.failedRestores = append(p.failedRestores, notPutBack(old, arg, errNotAsBefore))
+			why := refused[arg]
+			switch {
+			case lost[arg]:
+				why = errNotReadAfter
+			case secretArg(t.path, arg):
+				why = changedSecret(before[arg], now[arg])
+			case why == nil:
+				why = errNotAsBefore
+			}
+			p.failedRestores = append(p.failedRestores, notPutBack(old, arg, why))
 		}
 	}, nil
 }
+
+var errNotReadAfter = errors.New("RouterOS said before the probe what it has, and does not any more")
 
 var errNotAsBefore = errors.New("it is not as before the probe")
 

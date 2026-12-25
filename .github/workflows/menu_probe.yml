@@ -36,6 +36,7 @@ on:
       - 'tools/schema_changes/clear_probe.go'
       - 'tools/schema_changes/careful.go'
       - 'tools/schema_changes/risky.go'
+      - 'tools/schema_changes/secrets.go'
       - 'tools/schema_changes/undo.go'
       - 'tools/schema_changes/unsourced.go'
 
@@ -72,6 +73,10 @@ jobs:
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
         env:
           CHANNEL: ${{ matrix.channel }}
+          # Elsewhere than the cache that the next step restores: tar does not
+          # overwrite the modules that this one has downloaded.
+          GOMODCACHE: ${{ runner.temp }}/resolve/mod
+          GOCACHE: ${{ runner.temp }}/resolve/build
 
       - uses: ./.github/actions/prepare-router
         with:

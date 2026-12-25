@@ -567,8 +567,10 @@ func (p *prober) ofRouter(ctx context.Context, path, arg, v string) string {
 	if v == "" || path == "/system/identity" {
 		return ""
 	}
-	rows, _, err := p.r.run(ctx, "/system/identity/print")
-	if err == nil && len(rows) == 1 && rows[0]["name"] == v {
+	name, err := p.identity(ctx)
+	if err != nil {
+		log.Printf("%s %s: not compared with the name of the router: %v", path, arg, err)
+	} else if name == v {
 		return "its value on a new item is of this router: it is the name of the router, so nothing tells whether another one has it, too"
 	}
 	return ""
@@ -833,6 +835,14 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		}
 	}
 	for _, it := range items {
+		compare, err := p.asBefore(ctx, it.t, dump)
+		if err != nil {
+			for _, arg := range args {
+				out[arg] = clearBehavior{Obs: clearUnknown, Why: "the item was not read before the probe: " + routerMessage(err)}
+			}
+			return out
+		}
+		defer compare(context.WithoutCancel(ctx)) // after putAllBack
 		defer p.putAllBack(context.WithoutCancel(ctx), it)
 		it.stuck = map[string]string{}
 		for _, arg := range args {
@@ -1018,7 +1028,7 @@ func (p *prober) putAllBack(ctx context.Context, it *foundItem) {
 		if it.before[arg] == "" {
 			by = clearCommand(it.t.path, it.t.id, arg)
 		}
-		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not as before; by hand: %s", it.t.path, arg, by))
+		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s: not as before; by hand: %s", itemArg(it.t, arg), by))
 	}
 }
 

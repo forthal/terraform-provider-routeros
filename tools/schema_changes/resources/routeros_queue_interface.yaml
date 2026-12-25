@@ -8,10 +8,10 @@ adopted: {by: interface, why: "RouterOS makes and removes the item together with
 secrets: {}
 careful:
   interface:
-    only: [ether2]
+    only: [ether2, ether3]
     why: >-
       Not the port that the test comes in by, which is ether1 on the virtual routers. On a hardware router look first,
-      and take another port if it is this one.
+      and take other ports if it is one of these two. The probe measures on both, the test changes the first.
 removal:
   unknown: [queue]
 example: |

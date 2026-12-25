@@ -14,6 +14,9 @@ careful:
 removal:
   unknown: [send_email_from, send_email_to, send_smtp_server, watch_address]
   keep: [ping_start_after_boot, ping_timeout]
+  # The defaults of the manual: the probe leaves this menu alone, so only a person can measure them.
+  "yes": [automatic_supout, watchdog_timer]
+  "no": [auto_send_supout]
 example: |
   # The router restarts each time this address does not answer, so take one that always does.
   variable "watch_address" {

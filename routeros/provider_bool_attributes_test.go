@@ -182,9 +182,10 @@ func TestStringsToBoolsAfterOlderUpgraders(t *testing.T) {
 	}
 }
 
-// Why the fragment matcher of the firewall is not a bool: the SDK plans no
-// change when a bool set to false is removed from the configuration, and the
-// rule would keep matching fragment=no. The string plans the removal.
+// Why the fragment matcher of the firewall is not a bool: without the layer of
+// provider_left_out_attributes.go, the SDK plans no change when a bool set to
+// false is removed from the configuration, and the rule would keep matching
+// fragment=no. The string plans the removal.
 func TestFragmentRemovalIsPlanned(t *testing.T) {
 	plan := func(r *schema.Resource, key string, old cty.Value) cty.Value {
 		p := &schema.Provider{ResourcesMap: map[string]*schema.Resource{"test": r}}
@@ -204,7 +205,7 @@ func TestFragmentRemovalIsPlanned(t *testing.T) {
 	sdkBool := &schema.Resource{Read: schema.Noop, Create: schema.Noop, Update: schema.Noop, Delete: schema.Noop,
 		Schema: map[string]*schema.Schema{"flag": {Type: schema.TypeBool, Optional: true}}}
 	if got := plan(sdkBool, "flag", cty.False); got.IsNull() {
-		t.Error("the SDK plans the removal of a false bool now: fragment can become a TypeBool")
+		t.Error("the SDK plans the removal of a false bool now: provider_left_out_attributes.go does not have to")
 	}
 }
 

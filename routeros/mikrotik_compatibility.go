@@ -31,6 +31,18 @@ var sentWithEveryUpdate = map[string][]string{
 	"/ip/address": {"network"},
 }
 
+// removedFields are fields of deprecated attributes that no supported RouterOS
+// release has: the provider sends none of them.
+var removedFields = map[string][]string{
+	"/ip/ssh":                 {"allow-none-crypto"}, // 7.17
+	"/routing/bgp/connection": removedBgpFields,
+	"/routing/bgp/template":   removedBgpFields,
+	"/system/logging/action":  {"bsd-syslog"}, // 7.18
+}
+
+// 7.19-7.20; router-id moved to /routing/bgp/instance.
+var removedBgpFields = []string{"input.accept-unknown", "cluster-id", "router-id", "input.ignore-as-path-len"}
+
 func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 	if d != nil && d.Id() != "" {
 		for _, field := range sentWithEveryUpdate[path] {
@@ -43,15 +55,15 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 		}
 	}
 
+	for _, k := range removedFields[path] {
+		delete(item, k)
+	}
+
 	switch path {
 	case "/interface/wireguard/peers":
 		writeWireguardPeerKeys(item, d)
 
 	case "/routing/bgp/connection", "/routing/bgp/template":
-		// Removed in 7.19-7.20; router-id moved to /routing/bgp/instance.
-		for _, k := range []string{"input.accept-unknown", "cluster-id", "router-id", "input.ignore-as-path-len"} {
-			delete(item, k)
-		}
 		// RouterOS rejects an empty input.attr-error-handling and ignores an unset: default is the same.
 		if v, ok := item["input.attr-error-handling"]; ok && v == "" {
 			item["input.attr-error-handling"] = "default"
@@ -74,11 +86,7 @@ func compatWriteFields(item MikrotikItem, path string, d *schema.ResourceData) {
 			}
 		}
 
-	case "/system/logging/action":
-		delete(item, "bsd-syslog") // removed in 7.18
-
 	case "/ip/ssh":
-		delete(item, "allow-none-crypto") // removed in 7.17
 		// 7.21: always-allow-password-login became password-authentication,
 		// which also takes no (never). The old attribute maps to yes or
 		// yes-if-no-key unless password_authentication is configured.

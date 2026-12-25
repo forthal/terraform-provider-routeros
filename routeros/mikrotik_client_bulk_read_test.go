@@ -129,20 +129,6 @@ func (r *menuRouter) ServeHTTP(w http.ResponseWriter, req *http.Request) {
 func (r *menuRouter) serveAPI(conn net.Conn) {
 	defer func() { _ = conn.Close() }()
 	in, out := bufio.NewReader(conn), proto.NewWriter(conn)
-	// The reader of the library does not take the words of a query. None here has more than 127 bytes.
-	sentence := func() (words []string, err error) {
-		for {
-			n, err := in.ReadByte()
-			if err != nil || n == 0 {
-				return words, err
-			}
-			word := make([]byte, n)
-			if _, err := io.ReadFull(in, word); err != nil {
-				return nil, err
-			}
-			words = append(words, string(word))
-		}
-	}
 	send := func(words ...string) {
 		out.BeginSentence()
 		for _, word := range words {
@@ -151,7 +137,7 @@ func (r *menuRouter) serveAPI(conn net.Conn) {
 		_ = out.EndSentence()
 	}
 	for {
-		words, err := sentence()
+		words, err := readAPISentence(in)
 		if err != nil {
 			return
 		}

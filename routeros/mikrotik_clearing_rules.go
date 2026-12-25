@@ -410,10 +410,11 @@ const orReplace = "Or have the resource deleted on the router and created withou
 // item that was added without them: an unset takes that value away, too, so that a
 // tunnel has no keepalive at all. The value clears them.
 var unsetIsNotNew = map[string]map[string]newValue{
-	"/interface/eoip": {"keepalive": {value: "10s,10"}},
-	"/interface/gre":  {"keepalive": {value: "10s,10"}},
-	"/interface/gre6": {"keepalive": {value: "10s,10"}},
-	"/interface/ipip": {"keepalive": {value: "10s,10"}},
+	"/interface/eoip":   {"keepalive": {value: "10s,10"}},
+	"/interface/gre":    {"keepalive": {value: "10s,10"}},
+	"/interface/gre6":   {"keepalive": {value: "10s,10"}},
+	"/interface/ipip":   {"keepalive": {value: "10s,10"}},
+	"/interface/ipipv6": {"keepalive": {value: "10s,10"}},
 	// Only the 0 clears it on 7.24.8, and only the unset on 7.25.3 and 7.26rc4.
 	"/interface/wireguard/peers": {"client-listen-port": {value: "0", before: "7.25"}},
 	"/ip/dhcp-client":            {"dhcp-options": {value: "hostname,clientid"}},
@@ -459,7 +460,8 @@ type clearing struct {
 func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) clearing {
 	fields := attributeFields(s)
 	if meta, ok := s[MetaSetUnsetFields]; ok {
-		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+		_, unset := loadSkipFields(meta.Default.(string))[name]
+		if _, ok := unsetIsNotNew[s[MetaResourcePath].Default.(string)][fields[name]]; unset && !ok {
 			return clearing{key: "!" + fields[name]}
 		}
 	}

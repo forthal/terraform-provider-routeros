@@ -1,0 +1,17 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_w60g_station
+menu: /interface/w60g/station
+needs: {hardware: w60g}
+test:
+  values:
+    arp: [disabled, enabled]
+    arp_timeout: [1m, 2m]
+    disabled: [false, true]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    mtu: ["1400", "1450"]
+    name: [lifecycle, lifecycle-changed]
+    parent: [wlan60-1, wlan60-1]
+    put_in_bridge: [parent, none]
+    remote_address: ['02:00:00:00:02:01', '02:00:00:00:02:02']
+  fixed:
+    parent: The name of the radio.

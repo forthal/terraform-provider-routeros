@@ -1,0 +1,66 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_wireless_security_profiles
+menu: /interface/wireless/security-profiles
+needs: {package: wireless}
+setup:
+  other: {authentication-types: wpa2-psk, mode: dynamic-keys, wpa2-pre-shared-key: lifecycle-Test-1}
+test:
+  config:
+    why: Certificates that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+  values:
+    authentication_types: [[wpa-eap], [wpa-psk]]
+    comment: [lifecycle, lifecycle changed]
+    disable_pmkid: [false, true]
+    eap_methods: [[eap-tls], [eap-ttls-mschapv2]]
+    group_ciphers: [[aes-ccm], [tkip]]
+    group_key_update: [10m, 15m]
+    interim_update: [10s, 20s]
+    management_protection: [disabled, allowed]
+    management_protection_key: [lifecycle-Test-1, lifecycle-Test-2]
+    mode: [none, dynamic-keys]
+    mschapv2_password: [lifecycle-Test-1, lifecycle-Test-2]
+    mschapv2_username: [lifecycle, lifecycle-changed]
+    name: [lifecycle, lifecycle-changed]
+    radius_called_format: ['mac:ssid', mac]
+    radius_eap_accounting: [false, true]
+    radius_mac_accounting: [false, true]
+    radius_mac_authentication: [false, true]
+    radius_mac_caching: [1m, 2m]
+    radius_mac_format: [XX XX XX XX XX XX, XX-XX-XX-XX-XX-XX]
+    radius_mac_mode: [as-username, as-username-and-password]
+    static_algo_0: [40bit-wep, 104bit-wep]
+    static_algo_1: [40bit-wep, 104bit-wep]
+    static_algo_2: [40bit-wep, 104bit-wep]
+    static_algo_3: [40bit-wep, 104bit-wep]
+    static_sta_private_algo: [40bit-wep, 104bit-wep]
+    static_transmit_key: [key-0, key-1]
+    supplicant_identity: [lifecycle-Test-1, lifecycle-Test-2]
+    tls_certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    tls_mode: [no-certificates, dont-verify-certificate]
+    unicast_ciphers: [[aes-ccm], [tkip]]
+    wpa2_pre_shared_key: [lifecycle-Test-1, lifecycle-Test-2]
+    wpa_pre_shared_key: [lifecycle-Test-1, lifecycle-Test-2]
+  apart:
+    - why: These need `static_algo_0 = 40bit-wep` and `static_algo_1 = 40bit-wep` and `static_algo_2 = 40bit-wep` and `static_algo_3 = 40bit-wep` and `static_sta_private_algo = 40bit-wep`.
+      with: {static_algo_0: 40bit-wep, static_algo_1: 40bit-wep, static_algo_2: 40bit-wep, static_algo_3: 40bit-wep, static_sta_private_algo: 40bit-wep}
+      values:
+        static_key_0: ["0123456789", "9876543210"]
+        static_key_1: ["0123456789", "9876543210"]
+        static_key_2: ["0123456789", "9876543210"]
+        static_key_3: ["0123456789", "9876543210"]
+        static_sta_private_key: ["0123456789", "9876543210"]

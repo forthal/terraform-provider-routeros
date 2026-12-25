@@ -1,0 +1,62 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_configuration
+menu: /caps-man/configuration
+needs: {package: wireless}
+setup:
+  other: {country: albania, mode: ap, ssid: lifecycle}
+test:
+  config:
+    why: Channels, datapaths, rates and security profiles that the values name.
+    hcl: |
+      resource "routeros_capsman_channel" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_channel" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_capsman_datapath" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_datapath" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_capsman_rates" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_rates" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_capsman_security" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_capsman_security" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    channel: [{config: {ref: routeros_capsman_channel.a.name, is: lifecycle-a}}, {config: {ref: routeros_capsman_channel.b.name, is: lifecycle-b}}]
+    comment: [lifecycle, lifecycle changed]
+    country: [albania, algeria]
+    datapath: [{config: {ref: routeros_capsman_datapath.a.name, is: lifecycle-a}}, {config: {ref: routeros_capsman_datapath.b.name, is: lifecycle-b}}]
+    disconnect_timeout: [3s, 4s]
+    distance: [dynamic, indoors]
+    frame_lifetime: [1s, 2s]
+    guard_interval: [any, long]
+    hide_ssid: [false, true]
+    hw_protection_mode: [cts-to-self, none]
+    hw_retries: [1, 2]
+    installation: [any, indoor]
+    keepalive_frames: [disabled, enabled]
+    load_balancing_group: [lifecycle, lifecycle-changed]
+    max_sta_count: [1, 2]
+    mode: [ap, ap]
+    multicast_helper: [disabled, full]
+    name: [lifecycle, lifecycle-changed]
+    rates: [{config: {ref: routeros_capsman_rates.a.name, is: lifecycle-a}}, {config: {ref: routeros_capsman_rates.b.name, is: lifecycle-b}}]
+    rx_chains: [[1], [1, 3]]
+    security: [{config: {ref: routeros_capsman_security.a.name, is: lifecycle-a}}, {config: {ref: routeros_capsman_security.b.name, is: lifecycle-b}}]
+    ssid: [lifecycle, lifecycle-changed]
+    tx_chains: [[1], [0, 2]]
+  fixed:
+    mode: The only word RouterOS has.
+  replaced:
+    name: The schema has it so.

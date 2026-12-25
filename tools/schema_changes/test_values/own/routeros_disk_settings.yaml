@@ -1,0 +1,11 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_disk_settings
+menu: /disk/settings
+test:
+  values:
+    auto_media_interface: [ether2, ether3]
+    auto_media_sharing: [false, true]
+    auto_smb_sharing: [false, true]
+    default_mount_point_template: ['[slot]', '[model]-[slot]']
+  untested:
+    auto_smb_user: Needs the resource of /ip/smb/users, which the provider lacks.

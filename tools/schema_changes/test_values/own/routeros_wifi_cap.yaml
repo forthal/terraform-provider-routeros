@@ -1,0 +1,45 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_cap
+menu: /interface/wifi/cap
+careful:
+  enabled:
+    only: ["no"]
+    why: Enabled, the router gives its radios to a CAPsMAN, and with them who is connected by wifi.
+test:
+  config:
+    why: Certificates and datapaths that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_wifi_datapath" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_datapath" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    caps_man_addresses: [[192.0.2.1], [192.0.2.2]]
+    caps_man_certificate_common_names: [[lifecycle], [lifecycle-changed]]
+    caps_man_names: [[lifecycle], [lifecycle-changed]]
+    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    discovery_interfaces: [[all], [dynamic]]
+    enabled: [false, false]
+    lock_to_caps_man: [false, true]
+    mld_datapath: [{ref: routeros_wifi_datapath.a.name, is: lifecycle-a}, {ref: routeros_wifi_datapath.b.name, is: lifecycle-b}]
+    mld_static: [false, true]
+    slaves_datapath: [{ref: routeros_wifi_datapath.a.name, is: lifecycle-a}, {ref: routeros_wifi_datapath.b.name, is: lifecycle-b}]
+    slaves_static: [false, true]
+  fixed:
+    enabled: Enabled, the router gives its radios to a CAPsMAN.

@@ -1,0 +1,10 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_crs_egress_vlan_tag
+menu: /interface/ethernet/switch/egress-vlan-tag
+needs: {hardware: switch-crs}
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    tagged_ports: [[ether2], [ether3]]
+    vlan_id: [11, 12]

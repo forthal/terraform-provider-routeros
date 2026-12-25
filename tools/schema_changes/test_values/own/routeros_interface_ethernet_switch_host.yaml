@@ -1,0 +1,20 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_interface_ethernet_switch_host
+menu: /interface/ethernet/switch/host
+needs: {hardware: switch-vlan}
+setup:
+  set: {mac-address: '02:00:00:00:01:03', ports: ether2, switch: switch1}
+  other: {drop: "yes", mac-address: '02:00:00:00:01:04', ports: ether3, switch: switch1}
+test:
+  values:
+    copy_to_cpu: [false, true]
+    drop: [false, true]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    mirror: [false, true]
+    ports: [[ether2], [ether3]]
+    redirect_to_cpu: [false, true]
+    share_vlan_learned: [false, true]
+    switch: [switch1, switch1]
+    vlan_id: [auto, "100"]
+  fixed:
+    switch: The test routers have one switch.

@@ -1,0 +1,34 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_provisioning
+menu: /interface/wifi/provisioning
+setup:
+  needs:
+    - {menu: /interface/wifi/configuration, set: {name: lifecycle-a}}
+    - {menu: /interface/wifi/configuration, set: {name: lifecycle-b}}
+  set: {action: create-disabled}
+  other: {action: create-dynamic-enabled, master-configuration: lifecycle-a}
+test:
+  config:
+    why: Configurations that the values name.
+    hcl: |
+      resource "routeros_wifi_configuration" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_configuration" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    action: [create-disabled, create-dynamic-enabled]
+    address_ranges: [[192.0.2.1-192.0.2.10], [192.0.2.20-192.0.2.30]]
+    comment: [lifecycle, lifecycle changed]
+    common_name_regexp: [lifecycle, lifecycle-changed]
+    disabled: [false, true]
+    identity_regexp: [lifecycle, lifecycle-changed]
+    master_configuration: [{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}, {ref: routeros_wifi_configuration.b.name, is: lifecycle-b}]
+    name_format: [lifecycle-%I, lifecycle-changed-%I]
+    radio_mac: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    slave_configurations: [[{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}], [{ref: routeros_wifi_configuration.a.name, is: lifecycle-a}, {ref: routeros_wifi_configuration.b.name, is: lifecycle-b}]]
+    slave_name_format: [lifecycle-%I, lifecycle-changed-%I]
+    supported_bands: [[2ghz-ax], [2ghz-be]]
+  required:
+    action: RouterOS refuses an item without it.

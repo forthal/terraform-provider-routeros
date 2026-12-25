@@ -1,0 +1,38 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi
+menu: /interface/wifi
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the access point is on the air.
+setup:
+  needs:
+    - {menu: /interface/wifi/configuration, set: {name: lifecycle-a}}
+    - {menu: /interface/wifi/configuration, set: {name: lifecycle-b}}
+  set: {disabled: "yes", master-interface: wifi1}
+  other: {configuration: lifecycle-a, disabled: "yes", master-interface: wifi1}
+test:
+  values:
+    arp: [reply-only, enabled]
+    arp_timeout: [1m, auto]
+    comment: [lifecycle, lifecycle changed]
+    configuration: [{ssid: lifecycle, hide_ssid: "false"}, {ssid: lifecycle-changed, hide_ssid: "true"}]
+    datapath: [{client_isolation: "true"}, {client_isolation: "false"}]
+    disable_running_check: [true, false]
+    disabled: [true, true]
+    mac_address: ['02:00:00:00:44:01', '02:00:00:00:44:02']
+    master_interface:
+      - {lookup: testWifiRadio, offline: wifi1}
+      - {lookup: testWifiRadio, offline: wifi1}
+    name: [lifecycle, lifecycle-changed]
+    security: [{authentication_types: wpa2-psk, passphrase: lifecycle-Test-1}, {authentication_types: wpa3-psk, passphrase: lifecycle-Test-2}]
+    steering: [{rrm: "true", wnm: "false"}, {rrm: "false", wnm: "true"}]
+  untested:
+    aaa: The profiles of this menu have a resource and a test of their own.
+    channel: The profiles of this menu have a resource and a test of their own.
+    interworking: The profiles of this menu have a resource and a test of their own.
+    l2mtu: A virtual access point has the one of its radio.
+    mtu: A virtual access point has the one of its radio.
+  fixed:
+    disabled: Enabled, the access point would be on the air.
+    master_interface: Without it, the item is no access point.

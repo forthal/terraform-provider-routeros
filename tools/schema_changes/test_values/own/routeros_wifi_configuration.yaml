@@ -1,0 +1,68 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_wifi_configuration
+menu: /interface/wifi/configuration
+setup:
+  other: {mode: ap, ssid: lifecycle}
+test:
+  config:
+    why: AAA profiles, channels, datapaths, interworking profiles, security profiles and steering profiles that the values name.
+    hcl: |
+      resource "routeros_wifi_aaa" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_aaa" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_wifi_channel" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_channel" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_wifi_datapath" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_datapath" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_wifi_interworking" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_interworking" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_wifi_security" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_security" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_wifi_steering" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_wifi_steering" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    aaa: [{config: {ref: routeros_wifi_aaa.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_aaa.b.name, is: lifecycle-b}}]
+    antenna_gain: [1, 2]
+    beacon_interval: [200ms, 300ms]
+    chains: [[0], [0, 1]]
+    channel: [{config: {ref: routeros_wifi_channel.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_channel.b.name, is: lifecycle-b}}]
+    comment: [lifecycle, lifecycle changed]
+    country: [Afghanistan, Aland Islands]
+    datapath: [{config: {ref: routeros_wifi_datapath.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_datapath.b.name, is: lifecycle-b}}]
+    disabled: [false, true]
+    dtim_period: [2, 3]
+    hide_ssid: [false, true]
+    interworking: [{config: {ref: routeros_wifi_interworking.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_interworking.b.name, is: lifecycle-b}}]
+    manager: [capsman, capsman-or-local]
+    mode: [ap, station]
+    multicast_enhance: [disabled, enabled]
+    name: [lifecycle, lifecycle-changed]
+    qos_classifier: [dscp-high-3-bits, priority]
+    security: [{config: {ref: routeros_wifi_security.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_security.b.name, is: lifecycle-b}}]
+    ssid: [lifecycle, lifecycle-changed]
+    steering: [{config: {ref: routeros_wifi_steering.a.name, is: lifecycle-a}}, {config: {ref: routeros_wifi_steering.b.name, is: lifecycle-b}}]
+    tx_chains: [[0], [0, 1]]
+    tx_power: [10, 12]

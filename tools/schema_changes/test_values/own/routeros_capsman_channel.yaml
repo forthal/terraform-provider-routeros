@@ -1,0 +1,21 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_channel
+menu: /caps-man/channel
+needs: {package: wireless}
+setup:
+  other: {band: 2ghz-b/g, frequency: "2412"}
+test:
+  values:
+    band: [2ghz-b, 2ghz-b/g]
+    comment: [lifecycle, lifecycle changed]
+    control_channel_width: [10mhz, 20mhz]
+    extension_channel: [Ce, Ceee]
+    frequency: [[2412], [2437]]
+    name: [lifecycle, lifecycle-changed]
+    reselect_interval: [10s, 20s]
+    save_selected: [false, true]
+    secondary_frequency: [[disabled], ["5500"]]
+    skip_dfs_channels: [false, true]
+    tx_power: [1, 20]
+  replaced:
+    name: The schema has it so.

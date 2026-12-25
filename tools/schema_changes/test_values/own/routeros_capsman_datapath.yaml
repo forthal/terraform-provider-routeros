@@ -1,0 +1,34 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_capsman_datapath
+menu: /caps-man/datapath
+needs: {package: wireless}
+setup:
+  other: {local-forwarding: "yes"}
+test:
+  config:
+    why: Bridges that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    arp: [disabled, enabled]
+    bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    bridge_cost: [1, 100]
+    bridge_horizon: ["1", "200"]
+    client_to_client_forwarding: [false, true]
+    comment: [lifecycle, lifecycle changed]
+    interface_list: [all, dynamic]
+    l2mtu: [1600, 1450]
+    local_forwarding: [false, true]
+    mtu: [1500, 1400]
+    name: [lifecycle, lifecycle-changed]
+    vlan_id: [1, 101]
+    vlan_mode: [no-tag, use-service-tag]
+  untested:
+    openflow_switch: Needs the package openflow.
+  replaced:
+    name: The schema has it so.

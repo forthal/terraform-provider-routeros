@@ -168,6 +168,7 @@ var keywordTable = []keywordSet{
 		"/ipv6/dhcp-server/binding parent_queue",
 		"/ipv6/nd ra_lifetime",
 		"/ipv6/nd/prefix prefix",
+		"/system/ntp/client/servers auth_key",
 		"/system/ntp/server auth_key",
 	}},
 	{"no-tag|use-service-tag|use-tag", false, []string{

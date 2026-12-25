@@ -8,10 +8,11 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
-	"routeros_interface_bridge_nat":     ResourceInterfaceBridgeNat,
-	"routeros_ipv6_dhcp_server_binding": ResourceIpv6DhcpServerBinding,
-	"routeros_ipv6_firewall_raw":        ResourceIpv6FirewallRaw,
-	"routeros_system_ntp_key":           ResourceSystemNtpKey,
+	"routeros_interface_bridge_nat":      ResourceInterfaceBridgeNat,
+	"routeros_ipv6_dhcp_server_binding":  ResourceIpv6DhcpServerBinding,
+	"routeros_ipv6_firewall_raw":         ResourceIpv6FirewallRaw,
+	"routeros_system_ntp_client_servers": ResourceSystemNtpClientServers,
+	"routeros_system_ntp_key":            ResourceSystemNtpKey,
 }
 
 var generatedUnsettableFields = map[string][]string{
@@ -35,6 +36,11 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/firewall/raw": {
 		"empty": {"address-list", "jump-target", "log-prefix"},
 	},
+	"/system/ntp/client/servers": {
+		"10":  {"max-poll"},
+		"6":   {"min-poll"},
+		"yes": {"iburst"},
+	},
 }
 
 // What the own part says.
@@ -45,6 +51,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
+	},
+	"/system/ntp/client/servers": {
+		"none": {"auth-key"},
 	},
 }
 

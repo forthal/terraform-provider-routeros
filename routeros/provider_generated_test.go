@@ -114,6 +114,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tls-host=a.example.com protocol=tcp
 		tos=16`,
 	},
+	"/system/ntp/client/servers": {
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+	},
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
@@ -153,6 +160,17 @@ var generatedClearedMenus = []clearedMenu{
 		address-list=t012a action=add-src-to-address-list | empty
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty`,
+	},
+	{path: "/system/ntp/client/servers",
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+		fields: `
+		iburst=no | yes
+		max-poll=11 | 10
+		min-poll=4 | 6`,
 	},
 }
 

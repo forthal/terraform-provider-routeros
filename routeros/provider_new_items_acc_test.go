@@ -104,6 +104,7 @@ var newItems = []struct {
 	{"/system/logging/action", []unsettableNeed{{"/system/script", MikrotikItem{"name": "t075", "source": "#"}}}, MikrotikItem{"name": "t075", "target": "memory"},
 		[]MikrotikItem{{}, {"target": "disk", "disk-file-name": "t075"}, {"target": "echo"}, {"target": "email", "email-to": "t075@example.com"}, {"target": "remote", "remote": "192.0.2.1"},
 			{"target": "script", "script": "t075"}}},
+	{"/system/ntp/client/servers", nil, MikrotikItem{"address": "192.0.2.75", "disabled": "yes"}, []MikrotikItem{{}, {"address": "2001:db8:75::1"}}},
 	{"/tool/netwatch", nil, MikrotikItem{"host": "192.0.2.1", "type": "simple", "disabled": "yes"},
 		[]MikrotikItem{{}, {"type": "icmp"}, {"type": "tcp-conn", "port": "80"}, {"type": "http-get"}, {"type": "https-get"}, {"type": "dns", "host": "t075.example"}}},
 }

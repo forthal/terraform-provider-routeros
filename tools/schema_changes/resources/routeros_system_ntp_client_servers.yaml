@@ -1,0 +1,78 @@
+resource: routeros_system_ntp_client_servers
+menu: /system/ntp/client/servers
+docs: https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/
+description: >-
+  A server of the NTP client, with its own polling and key. The client itself is `routeros_system_ntp_client`, whose
+  `servers` writes to the same list: use one of the two and not both.
+replaced: {}
+secrets: {}
+not_secrets:
+  auth_key: The number of a key in /system/ntp/key and not the key.
+setup:
+  needs:
+    - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
+    - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
+removal:
+  none: [auth_key]
+  keep: [disabled]
+example: |
+  resource "routeros_system_ntp_client_servers" "first" {
+    address = "0.pool.ntp.org"
+  }
+
+  resource "routeros_system_ntp_client_servers" "second" {
+    address  = "1.pool.ntp.org"
+    min_poll = 6
+    max_poll = 12
+  }
+attributes:
+  address:
+    list: false
+    description: >-
+      IP address or domain name of the server. An address can end in `@` and a VRF, and a link-local IPv6 address in
+      `%` and an interface.
+  auth_key:
+    words: open
+    description: The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`.
+  iburst:
+    description: Send several requests at the start, so that the clock is set sooner.
+  max_poll:
+    description: The longest time between two requests, as a power of 2 in seconds, `10` for 1024 seconds.
+  min_poll:
+    description: The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. Less than `max_poll`.
+  resolved_address:
+    read_only: String
+    description: The IP address that the domain name stands for.
+test:
+  config:
+    why: Keys to name.
+    hcl: |
+      resource "routeros_system_ntp_key" "a" {
+        key_id  = 101
+        key_val = "lifecycle-Test-1"
+      }
+      resource "routeros_system_ntp_key" "b" {
+        key_id  = 102
+        key_val = "lifecycle-Test-2"
+      }
+  values:
+    address: [192.0.2.1, "2001:db8::1"]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    iburst: [true, false]
+    max_poll: [11, 12]
+    min_poll: [4, 5]
+  apart:
+    - why: The probe could not set it, although the keys were there.
+      values:
+        auth_key: [{ref: routeros_system_ntp_key.a.key_id, is: "101"}, {ref: routeros_system_ntp_key.b.key_id, is: "102"}]
+probe:
+  required: The manual requires address. Is that so?
+  address: >-
+    How is an IPv6 address in its long form read back? Is a second entry with the same address refused? What becomes
+    of an entry when somebody sets servers in /system/ntp/client, and does servers then list what is added here?
+  auth_key: Is the default none, and does none clear it? Is a number without a key refused? What happens when the key is removed?
+  iburst: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  max_poll: Is the default 10? Is a value that is not above min-poll refused, also when both change in one request?
+  min_poll: Is the default 6?
+  resolved_address: Is it there for an IP address, too, and is it missing while the name does not resolve?

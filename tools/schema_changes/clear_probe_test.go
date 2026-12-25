@@ -26,6 +26,8 @@ type clearRouter struct {
 	// set answers a write: what is kept ("" removes the value), or a refusal.
 	// An unset comes as "!".
 	set map[string]func(item map[string]string, v string) (string, error)
+	// noRemove is what the router says to the remove of an item.
+	noRemove func(item map[string]string) error
 	// hidden arguments are not reported.
 	hidden []string
 	// noExport is what the router answers instead of an export.
@@ -114,6 +116,11 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		f.items[id], f.addedBy[id] = item, slices.Sorted(maps.Keys(args))
 		return nil, map[string]string{"ret": id}, nil
 	case "/m/remove":
+		if f.noRemove != nil {
+			if err := f.noRemove(f.read(f.items[id])); err != nil {
+				return nil, nil, err
+			}
+		}
 		delete(f.items, id)
 		return nil, nil, nil
 	case "/m/unset":
@@ -786,5 +793,87 @@ func TestProbeNewMenu(t *testing.T) {
 	}
 	if s := p.setupOf("/ip/pool", true); len(s.Needs) != 2 {
 		t.Errorf("the setup of the probe: %+v", s)
+	}
+}
+
+// /ipv6/nd/proxy takes an add without an interface, and removes no such item. It takes
+// no second one either, so one that stays is in the way of all others.
+func TestRemoveWithoutInterface(t *testing.T) {
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tt := range map[string]struct {
+		refused string // a value that the router does not take
+		left    int
+	}{"the first interface": {"", 0}, "the second": {"bridge", 0}, "none": {"any", 1}} {
+		f := &clearRouter{t: t, defaults: func(map[string]string) map[string]string { return map[string]string{"interface": "*0"} }}
+		f.set = map[string]func(map[string]string, string) (string, error){"interface": func(_ map[string]string, v string) (string, error) {
+			if tt.refused == "any" || v == tt.refused {
+				return "", refusal("failure: address/device combination must be unique")
+			}
+			return v, nil
+		}}
+		f.noRemove = func(item map[string]string) error {
+			if item["interface"] == "*0" {
+				return refusal("failure: could not get interface index for device")
+			}
+			return nil
+		}
+		p := f.probe()
+		p.dump = syntaxDump{"/m interface": dumps["7.25.3"]["/ipv6/nd/proxy interface"], "/m disabled": words("yes | no")}
+		m, ok := p.fresh(context.Background(), "/m", p.dump)
+		if !ok || !m.Added || len(m.Required) != 0 {
+			t.Errorf("%s: %+v", name, m)
+		}
+		if tt.left == 0 && (len(f.items) != 0 || len(p.failedRestores) != 0) {
+			t.Errorf("%s: left %v, %q", name, f.items, p.failedRestores)
+		}
+		if tt.left > 0 && (len(f.items) == 0 || len(p.failedRestores) == 0 || !strings.Contains(p.failedRestores[0], "could not get interface index")) {
+			t.Errorf("%s: %v, %q", name, f.items, p.failedRestores)
+		}
+	}
+}
+
+// An item that names another one is as the probe made it: nothing is written to it when
+// RouterOS refuses the remove for another reason.
+func TestRemoveRefused(t *testing.T) {
+	f := &clearRouter{t: t, noRemove: func(map[string]string) error { return refusal("failure: in use") }}
+	p := f.probe()
+	p.dump = syntaxDump{"/m interface": words("bridge | ether2")}
+	f.items["*1"] = map[string]string{"interface": "ether3"}
+	p.remove(context.Background(), "/m", "*1")
+	if len(f.written) != 0 || len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], "in use") {
+		t.Errorf("wrote %v, %q", f.written, p.failedRestores)
+	}
+}
+
+// Nothing clears an argument where RouterOS has no set (/ip/ssh/known-hosts), and nobody
+// has to run the probe again for that.
+func TestClearWithoutSet(t *testing.T) {
+	for name, tt := range map[string]struct {
+		menus map[string]menuInfo
+		left  bool
+	}{
+		"no set":     {map[string]menuInfo{"/m": {Commands: []string{"add", "remove", "find"}}}, true},
+		"a set":      {map[string]menuInfo{"/m": {Commands: []string{"add", "set", "remove", "find"}}}, false},
+		"not dumped": {nil, false},
+	} {
+		f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"host": by("!")}}
+		p := f.probe()
+		p.menus = tt.menus
+		got := map[string]clearBehavior{}
+		_, tried := p.clearInto(context.Background(), "/m", syntaxDump{"/m host": words("string value"), "/m mode": words("x | y")}, got)
+		if b := got["/m host"]; tried == tt.left || (b.Why == whyNoSet) != tt.left || tt.left && (b.Obs != clearUnknown || f.last != 0) {
+			t.Errorf("%s: tried %v, added %d, %+v", name, tried, f.last, b)
+		}
+	}
+}
+
+// A menu whose items the router makes has no new item to compare with, as settings.
+func TestFreshWithoutAdd(t *testing.T) {
+	r := &adoptedRouter{menu: "/m", defaults: map[string]string{"queue": "x"}, rows: []map[string]string{{".id": "*1", "interface": "ether2"}}}
+	if m, ok := (&prober{r: r}).fresh(context.Background(), "/m", syntaxDump{"/m queue": words("x | y")}); ok {
+		t.Errorf("%+v", m)
 	}
 }

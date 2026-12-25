@@ -144,6 +144,9 @@ func measured(cleared map[string]clearBehavior) bool {
 // clearMenu measures the arguments of a menu, without those that add requires:
 // nothing clears them.
 func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (map[string]clearBehavior, error) {
+	if m, ok := p.menus[path]; ok && !m.has("set") {
+		return leftAlone(path, dump, "", whyNoSet), errLeftAlone
+	}
 	rows, _, err := p.r.run(ctx, path+"/print")
 	if err != nil {
 		return nil, err
@@ -697,6 +700,7 @@ func (p *prober) farValue(path, arg string, a argSyntax) string {
 
 const (
 	whyHidden  = "print does not show the value it has, so it could not be put back"
+	whyNoSet   = "the menu has no set, so every change needs a new item, and nothing clears an argument"
 	whyNoSight = "print does not show it, and no export has shown a setting, so it may have a value that could not be put back"
 )
 
@@ -704,7 +708,8 @@ const (
 var reNoCommand = regexp.MustCompile(`no such command`)
 
 // reDeviceMode is what it says where only a person at the router can allow the command.
-var reDeviceMode = regexp.MustCompile(`not allowed by device-mode`)
+// /app says it in its own words.
+var reDeviceMode = regexp.MustCompile(`not allowed by device-mode|device-mode needs to be enabled`)
 
 // clearSettings measures the arguments of a menu with settings, and puts all
 // of them back.

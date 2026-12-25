@@ -185,6 +185,7 @@ func TestTriedMenus(t *testing.T) {
 		"another argument":     {syntaxDump{"/m disabled": words("yes | no"), "/m address": words("string value"), "/m mode": words("x | y")}, []string{"x", "y"}, "", true},
 		"RouterOS refuses add": {syntaxDump{"/m disabled": words("yes | no"), "/m address": words("string value")}, []string{"x", "y"}, "failure: bad address", true},
 		"by device-mode":       {syntaxDump{"/m disabled": words("yes | no"), "/m address": words("string value")}, []string{"x", "y"}, "failure: not allowed by device-mode", false},
+		"by the one of an app": {syntaxDump{"/m disabled": words("yes | no"), "/m address": words("string value")}, []string{"x", "y"}, "failure: container device-mode needs to be enabled", false},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := &clearRouter{t: t, required: "address", set: map[string]func(map[string]string, string) (string, error){
@@ -351,7 +352,8 @@ func TestProbeOwnApp(t *testing.T) {
 	ctx := context.Background()
 	dump := syntaxDump{"/app disabled": words("yes | no"), "/app yaml": words("string value"), "/app auto-update": words("yes | no")}
 	for name, addError := range map[string]error{"added": nil, "refused": refusal("failure: something"), "no add": refusal("no such command"),
-		"device-mode": refusal("failure: not allowed by device-mode")} {
+		"device-mode": refusal("failure: not allowed by device-mode"),
+		"container":   refusal("failure: container device-mode needs to be enabled")} {
 		t.Run(name, func(t *testing.T) {
 			apps := map[string]map[string]string{"*1": {"name": "catalog-1", "auto-update": "false", "disabled": "true"}, "*2": {"name": "catalog-2", "auto-update": "false", "disabled": "true"}}
 			last := 0
@@ -413,7 +415,7 @@ func TestProbeOwnApp(t *testing.T) {
 			if err == nil {
 				p.cleanup(ctx, got)
 			}
-			if m, _ := p.fresh(ctx, "/app", dump); m.Added != (addError == nil) || !m.Added && m.Why == "" {
+			if m, ok := p.fresh(ctx, "/app", dump); ok == (name == "no add") || ok && (m.Added != (addError == nil) || !m.Added && m.Why == "") {
 				t.Errorf("fresh %+v", m)
 			}
 			cleared := map[string]clearBehavior{}

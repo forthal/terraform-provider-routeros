@@ -79,7 +79,8 @@ clean:
 #                                        which arguments take a list, tried on a test router
 #                                        (it changes the router) into tools/schema_changes/lists; of
 #                                        a MENU, also without a resource, everything the generator asks;
-#                                        MENU=existing: the resources whose clearing values nobody knows
+#                                        MENU=existing: the resources whose clearing values nobody knows;
+#                                        MENU=existing-again: all resources, after a change of the probe
 #   make generate                        the resources with an own part in tools/schema_changes/resources,
 #                                        and the tables made from the schemas (adr/0007)
 #   make own-part RESOURCE=routeros_ip_address

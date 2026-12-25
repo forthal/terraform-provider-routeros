@@ -186,7 +186,11 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
      The default can depend on the item (`defaultBy`). `advertise` of an IPv6
      address is `yes` for a prefix length of 64. For any other it is `no`, and
      RouterOS refuses a `yes`, so there a `false` is the default. If the plan
-     does not know the next address, the warning has `advertise (maybe)`.
+     does not know the next address, the warning has `advertise (maybe)`. If
+     the address changes to such a length, the update sends the `no` also for
+     an `advertise` that was never in the configuration: RouterOS keeps the
+     `yes` of the /64, and refuses the address for it. It never sends a `yes`
+     for that reason.
    - *Blocks are not covered*, nor are the other exceptions above: left out, a
      block or an attribute in it is cleared also when it was never in the
      configuration, after the first apply as well. The warning of the first apply

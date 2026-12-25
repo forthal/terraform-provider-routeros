@@ -1,0 +1,50 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_hotspot_user
+menu: /ip/hotspot/user
+setup:
+  needs:
+    - {menu: /ip/hotspot/user/profile, set: {name: lifecycle-a}}
+    - {menu: /ip/hotspot/user/profile, set: {name: lifecycle-b}}
+  other: {password: lifecycle-Test-1, profile: lifecycle-a}
+test:
+  config:
+    why: Hotspots that are off and user profiles that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "hotspot_a" {
+        name = "lifecycle-hotspot-a"
+      }
+      resource "routeros_ip_hotspot" "a" {
+        name      = "lifecycle-a"
+        interface = routeros_interface_bridge.hotspot_a.name
+        disabled  = true
+      }
+      resource "routeros_interface_bridge" "hotspot_b" {
+        name = "lifecycle-hotspot-b"
+      }
+      resource "routeros_ip_hotspot" "b" {
+        name      = "lifecycle-b"
+        interface = routeros_interface_bridge.hotspot_b.name
+        disabled  = true
+      }
+      resource "routeros_ip_hotspot_user_profile" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_hotspot_user_profile" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    address: [192.0.2.1, 192.0.2.2]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    email: [a@example.com, b@example.com]
+    limit_bytes_in: [1000, 2000]
+    limit_bytes_out: [1000, 2000]
+    limit_bytes_total: [1000, 2000]
+    limit_uptime: [1h, 2h]
+    mac_address: ['02:00:00:00:01:01', '02:00:00:00:01:02']
+    name: [lifecycle, lifecycle-changed]
+    otp_secret: [MFRGGZDFMZTWQ2LK, JBSWY3DPEHPK3PXP]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    profile: [{ref: routeros_ip_hotspot_user_profile.a.name, is: lifecycle-a}, {ref: routeros_ip_hotspot_user_profile.b.name, is: lifecycle-b}]
+    routes: [192.0.2.0/24, 198.51.100.0/24]
+    server: [{ref: routeros_ip_hotspot.a.name, is: lifecycle-a}, {ref: routeros_ip_hotspot.b.name, is: lifecycle-b}]

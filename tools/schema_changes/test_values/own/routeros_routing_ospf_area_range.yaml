@@ -1,0 +1,38 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_ospf_area_range
+menu: /routing/ospf/area/range
+setup:
+  needs:
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-area-a}}
+    - {menu: /routing/ospf/area, set: {area-id: 0.0.0.1, instance: lifecycle-area-a, name: lifecycle-a}}
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-area-b}}
+    - {menu: /routing/ospf/area, set: {area-id: 0.0.0.2, instance: lifecycle-area-b, name: lifecycle-b}}
+  set: {area: lifecycle-a, prefix: 192.0.2.0/24}
+  other: {advertise: "no", area: lifecycle-b, prefix: 198.51.100.0/24}
+test:
+  config:
+    why: OSPF areas that the values name.
+    hcl: |
+      resource "routeros_routing_ospf_instance" "area_a" {
+        name = "lifecycle-area-a"
+      }
+      resource "routeros_routing_ospf_area" "a" {
+        name     = "lifecycle-a"
+        instance = routeros_routing_ospf_instance.area_a.name
+        area_id  = "0.0.0.1"
+      }
+      resource "routeros_routing_ospf_instance" "area_b" {
+        name = "lifecycle-area-b"
+      }
+      resource "routeros_routing_ospf_area" "b" {
+        name     = "lifecycle-b"
+        instance = routeros_routing_ospf_instance.area_b.name
+        area_id  = "0.0.0.2"
+      }
+  values:
+    advertise: [true, false]
+    area: [{ref: routeros_routing_ospf_area.a.name, is: lifecycle-a}, {ref: routeros_routing_ospf_area.b.name, is: lifecycle-b}]
+    comment: [lifecycle, lifecycle changed]
+    cost: [10, 20]
+    disabled: [false, true]
+    prefix: [192.0.2.0/24, 198.51.100.0/24]

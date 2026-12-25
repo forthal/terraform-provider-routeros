@@ -1,0 +1,57 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_routing_ospf_interface_template
+menu: /routing/ospf/interface-template
+setup:
+  needs:
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-area-a}}
+    - {menu: /routing/ospf/area, set: {area-id: 0.0.0.1, instance: lifecycle-area-a, name: lifecycle-a}}
+    - {menu: /routing/ospf/instance, set: {name: lifecycle-area-b}}
+    - {menu: /routing/ospf/area, set: {area-id: 0.0.0.2, instance: lifecycle-area-b, name: lifecycle-b}}
+  set: {area: lifecycle-a, interfaces: ether2}
+  other: {area: lifecycle-b, networks: 192.0.2.0/24, type: ptp}
+test:
+  config:
+    why: Bridges and OSPF areas that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_routing_ospf_instance" "area_a" {
+        name = "lifecycle-area-a"
+      }
+      resource "routeros_routing_ospf_area" "a" {
+        name     = "lifecycle-a"
+        instance = routeros_routing_ospf_instance.area_a.name
+        area_id  = "0.0.0.1"
+      }
+      resource "routeros_routing_ospf_instance" "area_b" {
+        name = "lifecycle-area-b"
+      }
+      resource "routeros_routing_ospf_area" "b" {
+        name     = "lifecycle-b"
+        instance = routeros_routing_ospf_instance.area_b.name
+        area_id  = "0.0.0.2"
+      }
+  values:
+    area: [{ref: routeros_routing_ospf_area.a.name, is: lifecycle-a}, {ref: routeros_routing_ospf_area.b.name, is: lifecycle-b}]
+    auth: [md5, sha1]
+    auth_id: [1, 2]
+    auth_key: [lifecycle-Test-1, lifecycle-Test-2]
+    comment: [lifecycle, lifecycle changed]
+    cost: [2, 3]
+    dead_interval: [50s, 1m]
+    disabled: [false, true]
+    hello_interval: [12s, 15s]
+    instance_id: [1, 2]
+    interfaces: [[{ref: routeros_interface_bridge.a.name, is: lifecycle-a}], [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]]
+    networks: [[192.0.2.0/24], [198.51.100.0/24]]
+    passive: [false, true]
+    prefix_list: [lifecycle, lifecycle-changed]
+    priority: [2, 3]
+    retransmit_interval: [6s, 7s]
+    transmit_delay: [2s, 3s]
+    type: [broadcast, nbma]
+    use_bfd: [false, true]

@@ -1,0 +1,42 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_hotspot_walled_garden_ip
+menu: /ip/hotspot/walled-garden/ip
+setup:
+  set: {action: accept, dst-host: a.example}
+  other: {action: reject, dst-address: 192.0.2.1}
+test:
+  config:
+    why: Hotspots that are off that the values name.
+    hcl: |
+      resource "routeros_interface_bridge" "hotspot_a" {
+        name = "lifecycle-hotspot-a"
+      }
+      resource "routeros_ip_hotspot" "a" {
+        name      = "lifecycle-a"
+        interface = routeros_interface_bridge.hotspot_a.name
+        disabled  = true
+      }
+      resource "routeros_interface_bridge" "hotspot_b" {
+        name = "lifecycle-hotspot-b"
+      }
+      resource "routeros_ip_hotspot" "b" {
+        name      = "lifecycle-b"
+        interface = routeros_interface_bridge.hotspot_b.name
+        disabled  = true
+      }
+  values:
+    action: [accept, drop]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [false, true]
+    dst_address: [192.0.2.1, 192.0.2.2]
+    dst_address_list: [lifecycle, lifecycle-changed]
+    protocol: [dccp, ddp]
+    server: [{ref: routeros_ip_hotspot.a.name, is: lifecycle-a}, {ref: routeros_ip_hotspot.b.name, is: lifecycle-b}]
+    src_address: [192.0.2.1, 192.0.2.2]
+    src_address_list: [lifecycle, lifecycle-changed]
+  apart:
+    - why: These need `protocol = tcp`.
+      with: {protocol: tcp}
+      values:
+        dst_host: [lifecycle.example, lifecycle-changed.example]
+        dst_port: ["80", "443"]

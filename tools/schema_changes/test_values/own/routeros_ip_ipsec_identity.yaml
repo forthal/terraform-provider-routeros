@@ -1,0 +1,95 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_identity
+menu: /ip/ipsec/identity
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, the router connects to the peer.
+setup:
+  needs:
+    - {menu: /ip/ipsec/peer, set: {address: 192.0.2.101/32, disabled: "yes", exchange-mode: ike2, name: lifecycle-a}}
+    - {menu: /ip/ipsec/peer, set: {address: 192.0.2.102/32, disabled: "yes", exchange-mode: ike2, name: lifecycle-b}}
+    - {menu: /certificate, set: {common-name: lifecycle-a, key-size: prime256v1, name: lifecycle-a}}
+    - {menu: /certificate, set: {common-name: lifecycle-b, key-size: prime256v1, name: lifecycle-b}}
+  set: {disabled: "yes", peer: lifecycle-a, secret: lifecycle-Test-3}
+  other: {auth-method: digital-signature, certificate: lifecycle-a, disabled: "yes", peer: lifecycle-b}
+test:
+  config:
+    why: Certificates, RSA keys, IPsec peers and policy groups that the values name.
+    hcl: |
+      resource "routeros_system_certificate" "a" {
+        name        = "lifecycle-a"
+        common_name = "lifecycle-a"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_system_certificate" "b" {
+        name        = "lifecycle-b"
+        common_name = "lifecycle-b"
+        key_size    = "prime256v1"
+        trusted     = true
+        sign {}
+      }
+      resource "routeros_ip_ipsec_key" "a" {
+        name     = "lifecycle-a"
+        key_size = 2048
+      }
+      resource "routeros_ip_ipsec_key" "b" {
+        name     = "lifecycle-b"
+        key_size = 2048
+      }
+      resource "routeros_ip_ipsec_peer" "a" {
+        name          = "lifecycle-a"
+        address       = "192.0.2.101/32"
+        exchange_mode = "ike2"
+        disabled      = true
+      }
+      resource "routeros_ip_ipsec_peer" "b" {
+        name          = "lifecycle-b"
+        address       = "192.0.2.102/32"
+        exchange_mode = "ike2"
+        disabled      = true
+      }
+      resource "routeros_ip_ipsec_policy_group" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_ipsec_policy_group" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    auth_method: [pre-shared-key, pre-shared-key]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    generate_policy: ["no", port-override]
+    match_by: [remote-id, certificate]
+    mode_config: [none, request-only]
+    my_id: ['fqdn:a.example', 'fqdn:b.example']
+    notrack_chain: [lifecycle, lifecycle-changed]
+    peer: [{ref: routeros_ip_ipsec_peer.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_peer.b.name, is: lifecycle-b}]
+    policy_template_group: [{ref: routeros_ip_ipsec_policy_group.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_policy_group.b.name, is: lifecycle-b}]
+    remote_id: ['fqdn:a.example', 'fqdn:b.example']
+    secret: [lifecycle-Test-1, lifecycle-Test-2]
+  fixed:
+    auth_method: The other methods take other arguments, and have tests of their own.
+    disabled: Enabled, the router connects.
+  apart:
+    - why: These need `auth_method = digital-signature`.
+      with: {auth_method: digital-signature}
+      values:
+        certificate: [[{ref: routeros_system_certificate.a.name, is: lifecycle-a}], [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]]
+        remote_certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    - why: These need `auth_method = eap`.
+      with: {auth_method: eap}
+      values:
+        eap_methods: [[eap-mschapv2], [eap-peap]]
+    - why: These need `auth_method = rsa-key`.
+      with: {auth_method: rsa-key}
+      values:
+        key: [{ref: routeros_ip_ipsec_key.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_key.b.name, is: lifecycle-b}]
+        remote_key: [{ref: routeros_ip_ipsec_key.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_key.b.name, is: lifecycle-b}]
+    - why: These need `auth_method = pre-shared-key-xauth`.
+      with: {auth_method: pre-shared-key-xauth}
+      values:
+        password: [lifecycle-Test-1, lifecycle-Test-2]
+        username: [lifecycle, lifecycle-changed]

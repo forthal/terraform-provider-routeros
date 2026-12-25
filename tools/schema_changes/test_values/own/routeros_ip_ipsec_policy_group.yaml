@@ -1,0 +1,7 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_policy_group
+menu: /ip/ipsec/policy/group
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    name: [lifecycle, lifecycle-changed]

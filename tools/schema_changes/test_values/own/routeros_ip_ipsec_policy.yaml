@@ -1,0 +1,68 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_ip_ipsec_policy
+menu: /ip/ipsec/policy
+careful:
+  disabled:
+    only: ["yes"]
+    why: Enabled, it drops or encrypts what it matches, also the connection of the test.
+setup:
+  needs:
+    - {menu: /ip/ipsec/peer, set: {address: 192.0.2.101/32, disabled: "yes", exchange-mode: ike2, name: lifecycle-a}}
+    - {menu: /ip/ipsec/peer, set: {address: 192.0.2.102/32, disabled: "yes", exchange-mode: ike2, name: lifecycle-b}}
+  set: {disabled: "yes", dst-address: 198.51.100.0/24, src-address: 192.0.2.0/24, template: "yes"}
+  other: {disabled: "yes", dst-address: 203.0.113.0/24, peer: lifecycle-a, src-address: 192.0.2.0/25, tunnel: "yes"}
+test:
+  config:
+    why: IPsec peers, policy groups and IPsec proposals that the values name.
+    hcl: |
+      resource "routeros_ip_ipsec_peer" "a" {
+        name          = "lifecycle-a"
+        address       = "192.0.2.101/32"
+        exchange_mode = "ike2"
+        disabled      = true
+      }
+      resource "routeros_ip_ipsec_peer" "b" {
+        name          = "lifecycle-b"
+        address       = "192.0.2.102/32"
+        exchange_mode = "ike2"
+        disabled      = true
+      }
+      resource "routeros_ip_ipsec_policy_group" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_ipsec_policy_group" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_ip_ipsec_proposal" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_ip_ipsec_proposal" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    action: [discard, none]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, true]
+    dst_address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    ipsec_protocols: [esp, ah]
+    level: [unique, require]
+    peer: [{ref: routeros_ip_ipsec_peer.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_peer.b.name, is: lifecycle-b}]
+    proposal: [{ref: routeros_ip_ipsec_proposal.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_proposal.b.name, is: lifecycle-b}]
+    protocol: [all, dccp]
+    src_address: ['2001:db8:1::/64', '2001:db8:2::/64']
+    tunnel: [false, true]
+  fixed:
+    disabled: Enabled, it can catch the traffic of the test.
+  apart:
+    - why: These need `protocol = tcp`.
+      with: {protocol: tcp}
+      values:
+        dst_port: ["80", "81"]
+        src_port: ["80", "81"]
+    - why: These need `template = yes` and no `peer`.
+      with: {template: true}
+      values:
+        group: [{ref: routeros_ip_ipsec_policy_group.a.name, is: lifecycle-a}, {ref: routeros_ip_ipsec_policy_group.b.name, is: lifecycle-b}]
+    - why: These need no `peer`.
+      values:
+        template: [false, true]

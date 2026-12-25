@@ -1,0 +1,35 @@
+# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
+resource: routeros_user_manager_profile_limitation
+menu: /user-manager/profile-limitation
+needs: {package: user-manager}
+setup:
+  needs:
+    - {menu: /user-manager/limitation, set: {name: lifecycle-a}}
+    - {menu: /user-manager/limitation, set: {name: lifecycle-b}}
+    - {menu: /user-manager/profile, set: {name: lifecycle-a}}
+    - {menu: /user-manager/profile, set: {name: lifecycle-b}}
+  set: {limitation: lifecycle-a, profile: lifecycle-a}
+  other: {limitation: lifecycle-b, profile: lifecycle-b, weekdays: sunday}
+test:
+  config:
+    why: Limitations and profiles that the values name.
+    hcl: |
+      resource "routeros_user_manager_limitation" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_user_manager_limitation" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_user_manager_profile" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_user_manager_profile" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    from_time: [1h, 2h]
+    limitation: [{ref: routeros_user_manager_limitation.a.name, is: lifecycle-a}, {ref: routeros_user_manager_limitation.b.name, is: lifecycle-b}]
+    profile: [{ref: routeros_user_manager_profile.a.name, is: lifecycle-a}, {ref: routeros_user_manager_profile.b.name, is: lifecycle-b}]
+    till_time: [3h, 4h]
+    weekdays: [[friday], [monday]]

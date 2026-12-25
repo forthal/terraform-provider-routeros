@@ -150,7 +150,7 @@ func TestLeftOutAttribute(t *testing.T) {
 		}
 		f = testFakeRouter(t, r)
 		f.menus["/ip/upnp"][0]["show-dummy-rule"] = "yes" // as on a new CHR
-		resource.UnitTest(t, resource.TestCase{Steps: tests[name]})
+		testUnitTest(t, resource.TestCase{Steps: tests[name]})
 		return
 	}
 	if os.Getenv("TF_ACC") != "" || testing.Short() {
@@ -247,6 +247,10 @@ func TestRemovedAttribute(t *testing.T) {
 		"a no where the default is yes": {
 			resource: "routeros_ip_dhcp_server", path: "/ip/dhcp-server", args: "name = \"a\"\ninterface = \"ether4\"", extra: `conflict_detection = false`,
 			field: "conflict-detection", want: "yes",
+		},
+		"a no that RouterOS does not report": {
+			resource: "routeros_interface_bridge_filter", path: "/interface/bridge/filter", args: "chain = \"forward\"\naction = \"mark-packet\"\nnew_packet_mark = \"a\"",
+			extra: `passthrough = false`, field: "passthrough", want: "yes",
 		},
 		"an empty value": {
 			resource: "routeros_radius", path: "/radius", args: `address = "192.0.2.1"`, extra: `domain = "b"`, field: "domain",
@@ -357,7 +361,7 @@ func TestRemovedAttribute(t *testing.T) {
 				ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
 					plancheck.ExpectResourceAction(tt.resource+".test", plancheck.ResourceActionUpdate)}}})
 		}
-		resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
+		testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: steps})
 		return
 	}
 	if os.Getenv("TF_ACC") != "" || testing.Short() {

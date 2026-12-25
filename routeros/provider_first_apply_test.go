@@ -88,8 +88,12 @@ func testInFakeProcess(t *testing.T) bool {
 	return false
 }
 
-// released is the provider without the record, as before.
-func released() tfprotov5.ProviderServer { return schema.NewGRPCProviderServer(Provider()) }
+// released is the provider of the test without the record, as before.
+func released() tfprotov5.ProviderServer {
+	p := Provider()
+	maps.DeleteFunc(p.ResourcesMap, func(name string, _ *schema.Resource) bool { return testAccProvider.ResourcesMap[name] == nil })
+	return schema.NewGRPCProviderServer(p)
+}
 
 // contains tells what of want is not in the output, or, with a "!", is.
 func (tf testTerraform) contains(out string, want ...string) {
@@ -1022,7 +1026,7 @@ func TestImportOfEmptyValues(t *testing.T) {
 	action := func(a plancheck.ResourceActionType) resource.ConfigPlanChecks {
 		return resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(address, a)}}
 	}
-	resource.UnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
+	testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: []resource.TestStep{
 		{
 			Config: config("a"), ResourceName: address, ImportState: true, ImportStateId: "*A1", ImportStatePersist: true,
 			ImportStateCheck: func(states []*terraform.InstanceState) error {

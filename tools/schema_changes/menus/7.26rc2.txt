@@ -1,0 +1,461 @@
+# The commands of each menu of RouterOS 7.26rc2 that add or set takes arguments in, the fields
+# that only reading shows (read=) and those that can be unset (unset=), from its command tree
+# (go run ./tools/schema_changes -menu-dump 7.26rc2).
+/app add,set,remove,unset,find read=app-size,app-store-url,category,check-update-result,cmds,configs,cpu-usage,custom,data-size,default-credentials,default-network,description,from-app-store,interface,ip-address,memory-current,name,project-page,running,status,swap-current,ui-url,variables-to-use-in-environment unset=auto-update
+/app/settings set read=assumed-download-path,assumed-lan-bridge,assumed-media-path,assumed-router-ip,certificate,certificate-status
+/caps-man/aaa set
+/caps-man/access-list add,set,remove,unset,move,find unset=action,allow-signal-out-of-range,ap-tx-limit,client-to-client-forwarding,client-tx-limit,interface,mac-address,mac-address-mask,private-passphrase,radius-accounting,signal-range,ssid-regexp,time,vlan-id,vlan-mode
+/caps-man/actual-interface-configuration set,unset,find read=bound,dynamic,inactive,master,running unset=channel.band,channel.control-channel-width,channel.extension-channel,channel.frequency,channel.reselect-interval,channel.save-selected,channel.secondary-frequency,channel.skip-dfs-channels,channel.tx-power,configuration.country,configuration.disconnect-timeout,configuration.distance,configuration.frame-lifetime,configuration.guard-interval,configuration.hide-ssid,configuration.hw-protection-mode,configuration.hw-protection-threshold,configuration.hw-retries,configuration.installation,configuration.keepalive-frames,configuration.load-balancing-group,configuration.max-sta-count,configuration.mode,configuration.multicast-helper,configuration.rx-chains,configuration.ssid,configuration.tx-chains,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-to-client-forwarding,datapath.interface-list,datapath.local-forwarding,datapath.openflow-switch,datapath.vlan-id,datapath.vlan-mode,security.authentication-types,security.disable-pmkid,security.eap-methods,security.eap-radius-accounting,security.encryption,security.group-encryption,security.passphrase
+/caps-man/channel add,set,remove,unset,find unset=band,control-channel-width,extension-channel,frequency,reselect-interval,save-selected,secondary-frequency,skip-dfs-channels,tx-power
+/caps-man/configuration add,set,remove,unset,find unset=channel,channel.band,channel.control-channel-width,channel.extension-channel,channel.frequency,channel.reselect-interval,channel.save-selected,channel.secondary-frequency,channel.skip-dfs-channels,channel.tx-power,country,datapath,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-to-client-forwarding,datapath.interface-list,datapath.local-forwarding,datapath.openflow-switch,datapath.vlan-id,datapath.vlan-mode,disconnect-timeout,distance,frame-lifetime,guard-interval,hide-ssid,hw-protection-mode,hw-protection-threshold,hw-retries,installation,keepalive-frames,load-balancing-group,max-sta-count,mode,multicast-helper,rates,rates.basic,rates.ht-basic-mcs,rates.ht-supported-mcs,rates.supported,rates.vht-basic-mcs,rates.vht-supported-mcs,rx-chains,security,security.authentication-types,security.disable-pmkid,security.eap-methods,security.eap-radius-accounting,security.encryption,security.group-encryption,security.passphrase,ssid,tx-chains
+/caps-man/datapath add,set,remove,unset,find unset=bridge,bridge-cost,bridge-horizon,client-to-client-forwarding,interface-list,local-forwarding,openflow-switch,vlan-id,vlan-mode
+/caps-man/interface add,set,remove,unset,find read=bound,current-authorized-clients,current-basic-rate-set,current-channel,current-rate-set,current-registered-clients,current-state,dynamic,inactive,master,running unset=channel,channel.band,channel.control-channel-width,channel.extension-channel,channel.frequency,channel.reselect-interval,channel.save-selected,channel.secondary-frequency,channel.skip-dfs-channels,channel.tx-power,configuration,configuration.country,configuration.disconnect-timeout,configuration.distance,configuration.frame-lifetime,configuration.guard-interval,configuration.hide-ssid,configuration.hw-protection-mode,configuration.hw-protection-threshold,configuration.hw-retries,configuration.installation,configuration.keepalive-frames,configuration.load-balancing-group,configuration.max-sta-count,configuration.mode,configuration.multicast-helper,configuration.rx-chains,configuration.ssid,configuration.tx-chains,datapath,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-to-client-forwarding,datapath.interface-list,datapath.local-forwarding,datapath.openflow-switch,datapath.vlan-id,datapath.vlan-mode,rates,rates.basic,rates.ht-basic-mcs,rates.ht-supported-mcs,rates.supported,rates.vht-basic-mcs,rates.vht-supported-mcs,security,security.authentication-types,security.disable-pmkid,security.eap-methods,security.eap-radius-accounting,security.encryption,security.group-encryption,security.passphrase
+/caps-man/manager set read=generated-ca-certificate,generated-certificate
+/caps-man/manager/interface add,set,remove,find read=default,dynamic
+/caps-man/provisioning add,set,remove,move,find
+/caps-man/rates add,set,remove,unset,find unset=basic,ht-basic-mcs,ht-supported-mcs,supported,vht-basic-mcs,vht-supported-mcs
+/caps-man/security add,set,remove,unset,find unset=authentication-types,disable-pmkid,eap-methods,eap-radius-accounting,encryption,group-encryption,passphrase
+/certificate add,set,remove,unset,find read=acme-managed,acme-status,akid,authority,ca,ca-crl-host,ca-fingerprint,challenge-password,crl,directory-url,domain-names,dynamic,expired,expires-after,fingerprint,invalid-after,invalid-before,issued,issuer,key-type,private-key,req-fingerprint,revoked,scep-url,serial-number,skid,smart-card-key,status unset=active,inactive
+/certificate/crl add,set,remove,find read=akid,cert,dynamic,expired,fingerprint,invalid,last-update,next-update,num,revoked,signature,trust-store
+/certificate/scep-server add,set,remove,find
+/certificate/scep-server/ra add,set,remove,find read=ca-fingerprint,req-fingerprint,smart-card-key,status
+/certificate/settings set
+/cmr set read=self-client-id
+/cmr/alert add,set,remove,unset,find read=action-failures,devices,devices-on,fired unset=action.http-body,action.http-headers,action.http-method,action.http-url,action.log,action.log-prefix,action.log-topics,action.script,action.script-vars,category,connected,cpu-above,cpu-below,disconnected-more-than,hdd-above,hdd-below,health-above,health-below,health-value,interface-change,interface-type,labels,log-regex,log-topics,mem-above,mem-below,name,rebooted,reset-on-disconnect,severity,unpaired-device-connected,upgrade-available,upgrade-done,upgrade-job-done
+/cmr/client set read=controller-address,controller-identity,pairing-status,saved-addresses,status
+/cmr/device add,set,remove,unset,find read=address,alerts,allowed-versions,auto-labels,available-version,board,channel,connected,connected-time,controller,disconnected-since,inactive,minimum-version,packages,peer,pending,remote-pending,serial,stale,state,upgrade-available,upgrade-rule,uptime,version unset=auto-labels,connected-time,disconnected-since,labels,packages,port-labels,uptime
+/cmr/layout add,set,remove,unset,find unset=file,scale
+/cmr/layout/link add,set,remove,find read=links
+/cmr/layout/node add,set,remove,unset,find unset=device,target-layout,x,y
+/cmr/upgrade add,set,remove,unset,move,find read=dynamic unset=fail-policy,labels,name,schedule-time,strategy
+/cmr/vlan add,set,remove,unset,find unset=labels,port-labels,role
+/cmr/wifi add,set,remove,unset,find unset=beacon-interval,dtim-period,hide-ssid,hw-protection-mode,labels,max-clients,mlo,mode,multicast-enhance,qos-classifier,security.authentication-types,security.beacon-protection,security.connect-group,security.connect-priority,security.dh-groups,security.disable-pmkid,security.eap-accounting,security.eap-anonymous-identity,security.eap-certificate-mode,security.eap-methods,security.eap-password,security.eap-tls-certificate,security.eap-username,security.encryption,security.ft,security.ft-mobility-domain,security.ft-nas-identifier,security.ft-over-ds,security.ft-preserve-vlanid,security.ft-r0-key-lifetime,security.ft-reassociation-deadline,security.group-encryption,security.group-key-update,security.management-encryption,security.management-protection,security.multi-passphrase-group,security.owe-transition-interface,security.passphrase,security.sae-anti-clogging-threshold,security.sae-max-failure-rate,security.sae-pwe,security.wps,ssid,station-roaming,vlan-id
+/cmr/wifi/radio add,set,remove,unset,find unset=channel.afc,channel.band,channel.deprioritize-unii-3-4,channel.frequency,channel.preamble-puncturing,channel.reselect-interval,channel.reselect-time,channel.secondary-frequency,channel.skip-dfs-channels,channel.width,configuration.antenna-gain,configuration.chains,configuration.country,configuration.distance,configuration.installation,configuration.tx-chains,configuration.tx-power,labels,security.authentication-types
+/console/settings set
+/container add,set,remove,unset,find read=arch,check-update-result,config-json,container-size,cpu-usage,data-size,default-cmd,default-entrypoint,default-healthcheck-cmd,default-healthcheck-interval,default-healthcheck-retries,default-healthcheck-start-interval,default-healthcheck-start-period,default-healthcheck-timeout,default-shell,default-stop-signal,default-user,default-workdir,deleting,downloading/extracting,dynamic,env-current,healthy,image-id,image-labels,layers,memory-current,os,restart-count,running,starting,starting-with-healthcheck,stopped,stopping,swap-current,tag,unhealthy unset=cmd,dns,entrypoint,healthcheck-cmd,healthcheck-interval,healthcheck-retries,healthcheck-start-interval,healthcheck-start-period,healthcheck-timeout,layer-dir,shell,stop-signal,user,workdir
+/container/config set read=assumed-registry-url,memory-current,swap-current
+/container/envs add,set,remove,find
+/container/mounts add,set,remove,find
+/disk add,set,remove,unset,find read=acquired,active-time,available-spare,available-spare-threshold,block-device,controller-busy-time,critical-temperature,critical-temperature-time,critical-warning,discard-bytes,discard-merges,discard-ops,discard-time,empty,encrypted,flush-ops,flush-time,formatting,free,free-inodes,fs,fs-label,fs-uuid,fw-version,guid-partition-table,host-read-bytes,host-read-cmds,host-write-bytes,host-write-cmds,in-flight-ops,interface,interface-speed,io-errors,io-ops,last-seen,model,mount-point,mounted,nvme-tcp-secret,nvme-tcp-server-secret,partition,percentage-used,power-cycles,power-on-time,raid-member,raid-member-state,raid-uuid,read-bytes,read-merges,read-ops,read-ops-per-second,read-rate,read-time,sector-size,self-encrypted-and-locked,self-encryption-enabled,self-encryption-supported,serial,size,slot-default,sshfs-local-user,state,swap-enabled,temperature,temperatures,total-inodes,unrecovered-integrity-errors,unsafe-shutdowns,use,wait-time,warning-temperature,warning-temperature-time,write-bytes,write-merges,write-ops,write-ops-per-second,write-rate,write-time unset=mount-point-template,self-encryption-password
+/disk/btrfs/filesystem set,find read=balance-status,balancing,corruption-errors,dev-ids,devs,flush-errors,generation-errors,missing-devs,read-errors,replace-status,replacing,scrub-status,scrubbing,spaces,total-devs,uuid,write-errors
+/disk/btrfs/subvolume add,set,remove,find read=creation-time,dead,default,fullname,generation,mounted,path,received-uuid,recv-time,recv-trans-id,send-time,send-trans-id,snapshot,snapshots,subvolume-id,top-level,uuid
+/disk/btrfs/transfer add,remove,find read=bytes,status
+/disk/settings set
+/dude set read=status
+/dude/agent add,set,remove,find
+/dude/device add,set,remove,find
+/dude/device-type add,set,remove,find
+/dude/notification add,set,remove,find
+/dude/probe add,set,remove,find
+/dude/ros/address add,set,remove,find read=actual-interface,dynamic,invalid
+/dude/ros/arp add,set,remove,find read=complete,dynamic,invalid
+/dude/ros/health set,find read=active-fan,active-fan2,battery,board-temperature1,board-temperature2,board-temperature3,cpu-temperature,current,fan-speed,fan-speed2,fan1-speed,fan2-speed,fan3-speed,fan4-speed,fan5-speed,fan6-speed,power-consumption,psu1-current,psu1-voltage,psu2-current,psu2-voltage,temperature,voltage
+/dude/ros/interface set,find read=actual-mtu,default-name,dynamic,fast-path,fp-rx-byte,fp-rx-packet,fp-tx-byte,fp-tx-packet,last-link-down-time,last-link-up-time,link-downs,mac-address,max-l2mtu,running,rx-byte,rx-drop,rx-error,rx-packet,slave,tx-byte,tx-drop,tx-error,tx-packet,type
+/dude/ros/lease add,set,remove,unset,find read=active-address,active-client-id,active-mac-address,active-server,agent-circuit-id,agent-remote-id,blocked,dynamic,expires-after,host-name,last-seen,radius,src-mac-address,status unset=insert-queue-before
+/dude/ros/neighbor set,find read=address,address4,address6,age,board,identity,interface,interface-name,ipv6,mac-address,platform,software-id,unpack,uptime,version
+/dude/ros/queue add,set,remove,unset,find read=bytes,dropped,dynamic,invalid,packet-rate,packets,pcq-queues,queued-bytes,queued-packets,rate,total-bytes,total-dropped,total-packet-rate,total-packets,total-pcq-queues,total-queued-bytes,total-queued-packets,total-rate unset=dst,target,time
+/dude/ros/resource set,find read=architecture-name,bad-blocks,board-name,build-time,cpu,cpu-count,cpu-frequency,cpu-load,free-hdd-space,free-memory,platform,total-hdd-space,total-memory,uptime,version,write-sect-since-reboot,write-sect-total
+/dude/ros/route add,set,remove,unset,find read=active,bgp,bgp-ext-communities,bgp-weight,blackhole,connect,dynamic,gateway-status,mme,ospf,ospf-metric,ospf-type,prohibit,received-from,rip,static,unreachable unset=bgp-as-path,bgp-atomic-aggregate,bgp-communities,bgp-ext-communities,bgp-local-pref,bgp-med,bgp-origin,bgp-prepend,bgp-weight,check-gateway,distance,pref-src,route-tag,routing-mark
+/dude/ros/routerboard set,find read=current-firmware,factory-firmware,firmware-type,model,routerboard,serial-number,upgrade-firmware
+/dude/service add,set,remove,find
+/file add,set,remove,find read=last-modified,package-architecture,package-build-time,package-name,package-version,shared,size,url
+/file/rsync-daemon set
+/file/sync add,set,remove,find read=dynamic,invalid,status
+/interface set,find read=actual-mtu,default-name,dynamic,fp-rps-drop,fp-rx-byte,fp-rx-packet,fp-tx-byte,fp-tx-packet,inactive,last-link-down-time,last-link-up-time,link-downs,mac-address,max-l2mtu,passthrough,power-limited,running,rx-byte,rx-drop,rx-error,rx-packet,slave,tx-byte,tx-drop,tx-error,tx-packet,tx-queue-drop,type,vrf
+/interface/6to4 add,set,remove,unset,find read=actual-mtu,current-remote-address,running unset=ipsec-secret,keepalive
+/interface/bonding add,set,remove,unset,find read=mac-address,running unset=esi,forced-mac-address,lacp-system-id
+/interface/bridge add,set,remove,unset,find read=actual-mtu,dynamic,l2mtu,mac-address,managed,running unset=dhcp-agent-circuit-id,dhcp-agent-remote-id,dhcpv6-agent-circuit-id,dhcpv6-agent-remote-id
+/interface/bridge/calea add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=802.3-sap,802.3-type,all,arp-dst-address,arp-dst-mac-address,arp-gratuitous,arp-hardware-type,arp-opcode,arp-packet-type,arp-src-address,arp-src-mac-address,dst-address,dst-address6,dst-mac-address,dst-port,dynamic,in-bridge,in-bridge-list,in-interface,in-interface-list,ingress-priority,ip-protocol,limit,mac-protocol,out-bridge,out-bridge-list,out-interface,out-interface-list,packet-mark,packet-type,src-address,src-address6,src-mac-address,src-port,static,stp-flags,stp-forward-delay,stp-hello-time,stp-max-age,stp-msg-age,stp-port,stp-root-address,stp-root-cost,stp-root-priority,stp-sender-address,stp-sender-priority,stp-type,tls-host,vlan-encap,vlan-id,vlan-priority
+/interface/bridge/filter add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=802.3-sap,802.3-type,all,arp-dst-address,arp-dst-mac-address,arp-gratuitous,arp-hardware-type,arp-opcode,arp-packet-type,arp-src-address,arp-src-mac-address,dst-address,dst-address6,dst-mac-address,dst-port,dynamic,in-bridge,in-bridge-list,in-interface,in-interface-list,ingress-priority,ip-protocol,limit,mac-protocol,out-bridge,out-bridge-list,out-interface,out-interface-list,packet-mark,packet-type,src-address,src-address6,src-mac-address,src-port,static,stp-flags,stp-forward-delay,stp-hello-time,stp-max-age,stp-msg-age,stp-port,stp-root-address,stp-root-cost,stp-root-priority,stp-sender-address,stp-sender-priority,stp-type,tls-host,vlan-encap,vlan-id,vlan-priority
+/interface/bridge/host add,set,remove,unset,find read=aged,aged-peer,dhcpv4-expires-after,dhcpv4-ip,dhcpv4-server-id,dhcpv4-status,dynamic,external,invalid,local,on-interface,remote-ip unset=vid
+/interface/bridge/mdb add,set,remove,unset,find read=dynamic,invalid,on-interface unset=vid
+/interface/bridge/msti add,set,remove,find read=dynamic
+/interface/bridge/nat add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=802.3-sap,802.3-type,all,arp-dst-address,arp-dst-mac-address,arp-gratuitous,arp-hardware-type,arp-opcode,arp-packet-type,arp-src-address,arp-src-mac-address,dst-address,dst-address6,dst-mac-address,dst-port,dynamic,in-bridge,in-bridge-list,in-interface,in-interface-list,ingress-priority,ip-protocol,limit,mac-protocol,out-bridge,out-bridge-list,out-interface,out-interface-list,packet-mark,packet-type,src-address,src-address6,src-mac-address,src-port,static,stp-flags,stp-forward-delay,stp-hello-time,stp-max-age,stp-msg-age,stp-port,stp-root-address,stp-root-cost,stp-root-priority,stp-sender-address,stp-sender-priority,stp-type,tls-host,vlan-encap,vlan-id,vlan-priority
+/interface/bridge/port add,set,remove,unset,move,find read=actual-path-cost,debug-info,declared-vlan-ids,designated-bridge-id,designated-cost,designated-port-id,discard-transitions,dynamic,edge-port,edge-port-discovery,external-fdb-status,forward-transitions,forwarding,host-moves,hw-offload,hw-offload-group,inactive,internal-root-path-cost,last-topology-change,learning,managed,parent,point-to-point-port,port-id,registered-vlan-ids,role,root-path-cost,rx-bpdu,rx-tc,sending-rstp,status,topology-changes,tx-bpdu,tx-tc unset=internal-path-cost,path-cost
+/interface/bridge/port/mst-override add,set,remove,unset,find read=debug-info,dynamic unset=internal-path-cost
+/interface/bridge/settings set read=bridge-fast-forward-bytes,bridge-fast-forward-packets,bridge-fast-path-active,bridge-fast-path-bytes,bridge-fast-path-packets
+/interface/bridge/vlan add,set,remove,find read=current-tagged,current-untagged,dynamic,managed
+/interface/detect-internet set
+/interface/dot1x/client add,set,remove,find read=inactive,status
+/interface/dot1x/server add,set,remove,unset,find read=inactive unset=guest-vlan-id,reauth-period,reauth-timeout,reject-vlan-id,server-fail-vlan-id
+/interface/dot1x/server/active add,remove,find read=auth-info,client-mac,interface,session-id,username,vlan-id
+/interface/eoip add,set,remove,unset,find read=actual-mtu,current-remote-address,l2mtu,loop-protect-status,running unset=ipsec-secret,keepalive
+/interface/eoipv6 add,set,remove,unset,find read=actual-mtu,current-remote-address,l2mtu,loop-protect-status,running unset=ipsec-secret,keepalive
+/interface/ethernet set,unset,find read=current-learned,custom-drop-packet,default-name,driver-rx-byte,driver-rx-packet,driver-tx-byte,driver-tx-packet,fc-fec-block-corrected,fc-fec-block-uncorrected,fc-fec-rx-block,loop-protect-status,not-learned,policy-drop-packet,rs-fec-codewords,rs-fec-corrected,rs-fec-symbol-error,rs-fec-uncorrected,running,rx-1024-1518,rx-1024-max,rx-128-255,rx-1519-max,rx-256-511,rx-512-1023,rx-64,rx-65-127,rx-align-error,rx-broadcast,rx-bytes,rx-carrier-error,rx-code-error,rx-control,rx-drop,rx-error-events,rx-fcs-error,rx-fragment,rx-ip-header-checksum-error,rx-jabber,rx-length-error,rx-multicast,rx-overflow,rx-packet,rx-pause,rx-tcp-checksum-error,rx-too-long,rx-too-short,rx-udp-checksum-error,rx-unicast,rx-unknown-op,slave,switch,tx-1024-1518,tx-1024-max,tx-128-255,tx-1519-max,tx-256-511,tx-512-1023,tx-64,tx-65-127,tx-broadcast,tx-bytes,tx-carrier-sense-error,tx-collision,tx-control,tx-deferred,tx-drop,tx-drop-byte,tx-drop-packet,tx-drop-queue0-byte,tx-drop-queue0-packet,tx-drop-queue1-byte,tx-drop-queue1-packet,tx-drop-queue2-byte,tx-drop-queue2-packet,tx-drop-queue3-byte,tx-drop-queue3-packet,tx-drop-queue4-byte,tx-drop-queue4-packet,tx-drop-queue5-byte,tx-drop-queue5-packet,tx-drop-queue6-byte,tx-drop-queue6-packet,tx-drop-queue7-byte,tx-drop-queue7-packet,tx-excessive-collision,tx-excessive-deferred,tx-fcs-error,tx-fragment,tx-jabber,tx-late-collision,tx-multicast,tx-multiple-collision,tx-packet,tx-pause,tx-pause-honored,tx-queue-custom0-drop-byte,tx-queue-custom0-drop-packet,tx-queue-custom1-drop-byte,tx-queue-custom1-drop-packet,tx-queue0-byte,tx-queue0-packet,tx-queue1-byte,tx-queue1-packet,tx-queue2-byte,tx-queue2-packet,tx-queue3-byte,tx-queue3-packet,tx-queue4-byte,tx-queue4-packet,tx-queue5-byte,tx-queue5-packet,tx-queue6-byte,tx-queue6-packet,tx-queue7-byte,tx-queue7-packet,tx-rx-1024-1518,tx-rx-1024-max,tx-rx-128-255,tx-rx-1519-max,tx-rx-256-511,tx-rx-512-1023,tx-rx-64,tx-rx-65-127,tx-single-collision,tx-too-long,tx-too-short,tx-total-collision,tx-underrun,tx-unicast unset=sfp-shutdown-temperature
+/interface/ethernet/pon set,find
+/interface/ethernet/switch set,unset,find read=current-learned,custom-drop-packet,driver-rx-byte,driver-rx-packet,driver-tx-byte,driver-tx-packet,fc-fec-block-corrected,fc-fec-block-uncorrected,fc-fec-rx-block,invalid,not-learned,policy-drop-packet,rs-fec-codewords,rs-fec-corrected,rs-fec-symbol-error,rs-fec-uncorrected,rx-1024-1518,rx-1024-max,rx-128-255,rx-1519-max,rx-256-511,rx-512-1023,rx-64,rx-65-127,rx-align-error,rx-broadcast,rx-bytes,rx-carrier-error,rx-code-error,rx-control,rx-drop,rx-error-events,rx-fcs-error,rx-fragment,rx-ip-header-checksum-error,rx-jabber,rx-length-error,rx-multicast,rx-overflow,rx-packet,rx-pause,rx-tcp-checksum-error,rx-too-long,rx-too-short,rx-udp-checksum-error,rx-unicast,rx-unknown-op,tx-1024-1518,tx-1024-max,tx-128-255,tx-1519-max,tx-256-511,tx-512-1023,tx-64,tx-65-127,tx-broadcast,tx-bytes,tx-carrier-sense-error,tx-collision,tx-control,tx-deferred,tx-drop,tx-drop-byte,tx-drop-packet,tx-drop-queue0-byte,tx-drop-queue0-packet,tx-drop-queue1-byte,tx-drop-queue1-packet,tx-drop-queue2-byte,tx-drop-queue2-packet,tx-drop-queue3-byte,tx-drop-queue3-packet,tx-drop-queue4-byte,tx-drop-queue4-packet,tx-drop-queue5-byte,tx-drop-queue5-packet,tx-drop-queue6-byte,tx-drop-queue6-packet,tx-drop-queue7-byte,tx-drop-queue7-packet,tx-excessive-collision,tx-excessive-deferred,tx-fcs-error,tx-fragment,tx-jabber,tx-late-collision,tx-multicast,tx-multiple-collision,tx-packet,tx-pause,tx-pause-honored,tx-queue-custom0-drop-byte,tx-queue-custom0-drop-packet,tx-queue-custom1-drop-byte,tx-queue-custom1-drop-packet,tx-queue0-byte,tx-queue0-packet,tx-queue1-byte,tx-queue1-packet,tx-queue2-byte,tx-queue2-packet,tx-queue3-byte,tx-queue3-packet,tx-queue4-byte,tx-queue4-packet,tx-queue5-byte,tx-queue5-packet,tx-queue6-byte,tx-queue6-packet,tx-queue7-byte,tx-queue7-packet,tx-rx-1024-1518,tx-rx-1024-max,tx-rx-128-255,tx-rx-1519-max,tx-rx-256-511,tx-rx-512-1023,tx-rx-64,tx-rx-65-127,tx-single-collision,tx-too-long,tx-too-short,tx-total-collision,tx-underrun,tx-unicast,type unset=cpu-flow-control
+/interface/ethernet/switch/host add,set,remove,find read=dynamic,invalid,timeout
+/interface/ethernet/switch/port set,unset,find read=current-learned,custom-drop-packet,driver-rx-byte,driver-rx-packet,driver-tx-byte,driver-tx-packet,fc-fec-block-corrected,fc-fec-block-uncorrected,fc-fec-rx-block,invalid,name,not-learned,policy-drop-packet,rs-fec-codewords,rs-fec-corrected,rs-fec-symbol-error,rs-fec-uncorrected,running,rx-1024-1518,rx-1024-max,rx-128-255,rx-1519-max,rx-256-511,rx-512-1023,rx-64,rx-65-127,rx-align-error,rx-broadcast,rx-bytes,rx-carrier-error,rx-code-error,rx-control,rx-drop,rx-error-events,rx-fcs-error,rx-fragment,rx-ip-header-checksum-error,rx-jabber,rx-length-error,rx-multicast,rx-overflow,rx-packet,rx-pause,rx-tcp-checksum-error,rx-too-long,rx-too-short,rx-udp-checksum-error,rx-unicast,rx-unknown-op,switch,tx-1024-1518,tx-1024-max,tx-128-255,tx-1519-max,tx-256-511,tx-512-1023,tx-64,tx-65-127,tx-broadcast,tx-bytes,tx-carrier-sense-error,tx-collision,tx-control,tx-deferred,tx-drop,tx-drop-byte,tx-drop-packet,tx-drop-queue0-byte,tx-drop-queue0-packet,tx-drop-queue1-byte,tx-drop-queue1-packet,tx-drop-queue2-byte,tx-drop-queue2-packet,tx-drop-queue3-byte,tx-drop-queue3-packet,tx-drop-queue4-byte,tx-drop-queue4-packet,tx-drop-queue5-byte,tx-drop-queue5-packet,tx-drop-queue6-byte,tx-drop-queue6-packet,tx-drop-queue7-byte,tx-drop-queue7-packet,tx-excessive-collision,tx-excessive-deferred,tx-fcs-error,tx-fragment,tx-jabber,tx-late-collision,tx-multicast,tx-multiple-collision,tx-packet,tx-pause,tx-pause-honored,tx-queue-custom0-drop-byte,tx-queue-custom0-drop-packet,tx-queue-custom1-drop-byte,tx-queue-custom1-drop-packet,tx-queue0-byte,tx-queue0-packet,tx-queue1-byte,tx-queue1-packet,tx-queue2-byte,tx-queue2-packet,tx-queue3-byte,tx-queue3-packet,tx-queue4-byte,tx-queue4-packet,tx-queue5-byte,tx-queue5-packet,tx-queue6-byte,tx-queue6-packet,tx-queue7-byte,tx-queue7-packet,tx-rx-1024-1518,tx-rx-1024-max,tx-rx-128-255,tx-rx-1519-max,tx-rx-256-511,tx-rx-512-1023,tx-rx-64,tx-rx-65-127,tx-single-collision,tx-too-long,tx-too-short,tx-total-collision,tx-underrun,tx-unicast unset=egress-rate,ingress-rate
+/interface/ethernet/switch/port-isolation set,unset,find read=current-forwarding-override,invalid,name,switch unset=forwarding-override
+/interface/ethernet/switch/rule add,set,remove,unset,move,find read=dynamic,internal-priority,invalid unset=dscp,dst-address,dst-address6,dst-mac-address,dst-port,flow-label,internal-priority,mac-protocol,new-dst-ports,new-vlan-id,new-vlan-priority,ports,protocol,rate,src-address,src-address6,src-mac-address,src-port,traffic-class,vlan-header,vlan-id,vlan-priority
+/interface/ethernet/switch/vlan add,set,remove,find read=invalid
+/interface/gre add,set,remove,unset,find read=actual-mtu,current-remote-address,running unset=ipsec-secret,keepalive
+/interface/gre6 add,set,remove,unset,find read=actual-mtu,current-remote-address,running unset=ipsec-secret,keepalive
+/interface/ipip add,set,remove,unset,find read=actual-mtu,current-remote-address,dynamic,running unset=ipsec-secret,keepalive
+/interface/ipipv6 add,set,remove,unset,find read=actual-mtu,current-remote-address,running unset=ipsec-secret,keepalive
+/interface/l2tp-client add,set,remove,find read=running
+/interface/l2tp-ether add,set,remove,unset,find read=actual-mtu,dynamic,running,unmanaged unset=mac-address
+/interface/l2tp-server add,set,remove,find read=client-address,dynamic,encoding,mru,mtu,running,uptime
+/interface/l2tp-server/server set
+/interface/list add,set,remove,find read=builtin,dynamic
+/interface/list/member add,set,remove,find read=dynamic
+/interface/lte add,set,remove,unset,find read=advertised-mtu,default-name,inactive,running unset=modem-init,network-mode
+/interface/lte/apn add,set,remove,find read=default
+/interface/lte/settings set
+/interface/macsec add,set,remove,find read=hw-offloaded,inactive,running,rx-bad-tag,rx-no-sci,rx-no-tag,rx-overrun,rx-sa-invalid,rx-sa-not-using-sa,rx-sa-not-valid,rx-sa-ok,rx-sa-unused-sa,rx-sc-decrypted-byte,rx-sc-delayed,rx-sc-invalid,rx-sc-late,rx-sc-not-using-sa,rx-sc-not-valid,rx-sc-ok,rx-sc-unchecked,rx-sc-unused-sa,rx-sc-validated-byte,rx-unknown-sci,rx-untagged,status,tx-sa-encrypted,tx-sa-protected,tx-sc-encrypted-byte,tx-sc-encrypted-packet,tx-sc-protected-byte,tx-sc-protected-packet,tx-too-long,tx-untagged
+/interface/macsec/profile add,set,remove,find read=default,default-name
+/interface/macvlan add,set,remove,find read=l2mtu,loop-protect-status,running
+/interface/mesh add,set,remove,find read=mac-address,running
+/interface/mesh/port add,set,remove,find read=active-port-type,dr-address,dynamic,inactive
+/interface/ovpn-client add,set,remove,find read=hw-crypto,running,tls-auth,tls-crypt
+/interface/ovpn-server add,set,remove,find read=client-address,dynamic,encoding,hw-crypto,mtu,running,uptime
+/interface/ovpn-server/server add,set,remove,find read=inactive
+/interface/ppp-client add,set,remove,unset,find read=running unset=network-mode
+/interface/ppp-server add,set,remove,find read=running
+/interface/pppoe-client add,set,remove,unset,find read=invalid,running unset=host-uniq
+/interface/pppoe-server add,set,remove,find read=dynamic,encoding,interface,mru,mtu,remote-address,running,uptime,vid
+/interface/pppoe-server/server add,set,remove,find read=invalid
+/interface/pptp-client add,set,remove,find read=running
+/interface/pptp-server add,set,remove,find read=client-address,dynamic,encoding,mru,mtu,running,uptime
+/interface/pptp-server/server set
+/interface/sstp-client add,set,remove,find read=hw-crypto,running
+/interface/sstp-server add,set,remove,find read=client-address,dynamic,encoding,hw-crypto,mtu,running,uptime
+/interface/sstp-server/server set
+/interface/veth add,set,remove,find read=dhcp-address,running
+/interface/vlan add,set,remove,unset,find read=hw-offloaded,l2mtu,loop-protect-status,mac-address,running unset=forced-mac-address
+/interface/vpls add,set,remove,unset,find read=bgp-signaled,bgp-vpls,bgp-vpls-prfx,cisco-bgp-signaled,dynamic,running unset=bridge,bridge-cost,bridge-horizon,bridge-pvid,cisco-static-id,pw-control-word,pw-l2mtu,pw-type,vpls-id
+/interface/vrrp add,set,remove,find read=backup,failure,grp-authority,grp-member,hw-offloaded,invalid,mac-address,master,mtu,running
+/interface/vxlan add,set,remove,unset,find read=hw-offloaded,l2mtu,loop-protect-status,running unset=bridge,group,interface,local-address
+/interface/vxlan/vteps add,set,remove,find read=dynamic,hw-offloaded
+/interface/wifi add,set,remove,unset,find read=bound,cap,default-name,dynamic,inactive,master,network,running unset=aaa,aaa.called-format,aaa.calling-format,aaa.interim-update,aaa.mac-caching,aaa.nas-identifier,aaa.password-format,aaa.username-format,arp,channel,channel.afc,channel.band,channel.deprioritize-unii-3-4,channel.frequency,channel.preamble-puncturing,channel.reselect-interval,channel.reselect-time,channel.secondary-frequency,channel.skip-dfs-channels,channel.width,configuration,configuration.antenna-gain,configuration.beacon-interval,configuration.chains,configuration.country,configuration.distance,configuration.dtim-period,configuration.hide-ssid,configuration.hw-protection-mode,configuration.installation,configuration.manager,configuration.max-clients,configuration.mode,configuration.multicast-enhance,configuration.qos-classifier,configuration.ssid,configuration.station-roaming,configuration.tx-chains,configuration.tx-power,datapath,datapath.batman-adv,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-isolation,datapath.interface-list,datapath.openflow-switch,datapath.traffic-processing,datapath.vlan-id,disable-running-check,interworking,interworking.3gpp-info,interworking.3gpp-info-raw,interworking.authentication-types,interworking.connection-capabilities,interworking.domain-names,interworking.esr,interworking.hessid,interworking.hotspot20,interworking.hotspot20-dgaf,interworking.internet,interworking.ipv4-availability,interworking.ipv6-availability,interworking.network-type,interworking.operational-classes,interworking.operator-names,interworking.realms,interworking.realms-raw,interworking.roaming-ois,interworking.uesa,interworking.venue,interworking.venue-names,interworking.wan-at-capacity,interworking.wan-downlink,interworking.wan-downlink-load,interworking.wan-measurement-duration,interworking.wan-status,interworking.wan-symmetric,interworking.wan-uplink,interworking.wan-uplink-load,l2mtu,master-interface,mld-interface,mld-name,mtu,radio-mac,security,security.authentication-types,security.beacon-protection,security.connect-group,security.connect-priority,security.dh-groups,security.disable-pmkid,security.eap-accounting,security.eap-anonymous-identity,security.eap-certificate-mode,security.eap-methods,security.eap-password,security.eap-tls-certificate,security.eap-username,security.encryption,security.ft,security.ft-mobility-domain,security.ft-nas-identifier,security.ft-over-ds,security.ft-preserve-vlanid,security.ft-r0-key-lifetime,security.ft-reassociation-deadline,security.group-encryption,security.group-key-update,security.management-encryption,security.management-protection,security.multi-passphrase-group,security.owe-transition-interface,security.passphrase,security.sae-anti-clogging-threshold,security.sae-max-failure-rate,security.sae-pwe,security.wps,steering,steering.2g-probe-delay,steering.neighbor-group,steering.rrm,steering.transition-request-count,steering.transition-request-period,steering.transition-threshold,steering.transition-threshold-time,steering.transition-time,steering.wnm
+/interface/wifi/aaa add,set,remove,unset,find unset=called-format,calling-format,interim-update,mac-caching,nas-identifier,password-format,username-format
+/interface/wifi/access-list add,set,remove,unset,move,find read=last-logged-in,last-logged-out,match-count unset=action,allow-signal-out-of-range,client-isolation,days,interface,last-logged-in,last-logged-out,mac-address,mac-address-mask,match-count,multi-passphrase-group,passphrase,radius-accounting,signal-range,ssid-regexp,time,vlan-id
+/interface/wifi/cap set read=current-caps-man-address,current-caps-man-identity,locked-caps-man-common-name,requested-certificate
+/interface/wifi/capsman set read=generated-ca-certificate,generated-certificate
+/interface/wifi/channel add,set,remove,unset,find unset=afc,band,deprioritize-unii-3-4,frequency,preamble-puncturing,reselect-interval,reselect-time,secondary-frequency,skip-dfs-channels,width
+/interface/wifi/configuration add,set,remove,unset,find unset=aaa,aaa.called-format,aaa.calling-format,aaa.interim-update,aaa.mac-caching,aaa.nas-identifier,aaa.password-format,aaa.username-format,antenna-gain,beacon-interval,chains,channel,channel.afc,channel.band,channel.deprioritize-unii-3-4,channel.frequency,channel.preamble-puncturing,channel.reselect-interval,channel.reselect-time,channel.secondary-frequency,channel.skip-dfs-channels,channel.width,country,datapath,datapath.batman-adv,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-isolation,datapath.interface-list,datapath.openflow-switch,datapath.traffic-processing,datapath.vlan-id,distance,dtim-period,hide-ssid,hw-protection-mode,installation,interworking,interworking.3gpp-info,interworking.3gpp-info-raw,interworking.authentication-types,interworking.connection-capabilities,interworking.domain-names,interworking.esr,interworking.hessid,interworking.hotspot20,interworking.hotspot20-dgaf,interworking.internet,interworking.ipv4-availability,interworking.ipv6-availability,interworking.network-type,interworking.operational-classes,interworking.operator-names,interworking.realms,interworking.realms-raw,interworking.roaming-ois,interworking.uesa,interworking.venue,interworking.venue-names,interworking.wan-at-capacity,interworking.wan-downlink,interworking.wan-downlink-load,interworking.wan-measurement-duration,interworking.wan-status,interworking.wan-symmetric,interworking.wan-uplink,interworking.wan-uplink-load,manager,max-clients,mode,multicast-enhance,qos-classifier,security,security.authentication-types,security.beacon-protection,security.connect-group,security.connect-priority,security.dh-groups,security.disable-pmkid,security.eap-accounting,security.eap-anonymous-identity,security.eap-certificate-mode,security.eap-methods,security.eap-password,security.eap-tls-certificate,security.eap-username,security.encryption,security.ft,security.ft-mobility-domain,security.ft-nas-identifier,security.ft-over-ds,security.ft-preserve-vlanid,security.ft-r0-key-lifetime,security.ft-reassociation-deadline,security.group-encryption,security.group-key-update,security.management-encryption,security.management-protection,security.multi-passphrase-group,security.owe-transition-interface,security.passphrase,security.sae-anti-clogging-threshold,security.sae-max-failure-rate,security.sae-pwe,security.wps,ssid,station-roaming,steering,steering.2g-probe-delay,steering.neighbor-group,steering.rrm,steering.transition-request-count,steering.transition-request-period,steering.transition-threshold,steering.transition-threshold-time,steering.transition-time,steering.wnm,tx-chains,tx-power
+/interface/wifi/dashboard/settings set
+/interface/wifi/datapath add,set,remove,unset,find unset=batman-adv,bridge,bridge-cost,bridge-horizon,client-isolation,interface-list,openflow-switch,traffic-processing,vlan-id
+/interface/wifi/easymesh set read=agent-state,bhaul-authentication-types,bhaul-encryption,bhaul-passphrase,bhaul-ssid,decrypt-failure-counter,decrypt-failure-counter-threshold,dpp-connector,dpp-csign,dpp-pmkid,dpp-ppkey,dpp-priv-proto-key,network
+/interface/wifi/interworking add,set,remove,unset,find unset=3gpp-info,3gpp-info-raw,authentication-types,connection-capabilities,domain-names,esr,hessid,hotspot20,hotspot20-dgaf,internet,ipv4-availability,ipv6-availability,network-type,operational-classes,operator-names,realms,realms-raw,roaming-ois,uesa,venue,venue-names,wan-at-capacity,wan-downlink,wan-downlink-load,wan-measurement-duration,wan-status,wan-symmetric,wan-uplink,wan-uplink-load
+/interface/wifi/network add,set,remove,unset,find read=managed unset=aaa.called-format,aaa.calling-format,aaa.interim-update,aaa.mac-caching,aaa.nas-identifier,aaa.password-format,aaa.username-format,beacon-interval,datapath.batman-adv,datapath.bridge,datapath.bridge-cost,datapath.bridge-horizon,datapath.client-isolation,datapath.interface-list,datapath.openflow-switch,datapath.traffic-processing,datapath.vlan-id,dtim-period,hide-ssid,hw-protection-mode,interworking.3gpp-info,interworking.3gpp-info-raw,interworking.authentication-types,interworking.connection-capabilities,interworking.domain-names,interworking.esr,interworking.hessid,interworking.hotspot20,interworking.hotspot20-dgaf,interworking.internet,interworking.ipv4-availability,interworking.ipv6-availability,interworking.network-type,interworking.operational-classes,interworking.operator-names,interworking.realms,interworking.realms-raw,interworking.roaming-ois,interworking.uesa,interworking.venue,interworking.venue-names,interworking.wan-at-capacity,interworking.wan-downlink,interworking.wan-downlink-load,interworking.wan-measurement-duration,interworking.wan-status,interworking.wan-symmetric,interworking.wan-uplink,interworking.wan-uplink-load,labels,max-clients,mlo,mode,multicast-enhance,qos-classifier,security.authentication-types,security.beacon-protection,security.connect-group,security.connect-priority,security.dh-groups,security.disable-pmkid,security.eap-accounting,security.eap-anonymous-identity,security.eap-certificate-mode,security.eap-methods,security.eap-password,security.eap-tls-certificate,security.eap-username,security.encryption,security.ft,security.ft-mobility-domain,security.ft-nas-identifier,security.ft-over-ds,security.ft-preserve-vlanid,security.ft-r0-key-lifetime,security.ft-reassociation-deadline,security.group-encryption,security.group-key-update,security.management-encryption,security.management-protection,security.multi-passphrase-group,security.owe-transition-interface,security.passphrase,security.sae-anti-clogging-threshold,security.sae-max-failure-rate,security.sae-pwe,security.wps,ssid,station-roaming,steering.2g-probe-delay,steering.neighbor-group,steering.rrm,steering.transition-request-count,steering.transition-request-period,steering.transition-threshold,steering.transition-threshold-time,steering.transition-time,steering.wnm
+/interface/wifi/network/radio add,set,remove,unset,find read=managed unset=channel.afc,channel.band,channel.deprioritize-unii-3-4,channel.frequency,channel.preamble-puncturing,channel.reselect-interval,channel.reselect-time,channel.secondary-frequency,channel.skip-dfs-channels,channel.width,configuration.antenna-gain,configuration.chains,configuration.country,configuration.distance,configuration.installation,configuration.tx-chains,configuration.tx-power,extra-labels,labels,security.authentication-types
+/interface/wifi/provisioning add,set,remove,unset,move,find unset=address-ranges,common-name-regexp,identity-regexp,master-configuration,multi-link-mode,radio-mac,slave-configurations,supported-bands,supported-hw-caps
+/interface/wifi/radio/settings set
+/interface/wifi/security add,set,remove,unset,find unset=authentication-types,beacon-protection,connect-group,connect-priority,dh-groups,disable-pmkid,eap-accounting,eap-anonymous-identity,eap-certificate-mode,eap-methods,eap-password,eap-tls-certificate,eap-username,encryption,ft,ft-mobility-domain,ft-nas-identifier,ft-over-ds,ft-preserve-vlanid,ft-r0-key-lifetime,ft-reassociation-deadline,group-encryption,group-key-update,management-encryption,management-protection,multi-passphrase-group,owe-transition-interface,passphrase,sae-anti-clogging-threshold,sae-max-failure-rate,sae-pwe,wps
+/interface/wifi/security/multi-passphrase add,set,remove,unset,find read=expired unset=expires,isolation,vlan-id
+/interface/wifi/steering add,set,remove,unset,find unset=2g-probe-delay,neighbor-group,rrm,transition-request-count,transition-request-period,transition-threshold,transition-threshold-time,transition-time,wnm
+/interface/wifi/steering/neighbor-group set,find read=bssids,name
+/interface/wireguard add,set,remove,find read=public-key,running
+/interface/wireguard/peers add,set,remove,unset,move,find read=current-endpoint-address,current-endpoint-port,dynamic,last-handshake,rx,tx unset=client-address,client-allowed-address,client-dns,client-listen-port
+/interface/wireless add,set,remove,find read=default-name,interface-type,pci-info,running
+/interface/wireless/access-list add,set,remove,unset,move,find unset=time
+/interface/wireless/align set
+/interface/wireless/cap set read=locked-caps-man-common-name,requested-certificate
+/interface/wireless/channels add,set,remove,move,find
+/interface/wireless/connect-list add,set,remove,move,find
+/interface/wireless/interworking-profiles add,set,remove,find
+/interface/wireless/manual-tx-power-table set,find read=name
+/interface/wireless/nstreme set,find read=name
+/interface/wireless/nstreme-dual add,set,remove,find read=mac-address,running
+/interface/wireless/security-profiles add,set,remove,find read=default
+/interface/wireless/sniffer set
+/interface/wireless/snooper set
+/interface/wireless/wds add,set,remove,find read=dynamic,mac-address,running
+/interface/xfrm add,set,remove,find read=running
+/iot/bluetooth set,find read=offline,public-address,rx-acl,rx-bytes,rx-errors,rx-evt,tx-acl,tx-bytes,tx-cmd,tx-errors
+/iot/bluetooth/advertisers set,find read=ad-size,device
+/iot/bluetooth/advertisers/ad-structures add,set,remove,find
+/iot/bluetooth/peripheral-devices set,find read=beacon-types,eddy-battery-voltage,eddy-eid,eddy-instance,eddy-namespace,eddy-packet-count,eddy-rssi-at-1m,eddy-temperature,eddy-tx-power,eddy-uptime,eddy-version,ibeacon-major,ibeacon-minor,ibeacon-rssi-at-1m,ibeacon-uuid,last-data,last-seen,mtik-acc-x,mtik-acc-y,mtik-acc-z,mtik-battery,mtik-encrypted,mtik-flags,mtik-temperature,mtik-uptime,mtik-version,rssi
+/iot/bluetooth/scanners set,find read=device
+/iot/bluetooth/whitelist add,set,remove,find
+/iot/lora set,find read=band,firmware-id,rx-packets,status,tx-packets,tx-toa,version
+/iot/lora/channels set,find read=freq,name,type
+/iot/lora/joineui add,set,remove,find
+/iot/lora/netid add,set,remove,find
+/iot/lora/radios set,find read=name,rssi-off,tx-enabled,type
+/iot/lora/servers add,set,remove,find
+/iot/lora/traffic/options set
+/iot/modbus set
+/iot/modbus/security-rules add,set,remove,find
+/iot/mqtt/brokers add,set,remove,find read=connected
+/iot/mqtt/subscriptions add,set,remove,find
+/iot/wiliot set read=gateway-id,owner,status,type
+/iot/wiliot/options set
+/iot/wiliot/servers set,find
+/ip/address add,set,remove,find read=actual-interface,dynamic,invalid,slave,vrf
+/ip/arp add,set,remove,find read=complete,dhcp,dynamic,invalid,status,vrf
+/ip/cloud set read=dns-name,public-address,public-address-ipv6,status,vpn-dns-name,vpn-interface,vpn-peer-private-key,vpn-peer-public-key,vpn-port,vpn-private-key,vpn-public-key,vpn-relay-addresses,vpn-relay-addresses-ipv6,vpn-relay-ipv4-status,vpn-relay-ipv6-status,vpn-relay-regions,vpn-relay-rtts,vpn-status,vpn-wireguard-client-config,vpn-wireguard-client-config-qrcode,warning
+/ip/cloud/advanced set
+/ip/cloud/back-to-home-file add,set,remove,find read=direct-url,downloads,dynamic,invalid,key,url
+/ip/cloud/back-to-home-file/settings set read=certificate,dns-name,enabled,relay-addresses,relay-addresses-ipv6,relay-ipv4-status,relay-ipv6-status,relay-regions,relay-rtts,status
+/ip/cloud/back-to-home-user add,set,remove,find read=active,client-address,file-access-token
+/ip/dhcp-client add,set,remove,unset,find read=address,caps-managers,cmr-address,custom-hostname-suffix,custom-source-mac-address,dhcp-server,dynamic,expires-after,gateway,invalid,netmask,primary-dns,primary-ntp,reconfigure-key,reconfigure-last-counter,secondary-dns,secondary-ntp,status unset=dhcp-options
+/ip/dhcp-client/option add,set,remove,find read=default,raw-value
+/ip/dhcp-relay add,set,remove,unset,find read=invalid unset=relay-info-remote-id
+/ip/dhcp-server add,set,remove,find read=dynamic,invalid
+/ip/dhcp-server/alert add,set,remove,find read=invalid,unknown-server
+/ip/dhcp-server/config set
+/ip/dhcp-server/lease add,set,remove,unset,find read=active-address,active-agent-circuit-id,active-agent-circuit-id-ascii,active-agent-remote-id,active-agent-remote-id-ascii,active-client-id,active-mac-address,active-server,age,blocked,class-id,dynamic,expires-after,host-name,last-seen,radius,reconfigure-key,reconfigure-last-sent,reconfigure-status,src-mac-address,status unset=allow-dual-stack-queue,insert-queue-before,parent-queue,queue-type
+/ip/dhcp-server/matcher add,set,remove,find
+/ip/dhcp-server/network add,set,remove,unset,find read=dynamic unset=cmr-server,next-server
+/ip/dhcp-server/option add,set,remove,find read=raw-value
+/ip/dhcp-server/option/sets add,set,remove,find
+/ip/dns set read=cache-used,dynamic-servers
+/ip/dns/adlist add,set,remove,find read=match-count,name-count
+/ip/dns/forwarders add,set,remove,find
+/ip/dns/static add,set,remove,move,find read=dynamic
+/ip/firewall/address-list add,set,remove,find read=creation-time
+/ip/firewall/calea add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=connection-bytes,connection-limit,connection-mark,connection-rate,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,fragment,hotspot,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,ipv4-options,layer7-protocol,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,psd,random,realm,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,tcp-mss,time,tls-host,tos,ttl
+/ip/firewall/connection/tracking set read=active-ipv4,active-ipv6,max-entries,total-entries,total-ip4-entries,total-ip6-entries
+/ip/firewall/filter add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=all,connection-bytes,connection-limit,connection-mark,connection-nat-state,connection-rate,connection-state,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,dynamic,fragment,hotspot,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,ipv4-options,layer7-protocol,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,p2p,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,psd,random,realm,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,static,tcp-flags,tcp-mss,time,tls-host,tos,ttl
+/ip/firewall/layer7-protocol add,set,remove,find
+/ip/firewall/mangle add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=all,connection-bytes,connection-limit,connection-mark,connection-nat-state,connection-rate,connection-state,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,dynamic,fragment,hotspot,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,ipv4-options,layer7-protocol,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,p2p,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,psd,random,realm,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,static,tcp-flags,tcp-mss,time,tls-host,tos,ttl
+/ip/firewall/nat add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=all,connection-bytes,connection-limit,connection-mark,connection-rate,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,dynamic,fragment,hotspot,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,ipv4-options,layer7-protocol,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,psd,random,realm,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,static,tcp-mss,time,to-addresses,to-ports,tos,ttl
+/ip/firewall/raw add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=all,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,dynamic,fragment,hotspot,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,ipv4-options,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,psd,random,src-address,src-address-list,src-address-type,src-mac-address,src-port,static,tcp-flags,tcp-mss,time,tls-host,tos,ttl
+/ip/firewall/service-port set,find read=invalid,name
+/ip/hotspot add,set,remove,find read=invalid,ip-of-dns-name,proxy-status
+/ip/hotspot/ip-binding add,set,remove,move,find read=blocked,bypassed
+/ip/hotspot/profile add,set,remove,find read=default
+/ip/hotspot/service-port set,find read=name
+/ip/hotspot/user add,set,remove,find read=bytes-in,bytes-out,default,dynamic,packets-in,packets-out,uptime
+/ip/hotspot/user/profile add,set,remove,unset,find read=default unset=idle-timeout,insert-queue-before,keepalive-timeout,mac-cookie-timeout,parent-queue,queue-type
+/ip/hotspot/walled-garden add,set,remove,unset,move,find read=dst-address,dynamic,hits unset=dst-address,dst-host,dst-port,method,path,server,src-address
+/ip/hotspot/walled-garden/ip add,set,remove,unset,move,find read=invalid unset=dst-address,dst-address-list,dst-port,protocol,server,src-address,src-address-list
+/ip/ipsec/active-peers add,set,remove,find read=dynamic-address,id,last-seen,local-address,natt-peer,ph2-total,port,ppk,remote-address,responder,rx-bytes,rx-packets,side,spii,spir,state,tx-bytes,tx-packets,uptime
+/ip/ipsec/identity add,set,remove,find read=dynamic
+/ip/ipsec/key/psk add,remove,find
+/ip/ipsec/key/rsa set,remove,find read=key-size,private-key,rsa
+/ip/ipsec/mode-config add,set,remove,find read=default
+/ip/ipsec/peer add,set,remove,find read=current-address,dynamic,responder
+/ip/ipsec/policy add,set,remove,move,find read=active,active-interface,backup,default,dynamic,invalid,ph2-count,ph2-state
+/ip/ipsec/policy/group add,set,remove,unset,find read=default unset=interface
+/ip/ipsec/profile add,set,remove,find read=default
+/ip/ipsec/proposal add,set,remove,find read=default
+/ip/ipsec/settings set
+/ip/kid-control add,set,remove,find read=blocked,pause-left,pause-till,paused,rate-limited
+/ip/kid-control/device add,set,remove,unset,find read=activity,blocked,bytes-down,bytes-up,dynamic,idle-time,inactive,ip-address,limited,rate-down,rate-up unset=all,dynamic,static
+/ip/media add,set,remove,find read=dynamic,status
+/ip/media/settings set
+/ip/nat-pmp set
+/ip/nat-pmp/interfaces add,set,remove,unset,find read=dynamic unset=forced-ip
+/ip/neighbor/discovery-settings set
+/ip/packing add,set,remove,find
+/ip/pool add,set,remove,find read=available,total,used
+/ip/pool/used set,find
+/ip/proxy set
+/ip/proxy/access add,set,remove,unset,move,find read=hits unset=dst-address,dst-host,dst-port,local-port,method,path,src-address
+/ip/proxy/cache add,set,remove,unset,move,find read=hits unset=dst-address,dst-host,dst-port,local-port,method,path,src-address
+/ip/proxy/cache-contents add,remove,find read=file-size,last-accessed,last-accessed-time,last-modified,last-modified-time,uri
+/ip/proxy/connections set,remove,find read=client,dst-address,last-protocol,rx-bytes,server,src-address,state,tx-bytes
+/ip/proxy/direct add,set,remove,unset,move,find read=hits unset=dst-address,dst-host,dst-port,local-port,method,path,src-address
+/ip/reverse-proxy add,set,remove,find read=dynamic
+/ip/route add,set,remove,unset,find read=active,bgp,bgp-mpls-vpn,connect,dhcp,dynamic,ecmp,hw-offloaded,immediate-gw,inactive,is-is,local-address,modem,ospf,rip,static,vpn unset=blackhole,check-gateway,distance,gateway,pref-src,scope,target-scope,vrf-interface
+/ip/service set,find read=connection,container,dynamic,invalid,local,name,netns,proto,remote
+/ip/service/webserver set
+/ip/settings set read=ipv4-fast-path-active,ipv4-fast-path-bytes,ipv4-fast-path-packets,ipv4-fasttrack-active,ipv4-fasttrack-bytes,ipv4-fasttrack-packets
+/ip/smb set read=status
+/ip/smb/shares add,set,remove,find read=default,dynamic
+/ip/smb/users add,set,remove,find read=default,dynamic
+/ip/socks set
+/ip/socks/access add,set,remove,unset,move,find unset=dst-address,dst-port,src-address,src-port
+/ip/socks/connections set,remove,find read=user
+/ip/socks/users add,set,remove,find
+/ip/socksify add,set,remove,find read=dynamic
+/ip/ssh set read=host-key-fingerprint
+/ip/ssh/known-hosts add,remove,find read=fingerprint,key-type
+/ip/tftp add,set,remove,move,find read=hits
+/ip/tftp/settings set
+/ip/traffic-flow set
+/ip/traffic-flow/ipfix set
+/ip/traffic-flow/target add,set,remove,find
+/ip/upnp set
+/ip/upnp/interfaces add,set,remove,unset,find read=dynamic unset=forced-ip
+/ip/vrf add,set,remove,move,find read=builtin
+/ipv6/address add,set,remove,find read=actual-interface,deprecated,dynamic,global,invalid,link-local,preferred,slave,valid,vrf
+/ipv6/dhcp-client add,set,remove,unset,find read=address,dhcp-server-v6,duid,dynamic,invalid,prefix,reconfigure-key,reconfigure-last-counter,status unset=custom-iana-id,custom-iapd-id,pool-prefix-length
+/ipv6/dhcp-client/option add,set,remove,find read=default,raw-value
+/ipv6/dhcp-relay add,set,remove,find read=invalid
+/ipv6/dhcp-relay/option add,set,remove,find read=default,raw-value
+/ipv6/dhcp-server add,set,remove,find read=duid,dynamic,invalid
+/ipv6/dhcp-server/binding add,set,remove,unset,find read=active-server,client-address,dynamic,expires-after,fqdn,invalid,last-seen,radius,reconfigure-key,reconfigure-last-sent,reconfigure-status,status unset=allow-dual-stack-queue,insert-queue-before,parent-queue,queue-type
+/ipv6/dhcp-server/option add,set,remove,find read=raw-value
+/ipv6/dhcp-server/option/sets add,set,remove,find
+/ipv6/firewall/address-list add,set,remove,find read=creation-time
+/ipv6/firewall/filter add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=connection-bytes,connection-limit,connection-mark,connection-nat-state,connection-rate,connection-state,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,headers,hop-limit,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,random,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,tcp-flags,tcp-mss,time,tls-host,tos
+/ipv6/firewall/mangle add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=connection-bytes,connection-limit,connection-mark,connection-nat-state,connection-rate,connection-state,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,headers,hop-limit,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,random,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,tcp-flags,tcp-mss,time,tls-host,tos
+/ipv6/firewall/nat add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=connection-bytes,connection-limit,connection-mark,connection-rate,connection-state,connection-type,content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,dynamic,headers,hop-limit,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,random,routing-mark,src-address,src-address-list,src-address-type,src-mac-address,src-port,static,tcp-flags,tcp-mss,time,to-address,to-ports,tos
+/ipv6/firewall/raw add,set,remove,unset,move,find read=bytes,dynamic,invalid,packets unset=content,dscp,dst-address,dst-address-list,dst-address-type,dst-limit,dst-port,headers,hop-limit,icmp-options,in-bridge-port,in-bridge-port-list,in-interface,in-interface-list,ingress-priority,ipsec-policy,limit,nth,out-bridge-port,out-bridge-port-list,out-interface,out-interface-list,packet-mark,packet-size,per-connection-classifier,port,priority,protocol,random,src-address,src-address-list,src-address-type,src-mac-address,src-port,tcp-flags,tcp-mss,time,tls-host,tos
+/ipv6/nd add,set,remove,unset,find read=default,invalid unset=dns,pref64
+/ipv6/nd/prefix add,set,remove,find read=dynamic,invalid
+/ipv6/nd/prefix/default set
+/ipv6/nd/proxy add,set,remove,find
+/ipv6/nd/settings set
+/ipv6/neighbor add,set,remove,find read=dynamic,router,status,vrf
+/ipv6/pool add,set,remove,find read=actual-prefix,dynamic,inactive,preferred-lifetime,valid-lifetime
+/ipv6/route add,set,remove,unset,find read=active,bgp,bgp-mpls-vpn,connect,dhcp,dynamic,ecmp,hw-offloaded,immediate-gw,inactive,is-is,modem,ospf,rip,slaac,static,vpn unset=blackhole,check-gateway,distance,gateway,pref-src,scope,target-scope,vrf-interface
+/ipv6/settings set read=ipv6-fast-path-active,ipv6-fast-path-bytes,ipv6-fast-path-packets,ipv6-fasttrack-active,ipv6-fasttrack-bytes,ipv6-fasttrack-packets
+/mpls/interface add,set,remove,unset,move,find read=builtin unset=input,mpls-mtu
+/mpls/ldp add,set,remove,unset,find read=inactive unset=afi,distribute-for-default,hop-limit,loop-detect,lsr-id,path-vector-limit,preferred-afi,tcp-md5-key,transport-addresses,use-explicit-null,vrf
+/mpls/ldp/accept-filter add,set,remove,unset,move,find unset=accept,neighbor,prefix,vrf
+/mpls/ldp/advertise-filter add,set,remove,unset,move,find unset=advertise,neighbor,prefix,vrf
+/mpls/ldp/interface add,set,remove,unset,find unset=accept-dynamic-neighbors,afi,hello-interval,hold-time,transport-addresses
+/mpls/ldp/local-mapping add,set,remove,unset,find read=adv-path,dynamic,egress,gateway,inactive,local,peers,pw-fec,vpls unset=dst-address,vrf
+/mpls/ldp/neighbor add,set,remove,unset,find read=active-connect,addresses,dynamic,inactive,local-transport,on-demand,operational,passive,passive-wait,path-vector-limit,peer,sending-targeted-hello,throttled,used-afi,vpls unset=send-targeted,tcp-md5-key
+/mpls/ldp/remote-mapping add,set,remove,unset,find read=dynamic,inactive,path,peer,pw-fec,vpls unset=vrf
+/mpls/mangle add,set,remove,unset,find read=packets unset=chain,exp,set-exp,set-mark
+/mpls/settings set read=mpls-fast-path-bytes,mpls-fast-path-packets
+/mpls/traffic-eng/interface add,set,remove,unset,find read=invalid,lih,local-address-ip,local-address-ip6,remaining-bw,remaining-bw-prios unset=bandwidth,blockade-k-factor,down-flood-thresholds,igp-flood-period,k-factor,refresh-time,resource-class,te-metric,up-flood-thresholds,use-udp
+/mpls/traffic-eng/path add,set,remove,unset,find unset=affinity-exclude,affinity-include-all,affinity-include-any,holding-priority,hops,record-route,reoptimize-interval,setup-priority,use-cspf
+/mpls/traffic-eng/tunnel add,set,remove,unset,find read=forwarding,forwarding-on,invalid,primary,primary-pending,secondary,secondary-pending,session unset=affinity-exclude,affinity-include-all,affinity-include-any,auto-bandwidth-avg-interval,auto-bandwidth-range,auto-bandwidth-reserve,auto-bandwidth-update-interval,bandwidth,bandwidth-limit,from-address,holding-priority,primary-path,primary-retry-interval,record-route,reoptimize-interval,secondary-paths,secondary-standby,setup-priority,vrf
+/openflow add,set,remove,unset,find read=openflow-fast-path-bytes,openflow-fast-path-packets unset=certificate,isolate-controllers,verify-peer
+/openflow/port add,set,remove,find read=dynamic,inactive,rx-bytes,rx-packets,tx-bytes,tx-packets
+/port set,remove,unset,find read=channels,device,inactive,line-state,used-by unset=latency-timer
+/port/remote-access add,set,remove,unset,find read=active,active-peer,active-peer-port,busy,inactive,logging-active unset=local-address
+/ppp/aaa set
+/ppp/l2tp-secret add,set,remove,find
+/ppp/profile add,set,remove,unset,find read=default unset=bridge,bridge-horizon,bridge-path-cost,bridge-port-priority,bridge-port-trusted,bridge-port-vid,dhcpv6-lease-time,dhcpv6-use-radius,dns-server,idle-timeout,incoming-filter,insert-queue-before,interface-list,local-address,outgoing-filter,parent-queue,queue-type,rate-limit,remote-address,remote-ipv6-prefix-reuse,session-timeout,wins-server
+/ppp/secret add,set,remove,unset,find read=last-caller-id,last-disconnect-reason,last-logged-out unset=local-address,remote-address,remote-ipv6-prefix
+/queue/interface set,find read=active-queue,default-queue,interface
+/queue/simple add,set,remove,unset,move,find read=bytes,dropped,dynamic,invalid,packet-rate,packets,pcq-queues,queued-bytes,queued-packets,rate,total-bytes,total-dropped,total-packet-rate,total-packets,total-pcq-queues,total-queued-bytes,total-queued-packets,total-rate unset=dst,target,time
+/queue/tree add,set,remove,find read=bytes,dropped,invalid,packet-rate,packets,pcq-queues,queued-bytes,queued-packets,rate
+/queue/type add,set,remove,find read=default
+/radius add,set,remove,move,find read=status
+/radius/incoming set
+/routing/bfd/configuration add,set,remove,unset,move,find read=inactive unset=address-list,addresses,forbid-bfd,interfaces,min-rx,min-tx,multiplier,vrf
+/routing/bgp/connection add,set,remove,unset,find read=dynamic,inactive,local.default-address unset=afi,as,cisco-vpls-nlri-len-fmt,hold-time,input.accept-communities,input.accept-ext-communities,input.accept-large-communities,input.accept-nlri,input.add-path,input.affinity,input.allow-as,input.filter,input.filter-communities,input.filter-ext-communities,input.filter-large-communities,input.filter-nlri,input.filter-unknown,input.limit-process-routes-ipv4,input.limit-process-routes-ipv6,keepalive-time,local.address,local.port,multihop,nexthop-choice,output.add-path,output.affinity,output.as-override,output.default-originate,output.default-prepend,output.filter-chain,output.filter-select,output.keep-sent-attributes,output.network,output.network-blackhole,output.no-client-to-client-reflection,output.no-early-cut,output.redistribute,output.remove-private-as,remote.address,remote.allowed-as,remote.as,remote.port,routing-table,save-to,tcp-md5-key,templates,use-bfd,vrf
+/routing/bgp/evpn add,set,remove,unset,move,find unset=export.route-targets,import.route-targets,name,rd,vni,vrf
+/routing/bgp/instance add,set,remove,unset,find read=inactive unset=always-compare-med,as,cluster-id,ignore-as-path-len,multipath,router-id,routing-table,vrf
+/routing/bgp/template add,set,remove,unset,find read=default,inactive unset=afi,as,cisco-vpls-nlri-len-fmt,hold-time,input.accept-communities,input.accept-ext-communities,input.accept-large-communities,input.accept-nlri,input.add-path,input.affinity,input.allow-as,input.filter,input.filter-communities,input.filter-ext-communities,input.filter-large-communities,input.filter-nlri,input.filter-unknown,input.limit-process-routes-ipv4,input.limit-process-routes-ipv6,keepalive-time,multihop,nexthop-choice,output.add-path,output.affinity,output.as-override,output.default-originate,output.default-prepend,output.filter-chain,output.filter-select,output.keep-sent-attributes,output.network,output.network-blackhole,output.no-client-to-client-reflection,output.no-early-cut,output.redistribute,output.remove-private-as,routing-table,save-to,templates,use-bfd,vrf
+/routing/bgp/vpls add,set,remove,unset,find read=current-peers,inactive unset=bridge,bridge-cost,bridge-horizon,bridge-pvid,cisco-id,export-route-targets,import-route-targets,interface-list,local-pref,name,pw-control-word,pw-l2mtu,pw-type,rd,site-id,vrf
+/routing/bgp/vpn add,set,remove,unset,find read=inactive unset=export.filter-chain,export.filter-select,export.redistribute,export.route-targets,import.filter-chain,import.route-targets,name
+/routing/fantasy add,set,remove,find read=invalid
+/routing/filter/community-ext-list add,set,remove,unset,move,find unset=communities,regexp
+/routing/filter/community-large-list add,set,remove,unset,move,find unset=communities,regexp
+/routing/filter/community-list add,set,remove,unset,move,find unset=communities,regexp
+/routing/filter/num-list add,set,remove,move,find
+/routing/filter/rule add,set,remove,move,find read=inactive
+/routing/filter/select-rule add,set,remove,unset,move,find read=invalid unset=chain,do-group-num,do-group-prfx,do-jump,do-select-num,do-select-prfx,do-take,do-where
+/routing/gmp add,set,remove,unset,find unset=exclude,sources
+/routing/id add,set,remove,unset,find read=dynamic,dynamic-id,inactive unset=id,select-dynamic-id,select-from-vrf
+/routing/igmp-proxy set
+/routing/igmp-proxy/interface add,set,remove,find read=dynamic,inactive,state.querier,state.query-interval,state.robustness,state.rx-bytes,state.rx-packets,state.source-ip-address,state.tx-bytes,state.tx-packets
+/routing/igmp-proxy/mfc add,set,remove,find read=active,active-downstream-interfaces,bytes,dynamic,packets,wrong-packets
+/routing/isis/instance add,set,remove,unset,find read=inactive unset=in-filter-chain,l1.lsp-max-age,l1.lsp-max-size,l1.lsp-refresh-interval,l1.lsp-update-interval,l1.originate-default,l1.out-filter-chain,l1.out-filter-select,l1.redistribute,l2.lsp-max-age,l2.lsp-max-size,l2.lsp-refresh-interval,l2.lsp-update-interval,l2.originate-default,l2.out-filter-chain,l2.out-filter-select,l2.redistribute,metric-type
+/routing/isis/interface set,unset,find read=dynamic unset=hello-interval,l1.csnp-interval,l1.hello-dr-interval,l1.hello-interval,l1.hello-multiplier,l1.metric,l1.passive,l1.priority,l1.psnp-interval,l2.csnp-interval,l2.hello-dr-interval,l2.hello-interval,l2.hello-multiplier,l2.metric,l2.passive,l2.priority,l2.psnp-interval,ptp,ptp.3way-state,ptp.usage
+/routing/isis/interface-template add,set,remove,unset,move,find read=inactive unset=bcast.l1.csnp-interval,bcast.l1.hello-interval,bcast.l1.hello-interval-dr,bcast.l1.hello-multiplier,bcast.l1.metric,bcast.l1.priority,bcast.l1.psnp-interval,bcast.l2.csnp-interval,bcast.l2.hello-interval,bcast.l2.hello-interval-dr,bcast.l2.hello-multiplier,bcast.l2.metric,bcast.l2.priority,bcast.l2.psnp-interval,interfaces,passive,ptp,ptp.hello-3way,ptp.hello-interval,ptp.hello-multiplier,ptp.l1.csnp-interval,ptp.l1.metric,ptp.l1.psnp-interval,ptp.l2.csnp-interval,ptp.l2.metric,ptp.l2.psnp-interval
+/routing/isis/lsp set,unset,find read=dynamic,inactive unset=body
+/routing/isis/neighbor set,unset,find read=dynamic unset=state
+/routing/ospf/area add,set,remove,unset,find read=dynamic,inactive,transit-capable unset=default-cost,no-summaries,nssa-translator
+/routing/ospf/area/range add,set,remove,unset,find read=inactive unset=cost
+/routing/ospf/instance add,set,remove,unset,find read=inactive unset=domain-id,domain-tag,in-filter-chain,mpls-te-address,mpls-te-area,originate-default,out-filter-chain,out-filter-select,redistribute,routing-table,use-dn
+/routing/ospf/interface add,set,remove,unset,find read=bdr,dr,dynamic,state,vlink-remote-address unset=address,auth,auth-id,auth-key,instance-id,interface,passive,use-bfd,vlink-neighbor-id,vlink-transit-area
+/routing/ospf/interface-template add,set,remove,unset,move,find read=inactive unset=auth,auth-id,auth-key,interfaces,networks,passive,prefix-list,use-bfd
+/routing/ospf/neighbor set,find read=address,adjacency,area,bdr,db-summaries,dr,dynamic,instance,interface,ls-requests,ls-retransmits,priority,router-id,state,state-changes,timeout,virtual
+/routing/ospf/static-neighbor add,set,remove,find read=inactive
+/routing/pimsm/bsr/candidate add,set,remove,unset,find read=inactive,state unset=scope4,scope6
+/routing/pimsm/bsr/rp-candidate add,set,remove,find read=inactive
+/routing/pimsm/igmp-interface-template add,set,remove,unset,move,find unset=interfaces
+/routing/pimsm/instance add,set,remove,find read=inactive
+/routing/pimsm/interface-template add,set,remove,unset,move,find read=inactive unset=interfaces,source-addresses
+/routing/pimsm/static-rp add,set,remove,find read=inactive
+/routing/rip/instance add,set,remove,unset,find unset=in-filter-chain,originate-default,out-filter-chain,out-filter-select,redistribute,routing-table
+/routing/rip/interface-template add,set,remove,unset,find unset=interfaces,key-chain,mode,password,source-addresses,use-bfd
+/routing/rip/keys add,set,remove,find
+/routing/rip/static-neighbor add,set,remove,find
+/routing/route set,unset,find read=active,afi,belongs-to,bgp,bgp-mpls-vpn,bgp-net,bgp.aggregator,bgp.as-path,bgp.atomic-aggregate,bgp.cluster-list,bgp.communities,bgp.esi,bgp.ext-communities,bgp.igp-metric,bgp.large-communities,bgp.local-pref,bgp.med,bgp.nexthop,bgp.origin,bgp.originator-id,bgp.otc,bgp.out-nexthop,bgp.pmsi,bgp.session,bgp.unknown,bgp.weight,blackhole,check-gateway,connect,contribution,debug.fwp-ptr,debug.input.ptr,debug.input.raw,debug.input.refs,debug.input.size,debug.merge.ptr,debug.merge.raw,debug.merge.refs,debug.merge.size,debug.route-ptr,dhcp,distance,dst-address,ecmp,evpn,filtered,gateway,hoplimit,hw-offloaded,immediate-gw,isis,isis.metric,isis.type,label,ldp-address,ldp-mapping,ldp.label,ldp.peer-id,local-address,modem,mpls.in-label,mpls.labels,mpls.out-label,mtu,nexthop-id,ospf,ospf.metric,ospf.tag,ospf.type,pref-src,rip,rip.metric,rip.tag,route-cost,route-distinguisher,routing-table,rpki,rpki-aspa,scope,slaac,static,target-scope,total-cost,unreachable,ve-block-offset,ve-block-size,ve-id,vpn,vrf-interface unset=afi,check-gateway,distance,nexthop-id,pref-src,rpki,rpki-aspa,scope,target-scope,vrf-interface
+/routing/rpki add,set,remove,unset,find unset=expire-interval,preference,refresh-interval,retry-interval,vrf
+/routing/rule add,set,remove,unset,move,find read=default,inactive unset=chain,dst-address,interface,min-prefix,realm,routing-mark,src-address,vrf
+/routing/settings set
+/routing/table add,set,remove,unset,find read=dynamic,invalid,used unset=fib
+/snmp set read=engine-id
+/snmp/community add,set,remove,find read=default
+/special-login add,set,remove,find
+/system/clock set read=dst-active,gmt-offset
+/system/clock/manual set
+/system/console add,set,remove,find read=default,free,used,vcno,wedged
+/system/console/screen set
+/system/dashboard/settings set
+/system/gps set
+/system/health set,find read=name,type,value
+/system/health/settings set read=active-fan
+/system/identity set
+/system/keymat-provider add,set,remove,find read=qkd-cache-state,qkd-total-keys-received
+/system/leds add,set,remove,find read=default
+/system/leds/settings set
+/system/logging add,set,remove,find read=default,invalid,managed
+/system/logging/action add,set,remove,find read=default,managed
+/system/note set
+/system/ntp/client set read=freq-drift,status,synced-server,synced-stratum,system-offset
+/system/ntp/client/servers add,set,remove,find read=dynamic,resolved-address
+/system/ntp/key add,set,remove,find
+/system/ntp/server set
+/system/package/local-update/mirror set read=software-id
+/system/package/local-update/update-package-source add,set,remove,find
+/system/package/update set read=installed-version,latest-version,status
+/system/resource/hardware/usb-settings set
+/system/resource/irq set,find read=active-cpu,count,irq,per-cpu-count,read-only,users
+/system/routerboard/mode-button set
+/system/routerboard/reset-button set
+/system/routerboard/settings set
+/system/routerboard/usb set read=auto-type,bootstrap
+/system/routerboard/wps-button set
+/system/scheduler add,set,remove,unset,find read=next-run,owner,run-count unset=days
+/system/script add,set,remove,unset,find read=invalid,last-started,run-count unset=policy
+/system/script/environment set,remove,find read=name
+/system/script/job set,remove,find read=owner,parent,policy,script,trace
+/system/ups add,set,remove,find read=invalid,load,manufacture-date,model,nominal-battery-voltage,offline-after,on-line,serial,version
+/system/watchdog set
+/task add,remove,unset,find read=autosave,current,name,task-id,terminated,user unset=append
+/tool/apptraffic set
+/tool/bandwidth-server set
+/tool/calea add,set,remove,find read=access-session-id,bytes,packets
+/tool/e-mail set read=last-address,last-status
+/tool/graphing set
+/tool/graphing/interface add,set,remove,find
+/tool/graphing/queue add,set,remove,find
+/tool/graphing/resource add,set,remove,find
+/tool/mac-server set
+/tool/mac-server/mac-winbox set
+/tool/mac-server/ping set
+/tool/mac-server/sessions set,find
+/tool/netinstall add,set,remove,unset,move,find read=invalid unset=ip-range,mac-address
+/tool/netinstall/cache add,remove,find read=path,status,url
+/tool/netinstall/devices add,remove,find read=arch,auto-reboot,branding-and-custom-packages,extra-packages,flashfig,interface,last-state,last-state-update,mac-address,model,netinstall,state,version
+/tool/netinstall/settings set
+/tool/netwatch add,set,remove,unset,find read=done-tests,failed-tests,http-resp-time,http-status-code,ip,ip6,loss-count,loss-percent,mail-servers,name-servers,resolve-time,response-count,rtt-avg,rtt-jitter,rtt-max,rtt-min,rtt-stdev,sent-count,since,status,tcp-connect-time unset=accept-icmp-time-exceeded,certificate,check-certificate,dns-server,down-script,early-failure-detection,early-success-detection,http-codes,http-host,http-path,ignore-initial-down,ignore-initial-up,interval,packet-count,packet-interval,packet-size,port,record-type,sni,src-address,start-delay,startup-delay,status,test-script,thr-avg,thr-fail-count,thr-http-time,thr-jitter,thr-loss-count,thr-loss-percent,thr-max,thr-resolve-time,thr-stdev,thr-tcp-conn-time,timeout,ttl,up-script
+/tool/romon set read=current-id
+/tool/romon/port add,set,remove,find read=default,dynamic
+/tool/sms set read=last-ussd,status
+/tool/sniffer set read=running
+/tool/traffic-generator set read=latency-distribution-measure-interval,latency-distribution-samples,running
+/tool/traffic-generator/packet-template add,set,remove,unset,find read=assumed-interface,assumed-ip-dscp,assumed-ip-dst,assumed-ip-frag-off,assumed-ip-id,assumed-ip-protocol,assumed-ip-src,assumed-ip-ttl,assumed-ipv6-dst,assumed-ipv6-flow-label,assumed-ipv6-hop-limit,assumed-ipv6-next-header,assumed-ipv6-src,assumed-ipv6-traffic-class,assumed-mac-dst,assumed-mac-protocol,assumed-mac-src,assumed-port,assumed-raw-header,assumed-tcp-ack,assumed-tcp-data-offset,assumed-tcp-dst-port,assumed-tcp-flags,assumed-tcp-src-port,assumed-tcp-syn,assumed-tcp-urgent-pointer,assumed-tcp-window-size,assumed-udp-checksum,assumed-udp-dst-port,assumed-udp-src-port,assumed-vlan-id,assumed-vlan-priority,assumed-vlan-protocol unset=interface,ip-dscp,ip-dst,ip-frag-off,ip-gateway,ip-id,ip-protocol,ip-src,ip-ttl,ipv6-dst,ipv6-flow-label,ipv6-gateway,ipv6-hop-limit,ipv6-next-header,ipv6-src,ipv6-traffic-class,mac-dst,mac-protocol,mac-src,port,raw-header,tcp-ack,tcp-data-offset,tcp-dst-port,tcp-flags,tcp-src-port,tcp-syn,tcp-urgent-pointer,tcp-window-size,udp-checksum,udp-dst-port,udp-src-port,vlan-id,vlan-priority,vlan-protocol
+/tool/traffic-generator/port add,set,remove,find read=dynamic,first-header,invalid
+/tool/traffic-generator/raw-packet-template add,set,remove,unset,find read=dynamic,header-length unset=port
+/tool/traffic-generator/stream add,set,remove,unset,find read=default-port,invalid unset=port
+/tool/traffic-monitor add,set,remove,find read=invalid
+/tr069-client set read=last-session-error,retry-count,status
+/user add,set,remove,find read=expired,last-logged-in
+/user-manager set
+/user-manager/advanced set
+/user-manager/attribute add,set,remove,find read=default,default-name,standard-name
+/user-manager/database set read=db-size,found-legacy-db-path,free-disk-space
+/user-manager/limitation add,set,remove,find
+/user-manager/payment add,set,remove,find
+/user-manager/profile add,set,remove,find
+/user-manager/profile-limitation add,set,remove,find
+/user-manager/router add,set,remove,find
+/user-manager/session add,remove,find read=acct-multi-session-id,acct-session-id,active,calling-station-id,download,ended,last-accounting-packet,nas-identifier,nas-ip-address,nas-port-id,nas-port-type,started,status,terminate-cause,upload,uptime,user,user-address
+/user-manager/user add,set,remove,find
+/user-manager/user-profile add,remove,find read=end-time,state
+/user-manager/user/group add,set,remove,find read=default,default-name
+/user/aaa set
+/user/active add,remove,find read=address,by-romon,group,name,radius,via,when
+/user/group add,set,remove,find
+/user/settings set
+/user/ssh-keys add,remove,find read=bits,fingerprint,key-type
+/zerotier add,set,remove,find read=identity.public,moons,online,state,tcp-fallback
+/zerotier/controller add,set,remove,find read=inactive
+/zerotier/controller/member add,set,remove,find read=inactive,last-seen,lost
+/zerotier/interface add,set,remove,find read=bridge,dhcp,dynamic,mac-address,mtu,network-name,running,status,type
+/zerotier/peer/hint add,set,remove,find

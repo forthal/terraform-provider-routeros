@@ -98,7 +98,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `out_interface_list` (String) Set of interfaces defined in interface list. Works the same as out-interface.
 - `packet_mark` (String) Match packets with a certain packet mark.
 - `packet_type` (String) Match packets with a certain packet mark.
-- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the filter or not (property only valid some actions).
+- `passthrough` (Boolean) Whether to let the packet to pass further (like action passthrough) into the filter or not (property only valid some actions). Its removal from the configuration sets it to `true`. RouterOS ignores `false` for `mark-packet` (seen on 7.24 to 7.26): the packet goes on to the next rule. It does not show the value there, but keeps it for a later action. An import of such a rule does not have the value either: write `passthrough = true` before you change the action, or a `no` that was set by hand takes effect. To end the chain for the packet, add a rule with the action `accept` after this one that matches the same packets, for example by the new `packet_mark`.
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).

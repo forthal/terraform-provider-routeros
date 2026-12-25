@@ -75,8 +75,16 @@ clean:
 #                                        of every channel, names and types (tools/schema_changes)
 #   make schema-dump [NAME=...]          syntax of every add and set argument of a test router
 #                                        into tools/schema_changes/syntax/<version>.json
-#   make schema-probe [NAME=...]         which arguments take a list, tried on a test router
-#                                        (it changes the router) into tools/schema_changes/lists
+#   make schema-probe [NAME=...] [MENU=/a,/b]
+#                                        which arguments take a list, tried on a test router
+#                                        (it changes the router) into tools/schema_changes/lists; of
+#                                        a MENU, also without a resource, everything the generator asks;
+#                                        MENU=existing: the resources whose clearing values nobody knows
+#   make generate                        the resources with an own part in tools/schema_changes/resources,
+#                                        and the tables made from the schemas (adr/0007)
+#   make own-part RESOURCE=routeros_ip_address
+#                                        the own part of a resource written by hand, with the proof that the
+#                                        generator makes the same schema from it (RESOURCE=all: a report)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]
 #       build, vet, unit tests, examples, schema-check, then the acceptance suite and the
 #       smoke test on fresh routers: without CHANNEL/VERSION on every channel
@@ -84,7 +92,9 @@ clean:
 #       otherwise on that version (4 routers). TOOL_TESTS=0 skips the unit
 #       tests of tools/, which CI runs in tool_testing.yml. PART=1/2 runs one half of the
 #       acceptance tests, OFFLINE=0 skips what needs no router. See TESTING.md.
-#   make check-offline [TOOL_TESTS=0]    the part of make check that needs no router
+#   make check-offline [TOOL_TESTS=0]    the part of make check that needs no router:
+#   make check-static [TOOL_TESTS=0]     build, vet, tests of tools/, examples and schema-check, and
+#   make check-unit [PART=1/2]           the unit tests of the provider, or one part of them
 #   make check-plan [SHARDS=n] [PARTS=n] [RUN=regex]
 #       which router of make check runs each test, without starting one
 #   make check-arm64 [CHANNEL=... | VERSION=...]
@@ -121,7 +131,7 @@ CI_REPO := forthal/terraform-provider-routeros
 unexport RUN RELEASES
 
 .PHONY: testenv-versions testenv-up testenv-env testenv-list testenv-down testacc examples smoke schema-check \
-	schema-dump schema-probe check check-offline check-plan check-arm64 check-container ci-test
+	schema-dump schema-probe generate own-part check check-offline check-static check-unit check-plan check-arm64 check-container ci-test
 
 testenv-versions:
 	@$(TESTENV) versions
@@ -164,10 +174,22 @@ check-container:
 schema-check:
 	go run ./tools/schema_changes -check long-term,stable,testing,development
 
+# The generator first: the other two read the schemas of the provider that it writes.
+generate:
+	go run ./tools/schema_changes -generate all
+	go run ./tools/schema_changes -keywords >/dev/null
+	go run ./tools/schema_changes -list-tests
+
+own-part:
+	@test -n "$(RESOURCE)" || { echo "own-part: RESOURCE=routeros_..., or all" >&2; exit 1; }
+	@if [ "$(RESOURCE)" = all ]; then dir="$$(mktemp -d)"; echo "own parts: $$dir" >&2; \
+		go run ./tools/schema_changes -own-part all -own-part-out "$$dir"; \
+	else go run ./tools/schema_changes -own-part '$(RESOURCE)'; fi
+
 schema-dump schema-probe:
 	@set -e; envs="$$($(TESTENV_VARS) $(TESTENV) env)" || exit 1; eval "$$envs"; \
 	if [ -z "$$ROS_TEST_API_PORT" ]; then echo "$@: no test router, run make testenv-up first" >&2; exit 1; fi; \
-	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe)
+	go run ./tools/schema_changes $(if $(filter schema-dump,$@),-syntax-dump,-list-probe$(if $(value MENU), -menu '$(subst ','\'',$(value MENU))'))
 
 check-plan:
 	@$(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(PARTS),PARTS='$(PARTS)') $(if $(value RUN),RUN='$(value RUN)') $(TESTENV) plan
@@ -183,15 +205,19 @@ ci-test:
 	if [ -n "$$(git status --porcelain)" ]; then echo "ci-test: uncommitted changes are not tested" >&2; fi; \
 	gh workflow run selected_testing.yml -R $(CI_REPO) --ref "$$branch" -f run="$$run" -f releases='$(subst ','\'',$(value RELEASES))'
 
-# The unit tests of the provider run Terraform against a fake router. In CI they
-# came close to the limit that go test has by itself, 10 minutes.
-check-offline:
+# All unit tests: the PART of make check is one of the acceptance tests.
+check-offline: check-static
+	PART= $(TESTENV) unit
+
+check-static:
 	go build ./...
 	go vet ./...
 	$(if $(filter 0,$(TOOL_TESTS)),@echo "TOOL_TESTS=0: skipping go test ./tools/...",go test -count=1 ./tools/...)
-	env -u TF_ACC go test -count=1 -timeout 20m ./routeros
 	$(TESTENV) examples
 	go run ./tools/schema_changes -check long-term,stable,testing,development
+
+check-unit:
+	$(if $(PART),PART='$(PART)') $(TESTENV) unit
 
 check: $(if $(filter 0,$(OFFLINE)),,check-offline)
 	@$(TESTENV_VARS) $(if $(PART),PART='$(PART)') TESTACC_TIMEOUT='$(TESTACC_TIMEOUT)' $(if $(SHARDS),SHARDS='$(SHARDS)') $(if $(value RUN),RUN='$(value RUN)') \

@@ -41,6 +41,14 @@ var (
 		"syntax dumps into "+keywordsFile)
 	syntaxOut = flag.Bool("syntax-dump", false, "Read the syntax of every add and set argument from the test router of "+
 		"ROS_TEST_API_PORT (make testenv-env) into "+syntaxDir+"/<version>.json")
+	generate = flag.String("generate", "", "all: write the resources that have an own part in "+resourcesDir+" into the "+
+		"provider (make generate); a resource (routeros_ip_pool): print its files; a menu (/ip/pool): print a first own part")
+	ownPartOf = flag.String("own-part", "", "Make the own part of existing resources (routeros_ip_pool, several with commas, or all) and prove it: "+
+		"the resource of the generator has the same schema. Nothing in routeros/ changes")
+	ownPartOut = flag.String("own-part-out", "", "With -own-part: a folder for the files, with a report on the screen")
+	schemaOf   = flag.String("schema-of", "", "Print the schema of resources as JSON, for the comparison with generated ones")
+	menuDump   = flag.String("menu-dump", "", "Write the commands, read-only and unset fields of every menu of a version "+
+		"into "+menusDir+"/<version>.txt, from its command tree")
 )
 
 func main() {
@@ -63,6 +71,31 @@ func main() {
 			log.Fatal(err)
 		}
 		if err := os.WriteFile(path.Join(devicesDir, *devImport+".json"), append(b, '\n'), 0o644); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+
+	if *schemaOf != "" {
+		if err := schemaOfCmd(*schemaOf); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *ownPartOf != "" {
+		if err := ownPartCmd(*ownPartOf, *ownPartOut); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *generate != "" {
+		if err := generateCmd(*generate); err != nil {
+			log.Fatal(err)
+		}
+		return
+	}
+	if *menuDump != "" {
+		if err := menuDumpCmd(*menuDump); err != nil {
 			log.Fatal(err)
 		}
 		return

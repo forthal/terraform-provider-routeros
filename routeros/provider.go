@@ -516,6 +516,9 @@ func Provider() *schema.Provider {
 		},
 		ConfigureContextFunc: NewClient,
 	}
+	for name, r := range generatedResources {
+		p.ResourcesMap[name] = r()
+	}
 	addKeywordChecks(p.ResourcesMap)
 	addMinVersionDiffs(p.ResourcesMap)
 	addMacForms(p.ResourcesMap)

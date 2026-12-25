@@ -58,8 +58,12 @@ var (
 	upgradeURL = channel.BaseURL
 )
 
-// offlineJob is the job of module_testing.yml for what needs no router.
-const offlineJob = "Unit tests, examples and schema"
+// The jobs of module_testing.yml for what needs no router: the part comes after
+// the name of the first one.
+const (
+	unitJob   = "Unit tests"
+	staticJob = "Examples and schema"
+)
 
 // module_testing.yml names a run it gets from the watcher "Acceptance tests
 // (<reason>)", and its matrix jobs "<arch> <channels> (<version>)", with the
@@ -180,7 +184,8 @@ func cmdWatch(ctx context.Context, out io.Writer) error {
 // cmdSummary writes the result of every job of the run that has tests: the
 // one without a router, and channel, version and arch of each matrix job. They
 // are read from the jobs API because `needs` has one result per matrix.
-// MATRIX and PARTS (the x86 jobs of a version) are outputs of the versions job.
+// MATRIX, PARTS (the x86 jobs of a version) and UNIT_PARTS (the jobs of the unit
+// tests) are outputs of the versions job.
 func cmdSummary(ctx context.Context, out io.Writer) error {
 	a := githubactions.New()
 	var m struct {
@@ -196,9 +201,12 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 	if err := json.Unmarshal([]byte(a.Getenv("MATRIX")), &m); err != nil {
 		return fmt.Errorf("MATRIX: %w", err)
 	}
-	var parts []string
+	var parts, unitParts []string
 	if err := json.Unmarshal([]byte(a.Getenv("PARTS")), &parts); err != nil {
 		return fmt.Errorf("PARTS: %w", err)
+	}
+	if err := json.Unmarshal([]byte(a.Getenv("UNIT_PARTS")), &unitParts); err != nil {
+		return fmt.Errorf("UNIT_PARTS: %w", err)
 	}
 	gh, gc, owner, repo, err := githubClient(a)
 	if err != nil {
@@ -232,7 +240,10 @@ func cmdSummary(ctx context.Context, out io.Writer) error {
 		}
 		fmt.Fprintf(&b, "| %s | %s | %s | %s |\n", strings.ReplaceAll(channels, ",", ", "), version, arch, result)
 	}
-	row("all", "all", "no router", conclusion[offlineJob], true)
+	for _, p := range unitParts {
+		row("all", "all", "no router, unit tests "+p, conclusion[unitJob+" "+p], true)
+	}
+	row("all", "all", "no router, examples and schema", conclusion[staticJob], true)
 	type job struct{ arch, part string }
 	var each []job // of a version
 	for _, p := range parts {

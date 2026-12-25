@@ -2,10 +2,13 @@ package routeros
 
 import (
 	"crypto/x509"
+	"encoding/asn1"
+	"encoding/hex"
 	"errors"
 	"fmt"
 	"io"
 	"maps"
+	"math/big"
 	"net/http"
 	"os"
 	"regexp"
@@ -275,7 +278,7 @@ func testCheckCRL(t *testing.T, ca string, certs []MikrotikItem) error {
 		}
 		var serials []string
 		for _, entry := range crl.RevokedCertificateEntries {
-			serials = append(serials, strings.ToUpper(entry.SerialNumber.Text(16)))
+			serials = append(serials, testCRLSerial(entry.SerialNumber))
 		}
 		for _, cert := range certs {
 			if serial := strings.TrimLeft(strings.ToUpper(cert["serial-number"]), "0"); !slices.Contains(serials, serial) {
@@ -293,4 +296,38 @@ func testCheckCRL(t *testing.T, ca string, certs []MikrotikItem) error {
 		return fmt.Errorf("the CRL %s: %w", url, err)
 	}
 	return nil
+}
+
+// testCRLSerial is a number of a CRL as the certificate has it. RouterOS leaves out the
+// zeros before it, also the one that DER wants before a byte from 80 on: such a number
+// reads as a negative one, with the same bytes.
+func testCRLSerial(n *big.Int) string {
+	if n.Sign() < 0 {
+		bytes := new(big.Int).Not(n).BitLen()/8 + 1
+		n = new(big.Int).Add(n, new(big.Int).Lsh(big.NewInt(1), uint(bytes)*8))
+	}
+	return strings.ToUpper(n.Text(16))
+}
+
+func TestCRLSerial(t *testing.T) {
+	for der, want := range map[string]string{
+		"0207C90AA13C973120":   "C90AA13C973120", // RouterOS 7.26rc4
+		"020800C90AA13C973120": "C90AA13C973120", // as DER wants it
+		"02077F0AA13C973120":   "7F0AA13C973120",
+		"020180":               "80",
+		"0202FF7F":             "FF7F",
+		"02020100":             "100",
+	} {
+		b, err := hex.DecodeString(der)
+		if err != nil {
+			t.Fatal(err)
+		}
+		n := new(big.Int)
+		if _, err := asn1.Unmarshal(b, &n); err != nil {
+			t.Fatalf("%s: %v", der, err)
+		}
+		if got := testCRLSerial(n); got != want {
+			t.Errorf("%s (%s): want %s, got %s", der, n.Text(16), want, got)
+		}
+	}
 }

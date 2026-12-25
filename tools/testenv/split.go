@@ -201,14 +201,21 @@ func planCheck(tests []string, times map[string]testTime, shards int, getenv fun
 	return p, nil
 }
 
-// buildTests builds the test binary in dir and returns it with the tests that
-// match run.
-func buildTests(ctx context.Context, root, dir, run string) (testBin string, tests []string, err error) {
-	testBin = filepath.Join(dir, "routeros.test")
+func buildTestBinary(ctx context.Context, root, dir string) (string, error) {
+	testBin := filepath.Join(dir, "routeros.test")
 	build := exec.CommandContext(ctx, "go", "test", "-c", "-o", testBin, "./routeros")
 	build.Dir = root
 	if b, err := build.CombinedOutput(); err != nil {
-		return "", nil, fmt.Errorf("go test -c: %v\n%s", err, b)
+		return "", fmt.Errorf("go test -c: %v\n%s", err, b)
+	}
+	return testBin, nil
+}
+
+// buildTests builds the test binary in dir and returns it with the tests that
+// match run.
+func buildTests(ctx context.Context, root, dir, run string) (testBin string, tests []string, err error) {
+	if testBin, err = buildTestBinary(ctx, root, dir); err != nil {
+		return "", nil, err
 	}
 	if tests, err = listTests(ctx, root, testBin, run); err != nil {
 		return "", nil, err

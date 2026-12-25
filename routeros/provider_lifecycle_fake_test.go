@@ -197,7 +197,12 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		switch path {
-		case "/certificate/sign": // The certificate is as good without it.
+		case "/certificate/sign": // The provider waits for the fingerprint.
+			for _, item := range f.menus["/certificate"] {
+				if item[".id"] == sent["number"] {
+					item["fingerprint"] = "f" + item[".id"][1:]
+				}
+			}
 			reply(http.StatusOK, []MikrotikItem{})
 			return
 		case "/certificate/remove":

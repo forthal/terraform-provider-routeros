@@ -25,6 +25,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
 	"routeros_ipv6_nd_prefix_default":       ResourceIpv6NdPrefixDefault,
 	"routeros_ipv6_nd_settings":             ResourceIpv6NdSettings,
+	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
@@ -90,6 +91,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ipv6/nd/settings": {
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/routing/ospf/static-neighbor": {
+		"0": {"instance-id"},
 	},
 	"/system/ntp/client/servers": {
 		"10":   {"max-poll"},

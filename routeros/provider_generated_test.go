@@ -149,6 +149,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tls-host=a.example.com protocol=tcp
 		tos=16`,
 	},
+	"/routing/ospf/static-neighbor": {
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
+			{"/routing/ospf/area", MikrotikItem{"instance": "lifecycle-instance", "name": "lifecycle-1"}},
+			{"/routing/ospf/area", MikrotikItem{"area-id": "0.0.0.2", "instance": "lifecycle-instance", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -231,6 +239,16 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		router-advertisement-ignored-options=dns | empty
 		router-advertisement-route-distance=2 | 1`,
+	},
+	{path: "/routing/ospf/static-neighbor",
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
+			{"/routing/ospf/area", MikrotikItem{"instance": "lifecycle-instance", "name": "lifecycle-1"}},
+			{"/routing/ospf/area", MikrotikItem{"area-id": "0.0.0.2", "instance": "lifecycle-instance", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
+		fields: `
+		instance-id=1 | 0`,
 	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{

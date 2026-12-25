@@ -248,7 +248,9 @@ Every resource has the same test, `testLifecycle`
    arguments by hand on the router: they are not in the configuration, so they
    have to stay, with an empty plan
 2. created with the first value of every argument
-3. changed in place to the second values, or replaced where `replaced` says so
+3. changed in place to the second values, or replaced where `replaced` says so.
+   Against the fake router, the item is then changed behind the back of
+   Terraform: the plan has to show it, and the apply puts it right
 4. the own steps of the menu
 5. imported, and compared with the state
 6. the optional attributes left out of the configuration (ADR-0003, decision 8):
@@ -257,6 +259,8 @@ Every resource has the same test, `testLifecycle`
    fail with an error that names it. The test takes both from the schema and the
    rules (`mikrotik_clearing_rules.go`), so neither needs an entry
 7. removed: the item is not on the router any more
+8. with `place_before` in the schema: created before another item, and still
+   there after a change
 
 After each step the values on the router are compared, and Terraform plans
 again, which has to be empty. A menu with `set` only (`settings: true`) has
@@ -266,8 +270,12 @@ A test has two parts, in two files:
 
 | File | What | Who writes it |
 |---|---|---|
-| `resource_<name>_lifecycle_test.go` | the standard part: the menu, and two different values for every argument | can be generated, and written again when RouterOS gets new arguments |
+| `resource_<name>_lifecycle_test.go` | the standard part: the menu, and two different values for every argument | a person, or `make generate`, which writes it again when RouterOS gets new arguments |
 | `resource_<name>_test.go` | the test function, with what is different in this menu (`lifecycleOwn`) | a person |
+
+A generated resource (ADR-0007) has both in the first file: what is different is in
+`test` of its own part. A step that needs Go is a function in a test file by hand,
+which the own part names.
 
 ```go
 // resource_ip_example_lifecycle_test.go

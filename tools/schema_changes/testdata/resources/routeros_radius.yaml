@@ -1,6 +1,7 @@
 resource: routeros_radius
 menu: /radius
 docs: https://help.mikrotik.com/docs/display/ROS/RADIUS#RADIUS-RADIUSClient
+existing: true
 replaced: {}
 secrets: {}
 ordered: false # the provider has never had it
@@ -46,41 +47,33 @@ test:
 attributes:
   accounting_backup:
     description: An option whether the configuration is for the backup RADIUS server.
-    own:
-      - {kind: old, set: Default, to: "false", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
-      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+    default: "false"
   accounting_port:
     description: RADIUS server port used for accounting.
+    default: "1813"
     own:
-      - {kind: old, set: Default, to: "1813", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
-      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
       - {kind: old, set: ValidateFunc, to: Validation64k, why: "The provider takes 0, which is not in the range of RouterOS."}
   address:
     description: IPv4 or IPv6 address of RADIUS server.
   authentication_port:
     description: RADIUS server port used for authentication.
+    default: "1812"
     own:
-      - {kind: old, set: Default, to: "1812", why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
-      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
       - {kind: old, set: ValidateFunc, to: Validation64k, why: "The provider takes 0, which is not in the range of RouterOS."}
   called_id:
     description: RADIUS calling station identifier.
   certificate:
     description: Certificate to use for communication with RADIUS Server with RadSec enabled.
-    own:
-      - {kind: old, set: Default, to: '"none"', why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
+    default: none
   domain:
     description: Microsoft Windows domain of client passed to RADIUS servers that require domain validation.
   protocol:
     words: closed
     description: An option specifies the protocol to use when communicating with the RADIUS Server.
-    own:
-      - {kind: old, set: Default, to: '"udp"', why: "A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones)."}
-      - {kind: old, set: DiffSuppressFunc, why: "A Default needs none."}
+    default: udp
   radsec_timeout:
     description: Timeout after which the request should be resent over RadSec protocol.
-    own:
-      - {kind: old, set: ValidateFunc, why: "The provider takes any text."}
+    habits: [unchecked]
   realm:
     description: Explicitly stated realm (user domain), so the users do not have to provide proper ISP domain name in the user name.
   require_message_auth:
@@ -97,10 +90,8 @@ attributes:
   status:
     read_only: String
     description: What the router says about the connection to the server.
-    own:
-      - {kind: old, set: Description, why: "The provider has none."}
+    habits: [no_description]
   timeout:
     description: A timeout, after which the request should be resent.
-    own:
-      - {kind: old, set: Default, to: '"300ms"', why: "A default of the provider; routers with 7.24.8 and later have 1s100ms."}
-      - {kind: old, set: ValidateFunc, why: "The provider takes any text."}
+    default: 300ms # routers with 7.24.8 and later have 1s100ms
+    habits: [unchecked]

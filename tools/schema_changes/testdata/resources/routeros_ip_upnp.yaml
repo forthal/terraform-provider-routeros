@@ -2,6 +2,7 @@ resource: routeros_ip_upnp
 menu: /ip/upnp
 function: ResourceUPNPSettings
 docs: https://help.mikrotik.com/docs/display/ROS/UPnP
+existing: true
 description: >-
   *<span style="color:red">If you do not disable the `allow-disable-external-interface`, any user from the local
   network will be able (without any authentication procedures) to disable the router's external interface.</span>*

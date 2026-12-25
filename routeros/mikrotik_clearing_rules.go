@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"slices"
+	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
@@ -402,6 +403,44 @@ func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) cle
 		}
 		return field, nil
 	})
+}
+
+// RemovalOf says for the tools what happens to an attribute that is removed from
+// the configuration: unset, empty, or the value that is sent; never, where
+// nothing clears it; unknown, where nobody has measured it; keep, where the plan
+// shows nothing; replace; depends, on another attribute; or "" where the question
+// does not come up.
+func RemovalOf(s map[string]*schema.Schema, name string) string {
+	path, _ := s[MetaResourcePath].Default.(string)
+	attr, field := s[name], attributeFields(s)[name]
+	_, block := attr.Elem.(*schema.Resource)
+	switch {
+	case reMetadataFields.MatchString(name), !attr.Optional, block, onlyInProvider(s, name):
+		return ""
+	case keptWhenLeftOut(s, name):
+		return "keep"
+	case !slices.Contains(shownWhenLeftOut(s), name) && !slices.Contains(alwaysManaged[path], name):
+		return ""
+	case attr.ForceNew:
+		return "replace"
+	}
+	if _, ok := neededWith[path][field]; ok {
+		return "depends"
+	}
+	since := unsettableSince[path][field]
+	switch c := clearingOf(s, name, cty.NullVal(cty.DynamicPseudoType)); {
+	case slices.Contains(unsettableFields[path], field) && since != "":
+		return "unset since " + since
+	case c.refused == notMeasured:
+		return "unknown"
+	case c.refused != "":
+		return "never"
+	case strings.HasPrefix(c.key, "!"):
+		return "unset"
+	case c.value != "":
+		return c.value
+	}
+	return "empty"
 }
 
 // onlyInProvider tells whether the router does not keep an attribute: the provider

@@ -2,6 +2,7 @@ resource: routeros_ip_pool
 menu: /ip/pool
 function: ResourceIPPool
 docs: https://help.mikrotik.com/docs/display/ROS/IP+Pools
+existing: true
 replaced:
   name: RouterOS renames a pool in place, but the provider has always replaced it.
 secrets: {}

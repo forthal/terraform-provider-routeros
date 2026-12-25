@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"cmp"
 	"errors"
 	"fmt"
 	"go/format"
@@ -40,6 +41,9 @@ type ownPart struct {
 	Function    string `yaml:"function"` // where it is not the resource's name in camel case
 	Docs        string `yaml:"docs"`
 	Description string `yaml:"description"`
+	// Existing: the resource was there before the generator. Only then can it have
+	// old entries, habits and defaults: a new one starts without.
+	Existing bool `yaml:"existing"`
 
 	// The answers no dump has. Each has to be there, also when it is empty.
 	Required []string          `yaml:"required"` // where the probe has not added an item to the menu
@@ -58,6 +62,22 @@ type ownPart struct {
 	Removal map[string][]string `yaml:"removal"`
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
+	// LeftOut are arguments, and read-only fields, that the resource does not have
+	// at all, by the name the attribute would have: a gap that is known. In a new
+	// resource reading one is no warning.
+	LeftOut map[string]string `yaml:"left_out"`
+	// Rename: attribute and argument, where the name does not follow from it.
+	Rename map[string]string `yaml:"rename"`
+	// Blocks are what the arguments with a dot are in: export.filter-chain.
+	Blocks map[string]ownBlock `yaml:"blocks"`
+	// Adopted: the router makes the items (a menu without add). The resource takes
+	// the one with this name, and leaves it there when it goes.
+	Adopted ownAdopted `yaml:"adopted"`
+	// Wrap is a call around the resource, with _ in the place of the resource:
+	// upgradeStringsToLists(_, "address").
+	Wrap ownWrap `yaml:"wrap"`
+	// Meta are the fields of the provider's own in the schema: MetaSetUnsetFields.
+	Meta []ownChange `yaml:"meta"`
 
 	// Example is the text of examples/resources/<resource>/resource.tf.
 	Example string `yaml:"example"`
@@ -78,6 +98,24 @@ type ownPart struct {
 	// Extra are fields of schema.Resource, such as StateUpgraders: a call of a
 	// function in resource_<name>_own.go.
 	Extra []ownChange `yaml:"extra"`
+}
+
+type ownAdopted struct {
+	By  string `yaml:"by"`
+	Why string `yaml:"why"`
+}
+
+type ownWrap struct {
+	To  string `yaml:"to"`
+	Why string `yaml:"why"`
+}
+
+// ownBlock: a list is a block of one item with an attribute for each argument
+// (export.filter_chain in attributes), a map takes the names as they are.
+type ownBlock struct {
+	Type        string      `yaml:"type"` // list or map
+	Description string      `yaml:"description"`
+	Own         []ownChange `yaml:"own"`
 }
 
 // ownNeeds is needs of the lifecycle test (routeros/provider_lifecycle_test.go),
@@ -134,6 +172,7 @@ func loadProbeParts(dir string) (*probeParts, error) {
 			Menu    string                `yaml:"menu"`
 			Setup   *ownSetup             `yaml:"setup"`
 			Careful map[string]ownCareful `yaml:"careful"`
+			Adopted ownAdopted            `yaml:"adopted"`
 		}
 		if err := errors.Join(yaml.Unmarshal(b, &keys), yaml.Unmarshal(b, &own)); err != nil {
 			return nil, fmt.Errorf("%s: %w", file, err)
@@ -147,6 +186,7 @@ func loadProbeParts(dir string) (*probeParts, error) {
 		if own.Setup != nil {
 			out.setups[own.Menu] = *own.Setup
 		}
+		delete(own.Careful, own.Adopted.By) // it picks the item, and nobody writes it
 		if own.Careful != nil {
 			out.careful[own.Menu] = own.Careful
 		}
@@ -160,6 +200,20 @@ type ownAttribute struct {
 	List        *bool  `yaml:"list"`      // one value or several, where neither the syntax nor the probe tells
 	Order       string `yaml:"order"`     // of a list: matters, or nothing
 	Words       string `yaml:"words"`     // closed: the words of the console are all there are; or open
+	// Use is an attribute that the resources share (routeros/provider_schema_helpers.go),
+	// with its description and everything: PropVrfRw.
+	Use string `yaml:"use"`
+	// Type, where an own entry for Schema does not show it.
+	Type string `yaml:"type"`
+	// Since: the first release with it, or none, where the dumps say it otherwise.
+	Since string `yaml:"since"`
+	// Absent: no dump has it. Why there is an attribute; its type is in type, or in
+	// read_only.
+	Absent string `yaml:"absent"`
+	// Habits and Default are what the provider has always done and the standard does
+	// not (habits.go).
+	Habits  []string `yaml:"habits"`
+	Default *string  `yaml:"default"`
 	// Own is what differs from the standard.
 	Own []ownChange `yaml:"own"`
 }
@@ -199,6 +253,7 @@ type genAttribute struct {
 	fixed     bool      // both are the same: careful has no other
 	since     string    // the first release with it, "" where long-term or the first release of the menu has it
 	clear     clearRule
+	block     []genAttribute // the attributes inside
 }
 
 type generated struct {
@@ -215,6 +270,7 @@ type facts struct {
 	probes  map[string]probeDump
 	cleared map[string]map[string]clearBehavior
 	samples []sampleLine
+	shared  map[string]string // the attributes that the resources share: name and type
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -248,8 +304,52 @@ func loadFacts(dir string) (*facts, error) {
 	if f.cleared, err = loadClearedDumps(filepath.Join(dir, "cleared")); err != nil {
 		return nil, err
 	}
-	f.samples, err = loadSamples(filepath.Join(dir, "samples.txt"))
+	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
+		return nil, err
+	}
+	f.shared, err = loadShared(filepath.Join(dir, "..", "..", "routeros"))
 	return f, err
+}
+
+var reShared = regexp.MustCompile(`(?ms)^(?:func |var |\t)([pP]rop[A-Z]\w*)(?: +=|\().*?Type: +schema\.Type(\w+)`)
+
+// loadShared finds the attributes that the resources share, and their types.
+func loadShared(dir string) (map[string]string, error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]string{}
+	for _, file := range files {
+		if strings.HasSuffix(file, "_test.go") {
+			continue
+		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		for _, m := range reShared.FindAllStringSubmatch(string(b), -1) {
+			out[m[1]] = m[2]
+		}
+	}
+	if out["PropVrfRw"] != "String" {
+		return nil, fmt.Errorf("no PropVrfRw in %s", dir)
+	}
+	return out, nil
+}
+
+var reLiteralType = regexp.MustCompile(`Type:\s*schema\.Type(\w+)`)
+
+// kindOf is the type of an attribute by its Go expression.
+func (f *facts) kindOf(expression string) string {
+	name, _, _ := strings.Cut(expression, "(")
+	if kind := f.shared[name]; kind != "" {
+		return kind
+	}
+	if m := reLiteralType.FindStringSubmatch(expression); m != nil {
+		return m[1]
+	}
+	return ""
 }
 
 // info joins what the releases say about a menu.
@@ -415,7 +515,7 @@ func (o *ownPart) standardOnly() *ownPart {
 	out.Extra = nil
 	out.Attributes = map[string]ownAttribute{}
 	for name, a := range o.Attributes {
-		a.Own = nil
+		a.Own, a.Habits, a.Default = nil, nil, nil
 		out.Attributes[name] = a
 	}
 	return &out
@@ -438,14 +538,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	}
 	g.info, g.since = info, f.menuSince(own.Menu)
 	item := info.has("add")
-	if !item && info.has("find") {
-		return nil, fmt.Errorf("%s: gap: %s has items and no add: the router makes them, and the standard has no create "+
-			"for that", own.Resource, own.Menu)
-	}
-
-	if !info.has("set") {
-		return nil, fmt.Errorf("%s: gap: %s has no set: comment and disabled would have to replace the item, and the "+
-			"standard has nothing for that", own.Resource, own.Menu)
+	if (!item && info.has("find")) != (own.Adopted.By != "") {
+		gap("adopted: by which attribute the resource finds its item, and why, where the menu has items and no add; and only there")
 	}
 	if info.has("move") != (own.Ordered != nil) {
 		gap("ordered: true or false where the menu has move, and only there")
@@ -472,7 +566,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for _, name := range own.Required {
 		required[name] = true
 	}
-	if own.Replaced == nil && item {
+	if own.Replaced == nil && item && info.has("set") {
 		gap("replaced: which changes need a new item")
 	}
 	if own.Example == "" {
@@ -487,11 +581,50 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	// Every name in the own part has to be an attribute.
 	attributes := map[string]string{} // attribute: argument
 	for arg := range args {
-		attributes[snake(arg)] = arg
+		attributes[own.nameOf(arg)] = arg
 	}
 	read := map[string]string{}
 	for _, arg := range info.Read {
-		read[snake(arg)] = arg
+		read[own.nameOf(arg)] = arg
+	}
+	for _, name := range slices.Sorted(maps.Keys(own.LeftOut)) {
+		if strings.TrimSpace(own.LeftOut[name]) == "" {
+			wrong("left_out: no reason for %s", name)
+		}
+		if attributes[name] == "" && read[name] == "" {
+			wrong("left_out: %s has nothing for %s", own.Menu, name)
+		}
+		if _, ok := own.Attributes[name]; ok || required[name] && !own.Existing {
+			wrong("left_out: %s has an entry in attributes, or add requires it", name)
+		}
+		delete(required, name)
+		delete(attributes, name)
+		delete(read, name)
+	}
+	for name, arg := range own.Rename {
+		if attributes[name] != arg && read[name] != arg {
+			wrong("rename: %s has no %s", own.Menu, arg)
+		}
+	}
+	if own.Adopted.By != "" { // The name is not sent: it picks the item.
+		if strings.TrimSpace(own.Adopted.Why) == "" {
+			wrong("adopted: no reason")
+		}
+		if own.adoptsByName() {
+			required["name"] = true
+		} else if !slices.ContainsFunc(own.Extra, func(c ownChange) bool { return c.Set == "CreateContext" }) {
+			gap("adopted: by name, or a CreateContext in extra that finds the item by %s", own.Adopted.By)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(own.Blocks)) {
+		if b := own.Blocks[name]; b.Type != "list" && b.Type != "map" || b.Description == "" {
+			wrong("blocks: %s needs a type (list or map) and a description", name)
+		}
+	}
+	for _, name := range slices.Sorted(maps.Keys(attributes)) {
+		if block, _, ok := strings.Cut(attributes[name], "."); ok && !strings.Contains(name, ".") && own.Rename[name] == "" {
+			gap("blocks: %s: list or map, for %s; or a name for it in rename", snake(block), attributes[name])
+		}
 	}
 	known := func(where string, names ...string) {
 		for _, n := range names {
@@ -505,44 +638,106 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			if strings.TrimSpace(m[n]) == "" {
 				wrong("%s: no reason for %s", where, n)
 			}
-			if where != "skipped" {
-				known(where, n)
-			} else if read[n] == "" {
+			switch where {
+			case "secrets", "not_secrets":
+				if read[n] == "" {
+					known(where, n)
+				}
+			case "skipped":
+				if read[n] != "" {
+					continue
+				}
 				wrong("skipped: %s has no read-only field for %s", own.Menu, n)
 			}
 		}
 	}
 	known("required", own.Required...)
+	careful, err := withRisky(own.Menu, own.Careful)
+	if err != nil {
+		wrong("%w", err)
+	}
 	for _, n := range slices.Sorted(maps.Keys(own.Careful)) {
-		known("careful", n)
+		if n != own.Adopted.By {
+			known("careful", n)
+		}
 		if err := own.Careful[n].check(); err != nil {
 			wrong("careful: %s: %w", n, err)
 		}
 	}
 	for _, way := range slices.Sorted(maps.Keys(own.Removal)) {
-		known("removal: "+way, own.Removal[way]...)
+		for _, n := range own.Removal[way] {
+			if own.Attributes[n].Absent == "" {
+				known("removal: "+way, n)
+			}
+		}
+	}
+	if !own.Existing && len(own.Removal["old"])+len(own.Removal["hidden"]) > 0 {
+		wrong("removal: old and hidden are for a resource that was there before (existing: true)")
 	}
 	reasons("replaced", own.Replaced)
 	reasons("secrets", own.Secrets)
 	reasons("not_secrets", own.NotSecrets)
 	reasons("skipped", own.Skipped)
 	for n, a := range own.Attributes {
-		if attributes[n] == "" && read[n] == "" {
+		switch {
+		case attributes[n] == "" && read[n] == "" && a.Absent == "":
 			wrong("attributes: no release has %s in %s", n, own.Menu)
+		case a.Absent != "" && (attributes[n] != "" || read[n] != ""):
+			wrong("attributes: %s is not absent: the dumps have it", n)
+		case a.Absent != "":
+			added, err := f.absent(own, n)
+			if err != nil {
+				errs = append(errs, err)
+				continue
+			}
+			g.attributes = append(g.attributes, *added)
 		}
 		for _, c := range a.Own {
 			if err := c.check(); err != nil {
 				wrong("attributes: %s: %w", n, err)
 			}
+			if c.Kind == "old" && !own.Existing {
+				wrong("attributes: %s: %s: old is for a resource that was there before (existing: true)", n, c.Set)
+			}
+		}
+		if err := a.checkHabits(own.Existing); err != nil {
+			wrong("attributes: %s: %w", n, err)
 		}
 	}
-	for _, c := range own.Extra {
-		if err := c.check(); err != nil {
-			wrong("extra: %w", err)
+	changes := map[string][]ownChange{"extra": own.Extra, "meta": own.Meta}
+	for name, b := range own.Blocks {
+		changes["blocks: "+name] = b.Own
+	}
+	for _, where := range slices.Sorted(maps.Keys(changes)) {
+		for _, c := range changes[where] {
+			if err := c.check(); err != nil {
+				wrong("%s: %w", where, err)
+			}
+			if c.Kind == "old" && !own.Existing {
+				wrong("%s: %s: old is for a resource that was there before (existing: true)", where, c.Set)
+			}
 		}
+	}
+	if regexp.MustCompile(`^\w+$`).MatchString(own.Wrap.To) { // the name of a function
+		own.Wrap.To += "(_)"
+	}
+	if own.Wrap.To != "" && (!strings.Contains(own.Wrap.To, "_") || strings.TrimSpace(own.Wrap.Why) == "") {
+		wrong("wrap: a call with _ in the place of the resource, and why")
 	}
 
 	for _, name := range slices.Sorted(maps.Keys(attributes)) {
+		if block, key, ok := strings.Cut(name, "."); ok && own.Blocks[block].Type == "map" {
+			// A name in a map: it is sent as it is.
+			a := genAttribute{name: name, arg: attributes[name]}
+			if own.secret(key) {
+				a.fields = []field{{"Sensitive", "true"}}
+			}
+			g.attributes = append(g.attributes, a)
+			continue
+		}
+		if risky := careful[name]; len(own.Careful[name].Only) == 0 && risky.Why != "" && name != "disabled" && !own.Existing {
+			gap("careful: %s: %s: the values that are safe", name, risky.Why)
+		}
 		a, err := f.argument(own, info, name, attributes[name], args[attributes[name]], required[name])
 		if err != nil {
 			errs = append(errs, err)
@@ -551,11 +746,27 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		g.attributes = append(g.attributes, *a)
 	}
 	for _, name := range slices.Sorted(maps.Keys(read)) {
+		if attributes[name] != "" {
+			continue // read-only in another release
+		}
 		a := own.Attributes[name]
 		if own.Skipped[name] != "" {
 			continue
 		}
-		if h := readHelpers[name]; h != "" && len(a.Own) == 0 {
+		if a.Use != "" {
+			g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name], helper: goKey(name) + ": " + a.Use})
+			continue
+		}
+		if to, ok := a.sets("Schema"); ok {
+			g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name], helper: goKey(name) + ": " + to})
+			continue
+		}
+		if name == "name" && own.adoptsByName() {
+			g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name], kind: "String",
+				helper: "KeyName: PropName(" + goText(a.Description) + ")", values: [2]string{`"lifecycle"`, `"lifecycle"`}})
+			continue
+		}
+		if h := readHelpers[name]; h != "" && a.standard() {
 			g.attributes = append(g.attributes, genAttribute{name: name, helper: h})
 			continue
 		}
@@ -563,14 +774,172 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			gap("%s is read-only: give its type and a description, or a reason to skipped", name)
 			continue
 		}
-		g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name], fields: changed([]field{
-			{"Type", "schema.Type" + a.ReadOnly}, {"Computed", "true"}, {"Description", goText(a.Description)}}, a.Own)})
+		fields := []field{{"Type", "schema.Type" + a.ReadOnly}, {"Computed", "true"}}
+		if a.ReadOnly == "List" || a.ReadOnly == "Set" {
+			fields = append(fields, field{"Elem", "ListElem()"})
+		}
+		if own.secret(name) {
+			fields = append(fields, field{"Sensitive", "true"})
+		}
+		g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name],
+			fields: changed(a.withHabits(append(fields, field{"Description", goText(a.Description)}), a.ReadOnly), a.Own)})
+	}
+	if err := g.intoBlocks(); err != nil {
+		errs = append(errs, err)
 	}
 	slices.SortFunc(g.attributes, func(a, b genAttribute) int { return strings.Compare(a.name, b.name) })
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
 	return g, nil
+}
+
+// nameOf is the attribute of an argument.
+func (o *ownPart) nameOf(arg string) string {
+	for name, other := range o.Rename {
+		if other == arg {
+			return name
+		}
+	}
+	if block, field, ok := strings.Cut(arg, "."); ok {
+		if _, ok := o.Blocks[snake(block)]; ok {
+			return snake(block) + "." + snake(field)
+		}
+	}
+	if b, ok := o.Blocks[snake(arg)]; ok && b.Type == "map" {
+		return snake(arg) + ".config" // the name of a profile next to its values
+	}
+	return snake(arg)
+}
+
+// adoptsByName tells whether the standard finds the item: DefaultCreateUpdate
+// looks for the name, which is not sent.
+func (o *ownPart) adoptsByName() bool {
+	return o.Adopted.By == "name" && !slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "CreateContext" })
+}
+
+func (o *ownPart) secret(name string) bool {
+	return o.Secrets[name] != "" || reSecretName.MatchString(strings.ReplaceAll(name, ".", "_")) && o.NotSecrets[name] == ""
+}
+
+// sets is what the own part has for a field.
+func (a ownAttribute) sets(field string) (string, bool) {
+	i := slices.IndexFunc(a.Own, func(c ownChange) bool { return c.Set == field })
+	if i < 0 {
+		return "", false
+	}
+	return a.Own[i].To, true
+}
+
+// goKey is the name of an attribute as the resources write it.
+func goKey(name string) string {
+	switch name {
+	case "name", "comment", "disabled", "enabled":
+		return "Key" + strings.ToUpper(name[:1]) + name[1:]
+	}
+	return strconv.Quote(name)
+}
+
+// absent is an attribute that no dump has: all of it is in the own part.
+func (f *facts) absent(own *ownPart, name string) (*genAttribute, error) {
+	a := own.Attributes[name]
+	if a.Use == "" {
+		a.Use, _ = a.sets("Schema")
+	}
+	out := &genAttribute{name: name, arg: cmp.Or(own.Rename[name], strings.ReplaceAll(name, "_", "-")), since: strings.TrimSuffix(a.Since, "none")}
+	for way, names := range own.Removal {
+		if slices.Contains(names, name) && !slices.Contains([]string{"old", "keep", "unknown"}, way) {
+			out.clear = clearRule{way: way}
+			if way == "never" {
+				out.clear = clearRule{never: true}
+			}
+		}
+	}
+	if a.Use != "" {
+		out.helper = goKey(name) + ": " + a.Use
+		if !strings.HasSuffix(a.Use, "Ro") { // read-only
+			out.kind = cmp.Or(a.Type, f.kindOf(a.Use))
+		}
+		return out, nil
+	}
+	kind := cmp.Or(a.ReadOnly, a.Type)
+	if kind == "" || a.Description == "" {
+		return nil, fmt.Errorf("%s: gap: %s: no dump has it: use; or type (or read_only) and a description", own.Resource, name)
+	}
+	fields := []field{{"Type", "schema.Type" + kind}}
+	if a.ReadOnly != "" {
+		fields = append(fields, field{"Computed", "true"})
+	} else {
+		out.kind = kind
+		fields = append(fields, field{"Optional", "true"})
+		if slices.Contains(own.Removal["hidden"], name) || slices.Contains(own.Removal["keep"], name) {
+			fields = append(fields, field{"DiffSuppressFunc", "AlwaysPresentNotUserProvided"})
+		}
+	}
+	if kind == "List" || kind == "Set" {
+		fields = append(fields, field{"Elem", "ListElem()"})
+	}
+	if own.secret(name) {
+		fields = append(fields, field{"Sensitive", "true"})
+	}
+	out.fields = changed(a.withHabits(append(fields, field{"Description", goText(a.Description)}), kind), a.Own)
+	return out, nil
+}
+
+// intoBlocks puts the attributes export.filter_chain into the block export.
+func (g *generated) intoBlocks() error {
+	inside := map[string][]genAttribute{}
+	var rest []genAttribute
+	for _, a := range g.attributes {
+		if block, field, ok := strings.Cut(a.name, "."); ok {
+			a.name = field
+			inside[block] = append(inside[block], a)
+		} else {
+			rest = append(rest, a)
+		}
+	}
+	var errs []error
+	for _, name := range slices.Sorted(maps.Keys(g.own.Blocks)) {
+		b := g.own.Blocks[name]
+		if len(inside[name]) == 0 {
+			errs = append(errs, fmt.Errorf("%s: blocks: %s has no argument %s.x", g.own.Resource, g.own.Menu, name))
+			continue
+		}
+		out := genAttribute{name: name, kind: "Block", block: inside[name]}
+		values := [2]string{}
+		sensitive := false
+		for _, a := range inside[name] {
+			if !strings.Contains(a.arg, ".") {
+				out.arg = a.arg
+			}
+			sensitive = sensitive || slices.Contains(a.fields, field{"Sensitive", "true"})
+			for i, v := range a.values {
+				if v != "" {
+					values[i] += fmt.Sprintf("%q: %s, ", a.name, v)
+				}
+			}
+		}
+		for i, v := range values {
+			if v != "" {
+				out.values[i] = "map[string]any{" + strings.TrimSuffix(v, ", ") + "}"
+			}
+		}
+		if b.Type == "map" {
+			out.kind, out.block = "Map", nil
+			out.fields = []field{{"Type", "schema.TypeMap"}, {"Optional", "true"}, {"Elem", "&schema.Schema{Type: schema.TypeString}"},
+				{"Description", goText(b.Description)}, {"ValidateDiagFunc", "ValidationMapKeyNames"},
+				{"DiffSuppressFunc", "AlwaysPresentNotUserProvided"}}
+			if sensitive {
+				out.fields = append(out.fields, field{"Sensitive", "true"})
+			}
+		} else {
+			out.fields = []field{{"Type", "schema.TypeList"}, {"Optional", "true"}, {"MaxItems", "1"}, {"Description", goText(b.Description)}}
+		}
+		out.fields = changed(out.fields, b.Own)
+		rest = append(rest, out)
+	}
+	g.attributes = rest
+	return errors.Join(errs...)
 }
 
 // changed puts the own entries over the standard fields.
@@ -598,10 +967,21 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	t, syntax := f.typeOf(own.Menu, arg)
 	b, probed := f.probe(own.Menu, arg)
+	if a.Since != "" {
+		since = strings.TrimSuffix(a.Since, "none")
+	}
 	out := &genAttribute{name: name, arg: arg, since: since}
 
-	secret := own.Secrets[name] != "" || reSecretName.MatchString(name) && own.NotSecrets[name] == ""
-	replaced := own.Replaced[name] != ""
+	secret := own.secret(name)
+	// Without set every change needs a new item.
+	replaced := own.Replaced[name] != "" || !info.has("set")
+
+	if to, ok := a.sets("Schema"); ok {
+		a.Use = to
+	}
+	if a.Use != "" {
+		out.helper, out.kind = goKey(name)+": "+a.Use, cmp.Or(a.Type, f.kindOf(a.Use))
+	}
 
 	switch name { // the same in every menu
 	case "comment":
@@ -612,21 +992,21 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = [2]string{"true", "false"}
 	}
 	safe, careful := own.Careful[name]
-	if out.helper != "" && len(a.Own) == 0 {
+	if a.Use == "" && out.helper != "" && a.standard() && info.has("set") {
 		if careful {
 			out.values, out.fixed = safe.testValues("Bool", secret)
 		}
 		return out, nil
 	}
-	out.helper = ""
-	sets := func(field string) (string, bool) { // what the own part has for a field
-		i := slices.IndexFunc(a.Own, func(c ownChange) bool { return c.Set == field })
-		if i < 0 {
-			return "", false
-		}
-		return a.Own[i].To, true
+	if a.Use == "" {
+		out.helper = ""
 	}
-	if (!entry || a.Description == "") && (name != "name" || !replaced) {
+	sets := a.sets
+	plain := map[string]string{"comment": "PropCommentRw", "disabled": "PropDisabledRw"}[name]
+	if plain != "" && a.Description == "" { // with an own entry, or replaced
+		a.Description, entry = "="+plain+".Description", true
+	}
+	if a.Use == "" && (!entry || a.Description == "") && (name != "name" || !replaced) {
 		gap("no entry with a description")
 	}
 
@@ -634,6 +1014,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	add := func(name, value string) { out.fields = append(out.fields, field{name, value}) }
 	var validate, compare, elem string
 	list := t.List
+	if a.Use != "" { // The helper has answered what follows.
+		gap = func(string, ...any) {}
+	}
 	switch {
 	case probed && b.verdict() == obsList:
 		list = true
@@ -715,22 +1098,36 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		validate = addressValidation(syntax)
 	}
 
+	if m := matcherOf(own.Menu, arg, t, syntax, list, words, mac); m.kind != "" {
+		if m.kind != kind {
+			out.values = [2]string{}
+		}
+		kind, validate, compare, elem, hides = m.kind, m.validate, m.compare, m.elem, false
+	}
+	if lo, hi, ok := lengthOf(syntax); ok && kind == "String" && validate == "" {
+		validate = fmt.Sprintf("validation.StringLenBetween(%d, %d)", lo, hi)
+		if secret {
+			validate = fmt.Sprintf("ValidationSecretLen(%d, %d)", lo, hi)
+		}
+	}
+
 	// Where the syntax says more than the standard reads, it would write a type or
 	// a validation that refuses what RouterOS takes.
 	_, ownType := sets("Type")
 	_, ownValidate := sets("ValidateFunc")
 	_, ownElem := sets("Elem")
 	_, ownCompare := sets("DiffSuppressFunc")
+	ownCompare = ownCompare || slices.Contains(a.Habits, "uncompared")
 	if kind == "Int" && t.Plural && !ownType {
 		gap("Type: the syntax has only %s, which can be a part of the value: is it a number? Say so in own", syntax.Syntax[0].Symbol)
 	}
 	if strings.Contains(syntaxText(syntax), "[!]") {
 		switch {
-		case elem != "" && elem != "ListElem()" && !ownElem:
+		case strings.HasPrefix(elem, "ListElem(") && elem != "ListElem()" && !ownElem:
 			gap("Elem: RouterOS takes a value with !, and %s refuses it: one in own that does not", elem)
 		case kind == "Int" && !ownType:
 			gap("Type: RouterOS takes a value with !, which a number cannot have: a Type and a ValidateFunc in own")
-		case validate != "" && !ownValidate:
+		case validate != "" && !takesNegated(validate) && !ownValidate:
 			gap("ValidateFunc: RouterOS takes a value with !, and %s refuses it: one in own that does not", validate)
 		}
 	}
@@ -742,11 +1139,15 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			ways = append(ways, way)
 		}
 	}
-	keep := slices.Contains(ways, "keep")
-	switch never := required || replaced || name == "name"; {
+	keep := slices.Contains(ways, "keep") || slices.Contains(ways, "hidden")
+	if t.Bool && slices.Contains(ways, "unknown") {
+		gap("removal: a yes or no has a value that clears it: measure it")
+	}
+	mustBe := required && !slices.Contains(a.Habits, "optional") || slices.Contains(a.Habits, "required")
+	switch never := mustBe || replaced || name == "name"; {
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
-	case never, name == "enabled" && t.Bool && len(a.Own) == 0: // PropEnabled keeps the value, as PropDisabledRw
+	case never, name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw
 	default:
 		hiddenBy := ""
 		if hides && !ownCompare {
@@ -763,14 +1164,15 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 
 	switch {
-	case name == "name" && len(a.Own) == 0 && !secret:
+	case a.Use != "":
+	case name == "name" && a.standard() && !secret:
 		if replaced {
 			out.helper = "KeyName: PropNameForceNewRw"
 		} else {
 			out.helper = "KeyName: PropName(" + goText(a.Description) + ")"
 		}
 		out.values = [2]string{`"lifecycle"`, `"lifecycle-changed"`}
-	case name == "enabled" && t.Bool && len(a.Own) == 0:
+	case name == "enabled" && t.Bool && a.standard():
 		out.helper = "KeyEnabled: PropEnabled(" + goText(a.Description) + ")"
 	}
 	if out.helper == "" {
@@ -790,7 +1192,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		if since != "" {
 			description += " RouterOS " + since + "+."
 		}
-		add("Description", goText(description))
+		if text, ok := strings.CutPrefix(a.Description, "="); ok {
+			add("Description", text)
+		} else {
+			add("Description", goText(description))
+		}
 		if elem != "" {
 			add("Elem", elem)
 		}
@@ -805,10 +1211,15 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		case keep:
 			add("DiffSuppressFunc", "AlwaysPresentNotUserProvided")
 		}
-		out.fields = changed(out.fields, a.Own)
+		out.fields = changed(a.withHabits(out.fields, kind), a.Own)
 	}
 	if to, ok := sets("Type"); ok {
 		kind = strings.TrimPrefix(to, "schema.Type")
+	}
+	if a.Use != "" {
+		if kind = cmp.Or(a.Type, f.kindOf(a.Use)); kind == "" {
+			errs = append(errs, fmt.Errorf("%s: %s: %s is nothing the resources share", own.Resource, name, a.Use))
+		}
 	}
 	out.kind = kind
 	switch {
@@ -937,15 +1348,34 @@ func (o *ownPart) function() string {
 	return "Resource" + camel(strings.ReplaceAll(strings.TrimPrefix(o.Resource, "routeros_"), "_", "-"))
 }
 
+// reGoText is a comment or a text in Go, where the name of a package is none.
+var reGoText = regexp.MustCompile("//[^\n]*|\"(?:[^\"\\\\]|\\\\.)*\"|`[^`]*`")
+
 // source is the Go file of the resource, as routeros/resource_<name>.go.
 func (g *generated) source() ([]byte, error) {
+	src, err := goFile(fmt.Sprintf(generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", g.own.Resource), g.body())
+	if err != nil {
+		return nil, fmt.Errorf("%s: %w", g.own.Resource, err)
+	}
+	return src, nil
+}
+
+// goFile is a file with the packages that its body uses.
+func goFile(head, body string, more ...string) ([]byte, error) {
+	const sdk = "github.com/hashicorp/terraform-plugin-sdk/v2/"
 	var b strings.Builder
-	o := g.own
-	fmt.Fprintf(&b, generatedMark+"resources/%s.yaml; DO NOT EDIT.\n\npackage routeros\n\n", o.Resource)
-	body := g.body()
-	b.WriteString("import (\n\"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema\"\n")
-	if strings.Contains(body, "validation.") {
-		b.WriteString("\"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation\"\n")
+	b.WriteString(head + "import (\n")
+	code := reGoText.ReplaceAllString(body, `""`)
+	paths := uniqueSorted(append(more, "context", "fmt", "math", "regexp", "strconv", "strings", "time", "github.com/hashicorp/go-cty/cty",
+		sdk+"diag", sdk+"helper/customdiff", sdk+"helper/schema", sdk+"helper/validation"))
+	outside := func(path string) bool { return strings.Contains(strings.Split(path, "/")[0], ".") }
+	for _, path := range slices.Concat(slices.DeleteFunc(slices.Clone(paths), outside), []string{""},
+		slices.DeleteFunc(slices.Clone(paths), func(p string) bool { return !outside(p) })) {
+		if path == "" {
+			b.WriteString("\n")
+		} else if regexp.MustCompile(`(^|[^\w."/])` + strings.TrimPrefix(path[strings.LastIndex(path, "/")+1:], "go-") + `\.[A-Z]`).MatchString(code) {
+			fmt.Fprintf(&b, "%q\n", path)
+		}
 	}
 	b.WriteString(")\n\n" + body)
 	return format.Source([]byte(b.String()))
@@ -954,55 +1384,126 @@ func (g *generated) source() ([]byte, error) {
 func (g *generated) body() string {
 	var b strings.Builder
 	o := g.own
-	system, importer := "System", "schema.ImportStatePassthroughContext"
-	if g.info.has("add") {
-		system, importer = "", "ImportStateCustomContext(resSchema)"
-	}
 	fmt.Fprintf(&b, "// %s is the menu %s: %s\nfunc %s() *schema.Resource {\n", o.function(), o.Menu, o.Docs, o.function())
 	fmt.Fprintf(&b, "resSchema := map[string]*schema.Schema{\nMetaResourcePath: PropResourcePath(%q),\nMetaId: PropId(Id),\n", o.Menu)
-	if len(o.Skipped) > 0 {
-		fmt.Fprintf(&b, "MetaSkipFields: PropSkipFields(%s),\n", goWords(slices.Sorted(maps.Keys(o.Skipped))))
+	skip := slices.Sorted(maps.Keys(o.Skipped))
+	if !o.Existing { // Reading a field that the resource does not have is a warning.
+		for name := range o.LeftOut {
+			if !strings.Contains(name, ".") {
+				skip = uniqueSorted(append(skip, name))
+			}
+		}
+	}
+	if o.adoptsByName() && slices.Contains(g.info.Read, "name") {
+		skip = uniqueSorted(append(skip, "name"))
+	}
+	if len(skip) > 0 {
+		fmt.Fprintf(&b, "MetaSkipFields: PropSkipFields(%s),\n", goWords(skip))
+	}
+	var pairs []string
+	for _, a := range g.attributes {
+		if _, ok := o.Blocks[a.name]; ok && a.arg != "" { // channel is in the block channel, too
+			pairs = append(pairs, a.name+".config: "+a.arg)
+		}
+	}
+	if len(o.Rename)+len(pairs) > 0 {
+		for _, name := range slices.Sorted(maps.Keys(o.Rename)) {
+			pairs = append(pairs, name+": "+o.Rename[name])
+		}
+		fmt.Fprintf(&b, "MetaTransformSet: PropTransformSet(%s),\n", goWords(pairs))
 	}
 	b.WriteString("\n")
-	for _, a := range g.attributes {
-		for _, c := range o.Attributes[a.name].Own {
+	g.writeAttributes(&b, "", g.attributes)
+	b.WriteString("}\n")
+	for _, c := range o.Meta {
+		fmt.Fprintf(&b, "%sresSchema[%s] = %s\n", c.comment(), c.Set, c.To)
+	}
+	b.WriteString("\n")
+	if o.Wrap.To != "" {
+		fmt.Fprintf(&b, "// %s\n", strings.Join(strings.Fields(o.Wrap.Why), " "))
+	}
+	before, after, _ := strings.Cut(o.Wrap.To, "_")
+	b.WriteString("return " + before + "&schema.Resource{\n")
+	for _, c := range o.Extra {
+		if c.To == "" {
+			b.WriteString(c.comment())
+		}
+	}
+	for _, f := range g.resourceFields() {
+		i := slices.IndexFunc(o.Extra, func(c ownChange) bool { return c.Set == f.name })
+		if i >= 0 {
+			b.WriteString(o.Extra[i].comment())
+		}
+		if f.name == "Importer" { // as the resources by hand have it
+			fmt.Fprintf(&b, "\n%s: %s,\n\n", f.name, f.value)
+			continue
+		}
+		fmt.Fprintf(&b, "%s: %s,\n", f.name, f.value)
+	}
+	b.WriteString("}" + after + "\n}\n")
+	return b.String()
+}
+
+// resourceFields are the fields of the schema.Resource.
+func (g *generated) resourceFields() []field {
+	o := g.own
+	var fields []field
+	description := o.Description
+	if g.since != "" {
+		description = strings.TrimSpace(description + " RouterOS " + g.since + "+.")
+	}
+	if description != "" {
+		fields = append(fields, field{"Description", goText(description)})
+	}
+	functions := []string{"DefaultCreate", "DefaultRead", "DefaultUpdate", "DefaultDelete"}
+	importer := "ImportStateCustomContext(resSchema)"
+	switch {
+	case g.info.has("add") && o.Ordered != nil && *o.Ordered:
+		functions[2] = "DefaultUpdateSkipPlaceBefore"
+	case g.info.has("add"):
+	case o.Adopted.By != "":
+		functions = []string{"DefaultCreateUpdate", "DefaultRead", "DefaultCreateUpdate", "DefaultSystemDelete"}
+	default:
+		functions = []string{"DefaultSystemCreate", "DefaultSystemRead", "DefaultSystemUpdate", "DefaultSystemDelete"}
+		importer = "schema.ImportStatePassthroughContext"
+	}
+	for i, c := range []string{"Create", "Read", "Update", "Delete"} {
+		fields = append(fields, field{c + "Context", functions[i] + "(resSchema)"})
+	}
+	fields = append(fields, field{"Importer", "&schema.ResourceImporter{\nStateContext: " + importer + ",\n}"}, field{"Schema", "resSchema"})
+	return changed(fields, o.Extra)
+}
+
+// writeAttributes writes the attributes of the resource, or of a block.
+func (g *generated) writeAttributes(b *strings.Builder, block string, attributes []genAttribute) {
+	for _, a := range attributes {
+		own := g.own.Attributes[block+a.name].Own
+		if a.block != nil || a.kind == "Map" && len(g.own.Blocks[a.name].Own) > 0 {
+			own = g.own.Blocks[a.name].Own
+		}
+		b.WriteString(g.own.Attributes[block+a.name].comment())
+		for _, c := range own {
 			b.WriteString(c.comment())
 		}
 		if a.helper != "" {
 			b.WriteString(a.helper + ",\n")
 			continue
 		}
-		key := strconv.Quote(a.name)
-		if a.name == "name" {
-			key = "KeyName"
+		key := goKey(a.name)
+		if key != "KeyName" { // The resources have the other keys only for a shared attribute.
+			key = strconv.Quote(a.name)
 		}
 		b.WriteString(key + ": {\n")
 		for _, f := range a.fields {
-			fmt.Fprintf(&b, "%s: %s,\n", f.name, f.value)
+			fmt.Fprintf(b, "%s: %s,\n", f.name, f.value)
+		}
+		if a.block != nil && !slices.ContainsFunc(a.fields, func(f field) bool { return f.name == "Elem" }) {
+			b.WriteString("Elem: &schema.Resource{\nSchema: map[string]*schema.Schema{\n")
+			g.writeAttributes(b, a.name+".", a.block)
+			b.WriteString("},\n},\n")
 		}
 		b.WriteString("},\n")
 	}
-	b.WriteString("}\n\nreturn &schema.Resource{\n")
-	description := o.Description
-	if g.since != "" {
-		description = strings.TrimSpace(description + " RouterOS " + g.since + "+.")
-	}
-	if description != "" {
-		fmt.Fprintf(&b, "Description: %s,\n", goText(description))
-	}
-	for _, c := range []string{"Create", "Read", "Update", "Delete"} {
-		function := "Default" + system + c
-		if c == "Update" && o.Ordered != nil && *o.Ordered {
-			function = "DefaultUpdateSkipPlaceBefore"
-		}
-		fmt.Fprintf(&b, "%sContext: %s(resSchema),\n", c, function)
-	}
-	fmt.Fprintf(&b, "\nImporter: &schema.ResourceImporter{\nStateContext: %s,\n},\n\nSchema: resSchema,\n", importer)
-	for _, c := range o.Extra {
-		fmt.Fprintf(&b, "%s%s: %s,\n", c.comment(), c.Set, c.To)
-	}
-	b.WriteString("}\n}\n")
-	return b.String()
 }
 
 func (o *ownPart) lifecycleName() string {

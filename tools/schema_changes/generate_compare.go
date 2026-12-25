@@ -42,12 +42,29 @@ func describeResource(r *schema.Resource, samples []string) map[string]schemaFie
 	}
 	for name, s := range r.Schema {
 		out[name] = describeSchema(s, samples)
+		if block, ok := s.Elem.(*schema.Resource); ok {
+			for inside, fields := range describeResource(block, samples) {
+				if inside != "" {
+					out[name+"."+inside] = fields
+				}
+			}
+		}
+		if strings.HasPrefix(name, "___") {
+			// The order of the names in it means nothing.
+			words := strings.Split(strings.ReplaceAll(out[name]["Default"], ": ", ":"), ",")
+			slices.Sort(words)
+			out[name]["Default"] = strings.Join(words, ",")
+		} else if r.Schema[routeros.MetaResourcePath] != nil {
+			out[name]["Removal"] = routeros.RemovalOf(r.Schema, name)
+			path, _ := r.Schema[routeros.MetaResourcePath].Default.(string)
+			out[name]["Since"] = routeros.MinVersionAttributes()[path][name]
+		}
 	}
 	return out
 }
 
 func describeSchema(s *schema.Schema, samples []string) schemaFields {
-	f := schemaFields{"Type": strings.TrimPrefix(s.Type.String(), "Type"), "Description": s.Description, "Deprecated": s.Deprecated}
+	f := schemaFields{"Type": strings.TrimPrefix(s.Type.String(), "Type"), "Description": strings.TrimSpace(s.Description), "Deprecated": s.Deprecated}
 	for name, v := range map[string]bool{"Required": s.Required, "Optional": s.Optional, "Computed": s.Computed,
 		"ForceNew": s.ForceNew, "Sensitive": s.Sensitive} {
 		if v {
@@ -55,7 +72,9 @@ func describeSchema(s *schema.Schema, samples []string) schemaFields {
 		}
 	}
 	if s.Default != nil {
-		f["Default"] = fmt.Sprint(s.Default)
+		if f["Default"] = fmt.Sprint(s.Default); s.Default == "" {
+			f["Default"] = `""`
+		}
 	}
 	if s.MinItems+s.MaxItems > 0 {
 		f["Items"] = fmt.Sprintf("%d..%d", s.MinItems, s.MaxItems)
@@ -93,8 +112,7 @@ func describeSchema(s *schema.Schema, samples []string) schemaFields {
 			}
 		}
 	case *schema.Resource:
-		b, _ := json.Marshal(describeResource(e, samples))
-		f["Elem"] = string(b)
+		f["Elem"] = "a block" // its attributes are next to it (describeResource)
 	}
 	maps.DeleteFunc(f, func(_, v string) bool { return v == "" })
 	return f
@@ -190,7 +208,7 @@ func (f *facts) overlayFiles(root string, all []*generated, tests bool) (map[str
 		}
 		return nil
 	}
-	written, err := f.outputs(root, all)
+	written, err := f.outputs(root, all, tests)
 	if err != nil {
 		return nil, err
 	}
@@ -292,6 +310,9 @@ func (f *facts) compareGenerated(root, dir string, all []*generated, own map[str
 	var out []difference
 	provider := routeros.Provider()
 	for _, name := range names {
+		if generated[name] == nil {
+			return nil, fmt.Errorf("the provider with the generated files has no %s", name)
+		}
 		byHand := map[string]schemaFields{}
 		if r := provider.ResourcesMap[name]; r != nil {
 			byHand = describeResource(r, samples[name])

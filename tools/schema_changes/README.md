@@ -114,9 +114,15 @@ part:
   a router.
 
 It writes nothing while an own part has a gap, or when the provider would not
-compile. A resource that has no own part any more goes, but for its example. `TestGenerated` runs in CI and fails
-on a gap and on a file that is not what the generator writes: change the own part,
-never the file.
+compile. A resource that has no own part any more goes, but for its example.
+`TestGenerated` runs in CI and fails on a gap and on a file that is not what the
+generator writes: change the own part, never the file.
+
+The tests are a part of it, and not an extra: the test creates the item, plans
+again, changes every attribute to a second value, changes the item behind the back
+of Terraform, imports it, and leaves out each attribute. Without a router it runs
+on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. An attribute
+without two values, and without a reason in `test`, is a gap.
 
 ### A new menu
 
@@ -154,12 +160,21 @@ name an item of `needs`, and `other` are arguments for a second item of another 
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
+| `left_out` | Arguments and fields that the resource does not have at all, with why |
+| `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
+| `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
+| `adopted` | A menu without `add`: `by` which attribute the resource takes over the item of the router, and `why` |
+| `wrap` | A call around the resource, with `_` in its place: `firewallRule(_)` |
+| `meta` | Fields of the provider's own in the schema, such as `MetaSetUnsetFields` |
+| `existing` | `true`: the resource was there before the generator |
 | `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
-| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. Only with `existing`: `habits` and `default` (`habits.go`) |
+| `test` | Values, configuration and exceptions for the test, as in TESTING.md |
+| `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
 
 An entry in `own` of an attribute, or in `extra`, is a difference from the standard.
@@ -168,6 +183,10 @@ It has a reason (`why`) and a `kind`:
 - `dump`: the dumps do not have it, or have it wrong;
 - `own`: this menu needs it;
 - `old`: a habit or a mistake of the provider that configurations may rely on.
+
+What many old resources have in common is no entry but a word in `habits`, with its
+reason in `habits.go`: `unchecked` (any value passes), `uncompared`, `computed`,
+`read_only`, `required`, `optional`, `no_description`.
 
 Code goes into `routeros/resource_<name>_own.go`, and the own part names the
 function.
@@ -193,6 +212,14 @@ The probe enables an item only to measure `disabled`. It changes the router, as 
 the lists below: use a test router. What `careful` does not allow it never writes,
 wherever the value is from: an argument is then measured with the safe values, or
 not at all. Write `careful` before the first probe of such a menu.
+
+`risky.go` has the fields that can restart, reset or lock out a router in any menu,
+such as `watch-address` of the watchdog, with the values that are safe. The probe and
+the tests keep to them without an own part, an own part may allow less and never more,
+and a new resource with such a field has to name it in `careful`.
+
+`-menu existing` stands for the menus of the provider with an argument whose clearing
+value has no source: a plan cannot show the removal of such an argument.
 
 ### The tests of the generator
 

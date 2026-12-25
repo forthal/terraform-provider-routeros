@@ -52,7 +52,8 @@ var accessProbe = flag.Bool("access", false, "With -list-probe on a CHR: also pr
 	"clock); the probe itself goes over the plain API")
 
 var probeMenus = flag.String("menu", "", "With -list-probe: probe only these menus (/ip/dhcp-server/alert,/ip/socks), "+
-	"also ones the provider does not have, with every argument and what clears it")
+	"also ones the provider does not have, with every argument and what clears it; existing: every menu of the "+
+	"provider with an argument whose removal the plan does not show")
 
 // accessPaths are probed only with -access, and accessArgs of other menus:
 // changed on items of the probe's own (ownItemPaths, targetNames), never on
@@ -1710,12 +1711,39 @@ func listProbeCmd(filter string) error {
 	if err := checkCareful(own.careful, dumps); err != nil {
 		return err
 	}
-	p.r, p.setups = &carefulRouter{probeRouter: router, careful: own.careful}, own.setups
+	var dumped []string
+	for key := range dump {
+		path, _, _ := strings.Cut(key, " ")
+		dumped = append(dumped, path)
+	}
+	careful, err := allCareful(own.careful, dumped)
+	if err != nil {
+		return err
+	}
+	p.r, p.setups = &carefulRouter{probeRouter: router, careful: careful}, own.setups
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
 	if len(menus) > 0 && filter != "" {
 		return errors.New("-menu names whole menus and -f the start of a path: give one of them")
+	}
+	if slices.Equal(menus, []string{existingMenus}) {
+		cleared, err1 := loadCleared(files.cleared)
+		info, err2 := loadMenus(filepath.Join(menusDir, version+".txt"))
+		if err := errors.Join(err1, err2); err != nil {
+			return err
+		}
+		menus = nil
+		arguments := 0
+		for path, args := range unsourced(routeros.Provider().ResourcesMap, dump, info, cleared) {
+			if !skipPath(path) && !hardwareSkip(path, "") && !freshSkip[path] {
+				menus, arguments = append(menus, path), arguments+len(args)
+			}
+		}
+		if len(menus) == 0 {
+			return errors.New("-menu existing: every argument has a measurement")
+		}
+		log.Printf("%d menus of the provider with %d arguments where the plan hides a removal", len(menus), arguments)
 	}
 	for _, path := range menus {
 		if len(dump.args(path)) == 0 {

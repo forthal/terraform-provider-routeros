@@ -33,10 +33,11 @@ func (c ownCareful) allows(v string, disabled bool) bool {
 	return slices.ContainsFunc(c.Only, same) || disabled && slices.ContainsFunc(c.Disabled, same)
 }
 
-// carefulRouter refuses what an own part calls careful, as RouterOS refuses a
-// value. Everything that the probe writes goes through here, wherever the value
-// is from: the syntax, samples.txt, a setup, or what puts a field back. Only an
-// unset (the default) and the value of the router before the probe always pass.
+// carefulRouter refuses what an own part calls careful, and the risky fields
+// (risky.go), as RouterOS refuses a value. Everything that the probe writes goes
+// through here, wherever the value is from: the syntax, samples.txt, a setup, or
+// what puts a field back. Only an unset (the default) and the value of the router
+// before the probe always pass.
 type carefulRouter struct {
 	probeRouter
 	careful map[string]map[string]ownCareful // by menu and attribute
@@ -80,7 +81,7 @@ func (c *carefulRouter) remember(path string, rows []map[string]string) {
 func (c *carefulRouter) refuse(ctx context.Context, path, cmd string, words []string, rules map[string]ownCareful) error {
 	refused := func(arg, v string) error {
 		return &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{
-			"message": fmt.Sprintf("the own part of %s does not allow %s=%s: %s", path, arg, v, rules[snake(arg)].Why)}}}
+			"message": fmt.Sprintf("the probe does not write %s %s=%s: %s", path, arg, v, rules[snake(arg)].Why)}}}
 	}
 	args := map[string]string{} // what the command writes
 	unset := map[string]bool{}

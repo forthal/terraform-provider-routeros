@@ -13,16 +13,14 @@ func ResourceRadius() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/radius"),
 		MetaId:           PropId(Id),
 
-		// Default (old): A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones).
-		// DiffSuppressFunc (old): A Default needs none.
+		// Old: default (tools/schema_changes/habits.go).
 		"accounting_backup": {
 			Type:        schema.TypeBool,
 			Optional:    true,
 			Description: "An option whether the configuration is for the backup RADIUS server.",
 			Default:     false,
 		},
-		// Default (old): A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones).
-		// DiffSuppressFunc (old): A Default needs none.
+		// Old: default (tools/schema_changes/habits.go).
 		// ValidateFunc (old): The provider takes 0, which is not in the range of RouterOS.
 		"accounting_port": {
 			Type:         schema.TypeInt,
@@ -36,8 +34,7 @@ func ResourceRadius() *schema.Resource {
 			Required:    true,
 			Description: "IPv4 or IPv6 address of RADIUS server.",
 		},
-		// Default (old): A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones).
-		// DiffSuppressFunc (old): A Default needs none.
+		// Old: default (tools/schema_changes/habits.go).
 		// ValidateFunc (old): The provider takes 0, which is not in the range of RouterOS.
 		"authentication_port": {
 			Type:         schema.TypeInt,
@@ -51,7 +48,7 @@ func ResourceRadius() *schema.Resource {
 			Optional:    true,
 			Description: "RADIUS calling station identifier.",
 		},
-		// Default (old): A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones).
+		// Old: default (tools/schema_changes/habits.go).
 		"certificate": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -65,8 +62,7 @@ func ResourceRadius() *schema.Resource {
 			Optional:    true,
 			Description: "Microsoft Windows domain of client passed to RADIUS servers that require domain validation.",
 		},
-		// Default (old): A default of the provider, equal to the one of RouterOS (ADR-0005 adds no new ones).
-		// DiffSuppressFunc (old): A Default needs none.
+		// Old: default (tools/schema_changes/habits.go).
 		"protocol": {
 			Type:         schema.TypeString,
 			Optional:     true,
@@ -74,7 +70,7 @@ func ResourceRadius() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"radsec", "udp"}, false),
 			Default:      "udp",
 		},
-		// ValidateFunc (old): The provider takes any text.
+		// Old: unchecked (tools/schema_changes/habits.go).
 		"radsec_timeout": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -114,13 +110,12 @@ func ResourceRadius() *schema.Resource {
 			Description:  "Source IPv4/IPv6 address of the packets sent to the RADIUS server.",
 			ValidateFunc: validation.IsIPAddress,
 		},
-		// Description (old): The provider has none.
+		// Old: no_description (tools/schema_changes/habits.go).
 		"status": {
 			Type:     schema.TypeString,
 			Computed: true,
 		},
-		// Default (old): A default of the provider; routers with 7.24.8 and later have 1s100ms.
-		// ValidateFunc (old): The provider takes any text.
+		// Old: unchecked, default (tools/schema_changes/habits.go).
 		"timeout": {
 			Type:             schema.TypeString,
 			Optional:         true,

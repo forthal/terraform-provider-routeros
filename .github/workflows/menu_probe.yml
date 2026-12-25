@@ -6,6 +6,10 @@
 #
 #   gh workflow run menu_probe.yml -f menus=/ip/socks,/ip/dhcp-server/alert
 #
+# menus=existing measures the arguments of the resources that we have whose
+# clearing value nobody knows. The probe never writes the fields in risky.go,
+# which can restart, reset or lock out a router.
+#
 # A menu that a CHR does not have is probed on a real router (-hardware, in
 # tools/schema_changes/README.md).
 #
@@ -16,7 +20,7 @@ on:
   workflow_dispatch:
     inputs:
       menus:
-        description: Menus of RouterOS, separated by commas (/ip/socks,/ip/dhcp-server/alert)
+        description: Menus of RouterOS, separated by commas (/ip/socks,/ip/dhcp-server/alert), or existing
         type: string
         required: true
   # Checks a change to the probe, on an item and on settings.
@@ -28,6 +32,8 @@ on:
       - '.github/workflows/menu_probe.yml'
       - 'tools/schema_changes/probe.go'
       - 'tools/schema_changes/clear_probe.go'
+      - 'tools/schema_changes/careful.go'
+      - 'tools/schema_changes/risky.go'
 
 permissions:
   contents: read
@@ -36,7 +42,8 @@ jobs:
   probe:
     name: Probe on ${{ matrix.channel }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    # existing is nearly 200 menus, and nobody has measured yet how long they take.
+    timeout-minutes: 240
     # As the acceptance tests: testing does not decide a merge.
     continue-on-error: ${{ matrix.channel == 'testing' }}
     strategy:

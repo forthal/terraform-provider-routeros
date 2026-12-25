@@ -87,6 +87,8 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 		return clearRule{}, fmt.Errorf("gap: removal: one of %s", list)
 	}
 	switch {
+	case len(ways) == 1 && (ways[0] == "old" || ways[0] == "hidden"):
+		return clearRule{}, nil // as before: nobody has measured it, or the plan does not show the removal
 	case compare != "" && !keep:
 		return clearRule{}, fmt.Errorf("gap: removal: keep, as %s hides that the value was removed; or an own comparison", compare)
 	case keep && offered && compare == "":
@@ -114,6 +116,8 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	case b.Obs == clearNever:
 		rule.never, rule.measured = true, true
 	case len(ways) == 1 && ways[0] == "unknown":
+	case len(ways) == 1 && ways[0] == "never":
+		rule.never = true
 	case len(ways) == 1:
 		rule.way = ways[0]
 	default:

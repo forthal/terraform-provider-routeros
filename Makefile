@@ -78,7 +78,8 @@ clean:
 #   make schema-probe [NAME=...] [MENU=/a,/b]
 #                                        which arguments take a list, tried on a test router
 #                                        (it changes the router) into tools/schema_changes/lists; of
-#                                        a MENU, also without a resource, everything the generator asks
+#                                        a MENU, also without a resource, everything the generator asks;
+#                                        MENU=existing: the resources whose clearing values nobody knows
 #   make generate                        the resources with an own part in tools/schema_changes/resources,
 #                                        and the tables made from the schemas (adr/0007)
 #   make check [CHANNEL=... | VERSION=...] [SHARDS=n] [PART=1/2] [RUN=regex] [TOOL_TESTS=0] [OFFLINE=0]

@@ -83,7 +83,7 @@ func golden(t *testing.T, name string, got []byte) {
 
 func TestGenerateFiles(t *testing.T) {
 	f := testFacts(t)
-	files, err := f.outputs("../..", ownParts(t, f))
+	files, err := f.outputs("../..", ownParts(t, f), true)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -129,7 +129,9 @@ func TestGenerateSameSchema(t *testing.T) {
 		t.Fatal(err)
 	}
 	var byHand, standard []*generated
-	entries := map[string]ownChange{} // by resource, attribute and field
+	type entry struct{ kind, why string }
+	entries := map[string]entry{}   // by resource, attribute and what is for the difference
+	explains := map[string]string{} // a difference: its entry
 	for _, g := range ownParts(t, f) {
 		if g.own.Resource == "routeros_ip_dhcp_server_alert" { // a new one
 			continue
@@ -140,14 +142,27 @@ func TestGenerateSameSchema(t *testing.T) {
 			t.Fatal(err)
 		}
 		standard = append(standard, s)
-		add := func(attribute string, own []ownChange) {
-			for _, c := range own {
-				entries[g.own.Resource+" "+attribute+" "+strings.Replace(c.Set, "ValidateFunc", "Validation", 1)] = c
+		add := func(attribute, what string, e entry, fields ...string) {
+			at := g.own.Resource + " " + attribute + " "
+			entries[at+what] = e
+			for _, field := range fields {
+				explains[at+field] = at + what
 			}
 		}
-		add("", g.own.Extra)
+		own := func(attribute string, changes []ownChange) {
+			for _, c := range changes {
+				add(attribute, c.Set, entry{c.Kind, c.Why}, strings.Replace(c.Set, "ValidateFunc", "Validation", 1))
+			}
+		}
+		own("", g.own.Extra)
 		for name, a := range g.own.Attributes {
-			add(name, a.Own)
+			for _, h := range a.Habits {
+				add(name, h, entry{"old", habits[h]}, map[string][]string{"unchecked": {"Validation"}, "no_description": {"Description"}}[h]...)
+			}
+			if a.Default != nil { // it hides a removal in its own way
+				add(name, "default", entry{"old", "It is " + oldDefault + "."}, "Default", "DiffSuppressFunc", "Removal")
+			}
+			own(name, a.Own)
 		}
 	}
 	got, err := f.compareGenerated(root, t.TempDir(), byHand, ownFiles(t, false))
@@ -168,17 +183,17 @@ func TestGenerateSameSchema(t *testing.T) {
 	used := map[string]bool{}
 	for _, d := range got {
 		key := d.resource + " " + d.attribute + " " + strings.Split(d.field, ".")[0]
-		c, ok := entries[key]
+		c, ok := entries[explains[key]]
 		if !ok {
 			t.Errorf("a difference without an own entry: %s", d)
 			continue
 		}
-		used[key] = true
+		used[explains[key]] = true
 		attribute := d.attribute
 		if attribute == "" {
 			attribute = "-"
 		}
-		fmt.Fprintf(&report, "%s | %s | %s | %s | %q | %q | %s\n", c.Kind, d.resource, attribute, d.field, d.byHand, d.generated, c.Why)
+		fmt.Fprintf(&report, "%s | %s | %s | %s | %q | %q | %s\n", c.kind, d.resource, attribute, d.field, d.byHand, d.generated, c.why)
 	}
 	for key := range entries {
 		if !used[key] {
@@ -325,12 +340,7 @@ func TestGenerateGaps(t *testing.T) {
 		}
 		return string(b)
 	}
-	for _, menu := range []string{"/queue/interface", "/ip/ssh/known-hosts"} { // no add, no set
-		if _, err := f.generate(&ownPart{Resource: "routeros_test", Menu: menu}); err == nil || !strings.Contains(err.Error(), "standard has no") {
-			t.Errorf("%s: want a gap in the standard, got %v", menu, err)
-		}
-	}
-	alert, radius, pool := read("routeros_ip_dhcp_server_alert"), read("routeros_radius"), read("routeros_ip_pool")
+	alert, radius, pool, upnp := read("routeros_ip_dhcp_server_alert"), read("routeros_radius"), read("routeros_ip_pool"), read("routeros_ip_upnp")
 	for _, tt := range []struct{ name, own, old, new, want string }{
 		{"required", alert, "required: [interface]\n", "", "gap: required: which arguments add refuses"},
 		{"required, and measured", radius, "replaced: {}\n", "replaced: {}\nrequired: [address]\n", "the probe has measured it (address)"},
@@ -341,6 +351,7 @@ func TestGenerateGaps(t *testing.T) {
 		{"removal", radius, "domain, realm", "realm", "gap: domain: removal"},
 		{"removal in two ways", radius, "none: [certificate]", "none: [certificate, realm]", "gap: realm: removal: one of empty, none"},
 		{"removal that a comparison hides", radius, "require_message_auth, timeout]", "require_message_auth]\n  empty2: [timeout]", "TimeEqual hides"},
+		{"removal of a bool, not measured", upnp, `"yes": [show_dummy_rule]`, "unknown: [show_dummy_rule]", "gap: show_dummy_rule: removal"},
 		{"one or several", alert, "    list: false\n    description: The interface", "    description: The interface", "gap: interface: list"},
 		{"order", pool, "    order: matters\n", "", "gap: ranges: order"},
 		{"words", radius, "  protocol:\n    words: closed\n", "  protocol:\n", "gap: protocol: words"},
@@ -350,7 +361,7 @@ func TestGenerateGaps(t *testing.T) {
 		{"a new argument in a release", radius, "  called_id:\n    description: RADIUS calling station identifier.\n", "", "gap: called_id: no entry with a description"},
 		{"misspelled attribute", radius, "\n  called_id:\n", "\n  caled_id:\n", "no release has caled_id"},
 		{"misspelled key", pool, "order: matters", "word: closed", "field word not found"},
-		{"no reason", radius, `why: "The provider has none."`, `why: ""`, "an own entry needs kind"},
+		{"no reason", radius, `why: "Version 0 had one service, as a string."`, `why: ""`, "an own entry needs kind"},
 		{"another kind", radius, "{kind: own, set: SchemaVersion", "{kind: odd, set: SchemaVersion", "an own entry needs kind"},
 		{"a menu nobody has", alert, "menu: /ip/dhcp-server/alert", "menu: /ip/dhcp-server/alerts", "no dump has the menu"},
 	} {
@@ -410,15 +421,14 @@ func TestGenerateSecrets(t *testing.T) {
 func TestGenerateMisread(t *testing.T) {
 	f := testFacts(t)
 	for _, tt := range []struct{ menu, arg, own, want string }{
-		{"/ipv6/firewall/raw", "dst-limit", "", "gap: dst_limit: Type: the syntax has only Count"},
-		{"/ipv6/firewall/raw", "dst-limit", "{kind: dump, set: Type, to: schema.TypeString, why: Cut short.}", ""},
-		{"/interface/bridge/nat", "vlan-id", "", "gap: vlan_id: Type: RouterOS takes a value with !"},
-		{"/interface/bridge/nat", "src-mac-address", "", "gap: src_mac_address: ValidateFunc: RouterOS takes a value with !"},
-		{"/interface/bridge/nat", "src-mac-address", "{kind: own, set: ValidateFunc, to: ValidationMacAddressWithMask, why: A mask.}", ""},
+		{"/ip/firewall/calea", "dst-limit", "", "gap: dst_limit: Type: the syntax has only Count"},
+		{"/ip/firewall/calea", "dst-limit", "{kind: dump, set: Type, to: schema.TypeString, why: Cut short.}", ""},
+		{"/ip/firewall/calea", "connection-type", "", "gap: connection_type: ValidateFunc: RouterOS takes a value with !"},
+		{"/ip/firewall/calea", "connection-type", "{kind: own, set: ValidateFunc, to: ValidationType, why: A name.}", ""},
 	} {
 		var a ownAttribute
 		list := false
-		a.Description, a.List = "A test.", &list
+		a.Description, a.List, a.Words = "A test.", &list, "closed"
 		if tt.own != "" {
 			var c ownChange
 			if err := yaml.Unmarshal([]byte(tt.own), &c); err != nil {

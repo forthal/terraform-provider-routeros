@@ -103,7 +103,7 @@ func (f *facts) fromDir(dir string) ([]*generated, error) {
 // changes are the files that are not as the generator writes them, by their path
 // in the repository. An empty one has to go: its own part is gone.
 func (f *facts) changes(root string, all []*generated) (map[string]string, error) {
-	files, err := f.outputs(root, all)
+	files, err := f.outputs(root, all, true)
 	if err != nil {
 		return nil, err
 	}
@@ -157,8 +157,8 @@ func (f *facts) changes(root string, all []*generated) (map[string]string, error
 }
 
 // outputs are all files of the generated resources, by their path in the
-// repository.
-func (f *facts) outputs(root string, all []*generated) (map[string]string, error) {
+// repository; without tests only those that the provider is built from.
+func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]string, error) {
 	files := map[string]string{}
 	var errs []error
 	put := func(path string, src []byte, err error) {
@@ -167,10 +167,15 @@ func (f *facts) outputs(root string, all []*generated) (map[string]string, error
 		}
 		files[path] = string(src)
 	}
+	src, err := tables(all)
+	put("routeros/provider_generated.go", src, err)
 	for _, g := range all {
 		name := "routeros/resource_" + strings.TrimPrefix(g.own.Resource, "routeros_")
 		src, err := g.source()
 		put(name+".go", src, err)
+		if !tests {
+			continue
+		}
 		src, err = f.testData(g)
 		put(name+"_lifecycle_test.go", src, err)
 		example := "examples/resources/" + g.own.Resource + "/"
@@ -178,10 +183,10 @@ func (f *facts) outputs(root string, all []*generated) (map[string]string, error
 		src, err = g.importText()
 		put(example+"import.sh", src, err)
 	}
-	src, err := tables(all)
-	put("routeros/provider_generated.go", src, err)
-	src, err = f.testTables(all)
-	put("routeros/provider_generated_test.go", src, err)
+	if tests {
+		src, err = f.testTables(all)
+		put("routeros/provider_generated_test.go", src, err)
+	}
 	return files, errors.Join(errs...)
 }
 

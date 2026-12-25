@@ -1,0 +1,14 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/zerotier comment lifecycle lifecycle%20changed # text
+/zerotier disabled yes # fixed: enabled, the router connects to servers of ZeroTier
+/zerotier interfaces all dynamic # measured, see lists/
+/zerotier port 9994 9995 # chosen by hand from the syntax, not tried
+/zerotier route-distance 2 3 # chosen by hand from the syntax, not tried
+/zerotier/interface allow-default no yes # yes or no
+/zerotier/interface allow-global no yes # yes or no
+/zerotier/interface arp-timeout 10s 20s # from the syntax, not tried
+/zerotier/interface comment lifecycle lifecycle%20changed # text
+/zerotier/interface disable-running-check no yes # yes or no
+/zerotier/interface disabled yes # fixed: enabled, the router connects to servers of ZeroTier
+/zerotier/interface name lifecycle lifecycle-changed # text
+/zerotier/interface network 0000000000000001 0000000000000002 # chosen by hand from the syntax, not tried

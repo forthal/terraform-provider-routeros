@@ -1,0 +1,6 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/certificate/scep-server ca-cert lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
+/certificate/scep-server days-valid 30 15 # chosen by hand from the syntax, not tried
+/certificate/scep-server disabled no yes # yes or no
+/certificate/scep-server next-ca-cert lifecycle-a lifecycle-b needs=/certificate # names of the two items in setup.txt
+/certificate/scep-server request-lifetime 2h 3h # chosen by hand from the syntax, not tried

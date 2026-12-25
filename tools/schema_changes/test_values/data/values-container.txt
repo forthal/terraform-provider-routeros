@@ -1,0 +1,5 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/container/config memory-high 268435456 536870912 # chosen by hand from the syntax, not tried
+/container/config password lifecycle-Test-1 lifecycle-Test-2 # a made-up secret
+/container/config registry-url https://example.com https://example.org # chosen by hand from the syntax, not tried
+/container/config username lifecycle lifecycle-changed # text

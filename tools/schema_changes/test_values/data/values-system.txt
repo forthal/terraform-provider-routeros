@@ -1,0 +1,16 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/system/note note lifecycle lifecycle-changed # text
+/system/ntp/client enabled no yes # yes or no
+/system/ntp/client vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/system/ntp/server auth-key 101 102 needs=/system/ntp/key # names of the two items in setup.txt
+/system/ntp/server vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/system/routerboard/settings auto-upgrade no # fixed: on, the next restart writes the boot firmware
+/system/routerboard/settings baud-rate 9600 57600 # chosen by hand from the syntax, not tried
+/system/routerboard/settings boot-delay 2s 3s # chosen by hand from the syntax, not tried
+/system/routerboard/settings enable-jumper-reset no yes # yes or no
+/system/routerboard/settings enter-setup-on any-key delete-key # from the syntax, not tried
+/system/routerboard/settings init-delay 1s 2s # chosen by hand from the syntax, not tried
+/system/routerboard/settings silent-boot no yes # yes or no
+/system/scheduler comment lifecycle lifecycle%20changed # text
+/system/scheduler disabled no yes # yes or no
+/system/scheduler start-time 10:00:00 11:00:00 # chosen by hand from the syntax, not tried

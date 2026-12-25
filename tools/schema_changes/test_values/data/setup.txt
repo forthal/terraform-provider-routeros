@@ -1,0 +1,101 @@
+# menu path arg=value ... : the items a and b that needs=menu stands for, in this order: see ../README.md
+/interface/bridge /interface/bridge name=lifecycle-a
+/interface/bridge /interface/bridge name=lifecycle-b
+/interface/vxlan /interface/vxlan name=lifecycle-a vni=101
+/interface/vxlan /interface/vxlan name=lifecycle-b vni=102
+/interface/list /interface/list name=lifecycle-a
+/interface/list /interface/list name=lifecycle-b
+/ip/vrf /interface/bridge name=lifecycle-vrf-a
+/ip/vrf /ip/vrf name=lifecycle-a interfaces=lifecycle-vrf-a
+/ip/vrf /interface/bridge name=lifecycle-vrf-b
+/ip/vrf /ip/vrf name=lifecycle-b interfaces=lifecycle-vrf-b
+/routing/table /routing/table name=lifecycle-a fib=
+/routing/table /routing/table name=lifecycle-b fib=
+/ip/firewall/layer7-protocol /ip/firewall/layer7-protocol name=lifecycle-a regexp=a
+/ip/firewall/layer7-protocol /ip/firewall/layer7-protocol name=lifecycle-b regexp=b
+/certificate /certificate name=lifecycle-a common-name=lifecycle-a key-size=prime256v1
+/certificate /certificate name=lifecycle-b common-name=lifecycle-b key-size=prime256v1
+/ip/ipsec/peer /ip/ipsec/peer name=lifecycle-a address=192.0.2.101/32 exchange-mode=ike2 disabled=yes
+/ip/ipsec/peer /ip/ipsec/peer name=lifecycle-b address=192.0.2.102/32 exchange-mode=ike2 disabled=yes
+/ip/ipsec/key/rsa /ip/ipsec/key/rsa name=lifecycle-a key-size=2048
+/ip/ipsec/key/rsa /ip/ipsec/key/rsa name=lifecycle-b key-size=2048
+/ip/ipsec/policy/group /ip/ipsec/policy/group name=lifecycle-a
+/ip/ipsec/policy/group /ip/ipsec/policy/group name=lifecycle-b
+/ip/ipsec/profile /ip/ipsec/profile name=lifecycle-a
+/ip/ipsec/profile /ip/ipsec/profile name=lifecycle-b
+/caps-man/channel /caps-man/channel name=lifecycle-a
+/caps-man/channel /caps-man/channel name=lifecycle-b
+/caps-man/datapath /caps-man/datapath name=lifecycle-a
+/caps-man/datapath /caps-man/datapath name=lifecycle-b
+/caps-man/rates /caps-man/rates name=lifecycle-a
+/caps-man/rates /caps-man/rates name=lifecycle-b
+/caps-man/security /caps-man/security name=lifecycle-a
+/caps-man/security /caps-man/security name=lifecycle-b
+/caps-man/configuration /caps-man/configuration name=lifecycle-a
+/caps-man/configuration /caps-man/configuration name=lifecycle-b
+/interface/wifi/aaa /interface/wifi/aaa name=lifecycle-a
+/interface/wifi/aaa /interface/wifi/aaa name=lifecycle-b
+/interface/wifi/channel /interface/wifi/channel name=lifecycle-a
+/interface/wifi/channel /interface/wifi/channel name=lifecycle-b
+/interface/wifi/configuration /interface/wifi/configuration name=lifecycle-a
+/interface/wifi/configuration /interface/wifi/configuration name=lifecycle-b
+/interface/wifi/datapath /interface/wifi/datapath name=lifecycle-a
+/interface/wifi/datapath /interface/wifi/datapath name=lifecycle-b
+/interface/wifi/interworking /interface/wifi/interworking name=lifecycle-a
+/interface/wifi/interworking /interface/wifi/interworking name=lifecycle-b
+/interface/wifi/security /interface/wifi/security name=lifecycle-a
+/interface/wifi/security /interface/wifi/security name=lifecycle-b
+/interface/wifi/steering /interface/wifi/steering name=lifecycle-a
+/interface/wifi/steering /interface/wifi/steering name=lifecycle-b
+/interface/wireless/security-profiles /interface/wireless/security-profiles name=lifecycle-a
+/interface/wireless/security-profiles /interface/wireless/security-profiles name=lifecycle-b
+/ip/hotspot/profile /ip/hotspot/profile name=lifecycle-a
+/ip/hotspot/profile /ip/hotspot/profile name=lifecycle-b
+/ip/hotspot/user/profile /ip/hotspot/user/profile name=lifecycle-a
+/ip/hotspot/user/profile /ip/hotspot/user/profile name=lifecycle-b
+/ip/hotspot /interface/bridge name=lifecycle-hotspot-a
+/ip/hotspot /ip/hotspot name=lifecycle-a interface=lifecycle-hotspot-a disabled=yes
+/ip/hotspot /interface/bridge name=lifecycle-hotspot-b
+/ip/hotspot /ip/hotspot name=lifecycle-b interface=lifecycle-hotspot-b disabled=yes
+/ip/pool /ip/pool name=lifecycle-a ranges=198.51.100.11-198.51.100.19
+/ip/pool /ip/pool name=lifecycle-b ranges=198.51.100.21-198.51.100.29
+/ip/dhcp-server /interface/bridge name=lifecycle-dhcp-a
+/ip/dhcp-server /ip/dhcp-server name=lifecycle-a interface=lifecycle-dhcp-a disabled=yes
+/ip/dhcp-server /interface/bridge name=lifecycle-dhcp-b
+/ip/dhcp-server /ip/dhcp-server name=lifecycle-b interface=lifecycle-dhcp-b disabled=yes
+/ip/dhcp-server/option /ip/dhcp-server/option name=lifecycle-a code=81 value='a'
+/ip/dhcp-server/option /ip/dhcp-server/option name=lifecycle-b code=82 value='b'
+/ip/dhcp-server/option/sets /ip/dhcp-server/option/sets name=lifecycle-a
+/ip/dhcp-server/option/sets /ip/dhcp-server/option/sets name=lifecycle-b
+/ipv6/dhcp-server/option /ipv6/dhcp-server/option name=lifecycle-a code=81 value='a'
+/ipv6/dhcp-server/option /ipv6/dhcp-server/option name=lifecycle-b code=82 value='b'
+/ipv6/dhcp-client/option /ipv6/dhcp-client/option name=lifecycle-a code=81 value='a'
+/ipv6/dhcp-client/option /ipv6/dhcp-client/option name=lifecycle-b code=82 value='b'
+/queue/simple /queue/simple name=lifecycle-a target=192.0.2.101/32
+/queue/simple /queue/simple name=lifecycle-b target=192.0.2.102/32
+/ipv6/pool /ipv6/pool name=lifecycle-a prefix=2001:db8:21::/48 prefix-length=64
+/ipv6/pool /ipv6/pool name=lifecycle-b prefix=2001:db8:22::/48 prefix-length=64
+/routing/bgp/instance /routing/bgp/instance name=lifecycle-a as=65001
+/routing/bgp/instance /routing/bgp/instance name=lifecycle-b as=65002
+/routing/ospf/instance /routing/ospf/instance name=lifecycle-a
+/routing/ospf/instance /routing/ospf/instance name=lifecycle-b
+/routing/ospf/area /routing/ospf/instance name=lifecycle-area-a
+/routing/ospf/area /routing/ospf/area name=lifecycle-a instance=lifecycle-area-a area-id=0.0.0.1
+/routing/ospf/area /routing/ospf/instance name=lifecycle-area-b
+/routing/ospf/area /routing/ospf/area name=lifecycle-b instance=lifecycle-area-b area-id=0.0.0.2
+/user-manager/limitation /user-manager/limitation name=lifecycle-a
+/user-manager/limitation /user-manager/limitation name=lifecycle-b
+/user-manager/profile /user-manager/profile name=lifecycle-a
+/user-manager/profile /user-manager/profile name=lifecycle-b
+/user-manager/user /user-manager/user name=lifecycle-a
+/user-manager/user /user-manager/user name=lifecycle-b
+/user-manager/user/group /user-manager/user/group name=lifecycle-a
+/user-manager/user/group /user-manager/user/group name=lifecycle-b
+/system/ntp/key /system/ntp/key key-id=101 name=lifecycle-a val=lifecycle-Test-1
+/system/ntp/key /system/ntp/key key-id=102 name=lifecycle-b val=lifecycle-Test-2
+/ip/smb/users /ip/smb/users name=lifecycle-a password=lifecycle-Test-1
+/ip/smb/users /ip/smb/users name=lifecycle-b password=lifecycle-Test-2
+/zerotier /zerotier name=lifecycle-a port=9991 disabled=yes
+/zerotier /zerotier name=lifecycle-b port=9992 disabled=yes
+/file /file name=lifecycle-a.txt contents=0.0.0.0%20a.example
+/file /file name=lifecycle-b.txt contents=0.0.0.0%20b.example

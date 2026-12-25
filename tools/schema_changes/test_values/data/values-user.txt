@@ -1,0 +1,8 @@
+# path argument value [value] [with=arg=value,..] [needs=menu,..] # source: see ../README.md
+/user/aaa accounting yes no # yes or no
+/user/aaa default-group read full # measured, see lists/
+/user/aaa exclude-groups full read # measured, see lists/
+/user/aaa interim-update 1m 2m # chosen by hand from the syntax, not tried
+/user/group comment lifecycle lifecycle%20changed # text
+/user/group name lifecycle lifecycle-changed # text
+/user/group skin default # fixed: another skin is a file made in WebFig

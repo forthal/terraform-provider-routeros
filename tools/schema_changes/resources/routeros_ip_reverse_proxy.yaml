@@ -52,45 +52,14 @@ attributes:
 test:
   fixed:
     disabled: It can cut the connection of the test, see careful. A rule without it is on.
-  config:
-    why: Certificates and VRFs to name.
-    hcl: |
-      resource "routeros_system_certificate" "a" {
-        name        = "lifecycle-a"
-        common_name = "lifecycle-a"
-        key_size    = "prime256v1"
-        trusted     = true
-        sign {}
-      }
-      resource "routeros_system_certificate" "b" {
-        name        = "lifecycle-b"
-        common_name = "lifecycle-b"
-        key_size    = "prime256v1"
-        trusted     = true
-        sign {}
-      }
-      resource "routeros_interface_bridge" "a" {
-        name = "lifecycle-a"
-      }
-      resource "routeros_interface_bridge" "b" {
-        name = "lifecycle-b"
-      }
-      resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
-        interfaces = [routeros_interface_bridge.a.name]
-      }
-      resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
-        interfaces = [routeros_interface_bridge.b.name]
-      }
   values:
-    certificate: [{ref: routeros_system_certificate.a.name, is: lifecycle-a}, {ref: routeros_system_certificate.b.name, is: lifecycle-b}]
+    certificate: {object: /certificate}
     comment: [lifecycle, lifecycle changed]
     disabled: [true, true]
     ip_address: [192.0.2.1, "2001:db8::1"]
     port: [8080, 8081]
     sni: [a.example.com, b.example.com]
-    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vrf: {object: /ip/vrf}
 probe:
   required: The manual requires sni, ip-address and port. Is that so?
   disabled: >-

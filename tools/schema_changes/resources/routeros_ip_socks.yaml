@@ -59,30 +59,13 @@ attributes:
     list: false
     description: The VRF that clients come from. The port is closed in all others.
 test:
-  config:
-    why: VRFs for the server.
-    hcl: |
-      resource "routeros_interface_bridge" "a" {
-        name = "lifecycle-a"
-      }
-      resource "routeros_interface_bridge" "b" {
-        name = "lifecycle-b"
-      }
-      resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
-        interfaces = [routeros_interface_bridge.a.name]
-      }
-      resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
-        interfaces = [routeros_interface_bridge.b.name]
-      }
   values:
     auth_method: [none, password]
     connection_idle_timeout: [3m, 5m]
     max_connections: [100, 300]
     port: [1081, 1082]
     version: ["4", "5"]
-    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vrf: {object: /ip/vrf}
 probe:
   auth_method: Is password refused with version=4? Is the default none, and does none clear it?
   connection_idle_timeout: Is the default 2m?

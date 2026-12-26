@@ -104,7 +104,8 @@ func TestKeywordChecks(t *testing.T) {
 		{"routeros_interface_bridge_filter", map[string]interface{}{"chain": "forward", "action": "accept", "mac_protocol": "80"}, ""},
 		// The validation the attribute has stays.
 		{"routeros_interface_ethernet", map[string]interface{}{"name": "n", "factory_name": "ether1", "speed": "auto"}, "Since RouterOS v7.12"},
-		{"routeros_ip_firewall_filter", map[string]interface{}{"chain": "in", "action": "accept"}, ""}, // the name of a chain
+		{"routeros_ip_firewall_filter", map[string]interface{}{"chain": "in", "action": "accept"}, ""},  // the name of a chain
+		{"routeros_queue_interface", map[string]interface{}{"interface": "ether1", "queue": "def"}, ""}, // the name of a queue type
 		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dst", "action": "jump", "jump_target": "sr", "packet_mark": "no"}, ""},
 		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dst", "action": "mark-packet", "new_packet_mark": "no"}, ""},
 		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dstnat", "action": "dst-na"}, `to be one of`},

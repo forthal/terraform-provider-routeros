@@ -92,11 +92,12 @@ func createUpdateBy(s map[string]*schema.Schema, attribute string, send bool) fu
 			return diag.FromErr(err)
 		}
 
-		// Resource not found.
+		// RouterOS has no such item, and the resource cannot add one.
 		if len(*res) == 0 {
 			d.SetId("")
+			err := fmt.Errorf("no item with %s=%s in %s", SnakeToKebab(attribute), d.Get(attribute), metadata.Path)
 			ColorizedDebug(ctx, fmt.Sprintf(ErrorMsgPatch, err))
-			return diag.FromErr(errorNoLongerExists)
+			return diag.FromErr(err)
 		}
 
 		d.SetId((*res)[0].GetID(Id))

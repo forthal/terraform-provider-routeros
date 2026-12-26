@@ -40,7 +40,6 @@ func ResourceIpSocks() *schema.Resource {
 			Description:  "TCP port of the server.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
-		// ValidateFunc (own): Two words that are numbers.
 		"version": {
 			Type:     schema.TypeString,
 			Optional: true,

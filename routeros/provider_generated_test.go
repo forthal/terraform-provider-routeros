@@ -104,6 +104,16 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
+	"/ipv6/dhcp-relay": {
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65001", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65002", "name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"dhcp-server": "2001:db8::1", "disabled": "yes", "interface": "bridge", "name": "t012a"},
+	},
+	"/ipv6/dhcp-relay/option": {
+		item: MikrotikItem{"code": "1", "name": "t012a"},
+	},
 	"/ipv6/dhcp-server/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -163,6 +173,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
+	},
+	"/routing/ospf/static-neighbor": {
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
+			{"/routing/ospf/area", MikrotikItem{"instance": "lifecycle-instance", "name": "lifecycle-1"}},
+			{"/routing/ospf/area", MikrotikItem{"area-id": "0.0.0.2", "instance": "lifecycle-instance", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
 	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
@@ -257,12 +275,34 @@ var generatedClearedMenus = []clearedMenu{
 		allow-disable-external-interface=yes | no
 		show-dummy-rule=no | yes`,
 	},
+	{path: "/ipv6/dhcp-relay",
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65001", "name": "t012-extra1"}},
+			{"/ipv6/dhcp-relay/option", MikrotikItem{"code": "65002", "name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"dhcp-server": "2001:db8::1", "disabled": "yes", "interface": "bridge", "name": "t012a"},
+		fields: `
+		dhcp-options=t012-extra2 | client_mac
+		link-address=2001:db8::1 | ::
+		store-relayed-bindings=yes | no`,
+	},
+	{path: "/ipv6/dhcp-relay/option",
+		item: MikrotikItem{"code": "1", "name": "t012a"},
+		fields: `
+		only-if-mac-available=yes | no
+		value='t012a' | empty`,
+	},
 	{path: "/ipv6/firewall/raw",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
 		address-list=t012a action=add-src-to-address-list | empty
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty`,
+	},
+	{path: "/ipv6/nd/prefix/default",
+		fields: `
+		autonomous=no | yes
+		dhcp6-pd-preferred=yes | no`,
 	},
 	{path: "/ipv6/nd/proxy",
 		needs: []unsettableNeed{
@@ -272,6 +312,26 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 		fields: `
 		address=2001:db8::1 | ::`,
+	},
+	{path: "/ipv6/nd/settings",
+		fields: `
+		router-advertisement-ignored-options=dns | empty
+		router-advertisement-route-distance=2 | 1`,
+	},
+	{path: "/queue/interface",
+		pick: MikrotikItem{"interface": "ether2"},
+		fields: `
+		queue=default-small | as default-queue`,
+	},
+	{path: "/routing/ospf/static-neighbor",
+		needs: []unsettableNeed{
+			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},
+			{"/routing/ospf/area", MikrotikItem{"instance": "lifecycle-instance", "name": "lifecycle-1"}},
+			{"/routing/ospf/area", MikrotikItem{"area-id": "0.0.0.2", "instance": "lifecycle-instance", "name": "lifecycle-2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1%bridge", "area": "lifecycle-1", "disabled": "yes"},
+		fields: `
+		instance-id=1 | 0`,
 	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{

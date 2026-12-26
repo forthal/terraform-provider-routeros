@@ -1,5 +1,5 @@
 # routeros_tool_graphing (Resource)
-Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`, `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`.
+Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`, `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform

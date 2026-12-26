@@ -2185,6 +2185,13 @@
 /ipv6/dhcp-client use-peer-dns cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ipv6/dhcp-client validate-server-duid cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ipv6/dhcp-client/option value unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; other: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; full: no other argument has a value to try
+/ipv6/dhcp-relay delay-threshold cleared ways=empty,none,no,0 value=10s items=needed,other,full new=none,none,none
+/ipv6/dhcp-relay dhcp-options cleared ways=client_mac value=t012-extra1 items=needed,other,full new=client_mac,client_mac,client_mac
+/ipv6/dhcp-relay disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/dhcp-relay disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ipv6/dhcp-relay disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/dhcp-relay disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ipv6/dhcp-relay link-address cleared ways=:: value=2001:db8::1 items=needed,other,full new=::,::,::
+/ipv6/dhcp-relay store-relayed-bindings cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ipv6/dhcp-relay/option only-if-mac-available cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ipv6/dhcp-relay/option value cleared ways=empty value='t012a' items=needed,other,full new=,,
 /ipv6/dhcp-server address-lists cleared ways=empty value=t012a items=needed,other,full new=,,
 /ipv6/dhcp-server address-pool cleared ways=empty,static-only value=t012a items=needed,other,full new=static-only,static-only,static-only
 /ipv6/dhcp-server allow-dual-stack-queue cleared ways=yes value=no items=needed,other,full new=-,-,-
@@ -2466,9 +2473,15 @@
 /ipv6/nd/prefix preferred-lifetime cleared ways=1w value=10s items=needed,other,full new=1w,1w,1w
 /ipv6/nd/prefix prefix cleared ways=::/64 value=2001:db8:1::/64 items=needed,other new=::/64,::/64
 /ipv6/nd/prefix valid-lifetime unknown # measured on 1 item(s), and it takes two: needed: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime; other: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime
+/ipv6/nd/prefix/default autonomous cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ipv6/nd/prefix/default dhcp6-pd-preferred cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ipv6/nd/prefix/default preferred-lifetime cleared ways=1w value=10s items=as%20found,others%20changed new=1w,1w
+/ipv6/nd/prefix/default valid-lifetime unknown # measured on 0 item(s), and it takes two: as found: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime
 /ipv6/nd/proxy address cleared ways=:: value=2001:db8::1 items=needed,full new=::,::
 /ipv6/nd/proxy disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ipv6/nd/proxy interface unknown # measured on 0 item(s), and it takes two: needed: a new item has *0, a number that RouterOS gives, and nothing else cleared it; full: a new item has *0, a number that RouterOS gives, and nothing else cleared it
+/ipv6/nd/settings router-advertisement-ignored-options cleared ways=empty value=dns items=as%20found,others%20changed new=,
+/ipv6/nd/settings router-advertisement-route-distance cleared ways=1 value=2 items=as%20found,others%20changed new=1,1
 /ipv6/pool from-pool cleared ways=empty value=t012b items=needed,other new=-,-
 /ipv6/pool prefix unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: prefix and/or parent pool name must be specified; other: no item without it: failure: prefix and/or parent pool name must be specified; full: no item without it: failure: prefix and/or parent pool name must be specified
 /ipv6/route blackhole unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
@@ -2547,6 +2560,7 @@
 /ppp/secret remote-ipv6-prefix cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
 /ppp/secret routes cleared ways=empty value=t012a items=needed,other,full new=,,
 /ppp/secret service cleared ways=any value=async items=needed,other,full new=any,any,any
+/queue/interface queue cleared ways=only-hardware-queue value=default-small items=as%20found,another%20item new=only-hardware-queue,only-hardware-queue
 /queue/simple bucket-size cleared ways=0.1/0.1 value=0.2/0.2 items=needed,full new=0.1/0.1,0.1/0.1
 /queue/simple burst-limit cleared ways=0/0 value=2000000/2000000 items=needed,full new=0/0,0/0
 /queue/simple burst-threshold cleared ways=0,0/0 value=1 items=needed,full new=0/0,0/0
@@ -2842,6 +2856,9 @@
 /routing/ospf/interface-template transmit-delay cleared ways=1s value=10s items=needed,full new=1s,1s
 /routing/ospf/interface-template type cleared ways=broadcast value=nbma items=needed,full new=broadcast,broadcast
 /routing/ospf/interface-template use-bfd cleared ways=unset value=yes items=needed,full new=-,-
+/routing/ospf/static-neighbor disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/ospf/static-neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /routing/ospf/static-neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/ospf/static-neighbor disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/routing/ospf/static-neighbor instance-id cleared ways=0 value=1 items=needed,other,full new=0,0,0
+/routing/ospf/static-neighbor poll-interval cleared ways=2m value=10s items=needed,other,full new=2m,2m,2m
 /routing/rule action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken lookup (then "lookup"), lookup-only-in-table (then "lookup-only-in-table"), mangle (then "mangle"), unreachable (then "unreachable"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/rule chain cleared ways=unset value=mangle items=needed,full new=-,-
 /routing/rule disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/rule disabled=no: a rule can take the way back from the connection; full: no item without it: the probe does not write /routing/rule disabled=no: a rule can take the way back from the connection

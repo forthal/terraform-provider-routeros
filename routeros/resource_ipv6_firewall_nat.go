@@ -197,9 +197,10 @@ func ResourceIPv6FirewallNat() *schema.Resource {
 				"rate[/time],burst:mode.",
 		},
 		"log": {
-			Type:             schema.TypeBool,
-			Optional:         true,
-			Description:      "Add a message to the system log.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Add a message to the system log. `false` keeps it off. Without the attribute, a log that " +
+				"somebody turned on by hand on the router stays on.",
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"log_prefix": {

@@ -33,7 +33,7 @@ func ResourceToolGraphing() *schema.Resource {
 	return &schema.Resource{
 		Description: "Settings for all graphs of the router. What has a graph, and who may see it, is in " +
 			"`routeros_tool_graphing_interface`, `routeros_tool_graphing_queue` and " +
-			"`routeros_tool_graphing_resource`.",
+			"`routeros_tool_graphing_resource`. `terraform destroy` leaves the values on the router.",
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),

@@ -1,3 +1,23 @@
+## [2.20.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.19.0...v2.20.0) (2026-12-26)
+
+### Features
+
+* **interface_bridge_nat:** add the NAT rules of a bridge ([4a25f26](https://github.com/forthal/terraform-provider-routeros/commit/4a25f26d1fbda534a6a8879211f8bf1c56202485))
+* **ip_dhcp_server_alert:** add the alerts about unknown DHCP servers ([e41a428](https://github.com/forthal/terraform-provider-routeros/commit/e41a428623f71e566689e2e1d67499e09c7fba47))
+* **ipv6_firewall_raw:** add the raw table of the IPv6 firewall ([c0ec674](https://github.com/forthal/terraform-provider-routeros/commit/c0ec674b9cf74a85c438522129e7f5b69e8dd34d))
+* **system_ntp_client_servers:** add the servers of the NTP client ([a5d01f6](https://github.com/forthal/terraform-provider-routeros/commit/a5d01f64765dac3fc88df0f7139d897c4a8aff1f))
+* **system_ntp_key:** add the keys of the NTP client and server ([2a395b0](https://github.com/forthal/terraform-provider-routeros/commit/2a395b037bbe3a977f891d2e683fd3fcbf972a81))
+* **system_ntp_server:** use an NTP key that the same apply has just added ([76c6d57](https://github.com/forthal/terraform-provider-routeros/commit/76c6d5746b2824b40b8a7c47291eea205b784d05))
+
+### Bug Fixes
+
+* **interface_bridge_filter:** refuse in the plan the addresses that RouterOS refuses, and take a netmask ([17ef987](https://github.com/forthal/terraform-provider-routeros/commit/17ef987f27639bc6e5e34791087a54fdef0328cd))
+* **interface_wireguard:** show no change for the same private key in another form ([9f0b371](https://github.com/forthal/terraform-provider-routeros/commit/9f0b37165b0df282b18965d4836b25e04d948b44))
+* **ipv6_firewall_raw:** show no change for an address in another form ([ca7950b](https://github.com/forthal/terraform-provider-routeros/commit/ca7950b724a266b23f82fc4112b15900e72691e1))
+* **provider:** count the changes of a `safe_mode` check without long answers ([1b4a31a](https://github.com/forthal/terraform-provider-routeros/commit/1b4a31abe1e4201f8fb29b65606396feb4afb472))
+* **provider:** name the matchers of a provisioning rule first when they are cleared ([988f65f](https://github.com/forthal/terraform-provider-routeros/commit/988f65ffac2df184a5962e65485ae2d0fae2a46e))
+* **provider:** undo all changes made together, with `safe_mode` ([b8f97c1](https://github.com/forthal/terraform-provider-routeros/commit/b8f97c1e8f2ca266d66dded3eac654dba0430d08))
+
 ## [2.19.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.18.0...v2.19.0) (2026-12-25)
 
 ### Features

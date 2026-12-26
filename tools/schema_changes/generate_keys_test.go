@@ -427,6 +427,92 @@ func partWith(t *testing.T, resource, keys string) *ownPart {
 	return own
 }
 
+// in_use is for what a destroy leaves, and a resource from before needs none.
+func TestGenerateInUse(t *testing.T) {
+	for _, tt := range []struct{ resource, keys, want string }{
+		{"routeros_ipv6_dhcp_relay", "{}", ""}, // The destroy removes the item, and the reference with it.
+		{"routeros_ipv6_dhcp_relay", "in_use: {dhcp_options: A test.}", "in_use: a destroy removes the item of /ipv6/dhcp-relay first"},
+		{"routeros_ipv6_nd_settings", "{}", ""}, // no reference
+		{"routeros_ipv6_nd_settings", "in_use: {queue: A test.}", "in_use: /ipv6/nd/settings has no argument for queue"},
+		{"routeros_ipv6_nd_settings", `in_use: {router_advertisement_route_distance: ""}`, "in_use: no reason for router_advertisement_route_distance"},
+	} {
+		_, err := testFacts(t).generate(partWith(t, "../../resources/"+tt.resource, tt.keys))
+		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
+			t.Errorf("%s, %s: want %q, got %v", tt.resource, tt.keys, tt.want, err)
+		}
+	}
+}
+
+// The documentation of a new resource says that a destroy leaves the values, where there is nothing to remove.
+func TestGenerateDestroyLeaves(t *testing.T) {
+	f := testFacts(t)
+	const extra = "extra: [{kind: own, set: %s, to: other(resSchema), why: A test.}]"
+	for _, tt := range []struct {
+		name, keys string
+		want       bool
+	}{
+		{"routeros_ipv6_nd_settings", "{}", true},                                 // TestGenerateAdopted has an item that RouterOS makes.
+		{"routeros_ipv6_nd_settings", fmt.Sprintf(extra, "DeleteContext"), false}, // It does something else.
+		{"routeros_ipv6_nd_settings", fmt.Sprintf(extra, "UpdateContext"), true},
+		{"routeros_ipv6_dhcp_relay", "{}", false}, // The destroy removes it.
+		{"routeros_ip_upnp", "{}", false},         // A resource from before says it in its own words, or not.
+	} {
+		g, err := f.generate(partWith(t, "../../resources/"+tt.name, tt.keys))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := slices.ContainsFunc(g.resourceFields(), func(f field) bool {
+			text := regexp.MustCompile(`" \+\s+"`).ReplaceAllString(f.value, "") // It is written in several lines.
+			return f.name == "Description" && strings.Contains(text, destroyLeaves)
+		})
+		if got != tt.want {
+			t.Errorf("%s, %s: %v, want %v", tt.name, tt.keys, got, tt.want)
+		}
+	}
+}
+
+// Words that are numbers are asked about as any others, and a name keeps the length that the syntax gives.
+func TestGenerateNumbersAndLengths(t *testing.T) {
+	f := testFacts(t)
+	const asked = "words: closed, if %s are all it takes, or open"
+	for _, tt := range []struct {
+		menu, arg, words string
+		existing         bool
+		want             string // in the attribute
+		gap              string
+	}{
+		{menu: "/ip/socks", arg: "version", gap: fmt.Sprintf(asked, "4, 5")},
+		{menu: "/ip/socks", arg: "version", words: "closed", want: `validation.StringInSlice([]string{"4", "5"}, false)`},
+		{menu: "/ip/socks", arg: "version", words: "open"},
+		{menu: "/ip/socks", arg: "version", existing: true},
+		{menu: "/ip/traffic-flow/target", arg: "version", words: "closed", want: `{"1", "5", "9", "ipfix"}`},
+		{menu: "/ip/socks/users", arg: "name", want: "validation.StringLenBetween(1, 255)"},
+		{menu: "/ip/socks/users", arg: "name", existing: true, want: `KeyName: PropName("A test.")`},
+		{menu: "/ip/pool", arg: "name", want: `KeyName: PropName("A test.")`},
+	} {
+		list := false
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Existing: tt.existing, Attributes: map[string]ownAttribute{
+			tt.arg: {Description: "A test.", List: &list, Words: tt.words}},
+			Removal: map[string][]string{"unknown": {tt.arg}}}
+		info, _ := f.info(tt.menu)
+		a, err := f.argument(own, info, tt.arg, tt.arg, "", false)
+		if got := err != nil && strings.Contains(err.Error(), asked[:len("words: closed")]); got != (tt.gap != "") || got && !strings.Contains(err.Error(), tt.gap) {
+			t.Errorf("%s %s, words %q: want %q, got %v", tt.menu, tt.arg, tt.words, tt.gap, err)
+		}
+		if a == nil {
+			t.Errorf("%s %s: no attribute: %v", tt.menu, tt.arg, err)
+			continue
+		}
+		text := a.helper
+		for _, field := range a.fields {
+			text += "\n" + field.name + ": " + field.value
+		}
+		if !strings.Contains(text, tt.want) || tt.want == "" && strings.Contains(text, "ValidateFunc") {
+			t.Errorf("%s %s, words %q, existing %t: want %q in\n%s", tt.menu, tt.arg, tt.words, tt.existing, tt.want, text)
+		}
+	}
+}
+
 // The router makes the items, and the resource takes the one of the interface.
 func TestGenerateAdopted(t *testing.T) {
 	f := testFacts(t)
@@ -437,6 +523,7 @@ docs: https://example.com
 secrets: {}
 adopted: {by: interface, why: A test.}
 careful: {interface: {only: [ether2], why: A test.}}
+in_use: {queue: A test.}
 removal: {unknown: [queue]}
 example: |
   resource "routeros_queue_interface" "test" {
@@ -495,6 +582,14 @@ test:
 			t.Errorf("%v: after the probe: %v", interfaces, err)
 		}
 	}
+	// A destroy leaves the name of a queue type there.
+	left := strings.Replace(part, "in_use: {queue: A test.}\n", "", 1)
+	if _, err := generate(left); err == nil || !strings.Contains(err.Error(), "gap: in_use: queue seems to name an item") {
+		t.Errorf("a reference that a destroy leaves: %v", err)
+	}
+	if _, err := generate(left + "existing: true\n"); err != nil && strings.Contains(err.Error(), "in_use") {
+		t.Errorf("a resource from before: %v", err)
+	}
 	if _, err := generate(strings.Replace(part, "by: interface", "by: port", 1)); err == nil || !strings.Contains(err.Error(), "/queue/interface shows no port") {
 		t.Errorf("by a field that is not there: %v", err)
 	}
@@ -510,7 +605,7 @@ test:
 	}
 	resource, test := source(g.source()), source(f.testData(g))
 	for _, w := range []string{`CreateContext: DefaultCreateUpdateBy(resSchema, "interface"),`, `UpdateContext: DefaultCreateUpdateBy(resSchema, "interface"),`,
-		"DeleteContext: DefaultSystemDelete(resSchema),", "Required: true,\n ForceNew: true,"} {
+		"DeleteContext: DefaultSystemDelete(resSchema),", destroyLeaves, "Required: true,\n ForceNew: true,"} {
 		if !strings.Contains(resource, w) {
 			t.Errorf("no %s in\n%s", w, resource)
 		}

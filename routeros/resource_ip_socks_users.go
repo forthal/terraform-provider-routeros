@@ -14,7 +14,6 @@ func ResourceIpSocksUsers() *schema.Resource {
 		MetaId:           PropId(Id),
 
 		KeyDisabled: PropDisabledRw,
-		// ValidateFunc (own): The dumps have min length 1, max length 255, which the generator does not read.
 		KeyName: {
 			Type:         schema.TypeString,
 			Required:     true,

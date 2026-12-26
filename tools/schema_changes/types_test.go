@@ -449,3 +449,22 @@ func TestNotProbedDocumented(t *testing.T) {
 		t.Error("no not-probed line read")
 	}
 }
+
+// A range is no word, and values that name something have no words to choose from.
+func TestOpenWords(t *testing.T) {
+	for _, tt := range []struct {
+		t       rosType
+		numbers bool
+		want    string
+	}{
+		{rosType{Open: true, Words: []string{"ipfix"}, Ints: []intRange{{9, 9}, {1, 1}}}, true, "1 9 ipfix"},
+		{rosType{Open: true, Words: []string{"ipfix"}, Ints: []intRange{{9, 9}, {1, 1}}}, false, "ipfix"},
+		{rosType{Open: true, Words: []string{"any"}, Ints: []intRange{{1, 5}}}, true, "any"},
+		{rosType{Open: true, Names: true, Words: []string{"any"}}, true, ""},
+		{rosType{Words: []string{"any"}}, true, ""},
+	} {
+		if got := strings.Join(tt.t.openWords(tt.numbers), " "); got != tt.want {
+			t.Errorf("%+v, numbers %t: %q, want %q", tt.t, tt.numbers, got, tt.want)
+		}
+	}
+}

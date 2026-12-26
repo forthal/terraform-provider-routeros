@@ -1134,6 +1134,10 @@
 /ipv6/dhcp-client prefix-address-lists list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /ipv6/dhcp-client prefix-hint single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/dhcp-client request list order=refused dup=dropped values=address,info
+/ipv6/dhcp-relay dhcp-options list order=kept dup=kept values=t012-extra1,t012-extra2
+/ipv6/dhcp-relay dhcp-server list order=kept dup=kept values=2001:db8::1,2001:db8::2
+/ipv6/dhcp-relay interface single values=bridge,ether2
+/ipv6/dhcp-relay link-address single values=2001:db8::1,2001:db8::2
 /ipv6/dhcp-server address-lists list order=kept dup=kept values=t012a,t012b
 /ipv6/dhcp-server address-pool both order=kept dup=kept values=t012a,t012b
 /ipv6/dhcp-server dhcp-option list order=kept dup=kept values=t012-extra1,t012-extra2
@@ -1324,6 +1328,7 @@
 /ipv6/nd/prefix prefix single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/nd/proxy address single values=2001:db8::1,2001:db8::2
 /ipv6/nd/proxy interface single values=t012-extra1,t012-extra2
+/ipv6/nd/settings router-advertisement-ignored-options list order=sorted dup=dropped values=dns,mtu
 /ipv6/pool prefix single values=2001:db8::/48,2001:db8:1::/48
 /ipv6/route blackhole unknown # no sample value
 /ipv6/route check-gateway single values=arp,bfd
@@ -1364,6 +1369,7 @@
 /ppp/secret remote-ipv6-prefix single values=2001:db8:1::/64,2001:db8:2::/64
 /ppp/secret routes both order=kept dup=kept values=t012a,t012b
 /ppp/secret service single values=any,async
+/queue/interface queue single values=default-small,ethernet-default
 /queue/simple bucket-size single values=0.1/0.1,0.2/0.2
 /queue/simple burst-limit single values=2000000/2000000,3000000/3000000
 /queue/simple burst-threshold single values=1,2 read=1/0,2/0
@@ -1491,6 +1497,8 @@
 /routing/ospf/interface-template networks list order=kept dup=kept values=192.0.2.0/24,198.51.100.0/24
 /routing/ospf/interface-template passive unknown # no sample value
 /routing/ospf/interface-template type single values=broadcast,nbma
+/routing/ospf/static-neighbor address single values=192.0.2.1%25bridge,192.0.2.2%25bridge
+/routing/ospf/static-neighbor area single values=lifecycle-1,lifecycle-2
 /routing/rule action single values=drop,lookup
 /routing/rule chain both order=kept dup=kept values=mangle,user
 /routing/rule dst-address single values=bridge,ether2

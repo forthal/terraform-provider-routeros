@@ -74,6 +74,9 @@ type ownPart struct {
 	// known. The state keeps the value of the configuration, the documentation says
 	// what follows from it, and the test does not look for it on a router.
 	NotShown map[string]string `yaml:"not_shown"`
+	// InUse are attributes that name an item of another menu, in a resource whose destroy
+	// leaves the values: what RouterOS does when that item is removed meanwhile.
+	InUse map[string]string `yaml:"in_use"`
 	// Harmless are attributes that protect the router in another menu, and why they do
 	// not in this one (routeros/provider_protective_attributes.go).
 	Harmless map[string]string `yaml:"harmless"`
@@ -839,6 +842,19 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("skipped", own.Skipped)
 	reasons("not_shown", own.NotShown)
 	reasons("harmless", own.Harmless)
+	reasons("in_use", own.InUse)
+	known("in_use", slices.Collect(maps.Keys(own.InUse))...)
+	if len(own.InUse) > 0 && info.has("add") {
+		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
+	}
+	for _, n := range slices.Sorted(maps.Keys(attributes)) {
+		if info.has("add") || own.Existing || own.InUse[n] != "" {
+			continue
+		}
+		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open {
+			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none", n)
+		}
+	}
 	for n := range own.NotShown {
 		switch {
 		case attributes[n] == "":
@@ -1322,13 +1338,13 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		gap("list: one value or several; the probe has not written %s of %s", arg, own.Menu)
 	}
 	words := t.closedEnum()
-	if t.Open && !t.Bool && len(t.Words) > 0 && !t.Names && !t.Other {
+	if all := t.openWords(!own.Existing); len(all) > 0 {
 		switch a.Words {
 		case "closed":
-			words = true
+			words, t.Words = true, all
 		case "open":
 		default:
-			gap("words: closed, if %s are all it takes, or open", strings.Join(t.Words, ", "))
+			gap("words: closed, if %s are all it takes, or open", strings.Join(all, ", "))
 		}
 	}
 	quoted := func() string { return goWords(t.Words) }
@@ -1508,7 +1524,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 
 	switch {
 	case a.Use != "":
-	case name == "name" && a.standard() && !secret:
+	case name == "name" && a.standard() && !secret && (own.Existing || validate == ""): // PropName has no check
 		if replaced {
 			out.helper = "KeyName: PropNameForceNewRw"
 		} else {
@@ -1800,11 +1816,18 @@ func (g *generated) body() string {
 	return b.String()
 }
 
+// destroyLeaves is in the documentation of a new resource that has nothing to remove, and no destroy of its own.
+const destroyLeaves = "`terraform destroy` leaves the values on the router."
+
 // resourceFields are the fields of the schema.Resource.
 func (g *generated) resourceFields() []field {
 	o := g.own
 	var fields []field
 	description := o.Description
+	ownDestroy := slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "DeleteContext" })
+	if !g.info.has("add") && !o.Existing && !ownDestroy {
+		description = strings.TrimSpace(description + " " + destroyLeaves)
+	}
 	if g.since != "" {
 		description = strings.TrimSpace(description + " RouterOS " + g.since + "+.")
 	}

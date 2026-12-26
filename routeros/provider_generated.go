@@ -23,10 +23,16 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_socks_users":               ResourceIpSocksUsers,
 	"routeros_ip_upnp":                      ResourceUPNPSettings,
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_relay":              ResourceIpv6DhcpRelay,
+	"routeros_ipv6_dhcp_relay_option":       ResourceIpv6DhcpRelayOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
 	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
+	"routeros_ipv6_nd_prefix_default":       ResourceIpv6NdPrefixDefault,
 	"routeros_ipv6_nd_proxy":                ResourceIpv6NdProxy,
+	"routeros_ipv6_nd_settings":             ResourceIpv6NdSettings,
+	"routeros_queue_interface":              ResourceQueueInterface,
+	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_tool_graphing":                ResourceToolGraphing,
@@ -43,6 +49,7 @@ var generatedUnsettableFields = map[string][]string{
 var generatedQuietLists = map[string][]string{
 	"/ip/dhcp-server/alert": {"valid-server"},
 	"/ip/smb/shares":        {"invalid-users", "valid-users"},
+	"/ipv6/dhcp-relay":      {"dhcp-server"},
 	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
 }
 
@@ -97,11 +104,31 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
 	},
+	"/ipv6/dhcp-relay": {
+		"::":         {"link-address"},
+		"client_mac": {"dhcp-options"},
+		"no":         {"store-relayed-bindings"},
+	},
+	"/ipv6/dhcp-relay/option": {
+		"empty": {"value"},
+		"no":    {"only-if-mac-available"},
+	},
 	"/ipv6/firewall/raw": {
 		"empty": {"address-list", "jump-target", "log-prefix"},
 	},
+	"/ipv6/nd/prefix/default": {
+		"no":  {"dhcp6-pd-preferred"},
+		"yes": {"autonomous"},
+	},
 	"/ipv6/nd/proxy": {
 		"::": {"address"},
+	},
+	"/ipv6/nd/settings": {
+		"1":     {"router-advertisement-route-distance"},
+		"empty": {"router-advertisement-ignored-options"},
+	},
+	"/routing/ospf/static-neighbor": {
+		"0": {"instance-id"},
 	},
 	"/system/ntp/client/servers": {
 		"10":   {"max-poll"},

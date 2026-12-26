@@ -22,8 +22,6 @@ example: |
 attributes:
   name:
     description: Name to log in with, up to 255 characters.
-    own:
-      - {kind: own, set: ValidateFunc, to: "validation.StringLenBetween(1, 255)", why: "The dumps have min length 1, max length 255, which the generator does not read."}  # until the standard has it: the length of a text
   only_one:
     description: The setting `only-one` of RouterOS, which its manual does not explain; by its name, one login of the user at a time.
   password:

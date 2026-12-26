@@ -109,7 +109,9 @@ var newItems = []struct {
 
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
-var newSettings = []string{"/interface/wifi/cap", "/interface/wifi/capsman", "/ip/socks", "/ip/upnp"}
+var newSettings = []string{
+	"/interface/wifi/cap", "/interface/wifi/capsman", "/ip/socks", "/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
+}
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears
 // in some item, by menu and then by field.
@@ -121,7 +123,7 @@ func zeroFields() map[string]map[string]leftOutZero {
 		if _, ok := s[MetaResourcePath]; !ok {
 			continue
 		}
-		r := leftOutResource{resources[name].CoreConfigSchema().ImpliedType(), shownWhenLeftOut(s), s}
+		r := leftOutResource{stateType: resources[name].CoreConfigSchema().ImpliedType(), names: shownWhenLeftOut(s), schema: s}
 		none, fields, path := cty.NullVal(r.stateType), attributeFields(s), s[MetaResourcePath].Default.(string)
 		for _, attribute := range r.names {
 			zero := cty.False

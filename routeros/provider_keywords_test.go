@@ -105,6 +105,13 @@ func TestKeywordChecks(t *testing.T) {
 		// The validation the attribute has stays.
 		{"routeros_interface_ethernet", map[string]interface{}{"name": "n", "factory_name": "ether1", "speed": "auto"}, "Since RouterOS v7.12"},
 		{"routeros_ip_firewall_filter", map[string]interface{}{"chain": "in", "action": "accept"}, ""}, // the name of a chain
+		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dst", "action": "jump", "jump_target": "sr", "packet_mark": "no"}, ""},
+		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dst", "action": "mark-packet", "new_packet_mark": "no"}, ""},
+		{"routeros_interface_bridge_nat", map[string]interface{}{"chain": "dstnat", "action": "dst-na"}, `to be one of`},
+		{"routeros_ipv6_firewall_raw", map[string]interface{}{"chain": "pre", "action": "jump", "jump_target": "out", "packet_mark": "no"}, ""},
+		{"routeros_ipv6_firewall_raw", map[string]interface{}{"chain": "prerouting", "action": "acc"}, `to be one of`},
+		{"routeros_ipv6_firewall_raw", map[string]interface{}{"chain": "prerouting", "action": "accept", "hop_limit": "eq:64"},
+			`"eq" is an abbreviation of "equal"`},
 		{"routeros_ppp_profile", map[string]interface{}{"name": "n", "use_encryption": "req"}, `to be one of`},
 	} {
 		got := validate(tt.name, tt.config)

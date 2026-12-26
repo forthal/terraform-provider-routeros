@@ -11,7 +11,7 @@
 - `certificate_verification` (String) RouterOS `certificate-verification` setting.
 - `from` (String) Name or email address that will be shown as a receiver.
 - `password` (String, Sensitive) Password used for authenticating to an SMTP server.
-- `port` (String) SMTP server's port. RouterOS takes `0` as `25`.
+- `port` (String) SMTP server's port.
 - `server` (String) SMTP server's IP address.
 - `tls` (String) Whether to use TLS encryption:
   * yes - sends STARTTLS and drops the session if TLS is not available on the server

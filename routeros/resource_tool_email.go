@@ -53,8 +53,8 @@ func ResourceToolEmail() *schema.Resource {
 		"port": {
 			Type:             schema.TypeString,
 			Optional:         true,
-			Description:      "SMTP server's port. RouterOS takes `0` as `25`.",
-			DiffSuppressFunc: NotUserProvidedOr(zeroReadAs("25")),
+			Description:      "SMTP server's port.",
+			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 			ValidateFunc:     ValidationNumber(0, 65535),
 		},
 		"server": {

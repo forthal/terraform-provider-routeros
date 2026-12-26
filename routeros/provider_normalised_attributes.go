@@ -202,8 +202,8 @@ func timeOrWordEqual(word string) schema.SchemaDiffSuppressFunc {
 }
 
 // zeroReadAs is for a value that is no time, and that RouterOS reads back as word
-// when it is written as 0: the vendor 0 is standard, the port 0 of an e-mail
-// server 25. A time has more than one zero (0s, 00:00:00): timeOrWordEqual.
+// when it is written as 0: the vendor 0 is standard. A time has more than one
+// zero (0s, 00:00:00): timeOrWordEqual.
 func zeroReadAs(word string) schema.SchemaDiffSuppressFunc {
 	return readAs(func(s string) string {
 		if s == "0" {

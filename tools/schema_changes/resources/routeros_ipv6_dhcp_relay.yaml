@@ -22,6 +22,8 @@ attributes:
     description: >-
       Pass on only messages of clients that have been trying for at least this long, so that another server can answer
       first; `none` for all.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: 'NotUserProvidedOr(timeOrWordEqual("none"))', why: RouterOS reads 0 back as none.}
   dhcp_options:
     list: true
     order: nothing

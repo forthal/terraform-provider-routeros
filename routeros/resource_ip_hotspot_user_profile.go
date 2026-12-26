@@ -108,7 +108,7 @@ func ResourceIpHotspotUserProfile() *schema.Resource {
 				"is no traffic coming from that client and going through the router, for example computer is switched " +
 				"off. User is logged out, dropped of the host list, the address used by the user is freed, when timeout " +
 				"is reached.",
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},
 		"incoming_filter": {
 			Type:     schema.TypeString,

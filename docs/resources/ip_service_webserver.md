@@ -20,8 +20,8 @@ resource "routeros_ip_service_webserver" "webserver" {
 - `crl_plain` (Boolean) Certificate revocation lists, over HTTP.
 - `graphs_plain` (Boolean) The graphs of `/tool/graphing`, over HTTP.
 - `graphs_secure` (Boolean) The graphs of `/tool/graphing`, over HTTPS.
-- `index_plain` (Boolean) The start page and its files, over HTTP. It stays on while `webfig_plain` or `graphs_plain` is on.
-- `index_secure` (Boolean) The start page and its files, over HTTPS. It stays on while `webfig_secure` or `graphs_secure` is on.
+- `index_plain` (Boolean) The start page and its files, over HTTP. `false` takes effect only while `webfig_plain` and `graphs_plain` are `false`, too.
+- `index_secure` (Boolean) The start page and its files, over HTTPS. `false` takes effect only while `webfig_secure` and `graphs_secure` are `false`, too.
 - `rest_plain` (Boolean) The REST API, over HTTP. `false` locks out a provider with an `http://` address.
 - `rest_secure` (Boolean) The REST API, over HTTPS. `false` locks out a provider with an `https://` address.
 - `scep_plain` (Boolean) The SCEP server, over HTTP.

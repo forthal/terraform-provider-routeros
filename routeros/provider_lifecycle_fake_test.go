@@ -270,6 +270,12 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					if item["allowed-number"] != "" && menu == "/tool/sms" { // Every write clears the numbers that it does not have.
 						item["allowed-number"] = ""
 					}
+					for _, by := range []string{"webfig-plain", "graphs-plain", "webfig-secure", "graphs-secure"} {
+						_, over, _ := strings.Cut(by, "-")
+						if _, ok := sent["index-"+over]; !ok && menu == "/ip/service/webserver" && BoolFromMikrotikJSON(sent[by]) {
+							item["index-"+over] = "yes" // Whether it is so, too, when the write has index, is not measured.
+						}
+					}
 					item.set(sent)
 					reply(http.StatusOK, []MikrotikItem{})
 					return

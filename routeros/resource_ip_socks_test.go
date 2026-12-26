@@ -3,6 +3,7 @@ package routeros
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"reflect"
 	"regexp"
@@ -75,7 +76,8 @@ func testSocksEnabled(want bool) resource.TestCheckFunc {
 
 // The server runs, as the example has it: with a password, and with rules that let in one
 // address of the documentation (RFC 5737), which nobody has, and refuse the rest. The rules
-// and the user do not say disabled, which has to be false then. The destroy turns the server off.
+// and the user do not say disabled, which has to be false then. The server goes off with its line in the
+// configuration, and with the destroy, and a password that is removed alone is refused.
 func TestAccIpSocksServer(t *testing.T) {
 	testRequireVirtualRouter(t)
 	const (
@@ -84,7 +86,8 @@ func TestAccIpSocksServer(t *testing.T) {
 		rest  = "routeros_ip_socks_access.rest"
 		user  = "routeros_ip_socks_users.test"
 	)
-	config := func(enabled bool, disabled string) string {
+	const on, off, password = "enabled = true", "enabled = false", "auth_method = \"password\""
+	config := func(enabled, method, disabled string) string {
 		return providerConfig + fmt.Sprintf(`
 resource "routeros_ip_socks_access" "allow" {
   action      = "allow"
@@ -101,16 +104,16 @@ resource "routeros_ip_socks_access" "rest" {
 resource "routeros_ip_socks_users" "test" {
   name     = "t068-socks"
   password = "t068-Test-1"
-  %[2]s
+  %[3]s
 }
 
 resource "routeros_ip_socks" "test" {
-  enabled     = %[1]t
-  version     = "5"
-  auth_method = "password"
-  depends_on  = [routeros_ip_socks_access.rest, routeros_ip_socks_users.test]
+  %[1]s
+  %[2]s
+  version    = "5"
+  depends_on = [routeros_ip_socks_access.rest, routeros_ip_socks_users.test]
 }
-`, enabled, disabled)
+`, enabled, method, disabled)
 	}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
@@ -126,7 +129,7 @@ resource "routeros_ip_socks" "test" {
 				),
 				Steps: []resource.TestStep{
 					{
-						Config: config(true, ""),
+						Config: config(on, password, ""),
 						Check: resource.ComposeTestCheckFunc(
 							testSocksEnabled(true),
 							resource.TestCheckResourceAttr(socks, "enabled", "true"),
@@ -149,14 +152,30 @@ resource "routeros_ip_socks" "test" {
 						),
 					},
 					{
-						Config: config(false, "disabled = true"),
+						Config: config(off, password, "disabled = true"),
 						Check: resource.ComposeTestCheckFunc(
 							testSocksEnabled(false),
 							resource.TestCheckResourceAttr(user, "disabled", "true"),
 						),
 					},
+					{Config: config(on, password, "disabled = false"), Check: testSocksEnabled(true)},
+					{Config: config(on, "", "disabled = false"), ExpectError: regexp.MustCompile(`the\s+server\s+stays\s+on`)},
+					{
+						Config: config("", password, "disabled = false"),
+						Check: resource.ComposeTestCheckFunc(
+							testSocksEnabled(false),
+							resource.TestCheckNoResourceAttr(socks, "enabled"),
+							func(*terraform.State) error {
+								item, err := testReadItem("/ip/socks", nil)
+								if err == nil && (item["auth-method"] != "password" || item["version"] != "5") {
+									err = fmt.Errorf("auth-method=%s version=%s, want them as before", item["auth-method"], item["version"])
+								}
+								return err
+							},
+						),
+					},
 					{ // on again, so that the destroy has something to turn off
-						Config: config(true, "disabled = false"),
+						Config: config(on, password, "disabled = false"),
 						Check: resource.ComposeTestCheckFunc(
 							testSocksEnabled(true),
 							resource.TestCheckResourceAttr(user, "disabled", "false"),
@@ -283,6 +302,7 @@ func TestSocksPasswordVersion(t *testing.T) {
 	for name, tt := range map[string]struct {
 		state         map[string]string // nil before a create
 		auth, version cty.Value
+		enabled       cty.Value    // null, if it is not set here
 		router        MikrotikItem // nil: it is not asked
 		fail          error
 		want          string // in the error
@@ -300,9 +320,21 @@ func TestSocksPasswordVersion(t *testing.T) {
 		"the router has no password":       {auth: null, version: four, router: MikrotikItem{"auth-method": "none"}},
 		"the version is removed": {state: map[string]string{"auth_method": "password", "version": "5"}, auth: password, version: null,
 			want: "the router gets its default, 4"},
-		"the password is removed":       {state: map[string]string{"auth_method": "password", "version": "5"}, auth: null, version: four},
-		"the version was never there":   {state: map[string]string{"auth_method": "password"}, auth: password, version: null, router: MikrotikItem{"version": "4"}, want: "the router has 4"},
-		"the password comes, 4 is left": {state: map[string]string{"version": "4"}, auth: password, version: four, want: `needs version = "5"`},
+		"the password is removed, off on the router": {state: map[string]string{"auth_method": "password", "version": "5"}, auth: null, version: four,
+			router: MikrotikItem{"enabled": "false"}},
+		"the password is removed, on on the router": {state: map[string]string{"auth_method": "password", "version": "5"}, auth: null, version: five,
+			router: MikrotikItem{"enabled": "true"}, want: "the server stays on"},
+		"the password is removed, no answer": {state: map[string]string{"auth_method": "password"}, auth: null, version: null,
+			router: MikrotikItem{}, fail: errors.New("no answer"), want: "no answer"},
+		"the password is removed, on": {state: map[string]string{"auth_method": "password", "version": "5"}, auth: null, version: five, enabled: cty.True,
+			want: "the server stays on"},
+		"the password is removed, and turned off": {state: map[string]string{"auth_method": "password", "enabled": "true"}, auth: null, version: five, enabled: cty.False},
+		"the password is removed, on is not known yet": {state: map[string]string{"auth_method": "password"}, auth: null, version: five,
+			enabled: cty.UnknownVal(cty.Bool)},
+		"the password is removed with enabled": {state: map[string]string{"auth_method": "password", "enabled": "true"}, auth: null, version: null},
+		"none instead of the password":         {state: map[string]string{"auth_method": "password", "version": "5"}, auth: none, version: five, enabled: cty.True},
+		"the version was never there":          {state: map[string]string{"auth_method": "password"}, auth: password, version: null, router: MikrotikItem{"version": "4"}, want: "the router has 4"},
+		"the password comes, 4 is left":        {state: map[string]string{"version": "4"}, auth: password, version: four, want: `needs version = "5"`},
 	} {
 		t.Run(name, func(t *testing.T) {
 			r := ResourceIpSocks()
@@ -311,8 +343,20 @@ func TestSocksPasswordVersion(t *testing.T) {
 			state := &sdkterraform.InstanceState{}
 			if tt.state != nil {
 				state = &sdkterraform.InstanceState{ID: "ip.socks", Attributes: tt.state}
+				values := map[string]cty.Value{}
+				for name, v := range tt.state {
+					values[name] = cty.StringVal(v)
+				}
+				if v, ok := tt.state["enabled"]; ok {
+					values["enabled"] = cty.BoolVal(v == "true")
+				}
+				state.RawState = staticTestConfig(r, values)
 			}
-			config := staticTestConfig(r, map[string]cty.Value{"auth_method": tt.auth, "version": tt.version})
+			values := map[string]cty.Value{"auth_method": tt.auth, "version": tt.version}
+			if tt.enabled != cty.NilVal {
+				values["enabled"] = tt.enabled
+			}
+			config := staticTestConfig(r, values)
 			state.RawConfig = config
 			_, err := r.SimpleDiff(t.Context(), state, sdkterraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), c)
 			if (err != nil) != (tt.want != "") || err != nil && !strings.Contains(err.Error(), tt.want) {
@@ -329,6 +373,103 @@ func TestSocksPasswordVersion(t *testing.T) {
 	if _, err := r.SimpleDiff(t.Context(), &sdkterraform.InstanceState{RawConfig: config}, sdkterraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), nil); err != nil {
 		t.Error(err)
 	}
+}
+
+// Each of the three lines that make a server with a password, removed alone and together: no removal leaves a server
+// that is on without its password.
+func TestRemovedSocks(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	const name, on, password, five = "routeros_ip_socks", "enabled = true", `auth_method = "password"`, `version = "5"`
+	const stays, needs, none, off = "the server stays on", `needs version = "5"`, "No changes", "enabled = true -> null"
+	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpSocks})
+	have := f.menus["/ip/socks"][0]
+	byHand := func(item MikrotikItem) {
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		have.set(item)
+	}
+	byHand(MikrotikItem{"enabled": "no", "auth-method": "none", "version": "4", "port": "1080"})
+	var open []MikrotikItem // the writes after which everybody would get in
+	f.broken = func(_, _ string, sent MikrotikItem) bool {
+		after := maps.Clone(have)
+		after.set(sent)
+		if BoolFromMikrotikJSON(after["enabled"]) && after["auth-method"] != "password" {
+			open = append(open, sent)
+		}
+		return false
+	}
+	onRouter := func(enabled, method, version string) {
+		t.Helper()
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if have["enabled"] != enabled || have["auth-method"] != method || have["version"] != version {
+			t.Errorf("the router has %v, want enabled=%s auth-method=%s version=%s", have, enabled, method, version)
+		}
+	}
+	socks := func(args ...string) string {
+		return fmt.Sprintf("resource %q \"test\" {\n  %s\n}\n", name, strings.Join(args, "\n  "))
+	}
+	tf := testTerraform{t, t.TempDir()}
+	run := func(command, config string, want ...string) {
+		t.Helper()
+		tf.contains(tf.run(NewProviderServer, config, command), want...)
+	}
+	const plan, refused, apply = "plan", "!plan", "apply -auto-approve"
+
+	run(apply, socks(on, password, five), "1 added")
+	onRouter("yes", "password", "5")
+
+	// One of them.
+	run(refused, socks(on, five), stays, `auth_method = "none"`)
+	run(refused, socks(on, password), needs)
+	run(plan, socks(password, five), off, "!Warning")
+	run(apply, socks(password, five), "1 changed")
+	onRouter("no", "password", "5")
+
+	// What somebody turns on by hand stays, and counts.
+	run(plan, socks(password, five), none)
+	byHand(MikrotikItem{"enabled": "yes"})
+	run(plan, socks(password, five), none)
+	run(refused, socks(five), stays)
+	byHand(MikrotikItem{"enabled": "no"})
+	run(apply, socks(five), "1 changed")
+	onRouter("no", "none", "5")
+
+	// Two of them, and all: not even for a moment is the server on without the password.
+	for _, tt := range []struct {
+		left    []string
+		version string
+	}{{[]string{five}, "5"}, {nil, "4"}} {
+		run(apply, socks(on, password, five), "1 changed")
+		run(plan, socks(tt.left...), off)
+		run(apply, socks(tt.left...), "1 changed")
+		onRouter("no", "none", tt.version)
+		run(plan, socks(tt.left...), none)
+	}
+	run(apply, socks(on, password, five), "1 changed")
+	run(refused, socks(on), stays)
+	run(refused, socks(password), needs) // It is off then, but the password would be none for the next one who turns it on.
+
+	// The first apply after an import turns off what the configuration does not have, with a warning.
+	run("state rm "+name+".test", socks(on, password, five))
+	run("import "+name+".test .", socks(password, five))
+	run(refused, socks(on, five), stays)
+	run(plan, socks(password, five), off, "Warning", "enabled")
+	run(apply, socks(password, five), "1 changed")
+	onRouter("no", "password", "5")
+
+	f.mu.Lock()
+	if len(open) > 0 {
+		t.Errorf("writes that open the server for everybody: %v", open)
+	}
+	f.mu.Unlock()
+
+	// Who asks for it gets it.
+	run(apply, socks(on, password, five), "1 changed")
+	run(apply, socks(on, `auth_method = "none"`, five), "1 changed")
+	onRouter("yes", "none", "5")
 }
 
 // socksTestClient has the settings of the server, and takes nothing.

@@ -25,16 +25,68 @@ func deleteSocks(s map[string]*schema.Schema) schema.DeleteContextFunc {
 	}
 }
 
+// socksDiff refuses the plans after which the server lets in clients that the configuration seems to refuse.
+func socksDiff(ctx context.Context, d *schema.ResourceDiff, m interface{}) error {
+	if config := d.GetRawConfig(); !config.IsKnown() || config.IsNull() {
+		return nil
+	}
+	if err := socksPasswordRemoved(d, m); err != nil {
+		return err
+	}
+	return socksPasswordDiff(d, m)
+}
+
+// readSocks reads the settings of the server for a value that the configuration does not have. Without a client,
+// as before the provider is configured, there is no router to ask, and ok is false.
+func readSocks(m interface{}, name string) (item MikrotikItem, ok bool, err error) {
+	c, ok := m.(Client)
+	if !ok {
+		return nil, false, nil
+	}
+	item = MikrotikItem{}
+	if err := c.SendRequest(crudRead, &URL{Path: "/ip/socks"}, nil, &item); err != nil {
+		return nil, false, fmt.Errorf("reading %s of the SOCKS server, which the configuration does not have: %w", name, err)
+	}
+	return item, true, nil
+}
+
+// socksPasswordRemoved refuses a plan that takes auth_method = "password" out of the configuration and leaves the
+// server on, as it asks nobody for a password then. It is an error and no warning, as the SDK has none for a CustomizeDiff,
+// and "password" -> null in the plan does not say that. Who wants such a server writes "none". The server is on if
+// the configuration says so, or if only the router does: an enabled that is removed turns it off in the same write.
+func socksPasswordRemoved(d *schema.ResourceDiff, m interface{}) error {
+	config := d.GetRawConfig()
+	if old, _ := d.GetChange("auth_method"); old.(string) != "password" || !config.GetAttr("auth_method").IsNull() {
+		return nil
+	}
+	switch enabled := config.GetAttr("enabled"); {
+	case !enabled.IsKnown(): // the apply plans again
+		return nil
+	case !enabled.IsNull():
+		if enabled.False() {
+			return nil
+		}
+	default:
+		if state := d.GetRawState(); !state.IsNull() && !state.GetAttr("enabled").IsNull() {
+			return nil // removed, too
+		}
+		item, ok, err := readSocks(m, "enabled")
+		if err != nil || !ok || !BoolFromMikrotikJSON(item["enabled"]) {
+			return err
+		}
+	}
+	return fmt.Errorf("auth_method = \"password\" is not in the configuration any more, and the server stays on: it would let in "+
+		"everybody whom no rule refuses, without a password. Set auth_method = \"none\" if that is what you want. Otherwise "+
+		"put the line back, or turn the server off with enabled = false. %s", destroyRefused)
+}
+
 // socksPasswordDiff refuses a plan after which the server has auth-method=password with version 4.
 // SOCKS 4 has no passwords, and the manual asks for version 5, but RouterOS takes the two together
 // without an error (7.24.8, 7.25.3 and 7.26rc4): the user would believe that the server asks for one.
 // Version 4 is the default, so it is what a server gets, too, when nobody says the version. A
 // value that the configuration does not have is the one of the router, unless the plan clears it.
-func socksPasswordDiff(_ context.Context, d *schema.ResourceDiff, m interface{}) error {
+func socksPasswordDiff(d *schema.ResourceDiff, m interface{}) error {
 	config := d.GetRawConfig()
-	if !config.IsKnown() || config.IsNull() {
-		return nil
-	}
 	auth, version := config.GetAttr("auth_method"), config.GetAttr("version")
 	if auth.IsNull() && version.IsNull() || !auth.IsKnown() || !version.IsKnown() { // the apply plans again
 		return nil
@@ -47,13 +99,9 @@ func socksPasswordDiff(_ context.Context, d *schema.ResourceDiff, m interface{})
 		if old, _ := d.GetChange(name); old.(string) != "" {
 			return cleared, fmt.Sprintf(" Without %s in the configuration, the router gets its default, %s.", name, cleared), nil
 		}
-		c, ok := m.(Client)
-		if !ok {
-			return "", "", nil // no router to ask
-		}
-		item := MikrotikItem{}
-		if err := c.SendRequest(crudRead, &URL{Path: "/ip/socks"}, nil, &item); err != nil {
-			return "", "", fmt.Errorf("reading %s of the SOCKS server, which the configuration does not have: %w", name, err)
+		item, ok, err := readSocks(m, name)
+		if err != nil || !ok {
+			return "", "", err
 		}
 		value = item[SnakeToKebab(name)]
 		return value, fmt.Sprintf(" The configuration has no %s, and the router has %s.", name, value), nil

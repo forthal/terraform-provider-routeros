@@ -151,6 +151,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
 	},
+	"/ip/socks": {
+		"no": {"enabled"},
+	},
 	"/ipv6/dhcp-client/option": {
 		"empty": {"value"},
 	},

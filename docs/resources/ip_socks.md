@@ -1,5 +1,5 @@
 # routeros_ip_socks (Resource)
-The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the networks behind it. `terraform destroy` turns the server off, so that it does not run on without its rules.
+The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the networks behind it. The resource needs a `depends_on` with those rules and with the users: only then does the server start after them, and stop before they go. `terraform destroy` turns the server off, and so does the removal of `enabled` from the configuration.
 
 ## Example Usage
 ```terraform
@@ -40,9 +40,9 @@ resource "routeros_ip_socks" "socks" {
 
 ### Optional
 
-- `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan with version 4 is refused. Without any user the server then refuses everybody. `none` asks for nothing.
+- `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan with version 4 is refused, also while the server is off. Without any user the server then refuses everybody. `none` asks for nothing. A plan that removes `password` while the server stays on is refused, too: write `none` for a server without passwords.
 - `connection_idle_timeout` (String) How long a connection without traffic stays open.
-- `enabled` (Boolean) Run the SOCKS server.
+- `enabled` (Boolean) Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
 - `max_connections` (Number) How many connections can be open at a time.
 - `port` (Number) TCP port of the server.
 - `version` (String) The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no password.

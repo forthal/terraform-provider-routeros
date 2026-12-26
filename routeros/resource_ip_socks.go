@@ -17,8 +17,10 @@ func ResourceIpSocks() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "`password` asks for a user of `routeros_ip_socks_users` and needs `version = \"5\"`, which is " +
-				"not the default: a plan with version 4 is refused. Without any user the server then refuses " +
-				"everybody. `none` asks for nothing.",
+				"not the default: a plan with version 4 is refused, also while the server is off. Without any " +
+				"user the server then refuses everybody. `none` asks for nothing. A plan that removes " +
+				"`password` while the server stays on is refused, too: write `none` for a server without " +
+				"passwords.",
 			ValidateFunc: validation.StringInSlice([]string{"none", "password"}, false),
 		},
 		"connection_idle_timeout": {
@@ -28,7 +30,8 @@ func ResourceIpSocks() *schema.Resource {
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},
-		KeyEnabled: PropEnabled("Run the SOCKS server."),
+		// Schema (own): PropEnabled keeps the value: the server would run on without the password that goes with it.
+		KeyEnabled: PropEnabledRemovable("Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning."),
 		"max_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,
@@ -59,8 +62,10 @@ func ResourceIpSocks() *schema.Resource {
 	return &schema.Resource{
 		Description: "The SOCKS server of the router. **Without `auth_method = \"password\"`, and without rules in " +
 			"`routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches " +
-			"the port can connect through the router, also to the networks behind it. `terraform destroy` " +
-			"turns the server off, so that it does not run on without its rules.",
+			"the port can connect through the router, also to the networks behind it. The resource needs a " +
+			"`depends_on` with those rules and with the users: only then does the server start after them, " +
+			"and stop before they go. `terraform destroy` turns the server off, and so does the removal of " +
+			"`enabled` from the configuration.",
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -72,7 +77,7 @@ func ResourceIpSocks() *schema.Resource {
 		},
 
 		Schema: resSchema,
-		// CustomizeDiff (own): RouterOS takes a password with version 4, which has none.
-		CustomizeDiff: socksPasswordDiff,
+		// CustomizeDiff (own): RouterOS takes a password with version 4, which has none, and a line that is removed can take the password from a server that runs.
+		CustomizeDiff: socksDiff,
 	}
 }

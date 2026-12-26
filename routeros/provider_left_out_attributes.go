@@ -422,6 +422,7 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 				w.falses = append(w.falses, name)
 			}
 		}
+		w.refused = refusedFalses(w.path, config, w.falses)
 		if len(resp.RequiresReplace) == 0 {
 			w.stays = slices.Collect(maps.Keys(refused))
 		}

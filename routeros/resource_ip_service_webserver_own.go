@@ -4,8 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -72,6 +74,24 @@ func webserverPartOn(d *schema.ResourceDiff, m interface{}, part string) (string
 	return "is on, on the router", nil
 }
 
+// refusedFalses are those of the names, attributes that are false only on the router, whose false webserverIndexDiff would
+// refuse in the configuration, also with each other of them written as false.
+func refusedFalses(path string, config cty.Value, names []string) (refused []string) {
+	if path != webserverPath {
+		return nil
+	}
+	for _, name := range names {
+		if slices.ContainsFunc(webserverNeedsIndex[name], func(part string) bool {
+			v := config.GetAttr(part)
+			return v.IsNull() && !slices.Contains(names, part) || !v.IsNull() && (!v.IsKnown() || v.True())
+		}) {
+			refused = append(refused, name)
+		}
+	}
+	slices.Sort(refused)
+	return refused
+}
+
 // writeWebserver keeps a start page off that is off only on the router: a write with WebFig or the graphs turns it on,
 // and one with the start page alone turns it off again.
 func writeWebserver(s map[string]*schema.Schema) func(context.Context, *schema.ResourceData, interface{}) diag.Diagnostics {
@@ -112,6 +132,9 @@ func writeWebserver(s map[string]*schema.Schema) func(context.Context, *schema.R
 			url += "/set"
 		}
 		if err := c.SendRequest(crudPost, &URL{Path: url}, off, nil); err != nil {
+			if d.IsNewResource() {
+				d.SetId("") // Or Terraform would want to destroy it first, which prevent_destroy forbids.
+			}
 			return append(diags, diag.FromErr(fmt.Errorf("the start page of the web server was off on the router, RouterOS turns it on with WebFig "+
 				"or the graphs, and turning it off again failed. No plan shows it, as it is not in the configuration. Look at %s, and turn "+
 				"it off there: %w", webserverPath, err))...)

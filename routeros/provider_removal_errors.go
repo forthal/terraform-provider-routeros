@@ -57,6 +57,7 @@ type firstApply struct {
 	path                  string
 	cleared, maybe, stays []string // maybe: a value that is not known yet decides
 	falses                []string // those of cleared and maybe that are false
+	refused               []string // those of falses that the plan would refuse in the configuration
 	defaults              []string // set to the default of the provider
 }
 
@@ -133,13 +134,24 @@ func (a firstApply) warning() []*tfprotov5.Diagnostic {
 		}
 	}
 	text = strings.Join(slices.Insert(sentences, 0, text), ". ")
-	if names := strings.Join(slices.Concat(protective, protectiveDefaults), ", "); names != "" {
-		detail = append(detail, "These protect the router or its clients: "+names+". Without the values they have now, the router can let through, "+
-			"accept or block other things, or leave data without protection. Write them into the configuration before the apply, unless you want that.")
+	if names := slices.Concat(protective, protectiveDefaults); len(names) > 0 {
+		text, them := "These protect the router or its clients: "+strings.Join(names, ", ")+". Without the values they have now, the router can let through, "+
+			"accept or block other things, or leave data without protection.", "them"
+		if len(a.refused) > 0 {
+			them = strings.Join(slices.DeleteFunc(names, func(name string) bool { return slices.Contains(a.refused, name) }), ", ")
+		}
+		if them != "" {
+			text += " Write " + them + " into the configuration before the apply, unless you want that."
+		}
+		detail = append(detail, text)
 	}
 	if len(a.cleared)+len(a.maybe) > 0 {
 		detail = append(detail, "Only the router has a value there, and the plan shows it. The first apply after an import or an update of the provider "+
 			"clears it on the router. To keep a value, write it into the configuration before.")
+	}
+	if len(a.refused) > 0 {
+		detail = append(detail, "But leave out "+strings.Join(a.refused, ", ")+": the start page is on while WebFig or the graphs are on over the same "+
+			"protocol, and the plan refuses a false.")
 	}
 	if len(a.defaults) > 0 {
 		detail = append(detail, "The provider has a default for "+strings.Join(slices.Sorted(slices.Values(a.defaults)), ", ")+". The first apply after an import or "+

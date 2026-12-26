@@ -995,8 +995,8 @@ manual.
   others: `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,
   `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
-  `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
-  `/ipv6/firewall/raw out_interface`.
+  `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port`,
+  `/ipv6/firewall/raw out_interface` and `/ipv6/nd/proxy interface`.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
   its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
   port can be the console of the router or a modem.

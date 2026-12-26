@@ -95,6 +95,24 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "ip-address": "192.0.2.1", "port": "8080", "sni": "a.example.com"},
 	},
+	"/ip/smb/shares": {
+		needs: []unsettableNeed{
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra2", "password": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+	},
+	"/ip/smb/users": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+	},
+	"/ip/socks/access": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=192.0.2.1
+		dst-port=80
+		src-address=2001:db8:1::/64
+		src-port=1024`,
+	},
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -160,6 +178,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		time=8h-16h,mon
 		tls-host=a.example.com protocol=tcp
 		tos=16`,
+	},
+	"/ipv6/nd/proxy": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
@@ -262,6 +287,50 @@ var generatedClearedMenus = []clearedMenu{
 		webfig-plain=no | yes
 		webfig-secure=no | yes`,
 	},
+	{path: "/ip/smb/shares",
+		needs: []unsettableNeed{
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra2", "password": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		directory=t012-share2 | empty
+		invalid-users=t012-extra2 | empty
+		read-only=yes | no
+		require-encryption=yes | no
+		valid-users=t012-extra2 | empty`,
+	},
+	{path: "/ip/smb/users",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		password=t012a | empty
+		read-only=yes | no`,
+	},
+	{path: "/ip/socks",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra-vrf1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra-vrf2"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "t012-extra-vrf1", "name": "t012-extra1"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "t012-extra-vrf2", "name": "t012-extra2"}},
+		},
+		fields: `
+		auth-method=password | none
+		max-connections=1 | 200
+		port=1 | 1080
+		version=5 | 4
+		vrf=t012-extra2 | main`,
+	},
+	{path: "/ip/socks/access",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow`,
+	},
+	{path: "/ip/socks/users",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "password": "t012a"},
+		fields: `
+		only-one=yes | no
+		rate-limit=64000 | empty`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no
@@ -296,6 +365,15 @@ var generatedClearedMenus = []clearedMenu{
 		autonomous=no | yes
 		dhcp6-pd-preferred=yes | no`,
 	},
+	{path: "/ipv6/nd/proxy",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
+		fields: `
+		address=2001:db8::1 | ::`,
+	},
 	{path: "/ipv6/nd/settings",
 		fields: `
 		router-advertisement-ignored-options=dns | empty
@@ -327,6 +405,11 @@ var generatedClearedMenus = []clearedMenu{
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,
+	},
+	{path: "/tool/graphing",
+		fields: `
+		page-refresh=600 | 300
+		store-every=24hours | 5min`,
 	},
 	{path: "/tool/sms",
 		fields: `

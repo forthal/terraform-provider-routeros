@@ -142,6 +142,9 @@
 /ip/route gateway not-required                                         # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/service address set-order                                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/smb interfaces set-order                                           # ok: the order means nothing (interfaces); a set fits
+/ip/smb/shares invalid_users set-order                                 # ok: the order means nothing (SMB users); a set fits
+/ip/smb/shares valid_users set-order                                   # ok: the order means nothing (SMB users); a set fits
+/ip/socks/access action not-required                                   # ok: RouterOS fills allow; a rule that is meant to refuse the rest would let everybody in, so the provider asks for it
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
@@ -189,6 +192,9 @@
 /ipv6/firewall/raw src_port set-order                                  # ok: the order means nothing (ports); a set fits
 /ipv6/firewall/raw tos not-probed                                      # todo: the probe wrote 16 and read 0x10 back; samples.txt has 0x10 for the next run
 /ipv6/nd/prefix prefix not-required                                    # ok: RouterOS fills a placeholder (::/64); the provider asks for a value that does something
+/ipv6/nd/proxy address not-required                                    # ok: RouterOS fills a placeholder (::); the provider asks for a value that does something
+/ipv6/nd/proxy interface not-probed                                    # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/ipv6/nd/proxy interface not-required                                  # ok: RouterOS fills a placeholder (*0); the provider asks for a value that does something
 /ipv6/pool address_lists set-order                                     # ok: the order means nothing (address lists); a set fits
 /ipv6/route dst_address not-required                                   # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ipv6/route gateway not-required                                       # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one

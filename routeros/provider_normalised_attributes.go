@@ -54,6 +54,19 @@ func pairOf(second string, equal func(old, new string) bool) shortForm {
 	}
 }
 
+// rateForBoth is for a rate limit of a user, where one rate is for both directions: RouterOS
+// reads 64000 back as 64k/64k (7.24.8, 7.25.3 and 7.26rc4, /ip/socks/users).
+func rateForBoth() shortForm {
+	f := pairOf("", sameBits)
+	f.full = func(s string) string {
+		if strings.ContainsAny(s, "/, ") {
+			return s
+		}
+		return s + "/" + s
+	}
+	return f
+}
+
 // addressWithPort is for an IPv4 address and a port.
 func addressWithPort(port string) shortForm {
 	return shortForm{
@@ -78,6 +91,7 @@ var (
 	snifferServer  = addressWithPort("37008")
 	ratesPair      = pairOf("0", sameBits)
 	timesPair      = pairOf("0s", sameSeconds)
+	bothRates      = rateForBoth()
 	queueShortForm = map[string]shortForm{
 		"bucket_size":     pairOf("0.1", sameText),
 		"burst_limit":     ratesPair,
@@ -199,6 +213,18 @@ func timeOrWordEqual(word string) schema.SchemaDiffSuppressFunc {
 	return func(_, old, new string, _ *schema.ResourceData) bool {
 		return old == new || old != "" && sameSeconds(zero(old), zero(new))
 	}
+}
+
+// zeroReadAs is for a value that is no time, and that RouterOS reads back as word
+// when it is written as 0: the vendor 0 is standard. A time has more than one
+// zero (0s, 00:00:00): timeOrWordEqual.
+func zeroReadAs(word string) schema.SchemaDiffSuppressFunc {
+	return readAs(func(s string) string {
+		if s == "0" {
+			return word
+		}
+		return s
+	})
 }
 
 // macForm is for a MAC address with a mask: without one, a new address gets a

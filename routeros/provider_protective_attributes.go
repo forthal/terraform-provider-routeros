@@ -75,6 +75,10 @@ var protectiveAttributes = map[string][]string{
 	"/ip/ipsec/mode-config":        {"src_address_list"},
 	"/ip/ipsec/peer":               {"address"},
 	"/ip/route":                    {"blackhole"},
+	"/ip/smb/shares":               {"invalid_users", "read_only", "require_encryption", "valid_users"},
+	"/ip/smb/users":                {"password", "read_only"},
+	"/ip/socks":                    {"auth_method", "version", "vrf"},
+	"/ip/socks/users":              {"only_one"},
 	"/ip/ssh":                      {"strong_crypto"},
 	"/ipv6/dhcp-client":            {"use_peer_dns"},
 	"/ipv6/dhcp-server":            {"address_lists"},
@@ -191,6 +195,7 @@ var noMatchers = map[string][]string{
 	"/interface/wireless/connect-list": {"comment"},
 	"/ip/hotspot/walled-garden":        {"comment"},
 	"/ip/hotspot/walled-garden/ip":     {"comment"},
+	"/ip/socks/access":                 {"comment"},
 	"/ipv6/firewall/filter":            {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before", "reject_with"},
 	"/ipv6/firewall/raw":               {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before"},
 	"/ipv6/firewall/mangle": {

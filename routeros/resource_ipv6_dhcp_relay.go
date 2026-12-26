@@ -14,13 +14,14 @@ func ResourceIpv6DhcpRelay() *schema.Resource {
 		MetaSkipFields:   PropSkipFields("invalid"),
 
 		KeyComment: PropCommentRw,
+		// DiffSuppressFunc (own): RouterOS reads 0 back as none.
 		"delay_threshold": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Pass on only messages of clients that have been trying for at least this long, so that another " +
 				"server can answer first; `none` for all.",
 			ValidateFunc:     ValidationTimeOr("none"),
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},
 		"dhcp_options": {
 			Type:     schema.TypeSet,

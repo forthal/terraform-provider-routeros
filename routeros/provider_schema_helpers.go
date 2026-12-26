@@ -210,6 +210,16 @@ func PropEnabled(description string) *schema.Schema {
 	}
 }
 
+// PropEnabledRemovable is an enabled whose removal from the configuration shows in the plan and clears it, for a
+// server that must not run on without the attributes that go with it. PropEnabled keeps the value then.
+func PropEnabledRemovable(description string) *schema.Schema {
+	return &schema.Schema{
+		Type:        schema.TypeBool,
+		Optional:    true,
+		Description: description,
+	}
+}
+
 // PropMacAddress
 func PropMacAddressRw(description string, required bool) *schema.Schema {
 	mac := &schema.Schema{
@@ -298,7 +308,7 @@ var (
 			"`ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.",
 		ValidateFunc: validation.StringMatch(regexp.MustCompile(`^$|auto$|(\d+(ms|s|m|h|d)?)+$`),
 			"expected arp_timout value to be 'auto' string or time value"),
-		DiffSuppressFunc: TimeEqual,
+		DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("auto")),
 	}
 	PropClampTcpMssRw = &schema.Schema{
 		Type:     schema.TypeBool,

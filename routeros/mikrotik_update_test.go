@@ -158,6 +158,11 @@ var keptSamples = map[string]string{
 	`,
 }
 
+// neverWithout are the fields that an item gets in each test, also where RouterOS takes one
+// without: it does not remove such an item ("could not get interface index for device"), and
+// takes no second one. The provider requires them.
+var neverWithout = map[string]string{"/ipv6/nd/proxy": "interface"}
+
 // keptNeeds are the items that the samples name.
 var keptNeeds = map[string][]unsettableNeed{
 	"/ip/dhcp-server/lease":   {{"/ip/dhcp-server/option", MikrotikItem{"name": "t047", "code": "250", "value": "'t047'"}}},
@@ -847,6 +852,9 @@ func testKeptFields(t *testing.T, c Client, path string, menu unsettableMenu, s 
 
 	// The item without each of its fields: l2tp-ether needs connect-to only while it has no circuit-id.
 	for _, field := range slices.Sorted(maps.Keys(menu.item)) {
+		if field == neverWithout[path] {
+			continue
+		}
 		item := u.own(menu.item)
 		delete(item, field)
 		if err := DeleteItem(&ItemId{Id, u.id}, path, c); err != nil {

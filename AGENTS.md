@@ -180,7 +180,7 @@ helper to use.
 | To compare rates (`30M` is 30000000) and sizes (`64M` is 67108864) | `BitsEqual`, `BytesEqual` |
 | Left out, the router keeps its value | `AlwaysPresentNotUserProvided`; with a comparison `NotUserProvidedOr(compare)`; `leftOutOrUnset(word)` where RouterOS does not show the word |
 | The elements of a list of strings | `ListElem(words...)`, `ListElemFunc(validate)`, `TextListElem()`, `SecretListElem()` |
-| `comment`, `disabled`, `enabled`, `name` | `PropCommentRw`, `PropDisabledRw`, `PropEnabled(description)`, `PropName(description)` |
+| `comment`, `disabled`, `enabled`, `name` | `PropCommentRw`, `PropDisabledRw`, `PropEnabled(description)`, `PropName(description)`; `PropEnabledRemovable(description)` where a server must go off with its line in the configuration |
 | `dynamic`, `invalid`, `running`, `inactive` | `PropDynamicRo`, `PropInvalidRo`, `PropRunningRo`, `PropInactiveRo` |
 
 `validation.StringInSlice` is the right validator for a list of words. Where a

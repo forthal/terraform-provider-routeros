@@ -42,6 +42,8 @@ type fakeRouter struct {
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
+	// keeps, when set, returns the error for the removal of an item that RouterOS does not remove.
+	keeps func(menu string, item MikrotikItem) string
 }
 
 // fakeVersion is the release that the fake router has.
@@ -296,6 +298,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodDelete:
 		for i, item := range f.menus[menu] {
 			if item[".id"] == id && !f.settings[menu] {
+				if f.keeps != nil && f.keeps(menu, item) != "" {
+					reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": f.keeps(menu, item)})
+					return
+				}
 				f.menus[menu] = append(f.menus[menu][:i:i], f.menus[menu][i+1:]...)
 				w.WriteHeader(http.StatusNoContent)
 				return

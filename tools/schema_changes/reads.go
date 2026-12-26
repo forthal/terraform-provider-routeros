@@ -307,7 +307,9 @@ func (p *prober) readOthersAfter(ctx context.Context, path string, dump syntaxDu
 		// By what it read, and not by what clears the argument: where another one changes it,
 		// that can be without an answer.
 		shown := p.answersOf(path, arg).shown
-		same := func(now string) bool { return now == "" || now == readAbsent || yesNo(now) == yesNo(t.values[arg]) }
+		same := func(now string) bool { // none, where print shows it, is no value either
+			return now == "" || now == readAbsent || yesNo(now) == yesNo(t.values[arg]) || now == "none" && t.values[arg] == ""
+		}
 		reason := "the probe has no value for it that it does not have already"
 		for _, v := range candidates(arg) {
 			if now, read := shown[v]; ctx.Err() != nil || read && same(now) {

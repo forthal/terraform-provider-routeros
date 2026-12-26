@@ -395,6 +395,27 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 		}
 	}
 
+	// With none an empty one has no value: that a write leaves none there says nothing of a loss.
+	f, p = smsRouter(t, false, nil)
+	p.samples = append(p.samples, sampleLine{path: "/m", arg: "certificate", values: []string{"none", "request"}})
+	dump = maps.Clone(smsDump)
+	dump["/m certificate"] = stringValue
+	f.set["certificate"] = f.set["port"]
+	f.defaults = func(map[string]string) map[string]string { return nil }
+	inner := p.r
+	p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		rows, done, err := inner.run(context.Background(), s...)
+		if s[0] == "/m/set" && err == nil && !slices.ContainsFunc(s, func(w string) bool { return strings.HasPrefix(w, "=certificate=") }) {
+			f.settings["certificate"] = "none"
+		}
+		return rows, done, err
+	})
+	delete(f.settings, "certificate")
+	p.readOthersAfter(context.Background(), "/m", dump)
+	if got := p.takeReads()["/m certificate"].by["channel"]; got != "none" {
+		t.Errorf("a certificate that each write sets to none: %q", got)
+	}
+
 	// A menu that the probe may not change has no answer at all.
 	_, p = smsRouter(t, true, map[string]string{"interface": "ether1"})
 	for arg, got := range othersAfter(p, smsDump) {

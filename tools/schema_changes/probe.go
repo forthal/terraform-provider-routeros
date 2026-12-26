@@ -1952,6 +1952,34 @@ func listProbeCmd(filter string) error {
 		}
 	}
 	slices.Sort(paths)
+	return p.probeMenus(ctx, probeRun{
+		version: version, files: files, dump: dump, res: res, old: old,
+		paths: paths, cands: cands, fresh: fresh, whole: whole, skipped: skipped,
+		asked: asked, existing: existing, gone: func() error { return router.lost },
+	})
+}
+
+// probeRun is what a run of the probe asks, and where it keeps the answers.
+type probeRun struct {
+	version string
+	files   probeFiles
+	dump    syntaxDump
+	res     probeResults // of the menus that are not asked
+	old     probeResults // of an earlier run, also of those that are
+	paths   []string     // the menus, in the order of the run
+	cands   map[string][]probeCandidate
+	fresh   map[string]bool   // where it adds an item
+	whole   map[string]bool   // where it asks each argument, and what clears it
+	skipped map[string]string // why it asks a menu nothing
+	// asked: the menus have names, so each needs a measurement; existing: at least one does.
+	asked, existing bool
+	gone            func() error // the error that ended the connection
+}
+
+// probeMenus probes one menu after the other, and writes the files after each.
+func (p *prober) probeMenus(ctx context.Context, run probeRun) error {
+	version, files, dump, res, old := run.version, run.files, run.dump, run.res, run.old
+	paths, cands, fresh, whole := run.paths, run.cands, run.fresh, run.whole
 	var unprobed, tried, without, lost []string
 	defer func() {
 		if len(lost) > 0 {
@@ -1959,13 +1987,13 @@ func listProbeCmd(filter string) error {
 				len(lost), strings.Join(lost, "\n  "))
 		}
 	}()
-	for _, path := range slices.Sorted(maps.Keys(skipped)) {
-		res.skip(path, dump, skipped[path])
-		unprobed = append(unprobed, fmt.Sprintf("%s: skipped (%s)", path, skipped[path]))
+	for _, path := range slices.Sorted(maps.Keys(run.skipped)) {
+		res.skip(path, dump, run.skipped[path])
+		unprobed = append(unprobed, fmt.Sprintf("%s: skipped (%s)", path, run.skipped[path]))
 	}
 	written := 0
 	for _, path := range paths {
-		if ctx.Err() != nil || router.lost != nil {
+		if ctx.Err() != nil || run.gone() != nil {
 			break
 		}
 		one := newProbeResults()
@@ -1984,7 +2012,7 @@ func listProbeCmd(filter string) error {
 		if whole[path] && ctx.Err() == nil {
 			whys, try := p.clearInto(ctx, path, dump, one.cleared)
 			unprobed = append(unprobed, whys...)
-			if asked && try {
+			if run.asked && try {
 				tried = append(tried, path)
 				notCleared = len(whys) > 0 && !measured(one.cleared)
 			}
@@ -2005,7 +2033,7 @@ func listProbeCmd(filter string) error {
 		if notCleared && !answersEnough(one) {
 			without = append(without, path)
 		}
-		if ctx.Err() != nil || router.lost != nil {
+		if ctx.Err() != nil || run.gone() != nil {
 			break // The menu is not done.
 		}
 		lost = append(lost, res.take(one, old, path)...)
@@ -2014,14 +2042,14 @@ func listProbeCmd(filter string) error {
 		}
 		written++
 	}
-	stopped := router.lost
+	stopped := run.gone()
 	if stopped == nil {
 		stopped = ctx.Err()
 	}
 	if stopped != nil {
 		return fmt.Errorf("stopped (%w), %d of %d menus written; %s", stopped, written, len(paths), restoreReport(p.failedRestores))
 	}
-	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(tried, without, existing))
+	return errors.Join(p.finish(files, version, res, unprobed), nothingMeasured(tried, without, run.existing))
 }
 
 // guardedMenu probes a menu behind its guard (pathGuards), if it has one,
@@ -2193,7 +2221,8 @@ func (r probeResults) take(one, old probeResults, path string) []string {
 
 // lost tells which answers of a menu r has and now, from another run, has not: a value that is
 // refused today, or that an own part no longer allows. Their lines go from the files, and a
-// reason in their place looks as if nobody had ever known.
+// reason in their place looks as if nobody had ever known. Of an answer that is there in part it
+// names what is missing.
 func (r probeResults) lost(now probeResults, path string) []string {
 	var out []string
 	check := func(key, question string, was, is bool) {
@@ -2201,24 +2230,61 @@ func (r probeResults) lost(now probeResults, path string) []string {
 			out = append(out, key+": "+question)
 		}
 	}
+	// each compares the answers to one question by what was asked, the values that were written.
+	each := func(key, question string, was, is map[string]string) {
+		if len(is) == 0 {
+			check(key, question, len(was) > 0, false)
+			return
+		}
+		for asked := range was {
+			_, ok := is[asked]
+			check(key, question+", for "+strconv.Quote(asked), true, ok)
+		}
+	}
 	for key, a := range r.args {
 		b, ok := now.args[key]
-		check(key, "whether it is a list (lists/)", a.Obs != obsUnknown, ok && b.Obs != obsUnknown)
+		if ok = ok && b.Obs != obsUnknown; !ok {
+			check(key, "whether it is a list (lists/)", a.Obs != obsUnknown, false)
+		} else {
+			check(key, "the order of a list (order= in lists/)", a.Order != "", b.Order != "")
+			check(key, "a value twice in a list (dup= in lists/)", a.Dup != "", b.Dup != "")
+			for _, v := range a.Values {
+				check(key, "whether it takes "+strconv.Quote(v)+" (values= in lists/)", a.Obs != obsUnknown, slices.Contains(b.Values, v))
+			}
+		}
+		if ok || a.Obs == obsUnknown { // else the line above says it
+			check(key, "its type in print .json (json= in lists/)", a.JSON != "", b.JSON != "")
+		}
 	}
 	for key, m := range r.menus {
-		check(key, "what add requires, and what a new item has (added/)", m.Added, now.menus[key].Added)
+		b := now.menus[key]
+		if !b.Added {
+			check(key, "what add requires, and what a new item has (added/)", m.Added, false)
+			continue
+		}
+		check(key, "which values of a new item RouterOS picks (compared in added/)", m.Compared, b.Compared)
+		for arg := range m.Values {
+			_, ok := b.Values[arg]
+			check(key+" "+arg, "what a new item has of it (added/)", true, ok)
+		}
 	}
 	for key, a := range r.cleared {
-		b, ok := now.cleared[key]
-		check(key, "what clears it (cleared/)", a.Obs != clearUnknown, ok && b.Obs != clearUnknown)
+		b := now.cleared[key]
+		if b.Obs == "" || b.Obs == clearUnknown {
+			check(key, "what clears it (cleared/)", a.Obs != clearUnknown, false)
+			continue
+		}
+		for _, item := range a.Items {
+			check(key, "what clears it on the item "+strconv.Quote(item)+" (cleared/)", true, slices.Contains(b.Items, item))
+		}
 	}
 	for key, a := range r.addresses {
-		check(key, "the forms of an address (addresses/)", len(a.shown) > 0, len(now.addresses[key].shown) > 0)
+		each(key, "the forms of an address (addresses/)", a.shown, now.addresses[key].shown)
 	}
 	for key, a := range r.reads {
 		b := now.reads[key]
-		check(key, "what it shows after a write (reads/)", len(a.shown) > 0, len(b.shown) > 0)
-		check(key, "what a new item shows (new@ in reads/)", len(a.fresh) > 0, len(b.fresh) > 0)
+		each(key, "what it shows after a write (reads/)", a.shown, b.shown)
+		each(key, "what a new item shows (new@ in reads/)", a.fresh, b.fresh)
 		for menu := range a.gone {
 			_, ok := b.gone[menu]
 			check(key, "what is left when its item of "+menu+" is removed (reads/)", true, ok)

@@ -148,10 +148,23 @@ func normalizedList(v interface{}, normalize func(string) string) []string {
 }
 
 // NotUserProvidedOr is AlwaysPresentNotUserProvided (an attribute that is not
-// configured keeps the value of the router), or else suppress.
+// configured keeps the value of the router), or else suppress. Next to a Default
+// it hides that one from the first plan, and an empty text goes to the router:
+// defaultThenKept.
 func NotUserProvidedOr(suppress schema.SchemaDiffSuppressFunc) schema.SchemaDiffSuppressFunc {
 	return func(k, old, new string, d *schema.ResourceData) bool {
 		return AlwaysPresentNotUserProvided(k, old, new, d) || suppress(k, old, new, d)
+	}
+}
+
+// defaultThenKept is NotUserProvidedOr for an attribute with a Default: a new
+// resource without the attribute gets the Default, and a line that is removed
+// later keeps the value of the router. TimeEqual, BitsEqual, BytesEqual and
+// HexEqual do the same.
+func defaultThenKept(suppress schema.SchemaDiffSuppressFunc) schema.SchemaDiffSuppressFunc {
+	kept := NotUserProvidedOr(suppress)
+	return func(k, old, new string, d *schema.ResourceData) bool {
+		return old != "" && kept(k, old, new, d)
 	}
 }
 

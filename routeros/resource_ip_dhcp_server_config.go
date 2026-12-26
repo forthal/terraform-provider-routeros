@@ -36,7 +36,7 @@ func ResourceDhcpServerConfig() *schema.Resource {
 			Optional:         true,
 			Default:          "5m",
 			Description:      "An option of how often the DHCP leases will be stored on disk.",
-			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("immediately")),
+			DiffSuppressFunc: defaultThenKept(timeOrWordEqual("immediately")),
 		},
 	}
 	return &schema.Resource{

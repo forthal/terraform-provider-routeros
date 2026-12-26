@@ -84,8 +84,12 @@ resource "routeros_interface_ovpn_client" "client" {
 				}
 				renamed := func(cert MikrotikItem) string { return cert["name"] + "-revoked-" + cert["serial-number"] }
 				replaced := func(s *terraform.State) error {
+					c, err := testProviderClient()
+					if err != nil {
+						return err
+					}
 					for _, old := range revoked {
-						now, err := ReadItems(&ItemId{Id, old[".id"]}, "/certificate", testAccProvider.Meta().(Client))
+						now, err := ReadItems(&ItemId{Id, old[".id"]}, "/certificate", c)
 						if err != nil {
 							return err
 						}
@@ -202,7 +206,11 @@ resource "routeros_system_certificate" "leaf" {
 			var before map[string]string
 			check := func(replaced bool) resource.TestCheckFunc {
 				return func(*terraform.State) error {
-					certs, err := ReadItems(nil, "/certificate", testAccProvider.Meta().(Client))
+					c, err := testProviderClient()
+					if err != nil {
+						return err
+					}
+					certs, err := ReadItems(nil, "/certificate", c)
 					if err != nil {
 						return err
 					}

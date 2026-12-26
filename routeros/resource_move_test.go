@@ -116,7 +116,11 @@ resource "routeros_move_items" "test" {
 // testMoveItemsOrder checks the order of the rules whose comment starts with t-move- on the router.
 func testMoveItemsOrder(path string, want ...string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		items, err := ReadItems(nil, path, testAccProvider.Meta().(Client))
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		items, err := ReadItems(nil, path, c)
 		if err != nil {
 			return err
 		}

@@ -232,21 +232,24 @@ func checkResourceSchema(s map[string]*schema.Schema, t *testing.T) {
 
 func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		meta := testAccProvider.Meta()
-		if bulk, ok := meta.(*bulkReadClient); ok {
-			meta = bulk.Client
+		c, err := testProviderClient()
+		if err != nil {
+			return err
 		}
-		cApi, _ := meta.(*ApiClient)
-		cRest, _ := meta.(*RestClient)
+		if bulk, ok := c.(*bulkReadClient); ok {
+			c = bulk.Client
+		}
+		cApi, _ := c.(*ApiClient)
+		cRest, _ := c.(*RestClient)
 		var testTransport TransportType
 
-		switch meta.(type) {
+		switch c.(type) {
 		case *ApiClient:
 			testTransport = TransportAPI
 		case *RestClient:
 			testTransport = TransportREST
 		default:
-			panic("[testCheckResourceDestroy] wrong transport type")
+			return fmt.Errorf("testCheckResourceDestroy: no check over a %T", c)
 		}
 
 		for _, rs := range s.RootModule().Resources {
@@ -288,7 +291,7 @@ func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCh
 					return fmt.Errorf("the response body is empty")
 				}
 
-				if buf, _ := io.ReadAll(res.Body); string(buf) != "[]" {
+				if buf, _ := io.ReadAll(res.Body); strings.TrimSpace(string(buf)) != "[]" {
 					return fmt.Errorf("resource %v %s has been found", resourceType, id)
 				}
 			}
@@ -320,7 +323,10 @@ func testCheckResourceExists(name string, resourcePath string, resource *Mikroti
 		}
 		idType := IdType(resourceSchema.Schema[MetaId].Default.(int))
 
-		client := testAccProvider.Meta().(Client)
+		client, err := testProviderClient()
+		if err != nil {
+			return err
+		}
 		resources, err := ReadItems(&ItemId{Type: idType, Value: id}, resourcePath, client)
 		if err != nil {
 			return err
@@ -441,7 +447,11 @@ func testIsCHR(board string) bool {
 // field for it. The board name comes from the router of the test.
 func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		res, err := ReadItems(nil, "/system/resource", testAccProvider.Meta().(Client))
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		res, err := ReadItems(nil, "/system/resource", c)
 		if err != nil {
 			return err
 		}
@@ -450,6 +460,44 @@ func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
 		}
 		return check(s)
 	}
+}
+
+// testOwnClients are the connections that testProviderClient made itself, by host and user.
+var testOwnClients = struct {
+	sync.Mutex
+	by map[[2]string]Client
+}{by: map[[2]string]Client{}}
+
+// testProviderClient is the client of testAccProvider, for the checks of a test. The
+// provider has none before a step has used it, as in the first test of a run whose first
+// step has a released provider: then it connects by itself, and keeps the connection for
+// the next check.
+func testProviderClient() (Client, error) {
+	if c, ok := testAccProvider.Meta().(Client); ok {
+		return c, nil
+	}
+	testOwnClients.Lock()
+	defer testOwnClients.Unlock()
+	key := [2]string{os.Getenv("ROS_HOSTURL"), os.Getenv("ROS_USERNAME")}
+	if c, ok := testOwnClients.by[key]; ok {
+		return c, nil
+	}
+	c, _, err := testRouterClient()
+	if err != nil {
+		return nil, err
+	}
+	testOwnClients.by[key] = c
+	return c, nil
+}
+
+// testProviderClientOf is testProviderClient outside a check.
+func testProviderClientOf(t *testing.T) Client {
+	t.Helper()
+	c, err := testProviderClient()
+	if err != nil {
+		t.Fatal(err)
+	}
+	return c
 }
 
 // testRouterClient connects to the router of the test as the provider does,

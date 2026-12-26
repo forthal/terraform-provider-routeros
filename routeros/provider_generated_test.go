@@ -147,7 +147,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tcp-mss=100-200 protocol=tcp
 		time=8h-16h,mon
 		tls-host=a.example.com protocol=tcp
-		tos=16`,
+		tos=0x10`,
 	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{

@@ -1,0 +1,147 @@
+# What RouterOS 7.24.8 shows of each argument after a write, as the probe measured it on a test
+# router (go run ./tools/schema_changes -list-probe): written=shown, (absent) where print
+# leaves it out, (another) for a secret that is not the one written. removed@menu= is what it shows
+# after the item of that menu that it names was removed: (number) that names nothing, the name
+# (kept), the item itself (removed), the removal refused (not removed), or a value.
+/interface/bridge/nat 802.3-sap 0x5=0x5 0x6=0x6
+/interface/bridge/nat 802.3-type 0x809b=0x809B 0x809c=0x809C
+/interface/bridge/nat action accept=accept
+/interface/bridge/nat arp-dst-address 192.0.2.0/24=192.0.2.0/24 192.0.2.1/32=192.0.2.1/32
+/interface/bridge/nat arp-dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat arp-gratuitous no=false yes=true
+/interface/bridge/nat arp-hardware-type 1=1 2=2
+/interface/bridge/nat arp-opcode reply=reply request=request
+/interface/bridge/nat arp-packet-type 0x5=0x5 0x6=0x6
+/interface/bridge/nat arp-src-address 192.0.2.0/24=192.0.2.0/24 192.0.2.1/32=192.0.2.1/32
+/interface/bridge/nat arp-src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat chain dstnat=dstnat lifecycle=lifecycle srcnat=srcnat
+/interface/bridge/nat dst-address 192.0.2.0/24=192.0.2.0/24 192.0.2.1/32=192.0.2.1/32
+/interface/bridge/nat dst-address6 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/interface/bridge/nat dst-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat dst-port 443=443 80=80
+/interface/bridge/nat in-bridge bridge=bridge
+/interface/bridge/nat in-bridge-list all=all dynamic=dynamic no=none
+/interface/bridge/nat in-interface ether2=ether2 ether3=ether3
+/interface/bridge/nat in-interface-list all=all dynamic=dynamic no=none
+/interface/bridge/nat ingress-priority 1=1 2=2
+/interface/bridge/nat ip-protocol tcp=tcp udp=udp
+/interface/bridge/nat jump-target t012a=t012a t012b=t012b
+/interface/bridge/nat limit 10%2C5=10%2C5 20%2C5=20%2C5
+/interface/bridge/nat log no=false yes=true
+/interface/bridge/nat log-prefix 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/interface/bridge/nat mac-protocol 802.2=802.2 arp=arp
+/interface/bridge/nat new-packet-mark t012a=t012a t012b=t012b
+/interface/bridge/nat new-priority 1=1 2=2
+/interface/bridge/nat out-bridge bridge=bridge
+/interface/bridge/nat out-bridge-list all=all dynamic=dynamic no=none
+/interface/bridge/nat out-interface ether2=ether2 ether3=ether3
+/interface/bridge/nat out-interface-list all=all dynamic=dynamic no=none
+/interface/bridge/nat packet-mark t012a=t012a t012b=t012b
+/interface/bridge/nat packet-type broadcast=broadcast host=host
+/interface/bridge/nat passthrough no=false yes=true
+/interface/bridge/nat src-address 192.0.2.0/24=192.0.2.0/24 192.0.2.1/32=192.0.2.1/32
+/interface/bridge/nat src-address6 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/interface/bridge/nat src-mac-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat src-port 443=443 80=80
+/interface/bridge/nat stp-flags topology-change=topology-change topology-change-ack=topology-change-ack
+/interface/bridge/nat stp-forward-delay 5=5 6=6
+/interface/bridge/nat stp-hello-time 5=5 6=6
+/interface/bridge/nat stp-max-age 5=5 6=6
+/interface/bridge/nat stp-msg-age 5=5 6=6
+/interface/bridge/nat stp-port 5=5 6=6
+/interface/bridge/nat stp-root-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat stp-root-cost 5=5 6=6
+/interface/bridge/nat stp-root-priority 5=5 6=6
+/interface/bridge/nat stp-sender-address 02:00:00:00:01:01/FF:FF:FF:FF:FF:FF=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF 02:00:00:00:01:02/FF:FF:FF:FF:FF:FF=02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat stp-sender-priority 5=5 6=6
+/interface/bridge/nat stp-type 0=config config=config tcn=tcn
+/interface/bridge/nat tls-host a.example.com=a.example.com b.example.com=b.example.com
+/interface/bridge/nat to-arp-reply-mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/bridge/nat to-dst-mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/bridge/nat to-src-mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/interface/bridge/nat vlan-encap arp=arp ip=ip
+/interface/bridge/nat vlan-id 10=10 20=20
+/interface/bridge/nat vlan-priority 1=1 2=2
+/ip/dhcp-server/alert alert-timeout 0=none 10s=10s 20s=20s no=none
+/ip/dhcp-server/alert interface lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b removed@/interface/bridge=(number)
+/ip/dhcp-server/alert on-alert t012a=t012a t012b=t012b
+/ip/dhcp-server/alert valid-server 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/ipv6/dhcp-relay delay-threshold 0=none 10s=10s 20s=20s no=none
+/ipv6/dhcp-relay dhcp-options t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/ipv6/dhcp-relay/option=(number)
+/ipv6/dhcp-relay dhcp-server 2001:db8::1=2001:db8::1 2001:db8::2=2001:db8::2
+/ipv6/dhcp-relay interface bridge=bridge ether2=ether2
+/ipv6/dhcp-relay link-address 2001:db8::1=2001:db8::1 2001:db8::2=2001:db8::2
+/ipv6/dhcp-relay store-relayed-bindings no=false yes=true
+/ipv6/dhcp-relay/option code 1=1 2=2
+/ipv6/dhcp-relay/option only-if-mac-available no=false yes=true
+/ipv6/dhcp-relay/option value 't012a'='t012a' 't012b'='t012b'
+/ipv6/firewall/raw action accept=accept add-dst-to-address-list=add-dst-to-address-list no=notrack
+/ipv6/firewall/raw address-list t012a=t012a t012b=t012b
+/ipv6/firewall/raw address-list-timeout 0=none-dynamic 0s=none-dynamic 10m=10m 20m=20m
+/ipv6/firewall/raw chain lifecycle=lifecycle output=output prerouting=prerouting
+/ipv6/firewall/raw content t012a=t012a t012b=t012b
+/ipv6/firewall/raw dscp 1=1 2=2
+/ipv6/firewall/raw dst-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ipv6/firewall/raw dst-address-list t012a=t012a t012b=t012b
+/ipv6/firewall/raw dst-address-type anycast=anycast multicast=multicast
+/ipv6/firewall/raw dst-limit 10%2C5%2Cdst-address/1m=10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m=20%2C5%2Csrc-address/1m
+/ipv6/firewall/raw dst-port 443=443 80=80
+/ipv6/firewall/raw headers frag:contains=frag:contains hop:exact=hop:exact none=none:exact
+/ipv6/firewall/raw hop-limit equal:64=equal:64 equal:65=equal:65
+/ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 129:0=129:0
+/ipv6/firewall/raw in-bridge-port all-ethernet=all-ethernet all-ppp=all-ppp
+/ipv6/firewall/raw in-bridge-port-list all=all dynamic=dynamic no=none
+/ipv6/firewall/raw in-interface all-ethernet=all-ethernet all-ppp=all-ppp
+/ipv6/firewall/raw in-interface-list all=all dynamic=dynamic no=none
+/ipv6/firewall/raw ingress-priority 1=1 2=2
+/ipv6/firewall/raw ipsec-policy in%2Cipsec=in%2Cipsec in%2Cnone=in%2Cnone
+/ipv6/firewall/raw jump-target t012a=t012a t012b=t012b
+/ipv6/firewall/raw limit 10%2C5:packet=10%2C5:packet 20%2C5:packet=20%2C5:packet
+/ipv6/firewall/raw log no=false yes=true
+/ipv6/firewall/raw log-prefix 192.0.2.0/24=192.0.2.0/24 198.51.100.0/24=198.51.100.0/24
+/ipv6/firewall/raw nth 2%2C1=2%2C1 3%2C1=3%2C1
+/ipv6/firewall/raw out-bridge-port all-ethernet=all-ethernet all-ppp=all-ppp
+/ipv6/firewall/raw out-bridge-port-list all=all dynamic=dynamic no=none
+/ipv6/firewall/raw out-interface all-ethernet=all-ethernet all-ppp=all-ppp
+/ipv6/firewall/raw out-interface-list all=all dynamic=dynamic no=none
+/ipv6/firewall/raw packet-mark t012a=t012a t012b=t012b
+/ipv6/firewall/raw packet-size 100-200=100-200 300-400=300-400
+/ipv6/firewall/raw per-connection-classifier both-addresses:2/0=both-addresses:2/0 both-addresses:2/1=both-addresses:2/1
+/ipv6/firewall/raw port 443=443 80=80
+/ipv6/firewall/raw priority 1=1 2=2
+/ipv6/firewall/raw protocol dccp=dccp ddp=ddp
+/ipv6/firewall/raw random 1=1 2=2
+/ipv6/firewall/raw src-address 2001:db8:1::/64=2001:db8:1::/64 2001:db8:2::/64=2001:db8:2::/64
+/ipv6/firewall/raw src-address-list t012a=t012a t012b=t012b
+/ipv6/firewall/raw src-address-type anycast=anycast multicast=multicast
+/ipv6/firewall/raw src-mac-address 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02
+/ipv6/firewall/raw src-port 443=443 80=80
+/ipv6/firewall/raw tcp-flags ack=ack syn=syn
+/ipv6/firewall/raw tcp-mss 100-200=100-200 300-400=300-400
+/ipv6/firewall/raw time 8h-16h%2Cmon=8h-16h%2Cmon 9h-17h%2Ctue=9h-17h%2Ctue
+/ipv6/firewall/raw tls-host a.example.com=a.example.com b.example.com=b.example.com
+/ipv6/firewall/raw tos 0x10=0x10 0x20=0x20
+/ipv6/nd/prefix/default autonomous no=false yes=true
+/ipv6/nd/prefix/default dhcp6-pd-preferred no=false yes=true
+/ipv6/nd/prefix/default preferred-lifetime 0=0s 10s=10s 20s=20s
+/ipv6/nd/prefix/default valid-lifetime 5w=5w 6w=6w
+/ipv6/nd/settings router-advertisement-ignored-options dns=dns mtu=mtu
+/ipv6/nd/settings router-advertisement-route-distance 1=1 2=2
+/queue/interface queue default-small=default-small ethernet-default=ethernet-default removed@/queue/type=(number)
+/routing/ospf/static-neighbor address 192.0.2.1%25bridge=192.0.2.1%25bridge 192.0.2.2%25bridge=192.0.2.2%25bridge
+/routing/ospf/static-neighbor area lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 removed@/routing/ospf/area=(number)
+/routing/ospf/static-neighbor instance-id 1=1 2=2
+/routing/ospf/static-neighbor poll-interval 0=0s 10s=10s 20s=20s
+/system/ntp/client/servers address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/system/ntp/client/servers auth-key 101=101 102=102 no=none removed@/system/ntp/key=(number)
+/system/ntp/client/servers iburst no=false yes=true
+/system/ntp/client/servers max-poll 11=11 12=12
+/system/ntp/client/servers min-poll 4=4 5=5
+/system/ntp/key key-id 1=1 2=2
+/system/ntp/key key-val t012a=t012a t012b=t012b
+/tool/e-mail certificate-verification no=no
+/tool/e-mail from t012a=t012a t012b=t012b
+/tool/e-mail port 0=(absent) 1=1 2=2
+/tool/e-mail server 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
+/tool/e-mail tls no=no starttls=starttls
+/tool/e-mail user t012a=t012a t012b=t012b

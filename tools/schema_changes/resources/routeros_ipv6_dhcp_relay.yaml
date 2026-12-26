@@ -81,3 +81,5 @@ test:
     link_address: ["2001:db8::1", "2001:db8::2"]
     name: [lifecycle, lifecycle-changed]
     store_relayed_bindings: [false, true]
+  spelled:
+    delay_threshold: {as: "00:00:10", why: "RouterOS shows a time with units, and 0 as none (TestAccZeroReadAsWord)."}

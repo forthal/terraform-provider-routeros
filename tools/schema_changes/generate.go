@@ -961,9 +961,8 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			}
 		}
 		asked := map[string]bool{}
-		_, chain := g.attribute("chain")
-		_, action := g.attribute("action")
-		for _, problem := range routeros.UndecidedProtection(own.Menu, chain && action, clears, func(name string) bool {
+		_, action := args["action"]
+		for _, problem := range routeros.UndecidedProtection(own.Menu, item && action, clears, func(name string) bool {
 			asked[name] = true
 			return own.Harmless[name] != ""
 		}) {
@@ -1391,12 +1390,12 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 
 	// How an address can be written, RouterOS has to say: the syntax does not.
-	if q := addressQuestions(arg, syntax); len(q) > 0 && slices.Contains([]string{"String", "List", "Set"}, kind) && !own.Existing && !secret && a.Use == "" {
+	if len(addressQuestions(arg, syntax)) > 0 && slices.Contains([]string{"String", "List", "Set"}, kind) && !own.Existing && !secret && a.Use == "" {
 		list := kind != "String"
 		answers, err := f.addressesOf(own.Menu, arg)
-		if err != nil { // The other values are missing then, which a person has to know.
-			if compare == "" && !ownCompare && slices.Contains(q, addressesV6[0]) {
-				gap("DiffSuppressFunc: what RouterOS makes of an address: %v", err)
+		if err != nil { // The standard would be a guess, also where it has a comparison.
+			if !ownCompare || !ownValidate && !list {
+				gap("DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: %v; or both in own", err)
 			}
 		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax) && !list); err != nil {
 			if !ownCompare || !ownValidate && !list {

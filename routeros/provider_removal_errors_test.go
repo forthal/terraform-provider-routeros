@@ -255,6 +255,12 @@ var harmlessHere = map[string]map[string][]string{
 		"/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
 	},
 	"The provider never clears it.": {"/user": {"password"}},
+	"Each matcher of the rule is in protectiveAttributes by its name.": {
+		"/caps-man/access-list": {"action"}, "/caps-man/provisioning": {"action"},
+		"/interface/wifi/access-list": {"action"}, "/interface/wifi/provisioning": {"action"},
+	},
+	"A plan never clears what the rule matches.":                {"/ip/ipsec/policy": {"action"}},
+	"It says what to write to a log, and lets nothing through.": {"/system/logging": {"action"}},
 }
 
 // A new menu needs a decision: a rule with matchers is in noMatchers, and an attribute
@@ -286,9 +292,8 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 				clears = append(clears, name)
 			}
 		}
-		_, chain := r.Schema["chain"]
 		_, action := r.Schema["action"]
-		for _, problem := range UndecidedProtection(path, chain && action, clears, func(name string) bool {
+		for _, problem := range UndecidedProtection(path, action, clears, func(name string) bool {
 			seen[path+" "+name] = true
 			return harmless[path+" "+name]
 		}) {

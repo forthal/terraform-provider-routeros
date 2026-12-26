@@ -89,6 +89,63 @@ func TestGenerateProtection(t *testing.T) {
 	}
 }
 
+// Without an answer from RouterOS about an address the generator stops, for IPv4 and where the
+// standard has a comparison, too, unless the own part has both the comparison and the check.
+func TestGenerateAddressWithoutAnswer(t *testing.T) {
+	const stops = "src_address: DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: "
+	const compare, check = "{kind: own, set: DiffSuppressFunc, to: x, why: A test.}", `{kind: own, set: ValidateFunc, to: "", why: A test.}`
+	for _, tt := range []struct{ resource, menu, why, own, gap string }{
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", "", "it was not measured (-list-probe -menu /interface/bridge/nat)"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "RouterOS took none", "", "RouterOS took none"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare, "it was not measured"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", check, "it was not measured"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare + ", " + check, ""},
+		{"routeros_ipv6_firewall_raw", "/ipv6/firewall/raw", "", "", "it was not measured"}, // The matchers of a firewall have a comparison.
+	} {
+		f := testFacts(t)
+		for _, answers := range f.addresses {
+			delete(answers, tt.menu+" src-address")
+			if tt.why != "" {
+				answers[tt.menu+" src-address"] = addressAnswers{why: tt.why}
+			}
+		}
+		_, err := f.generate(partWith(t, "../../resources/"+tt.resource, "attributes: {src_address: {list: false, description: A test., own: ["+tt.own+"]}}"))
+		if tt.gap == "" && err != nil || tt.gap != "" && (err == nil || !strings.Contains(err.Error(), stops+tt.gap)) {
+			t.Errorf("%s, %q, own %q: want %q, got %v", tt.menu, tt.why, tt.own, tt.gap, err)
+		}
+	}
+}
+
+// So does a menu with an action, also one without a chain: without src_address a rule that
+// allows is for everybody. A menu that is no rule says so.
+func TestGenerateRuleWithMatchers(t *testing.T) {
+	f := testFacts(t)
+	const rule = "it has an action, so it is a rule with matchers: add %s to noMatchers"
+	for _, tt := range []struct {
+		menu, more string
+		want       bool
+	}{
+		{"/ip/proxy/access", "", true},
+		{"/ip/proxy/direct", "", true},
+		{"/ip/proxy/cache", "", true},
+		{"/ip/socks/access", "", true},
+		{"/ip/firewall/calea", "", true},
+		{"/system/logging", "", true},
+		{"/system/logging", "harmless: {action: A test.}\n", false},
+		{"/ipv6/firewall/raw", "", false}, // in noMatchers
+		{"/ip/dhcp-server/alert", "", false},
+	} {
+		own, err := readOwnPart("test", []byte("resource: routeros_test\nmenu: "+tt.menu+"\ndocs: https://example.com\n"+tt.more))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = f.generate(own) // It has other gaps, too.
+		if got := err != nil && strings.Contains(err.Error(), fmt.Sprintf(rule, tt.menu)); got != tt.want {
+			t.Errorf("%s %s: stops for a rule with matchers: %v, want %v: %v", tt.menu, tt.more, got, tt.want, err)
+		}
+	}
+}
+
 // A reference that is late has the resource wait for it, around any other call.
 func TestGenerateLate(t *testing.T) {
 	f := testFacts(t)

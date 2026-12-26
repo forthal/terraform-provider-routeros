@@ -64,6 +64,9 @@ attributes:
   dst_address:
     list: false
     description: Destination address or network. With `!` in front, all others.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter."}
+      - {kind: own, set: ValidateFunc, to: "", why: "The same: the plan refuses nothing that RouterOS could take."}
   dst_address_list:
     description: Name of an address list with the destination. With `!` in front, all others.
   dst_address_type:
@@ -178,6 +181,9 @@ attributes:
   src_address:
     list: false
     description: Source address or network. With `!` in front, all others.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter."}
+      - {kind: own, set: ValidateFunc, to: "", why: "The same: the plan refuses nothing that RouterOS could take."}
   src_address_list:
     description: Name of an address list with the source. With `!` in front, all others.
   src_address_type:
@@ -296,6 +302,8 @@ test:
       values:
         action: ["accept", "notrack"]
 probe:
+  dst_address: >-
+    What does it make of each way to write this address and src_address (-list-probe)? Then their entries in own go.
   required: >-
     The manual requires chain. Is an add without action an accept? The other firewall resources have action as
     required; it is best the same here.

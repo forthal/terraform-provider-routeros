@@ -196,7 +196,62 @@ func TestUpdateAppHiddenOldEnvironment(t *testing.T) {
 	}
 }
 
-// After RouterOS refused the environment that only it has, the next apply still shows the new text, and turns the app on
+// The write of the new YAML text ends with an error. Where RouterOS took it, the old text and environment go back, and
+// where it did not, nothing else is written.
+func TestUpdateAppTextLost(t *testing.T) {
+	staticTestSetVersion(t)
+	const one, two, hand = "name: one\n", "name: one\ndescr: One\n", "web:THREE=3"
+	first, back := MikrotikItem{"yaml": two}, []MikrotikItem{{"yaml": one}, {"environment": hand}}
+	const taken = "RouterOS took the new YAML text of the app, which clears its environment, although the write ended with an error, "
+	for name, tt := range map[string]struct {
+		yaml, environment, disabled string // on the router
+		off                         bool   // the configuration turns the app off
+		after                       MikrotikItem
+		gone                        bool
+		failRead                    error
+		want                        []MikrotikItem
+		says                        string
+	}{
+		"taken, off": {one, hand, "true", false, MikrotikItem{"yaml": two, "environment": ""}, false, nil, slices.Concat([]MikrotikItem{first}, back),
+			taken + "so the app has its old YAML text and environment again. It was off, and stays off. Nothing else was changed: "},
+		"taken, on": {one, hand, "false", false, MikrotikItem{"yaml": two, "environment": ""}, false, nil, slices.Concat([]MikrotikItem{first}, back),
+			"environment again. It is on, as before."},
+		"taken, turned off": {one, hand, "false", true, MikrotikItem{"yaml": two, "environment": "", "disabled": "true"}, false, nil,
+			slices.Concat([]MikrotikItem{{"yaml": two, "disabled": "yes"}}, back), "environment again. It is off now, as the configuration says."},
+		"refused": {one, hand, "true", false, nil, false, nil, []MikrotikItem{first}, "interrupted"},
+		"gone":    {one, hand, "true", false, nil, true, nil, []MikrotikItem{first}, "interrupted"},
+		"not read": {one, hand, "true", false, nil, false, errors.New("no answer"), []MikrotikItem{first},
+			"it is not known whether RouterOS took the new YAML text"},
+		"hidden, and taken": {hiddenSecret, hand, "true", false, MikrotikItem{"environment": ""}, false, nil, []MikrotikItem{first},
+			taken + "and the app has none now, as the old one could not be put back. It was off, and stays off. Write the environment into the configuration"},
+		"hidden, and refused": {hiddenSecret, hand, "true", false, nil, false, nil, []MikrotikItem{first}, "interrupted"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			item := MikrotikItem{".id": "*1", "name": "one", "yaml": tt.yaml, "environment": tt.environment, "disabled": tt.disabled}
+			c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{item}, gone: tt.gone, failRead: tt.failRead}}
+			c.refuses = func(n int, _ MikrotikItem) bool {
+				if n == 1 {
+					c.items = []MikrotikItem{maps.Clone(item)}
+					maps.Copy(c.items[0], tt.after)
+				}
+				return n == 1
+			}
+			values := map[string]cty.Value{"yaml": cty.StringVal(two)}
+			if tt.off {
+				values["disabled"] = cty.True
+			}
+			c.refusal = errors.New("interrupted")
+			_, diags := testApplyWith(t, ResourceApp(), map[string]string{"yaml": one, "disabled": tt.disabled}, values, c)
+			if !diags.HasError() || !strings.Contains(diags[0].Summary, "interrupted") || !strings.Contains(diags[0].Summary, tt.says) ||
+				strings.Contains(diags[0].Summary, "web:") || strings.Contains(diags[0].Summary, "YAML text") != (tt.says != "interrupted") {
+				t.Errorf("the error is %v, want %q", diags, tt.says)
+			}
+			testAppWrites(t, &c.staticTestClient, tt.want)
+		})
+	}
+}
+
+// After RouterOS refused the environment that only it has, or took the new text and nobody got the answer, the next apply still shows the new text, and turns the app on
 // with the environment.
 func TestAppAfterRefusedEnvironment(t *testing.T) {
 	if !testInFakeProcess(t) {
@@ -204,9 +259,13 @@ func TestAppAfterRefusedEnvironment(t *testing.T) {
 	}
 	const hand = "web:THREE=by-hand"
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleApp})
-	refuse := true
+	refuse, lost := true, false
 	var on []string // the environment with each write that leaves the app on
 	f.broken = func(_, path string, sent MikrotikItem) bool {
+		f.down = lost && strings.Contains(sent["yaml"], "Two")
+		if f.down {
+			f.menus["/app"][0].set(MikrotikItem{"yaml": sent["yaml"], "environment": ""})
+		}
 		// The new text has no container web.
 		delete(f.refuses, "environment="+hand)
 		for _, app := range f.menus["/app"] {
@@ -243,7 +302,12 @@ func TestAppAfterRefusedEnvironment(t *testing.T) {
 	}
 	run("plan", "Two", false, "1 to change", "~ yaml")
 	f.mu.Lock()
-	refuse = false
+	refuse, lost = false, true
+	f.mu.Unlock()
+	run("!apply -auto-approve", "Two", false, "although the write ended with an error", "has its old YAML text and environment again")
+	onRouter("One", "yes")
+	f.mu.Lock()
+	lost = false
 	f.mu.Unlock()
 	run("apply -auto-approve", "Two", false, "1 changed")
 	onRouter("Two", "no")
@@ -256,13 +320,14 @@ func TestAppAfterRefusedEnvironment(t *testing.T) {
 type refusingClient struct {
 	staticTestClient
 	refuses func(n int, item MikrotikItem) bool // the write with this number, from 1
+	refusal error
 }
 
 func (c *refusingClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if err := c.staticTestClient.SendRequest(method, url, item, result); err != nil || method == crudRead || !c.refuses(len(c.writes), item) {
 		return err
 	}
-	return errors.New("failure: refused")
+	return cmp.Or(c.refusal, errors.New("failure: refused"))
 }
 
 // testApplyWith applies a change with any client, also one of a router.

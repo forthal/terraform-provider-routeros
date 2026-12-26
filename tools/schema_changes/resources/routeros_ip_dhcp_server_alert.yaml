@@ -1,0 +1,74 @@
+resource: routeros_ip_dhcp_server_alert
+menu: /ip/dhcp-server/alert
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/dhcp-server/alert/
+description: >-
+  Looks for DHCP servers that do not belong on a network. A new alert is disabled: write `disabled =
+  false` to have it watch. The router sends DHCP requests of its own for that, so do
+  not use it on an interface with a DHCP client.
+replaced: {}
+secrets: {}
+careful:
+  interface:
+    only: [lifecycle-a, lifecycle-b]
+    why: >-
+      The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The
+      address of the router can come from there.
+removal:
+  keep: [alert_timeout, disabled]
+example: |
+  # A new alert is off: disabled = false turns it on.
+  resource "routeros_ip_dhcp_server_alert" "lan" {
+    interface    = "bridge"
+    valid_server = ["02:00:00:00:00:01"]
+    on_alert     = ":log error \"another DHCP server answers on the bridge\""
+    disabled     = false
+  }
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+  set: {interface: lifecycle-a}
+attributes:
+  alert_timeout:
+    description: How long the router remembers a server it found before it raises the alert again; `none` for ever.
+  interface:
+    list: false
+    description: The interface to watch.
+  on_alert:
+    list: false
+    description: Script to run when an unknown DHCP server answers.
+  valid_server:
+    list: true
+    order: nothing
+    description: MAC addresses of the DHCP servers that are allowed and raise no alert.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: macListEqual, why: "RouterOS writes a MAC address in capitals."}  # until the standard has it: a MAC address with a `!` or a mask, or in a list
+  unknown_server:
+    read_only: Set
+    description: MAC addresses of the unknown DHCP servers found.
+test:
+  config:
+    why: Interfaces to watch.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    alert_timeout: [5m, 10m]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    on_alert: [":log info one", ":log info two"]
+    valid_server: [["02:00:00:00:01:01"], ["02:00:00:00:01:01", "02:00:00:00:01:02"]]
+probe:
+  required: The manual requires interface. Anything else?
+  disabled: >-
+    The manual says that a new alert is created disabled. Is it, when add has no disabled? Then a resource without
+    disabled does nothing, and the description of disabled has to say so.
+  alert_timeout: Is the default 1h, as in the manual?
+  on_alert: Does an empty value clear it?
+  valid_server: Is it a list, does the router keep the order and drop doubles, and does an empty value clear it?
+  unknown_server: How does reading show several servers, and is the field there when there are none?

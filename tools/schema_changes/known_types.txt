@@ -74,6 +74,7 @@
 /ip/dhcp-relay dhcp_server set-order                                   # ok: the order means nothing (the relay sends to every server); a set fits
 /ip/dhcp-server address_lists set-order                                # ok: the order means nothing (address lists); a set fits
 /ip/dhcp-server insert_queue_before enum=bottom,first                  # ok: also takes queue names; the completion lists only the keywords
+/ip/dhcp-server/alert interface not-probed                             # todo: the probe may use only the bridges of its own, one at a time; the manual has one interface
 /ip/dhcp-server/lease address not-required                             # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
 /ip/dhcp-server/lease address_lists set-order                          # ok: the order means nothing (address lists); a set fits
 /ip/dhcp-server/lease insert_queue_before enum=bottom,first            # ok: also takes queue names; the completion lists only the keywords

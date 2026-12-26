@@ -132,6 +132,7 @@ jobs:
             tools/schema_changes/added/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/cleared/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/addresses/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/reads/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/syntax/${{ steps.resolve.outputs.version }}.json
             tools/schema_changes/menus/${{ steps.resolve.outputs.version }}.txt
           if-no-files-found: ignore

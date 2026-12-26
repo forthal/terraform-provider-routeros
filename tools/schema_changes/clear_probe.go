@@ -212,6 +212,7 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 		}
 		out[arg] = clearVerdict(names, results)
 	}
+	p.readOthers(ctx, path, dump, least.args)
 	log.Printf("%s: %d argument(s) cleared", path, len(out))
 	return out, nil
 }
@@ -361,7 +362,11 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	}
 	var why []string
 	guarded, other := false, false // what was in the way
-	for _, v := range p.clearValues(t.path, arg, a) {
+	values := p.clearValues(t.path, arg, a)
+	if export == nil { // clearFound does it for an item that is measured twice
+		defer func() { p.readRest(ctx, t, arg, values) }() // after the measurement, which it could change
+	}
+	for _, v := range values {
 		if yesNo(start) == v && !changed {
 			why = append(why, v+" is what a new item has")
 			continue
@@ -371,10 +376,11 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			guarded, other = guarded || ofGuard(err), other || !ofGuard(err)
 			continue
 		}
-		now, _, exported, err := read()
+		now, shown, exported, err := read()
 		if err != nil {
 			return clearResult{why: err.Error()}
 		}
+		p.saw(t.path, arg, v, now, shown)
 		if cleared(now, exported) {
 			why, other = append(why, v+" written, and nothing shows it"), true
 			continue
@@ -416,6 +422,9 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 			now, shown, exported, err := read()
 			if err != nil {
 				return false, err
+			}
+			if way != "unset" && way != "empty" && (!shown || yesNo(now) != yesNo(way)) {
+				p.saw(t.path, arg, way, now, shown)
 			}
 			if !cleared(now, exported) {
 				refused = true
@@ -879,6 +888,10 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		if results[0].why == "" {
 			names = append(names, "others changed")
 			results = append(results, p.clearFoundOn(ctx, items[0], dump, arg, true))
+			if *hardware == "" { // On a router that somebody uses, no more writes than needed.
+				a, _ := dump.get(path, arg)
+				p.readRest(ctx, items[0].t, arg, p.clearValues(path, arg, a))
+			}
 		}
 		p.putBack(context.WithoutCancel(ctx), items[0])
 		if key != "" && results[0].why == "" {

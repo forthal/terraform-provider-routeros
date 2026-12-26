@@ -316,10 +316,10 @@ func TestClearMenu(t *testing.T) {
 			t.Errorf("%s: measured", arg)
 		}
 	}
-	// No argument was measured on an item that was added with it.
+	// No argument was measured on an item that was added with it. What add requires is only read.
 	for id, written := range f.written {
 		for _, arg := range written {
-			if slices.Contains(f.addedBy[id], arg) {
+			if arg != f.required && slices.Contains(f.addedBy[id], arg) {
 				t.Errorf("%s was written to an item added with it (%v)", arg, f.addedBy[id])
 			}
 		}

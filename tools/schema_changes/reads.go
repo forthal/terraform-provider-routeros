@@ -1,0 +1,265 @@
+package main
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io/fs"
+	"maps"
+	"os"
+	"path/filepath"
+	"slices"
+	"strings"
+)
+
+// reads/<version>.txt has what RouterOS shows of each argument after a write: of every
+// sample, and of every way to clear it that is a value. A value that comes back in another
+// form is a change in every plan, unless the attribute compares the two. The file also has
+// what an argument shows after the item that it names was removed (in_use.go).
+const readsDir = "tools/schema_changes/reads"
+
+const (
+	readAbsent = "(absent)"       // print leaves the argument out
+	readSecret = "(another)"      // a secret, and not the one that was written
+	goneMark   = "removed@"       // the question about the item of a menu, next to those about values
+	goneNumber = "(number)"       // *8: what the argument names is not there any more
+	goneName   = "(kept)"         // the name of the item that is gone
+	goneItem   = "(removed)"      // the item with the argument went, too
+	goneNo     = "(not removed)"  // RouterOS refuses the removal
+	noUseOf    = "in use: "       // in front of the reason why nobody measured that
+	noReadOf   = "no sample read" // of the values
+)
+
+// readAnswers is what the probe read of one argument.
+type readAnswers struct {
+	shown map[string]string // by the value written
+	gone  map[string]string // by the menu of the item that it named
+	why   string            // what could not be measured
+}
+
+// saw keeps what an argument shows after a write. The first answer counts: a later one
+// is of an item where the probe has changed more.
+func (p *prober) saw(path, arg, written, now string, shown bool) {
+	if written == "" {
+		return
+	}
+	switch {
+	case !shown:
+		now = readAbsent
+	case secretArg(path, arg) && now != written && now != "":
+		now = readSecret
+	}
+	a := p.answersOf(path, arg)
+	if _, ok := a.shown[written]; !ok {
+		a.shown[written] = now
+	}
+}
+
+func (p *prober) answersOf(path, arg string) readAnswers {
+	if p.reads == nil {
+		p.reads = map[string]readAnswers{}
+	}
+	key := path + " " + arg
+	if _, ok := p.reads[key]; !ok {
+		p.reads[key] = readAnswers{shown: map[string]string{}, gone: map[string]string{}}
+	}
+	return p.reads[key]
+}
+
+func (p *prober) readFailed(path, arg, why string) {
+	a := p.answersOf(path, arg)
+	if a.why == "" {
+		a.why = why
+		p.reads[path+" "+arg] = a
+	}
+}
+
+// readRest writes the samples that the probe has not read yet, on an item where it may
+// write the argument anyway.
+func (p *prober) readRest(ctx context.Context, t *probeTarget, arg string, values []string) (refused error) {
+	for _, v := range values {
+		if _, ok := p.answersOf(t.path, arg).shown[v]; ok || ctx.Err() != nil {
+			continue
+		}
+		if err := p.set(ctx, t, arg, v); err != nil {
+			refused = err
+			if lostConnection(err) {
+				return err
+			}
+			continue
+		}
+		it, err := p.item(ctx, t)
+		if err != nil {
+			return err
+		}
+		now, shown := it[arg]
+		p.saw(t.path, arg, v, now, shown)
+	}
+	return refused
+}
+
+// readOthers reads the arguments that clearMenu cannot measure, as add refuses to go
+// without them: on an item that has them, or on new ones where a set is refused.
+func (p *prober) readOthers(ctx context.Context, path string, dump syntaxDump, least map[string]string) {
+	for _, arg := range dump.args(path) {
+		if ctx.Err() != nil {
+			return
+		}
+		if slices.Contains([]string{"comment", "disabled", "name"}, arg) || hardwareSkip(path, arg) || skipArg(path, arg) ||
+			p.leaveAlone[path+" "+arg] != "" || len(p.answersOf(path, arg).shown) > 0 {
+			continue
+		}
+		a, _ := dump.get(path, arg)
+		values := p.clearValues(path, arg, a)
+		line, _ := samplesFor(p.samples, path, arg)
+		args := maps.Clone(least)
+		for _, kv := range line.with {
+			args[kv[0]] = kv[1]
+		}
+		if err := p.readOn(ctx, path, arg, args, values); err != nil {
+			for _, v := range values { // Maybe only an add takes it.
+				args[arg] = v
+				if e := p.readOn(ctx, path, arg, args, nil); e != nil {
+					err = e
+				}
+			}
+			if len(p.answersOf(path, arg).shown) == 0 {
+				p.readFailed(path, arg, routerMessage(err))
+			}
+		}
+	}
+}
+
+// readOn adds an item, and reads what it has of the argument, and after each value.
+func (p *prober) readOn(ctx context.Context, path, arg string, args map[string]string, values []string) error {
+	id, err := p.addItem(ctx, probeItem{path, args})
+	if err != nil {
+		return err
+	}
+	t := &probeTarget{path: path, id: id, created: true}
+	defer func() { p.remove(context.WithoutCancel(ctx), path, t.id) }()
+	if v := args[arg]; v != "" {
+		it, err := p.item(ctx, t)
+		if err != nil {
+			return err
+		}
+		now, shown := it[arg]
+		p.saw(path, arg, v, now, shown)
+	}
+	return p.readRest(ctx, t, arg, values)
+}
+
+// takeReads are the answers of the menu that is done.
+func (p *prober) takeReads() map[string]readAnswers {
+	out := p.reads
+	p.reads = nil
+	for key, a := range out {
+		if len(a.shown) == 0 && len(a.gone) == 0 && a.why == "" {
+			a.why = noReadOf
+			out[key] = a
+		}
+	}
+	return out
+}
+
+// A value can have an = in it, which here is what ends it.
+func escapeWritten(v string) string {
+	return strings.ReplaceAll(dumpEscaper.Replace(v), "=", "%3D")
+}
+
+func unescapeWritten(v string) string {
+	return dumpUnescaper.Replace(strings.ReplaceAll(v, "%3D", "="))
+}
+
+func (a readAnswers) line(key string) string {
+	line := key
+	for _, v := range slices.Sorted(maps.Keys(a.shown)) {
+		line += " " + escapeWritten(v) + "=" + dumpEscaper.Replace(a.shown[v])
+	}
+	for _, menu := range slices.Sorted(maps.Keys(a.gone)) {
+		line += " " + goneMark + menu + "=" + dumpEscaper.Replace(a.gone[menu])
+	}
+	if len(a.shown)+len(a.gone) == 0 {
+		line += " unknown"
+	}
+	if a.why != "" {
+		line += " # " + strings.Join(strings.Fields(a.why), " ")
+	}
+	return line
+}
+
+func parseReads(line string) (string, readAnswers, error) {
+	line, why, _ := strings.Cut(line, " # ")
+	f := strings.Fields(line)
+	a := readAnswers{shown: map[string]string{}, gone: map[string]string{}, why: why}
+	if len(f) < 3 {
+		return "", a, errors.New(`want "path argument written=shown..." or "path argument unknown # why"`)
+	}
+	for _, pair := range f[2:] {
+		if pair == "unknown" && len(f) == 3 {
+			continue
+		}
+		v, shown, ok := strings.Cut(pair, "=")
+		if !ok || v == "" {
+			return "", a, fmt.Errorf("bad field %q", pair)
+		}
+		shown = dumpUnescaper.Replace(shown)
+		if menu, ok := strings.CutPrefix(v, goneMark); ok && strings.HasPrefix(menu, "/") {
+			a.gone[menu] = shown
+		} else {
+			a.shown[unescapeWritten(v)] = shown
+		}
+	}
+	return f[0] + " " + f[1], a, nil
+}
+
+func writeReads(file, version string, reads map[string]readAnswers) error {
+	var b strings.Builder
+	fmt.Fprintf(&b, "# What RouterOS %s shows of each argument after a write, as the probe measured it on a test\n", version)
+	b.WriteString("# router (go run ./tools/schema_changes -list-probe): written=shown, " + readAbsent + " where print\n" +
+		"# leaves it out, " + readSecret + " for a secret that is not the one written. " + goneMark + "menu= is what it shows\n" +
+		"# after the item of that menu that it names was removed: " + goneNumber + " that names nothing, the name\n" +
+		"# " + goneName + ", the item itself " + goneItem + ", the removal refused " + goneNo + ", or a value.\n")
+	for _, k := range slices.Sorted(maps.Keys(reads)) {
+		b.WriteString(redactMAC(reads[k].line(k)) + "\n")
+	}
+	return os.WriteFile(file, []byte(b.String()), 0o644)
+}
+
+// loadReads reads a file; without one there is nothing.
+func loadReads(file string) (map[string]readAnswers, error) {
+	b, err := os.ReadFile(file)
+	if errors.Is(err, fs.ErrNotExist) {
+		return map[string]readAnswers{}, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]readAnswers{}
+	for i, line := range strings.Split(string(b), "\n") {
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		k, a, err := parseReads(line)
+		if err != nil {
+			return nil, fmt.Errorf("%s:%d: %w: %q", file, i+1, err, line)
+		}
+		out[k] = a
+	}
+	return out, nil
+}
+
+// loadReadDumps reads reads/, by release.
+func loadReadDumps(dir string) (map[string]map[string]readAnswers, error) {
+	files, err := filepath.Glob(filepath.Join(dir, "*.txt"))
+	if err != nil {
+		return nil, err
+	}
+	out := map[string]map[string]readAnswers{}
+	for _, file := range files {
+		if out[strings.TrimSuffix(filepath.Base(file), ".txt")], err = loadReads(file); err != nil {
+			return nil, err
+		}
+	}
+	return out, nil
+}

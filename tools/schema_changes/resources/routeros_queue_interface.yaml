@@ -10,6 +10,10 @@ in_use:
   queue: >-
     RouterOS deletes a queue type in use, and the interface shows its number, *8 (7.24.8, 7.25.3 and 7.26rc4,
     TestAccQueueInterfaceTypeInUse). The description says what to do.
+setup:
+  # A type of its own, to see what the interface has after its removal.
+  needs: [{menu: /queue/type, set: {name: t012-extra1, kind: pfifo}}]
+  other: {queue: t012-extra1}
 careful:
   interface:
     only: [ether2, ether3]

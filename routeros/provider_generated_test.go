@@ -241,6 +241,9 @@ var generatedClearedMenus = []clearedMenu{
 		router-advertisement-route-distance=2 | 1`,
 	},
 	{path: "/queue/interface",
+		needs: []unsettableNeed{
+			{"/queue/type", MikrotikItem{"kind": "pfifo", "name": "t012-extra1"}},
+		},
 		pick: MikrotikItem{"interface": "ether2"},
 		fields: `
 		queue=default-small | as default-queue`,

@@ -507,9 +507,6 @@ var clearedMenus = append([]clearedMenu{
 		file=t070 | ?
 		url=https://192.0.2.1/b | empty`},
 	{path: "/ip/firewall/connection/tracking", fields: `liberal-tcp-tracking=yes | no`},
-	{path: "/ip/firewall/layer7-protocol", item: MikrotikItem{"name": "t070", "regexp": "x"}, fields: `
-		name=t070b | empty
-		regexp=y | empty`},
 	{path: "/ip/settings", fields: `
 		accept-redirects=yes | no
 		accept-source-route=yes | no

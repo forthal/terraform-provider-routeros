@@ -78,6 +78,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
+	"/ip/firewall/layer7-protocol": {
+		item: MikrotikItem{"regexp": "a"},
+	},
 	"/ip/ipsec/policy/group": {
 		item: MikrotikItem{"name": "t012a"},
 	},

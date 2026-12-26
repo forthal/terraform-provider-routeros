@@ -50,7 +50,7 @@ const (
 	// list only gets shorter: a new resource does not belong here.
 	olderTest = "has an older test: move it to testLifecycle when you change the resource"
 	// olderTests is how many they are. It only gets smaller.
-	olderTests = 207
+	olderTests = 206
 	// noHardware is for the menus that no test router has.
 	noHardware = "no CHR and no test router has the hardware"
 )
@@ -151,7 +151,6 @@ var withoutLifecycle = map[string][]string{
 		"routeros_ip_firewall_addr_list",
 		"routeros_ip_firewall_connection_tracking",
 		"routeros_ip_firewall_filter",
-		"routeros_ip_firewall_layer7_protocol",
 		"routeros_ip_firewall_mangle",
 		"routeros_ip_firewall_nat",
 		"routeros_ip_firewall_raw",

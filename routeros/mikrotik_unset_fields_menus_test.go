@@ -789,9 +789,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 		item:   MikrotikItem{"chain": "t047", "action": "accept", "disabled": "yes"},
 		fields: firewallFields,
 	},
-	"/ip/firewall/layer7-protocol": {
-		item: MikrotikItem{"name": "t047", "regexp": "x"},
-	},
 	"/ip/firewall/mangle": {
 		needs: []unsettableNeed{
 			{"/ip/firewall/layer7-protocol", MikrotikItem{"name": "t047", "regexp": "t047"}},

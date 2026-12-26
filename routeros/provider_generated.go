@@ -17,6 +17,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
 	"routeros_ip_dhcp_server_option":        ResourceDhcpServerOption,
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
+	"routeros_ip_firewall_layer7_protocol":  ResourceIpFirewallLayer7Protocol,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                      ResourceIPPool,
 	"routeros_ip_reverse_proxy":             ResourceIpReverseProxy,
@@ -193,6 +194,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
+	},
+	"/ip/firewall/layer7-protocol": {
+		"empty": {"name", "regexp"},
 	},
 	"/ip/service/webserver": {
 		"yes": {"rest-plain", "rest-secure"},

@@ -290,6 +290,8 @@
 /ipv6/dhcp-server/binding server t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/binding/, not tried
 /ipv6/nd/proxy address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/, not tried
 /routing/ospf/static-neighbor address 192.0.2.1%25bridge 192.0.2.2%25bridge # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/, not tried
+/routing/ospf/static-neighbor area lifecycle-1 lifecycle-2 # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/, not tried
+/ipv6/nd/prefix/default valid-lifetime 5w 6w # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/prefix/default/, not tried; not below preferred-lifetime, 1w
 /system/ntp/client/servers address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried
 /system/ntp/client/servers auth-key 101 102 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried
 /system/ntp/client/servers max-poll 11 12 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried

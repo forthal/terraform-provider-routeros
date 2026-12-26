@@ -9,7 +9,7 @@ var lifecycleIpSmbShares = lifecycle{
 	path:     "/ip/smb/shares",
 	values: map[string]pair{
 		"comment":            {"lifecycle", "lifecycle changed"},
-		"directory":          {"lifecycle-a", "lifecycle-b"},
+		"directory":          {"/lifecycle-a", "/lifecycle-b"},
 		"disabled":           {true, false},
 		"invalid_users":      {ref{"[routeros_ip_smb_users.c.name]", "lifecycle-c"}, ref{"[routeros_ip_smb_users.b.name, routeros_ip_smb_users.c.name]", "lifecycle-b,lifecycle-c"}},
 		"name":               {"lifecycle", "lifecycle-changed"},
@@ -35,6 +35,9 @@ resource "routeros_ip_smb_users" "c" {
   password = "lifecycle-Test-3"
 }
 `},
+		spelled: map[string]ownSpelling{
+			"directory": {as: "lifecycle-b", why: "RouterOS shows it with a / in front."},
+		},
 		before: []ownFunc{
 			{why: "The directories stay when the shares are gone.", run: testRemoveSmbDirectories},
 		},

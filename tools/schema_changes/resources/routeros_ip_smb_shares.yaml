@@ -77,7 +77,7 @@ test:
       }
   values:
     comment: [lifecycle, lifecycle changed]
-    directory: [lifecycle-a, lifecycle-b]
+    directory: [/lifecycle-a, /lifecycle-b]
     disabled: [true, false]
     invalid_users:
       - [{ref: routeros_ip_smb_users.c.name, is: lifecycle-c}]
@@ -88,5 +88,7 @@ test:
     valid_users:
       - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}, {ref: routeros_ip_smb_users.b.name, is: lifecycle-b}]
       - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}]
+  spelled:
+    directory: {as: lifecycle-b, why: RouterOS shows it with a / in front.}
 probe:
   valid_users: Does invalid-users win for a user in both lists? The manual does not say.

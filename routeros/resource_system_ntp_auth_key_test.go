@@ -104,7 +104,7 @@ func TestWaitForNtpKeyLastAnswer(t *testing.T) {
 	}
 }
 
-// The resource waits, with a router that does not know the key twice, when it is created and changed.
+// Both resources with auth_key wait, with a router that does not know the key twice, when it is created and changed.
 func TestNtpKeyOfNewKey(t *testing.T) {
 	if os.Getenv("TF_ACC") != "" || testing.Short() {
 		t.Skip("runs Terraform against a fake router")
@@ -113,6 +113,8 @@ func TestNtpKeyOfNewKey(t *testing.T) {
 		run      *lifecycleRun
 		resource string
 	}{
+		"/system/ntp/client/servers": {&lifecycleRun{}, `resource "routeros_system_ntp_client_servers" "test" {
+  address  = "192.0.2.1"`},
 		"/system/ntp/server": {&lifecycleRun{lifecycle: lifecycle{path: "/system/ntp/server", settings: true}, schema: ResourceSystemNtpServer().Schema},
 			`resource "routeros_system_ntp_server" "test" {
   enabled  = false`},

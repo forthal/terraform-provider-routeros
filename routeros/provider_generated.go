@@ -18,6 +18,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
+	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
@@ -47,6 +48,11 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
 	},
+	"/system/ntp/client/servers": {
+		"10":  {"max-poll"},
+		"6":   {"min-poll"},
+		"yes": {"iburst"},
+	},
 }
 
 // What the own part says.
@@ -62,6 +68,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/dhcp-server/option/sets": {
 		"empty": {"options"},
+	},
+	"/system/ntp/client/servers": {
+		"none": {"auth-key"},
 	},
 }
 

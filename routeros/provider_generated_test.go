@@ -39,6 +39,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
+	"/system/ntp/client/servers": {
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+	},
 	"/system/ntp/key": {
 		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
 	},
@@ -63,6 +70,17 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		allow-disable-external-interface=yes | no
 		show-dummy-rule=no | yes`,
+	},
+	{path: "/system/ntp/client/servers",
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+		fields: `
+		iburst=no | yes
+		max-poll=11 | 10
+		min-poll=4 | 6`,
 	},
 }
 

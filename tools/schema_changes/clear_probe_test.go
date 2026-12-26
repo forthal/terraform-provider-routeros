@@ -755,6 +755,34 @@ func TestNothingMeasured(t *testing.T) {
 	}
 }
 
+// Such a menu fails the run only where another run could tell more.
+func TestAnswersEnough(t *testing.T) {
+	two := map[string]clearBehavior{"/a x": {Obs: clearUnknown}, "/a y": {Obs: clearUnknown}}
+	one := map[string]clearBehavior{"/a x": {Obs: clearUnknown}}
+	shown := map[string]string{"1": "1", "2": "2"}
+	for name, tt := range map[string]struct {
+		cleared map[string]clearBehavior
+		reads   readAnswers
+		want    bool
+	}{
+		"nothing at all":                         {two, readAnswers{why: "no sample value"}, false},
+		"values read, and no more":               {two, readAnswers{shown: shown}, false},
+		"only why it was not asked":              {two, readAnswers{shown: shown, by: map[string]string{byNot: "no other value"}}, false},
+		"kept":                                   {two, readAnswers{by: map[string]string{byAny: goneName}}, true},
+		"changed by another one":                 {two, readAnswers{by: map[string]string{"y": ""}}, true},
+		"one argument, written and read":         {one, readAnswers{shown: shown}, true},
+		"one argument, and nothing read":         {one, readAnswers{why: "no sample value"}, false},
+		"a new item was asked, and nothing more": {two, readAnswers{fresh: shown}, false},
+	} {
+		if got := answersEnough(probeResults{cleared: tt.cleared, reads: map[string]readAnswers{"/a x": tt.reads}}); got != tt.want {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+	if answersEnough(probeResults{cleared: one}) {
+		t.Error("no answer is enough")
+	}
+}
+
 func TestClearedFile(t *testing.T) {
 	file := filepath.Join(t.TempDir(), "7.25.3.txt")
 	want := map[string]clearBehavior{

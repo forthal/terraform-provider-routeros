@@ -420,6 +420,7 @@ var probeExtras = map[string][]probeItem{
 	}, extraCerts...),
 	"/ip/service":            append(slices.Clone(extraVRFs), extraCerts...),
 	"/system/logging/action": extraVRFs,
+	"/ip/tftp/settings":      extraVRFs, // Next to vrf there is one setting only.
 	"/interface/list/member": {
 		{"/interface/list", map[string]string{"name": "t012-extra1"}},
 		{"/interface/list", map[string]string{"name": "t012-extra2"}},
@@ -1972,14 +1973,13 @@ func listProbeCmd(filter string) error {
 		if len(cands[path]) > 0 && ctx.Err() == nil {
 			p.guardedMenu(ctx, path, dump, cands[path], one.args, &unprobed)
 		}
+		notCleared := false
 		if whole[path] && ctx.Err() == nil {
 			whys, try := p.clearInto(ctx, path, dump, one.cleared)
 			unprobed = append(unprobed, whys...)
 			if asked && try {
 				tried = append(tried, path)
-				if len(whys) > 0 && !measured(one.cleared) {
-					without = append(without, path)
-				}
+				notCleared = len(whys) > 0 && !measured(one.cleared)
 			}
 		}
 		if whole[path] && ctx.Err() == nil {
@@ -1994,6 +1994,9 @@ func listProbeCmd(filter string) error {
 			p.inUse(ctx, path, dump)
 			p.readOthersAfter(ctx, path, dump) // The last one, as it can leave a value behind.
 			maps.Copy(one.reads, p.takeReads())
+		}
+		if notCleared && !answersEnough(one) {
+			without = append(without, path)
 		}
 		if ctx.Err() != nil || router.lost != nil {
 			break // The menu is not done.

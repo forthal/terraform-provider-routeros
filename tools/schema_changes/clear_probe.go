@@ -131,6 +131,24 @@ func nothingMeasured(tried, without []string, existing bool) error {
 	return fmt.Errorf("nothing was measured of what clears the arguments of %s; the reasons are above", strings.Join(without, ", "))
 }
 
+// answersEnough tells whether a menu where nothing was measured of what clears an argument
+// needs no other run for that: its settings have answered whether a write of one changes
+// another, or it has one argument only, which was written and read. The measurement takes
+// two items that differ in another argument, and there is none. A reason (by@?) is no answer.
+func answersEnough(r probeResults) bool {
+	for _, a := range r.reads {
+		for by := range a.by {
+			if by != byNot {
+				return true
+			}
+		}
+		if len(r.cleared) == 1 && len(a.shown) > 0 {
+			return true
+		}
+	}
+	return false
+}
+
 // measured tells whether there is a measurement among them.
 func measured(cleared map[string]clearBehavior) bool {
 	for _, b := range cleared {

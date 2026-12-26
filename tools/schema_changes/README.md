@@ -521,6 +521,10 @@ With `-menu` the probe fails when it has measured nothing in one of the menus (w
 `existing`: in none of them) and should have. The files are written all the same, with
 the reasons. These do not count, and are `unknown` with the reason:
 
+- a menu of settings that has said whether a write of one changes another (`by@` in
+  `reads/`; a `by@?` alone does not count);
+- a menu with one argument, which was written and read: the measurement takes two items
+  that differ in another one;
 - a menu that the release lacks, or that the probe leaves alone (`probeSkipPaths`, such
   as `/system/watchdog`): it is skipped, and what an earlier run measured stays;
 - a menu without `set`, such as `/ip/ssh/known-hosts`: every change needs a new item, so

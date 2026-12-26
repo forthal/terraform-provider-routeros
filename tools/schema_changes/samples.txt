@@ -325,3 +325,4 @@
 /ip/cloud ddns-update-interval 2m 3m # https://manual.mikrotik.com/docs/cli-reference/ip/cloud/, not tried; RouterOS takes 1m and more
 /ip/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; no fewer (risky.go)
 /ipv6/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ipv6/settings/, not tried; no fewer (risky.go)
+/ip/tftp/settings vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/tftp/settings/, not tried

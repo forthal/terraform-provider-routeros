@@ -57,7 +57,9 @@ func ResourceApp() *schema.Resource {
 			Optional:  true,
 			Sensitive: true,
 			Description: "Environment variables, as `container:NAME=value`, with a container of the YAML text. They are " +
-				"written after the app was added, and before it is turned on.",
+				"written after the app was added, and before it is turned on. RouterOS clears them when `yaml` " +
+				"changes, and the provider then writes them again: turn the app off before such a change if its " +
+				"containers must not run without them.",
 			Elem: SecretListElem(),
 		},
 		"from_app_store": {

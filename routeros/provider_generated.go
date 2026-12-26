@@ -180,6 +180,9 @@ var generatedClearingWays = map[string]map[string][]string{
 
 // What the own part says.
 var generatedAssumedWays = map[string]map[string][]string{
+	"/app": {
+		"empty": {"environment"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},

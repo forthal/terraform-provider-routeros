@@ -61,8 +61,8 @@ func TestAccAppContainerClearFields(t *testing.T) {
 	})
 }
 
-// What RouterOS does with the environment of an app. The provider writes it after the add, and again
-// after a new YAML text; nobody has measured what clears it, so the plan refuses that.
+// What RouterOS does with the environment of an app: an add drops it, a new YAML text clears it, also one in the
+// same write, and so does an empty value (7.24.8, 7.25.3 and 7.26rc4). So the provider writes it on its own after both.
 func TestAccAppContainerEnvironment(t *testing.T) {
 	testRequireDeviceMode(t, "container")
 	const one, two = "web:ONE=1", "web:ONE=1,web:TWO=2"
@@ -96,4 +96,44 @@ func TestAccAppContainerEnvironment(t *testing.T) {
 		}
 		ask("clear", "%s", strings.Join(ways, "; "))
 	})
+}
+
+// An environment that somebody gave the app on the router stays when Terraform changes the YAML text, and one
+// from the configuration goes when its line is removed.
+func TestAccAppContainerEnvironmentStays(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	const app = "routeros_app.test"
+	config := func(descr, environment string) string {
+		return providerConfig + fmt.Sprintf("resource \"routeros_app\" \"test\" {\n  disabled = true\n  yaml     = %q\n%s}\n",
+			strings.Replace(testAppYAML, "descr: One", "descr: "+descr, 1), environment)
+	}
+	byHand := func(t *testing.T) {
+		t.Helper()
+		item, err := testReadItem("/app", []string{"name=t068"})
+		if err == nil {
+			err = testSet("/app", MikrotikItem{".id": item[".id"], "environment": "web:ONE=1"})
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+	}
+	has := func(want string) resource.TestCheckFunc {
+		return testCheckRouterItemAttr(app, "/app", "environment", want)
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/app", "routeros_app"),
+				Steps: []resource.TestStep{
+					{Config: config("One", ""), Check: has("")},
+					{PreConfig: func() { byHand(t) }, Config: config("Two", ""), Check: has("web:ONE=1")},
+					{Config: config("Three", "  environment = [\"web:TWO=2\"]\n"), Check: has("web:TWO=2")},
+					{Config: config("Three", ""), Check: has("")},
+				},
+			})
+		})
+	}
 }

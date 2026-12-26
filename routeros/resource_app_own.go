@@ -43,18 +43,34 @@ func createApp(s map[string]*schema.Schema) schema.CreateContextFunc {
 	}
 }
 
-// updateApp writes the environment again after a new YAML text. An add with both loses it, and
-// nobody has measured a change of both: a second time does no harm.
+// updateApp writes the environment again after a new YAML text, which clears it, also one in the same write (measured
+// on 7.24.8, 7.25.3 and 7.26rc4). One that is not in the configuration, and was not removed from it, is the one that
+// the router had. The app has none for a moment, as the description says: nobody has measured whether an app that runs
+// can be turned off and on again at once.
 func updateApp(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
-		environment, again := item["environment"], d.HasChange("yaml")
+		id, c, again := &ItemId{Id, d.Id()}, m.(Client), d.HasChange("yaml")
+		environment, configured := item["environment"]
+		if _, cleared := item["!environment"]; again && !configured && !cleared {
+			apps, err := ReadItems(id, metadata.Path, c)
+			if err != nil {
+				return diag.FromErr(fmt.Errorf("nothing was written, as a new YAML text clears the environment, and reading it failed: %w", err))
+			}
+			if len(*apps) == 1 {
+				environment = (*apps)[0]["environment"]
+			}
+			if isHidden(environment) { // The asterisks would be its value then.
+				return diag.Errorf("nothing was written: a new YAML text clears the environment that the app has on the router, and the user " +
+					"of the provider may not see it to write it again. Write it into the configuration, or give the user the policy sensitive")
+			}
+		}
 		diags := ResourceUpdate(ctx, s, d, m)
 		if diags.HasError() || environment == "" || !again {
 			return diags
 		}
-		if _, err := UpdateItem(&ItemId{Id, d.Id()}, metadata.Path, MikrotikItem{"environment": environment}, m.(Client)); err != nil {
-			return append(diags, diag.FromErr(fmt.Errorf("the YAML text of the app is new, but not its environment: %w", err))...)
+		if _, err := UpdateItem(id, metadata.Path, MikrotikItem{"environment": environment}, c); err != nil {
+			return append(diags, diag.FromErr(fmt.Errorf("the YAML text of the app is new, but RouterOS cleared its environment, and did not take it again: %w", err))...)
 		}
 		return append(diags, ResourceRead(ctx, s, d, m)...)
 	}

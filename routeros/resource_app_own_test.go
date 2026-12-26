@@ -112,13 +112,18 @@ func TestUpdateApp(t *testing.T) {
 		"both":           {"name: one\ndescr: One\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}, {"environment": "web:TWO=2"}}},
 		"environment":    {"name: one\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}}},
 		"no environment": {"name: one\ndescr: One\n", "", []MikrotikItem{{}}},
+		"by hand":        {"name: one\ndescr: One\n", "by hand", []MikrotikItem{{}, {"environment": "web:THREE=3"}}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one", "yaml": tt.yaml, "environment": tt.environment}}}
 			values, state := map[string]cty.Value{"yaml": cty.StringVal(tt.yaml)}, maps.Clone(before)
-			if tt.environment == "" {
+			switch tt.environment {
+			case "by hand": // since the last read, so that the state does not have it
+				c.items[0]["environment"] = "web:THREE=3"
 				state = map[string]string{"yaml": before["yaml"]}
-			} else {
+			case "":
+				state = map[string]string{"yaml": before["yaml"]}
+			default:
 				values["environment"] = cty.SetVal([]cty.Value{cty.StringVal(tt.environment)})
 			}
 			if _, diags := staticTestApply(t, ResourceApp(), state, values, c); diags.HasError() {
@@ -126,6 +131,17 @@ func TestUpdateApp(t *testing.T) {
 			}
 			testAppWrites(t, c, tt.want)
 		})
+	}
+}
+
+// Without the policy sensitive the provider reads asterisks. It does not write them, and does not lose the environment either.
+func TestUpdateAppHiddenEnvironment(t *testing.T) {
+	staticTestSetVersion(t)
+	c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one", "yaml": "name: one\n", "environment": "*****"}}}
+	_, diags := staticTestApply(t, ResourceApp(), map[string]string{"yaml": "name: one\n"},
+		map[string]cty.Value{"yaml": cty.StringVal("name: one\ndescr: One\n")}, c)
+	if !diags.HasError() || !strings.Contains(diags[0].Summary, "the policy sensitive") || len(c.writes) != 0 {
+		t.Errorf("%v after %v", diags, c.writes)
 	}
 }
 

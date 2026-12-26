@@ -75,8 +75,9 @@ left_out: # The forms are those of RouterOS 7.24.8, 7.25.3 and 7.26rc4, on a CHR
   required_hw_devices: RouterOS takes them from the YAML text, and refuses another number of them.
   required_mounts: RouterOS takes them from the YAML text, and refuses another number of them.
   secrets: RouterOS takes them from the YAML text, and refuses another number of them.
-removal:
-  unknown: [environment, yaml]
+removal: # The probe wrote no environment that RouterOS takes. TestAccAppContainerEnvironment did (7.24.8, 7.25.3 and 7.26rc4).
+  empty: [environment]
+  unknown: [yaml]
 example: |
   variable "admin_password" {
     type      = string
@@ -143,7 +144,8 @@ attributes:
     order: nothing
     description: >-
       Environment variables, as `container:NAME=value`, with a container of the YAML text. They are written after the
-      app was added, and before it is turned on.
+      app was added, and before it is turned on. RouterOS clears them when `yaml` changes, and the provider then writes
+      them again: turn the app off before such a change if its containers must not run without them.
   from_app_store:
     read_only: Bool
     description: "`true` for an app from a list in `app_store_urls` of `routeros_app_settings`."

@@ -40,13 +40,13 @@ resource "routeros_ip_socks" "socks" {
 
 ### Optional
 
-- `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`; without any user the server then refuses everybody. `none` asks for nothing.
+- `auth_method` (String) `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan with version 4 is refused. Without any user the server then refuses everybody. `none` asks for nothing.
 - `connection_idle_timeout` (String) How long a connection without traffic stays open.
 - `enabled` (Boolean) Run the SOCKS server.
 - `max_connections` (Number) How many connections can be open at a time.
 - `port` (Number) TCP port of the server.
 - `version` (String) The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no password.
-- `vrf` (String) Name of the VRF that clients come from.
+- `vrf` (String) Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows its number here, such as `*1`, so set another one first.
 
 ### Read-Only
 

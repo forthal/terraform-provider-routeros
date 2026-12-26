@@ -5,9 +5,11 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"regexp"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -225,6 +227,127 @@ func TestAccIpSocksQuestions(t *testing.T) {
 		gone = err == nil
 		testAnswer(t, "its VRF is removed: error %v, then vrf=%s", err, read()["vrf"])
 	})
+}
+
+// A password with version 4 is refused in the plan, also when 4 is only what the router has or gets
+// without a version in the configuration. The server stays off.
+func TestAccIpSocksPasswordVersion(t *testing.T) {
+	testRequireVirtualRouter(t)
+	config := func(args string) string {
+		return providerConfig + "resource \"routeros_ip_socks\" \"test\" {\n  enabled = false\n" + args + "\n}\n"
+	}
+	const password, version = "  auth_method = \"password\"\n", "  version = \"5\"\n"
+	refused := regexp.MustCompile(`needs\s+version\s+=\s+"5"`)
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			testRestoreItem(t, "/ip/socks", nil, testSocksSettings...)
+			set := func(version string) func() {
+				return func() {
+					c, close, err := testRouterClient()
+					if err != nil {
+						t.Fatal(err)
+					}
+					defer close()
+					url := "/ip/socks"
+					if c.GetTransport() == TransportREST {
+						url += "/set"
+					}
+					if err := c.SendRequest(crudPost, &URL{Path: url}, MikrotikItem{"enabled": "no", "auth-method": "none", "version": version}, nil); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				Steps: []resource.TestStep{
+					{PreConfig: set("4"), Config: config(password), ExpectError: refused},
+					{Config: config(password + "  version = \"4\"\n"), ExpectError: refused},
+					{PreConfig: set("5"), Config: config(password)}, // the version of the router, which stays
+					{Config: config(password + version)},
+					{Config: config(password), ExpectError: refused}, // the removal would give the server version 4
+					{Config: config(password + version)},
+					{Config: config("")}, // and no password either
+				},
+			})
+		})
+	}
+}
+
+// What the configuration does not have is the default after a removal, and otherwise the value of the router.
+func TestSocksPasswordVersion(t *testing.T) {
+	staticTestSetVersion(t)
+	null, unknown, password, none := cty.NullVal(cty.String), cty.UnknownVal(cty.String), cty.StringVal("password"), cty.StringVal("none")
+	four, five := cty.StringVal("4"), cty.StringVal("5")
+	for name, tt := range map[string]struct {
+		state         map[string]string // nil before a create
+		auth, version cty.Value
+		router        MikrotikItem // nil: it is not asked
+		fail          error
+		want          string // in the error
+	}{
+		"version 5":                        {auth: password, version: five},
+		"version 4":                        {auth: password, version: four, want: `needs version = "5"`},
+		"version 4 without a password":     {auth: none, version: four},
+		"not known yet":                    {auth: password, version: unknown},
+		"the password is not known yet":    {auth: unknown, version: four},
+		"neither, whatever the router has": {auth: null, version: null},
+		"the router has 4":                 {auth: password, version: null, router: MikrotikItem{"version": "4"}, want: "no version, and the router has 4"},
+		"the router has 5":                 {auth: password, version: null, router: MikrotikItem{"version": "5"}},
+		"the router does not answer":       {auth: password, version: null, router: MikrotikItem{}, fail: errors.New("no answer"), want: "no answer"},
+		"the router has a password":        {auth: null, version: four, router: MikrotikItem{"auth-method": "password"}, want: "no auth_method, and the router has password"},
+		"the router has no password":       {auth: null, version: four, router: MikrotikItem{"auth-method": "none"}},
+		"the version is removed": {state: map[string]string{"auth_method": "password", "version": "5"}, auth: password, version: null,
+			want: "the router gets its default, 4"},
+		"the password is removed":       {state: map[string]string{"auth_method": "password", "version": "5"}, auth: null, version: four},
+		"the version was never there":   {state: map[string]string{"auth_method": "password"}, auth: password, version: null, router: MikrotikItem{"version": "4"}, want: "the router has 4"},
+		"the password comes, 4 is left": {state: map[string]string{"version": "4"}, auth: password, version: four, want: `needs version = "5"`},
+	} {
+		t.Run(name, func(t *testing.T) {
+			r := ResourceIpSocks()
+			asked := false
+			var c Client = &socksTestClient{item: tt.router, fail: tt.fail, asked: &asked}
+			state := &sdkterraform.InstanceState{}
+			if tt.state != nil {
+				state = &sdkterraform.InstanceState{ID: "ip.socks", Attributes: tt.state}
+			}
+			config := staticTestConfig(r, map[string]cty.Value{"auth_method": tt.auth, "version": tt.version})
+			state.RawConfig = config
+			_, err := r.SimpleDiff(t.Context(), state, sdkterraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), c)
+			if (err != nil) != (tt.want != "") || err != nil && !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("got %v, want %q", err, tt.want)
+			}
+			if asked != (tt.router != nil) {
+				t.Errorf("the router was asked: %v", asked)
+			}
+		})
+	}
+	// Without a client, as before the provider is configured, only the configuration counts.
+	r := ResourceIpSocks()
+	config := staticTestConfig(r, map[string]cty.Value{"auth_method": password})
+	if _, err := r.SimpleDiff(t.Context(), &sdkterraform.InstanceState{RawConfig: config}, sdkterraform.NewResourceConfigShimmed(config, r.CoreConfigSchema()), nil); err != nil {
+		t.Error(err)
+	}
+}
+
+// socksTestClient has the settings of the server, and takes nothing.
+type socksTestClient struct {
+	item  MikrotikItem
+	fail  error
+	asked *bool
+}
+
+func (c *socksTestClient) GetExtraParams() *ExtraParams { return &ExtraParams{} }
+func (c *socksTestClient) GetTransport() TransportType  { return TransportAPI }
+func (c *socksTestClient) SendRequest(method crudMethod, url *URL, _ MikrotikItem, result interface{}) error {
+	*c.asked = true
+	res, ok := result.(*MikrotikItem)
+	if !ok || method != crudRead || url.Path != "/ip/socks" {
+		return fmt.Errorf("method %v of %s", method, url.Path)
+	}
+	*res = c.item
+	return c.fail
 }
 
 // The destroy sends enabled=no, and nothing else: the other settings stay. A server that

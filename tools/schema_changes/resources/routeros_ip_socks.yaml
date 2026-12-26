@@ -27,6 +27,7 @@ removal:
   keep: [connection_idle_timeout]
   "no": [enabled] # The default. The probe cannot measure it, as it does not write yes: TestAccIpSocksServer does.
 extra:
+  - {kind: own, set: CustomizeDiff, to: socksPasswordDiff, why: "RouterOS takes a password with version 4, which has none."}
   - {kind: own, set: DeleteContext, to: deleteSocks(resSchema), why: "The access rules and the users go with a destroy. A server that stays on would then let everybody through."}
 example: |
   variable "socks_password" {
@@ -63,8 +64,8 @@ attributes:
   auth_method:
     words: closed
     description: >-
-      `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`; without any user the server then
-      refuses everybody. `none` asks for nothing.
+      `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan
+      with version 4 is refused. Without any user the server then refuses everybody. `none` asks for nothing.
   connection_idle_timeout:
     description: How long a connection without traffic stays open.
   enabled:
@@ -80,7 +81,9 @@ attributes:
       password.
   vrf:
     list: false
-    description: Name of the VRF that clients come from.
+    description: >-
+      Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows its number here, such as
+      `*1`, so set another one first.
 test:
   values:
     auth_method: [none, password]
@@ -90,4 +93,4 @@ test:
     version: ["4", "5"]
     vrf: {object: /ip/vrf}
 probe:
-  version: RouterOS takes 4 next to auth-method=password. Does the server then ask for no password?
+  version: RouterOS takes 4 next to auth-method=password. Does the server then ask for no password? The plan refuses it.

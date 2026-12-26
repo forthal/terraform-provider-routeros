@@ -16,8 +16,9 @@ func ResourceIpSocks() *schema.Resource {
 		"auth_method": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "`password` asks for a user of `routeros_ip_socks_users` and needs `version = \"5\"`; without any " +
-				"user the server then refuses everybody. `none` asks for nothing.",
+			Description: "`password` asks for a user of `routeros_ip_socks_users` and needs `version = \"5\"`, which is " +
+				"not the default: a plan with version 4 is refused. Without any user the server then refuses " +
+				"everybody. `none` asks for nothing.",
 			ValidateFunc: validation.StringInSlice([]string{"none", "password"}, false),
 		},
 		"connection_idle_timeout": {
@@ -48,9 +49,10 @@ func ResourceIpSocks() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"4", "5"}, false),
 		},
 		"vrf": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Name of the VRF that clients come from.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows " +
+				"its number here, such as `*1`, so set another one first.",
 		},
 	}
 
@@ -70,5 +72,7 @@ func ResourceIpSocks() *schema.Resource {
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): RouterOS takes a password with version 4, which has none.
+		CustomizeDiff: socksPasswordDiff,
 	}
 }

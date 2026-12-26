@@ -19,12 +19,15 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
+	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 
-var generatedUnsettableFields = map[string][]string{}
+var generatedUnsettableFields = map[string][]string{
+	"/ipv6/firewall/raw": {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
@@ -52,6 +55,9 @@ var generatedClearingWays = map[string]map[string][]string{
 		"no":  {"allow-disable-external-interface"},
 		"yes": {"show-dummy-rule"},
 	},
+	"/ipv6/firewall/raw": {
+		"empty": {"address-list", "jump-target", "log-prefix"},
+	},
 	"/system/ntp/client/servers": {
 		"10":  {"max-poll"},
 		"6":   {"min-poll"},
@@ -72,6 +78,9 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/dhcp-server/option/sets": {
 		"empty": {"options"},
+	},
+	"/ipv6/firewall/raw": {
+		"no": {"log"},
 	},
 	"/system/ntp/client/servers": {
 		"none": {"auth-key"},

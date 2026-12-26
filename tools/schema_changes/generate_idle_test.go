@@ -152,6 +152,45 @@ func TestServiceSwitch(t *testing.T) {
 	}
 }
 
+// The generator stops at a Default that the first plan would not show.
+func TestHiddenDefaults(t *testing.T) {
+	f := testFacts(t)
+	const gap = "a Default next to a DiffSuppressFunc that hides a line left out"
+	for to, stops := range map[string]bool{
+		"":                                  false,
+		"TimeEqual":                         false,
+		`timeOrWordEqual("none")`:           false,
+		"defaultThenKept(TimeValueEqual)":   false,
+		"NotUserProvidedOr(TimeValueEqual)": true,
+		"AlwaysPresentNotUserProvided":      true,
+		`leftOutOrUnset("none")`:            true,
+	} {
+		for _, value := range []string{"", `""`, `"5m"`} {
+			attribute := genAttribute{name: "a", fields: []field{{"Type", "schema.TypeString"}}}
+			attribute.fields = changed(attribute.fields, []ownChange{{Set: "Default", To: value}, {Set: "DiffSuppressFunc", To: to}})
+			if got := len(hiddenDefaults([]genAttribute{attribute})) > 0; got != (stops && value == `"5m"`) {
+				t.Errorf("Default %s with %q: stops %v", value, to, got)
+			}
+		}
+	}
+	for to, want := range map[string]bool{"NotUserProvidedOr(TimeValueEqual)": true, "defaultThenKept(TimeValueEqual)": false} {
+		b, err := os.ReadFile(filepath.Join("resources", "routeros_ip_socks.yaml"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		own, err := readOwnPart("routeros_ip_socks.yaml", b)
+		if err != nil {
+			t.Fatal(err)
+		}
+		a := own.Attributes["connection_idle_timeout"]
+		a.Own = []ownChange{{Kind: "own", Set: "Default", To: `"5m"`, Why: "A test."}, {Kind: "own", Set: "DiffSuppressFunc", To: to, Why: "A test."}}
+		own.Attributes["connection_idle_timeout"] = a
+		if _, err = f.generate(own); (err != nil && strings.Contains(err.Error(), "connection_idle_timeout: "+gap)) != want {
+			t.Errorf("%s: want a stop %v, got %v", to, want, err)
+		}
+	}
+}
+
 // The skeleton asks for a text about such a disabled, which has no standard one.
 func TestServiceSkeleton(t *testing.T) {
 	f := testFacts(t)

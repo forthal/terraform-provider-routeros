@@ -1055,6 +1055,10 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		errs = append(errs, err)
 	}
 	slices.SortFunc(g.attributes, func(a, b genAttribute) int { return strings.Compare(a.name, b.name) })
+	for _, name := range hiddenDefaults(g.attributes) {
+		gap("%s: a Default next to a DiffSuppressFunc that hides a line left out: the first plan does not show the Default either, "+
+			"and an empty text goes to the router. Compare with defaultThenKept(...) or TimeEqual, or leave the Default out", name)
+	}
 	for _, a := range g.attributes {
 		if d := g.ownDefault(a.arg); d != "" && !own.Existing && a.settable() && !a.required() && (a.clear.way != "" || a.clear.unset) {
 			gap("%s: Required (own), as no one value clears it: each item has its own default, in %s", a.name, d)
@@ -1085,6 +1089,24 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		return nil, errors.Join(errs...)
 	}
 	return g, nil
+}
+
+// reHidesLeftOut finds the comparisons that hide each attribute without a line in the configuration, also in a new
+// resource. TestDefaultsInFirstPlan of the provider asks the functions themselves.
+var reHidesLeftOut = regexp.MustCompile(`\b(AlwaysPresentNotUserProvided|NotUserProvidedOr|leftOutOrUnset)\b`)
+
+// hiddenDefaults are the attributes with a Default and such a comparison. In a block it hides nothing.
+func hiddenDefaults(attributes []genAttribute) (names []string) {
+	for _, a := range attributes {
+		text := map[string]string{}
+		for _, f := range a.fields {
+			text[f.name] = f.value
+		}
+		if d := text["Default"]; d != "" && d != `""` && reHidesLeftOut.MatchString(text["DiffSuppressFunc"]) {
+			names = append(names, a.name)
+		}
+	}
+	return names
 }
 
 // missing are the arguments that add asked for, where the probe has no value for them.

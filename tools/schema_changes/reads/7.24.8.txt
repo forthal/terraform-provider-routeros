@@ -273,7 +273,7 @@
 /ip/socks max-connections 1=1 2=2 by@*=(kept)
 /ip/socks port 1=1 2=2 by@*=(kept)
 /ip/socks version 4=4 5=5 by@*=(kept)
-/ip/socks vrf by@?=t012-extra2%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20vrf
+/ip/socks vrf t012-extra1=t012-extra1 t012-extra2=t012-extra2 removed@/ip/vrf=(number) by@*=(kept)
 /ip/tftp/settings max-block-size 1454=1454 512=512
 /ip/traffic-flow active-flow-timeout 10s=10s 20s=20s by@*=(kept)
 /ip/traffic-flow cache-entries by@?=16M%20alone:%20failure:%20cache%20too%20big%20to%20fit%20in%20memory

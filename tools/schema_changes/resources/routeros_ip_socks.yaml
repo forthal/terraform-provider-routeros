@@ -16,10 +16,6 @@ setup:
     - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
     - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
   other: {vrf: t012-extra2}
-in_use:
-  vrf: >-
-    RouterOS deletes a VRF in use, and the menu shows its number, *1 (7.24.8, 7.25.3 and 7.26rc4,
-    TestAccIpSocksQuestions). The next plan sets the name again.
 careful:
   enabled:
     only: [false]
@@ -91,13 +87,7 @@ attributes:
       password.
   vrf:
     list: false
-    description: >-
-      Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows its number here, such as
-      `*1`, so set another one first.
-    reads:
-      by@?: >-
-        Not measured: the probe ran without the VRFs of setup, and the next run has them. With the line in the
-        configuration, each write sends it. TestAccIpSocksTest_basic sets it by hand, and it stays when enabled is written.
+    description: Name of the VRF that clients come from.
 test:
   values:
     auth_method: [none, password]

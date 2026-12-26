@@ -55,8 +55,9 @@ func ResourceIpSocks() *schema.Resource {
 		"vrf": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows " +
-				"its number here, such as `*1`, so set another one first.",
+			Description: "Name of the VRF that clients come from. RouterOS removes an item of `/ip/vrf` that is in use " +
+				"here, and this then names nothing: write another value and apply that before you remove the " +
+				"item, also before a `terraform destroy` of both.",
 		},
 	}
 

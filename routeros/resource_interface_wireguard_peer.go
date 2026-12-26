@@ -35,13 +35,33 @@ func noWireguardKey(v string) bool {
 // keeps the one around a preshared key (measured on 7.25.3).
 func trimmedKey(v interface{}) string { return strings.TrimSpace(v.(string)) }
 
-// sameTrimmedKey compares the keys without the white space, which is in the state
+// sameTrimmedKey compares the private keys without the white space, which is in the state
 // of a release up to 2.14.0 where RouterOS hides the key from the login. Two
 // empty ones are no match: the plan of a new interface has to say that
 // RouterOS makes the key.
 func sameTrimmedKey(_, old, new string, _ *schema.ResourceData) bool {
-	return old != "" && trimmedKey(old) == trimmedKey(new)
+	return old != "" && (trimmedKey(old) == trimmedKey(new) || SameX25519Key(trimmedKey(old), trimmedKey(new)))
 }
+
+// SameX25519Key tells whether two private keys are the same number: X25519 sets five of
+// the bits itself (RFC 7748, 5), and RouterOS shows a key of WireGuard with any bits at
+// first, and with those from the next change of the item on (measured on 7.24.8, 7.25.3
+// and 7.26rc4).
+func SameX25519Key(a, b string) bool {
+	clamp := func(s string) string {
+		k, err := base64.StdEncoding.DecodeString(s)
+		if err != nil || len(k) != KeyLen {
+			return ""
+		}
+		k[0] &= 248
+		k[31] = k[31]&127 | 64
+		return string(k)
+	}
+	return clamp(a) != "" && clamp(a) == clamp(b)
+}
+
+// privateKeyEqual is for the private keys of the generated resources.
+func privateKeyEqual(_, old, new string, _ *schema.ResourceData) bool { return SameX25519Key(old, new) }
 
 // validateTrimmedKey refuses white space alone, such as a file with only a line
 // break: trimmedKey makes "" of it, which is no key. The message does not have
@@ -172,7 +192,7 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 			value := peerKeyValue(attribute, v)
 			auto, none := value == wireguardKeyAuto, noWireguardKey(value)
 			made = auto && noWireguardKey(old) || none && !noWireguardKey(old)
-			changes = made || !auto && !none && value != old
+			changes = made || !auto && !none && value != old && !(attribute == "private_key" && SameX25519Key(value, old))
 			generated = generated || attribute == "private_key" && auto && made
 		}
 		if made {
@@ -403,12 +423,12 @@ func ResourceInterfaceWireguardPeer() *schema.Resource {
 			Sensitive: true,
 			Description: "The base64 private key of the peer itself, for the configuration that RouterOS generates for " +
 				"it (for example a QR code). The plan refuses a value that is not a key of 32 bytes in base64, `auto`, `none` or `\"\"`. " +
-				"RouterOS corrects a key whose bits are not set as WireGuard sets them (`wg genkey` does), so such a key shows a " +
-				"change in every plan. " + wireguardKeyWords + trimmedKeyWords,
+				"RouterOS shows a key whose bits are not set as WireGuard sets them (`wg genkey` does) with those bits set: it is " +
+				"the same key, and no change. " + wireguardKeyWords + trimmedKeyWords,
 			StateFunc:    trimmedKey,
 			ValidateFunc: validatePeerPrivateKey,
 			DiffSuppressFunc: func(k, old, new string, d *schema.ResourceData) bool {
-				return wireguardKeyKept(k, trimmedKey(old), new, d)
+				return wireguardKeyKept(k, trimmedKey(old), new, d) || SameX25519Key(trimmedKey(old), new)
 			},
 		},
 		"public_key": {

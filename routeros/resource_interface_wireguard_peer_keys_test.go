@@ -1114,3 +1114,26 @@ func testPublicKey(t *testing.T, private string) string {
 	}
 	return key.PublicKey().String()
 }
+
+// RouterOS shows the same private key in another form after the next change of the item: that is no change. A preshared
+// key has only one form.
+func TestSameX25519Key(t *testing.T) {
+	const written, shown = "//////////////////////////////////////////8=", "+P///////////////////////////////////////38="
+	peer, wg := ResourceInterfaceWireguardPeer().Schema, ResourceInterfaceWireguard().Schema
+	for name, tt := range map[string]struct {
+		s    *schema.Schema
+		old  string
+		want bool
+	}{
+		"interface":            {wg["private_key"], shown, true},
+		"interface, a new key": {wg["private_key"], "", false},
+		"interface, another":   {wg["private_key"], testKey256, false},
+		"peer":                 {peer["private_key"], shown, true},
+		"peer, another":        {peer["private_key"], testKey256, false},
+		"preshared":            {peer["preshared_key"], shown, false},
+	} {
+		if got := tt.s.DiffSuppressFunc("", tt.old, written, nil); got != tt.want {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+}

@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"encoding/base64"
 	"errors"
 	"regexp"
 	"strings"
@@ -82,25 +81,13 @@ func changedSecret(old, now string) error {
 // private key of a WireGuard interface with any bits, and from the first change of the
 // interface on, also of its mtu, shows it with five of them as X25519 sets them (measured on
 // 7.24.8, 7.25.3 and 7.26rc4): the same number, with the same public key.
-func sameAsBefore(path, arg, before, now string) bool {
-	wireguard := (path == "/interface/wireguard" || path == "/interface/wireguard/peers") && arg == "private-key"
-	return before == now || wireguard && sameKey(before, now)
+func sameAsBefore(arg, before, now string) bool {
+	return before == now || rePrivateKey.MatchString(arg) && routeros.SameX25519Key(before, now)
 }
 
-// sameKey tells whether two private keys of X25519 are the same number: it sets five of
-// the bits itself (RFC 7748, 5).
-func sameKey(a, b string) bool {
-	clamp := func(s string) string {
-		k, err := base64.StdEncoding.DecodeString(s)
-		if err != nil || len(k) != 32 {
-			return ""
-		}
-		k[0] &= 248
-		k[31] = k[31]&127 | 64
-		return string(k)
-	}
-	return clamp(a) != "" && clamp(a) == clamp(b)
-}
+// rePrivateKey is an argument that can have a key of X25519. Any other key, such as one
+// in PEM, has only one form.
+var rePrivateKey = regexp.MustCompile(`(^|[-_.])private[-_]key$`)
 
 // identity is the name of the router.
 func (p *prober) identity(ctx context.Context) (string, error) {

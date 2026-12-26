@@ -318,7 +318,7 @@ func TestRestoreCommandSecret(t *testing.T) {
 		t.Error(got)
 	}
 	// A menu that the provider does not have: the name of the argument tells.
-	if got := restoreCommand("/a/menu", "", map[string]string{"auth-password": "hunter"}); strings.Contains(got, "hunter") {
+	if got := restoreCommand("/a/menu", "", map[string]string{"auth-key": "hunter"}); strings.Contains(got, "hunter") {
 		t.Error(got)
 	}
 	// None is no secret, and whoever writes the command has to know it.

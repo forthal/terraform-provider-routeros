@@ -328,6 +328,7 @@
 /queue/simple queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/simple total_queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/tree queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
+/queue/interface queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,no-queue,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type, as in the queue tree
 /ip/dhcp-server dhcp_option_set abbreviation=none                      # ok: also takes the name of an option set
 /ip/dhcp-server/lease dhcp_option_set abbreviation=none                # ok: also takes the name of an option set
 /ip/dhcp-server/matcher option_set abbreviation=none                   # ok: also takes the name of an option set

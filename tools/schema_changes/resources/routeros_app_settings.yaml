@@ -39,6 +39,7 @@ in_use:
   lan_bridge: >-
     RouterOS removes a bridge in use, and the settings show its number, *58 (7.24.8, 7.25.3 and 7.26rc4,
     TestAccAppSettingsBridgeInUse). The description says what to do.
+  disk: Not measured. A CHR refuses a disk in its memory (tmpfs) as unknown, so only a router with a real disk can tell.
 removal:
   unknown: [disk] # A CHR refuses a disk in its memory (tmpfs) as unknown, so only a router with a real disk can tell.
 example: |

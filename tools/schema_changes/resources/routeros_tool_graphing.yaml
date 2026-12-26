@@ -6,6 +6,8 @@ description: >-
   Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`,
   `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`.
 secrets: {}
+in_use:
+  page_refresh: It is a number of seconds or the word never, and names no item.
 example: |
   resource "routeros_tool_graphing" "graphing" {
     store_every  = "hour"

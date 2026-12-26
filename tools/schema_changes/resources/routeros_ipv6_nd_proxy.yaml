@@ -12,7 +12,6 @@ setup:
     - {menu: /interface/bridge, set: {name: t012-extra2}}
   set: {interface: t012-extra1} # RouterOS takes an item without it, and does not remove it.
 removal:
-  keep: [disabled]
   unknown: [interface] # Required below, so nothing removes it.
 extra:
   - {kind: own, set: DeleteContext, to: deleteNdProxy(resSchema), why: "RouterOS lets an interface in use be removed, and then refuses to remove the proxy."}

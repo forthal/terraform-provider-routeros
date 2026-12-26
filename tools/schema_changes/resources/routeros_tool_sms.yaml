@@ -18,6 +18,8 @@ careful:
     why: A SIM card is locked after three wrong PINs, and then needs its PUK.
 extra:
   - {kind: own, set: CustomizeDiff, to: smsSecretDiff, why: "A line that is removed can take the secret from a router that goes on receiving messages."}
+in_use:
+  port: Not measured. It names a serial port or an LTE interface, and a CHR has no modem.
 skipped:
   last_ussd: The last answer of the network, which comes at any time.
 removal:

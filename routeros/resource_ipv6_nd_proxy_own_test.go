@@ -73,7 +73,7 @@ func TestDeleteNdProxy(t *testing.T) {
 		"RouterOS does not take the other interface": {shown: "*42B", refuseWrite: errors.New("input does not match any value of interface"),
 			want: []string{"remove", move}, message: []string{"*42B", "2001:db8::1", "input does not match", "/ipv6/nd/proxy/set *7 interface=... disabled=yes"}},
 		"refused with the other interface, too": {shown: "*429", refuseAll: errors.New(ndProxyMessage), want: []string{"remove", move, "remove"},
-			message: []string{ndProxyMessage, "still on the router, turned off", "/ipv6/nd/proxy/remove *7"}},
+			message: []string{ndProxyMessage, "still on the router, turned off", "/ipv6/nd/proxy/remove *7", "until the configuration has disabled = false"}},
 	} {
 		for _, transport := range []TransportType{TransportREST, TransportAPI} {
 			t.Run(name, func(t *testing.T) {

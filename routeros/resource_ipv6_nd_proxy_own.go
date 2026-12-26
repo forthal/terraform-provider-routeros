@@ -51,7 +51,8 @@ func deleteNdProxy(s map[string]*schema.Schema) schema.DeleteContextFunc {
 				Severity: diag.Error,
 				Summary:  fmt.Sprintf("The proxy for %s is still on the router, turned off", proxy["address"]),
 				Detail: fmt.Sprintf("Its interface was gone (%s), so it has the interface %s now. Destroy it again, or remove it on "+
-					"the router: %s/remove %s", gone, ndProxyOther, metadata.Path, id),
+					"the router: %s/remove %s. If you keep it, it stays turned off until the configuration has disabled = false.",
+					gone, ndProxyOther, metadata.Path, id),
 			})
 		}
 		return diags

@@ -1,0 +1,115 @@
+resource: routeros_app_settings
+menu: /app/settings
+docs: https://manual.mikrotik.com/docs/containers/apps/
+description: >-
+  Settings for the apps of the router (`/app`): the disk, the address and the bridge that they use. Set them before the
+  first app is enabled. The disk has to be formatted already: this resource formats nothing.
+# Tested on: CHR in CI; the hAP ax3 for disk, by hand. Not on the ac3, which has no package container.
+needs:
+  package: container
+secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: lifecycle-a}}
+    - {menu: /interface/bridge, set: {name: lifecycle-b}}
+careful:
+  app_store_urls:
+    only:
+      - https://192.0.2.1/apps.yaml
+      - https://192.0.2.2/apps.yaml
+      - https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+      - https://192.0.2.2/apps.yaml,https://192.0.2.1/apps.yaml
+      - https://192.0.2.1/apps.yaml,https://192.0.2.1/apps.yaml
+    why: The router loads the list of apps from there. Nobody answers at these addresses.
+  disk:
+    only: [none]
+    why: >-
+      The router writes images and the data of apps to it, and a swap file of 1 GiB with the first app. The flash of a
+      router is too small for that.
+  download_path:
+    only: [lifecycle-1, lifecycle-2, "lifecycle-1,lifecycle-2"]
+    why: The router can make the directory, and an app writes into it.
+  lan_bridge:
+    only: [none, lifecycle-a, lifecycle-b, "lifecycle-a,lifecycle-b"]
+    why: An app gets a port on this bridge. The bridge of the network would let it in there.
+  media_path:
+    only: [lifecycle-1, lifecycle-2, "lifecycle-1,lifecycle-2"]
+    why: The router can make the directory, and an app writes into it.
+in_use:
+  lan_bridge: Not measured yet. TestAccAppSettingsQuestions asks a router.
+removal:
+  unknown: [disk]
+example: |
+  resource "routeros_app_settings" "settings" {
+    disk       = "usb1-part1"
+    lan_bridge = "bridge"
+    router_ip  = "192.168.88.1"
+  }
+attributes:
+  app_store_urls:
+    list: true
+    order: nothing
+    description: URLs of more lists of apps, each a YAML file.
+  assumed_download_path:
+    read_only: String
+    description: The directory for downloads that the router takes when `download_path` is not set.
+  assumed_lan_bridge:
+    read_only: String
+    description: The bridge that the router takes when `lan_bridge` is not set.
+  assumed_media_path:
+    read_only: String
+    description: The directory for media that the router takes when `media_path` is not set.
+  assumed_router_ip:
+    read_only: String
+    description: The address that the router takes when `router_ip` is not set.
+  auto_update:
+    description: >-
+      Look for a new image when an app starts after a restart of the router. An app can have its own `auto_update`.
+  certificate:
+    read_only: String
+    description: Name of the certificate for the HTTPS addresses of the apps.
+  certificate_status:
+    read_only: String
+    description: State of this certificate, `ok` when it can be used.
+  disk:
+    words: open
+    description: >-
+      Name of the disk for images and data, or `none`. It needs a file system that apps can use, such as ext4.
+  download_path:
+    list: false
+    description: Directory for what the apps download.
+  lan_bridge:
+    list: false
+    description: The bridge of the local network, for apps with the network `lan`; or `none`.
+  media_path:
+    list: false
+    description: Directory for the media files of the apps.
+  registry_mirrors:
+    list: true
+    order: matters # RouterOS keeps it, and two mirrors can be for one registry. Nobody has measured which one it asks first.
+    description: >-
+      Mirrors for images, as `registry:mirror`, such as `*:mirror.example.com` for all registries. RouterOS keeps the
+      order.
+  router_ip:
+    list: false
+    description: >-
+      The address of the router for those who use the apps. It is in the addresses of the apps and in their port
+      forwarding. Without any an app does not start.
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "The syntax has only an IPv4 address without a length. The probe does not ask menus with settings."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows an IPv4 address as it was written, and there is no other form."}
+  show_in_webfig:
+    description: Show links to the enabled apps on the login page of WebFig.
+test:
+  fixed:
+    disk: The test has no disk of its own, see careful.
+  values:
+    app_store_urls: [["https://192.0.2.1/apps.yaml"], ["https://192.0.2.1/apps.yaml", "https://192.0.2.2/apps.yaml"]]
+    auto_update: [false, true]
+    disk: [none, none]
+    download_path: [lifecycle-1, lifecycle-2]
+    lan_bridge: {object: /interface/bridge}
+    media_path: [lifecycle-1, lifecycle-2]
+    registry_mirrors: [["*:192.0.2.1"], ["*:192.0.2.1", "ghcr.io:192.0.2.2"]]
+    router_ip: [192.0.2.1, 192.0.2.2]
+    show_in_webfig: [true, false]

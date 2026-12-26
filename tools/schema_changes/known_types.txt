@@ -2,6 +2,7 @@
 #
 # path attribute kind[=values]  # reason: (a)/(b)/(c) group of the fix, ok: not a problem,
 # todo: why the list probe has no verdict
+/app/settings app_store_urls set-order                                 # ok: the order means nothing (lists of apps); a set fits
 /caps-man/access-list signal_range not-number                          # ok: a compound value (min..max); the syntax shows its first part
 /caps-man/provisioning hw_supported_modes set-order                    # ok: the order means nothing (modes supported); a set fits
 /caps-man/provisioning ip_address_ranges set-order                     # ok: the order means nothing (addresses or prefixes); a set fits

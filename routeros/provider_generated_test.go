@@ -177,6 +177,21 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/app/settings",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		fields: `
+		app-store-urls=https://192.0.2.1/apps.yaml | empty
+		auto-update=yes | no
+		download-path=lifecycle-1 | unset
+		lan-bridge=lifecycle-a | unset
+		media-path=lifecycle-1 | unset
+		registry-mirrors=*:192.0.2.1 | empty
+		router-ip=192.0.2.1 | unset
+		show-in-webfig=no | yes`,
+	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -314,7 +329,8 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/tool/sms": "port sim-pin",
+	"/app/settings": "disk",
+	"/tool/sms":     "port sim-pin",
 }
 
 // What protects in another menu, and not here.

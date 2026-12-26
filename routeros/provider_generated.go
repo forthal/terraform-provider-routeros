@@ -8,6 +8,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
+	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
@@ -61,6 +62,12 @@ var generatedUnreportedValues = map[string]map[string][]string{
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
+	"/app/settings": {
+		"empty": {"app-store-urls", "registry-mirrors"},
+		"no":    {"auto-update"},
+		"unset": {"download-path", "lan-bridge", "media-path", "router-ip"},
+		"yes":   {"show-in-webfig"},
+	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
 	},

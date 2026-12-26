@@ -57,7 +57,8 @@ func ResourceIpSmbShares() *schema.Resource {
 		Description: "A directory of the router that SMB clients can open. The server itself is `routeros_ip_smb`; " +
 			"with `enabled = \"auto\"` it starts with the first share that is not disabled. A share that the " +
 			"router has by itself (`default` is true) is not in the configuration: import it to change or " +
-			"disable it.",
+			"disable it. A destroy then asks the router to remove it, as any other share. To leave it " +
+			"there, take it out of the state with `terraform state rm` instead.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

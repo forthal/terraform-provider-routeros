@@ -255,3 +255,55 @@ removed {
 		}
 	}
 }
+
+// What a destroy does with the share and the user that the router has by itself, for the log of the job
+// (testAnswer): DeleteItem sends the same. One that is gone is added again, but maybe not as the item of the
+// router (default=true), which TestAccIpSmbBuiltIn needs: so this runs after it, and only on a virtual router.
+func TestAccIpSmbDefaultItems(t *testing.T) {
+	testRequireVirtualRouter(t)
+	testWithClients(t, func(t *testing.T, c Client) {
+		for _, tt := range []struct {
+			path, name string
+			keys       []string // to add it again
+		}{
+			{"/ip/smb/shares", "pub", []string{"name", "comment", "directory", "disabled", "invalid-users", "read-only", "require-encryption", "valid-users"}},
+			{"/ip/smb/users", "guest", []string{"name", "comment", "disabled", "read-only"}},
+		} {
+			find := func() MikrotikItem {
+				t.Helper()
+				items, err := testReadAll(tt.path)
+				if err != nil {
+					t.Fatal(err)
+				}
+				for _, item := range items {
+					if item[KeyName] == tt.name {
+						return item
+					}
+				}
+				return nil
+			}
+			before := find()
+			if before == nil {
+				testAnswer(t, "%s has no %s", tt.path, tt.name)
+				continue
+			}
+			err := DeleteItem(&ItemId{Id, before.GetID(Id)}, tt.path, c)
+			after := find()
+			testAnswer(t, "%s remove %s (default=%q disabled=%q): error %v, then it is there: %v", tt.path, tt.name,
+				before["default"], before["disabled"], err, after != nil)
+			if after != nil {
+				continue
+			}
+			item := MikrotikItem{}
+			for _, key := range tt.keys {
+				if v := before[key]; v != "" {
+					item[key] = v
+				}
+			}
+			if _, err := CreateItem(t.Context(), item, tt.path, c); err != nil {
+				t.Errorf("adding %s to %s again: %v", tt.name, tt.path, err)
+			}
+			testAnswer(t, "%s %s added again: default=%q", tt.path, tt.name, find()["default"])
+		}
+	})
+}

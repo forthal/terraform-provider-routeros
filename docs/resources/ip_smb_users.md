@@ -1,5 +1,5 @@
 # routeros_ip_smb_users (Resource)
-A user of the SMB server. The router has one by itself, `guest`: import it to disable it.
+A user of the SMB server. The router has one by itself, `guest`: import it to disable it. A destroy then asks the router to remove it, as any other user. To leave it there, take it out of the state with `terraform state rm` instead.
 
 ## Example Usage
 ```terraform

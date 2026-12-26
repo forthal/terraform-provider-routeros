@@ -58,7 +58,7 @@ func meant(arg string, syntax argSyntax, samples []string, v string) bool {
 	switch {
 	case t.Bool:
 		return v == "yes" || v == "no"
-	case slices.Contains(samples, v), slices.Contains(t.Words, v), slices.Contains(sampleValues(arg, syntax), v):
+	case slices.Contains(samples, v), slices.Contains(t.Words, v), slices.Contains(firstPart(syntax).Words, v), slices.Contains(sampleValues(arg, syntax), v):
 		return true
 	case t.Unknown, t.String:
 		return v != "yes" && v != "no"
@@ -139,6 +139,16 @@ func (r wroteRead) same(kind, compare string) bool {
 	return diffSuppressed(res, "x", res.Schema["x"], shown, r.written)
 }
 
+// added is the part that RouterOS shows behind the value as it was written: :0 of 0:0 for
+// 0, and "" where it shows another form of the value (1m for 60s, 5s for 5).
+func (r wroteRead) added() string {
+	rest, ok := strings.CutPrefix(r.shown, r.written)
+	if !ok || r.written == "" || rest == "" || !strings.ContainsAny(rest[:1], ":/,;-@%") {
+		return ""
+	}
+	return rest
+}
+
 func (r wroteRead) String() string {
 	if r.shown == readAbsent || r.shown == "" {
 		return fmt.Sprintf("RouterOS takes %s, and shows no value then", r.written)
@@ -153,7 +163,8 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 	used := map[string]bool{}
 	for _, r := range f.readsOf(own.Menu, arg) {
 		gone := r.shown == readAbsent || r.shown == ""
-		if gone && own.NotShown[name] != "" || r.same(kind, compare) || ownCompare && !gone {
+		added := r.added()
+		if gone && own.NotShown[name] != "" || r.same(kind, compare) || ownCompare && !gone && added == "" {
 			continue
 		}
 		if used[r.written] = true; reasons[r.written] != "" {
@@ -161,6 +172,12 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 		}
 		if gone {
 			gaps = append(gaps, fmt.Sprintf("reads: %s: a ValidateFunc in own that refuses it, or a comparison with no value, and why under reads; or not_shown, if it never shows one", r))
+			continue
+		}
+		if added != "" {
+			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added: what does the value mean without it? The probe writes over another value, and the part can be of that one. "+
+				"Ask on a new item, and over other parts. A comparison would hide that the item does something else than the configuration says: "+
+				"a ValidateFunc in own that asks for the part, or why it means the same under reads", r, added))
 			continue
 		}
 		gaps = append(gaps, fmt.Sprintf("DiffSuppressFunc: %s: a comparison in own; or a ValidateFunc in own that refuses it, and why under reads", r))

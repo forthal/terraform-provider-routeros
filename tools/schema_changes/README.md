@@ -358,6 +358,12 @@ and stops at what they do not take:
   value as RouterOS shows it in `test.values`, and as a person writes it in
   `test.spelled`. Or a `ValidateFunc` that refuses the value, and why in `reads` of the
   attribute.
+- **The same value with a part added** (`0=0:0`, `none=none:exact`): a question about what the
+  value means, and no reason for a comparison, also where `own` has one. The probe writes each
+  value over another one, and RouterOS can keep the part of that: a new rule keeps
+  `icmp-options=0` as it is, and `0` over `128:0` is `0:0`. Such a rule does something else than
+  the configuration says, and a comparison would hide it. Ask on a new item and over other
+  parts, then have a `ValidateFunc` ask for the part, or say in `reads` why nothing is hidden.
 - **Taken, and not shown**: a check that refuses it, or a comparison with no value, and why in
   `reads`; or `not_shown` for an argument that RouterOS never shows.
 

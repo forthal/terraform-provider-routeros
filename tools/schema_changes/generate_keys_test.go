@@ -283,6 +283,10 @@ func TestGenerateAddressByHand(t *testing.T) {
 	} {
 		f := testFacts(t)
 		own := partWith(t, "../../resources/"+tt.resource, "attributes: {"+tt.attribute+": {list: false, description: A test., own: [{kind: own, "+tt.entry+", why: A test.}]}}")
+		for name, a := range own.Attributes { // testFacts has no reads that these are for.
+			a.Reads = nil
+			own.Attributes[name] = a
+		}
 		_, err := f.generate(own)
 		if tt.gap == "" && err != nil || tt.gap != "" && (err == nil || !strings.Contains(err.Error(), tt.gap)) {
 			t.Errorf("%s %s, %s: want %q, got %v", tt.resource, tt.attribute, tt.entry, tt.gap, err)

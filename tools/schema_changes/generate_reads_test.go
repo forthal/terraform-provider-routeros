@@ -114,10 +114,28 @@ func TestGenerateReads(t *testing.T) {
 	said(t, err, "RouterOS reads :: back as auto")
 
 	// [!]Type[:Code]: the type alone is a value, too. The words are for clearing it.
-	for written, want := range map[string]string{"0": "RouterOS reads 0 back as 0:0", "128": "RouterOS reads 128 back as 128:0", "auto": "", "no": ""} {
+	for written, want := range map[string]string{"0": "RouterOS reads 0 back as 0:0, with :0 added", "128": "RouterOS reads 128 back as 128:0, with :0 added", "auto": "", "no": ""} {
 		f.reads = measuredReads("/ipv6/firewall/raw icmp-options", map[string]string{written: written + ":0"})
 		_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 		said(t, err, want)
+	}
+	// So is a word alone, and a comparison by hand is no answer to what the added part means.
+	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"none": "none:exact"})
+	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added: what does the value mean without it?")
+	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"hop:exact": "exact:hop"})
+	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+	said(t, err, "")
+}
+
+func TestAddedPart(t *testing.T) {
+	for r, want := range map[wroteRead]string{
+		{"0", "0:0"}: ":0", {"!8", "!8:0"}: ":0", {"none", "none:exact"}: ":exact", {"10s", "10s,10"}: ",10", {"192.0.2.1", "192.0.2.1/32"}: "/32",
+		{"5", "5s"}: "", {"60s", "1m"}: "", {"0", "none"}: "", {"0x809b", "0x809B"}: "", {"a", "a"}: "", {"", ":0"}: "", {"0", readAbsent}: "", {"ether1", "ether1 (up)"}: "",
+	} {
+		if got := r.added(); got != want {
+			t.Errorf("%s: added %q, want %q", r, got, want)
+		}
 	}
 }
 

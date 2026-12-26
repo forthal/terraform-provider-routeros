@@ -21,9 +21,13 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 			DiffSuppressFunc: ipTextEqual,
 		},
 		"auth_key": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`. RouterOS " +
+				"removes a key that is in use here, and the server then names a key that does not exist. Nobody " +
+				"has measured whether the client then still takes the time of this server, without " +
+				"authentication: write another key and apply that before you remove the old one. After " +
+				"`terraform apply -replace` of the key apply once more, which gives the server the new one.",
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,

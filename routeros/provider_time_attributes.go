@@ -15,6 +15,9 @@ import (
 //     (ADR-0003, decision 8). This is the one to use for a new attribute.
 //   - TimeValueEqual: left out, the attribute shows a change, to its Default
 //     where it has one. For attributes that were released that way.
+//   - timeOrWordEqual(word): RouterOS reads a time of zero back as word (auto,
+//     none, disabled). NotUserProvidedOr around it does what TimeEqual does with
+//     an attribute left out.
 //   - TimeLeftEqual: RouterOS counts the time down.
 
 // sameTime tells whether two values of a time argument are the same time:

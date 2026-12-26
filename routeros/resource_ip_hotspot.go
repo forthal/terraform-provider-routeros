@@ -69,7 +69,7 @@ func ResourceIpHotspot() *schema.Resource {
 			Description: "Period of time after which if a host hasn't been authorized itself with a system the host " +
 				"entry gets deleted from host table. Loop repeats until the host logs in the system. Enable if there " +
 				"are situations where a host cannot log in after being too long in the host table unauthorized.",
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},
 		KeyName: PropName("HotSpot server's name or identifier."),
 		"profile": {

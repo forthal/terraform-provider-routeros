@@ -105,7 +105,7 @@ func TestTimeAttributes(t *testing.T) {
 				{"2m", "60s"}, {"1m", "1s"}, {"1m", "60ms"}, {"1m", "none"}, {"none", "1m"}, {"none", "0s"},
 				{"none-dynamic", "none-static"},
 			} {
-				if key == "ra_lifetime" && other == [2]string{"none", "0s"} {
+				if other == [2]string{"none", "0s"} && (key == "ra_lifetime" || zeroIsNone(path, key)) {
 					continue // RouterOS reads 0s back as none.
 				}
 				check(key, other[0], cty.StringVal(other[1]), cty.StringVal(other[1]))

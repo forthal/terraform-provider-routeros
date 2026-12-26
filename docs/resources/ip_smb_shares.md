@@ -32,12 +32,12 @@ resource "routeros_ip_smb_shares" "backup" {
 ### Optional
 
 - `comment` (String)
-- `directory` (String) The directory to share, with or without a `/` in front, which the router makes if it is not there. Without it, it is the one called `name`. A destroy leaves the directory and its files.
+- `directory` (String) The directory to share, with or without a `/` in front, which the router makes if it is not there, but not while the SMB server is off. Without it, it is the one called `name`. A destroy leaves the directory and its files.
 - `disabled` (Boolean)
 - `invalid_users` (Set of String) SMB users that may not open the share.
 - `read_only` (Boolean) Clients can read the files and not change them.
 - `require_encryption` (Boolean) Refuse connections that are not encrypted.
-- `valid_users` (Set of String) SMB users that may open the share. **Without any, all may**, also `guest`, so remove the share, or give it another user, before you remove the last one of the list.
+- `valid_users` (Set of String) SMB users that may open the share. **Without any, all may**, also `guest`, so remove the share, or give it another user, before you remove the last one of the list. A user that is removed on the router leaves its number in the list, such as `*8`, so the list is not empty then. Who may open the share in that case is not known.
 
 ### Read-Only
 

@@ -19,7 +19,8 @@ func ResourceIpSmbShares() *schema.Resource {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "The directory to share, with or without a `/` in front, which the router makes if it is not " +
-				"there. Without it, it is the one called `name`. A destroy leaves the directory and its files.",
+				"there, but not while the SMB server is off. Without it, it is the one called `name`. A destroy " +
+				"leaves the directory and its files.",
 			DiffSuppressFunc: smbDirectoryEqual,
 		},
 		KeyDisabled: PropDisabledRw,
@@ -45,7 +46,9 @@ func ResourceIpSmbShares() *schema.Resource {
 			Type:     schema.TypeSet,
 			Optional: true,
 			Description: "SMB users that may open the share. **Without any, all may**, also `guest`, so remove the " +
-				"share, or give it another user, before you remove the last one of the list.",
+				"share, or give it another user, before you remove the last one of the list. A user that is " +
+				"removed on the router leaves its number in the list, such as `*8`, so the list is not empty " +
+				"then. Who may open the share in that case is not known.",
 			Elem: ListElem(),
 		},
 	}

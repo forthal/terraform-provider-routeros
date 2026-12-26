@@ -36,8 +36,8 @@ attributes:
   directory:
     list: false
     description: >-
-      The directory to share, with or without a `/` in front, which the router makes if it is not there. Without it, it
-      is the one called `name`. A destroy leaves the directory and its files.
+      The directory to share, with or without a `/` in front, which the router makes if it is not there, but not while
+      the SMB server is off. Without it, it is the one called `name`. A destroy leaves the directory and its files.
     own:
       - {kind: own, set: DiffSuppressFunc, to: smbDirectoryEqual, why: "RouterOS writes it with a / in front."}
   invalid_users:
@@ -55,7 +55,8 @@ attributes:
     order: nothing
     description: >-
       SMB users that may open the share. **Without any, all may**, also `guest`, so remove the share, or give it another
-      user, before you remove the last one of the list.
+      user, before you remove the last one of the list. A user that is removed on the router leaves its number in the
+      list, such as `*8`, so the list is not empty then. Who may open the share in that case is not known.
 test:
   before:
     - why: The directories stay when the shares are gone.

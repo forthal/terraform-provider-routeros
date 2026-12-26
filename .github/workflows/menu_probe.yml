@@ -86,11 +86,12 @@ jobs:
           arch: x86_64
           save-cache: 'false'
 
-      # RouterOS takes nothing in /app before the device-mode has container.
+      # RouterOS takes nothing in /app before the device-mode has container, and existing
+      # has /app, too.
       - name: Start the router
         run: make testenv-up VERSION="$ROUTEROS" NAME=probe PACKAGES=all DEVICE_MODE="$DEVICE_MODE"
         env:
-          DEVICE_MODE: ${{ (contains(inputs.menus, '/app') || contains(inputs.menus, '/container')) && 'container' || '' }}
+          DEVICE_MODE: ${{ (contains(inputs.menus, '/app') || contains(inputs.menus, '/container') || contains(inputs.menus, 'existing')) && 'container' || '' }}
           ROUTEROS: ${{ steps.resolve.outputs.version }}
 
       # The probe takes the arguments of a menu from the syntax dump of the

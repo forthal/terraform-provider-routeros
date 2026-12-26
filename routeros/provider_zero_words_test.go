@@ -81,6 +81,9 @@ var zeroWordGroups = []zeroWordGroup{
 	{name: "e-mail", words: []zeroWord{
 		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true, found: "25"},
 	}},
+	{name: "dhcp-server", words: []zeroWord{
+		{resource: "routeros_ip_dhcp_server_config", attribute: "store_leases_disk", word: "immediately", other: "10s", time: true, found: "5m"},
+	}},
 	{name: "wireless", pkg: "wireless", words: []zeroWord{
 		{resource: "routeros_capsman_aaa", attribute: "interim_update", word: "disabled", other: "10s", time: true},
 		{resource: "routeros_capsman_aaa", attribute: "mac_caching", word: "disabled", other: "10s", time: true},
@@ -113,7 +116,7 @@ address_list = "zero"`
 const zeroWordBridge = `interface = routeros_interface_bridge.zero.name`
 
 // zeroWordSettings are the menus without items.
-var zeroWordSettings = []string{"/caps-man/aaa", "/tool/e-mail"}
+var zeroWordSettings = []string{"/caps-man/aaa", "/ip/dhcp-server/config", "/tool/e-mail"}
 
 func (z zeroWord) path() string {
 	path, _ := testAccProvider.ResourcesMap[z.resource].Schema[MetaResourcePath].Default.(string)
@@ -235,6 +238,9 @@ func TestAccZeroReadAsWord(t *testing.T) {
 	for _, g := range zeroWordGroups {
 		for _, name := range testNames {
 			t.Run(g.name+" "+name, func(t *testing.T) {
+				if g.name == "dhcp-server" { // The Defaults of the resource go to the router, too.
+					testRestoreItem(t, "/ip/dhcp-server/config", nil, "accounting", "interim-update", "radius-password", "store-leases-disk")
+				}
 				resource.Test(t, resource.TestCase{
 					PreCheck: func() {
 						testAccPreCheck(t)

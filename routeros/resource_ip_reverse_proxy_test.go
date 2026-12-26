@@ -168,3 +168,31 @@ func TestReverseProxyAddressDiff(t *testing.T) {
 		}
 	}
 }
+
+// An address that the plan does not know yet, in place of an IPv6 one, can be an IPv4 one: the rule is replaced, as the
+// apply cannot do what the plan did not say. In place of an IPv4 address it changes the rule.
+func TestReverseProxyAddressUnknown(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpReverseProxy})
+	tf := testTerraform{t, t.TempDir()}
+	apply := func(address string, want ...string) {
+		t.Helper()
+		tf.contains(tf.run(NewProviderServer, fmt.Sprintf(`
+resource "terraform_data" "server" {
+  input = %q
+}
+
+resource "routeros_ip_reverse_proxy" "test" {
+  sni        = "t068.example.com"
+  ip_address = terraform_data.server.output
+  port       = 8080
+}
+`, address), "apply -auto-approve"), append(want, "!inconsistent")...)
+	}
+	apply("2001:db8::1", "2 added")
+	apply("192.0.2.1", "1 added, 1 changed, 1 destroyed")
+	apply("192.0.2.2", "0 added, 2 changed, 0 destroyed")
+	apply("2001:db8::2", "0 added, 2 changed, 0 destroyed")
+}

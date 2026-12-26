@@ -307,6 +307,38 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 	}
 }
 
+// The rules that have their matchers in protectiveAttributes by name have all of them there: what is left is no matcher.
+func TestProtectiveMatchersByName(t *testing.T) {
+	others := map[string][]string{}
+	for path := range harmlessHere["Each matcher of the rule is in protectiveAttributes by its name."] {
+		for resource, r := range testAccProvider.ResourcesMap {
+			if meta := r.Schema[MetaResourcePath]; meta == nil || meta.Default.(string) != path {
+				continue
+			}
+			for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
+				if attr, ok := r.Schema[name]; ok && attr.Optional && !protects(path, name) {
+					others[resource] = append(others[resource], name)
+				}
+			}
+			slices.Sort(others[resource])
+		}
+	}
+	for resource, want := range map[string][]string{
+		"routeros_capsman_access_list":  {"ap_tx_limit", "client_to_client_forwarding", "client_tx_limit", "comment", "place_before", "radius_accounting"},
+		"routeros_capsman_provisioning": {"comment", "name_prefix", "slave_configurations"},
+		"routeros_wifi_access_list":     {"comment", "place_before", "radius_accounting"},
+		"routeros_wifi_provisioning":    {"comment", "master_configuration", "name_format", "slave_configurations"},
+	} {
+		if got := slices.Compact(others[resource]); !slices.Equal(got, want) {
+			t.Errorf("%s: %q do not protect, want only %q", resource, got, want)
+		}
+		delete(others, resource)
+	}
+	if len(others) > 0 {
+		t.Errorf("%q: add what is no matcher here", others)
+	}
+}
+
 // The value of a plan can be null or not known, also in a block.
 func TestIsDefault(t *testing.T) {
 	number, word, none := &schema.Schema{Default: 179}, &schema.Schema{Default: "none"}, &schema.Schema{}

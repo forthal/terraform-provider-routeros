@@ -361,6 +361,12 @@ and stops at what they do not take:
 - **Taken, and not shown**: a check that refuses it, or a comparison with no value, and why in
   `reads`; or `not_shown` for an argument that RouterOS never shows.
 
+`no` for a name, a time or an address is unlikely, and the generator does not ask about it:
+RouterOS reads it as no value, `none`, for interface lists, `auth-key`, `alert-timeout` and
+`delay-threshold` (7.24.8, 7.25.3 and 7.26rc4). The probe writes it only to clear the argument,
+and no syntax offers it. A resource gets no code for it. Where the attribute has a check of its
+words, the plan refuses it.
+
 When a value is two in one (`64k/64k`), the generator says only what RouterOS showed. It
 does not guess what the other half means: the name of the field does not tell.
 
@@ -1046,9 +1052,6 @@ why (a test keeps this list and those lines in step), and the run that
 settles each. Every other attribute has a verdict of a probe or, below, of the
 manual.
 
-* The next run of "Menu probe", with the samples that `samples.txt` has now:
-  `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
-  and `/ipv6/firewall/raw tos`.
 * A probe of a real router, whose interfaces have other names in the syntax. A
   CHR takes a list for `/ipv6/dhcp-relay dhcp_server`, and one value for each of the
   others: `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,

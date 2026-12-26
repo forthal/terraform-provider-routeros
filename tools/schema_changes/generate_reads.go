@@ -5,6 +5,7 @@ import (
 	"maps"
 	"net/netip"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strconv"
 	"strings"
@@ -61,7 +62,7 @@ func meant(arg string, syntax argSyntax, samples []string, v string) bool {
 		return true
 	case t.Unknown, t.String:
 		return v != "yes" && v != "no"
-	case err == nil && slices.ContainsFunc(t.Ints, func(r intRange) bool { return r.Min <= n && n <= r.Max }):
+	case err == nil && slices.ContainsFunc(append(t.Ints, firstPart(syntax).Ints...), func(r intRange) bool { return r.Min <= n && n <= r.Max }):
 		return true
 	case t.Time:
 		_, err := routeros.ParseDuration(v, time.Second)
@@ -72,6 +73,32 @@ func meant(arg string, syntax argSyntax, samples []string, v string) bool {
 		return err1 == nil || err2 == nil
 	}
 	return (t.Names || t.Other) && !slices.Contains(clearOthers, v) && !slices.Contains(clearWays, v)
+}
+
+// reOptionalRest is a value that may end after its first part: [!]Type[:Code].
+var reOptionalRest = regexp.MustCompile(`^(?:\[!\])?(\w+)(?:\[[^\[\]]*\])+$`)
+
+// firstPart is the type of such a first part, which is a value of its own, and no type
+// for any other syntax.
+func firstPart(a argSyntax) rosType {
+	if len(a.Syntax) == 0 {
+		return rosType{}
+	}
+	m := reOptionalRest.FindStringSubmatch(strings.TrimSpace(a.Syntax[0].Text))
+	if m == nil {
+		return rosType{}
+	}
+	var part argSyntax
+	for _, n := range a.Syntax[1:] {
+		if n.Nested == 1 && len(part.Syntax) > 0 {
+			break
+		}
+		if n.Nested == 1 && n.Symbol == m[1] || len(part.Syntax) > 0 {
+			n.Nested--
+			part.Syntax = append(part.Syntax, n)
+		}
+	}
+	return classify(m[1], part)
 }
 
 // comparisons are those of the standard that can be asked. Of another one, by hand or

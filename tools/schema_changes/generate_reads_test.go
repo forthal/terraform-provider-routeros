@@ -112,6 +112,28 @@ func TestGenerateReads(t *testing.T) {
 	f.reads = measuredReads(raw, map[string]string{"::": "auto"})
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "RouterOS reads :: back as auto")
+
+	// [!]Type[:Code]: the type alone is a value, too. The words are for clearing it.
+	for written, want := range map[string]string{"0": "RouterOS reads 0 back as 0:0", "128": "RouterOS reads 128 back as 128:0", "auto": "", "no": ""} {
+		f.reads = measuredReads("/ipv6/firewall/raw icmp-options", map[string]string{written: written + ":0"})
+		_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+		said(t, err, want)
+	}
+}
+
+func TestFirstPart(t *testing.T) {
+	number := []syntaxNode{{Nested: 1, Kind: "d", Symbol: "Type", Text: "Num"}, {Nested: 2, Kind: "d", Symbol: "Num", Text: "0..255    (integer number)"},
+		{Nested: 1, Kind: "d", Symbol: "Code", Text: "Start[-End]"}, {Nested: 2, Kind: "d", Symbol: "Start", Text: "0..7"}}
+	for text, want := range map[string]bool{"[!]Type[:Code]": true, "Type[:Code]": true, "Type[:Code][,Other]": true,
+		"Type:Code": false, "[!]Type": false, "Type": false, "Code[:Type]": false, "Other[:Code]": false, "": false} {
+		got := firstPart(argSyntax{Syntax: append([]syntaxNode{{Symbol: "IcmpOptions", Kind: "d", Text: text}}, number...)}).Ints
+		if want != (len(got) == 1 && got[0] == intRange{0, 255}) || !want && len(got) > 0 {
+			t.Errorf("%q: %v, want the numbers of the type: %v", text, got, want)
+		}
+	}
+	if got := firstPart(argSyntax{}); len(got.Ints) > 0 {
+		t.Errorf("without a syntax: %v", got)
+	}
 }
 
 // With a comparison by hand the test writes such a value.

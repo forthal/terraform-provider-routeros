@@ -6,10 +6,6 @@ description: >-
   resource takes it over.
 adopted: {by: interface, why: "RouterOS makes and removes the item together with the interface."}
 secrets: {}
-in_use:
-  queue: >-
-    RouterOS deletes a queue type in use, and the interface shows its number, *8 (7.24.8, 7.25.3 and 7.26rc4,
-    TestAccQueueInterfaceTypeInUse). The description says what to do.
 setup:
   # A type of its own, to see what the interface has after its removal.
   needs: [{menu: /queue/type, set: {name: t012-extra1, kind: pfifo}}]
@@ -38,10 +34,8 @@ attributes:
     list: false
     description: >-
       Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back to what RouterOS
-      gives the interface by itself, write what `default_queue` shows. RouterOS deletes a queue type that an interface
-      still uses, and the interface then points to a type that does not exist: write another queue and apply that
-      before you remove the type, also before a `terraform destroy` of both. After `terraform apply -replace` of the type
-      apply once more, which gives the interface the new one.
+      gives the interface by itself, write what `default_queue` shows. After `terraform apply -replace` of the type apply
+      once more, which gives the interface the new one.
     own:
       - {kind: own, set: Required, to: "true", why: "No value clears it on every interface: the probe found only-hardware-queue on an Ethernet port of a CHR, and default_queue has the one of each interface."}
       - {kind: own, set: Optional, to: "", why: "The same."}

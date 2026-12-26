@@ -456,9 +456,12 @@ func testOnCHR(check resource.TestCheckFunc) resource.TestCheckFunc {
 // from the provider's own environment variables (ROS_HOSTURL, ROS_INSECURE,
 // MIKROTIK_HOST, ...), for what runs outside a test step: the guard below and
 // the clean-ups of testRestoreItem. close ends the connection of the API.
-func testRouterClient() (c Client, close func(), err error) {
+func testRouterClient() (c Client, close func(), err error) { return testRouterClientWith(nil) }
+
+// testRouterClientWith has a configuration of the provider.
+func testRouterClientWith(config map[string]any) (c Client, close func(), err error) {
 	p := Provider()
-	if diags := p.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(map[string]interface{}{})); diags.HasError() {
+	if diags := p.Configure(context.Background(), sdkterraform.NewResourceConfigRaw(config)); diags.HasError() {
 		return nil, nil, fmt.Errorf("connecting to the router of the test: %v", diags)
 	}
 	c, ok := p.Meta().(Client)

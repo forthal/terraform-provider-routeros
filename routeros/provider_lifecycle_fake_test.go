@@ -425,6 +425,20 @@ var brokenLifecycles = map[string]struct {
 	byCommand bool // the change behind the back of Terraform is the one for RouterOS
 	want      string
 }{
+	"a request without an answer": {
+		lifecycle: lifecycleWifiSteering,
+		before:    func() { lifecycleTimeout, hangPause = 5*time.Second, 100*time.Millisecond },
+		broken: func(method, _ string, _ MikrotikItem) bool {
+			if method == http.MethodPut {
+				if created++; created == 2 {
+					time.Sleep(7 * time.Second) // and then it adds the item
+				}
+			}
+			return false
+		},
+		want: `RouterOS has not answered PUT /interface/wifi/steering within 5s: the test ended there.*it answers again after.*` +
+			`removed \*\w+ of /interface/wifi/steering, which the test had added`,
+	},
 	"created without a value": {
 		lifecycle: lifecycleWifiSteering,
 		broken: func(method, _ string, item MikrotikItem) bool {

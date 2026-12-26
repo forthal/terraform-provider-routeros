@@ -354,3 +354,46 @@ func TestWebserverIndexFailedState(t *testing.T) {
 		}
 	}
 }
+
+// The warning before the first apply after an import does not ask for a line that the plan refuses.
+func TestWebserverImportAdvice(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpServiceWebserver})
+	have := f.menus[webserverPath][0]
+	const unknown = "resource \"terraform_data\" \"it\" {\n  input = false\n}\n"
+	const write = "into the configuration before the apply"
+	const out = "But leave out "
+	for name, tt := range map[string]struct {
+		onRouter MikrotikItem // besides index-plain, which is off
+		config   []string
+		says     []string
+		follows  []string // the lines that the warning asks for
+	}{
+		"WebFig on in the configuration": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"webfig_plain = true"},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+		"WebFig not known yet": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = !terraform_data.it.output"},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+		"WebFig on only on the router": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"graphs_plain = false"},
+			[]string{"clients: index_plain. ", "!Write", out + "index_plain:"}, nil},
+		"all off, and not in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"crl_plain = true"},
+			[]string{"clients: graphs_plain, index_plain, webfig_plain. ", "Write them " + write, "!" + out},
+			[]string{"graphs_plain = false", "index_plain = false", "webfig_plain = false"}},
+		"all off, and in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = false", "graphs_plain = false"},
+			[]string{"clients: index_plain. ", "Write them " + write, "!" + out}, []string{"index_plain = false"}},
+	} {
+		have.set(MikrotikItem{"index-plain": "no"})
+		have.set(tt.onRouter)
+		tf := testTerraform{t, t.TempDir()}
+		config := func(lines ...string) string {
+			return unknown + "resource \"routeros_ip_service_webserver\" \"test\" {\n  " + strings.Join(slices.Concat(tt.config, lines), "\n  ") + "\n}\n"
+		}
+		tf.run(NewProviderServer, config(), "import routeros_ip_service_webserver.test .")
+		out := tf.run(NewProviderServer, config(), "plan")
+		tf.contains(out, tt.says...)
+		if tf.contains(tf.run(NewProviderServer, config(tt.follows...), "plan"), "!Error", "!no effect"); t.Failed() {
+			t.Fatalf("%s:\n%s", name, out)
+		}
+	}
+}

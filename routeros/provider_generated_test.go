@@ -191,6 +191,20 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		next-pool=lifecycle-a | none`,
 	},
+	{path: "/ip/socks",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra-vrf1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra-vrf2"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "t012-extra-vrf1", "name": "t012-extra1"}},
+			{"/ip/vrf", MikrotikItem{"interfaces": "t012-extra-vrf2", "name": "t012-extra2"}},
+		},
+		fields: `
+		auth-method=password | none
+		max-connections=1 | 200
+		port=1 | 1080
+		version=5 | 4
+		vrf=t012-extra2 | main`,
+	},
 	{path: "/ip/socks/access",
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `

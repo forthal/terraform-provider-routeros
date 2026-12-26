@@ -1,0 +1,94 @@
+resource: routeros_ip_socks
+menu: /ip/socks
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/
+description: >-
+  The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access`
+  that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the
+  networks behind it. `terraform destroy` turns the server off, so that it does not run on without its rules.
+secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf1}}
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
+    - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
+    - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
+  other: {vrf: t012-extra2}
+careful:
+  enabled:
+    only: [false]
+    why: >-
+      A server that is on without a password is a proxy for everybody who reaches its port. The probe changes one field
+      at a time, so it would run like that for a while.
+removal:
+  keep: [connection_idle_timeout]
+  "no": [enabled] # The default. The probe cannot measure it, as it does not write yes: TestAccIpSocksServer does.
+extra:
+  - {kind: own, set: DeleteContext, to: deleteSocks(resSchema), why: "The access rules and the users go with a destroy. A server that stays on would then let everybody through."}
+example: |
+  variable "socks_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_socks_users" "admin" {
+    name     = "admin"
+    password = var.socks_password
+  }
+
+  resource "routeros_ip_socks_access" "lan" {
+    action      = "allow"
+    src_address = "192.168.88.0/24"
+  }
+
+  # What no rule matches is allowed, so the last rule refuses the rest.
+  resource "routeros_ip_socks_access" "rest" {
+    action = "deny"
+
+    depends_on = [routeros_ip_socks_access.lan]
+  }
+
+  resource "routeros_ip_socks" "socks" {
+    enabled     = true
+    version     = "5"
+    auth_method = "password"
+
+    # The server starts after its rules and users, and stops before them.
+    depends_on = [routeros_ip_socks_access.rest, routeros_ip_socks_users.admin]
+  }
+attributes:
+  auth_method:
+    words: closed
+    description: >-
+      `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`; without any user the server then
+      refuses everybody. `none` asks for nothing.
+  connection_idle_timeout:
+    description: How long a connection without traffic stays open.
+  enabled:
+    description: Run the SOCKS server.
+  max_connections:
+    description: How many connections can be open at a time.
+  port:
+    description: TCP port of the server.
+  version:
+    words: closed
+    description: >-
+      The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no
+      password.
+    own:
+      - {kind: own, set: ValidateFunc, to: 'validation.StringInSlice([]string{"4", "5"}, false)', why: "Two words that are numbers."}  # until the standard has it: closed words that are numbers
+  vrf:
+    list: false
+    description: Name of the VRF that clients come from.
+test:
+  values:
+    auth_method: [none, password]
+    connection_idle_timeout: [3m, 5m]
+    max_connections: [100, 300]
+    port: [1081, 1082]
+    version: ["4", "5"]
+    vrf: {object: /ip/vrf}
+probe:
+  version: Is a change to 4 refused while auth-method is password, or does the server then ask for no password?
+  vrf: >-
+    Does set take the name of a VRF that is a moment old? The probe asks this only of items. And what does the server do
+    when its VRF is removed?

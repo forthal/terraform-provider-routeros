@@ -1,13 +1,22 @@
 # routeros_ip_reverse_proxy (Resource)
-Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router listens on the port of the `reverse-proxy` service in `/ip/service`, and only while a rule is enabled. Look at that port first: with the one of `www-ssl` the two are in each other's way, and a provider that connects over REST can lose the router.
+Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router listens on the port of the `reverse-proxy` service in `/ip/service`, and only while a rule is enabled. Look at that port first: with the one of `www-ssl` the two are in each other's way, and a provider that connects over REST can lose the router. If `routeros_ip_service` sets the port or the addresses of clients for it, give each rule a `depends_on` with that: a new rule then comes after them, and a rule that is removed goes before they change.
 
 ## Example Usage
 ```terraform
+# The service listens for all rules, and only while one is enabled.
+resource "routeros_ip_service" "reverse_proxy" {
+  numbers = "reverse-proxy"
+  port    = 8443
+  address = ["192.168.88.0/24"]
+}
+
 resource "routeros_ip_reverse_proxy" "app" {
   sni         = "app.example.com"
   certificate = "app.example.com"
   ip_address  = "192.168.88.10"
   port        = 8080
+
+  depends_on = [routeros_ip_service.reverse_proxy]
 }
 ```
 

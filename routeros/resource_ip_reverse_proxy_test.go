@@ -21,7 +21,7 @@ func TestAccIpReverseProxyRunning(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			testRequireCHR(t, "the router listens for clients then")
 			testSetTransportEnv(t, name)
-			testRestoreItem(t, "/ip/service", service, "port")
+			testRestoreItem(t, "/ip/service", service, "port", "address", "available-from")
 			testSetPort(t, service, "18443")
 			resource.Test(t, resource.TestCase{
 				PreCheck:                 func() { testAccPreCheck(t) },
@@ -51,6 +51,23 @@ resource "routeros_ip_reverse_proxy" "test" {
 }
 `,
 						PlanOnly: true,
+					},
+					{ // with the service, as in the example: only the address of the documentation gets in
+						Config: providerConfig + `
+resource "routeros_ip_service" "reverse_proxy" {
+  numbers = "reverse-proxy"
+  port    = 18443
+  address = ["192.0.2.0/24"]
+}
+
+resource "routeros_ip_reverse_proxy" "test" {
+  sni        = "t068.example.com"
+  ip_address = "2001:db8::1"
+  port       = 8080
+  depends_on = [routeros_ip_service.reverse_proxy]
+}
+`,
+						Check: resource.TestCheckResourceAttr("routeros_ip_service.reverse_proxy", "address.#", "1"),
 					},
 				},
 			})

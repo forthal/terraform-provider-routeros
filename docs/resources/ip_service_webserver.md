@@ -1,5 +1,5 @@
 # routeros_ip_service_webserver (Resource)
-What the web server of the router offers over HTTP (`_plain`) and over HTTPS (`_secure`). A part that is off answers 403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or `rest_secure = false` (`https://`). `terraform destroy` leaves the values on the router.
+What the web server of the router offers over HTTP (`_plain`) and over HTTPS (`_secure`). A part that is off answers 403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or `rest_secure = false` (`https://`). **A line that is removed from the configuration turns its part on again**, which the plan shows as `false -> null`. If `routeros_ip_service` turns `www` or `www-ssl` on, give it a `depends_on` with this resource, so that the parts are off before the service starts. To remove lines here and turn the service off, turn it off and apply that first: in one apply, Terraform turns the parts on before it turns the service off. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform

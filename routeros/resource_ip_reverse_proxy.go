@@ -48,7 +48,9 @@ func ResourceIpReverseProxy() *schema.Resource {
 		Description: "Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router " +
 			"listens on the port of the `reverse-proxy` service in `/ip/service`, and only while a rule is " +
 			"enabled. Look at that port first: with the one of `www-ssl` the two are in each other's way, " +
-			"and a provider that connects over REST can lose the router.",
+			"and a provider that connects over REST can lose the router. If `routeros_ip_service` sets the " +
+			"port or the addresses of clients for it, give each rule a `depends_on` with that: a new rule " +
+			"then comes after them, and a rule that is removed goes before they change.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

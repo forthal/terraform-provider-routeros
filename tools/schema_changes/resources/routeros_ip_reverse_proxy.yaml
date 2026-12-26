@@ -4,7 +4,9 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/
 description: >-
   Passes the HTTPS requests for one host name on to a web server, as plain HTTP. The router listens on the port of the
   `reverse-proxy` service in `/ip/service`, and only while a rule is enabled. Look at that port first: with the one of
-  `www-ssl` the two are in each other's way, and a provider that connects over REST can lose the router.
+  `www-ssl` the two are in each other's way, and a provider that connects over REST can lose the router. If
+  `routeros_ip_service` sets the port or the addresses of clients for it, give each rule a `depends_on` with that: a new
+  rule then comes after them, and a rule that is removed goes before they change.
 replaced: {}
 left_out:
   vrf: >-
@@ -17,16 +19,23 @@ careful:
     why: >-
       The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl
       does. One of the two then cannot listen, and REST over https:// may be the one.
-removal:
-  keep: [disabled]
 harmless:
   certificate: Without it no client can connect, or it gets the certificate of the service. The rule lets in nobody else.
 example: |
+  # The service listens for all rules, and only while one is enabled.
+  resource "routeros_ip_service" "reverse_proxy" {
+    numbers = "reverse-proxy"
+    port    = 8443
+    address = ["192.168.88.0/24"]
+  }
+
   resource "routeros_ip_reverse_proxy" "app" {
     sni         = "app.example.com"
     certificate = "app.example.com"
     ip_address  = "192.168.88.10"
     port        = 8080
+
+    depends_on = [routeros_ip_service.reverse_proxy]
   }
 extra:
   - {kind: own, set: CustomizeDiff, to: reverseProxyAddressDiff, why: "RouterOS keeps an IPv6 address when it is given an IPv4 one."}

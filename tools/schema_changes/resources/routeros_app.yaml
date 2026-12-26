@@ -4,17 +4,21 @@ docs: https://manual.mikrotik.com/docs/containers/apps/
 description: >-
   An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their network and firewall
   rules. A new app is off; `disabled = false` downloads its images and starts it. The router needs the package
-  `container`, device-mode `container`, and a disk and an address in `routeros_app_settings`. This resource is only for
-  your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. `terraform destroy` turns the app off
-  and removes it. The data of the app stays on the disk, and a warning says where. To delete it, too, run
-  `/app/cleanup` before, which cannot be undone and which RouterOS has only for an app that is still there.
-# Tested on: CHR in CI with device-mode container, and the hAP ax3; only apps that are off. To start one needs a disk and
-# an image, by hand on the ax3: a CHR takes no disk in its memory for apps (7.24.8, 7.25.3 and 7.26rc4). Not on the
-# ac3, which has no package container.
+  `container`, device-mode `container`, a disk and an address in `routeros_app_settings`, and a DNS server
+  (`routeros_ip_dns`): without one the containers do not start, and only the log of the router says why. This resource
+  is only for your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform destroy` and a
+  change of `yaml` delete the data of the app**, the directory `apps/NAME` on the disk, which cannot be undone. The plan
+  warns of it, and `lifecycle { prevent_destroy = true }` refuses such a plan.
+# Tested on: CHR in CI with device-mode container, only apps that are off: a CHR takes no disk in its memory for apps
+# (7.24.8, 7.25.3 and 7.26rc4). By hand on the hAP ax3 with a USB disk also one that is on, its replacement and its
+# removal (7.25.3). Not on the ac3, which has no package container.
 needs:
   package: container
   device_mode: container
-replaced: {}
+replaced:
+  yaml: >-
+    With a new text RouterOS deletes the containers and the data of the app, and clears its environment. It then starts
+    the image and the command of the text before.
 secrets:
   environment: Programs in containers take their passwords from the environment.
   yaml: It has the environment of the containers, with their passwords.
@@ -81,7 +85,6 @@ removal:
   # The probe measured one app, and it takes two: RouterOS refuses an environment for an app without a YAML text, which has
   # no container web. TestAccAppContainerEnvironment measured that an empty value clears it (7.24.8, 7.25.3 and 7.26rc4).
   empty: [environment]
-  unknown: [yaml]
 example: |
   variable "admin_password" {
     type      = string
@@ -93,6 +96,11 @@ example: |
     network   = "internal"
     use_https = false
     disabled  = false
+
+    # Refuses a plan that would delete the data of the app: a destroy, or a change of yaml.
+    lifecycle {
+      prevent_destroy = true
+    }
 
     yaml = yamlencode({
       name  = "code-server"
@@ -109,8 +117,8 @@ example: |
   }
 extra:
   - {kind: own, set: CreateContext, to: createApp(resSchema), why: "RouterOS ignores the environment that comes with a new app."}
-  - {kind: own, set: UpdateContext, to: updateApp(resSchema), why: "RouterOS clears the environment with a new YAML text, and the app must not start without it."}
-  - {kind: own, set: DeleteContext, to: deleteApp(resSchema), why: "An app that is on is turned off first. Its data stays, with a warning."}
+  - {kind: own, set: CustomizeDiff, to: appDiff, why: "The environment that only the router has would go with the app that a new YAML text replaces."}
+  - {kind: own, set: DeleteContext, to: deleteApp(resSchema), why: "An app that is on is turned off first. RouterOS deletes its data."}
 setup:
   set:
     disabled: "yes"
@@ -148,9 +156,8 @@ attributes:
     order: nothing
     description: >-
       Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty name of the
-      container stands for all of them. They are written before the app is turned on. RouterOS clears them when `yaml` changes, and the provider then
-      writes them again: turn the app off before such a change if its containers must not run without them. One apply can
-      then change `yaml` and turn the app on again.
+      container stands for all of them. They are written before the app is turned on. A change restarts an app that is
+      on, and keeps its data.
   from_app_store:
     read_only: Bool
     description: "`true` for an app from a list in `app_store_urls` of `routeros_app_settings`."
@@ -191,11 +198,16 @@ attributes:
       `false` the app has plain HTTP on a port of the router.
   yaml:
     description: >-
-      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. The text
-      is sensitive, as it can have passwords for the containers in it: a plan says that it changes, but not what.
+      The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. **Any
+      change replaces the app and deletes its data**, also a comment or another image. The text is sensitive, as it can
+      have passwords for the containers in it: a plan says that it changes, but not what.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an app without a text, which has no containers."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+      - {kind: own, set: ValidateFunc, to: validateAppYAML, why: "RouterOS takes any text, and makes an app without containers from one that it cannot read. The old app is gone by then."}
 test:
   skip:
-    several: Two apps cannot have one name, which is in the YAML text.
+    several: The provider refuses a second app with one name, which is in the YAML text. RouterOS would change it.
   fixed:
     disabled: An app that is on downloads and starts containers, see careful.
   values:

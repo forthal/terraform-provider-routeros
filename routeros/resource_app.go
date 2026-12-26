@@ -57,10 +57,8 @@ func ResourceApp() *schema.Resource {
 			Optional:  true,
 			Sensitive: true,
 			Description: "Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty " +
-				"name of the container stands for all of them. They are written before the app is turned on. " +
-				"RouterOS clears them when `yaml` changes, and the provider then writes them again: turn the " +
-				"app off before such a change if its containers must not run without them. One apply can then " +
-				"change `yaml` and turn the app on again.",
+				"name of the container stands for all of them. They are written before the app is turned on. A " +
+				"change restarts an app that is on, and keeps its data.",
 			Elem: SecretListElem(),
 		},
 		"from_app_store": {
@@ -127,31 +125,37 @@ func ResourceApp() *schema.Resource {
 				"`reverse-proxy` service in `/ip/service`, which is 443 on a new router. With `false` the app " +
 				"has plain HTTP on a port of the router.",
 		},
+		// Required (own): RouterOS adds an app without a text, which has no containers.
+		// Optional (own): The same.
+		// ValidateFunc (own): RouterOS takes any text, and makes an app without containers from one that it cannot read. The old app is gone by then.
 		"yaml": {
 			Type:      schema.TypeString,
-			Optional:  true,
+			ForceNew:  true,
 			Sensitive: true,
 			Description: "The app in the form of a compose file, with `name` and `services`. The name has to be new on " +
-				"the router. The text is sensitive, as it can have passwords for the containers in it: a plan " +
-				"says that it changes, but not what.",
+				"the router. **Any change replaces the app and deletes its data**, also a comment or another " +
+				"image. The text is sensitive, as it can have passwords for the containers in it: a plan says " +
+				"that it changes, but not what.",
+			Required:     true,
+			ValidateFunc: validateAppYAML,
 		},
 	}
 
 	return &schema.Resource{
 		Description: "An app of one's own: one or more containers that RouterOS sets up from a YAML text, with their " +
 			"network and firewall rules. A new app is off; `disabled = false` downloads its images and " +
-			"starts it. The router needs the package `container`, device-mode `container`, and a disk and " +
-			"an address in `routeros_app_settings`. This resource is only for your own apps: RouterOS " +
-			"cannot add or remove an app of the MikroTik catalog. `terraform destroy` turns the app off and " +
-			"removes it. The data of the app stays on the disk, and a warning says where. To delete it, " +
-			"too, run `/app/cleanup` before, which cannot be undone and which RouterOS has only for an app " +
-			"that is still there.",
+			"starts it. The router needs the package `container`, device-mode `container`, a disk and an " +
+			"address in `routeros_app_settings`, and a DNS server (`routeros_ip_dns`): without one the " +
+			"containers do not start, and only the log of the router says why. This resource is only for " +
+			"your own apps: RouterOS cannot add or remove an app of the MikroTik catalog. **`terraform " +
+			"destroy` and a change of `yaml` delete the data of the app**, the directory `apps/NAME` on the " +
+			"disk, which cannot be undone. The plan warns of it, and `lifecycle { prevent_destroy = true }` " +
+			"refuses such a plan.",
 		// CreateContext (own): RouterOS ignores the environment that comes with a new app.
 		CreateContext: createApp(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		// UpdateContext (own): RouterOS clears the environment with a new YAML text, and the app must not start without it.
-		UpdateContext: updateApp(resSchema),
-		// DeleteContext (own): An app that is on is turned off first. Its data stays, with a warning.
+		UpdateContext: DefaultUpdate(resSchema),
+		// DeleteContext (own): An app that is on is turned off first. RouterOS deletes its data.
 		DeleteContext: deleteApp(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -159,5 +163,7 @@ func ResourceApp() *schema.Resource {
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): The environment that only the router has would go with the app that a new YAML text replaces.
+		CustomizeDiff: appDiff,
 	}
 }

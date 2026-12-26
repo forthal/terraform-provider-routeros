@@ -1,6 +1,8 @@
 package routeros
 
 import (
+	"cmp"
+	"errors"
 	"fmt"
 	"maps"
 	"net/http"
@@ -400,4 +402,18 @@ func TestWebserverImportAdvice(t *testing.T) {
 			t.Fatalf("%s:\n%s", name, out)
 		}
 	}
+}
+
+// refusingClient refuses some writes.
+type refusingClient struct {
+	staticTestClient
+	refuses func(n int, item MikrotikItem) bool // the write with this number, from 1
+	refusal error
+}
+
+func (c *refusingClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if err := c.staticTestClient.SendRequest(method, url, item, result); err != nil || method == crudRead || !c.refuses(len(c.writes), item) {
+		return err
+	}
+	return cmp.Or(c.refusal, errors.New("failure: refused"))
 }

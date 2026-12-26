@@ -9,6 +9,11 @@ resource "routeros_app" "code_server" {
   use_https = false
   disabled  = false
 
+  # Refuses a plan that would delete the data of the app: a destroy, or a change of yaml.
+  lifecycle {
+    prevent_destroy = true
+  }
+
   yaml = yamlencode({
     name  = "code-server"
     descr = "An editor in the browser"

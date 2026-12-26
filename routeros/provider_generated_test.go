@@ -428,7 +428,6 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
-	"/app":      "yaml",
 	"/tool/sms": "port sim-pin",
 }
 

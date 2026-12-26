@@ -25,8 +25,13 @@ func TestAccAppTest_basic(t *testing.T) {
 		fixed: why{
 			"An app that is on downloads and starts containers, see careful.": {"disabled"},
 		},
+		replaced: why{
+			"With a new text RouterOS deletes the containers and the data of the app, and clears its " +
+				"environment. It then starts the image and the command of the text before.": {"yaml"},
+		},
 		skip: map[lifecycleStep]string{
-			"several": "Two apps cannot have one name, which is in the YAML text.",
+			"several": "The provider refuses a second app with one name, which is in the YAML text. RouterOS would " +
+				"change it.",
 		},
 	})
 }

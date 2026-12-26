@@ -3,11 +3,16 @@ package routeros
 import (
 	"fmt"
 	"maps"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	terraformsdk "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
+	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
 // testAppYAML is an app whose image nobody has: it is at an address of the documentation (RFC 5737).
@@ -64,7 +69,7 @@ func TestAccAppContainerClearFields(t *testing.T) {
 }
 
 // What RouterOS does with the environment of an app: an add drops it, a new YAML text clears it, also one in the
-// same write, and so does an empty value (7.24.8, 7.25.3 and 7.26rc4). So the provider writes it on its own after both.
+// same write, and so does an empty value (7.24.8, 7.25.3 and 7.26rc4). So the provider writes it on its own after the add.
 func TestAccAppContainerEnvironment(t *testing.T) {
 	testRequireDeviceMode(t, "container")
 	const one, two = "web:ONE=1", "web:ONE=1,web:TWO=2"
@@ -100,9 +105,9 @@ func TestAccAppContainerEnvironment(t *testing.T) {
 	})
 }
 
-// An environment that somebody gave the app on the router stays when Terraform changes the YAML text, and one
-// from the configuration goes when its line is removed.
-func TestAccAppContainerEnvironmentStays(t *testing.T) {
+// A new YAML text replaces an app, and an environment that only the router has would go with the old one: the plan is
+// refused, and the app stays as it was. With one in the configuration the new app has that.
+func TestAccAppContainerEnvironmentReplaced(t *testing.T) {
 	testRequireDeviceMode(t, "container")
 	const app = "routeros_app.test"
 	config := func(descr, environment string) string {
@@ -119,9 +124,14 @@ func TestAccAppContainerEnvironmentStays(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	has := func(want string) resource.TestCheckFunc {
-		return testCheckRouterItemAttr(app, "/app", "environment", want)
+	has := func(environment, descr string) resource.TestCheckFunc {
+		return resource.ComposeTestCheckFunc(
+			testCheckRouterItemAttr(app, "/app", "environment", environment),
+			testCheckRouterItemAttr(app, "/app", "description", descr),
+			testCheckRouterItemAttr(app, "/app", "name", "t068"),
+		)
 	}
+	replaced := resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(app, plancheck.ResourceActionReplace)}}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			testSetTransportEnv(t, name)
@@ -130,11 +140,93 @@ func TestAccAppContainerEnvironmentStays(t *testing.T) {
 				ProtoV5ProviderFactories: testAccProviderFactories,
 				CheckDestroy:             testCheckResourceDestroy("/app", "routeros_app"),
 				Steps: []resource.TestStep{
-					{Config: config("One", ""), Check: has("")},
-					{PreConfig: func() { byHand(t) }, Config: config("Two", ""), Check: has("web:ONE=1")},
-					{Config: config("Three", "  environment = [\"web:TWO=2\"]\n"), Check: has("web:TWO=2")},
-					{Config: config("Three", ""), Check: has("")},
+					{Config: config("One", ""), Check: has("", "One")},
+					{PreConfig: func() { byHand(t) }, Config: config("Two", ""), ExpectError: regexp.MustCompile(`would\s+not\s+have\s+the\s+environment`)},
+					{Config: config("One", ""), Check: has("web:ONE=1", "One")},
+					{Config: config("Three", "  environment = [\"web:TWO=2\"]\n"), Check: has("web:TWO=2", "Three"), ConfigPlanChecks: replaced},
+					{Config: config("Three", ""), Check: has("", "Three")},
 				},
+			})
+		})
+	}
+}
+
+// What RouterOS does with a YAML text for an app that is there: it goes on with the image and the command of the text
+// before, also when the app was off all along. When this shows the new ones, RouterOS has changed, and a new text could be
+// written in place. The provider replaces the app, so that it has the new ones.
+func TestAccAppContainerNewText(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	const app = "routeros_app.test"
+	text := func(n string) string {
+		return "name: t055\ndescr: Text " + n + "\nservices:\n  web:\n    image: 192.0.2.1/t055:" + n + "\n    command: /bin/run" + n + "\n"
+	}
+	// line is the part of container-command-lines with the image and the command.
+	line := func(item MikrotikItem) string {
+		_, line, _ := strings.Cut(item["container-command-lines"], "192.0.2.1/")
+		return line
+	}
+	t.Run("in place", func(t *testing.T) {
+		testWithClients(t, func(t *testing.T, c Client) {
+			id := &ItemId{Id, testAddItem(t, c, "/app", MikrotikItem{"disabled": "yes", "yaml": text("1")})}
+			has := func() string {
+				t.Helper()
+				items, err := ReadItems(id, "/app", c)
+				if err != nil || len(*items) != 1 {
+					t.Fatalf("%v, %v", items, err)
+				}
+				return line((*items)[0])
+			}
+			got := []string{has()}
+			for _, n := range []string{"2", "3"} {
+				if _, err := UpdateItem(id, "/app", MikrotikItem{"yaml": text(n)}, c); err != nil {
+					t.Fatal(err)
+				}
+				got = append(got, has())
+			}
+			testAnswer(t, "with the text 1 the app has %q, then with 2 %q, and with 3 %q", got[0], got[1], got[2])
+			if want := []string{"t055:1:/bin/run1", "t055:1:/bin/run1", "t055:2:/bin/run2"}; !slices.Equal(got, want) {
+				t.Errorf("RouterOS has %q after the texts 1, 2 and 3, and had %q", got, want)
+			}
+		})
+	})
+	t.Run("a name in use, and a broken text", func(t *testing.T) {
+		testWithClients(t, func(t *testing.T, c Client) {
+			name := func(text string) string {
+				items, err := ReadItems(&ItemId{Id, testAddItem(t, c, "/app", MikrotikItem{"disabled": "yes", "yaml": text})}, "/app", c)
+				if err != nil || len(*items) != 1 {
+					t.Fatalf("%v, %v", items, err)
+				}
+				return (*items)[0]["name"]
+			}
+			first, second, broken := name(text("1")), name(text("2")), name("name: [t055\nservices")
+			testAnswer(t, "two apps with one name are %q and %q; one with a text that is no YAML is %q", first, second, broken)
+			if first != "t055" || second != "t055-2" {
+				t.Errorf("two apps with the name t055 are %q and %q, and were t055 and t055-2", first, second)
+			}
+		})
+	})
+	for _, name := range testNames {
+		t.Run("replaced, "+name, func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			step := func(n string) resource.TestStep {
+				return resource.TestStep{
+					Config: providerConfig + fmt.Sprintf("resource \"routeros_app\" \"test\" {\n  disabled = true\n  yaml     = %q\n}\n", text(n)),
+					Check: func(*terraform.State) error {
+						item, err := testReadItem("/app", []string{"name=t055"})
+						if want := "t055:" + n + ":/bin/run" + n; err == nil && line(item) != want {
+							err = fmt.Errorf("the app has %q, want %q", line(item), want)
+						}
+						return err
+					},
+				}
+			}
+			second := step("2")
+			second.ConfigPlanChecks = resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(app, plancheck.ResourceActionReplace)}}
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/app", "routeros_app"),
+				Steps:                    []resource.TestStep{step("1"), second},
 			})
 		})
 	}
@@ -143,13 +235,12 @@ func TestAccAppContainerEnvironmentStays(t *testing.T) {
 // appStaysOff reads the app right before the write that turns it on, and leaves it off in that write.
 type appStaysOff struct {
 	Client
-	id     *ItemId
 	before func(app MikrotikItem)
 }
 
 func (c appStaysOff) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
 	if disabled, ok := item[KeyDisabled]; ok && method == crudUpdate && !BoolFromMikrotikJSON(disabled) {
-		apps, err := ReadItems(c.id, "/app", c.Client)
+		apps, err := ReadItems(&ItemId{Name, "t068"}, "/app", c.Client)
 		if err != nil || len(*apps) != 1 {
 			return fmt.Errorf("the app was not read before it was turned on: %v, %w", apps, err)
 		}
@@ -160,45 +251,45 @@ func (c appStaysOff) SendRequest(method crudMethod, url *URL, item MikrotikItem,
 	return c.Client.SendRequest(method, url, item, result)
 }
 
-// A new YAML text and disabled = false in one apply: the router has the environment before the write that turns the app
-// on, also one that only the router has, and keeps it through that write. The app never goes on: what it would leave on a
-// virtual router, which has no disk for apps, is not known.
+// A new app with disabled = false: the router has the environment before the write that turns the app on, and keeps it
+// through that write. The app never goes on: what it would leave on a virtual router, which has no disk for apps, is not
+// known.
 func TestAccAppContainerEnvironmentBeforeOn(t *testing.T) {
 	testRequireDeviceMode(t, "container")
-	testRequireCHR(t, "it adds an app, and changes its YAML text")
-	const one, two = "web:ONE=1", "web:TWO=2"
-	other := strings.Replace(testAppYAML, "descr: One", "descr: Two", 1)
-	for name, configured := range map[string]bool{"of the configuration": true, "by hand": false} {
-		t.Run(name, func(t *testing.T) {
-			testWithClients(t, func(t *testing.T, c Client) {
-				id := &ItemId{Id, testAddItem(t, c, "/app", MikrotikItem{"disabled": "yes", "yaml": testAppYAML})}
-				if _, err := UpdateItem(id, "/app", MikrotikItem{"environment": one}, c); err != nil {
-					t.Fatal(err)
-				}
-				want := one
-				values := map[string]cty.Value{"yaml": cty.StringVal(other), "disabled": cty.False}
-				if configured {
-					want = two
-					values["environment"] = cty.SetVal([]cty.Value{cty.StringVal(two)})
-				}
-				check := func(when string, app MikrotikItem) {
-					if app["environment"] != want || !BoolFromMikrotikJSON(app[KeyDisabled]) || !strings.Contains(app["yaml"], "Two") {
-						t.Errorf("%s the write that turns it on, the app has environment=%q disabled=%s and the new text: %v, want environment=%q",
-							when, app["environment"], app[KeyDisabled], strings.Contains(app["yaml"], "Two"), want)
-					}
-				}
-				asked := 0
-				off := appStaysOff{c, id, func(app MikrotikItem) { asked++; check("before", app) }}
-				_, diags := testApplyWith(t, ResourceApp(), map[string]string{"id": id.Value, "yaml": testAppYAML, "disabled": "true"}, values, off)
-				if asked != 1 || diags.HasError() {
-					t.Fatalf("%d writes turned the app on, want 1: %v", asked, diags)
-				}
-				apps, err := ReadItems(id, "/app", c)
-				if err != nil || len(*apps) != 1 {
-					t.Fatalf("%v, %v", apps, err)
-				}
-				check("after", (*apps)[0])
-			})
+	testRequireCHR(t, "it adds an app, and would turn it on")
+	const environment = "web:ONE=1"
+	values := map[string]cty.Value{"yaml": cty.StringVal(testAppYAML), "disabled": cty.False,
+		"environment": cty.SetVal([]cty.Value{cty.StringVal(environment)})}
+	testWithClients(t, func(t *testing.T, c Client) {
+		check := func(when string, app MikrotikItem) {
+			if app["environment"] != environment || !BoolFromMikrotikJSON(app[KeyDisabled]) {
+				t.Errorf("%s the write that turns it on, the app has environment=%q disabled=%s", when, app["environment"], app[KeyDisabled])
+			}
+		}
+		asked := 0
+		r, state := ResourceApp(), &terraformsdk.InstanceState{}
+		diff, err := staticTestDiff(r, state, values)
+		if err != nil {
+			t.Fatal(err)
+		}
+		diff.RawConfig = staticTestConfig(r, values)
+		created, diags := r.Apply(t.Context(), state, diff, appStaysOff{c, func(app MikrotikItem) { asked++; check("before", app) }})
+		if created == nil || created.ID == "" {
+			t.Fatalf("no app: %v", diags)
+		}
+		id := &ItemId{Id, created.ID}
+		t.Cleanup(func() {
+			if err := DeleteItem(id, "/app", c); err != nil {
+				t.Errorf("removing the app: %v", err)
+			}
 		})
-	}
+		if asked != 1 || diags.HasError() {
+			t.Fatalf("%d writes turned the app on, want 1: %v", asked, diags)
+		}
+		apps, err := ReadItems(id, "/app", c)
+		if err != nil || len(*apps) != 1 {
+			t.Fatalf("%v, %v", apps, err)
+		}
+		check("after", (*apps)[0])
+	})
 }

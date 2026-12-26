@@ -427,6 +427,22 @@ func partWith(t *testing.T, resource, keys string) *ownPart {
 	return own
 }
 
+// in_use is for what a destroy leaves, and a resource from before needs none.
+func TestGenerateInUse(t *testing.T) {
+	for _, tt := range []struct{ resource, keys, want string }{
+		{"routeros_ipv6_dhcp_relay", "{}", ""}, // The destroy removes the item, and the reference with it.
+		{"routeros_ipv6_dhcp_relay", "in_use: {dhcp_options: A test.}", "in_use: a destroy removes the item of /ipv6/dhcp-relay first"},
+		{"routeros_ipv6_nd_settings", "{}", ""}, // no reference
+		{"routeros_ipv6_nd_settings", "in_use: {queue: A test.}", "in_use: /ipv6/nd/settings has no argument for queue"},
+		{"routeros_ipv6_nd_settings", `in_use: {router_advertisement_route_distance: ""}`, "in_use: no reason for router_advertisement_route_distance"},
+	} {
+		_, err := testFacts(t).generate(partWith(t, "../../resources/"+tt.resource, tt.keys))
+		if tt.want == "" && err != nil || tt.want != "" && (err == nil || !strings.Contains(err.Error(), tt.want)) {
+			t.Errorf("%s, %s: want %q, got %v", tt.resource, tt.keys, tt.want, err)
+		}
+	}
+}
+
 // The documentation of a new resource says that a destroy leaves the values, where there is nothing to remove.
 func TestGenerateDestroyLeaves(t *testing.T) {
 	f := testFacts(t)
@@ -459,6 +475,7 @@ docs: https://example.com
 secrets: {}
 adopted: {by: interface, why: A test.}
 careful: {interface: {only: [ether2], why: A test.}}
+in_use: {queue: A test.}
 removal: {unknown: [queue]}
 example: |
   resource "routeros_queue_interface" "test" {
@@ -516,6 +533,14 @@ test:
 		if _, err := generate(part); err != nil {
 			t.Errorf("%v: after the probe: %v", interfaces, err)
 		}
+	}
+	// A destroy leaves the name of a queue type there.
+	left := strings.Replace(part, "in_use: {queue: A test.}\n", "", 1)
+	if _, err := generate(left); err == nil || !strings.Contains(err.Error(), "gap: in_use: queue seems to name an item") {
+		t.Errorf("a reference that a destroy leaves: %v", err)
+	}
+	if _, err := generate(left + "existing: true\n"); err != nil && strings.Contains(err.Error(), "in_use") {
+		t.Errorf("a resource from before: %v", err)
 	}
 	if _, err := generate(strings.Replace(part, "by: interface", "by: port", 1)); err == nil || !strings.Contains(err.Error(), "/queue/interface shows no port") {
 		t.Errorf("by a field that is not there: %v", err)

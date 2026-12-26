@@ -71,9 +71,9 @@ resource "routeros_queue_interface" "test" {
 	}
 }
 
-// What RouterOS does when somebody removes a queue type that an interface uses, as a
-// `terraform destroy` of both would. Nobody has measured it before this test: it takes a
-// refusal for right, and otherwise fails with what the interface shows then.
+// RouterOS deletes a queue type that an interface uses, and the interface then shows the
+// number of the type that is gone. The description of queue says so: this fails when a
+// release does something else.
 func TestAccQueueInterfaceTypeInUse(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
@@ -81,7 +81,21 @@ func TestAccQueueInterfaceTypeInUse(t *testing.T) {
 	testRequireTestRouter(t)
 	testWithClients(t, func(t *testing.T, c Client) {
 		find := []string{"interface=ether2"}
-		id := testAddItem(t, c, "/queue/type", MikrotikItem{"name": "t068-used", "kind": "fq-codel"})
+		const name = "t068-used"
+		res, err := CreateItem(t.Context(), MikrotikItem{"name": name, "kind": "fq-codel"}, "/queue/type", c)
+		if err != nil {
+			t.Fatal(err)
+		}
+		id := res.GetID(Id)
+		t.Cleanup(func() { // The type is only there when the test has failed.
+			if items, err := ReadItems(&ItemId{Name, name}, "/queue/type", c); err != nil {
+				t.Errorf("looking for queue type %s: %v", name, err)
+			} else if len(*items) > 0 {
+				if err := DeleteItem(&ItemId{Id, id}, "/queue/type", c); err != nil {
+					t.Errorf("removing queue type %s: %v", id, err)
+				}
+			}
+		})
 		testRestoreItem(t, "/queue/interface", find, "queue") // Before the type goes: the clean-ups run from the last one.
 		item, err := testReadItem("/queue/interface", find)
 		if err != nil {
@@ -91,20 +105,17 @@ func TestAccQueueInterfaceTypeInUse(t *testing.T) {
 		if c.GetTransport() == TransportREST {
 			url += "/set"
 		}
-		if err := c.SendRequest(crudPost, &URL{Path: url}, MikrotikItem{".id": item[".id"], "queue": "t068-used"}, nil); err != nil {
+		if err := c.SendRequest(crudPost, &URL{Path: url}, MikrotikItem{".id": item[".id"], "queue": name}, nil); err != nil {
 			t.Fatal(err)
 		}
-		refused := DeleteItem(&ItemId{Id, id}, "/queue/type", c)
+		if err := DeleteItem(&ItemId{Id, id}, "/queue/type", c); err != nil {
+			t.Fatalf("RouterOS does not delete a queue type in use any more: %v", err)
+		}
 		if item, err = testReadItem("/queue/interface", find); err != nil {
 			t.Fatal(err)
 		}
-		if refused == nil {
-			t.Errorf("RouterOS removed a queue type in use, and the interface shows queue=%q active-queue=%q", item["queue"], item["active-queue"])
-			return
-		}
-		t.Logf("RouterOS refuses to remove a queue type in use: %v", refused)
-		if item["queue"] != "t068-used" {
-			t.Errorf("after the refusal the interface shows queue=%q", item["queue"])
+		if item["queue"] != id {
+			t.Errorf("the interface shows queue=%q, and not %s, the number of the queue type that is gone", item["queue"], id)
 		}
 	})
 }

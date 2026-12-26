@@ -15,7 +15,7 @@ resource "routeros_queue_interface" "wan" {
 ### Required
 
 - `interface` (String) Name of the interface.
-- `queue` (String) Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back to what RouterOS gives the interface by itself, write what `default_queue` shows. Do that and apply it before you remove a queue type that the interface uses, also before a `terraform destroy` of both: a destroy leaves the interface with it.
+- `queue` (String) Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back to what RouterOS gives the interface by itself, write what `default_queue` shows. RouterOS deletes a queue type that an interface still uses, and the interface then points to a type that does not exist: write another queue and apply that before you remove the type, also before a `terraform destroy` of both.
 
 ### Optional
 

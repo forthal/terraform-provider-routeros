@@ -74,6 +74,9 @@ type ownPart struct {
 	// known. The state keeps the value of the configuration, the documentation says
 	// what follows from it, and the test does not look for it on a router.
 	NotShown map[string]string `yaml:"not_shown"`
+	// InUse are attributes that name an item of another menu, in a resource whose destroy
+	// leaves the values: what RouterOS does when that item is removed meanwhile.
+	InUse map[string]string `yaml:"in_use"`
 	// Harmless are attributes that protect the router in another menu, and why they do
 	// not in this one (routeros/provider_protective_attributes.go).
 	Harmless map[string]string `yaml:"harmless"`
@@ -839,6 +842,19 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("skipped", own.Skipped)
 	reasons("not_shown", own.NotShown)
 	reasons("harmless", own.Harmless)
+	reasons("in_use", own.InUse)
+	known("in_use", slices.Collect(maps.Keys(own.InUse))...)
+	if len(own.InUse) > 0 && info.has("add") {
+		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
+	}
+	for _, n := range slices.Sorted(maps.Keys(attributes)) {
+		if info.has("add") || own.Existing || own.InUse[n] != "" {
+			continue
+		}
+		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open {
+			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none", n)
+		}
+	}
 	for n := range own.NotShown {
 		switch {
 		case attributes[n] == "":

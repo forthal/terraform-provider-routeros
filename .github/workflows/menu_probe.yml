@@ -34,6 +34,8 @@ on:
       - '.github/workflows/menu_probe.yml'
       - 'tools/schema_changes/probe.go'
       - 'tools/schema_changes/clear_probe.go'
+      - 'tools/schema_changes/reads.go'
+      - 'tools/schema_changes/in_use.go'
       - 'tools/schema_changes/careful.go'
       - 'tools/schema_changes/risky.go'
       - 'tools/schema_changes/secrets.go'

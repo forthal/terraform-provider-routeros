@@ -58,8 +58,9 @@ func ResourceAppSettings() *schema.Resource {
 		"disk": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Name of the disk for images and data, or `none`. It needs a file system that apps can use, " +
-				"such as ext4.",
+			Description: "Name of the disk for images and data, or `none`: the slot in `/disk`, such as `usb1` for a " +
+				"whole disk and `usb1-part1` for a partition. It needs a file system that apps can use, such as " +
+				"ext4.",
 		},
 		"download_path": {
 			Type:        schema.TypeString,

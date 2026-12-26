@@ -95,10 +95,15 @@ func ResourceInterfaceLte() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pin": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Sensitive:   true,
-			Description: "SIM Card's PIN code.",
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "PIN of the SIM card. The provider sends it with the first apply, when it changes and when `name` " +
+				"selects another interface, and not with a change of another attribute. If that apply fails, the next " +
+				"one sends it again, unless the router shows that it has it. Three wrong PINs lock the card. It is not " +
+				"known whether RouterOS tries a PIN again that is written again, so correct a wrong one before the next " +
+				"apply. If the user of the provider does not have the policy `sensitive`, the provider does not see a " +
+				"PIN that was changed on the router, and does not write its own again.",
 		},
 		"sms_protocol": {
 			Type:     schema.TypeString,
@@ -129,9 +134,14 @@ func ResourceInterfaceLte() *schema.Resource {
 			return diag.FromErr(errorNoLongerExists)
 		}
 
+		before := d.Id()
 		d.SetId((*res)[0].GetID(Id))
 
 		if diags := ResourceUpdate(ctx, resSchema, d, m); diags.HasError() {
+			// The state keeps the interface that it had, so that the next apply sends the PIN to the other one again.
+			if before != "" && d.Id() != "" {
+				d.SetId(before)
+			}
 			return diags
 		}
 

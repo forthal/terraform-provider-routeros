@@ -35,7 +35,7 @@ resource "routeros_tool_sms" "sms" {
 - `receive_enabled` (Boolean) Receive messages. It needs a `secret` in the configuration or on the router, or `secret = ""`. A line that is removed from the configuration turns this off.
 - `remove_sent_sms_after_send` (Boolean) Delete a message from the modem after it was sent. For a modem that keeps them all.
 - `secret` (String, Sensitive) What a message has to have after `:cmd` to run a script. A plan with `receive_enabled = true` and no secret, or one that removes the secret while the router receives, is refused: write `""` if that is what you want.
-- `sim_pin` (String, Sensitive) PIN of the SIM card. It is written only when it changes. The LTE interface has its own one, `pin` of `routeros_interface_lte`. A wrong PIN locks the card after three attempts.
+- `sim_pin` (String, Sensitive) PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. The provider sends it with the first apply and when it changes, and not with a change of another attribute. If that apply fails, the next one sends it again, unless the router shows that it has it. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again that is written again, so correct a wrong one before the next apply. If the user of the provider does not have the policy `sensitive`, the provider does not see a PIN that was changed on the router, and does not write its own again.
 - `sms_storage` (String) Where the messages are kept, `modem` or `sim`.
 
 ### Read-Only

@@ -43,12 +43,13 @@ func createApp(s map[string]*schema.Schema) schema.CreateContextFunc {
 	}
 }
 
-// updateApp writes a new YAML text and then the environment, before anything else, and what turns the app on comes last,
-// as in createApp: a new YAML text clears the environment, also one in the same write (measured on 7.24.8, 7.25.3 and
-// 7.26rc4). An environment that is not in the configuration, and was not removed from it, is the one that the router had.
-// When RouterOS refuses it, the old text and the old environment go back: the next plan would otherwise not show that
-// only the router had one, and turn the app on without it. An app that is on has none for a moment, as the description
-// says: nobody has measured whether an app that runs can be turned off and on again at once.
+// updateApp writes a new YAML text and then the environment, before anything else, and what turns the app on comes
+// last, as in createApp: a new YAML text clears the environment, also one in the same write (measured on 7.24.8, 7.25.3
+// and 7.26rc4). An environment that is not in the configuration, and was not removed from it, is the one that the
+// router had. When RouterOS refuses it, the old text and the old environment go back: the next plan would otherwise not
+// show that only the router had one, and turn the app on without it. The same when RouterOS took the new text and its
+// answer was lost. An app that is on has none for a moment, as the description says: nobody has measured whether an app
+// that runs can be turned off and on again at once.
 func updateApp(s map[string]*schema.Schema) schema.UpdateContextFunc {
 	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 		item, metadata := TerraformResourceDataToMikrotik(s, d)
@@ -80,14 +81,40 @@ func updateApp(s map[string]*schema.Schema) schema.UpdateContextFunc {
 		if turnedOff {
 			text[KeyDisabled] = item[KeyDisabled]
 		}
+		wasOff := BoolFromMikrotikJSON(before[KeyDisabled])
 		if _, err := UpdateItem(id, metadata.Path, text, c); err != nil {
-			return diag.FromErr(err)
+			lost, unread := lostEnvironment(id, metadata.Path, before, c)
+			switch {
+			case unread != nil:
+				return diag.FromErr(fmt.Errorf("it is not known whether RouterOS took the new YAML text of the app, which clears its environment, as "+
+					"reading the app failed, too. Look at the environment in %s, and write it into the configuration before the next apply, which "+
+					"does not know one that only the router had: %w", metadata.Path, errors.Join(err, unread)))
+			case !lost:
+				return diag.FromErr(err)
+			}
+			return diag.FromErr(appIncomplete("RouterOS took the new YAML text of the app, which clears its environment, although the write ended with "+
+				"an error", err, restoreApp(id, metadata.Path, before, c), wasOff, turnedOff))
 		}
 		if _, err := UpdateItem(id, metadata.Path, MikrotikItem{"environment": environment}, c); err != nil {
-			return diag.FromErr(environmentRefused(err, restoreApp(id, metadata.Path, before, c), BoolFromMikrotikJSON(before[KeyDisabled]), turnedOff))
+			return diag.FromErr(appIncomplete("RouterOS did not take the environment of the app after the new YAML text", err,
+				restoreApp(id, metadata.Path, before, c), wasOff, turnedOff))
 		}
 		return ResourceUpdate(ctx, s, d, m)
 	}
+}
+
+// lostEnvironment tells whether an app has another environment than before the write of a new YAML text that ended with an
+// error: RouterOS took the text then, and only the answer was lost. After a plain refusal the app is as before, and
+// writing the old text would clear its environment.
+func lostEnvironment(id *ItemId, path string, before MikrotikItem, c Client) (bool, error) {
+	apps, err := ReadItems(id, path, c)
+	if err != nil {
+		return false, err
+	}
+	if len(*apps) != 1 {
+		return false, nil // The app is gone, and so is its environment.
+	}
+	return (*apps)[0]["environment"] != before["environment"], nil
 }
 
 // restoreApp writes the YAML text and the environment that the app had. The text goes first, as it clears the environment.
@@ -105,9 +132,9 @@ func restoreApp(id *ItemId, path string, before MikrotikItem, c Client) error {
 	return nil
 }
 
-// environmentRefused says what the app is like after RouterOS did not take the environment with a new YAML text, and
-// whether the old ones are back. wasOff is before the update, and turnedOff what the update asked for.
-func environmentRefused(refused, restore error, wasOff, turnedOff bool) error {
+// appIncomplete says what the app is like after it got a new YAML text and not its environment, and whether the old ones
+// are back. wasOff is before the update, and turnedOff what the update asked for.
+func appIncomplete(what string, failed, restore error, wasOff, turnedOff bool) error {
 	state := "It is on, as before"
 	switch {
 	case wasOff:
@@ -118,12 +145,10 @@ func environmentRefused(refused, restore error, wasOff, turnedOff bool) error {
 		state = "It is on, and runs without it"
 	}
 	if restore == nil {
-		return fmt.Errorf("RouterOS did not take the environment of the app after the new YAML text, so the app has its old YAML text and "+
-			"environment again. %s. Nothing else was changed: %w", state, refused)
+		return fmt.Errorf("%s, so the app has its old YAML text and environment again. %s. Nothing else was changed: %w", what, state, failed)
 	}
-	return fmt.Errorf("RouterOS did not take the environment of the app after the new YAML text, and the app has none now, as the old one "+
-		"could not be put back. %s. Write the environment into the configuration before the next apply, which does not know one "+
-		"that only the router had: %w", state, errors.Join(refused, restore))
+	return fmt.Errorf("%s, and the app has none now, as the old one could not be put back. %s. Write the environment into the configuration "+
+		"before the next apply, which does not know one that only the router had: %w", what, state, errors.Join(failed, restore))
 }
 
 // deleteApp turns an app off before it removes it, which stops its containers.

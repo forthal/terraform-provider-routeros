@@ -83,8 +83,9 @@ func ResourceIpServiceWebserver() *schema.Resource {
 			"the service off, turn it off and apply that first: in one apply, Terraform turns the parts on " +
 			"before it turns the service off. RouterOS turns the start page (`index_plain`, `index_secure`) " +
 			"on with WebFig and with the graphs, and leaves it on when they are turned off. The provider " +
-			"keeps a start page off that is off on the router and not in the configuration. `terraform " +
-			"destroy` leaves the values on the router.",
+			"keeps a start page off that is off on the router and not in the configuration. Only the first " +
+			"apply after an import turns on every part that is off on the router and has no line, the start " +
+			"page too, and a warning names them before. `terraform destroy` leaves the values on the router.",
 		// CreateContext (own): The same would turn on a start page that only the router has off.
 		CreateContext: writeWebserver(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),

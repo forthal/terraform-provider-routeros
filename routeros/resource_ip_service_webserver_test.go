@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
+	sdk "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -313,8 +315,89 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 	unread = false
 	f.refuses["index-plain=no"] = "failure: refused"
 	try("the second write is refused", "no", "!"+apply, "yes", []string{first, second}, "turning it off again failed", webserverPath)
+	const guarded = "resource \"routeros_ip_service_webserver\" \"test\" {\n  webfig_plain = true\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
+	tf.contains(tf.run(NewProviderServer, guarded, "plan"), "1 to add, 0 to change, 0 to destroy", "!tainted")
+	lost = true
+	try("both writes fail", "no", "!"+apply, "yes", []string{first, second}, "interrupted", "turning it off again failed")
+	lost = false
+
+	// A resource that was there before stays in the state.
+	delete(f.refuses, "index-plain=no")
+	tf.contains(tf.run(NewProviderServer, with("webfig_plain = false"), apply), "1 added")
+	f.mu.Lock()
+	have.set(MikrotikItem{"index-plain": "no"})
+	f.refuses["index-plain=no"] = "failure: refused"
+	f.mu.Unlock()
+	tf.contains(tf.run(NewProviderServer, config, "!"+apply), "turning it off again failed")
+	tf.contains(tf.run(NewProviderServer, config, "state list"), "routeros_ip_service_webserver.test")
 	delete(f.refuses, "index-plain=no")
 
 	testFakeAPI(t, f)
 	try("off, over the API", "no", apply, "no", []string{first, second}, "1 added")
+}
+
+// A second write that fails leaves out of the state only what the apply created.
+func TestWebserverIndexFailedState(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, id := range []string{"", "ip.service.webserver"} {
+		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{"index-plain": "false", "webfig-plain": "false"}}},
+			refuses: func(n int, _ MikrotikItem) bool { return n == 2 }}
+		r, values := ResourceIpServiceWebserver(), map[string]cty.Value{"webfig_plain": cty.True}
+		state := &sdk.InstanceState{ID: id}
+		diff, err := staticTestDiff(r, state, values)
+		if err != nil || diff == nil {
+			t.Fatalf("diff %v, error %v", diff, err)
+		}
+		diff.RawConfig = staticTestConfig(r, values)
+		after, diags := r.Apply(t.Context(), state, diff, c)
+		if !diags.HasError() || len(c.writes) != 2 {
+			t.Fatalf("%v after %v", diags, c.writes)
+		}
+		if after == nil && id != "" || after != nil && after.ID != id {
+			t.Errorf("the state had the ID %q, and is now %v", id, after)
+		}
+	}
+}
+
+// The warning before the first apply after an import does not ask for a line that the plan refuses.
+func TestWebserverImportAdvice(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleIpServiceWebserver})
+	have := f.menus[webserverPath][0]
+	const unknown = "resource \"terraform_data\" \"it\" {\n  input = false\n}\n"
+	const write = "into the configuration before the apply"
+	const out = "But leave out "
+	for name, tt := range map[string]struct {
+		onRouter MikrotikItem // besides index-plain, which is off
+		config   []string
+		says     []string
+		follows  []string // the lines that the warning asks for
+	}{
+		"WebFig on in the configuration": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"webfig_plain = true"},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+		"WebFig not known yet": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = !terraform_data.it.output"},
+			[]string{"clients: graphs_plain, index_plain. ", "Write graphs_plain " + write, out + "index_plain:"}, []string{"graphs_plain = false"}},
+		"WebFig on only on the router": {MikrotikItem{"webfig-plain": "yes", "graphs-plain": "no"}, []string{"graphs_plain = false"},
+			[]string{"clients: index_plain. ", "!Write", out + "index_plain:"}, nil},
+		"all off, and not in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"crl_plain = true"},
+			[]string{"clients: graphs_plain, index_plain, webfig_plain. ", "Write them " + write, "!" + out},
+			[]string{"graphs_plain = false", "index_plain = false", "webfig_plain = false"}},
+		"all off, and in the configuration": {MikrotikItem{"webfig-plain": "no", "graphs-plain": "no"}, []string{"webfig_plain = false", "graphs_plain = false"},
+			[]string{"clients: index_plain. ", "Write them " + write, "!" + out}, []string{"index_plain = false"}},
+	} {
+		have.set(MikrotikItem{"index-plain": "no"})
+		have.set(tt.onRouter)
+		tf := testTerraform{t, t.TempDir()}
+		config := func(lines ...string) string {
+			return unknown + "resource \"routeros_ip_service_webserver\" \"test\" {\n  " + strings.Join(slices.Concat(tt.config, lines), "\n  ") + "\n}\n"
+		}
+		tf.run(NewProviderServer, config(), "import routeros_ip_service_webserver.test .")
+		out := tf.run(NewProviderServer, config(), "plan")
+		tf.contains(out, tt.says...)
+		if tf.contains(tf.run(NewProviderServer, config(tt.follows...), "plan"), "!Error", "!no effect"); t.Failed() {
+			t.Fatalf("%s:\n%s", name, out)
+		}
+	}
 }

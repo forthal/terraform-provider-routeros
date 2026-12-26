@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/go-routeros/routeros/v3"
-	"github.com/go-routeros/routeros/v3/proto"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -96,7 +95,8 @@ type safeModeSession struct {
 	job      string    // the id of the job that undoes the changes
 	started  time.Time // when Safe Mode was taken
 	deadline time.Time // when the job acts, at the earliest
-	history  uint64    // the number of the last change the provider knows of
+	history  uint64    // the number of the last change in the history that the provider has read
+	counts   bool      // the provider could read the history before the first write
 	changes  int       // since Safe Mode was taken, of everybody
 	late     string    // says that a write got no answer because safe_mode_timeout is too short for it
 }
@@ -328,18 +328,14 @@ func (c *safeModeClient) open() (*safeModeSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.started, s.history, s.changes = time.Now(), 0, 0
+	s.started, s.history, s.counts, s.changes = time.Now(), 0, false, 0
 	if err := c.startJob(s); err != nil {
 		_ = s.Close() // which ends Safe Mode
 		return nil, newSafeModeError("nothing was written, because RouterOS did not start the job that would undo it: %s",
 			safeModeCause(err))
 	}
-	// Without the history nothing is lost but a note in an error.
-	if reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id"); err == nil {
-		for _, re := range reply.Re {
-			s.history = max(s.history, safeModeChange(re))
-		}
-	}
+	_, err = s.newChanges(c.times.dial) // which are all old
+	s.counts = err == nil
 	return s, nil
 }
 
@@ -464,30 +460,67 @@ func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 		}
 		return
 	}
-	reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id,undo")
-	if err != nil {
+	w.noUndo = w.err == nil // as far as the provider knows
+	if !s.counts {
+		s.changes = safeModeWrites
 		return
 	}
-	known := s.history
-	w.silent = true
-	for _, re := range reply.Re {
-		n := safeModeChange(re)
-		if n <= known {
-			continue
-		}
-		s.history = max(s.history, n)
-		s.changes++
-		w.silent = false
-		w.noUndo = w.noUndo || re.Map["undo"] == ""
+	end := time.Now().Add(c.times.dial) // for both requests
+	ids, err := s.newChanges(c.times.dial)
+	if err != nil {
+		s.changes = safeModeWrites // nobody knows how many there are: the group ends before they are too many
+		return
 	}
-	w.noUndo = w.noUndo || w.err == nil && w.silent
+	s.changes += len(ids)
+	if w.silent = len(ids) == 0; w.silent {
+		return
+	}
+	if undo, err := s.undoOf(ids, max(time.Until(end), c.times.pause)); err == nil {
+		w.noUndo = len(undo) < len(ids) || slices.Contains(undo, "")
+	}
 }
 
-// safeModeChange returns the number of a change in /system/history. RouterOS is not asked for the changes after one:
-// it compares .id as text, so *10 is not after *F, and *2 to *F are after *10. It has the last 100 changes.
-func safeModeChange(re *proto.Sentence) uint64 {
-	n, _ := strconv.ParseUint(strings.TrimPrefix(re.Map[Id.String()], "*"), 16, 64)
-	return n
+// newChanges returns the .id of the changes in the history after the last one that the provider has read. RouterOS is
+// not asked for them, because it compares .id as text: *10 is not after *F, and *2 to *F are after *10. The history has
+// the last 100 changes.
+func (s *safeModeSession) newChanges(timeout time.Duration) (ids []string, err error) {
+	reply, err := s.do(timeout, "/system/history/print", "=.proplist=.id")
+	if err != nil {
+		return nil, err
+	}
+	last := s.history
+	for _, re := range reply.Re {
+		id := re.Map[Id.String()]
+		n, err := strconv.ParseUint(strings.TrimPrefix(id, "*"), 16, 64)
+		if err != nil {
+			return nil, err
+		}
+		if n > last {
+			ids = append(ids, id)
+			s.history = max(s.history, n)
+		}
+	}
+	return ids, nil
+}
+
+// undoOf returns the undo of these changes. That of older ones is not read: it can be long, such as the source of a
+// script, and if the answer takes too long, the router undoes the group.
+func (s *safeModeSession) undoOf(ids []string, timeout time.Duration) (undo []string, err error) {
+	words := []string{"/system/history/print", "=.proplist=.id,undo"}
+	for i, id := range ids {
+		words = append(words, "?.id="+id)
+		if i > 0 {
+			words = append(words, "?#|") // this one or one of those before
+		}
+	}
+	reply, err := s.do(timeout, words...)
+	if err != nil {
+		return nil, err
+	}
+	for _, re := range reply.Re {
+		undo = append(undo, re.Map["undo"])
+	}
+	return undo, nil
 }
 
 // look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.

@@ -527,10 +527,14 @@ func testRouterClientWith(config map[string]any) (c Client, close func(), err er
 	return c, close, nil
 }
 
-// testPlainClient returns the client under those of bulk_read_refresh and safe_mode: a check asks the router.
+// testPlainClient returns the client under those of bulk_read_refresh, safe_mode and hangClient: a check asks the router.
 func testPlainClient(c Client) Client {
-	if bulk, ok := c.(*bulkReadClient); ok {
-		c = bulk.Client
+	for {
+		w, ok := c.(wrappedClient)
+		if !ok {
+			break
+		}
+		c = w.under()
 	}
 	if safe, ok := c.(*safeModeClient); ok {
 		c = safe.ApiClient

@@ -13,13 +13,14 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 		MetaId:           PropId(Id),
 		MetaSkipFields:   PropSkipFields("invalid"),
 
+		// DiffSuppressFunc (own): RouterOS reads 0 back as none.
 		"alert_timeout": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long the router remembers a server it found before it raises the alert again; `none` for " +
 				"ever.",
 			ValidateFunc:     ValidationTimeOr("none"),
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none")),
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,

@@ -27,5 +27,8 @@ resource "routeros_interface_bridge" "b" {
   name = "lifecycle-b"
 }
 `},
+		spelled: map[string]ownSpelling{
+			"alert_timeout": {as: "600s", why: "RouterOS shows 10m, and 0 as none (TestAccZeroReadAsWord)."},
+		},
 	})
 }

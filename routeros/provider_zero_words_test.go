@@ -44,6 +44,7 @@ var zeroWordGroups = []zeroWordGroup{
 		{resource: "routeros_ip_hotspot", attribute: "login_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ip_hotspot_user_profile", attribute: "idle_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ipv6_dhcp_relay", attribute: "delay_threshold", word: "none", other: "10s", time: true},
+		{resource: "routeros_ip_dhcp_server_alert", attribute: "alert_timeout", word: "none", other: "10s", time: true},
 	}, bodies: map[string]string{
 		"routeros_interface_bonding":       `name = "zero-bonding"` + "\n" + `slaves = ["ether3", "ether4"]`,
 		"routeros_interface_bridge":        `name = "zero-bridge"`,
@@ -55,6 +56,7 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_ip_dhcp_relay":           `name = "zero"` + "\n" + `dhcp_server = ["192.0.2.1"]` + "\n" + zeroWordBridge,
 		"routeros_ip_hotspot":              `name = "zero"` + "\n" + `disabled = true` + "\n" + zeroWordBridge,
 		"routeros_ip_hotspot_user_profile": `name = "zero"`,
+		"routeros_ip_dhcp_server_alert":    `disabled = true` + "\n" + zeroWordBridge,
 		"routeros_ipv6_dhcp_relay":         `name = "zero"` + "\n" + `dhcp_server = ["2001:db8::1"]` + "\n" + zeroWordBridge,
 	}},
 	{name: "firewall", words: []zeroWord{

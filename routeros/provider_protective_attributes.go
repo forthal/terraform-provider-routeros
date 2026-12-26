@@ -146,6 +146,7 @@ var noMatchers = map[string][]string{
 	"/ip/hotspot/walled-garden":        {"comment"},
 	"/ip/hotspot/walled-garden/ip":     {"comment"},
 	"/ipv6/firewall/filter":            {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before", "reject_with"},
+	"/ipv6/firewall/raw":               {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before"},
 	"/ipv6/firewall/mangle": {
 		"address_list", "comment", "log", "log_prefix", "new_connection_mark", "new_dscp", "new_hop_limit", "new_mss", "new_packet_mark",
 		"new_priority", "new_routing_mark", "place_before",

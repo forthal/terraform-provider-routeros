@@ -1,5 +1,5 @@
 # routeros_tool_sms (Resource)
-Receives SMS over a modem, and runs a script of the router when a message has the right secret. The messages themselves (`/tool/sms/inbox`) and sending are not a part of it. `terraform destroy` leaves the values on the router.
+Receives SMS over a modem, and runs a script of the router when a message has the right secret. The messages themselves (`/tool/sms/inbox`) and sending are not a part of it. To stop receiving with a destroy, set `receive_enabled = false` and apply that first. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform
@@ -28,13 +28,13 @@ resource "routeros_tool_sms" "sms" {
 
 ### Optional
 
-- `allowed_number` (Set of String) Phone numbers that can run scripts, with the code of the country, such as `+447700900001`.
+- `allowed_number` (Set of String) Phone numbers that can run scripts, with the code of the country, such as `+447700900001`. When the line is removed, the router has no number any more, and the secret may be all that protects the scripts.
 - `channel` (Number) Which channel of the modem to use to receive.
 - `polling` (Boolean) Ask the modem for new messages again and again. Only for a modem that does not tell by itself.
 - `port` (String) Name of the serial port or of the LTE interface of the modem, or `none`.
-- `receive_enabled` (Boolean) Receive messages.
+- `receive_enabled` (Boolean) Receive messages. A line that is removed from the configuration turns this off.
 - `remove_sent_sms_after_send` (Boolean) Delete a message from the modem after it was sent. For a modem that keeps them all.
-- `secret` (String, Sensitive) What a message has to have after `:cmd` to run a script.
+- `secret` (String, Sensitive) What a message has to have after `:cmd` to run a script. A plan that removes it while the router goes on receiving is refused: write `""` for a router without one.
 - `sim_pin` (String, Sensitive) PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. A wrong PIN locks the card after three attempts.
 - `sms_storage` (String) Where the messages are kept, `modem` or `sim`.
 

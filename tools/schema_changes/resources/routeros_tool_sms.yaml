@@ -3,7 +3,8 @@ menu: /tool/sms
 docs: https://manual.mikrotik.com/docs/mobile-networking/sms/
 description: >-
   Receives SMS over a modem, and runs a script of the router when a message has the right secret. The messages
-  themselves (`/tool/sms/inbox`) and sending are not a part of it.
+  themselves (`/tool/sms/inbox`) and sending are not a part of it. To stop receiving with a destroy, set
+  `receive_enabled = false` and apply that first.
 # Tested on: CHR in CI without a modem (port none); the hAP ac3 LTE6 for port (lte1), by hand.
 secrets: {} # by the name: secret, sim_pin
 careful:
@@ -15,6 +16,8 @@ careful:
   sim_pin:
     only: [""]
     why: A SIM card is locked after three wrong PINs, and then needs its PUK.
+extra:
+  - {kind: own, set: CustomizeDiff, to: smsSecretDiff, why: "A line that is removed can take the secret from a router that goes on receiving messages."}
 skipped:
   last_ussd: The last answer of the network, which comes at any time.
 removal:
@@ -43,7 +46,8 @@ attributes:
     list: true
     order: nothing
     description: >-
-      Phone numbers that can run scripts, with the code of the country, such as `+447700900001`.
+      Phone numbers that can run scripts, with the code of the country, such as `+447700900001`. When the line is
+      removed, the router has no number any more, and the secret may be all that protects the scripts.
   channel:
     description: Which channel of the modem to use to receive.
   polling:
@@ -53,11 +57,13 @@ attributes:
     words: open
     description: Name of the serial port or of the LTE interface of the modem, or `none`.
   receive_enabled:
-    description: Receive messages.
+    description: Receive messages. A line that is removed from the configuration turns this off.
   remove_sent_sms_after_send:
     description: Delete a message from the modem after it was sent. For a modem that keeps them all.
   secret:
-    description: What a message has to have after `:cmd` to run a script.
+    description: >-
+      What a message has to have after `:cmd` to run a script. A plan that removes it while the router goes on receiving
+      is refused: write `""` for a router without one.
   sim_pin:
     description: >-
       PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. A wrong PIN locks the

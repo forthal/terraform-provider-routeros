@@ -241,6 +241,70 @@ func TestNamedAttributesExist(t *testing.T) {
 	}
 }
 
+// harmlessHere are the attributes with the name of a protective one in another menu,
+// that let in or through no more than before when they are cleared, and why.
+var harmlessHere = map[string]map[string][]string{
+	"The router only cannot log in elsewhere without it.": {
+		"/container/config": {"password"}, "/interface/dot1x/client": {"password"}, "/interface/l2tp-client": {"password"},
+		"/interface/ovpn-client": {"password"}, "/ip/ipsec/identity": {"certificate"}, "/tool/e-mail": {"password", "user"},
+	},
+	"It says what the item does or gives, and not for whom it is.": {
+		"/container": {"file"}, "/interface/ethernet/switch/ingress-vlan-translation": {"protocol"}, "/interface/veth": {"address"},
+		"/interface/vxlan": {"interface"}, "/interface/wifi/interworking": {"authentication_types"},
+		"/interface/wireless/cap": {"interfaces"}, "/ip/dns/static": {"address", "regexp"}, "/ip/ipsec/mode-config": {"address"},
+		"/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
+	},
+	"The provider never clears it.": {"/user": {"password"}},
+}
+
+// A new menu needs a decision: a rule with matchers is in noMatchers, and an attribute
+// that protects in another menu does so here, too, or harmlessHere says why not.
+func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
+	inOthers, harmless, seen := map[string]bool{}, map[string]bool{}, map[string]bool{}
+	for _, names := range protectiveAttributes {
+		for _, name := range names {
+			inOthers[name] = true
+		}
+	}
+	for _, menus := range harmlessHere {
+		for path, names := range menus {
+			for _, name := range names {
+				harmless[path+" "+name] = true
+			}
+		}
+	}
+	for resource, r := range testAccProvider.ResourcesMap {
+		meta := r.Schema[MetaResourcePath]
+		if meta == nil {
+			continue
+		}
+		path := meta.Default.(string)
+		if _, rule := noMatchers[path]; rule {
+			continue
+		}
+		_, chain := r.Schema["chain"]
+		if _, action := r.Schema["action"]; chain && action {
+			t.Errorf("%s: a rule with matchers, and %s is not in noMatchers", resource, path)
+			continue
+		}
+		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
+			attr, ok := r.Schema[name]
+			if !ok || !attr.Optional || !inOthers[name] || protects(path, name) || slices.Contains(protectiveFalses[path], name) {
+				continue
+			}
+			if !harmless[path+" "+name] {
+				t.Errorf("%s of %s: it protects in another menu: add it to protectiveAttributes, or to harmlessHere with the reason", name, path)
+			}
+			seen[path+" "+name] = true
+		}
+	}
+	for name := range harmless {
+		if !seen[name] {
+			t.Errorf("harmlessHere: %s is no such attribute", name)
+		}
+	}
+}
+
 // The value of a plan can be null or not known, also in a block.
 func TestIsDefault(t *testing.T) {
 	number, word, none := &schema.Schema{Default: 179}, &schema.Schema{Default: "none"}, &schema.Schema{}

@@ -47,6 +47,12 @@ import (
 const macWithMaskNote = " A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with " +
 	"a `!` in front."
 
+// What RouterOS 7.24.8, 7.25.3 and 7.26rc4 take as an IPv4 address.
+const (
+	singleIPv4Note = " A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length."
+	firstIPv4Note  = singleIPv4Note + " A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`."
+)
+
 // ResourceIPFirewallFilter https://help.mikrotik.com/docs/spaces/ROS/pages/328068/Bridging+and+Switching#BridgingandSwitching-BridgeFirewall
 func ResourceInterfaceBridgeFilter() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
@@ -109,10 +115,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
 		"arp_src_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "ARP source IP address.",
-			ValidateFunc: ValidationIpAddress,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "ARP source IP address." + singleIPv4Note,
+			ValidateFunc:     ipv4Network{}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"arp_src_mac_address": {
 			Type:         schema.TypeString,
@@ -128,10 +135,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		},
 		KeyComment: PropCommentRw,
 		"dst_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Destination IP address (only if MAC protocol is set to IP).",
-			ValidateFunc: ValidationIpAddress,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Destination IP address (only if MAC protocol is set to IP)." + firstIPv4Note,
+			ValidateFunc:     ipv4Network{first: true}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"dst_mac_address": {
 			Type:         schema.TypeString,
@@ -270,10 +278,11 @@ func ResourceInterfaceBridgeFilter() *schema.Resource {
 		},
 		KeyPlaceBefore: PropPlaceBefore,
 		"src_address": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "Source port number or range (only for TCP or UDP protocols).",
-			ValidateFunc: ValidationIpAddress,
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Source IP address (only if MAC protocol is set to IP)." + firstIPv4Note,
+			ValidateFunc:     ipv4Network{first: true}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"src_mac_address": {
 			Type:         schema.TypeString,

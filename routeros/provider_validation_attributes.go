@@ -232,6 +232,18 @@ func AsEqual(_, old, new string, _ *schema.ResourceData) bool {
 	})
 }
 
+// maskedNumberEqual is a DiffSuppressFunc for a number with or without a mask, also
+// with a "!" in front: RouterOS reads 16/240 back as 0x10/0xf0.
+func maskedNumberEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, negatedOld := strings.CutPrefix(old, "!")
+	n, negatedNew := strings.CutPrefix(new, "!")
+	return negatedOld == negatedNew && slices.EqualFunc(strings.Split(o, "/"), strings.Split(n, "/"), func(a, b string) bool {
+		x, ok1 := parseWholeNumber(a)
+		y, ok2 := parseWholeNumber(b)
+		return ok1 && ok2 && x == y
+	})
+}
+
 // A time as RouterOS reads one: 90, 1.5h, 1d2h, 01:30:00, 1:30 (hours and
 // minutes), 1d 02:00:00.
 var reTime = regexp.MustCompile(`^(-0| *[0-9.][0-9.:smhdwu ]*)$`)
@@ -432,4 +444,37 @@ func stateTypeStringsTo(old schema.ValueType, t cty.Type, keys []string) cty.Typ
 		}
 	}
 	return cty.Object(attrs)
+}
+
+// ipv4Network validates an IPv4 network of the bridge firewall, also with a `!` in front, or an empty text. It refuses
+// what RouterOS 7.24.8, 7.25.3 and 7.26rc4 refuse there: an address without its length, or with zeros in front ("invalid
+// value for argument").
+type ipv4Network struct {
+	first bool // also an address in the network that is not its first one: "bad source", "bad destination"
+}
+
+func (n ipv4Network) Validate(i any, k string) ([]string, []error) {
+	v, ok := i.(string)
+	if !ok {
+		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
+	}
+	if v == "" {
+		return nil, nil
+	}
+	network, negated, ok := parseNetwork(v)
+	if !ok || !network.Addr().Is4() {
+		return nil, []error{fmt.Errorf("%s: %q is no IPv4 address with its length, such as 192.0.2.0/24 or 192.0.2.1/32", k, v)}
+	}
+	not := ""
+	if negated {
+		not = "!"
+	}
+	if !strings.Contains(v, "/") {
+		return nil, []error{fmt.Errorf("%s: RouterOS needs the length of the network here: write %s/32 for the address %s", k, v, network.Addr())}
+	}
+	if n.first && network != network.Masked() {
+		return nil, []error{fmt.Errorf("%s: RouterOS refuses %s, as the network starts at %s: write %s%s, or %s%s/32 for the address",
+			k, v, network.Masked().Addr(), not, network.Masked(), not, network.Addr())}
+	}
+	return nil, nil
 }

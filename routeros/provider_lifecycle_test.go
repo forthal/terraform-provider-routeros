@@ -936,7 +936,9 @@ func (e expected) matches(item MikrotikItem, field string) bool {
 	if e.value == "true" && reported && got == "" || e.value == "false" && !reported {
 		return true
 	}
-	return yesNoAs(got) == yesNoAs(e.value)
+	// RouterOS shows some numbers in another base: 16 as 0x10. Where the provider does not know that, the plan after the
+	// step is not empty.
+	return yesNoAs(got) == yesNoAs(e.value) || maskedNumberEqual("", got, e.value, nil)
 }
 
 // expect adds what the router reports for the value v of an attribute.
@@ -1052,7 +1054,7 @@ func (r *lifecycleRun) setByHand(t *testing.T, item MikrotikItem, values map[str
 func (r *lifecycleRun) leftOut(create, update map[string]any) (left, refused, changeable []string) {
 	stays := map[string]any{}
 	for name, v := range update {
-		if r.schema[name].Required || r.fixed[name] || r.replaced[name] || r.oneOf(name) {
+		if r.inEveryStep(name) || r.replaced[name] {
 			stays[name] = v
 		}
 	}
@@ -1061,7 +1063,7 @@ func (r *lifecycleRun) leftOut(create, update map[string]any) (left, refused, ch
 		switch {
 		case r.replaced[name] || r.oneOf(name):
 			continue
-		case !r.schema[name].Required && r.clearedOnRemoval(name) && r.clearing(name, stays).refused != "":
+		case !r.schema[name].Required && !r.required[name] && r.clearedOnRemoval(name) && r.clearing(name, stays).refused != "":
 			refused = append(refused, name) // Also a fixed one: nothing but a plan is made.
 			continue
 		case !stay:
@@ -1096,10 +1098,10 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) (steps []reso
 	if len(left) == 0 || len(changeable) == 0 {
 		return steps
 	}
-	// A required attribute rather than an optional one: it saves a step.
+	// One that stays rather than one that goes: it saves a step.
 	changed := changeable[0]
 	for _, name := range changeable {
-		if r.schema[name].Required {
+		if r.schema[name].Required || r.required[name] {
 			changed = name
 			break
 		}
@@ -1114,7 +1116,7 @@ func (r *lifecycleRun) leftOutSteps(create, update map[string]any) (steps []reso
 		}
 	}
 	steps = append(steps, r.step(first, want))
-	if r.schema[changed].Required {
+	if r.schema[changed].Required || r.required[changed] {
 		return steps
 	}
 	want = r.expectSet(base)
@@ -1169,7 +1171,9 @@ func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resour
 		ImportStateVerify: true,
 		ImportStateCheck:  r.isImported,
 		ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
-			slices.Sorted(maps.Keys(r.notImported)), []string{KeyPlaceBefore}), // no field of the item
+			slices.Sorted(maps.Keys(r.notImported)),
+			// No field of the item, and one that RouterOS changes on its own a moment after a change.
+			[]string{KeyPlaceBefore, KeyInvalid}),
 	}
 	var steps []resource.TestStep
 	if r.runs(t, stepImport) {

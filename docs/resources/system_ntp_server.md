@@ -18,7 +18,7 @@ resource "routeros_system_ntp_server" "test" {
 
 ### Optional
 
-- `auth_key` (String) NTP symmetric key, used for authentication between the NTP client and server. Key Identifier (Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code.
+- `auth_key` (String) NTP symmetric key, used for authentication between the NTP client and server. Key Identifier (Key ID) - an integer identifying the cryptographic key used to generate the message-authentication code. It is the `key_id` of a `routeros_system_ntp_key`, or `none`.
 - `broadcast` (Boolean) Enable certain NTP server mode, for this mode to work you have to set up broadcast-addresses field.
 - `broadcast_addresses` (Set of String) Broadcast addresses to use for NTP server broadcast mode.
 - `enabled` (Boolean) Enable NTP server.

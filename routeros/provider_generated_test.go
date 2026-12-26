@@ -3,8 +3,65 @@
 package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/interface/bridge/nat": {
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		arp-dst-address=192.0.2.1/32 mac-protocol=arp
+		arp-dst-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF mac-protocol=arp
+		arp-gratuitous=yes mac-protocol=arp
+		arp-hardware-type=1 mac-protocol=arp
+		arp-opcode=request mac-protocol=arp
+		arp-packet-type=0x5 mac-protocol=arp
+		arp-src-address=192.0.2.1/32 mac-protocol=arp
+		arp-src-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF mac-protocol=arp
+		dst-address=192.0.2.1/32 mac-protocol=ip
+		dst-address6=2001:db8:1::/64 mac-protocol=ipv6
+		dst-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF
+		dst-port=80 mac-protocol=ip ip-protocol=tcp
+		in-bridge=bridge
+		in-bridge-list=all
+		in-interface=ether2
+		in-interface-list=all
+		ingress-priority=1
+		ip-protocol=tcp mac-protocol=ip
+		limit=10,5
+		mac-protocol=802.2
+		out-bridge=bridge
+		out-bridge-list=all
+		out-interface=ether2
+		out-interface-list=all
+		packet-mark=t012a
+		packet-type=broadcast
+		src-address=192.0.2.1/32 mac-protocol=ip
+		src-address6=2001:db8:1::/64 mac-protocol=ipv6
+		src-mac-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF
+		src-port=80 mac-protocol=ip ip-protocol=tcp
+		stp-flags=topology-change mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-forward-delay=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-hello-time=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-max-age=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-msg-age=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-port=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-root-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-root-cost=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-root-priority=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-sender-address=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-sender-priority=5 mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		stp-type=config mac-protocol=length dst-mac-address=01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+		tls-host=a.example.com mac-protocol=ip ip-protocol=tcp
+		vlan-encap=ip mac-protocol=vlan
+		vlan-id=10 mac-protocol=vlan
+		vlan-priority=1 mac-protocol=vlan`,
+	},
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ip/dhcp-server/alert": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
 	},
 	"/ip/dhcp-server/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
@@ -39,9 +96,79 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
+	"/ipv6/firewall/raw": {
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		content=t012a
+		dscp=1
+		dst-address=2001:db8:1::/64
+		dst-address-list=t012a
+		dst-address-type=anycast
+		dst-limit=10,5,dst-address/1m
+		dst-port=80 protocol=tcp
+		headers=hop:exact
+		hop-limit=equal:64
+		icmp-options=128:0 protocol=icmpv6
+		in-bridge-port=all-ethernet
+		in-bridge-port-list=all
+		in-interface=all-ethernet
+		in-interface-list=all
+		ingress-priority=1
+		ipsec-policy=in,ipsec
+		limit=10,5:packet
+		nth=2,1
+		out-bridge-port=all-ethernet
+		out-bridge-port-list=all
+		out-interface=all-ethernet
+		out-interface-list=all
+		packet-mark=t012a
+		packet-size=100-200
+		per-connection-classifier=both-addresses:2/0
+		port=80 protocol=tcp
+		priority=1
+		protocol=dccp
+		random=1
+		src-address=2001:db8:1::/64
+		src-address-list=t012a
+		src-address-type=anycast
+		src-mac-address=02:00:00:00:01:01
+		src-port=80 protocol=tcp
+		tcp-flags=syn protocol=tcp
+		tcp-mss=100-200 protocol=tcp
+		time=8h-16h,mon
+		tls-host=a.example.com protocol=tcp
+		tos=16`,
+	},
+	"/system/ntp/client/servers": {
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+	},
+	"/system/ntp/key": {
+		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
+	},
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/interface/bridge/nat",
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		jump-target=t012a action=jump | empty
+		log-prefix=192.0.2.0/24 | empty
+		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/ip/dhcp-server/alert",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		on-alert=t012a | empty
+		valid-server=02:00:00:00:01:01 | empty`,
+	},
 	{path: "/ip/dhcp-server/option",
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 		fields: `
@@ -60,6 +187,24 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		allow-disable-external-interface=yes | no
 		show-dummy-rule=no | yes`,
+	},
+	{path: "/ipv6/firewall/raw",
+		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
+		fields: `
+		address-list=t012a action=add-src-to-address-list | empty
+		jump-target=t012a action=jump | empty
+		log-prefix=192.0.2.0/24 | empty`,
+	},
+	{path: "/system/ntp/client/servers",
+		needs: []unsettableNeed{
+			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
+			{"/system/ntp/key", MikrotikItem{"key-id": "102", "key-val": "t012-extra2"}},
+		},
+		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
+		fields: `
+		iburst=no | yes
+		max-poll=11 | 10
+		min-poll=4 | 6`,
 	},
 }
 

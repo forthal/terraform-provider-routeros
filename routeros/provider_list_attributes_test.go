@@ -766,6 +766,36 @@ func TestEmptySetIsUnset(t *testing.T) {
 	}
 }
 
+// A new rule with an empty list has no matcher in each firewall menu: RouterOS keeps an empty one that it is sent.
+func TestNewRuleWithEmptyLists(t *testing.T) {
+	for name, r := range testAccProvider.ResourcesMap {
+		if _, ok := r.Schema[MetaNegatedFields]; !ok || !strings.Contains(r.Schema[MetaResourcePath].Default.(string), "/firewall/") {
+			continue
+		}
+		config, diff := map[string]cty.Value{}, map[string]*terraform.ResourceAttrDiff{}
+		for attr := range loadSkipFields(r.Schema[MetaNegatedFields].Default.(string)) {
+			config[attr] = cty.ListValEmpty(cty.String)
+			if r.Schema[attr].Type == schema.TypeSet {
+				config[attr] = cty.SetValEmpty(cty.String)
+			}
+			diff[attr+".#"] = &terraform.ResourceAttrDiff{Old: "", New: "0"}
+		}
+		if len(config) == 0 {
+			t.Errorf("%s: no lists", name)
+		}
+		d, err := schema.InternalMap(r.Schema).Data(nil, &terraform.InstanceDiff{Attributes: diff, RawConfig: rawConfigFor(r, config)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		item, _ := TerraformResourceDataToMikrotik(r.Schema, d)
+		for attr := range config {
+			if v, ok := item[SnakeToKebab(attr)]; ok {
+				t.Errorf("%s: sends %s = %q", name, attr, v)
+			}
+		}
+	}
+}
+
 // A removed number of MetaSetUnsetFields is unset, and a 0 of the
 // configuration is sent.
 func TestRemovedNumberIsUnset(t *testing.T) {

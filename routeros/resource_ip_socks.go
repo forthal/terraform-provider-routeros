@@ -30,13 +30,9 @@ func ResourceIpSocks() *schema.Resource {
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},
-		"enabled": {
-			Type:     schema.TypeBool,
-			Optional: true,
-			Description: "Run the SOCKS server. A line that is removed from the configuration turns the server off. One " +
-				"that was never there leaves it as it is on the router, except that the first apply after an " +
-				"import turns off what is on, with a warning.",
-		},
+		KeyEnabled: PropEnabledRemovable("Run the SOCKS server. A line that is removed from the configuration turns the server off. One " +
+			"that was never there leaves it as it is on the router, except that the first apply after an " +
+			"import turns off what is on, with a warning."),
 		"max_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,

@@ -1627,6 +1627,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = [2]string{`"lifecycle"`, `"lifecycle-changed"`}
 	case name == "enabled" && t.Bool && off == "" && a.standard():
 		out.helper = "KeyEnabled: PropEnabled(" + goText(a.Description) + ")"
+	case name == "enabled" && t.Bool && a.standard(): // A removal turns the service off, and the plan shows it.
+		out.helper = "KeyEnabled: PropEnabledRemovable(" + goText(a.Description) + ")"
 	}
 	if out.helper == "" {
 		add("Type", "schema.Type"+kind)

@@ -141,7 +141,10 @@ func TestServiceSwitch(t *testing.T) {
 			if err != nil {
 				return
 			}
-			kept := got.helper != "" || strings.Contains(fieldsText(got.fields), "AlwaysPresentNotUserProvided")
+			if tt.arg == "enabled" && tt.way != "" && !strings.HasPrefix(got.helper, "KeyEnabled: PropEnabledRemovable(") {
+				t.Errorf("not the helper that make lint asks for: %q %v", got.helper, got.fields)
+			}
+			kept := got.helper != "" && !strings.Contains(got.helper, "PropEnabledRemovable(") || strings.Contains(fieldsText(got.fields), "AlwaysPresentNotUserProvided")
 			if kept != tt.kept || got.clear.way != tt.way {
 				t.Errorf("kept %v, want %v; cleared with %q, want %q: %s %v", kept, tt.kept, got.clear.way, tt.way, got.helper, got.fields)
 			}

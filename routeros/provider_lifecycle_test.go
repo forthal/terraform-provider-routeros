@@ -1533,6 +1533,11 @@ func (r *lifecycleRun) restoreSettings(t *testing.T, values map[string]pair) {
 			t.Errorf("putting back %s: %v", r.path, err)
 			return
 		}
+		for _, lost := range lostFields[r.path] { // The write of another field clears it: it comes last.
+			if i := slices.Index(fields, lost); i >= 0 || before[lost] != "" {
+				fields = append(slices.DeleteFunc(fields, func(field string) bool { return field == lost }), lost)
+			}
+		}
 		for _, field := range fields {
 			item := MikrotikItem{field: before[field]}
 			if _, ok := before[field]; !ok {

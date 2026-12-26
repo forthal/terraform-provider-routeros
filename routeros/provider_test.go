@@ -636,6 +636,10 @@ func testRestoreItem(t *testing.T, path string, find []string, keys ...string) {
 			if id, ok := before[".id"]; ok && find != nil {
 				item[".id"] = id
 			}
+			if err := keepLostFields(item, path, c); err != nil {
+				t.Errorf("putting back %s %s: %v", path, k, err)
+				continue
+			}
 			if err := c.SendRequest(crudPost, &URL{Path: url}, item, nil); err != nil {
 				t.Errorf("putting back %s %v %s=%s: %v", path, find, k, v, err)
 			}

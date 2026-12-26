@@ -19,7 +19,9 @@ func ResourceToolSms() *schema.Resource {
 			Optional: true,
 			Description: "Phone numbers that can run scripts, with the code of the country, such as `+447700900001`. " +
 				"When the line is removed, the router has no number any more, and the secret may be all that " +
-				"protects the scripts.",
+				"protects the scripts. RouterOS clears the numbers with every write to `/tool/sms` that does " +
+				"not have them, as from a script that changes another field. The provider always sends them, " +
+				"also those that are only on the router.",
 			Elem: ListElem(),
 		},
 		"channel": {

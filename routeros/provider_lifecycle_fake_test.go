@@ -227,6 +227,9 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.last++
 		item := MikrotikItem{".id": fmt.Sprintf("*%X", f.last)}
+		if menu == "/app" { // It takes the environment, and drops it.
+			delete(sent, "environment")
+		}
 		at := len(f.menus[menu])
 		if before, ok := sent["place-before"]; ok {
 			delete(sent, "place-before")
@@ -247,6 +250,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
+				if yaml, ok := sent["yaml"]; ok && menu == "/app" && yaml != item["yaml"] { // The environment goes, also one in the same write.
+					delete(sent, "environment")
+					item["environment"] = ""
+				}
 				item.set(sent)
 				reply(http.StatusOK, item)
 				return
@@ -260,6 +267,9 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			for _, item := range f.menus[menu] {
 				if item[".id"] == sent[".id"] || f.settings[menu] && item[".id"] == "" {
+					if item["allowed-number"] != "" && menu == "/tool/sms" { // Every write clears the numbers that it does not have.
+						item["allowed-number"] = ""
+					}
 					item.set(sent)
 					reply(http.StatusOK, []MikrotikItem{})
 					return

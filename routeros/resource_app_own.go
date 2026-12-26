@@ -9,6 +9,57 @@ import (
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
 
+// createApp adds an app without its environment, and writes that to the new app: RouterOS
+// takes the environment of an add, and drops it (measured on 7.24.8, 7.25.3 and 7.26rc4). The
+// app is off until then, so that its containers never start without it.
+func createApp(s map[string]*schema.Schema) schema.CreateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		environment, c := item["environment"], m.(Client)
+		if environment == "" {
+			return ResourceCreate(ctx, s, d, m)
+		}
+		disabled, configured := item[KeyDisabled]
+		delete(item, "environment")
+		item[KeyDisabled] = BoolToMikrotikJSON(true)
+		res, err := CreateItem(ctx, item, metadata.Path, c)
+		if err != nil {
+			return diag.FromErr(err)
+		}
+		if res.GetID(Id) == "" {
+			return diag.Errorf("RouterOS added the app, and did not say its ID")
+		}
+		d.SetId(res.GetID(Id))
+		updates := []MikrotikItem{{"environment": environment}}
+		if configured && !BoolFromMikrotikJSON(disabled) {
+			updates = append(updates, MikrotikItem{KeyDisabled: disabled})
+		}
+		for _, update := range updates {
+			if _, err := UpdateItem(&ItemId{Id, d.Id()}, metadata.Path, update, c); err != nil {
+				return diag.FromErr(fmt.Errorf("the app was added, but it is not complete: %w", err))
+			}
+		}
+		return ResourceRead(ctx, s, d, m)
+	}
+}
+
+// updateApp writes the environment again after a new YAML text. An add with both loses it, and
+// nobody has measured a change of both: a second time does no harm.
+func updateApp(s map[string]*schema.Schema) schema.UpdateContextFunc {
+	return func(ctx context.Context, d *schema.ResourceData, m interface{}) diag.Diagnostics {
+		item, metadata := TerraformResourceDataToMikrotik(s, d)
+		environment, again := item["environment"], d.HasChange("yaml")
+		diags := ResourceUpdate(ctx, s, d, m)
+		if diags.HasError() || environment == "" || !again {
+			return diags
+		}
+		if _, err := UpdateItem(&ItemId{Id, d.Id()}, metadata.Path, MikrotikItem{"environment": environment}, m.(Client)); err != nil {
+			return append(diags, diag.FromErr(fmt.Errorf("the YAML text of the app is new, but not its environment: %w", err))...)
+		}
+		return append(diags, ResourceRead(ctx, s, d, m)...)
+	}
+}
+
 // deleteApp turns an app off before it removes it, which stops its containers.
 // It asks the router and not the state, as somebody else can have turned the app
 // on. /app/cleanup would delete the data of the app for good, so it is left to the

@@ -53,11 +53,12 @@ func ResourceApp() *schema.Resource {
 		},
 		KeyDisabled: PropDisabledRw,
 		"environment": {
-			Type:        schema.TypeSet,
-			Optional:    true,
-			Sensitive:   true,
-			Description: "Environment variables, as `container:NAME=value`.",
-			Elem:        SecretListElem(),
+			Type:      schema.TypeSet,
+			Optional:  true,
+			Sensitive: true,
+			Description: "Environment variables, as `container:NAME=value`, with a container of the YAML text. They are " +
+				"written after the app was added, and before it is turned on.",
+			Elem: SecretListElem(),
 		},
 		"from_app_store": {
 			Type:        schema.TypeBool,
@@ -138,9 +139,11 @@ func ResourceApp() *schema.Resource {
 			"removes it. The data of the app stays on the disk, and a warning says where. To delete it, " +
 			"too, run `/app/cleanup` before, which cannot be undone and which RouterOS has only for an app " +
 			"that is still there.",
-		CreateContext: DefaultCreate(resSchema),
+		// CreateContext (own): RouterOS ignores the environment that comes with a new app.
+		CreateContext: createApp(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// UpdateContext (own): The same with a new YAML text.
+		UpdateContext: updateApp(resSchema),
 		// DeleteContext (own): An app that is on is turned off first. Its data stays, with a warning.
 		DeleteContext: deleteApp(resSchema),
 

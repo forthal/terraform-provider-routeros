@@ -9,7 +9,8 @@ description: >-
   and removes it. The data of the app stays on the disk, and a warning says where. To delete it, too, run
   `/app/cleanup` before, which cannot be undone and which RouterOS has only for an app that is still there.
 # Tested on: CHR in CI with device-mode container, and the hAP ax3; only apps that are off. To start one needs a disk and
-# an image, by hand on the ax3. Not on the ac3, which has no package container.
+# an image, by hand on the ax3: a CHR takes no disk in its memory for apps (7.24.8, 7.25.3 and 7.26rc4). Not on the
+# ac3, which has no package container.
 needs:
   package: container
   device_mode: container
@@ -103,6 +104,8 @@ example: |
     })
   }
 extra:
+  - {kind: own, set: CreateContext, to: createApp(resSchema), why: "RouterOS ignores the environment that comes with a new app."}
+  - {kind: own, set: UpdateContext, to: updateApp(resSchema), why: "The same with a new YAML text."}
   - {kind: own, set: DeleteContext, to: deleteApp(resSchema), why: "An app that is on is turned off first. Its data stays, with a warning."}
 setup:
   set:
@@ -139,7 +142,9 @@ attributes:
   environment:
     list: true
     order: nothing
-    description: Environment variables, as `container:NAME=value`.
+    description: >-
+      Environment variables, as `container:NAME=value`, with a container of the YAML text. They are written after the
+      app was added, and before it is turned on.
   from_app_store:
     read_only: Bool
     description: "`true` for an app from a list in `app_store_urls` of `routeros_app_settings`."

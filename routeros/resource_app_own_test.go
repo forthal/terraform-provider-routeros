@@ -2,12 +2,17 @@ package routeros
 
 import (
 	"errors"
+	"fmt"
+	"maps"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 )
 
 func TestDeleteApp(t *testing.T) {
@@ -57,5 +62,87 @@ func TestDeleteApp(t *testing.T) {
 				}
 			})
 		}
+	}
+}
+
+// RouterOS drops the environment of an add, so it comes after it, and the app is off until then.
+func TestCreateApp(t *testing.T) {
+	staticTestSetVersion(t)
+	environment := cty.SetVal([]cty.Value{cty.StringVal("web:ONE=1")})
+	added := []MikrotikItem{{".id": "*1", "name": "one", "disabled": "true", "environment": "web:ONE=1"}}
+	for name, tt := range map[string]struct {
+		values map[string]cty.Value
+		want   []MikrotikItem // of each write, what it has of environment and disabled
+	}{
+		"on":             {map[string]cty.Value{"environment": environment, "disabled": cty.False}, []MikrotikItem{{"disabled": "yes"}, {"environment": "web:ONE=1"}, {"disabled": "no"}}},
+		"off":            {map[string]cty.Value{"environment": environment, "disabled": cty.True}, []MikrotikItem{{"disabled": "yes"}, {"environment": "web:ONE=1"}}},
+		"left out":       {map[string]cty.Value{"environment": environment}, []MikrotikItem{{"disabled": "yes"}, {"environment": "web:ONE=1"}}},
+		"no environment": {map[string]cty.Value{"disabled": cty.False}, []MikrotikItem{{"disabled": "no"}}},
+	} {
+		for _, transport := range []TransportType{TransportREST, TransportAPI} {
+			t.Run(name, func(t *testing.T) {
+				c := &staticTestClient{transport: transport, items: added}
+				tt.values["yaml"] = cty.StringVal("name: one\n")
+				state, diags := staticTestApplyTo(t, ResourceApp(), &terraform.InstanceState{}, tt.values, c)
+				if diags.HasError() || state.ID != "*1" {
+					t.Fatalf("%v, %v", state, diags)
+				}
+				testAppWrites(t, c, tt.want)
+			})
+		}
+	}
+
+	t.Run("refused", func(t *testing.T) {
+		c := &staticTestClient{items: added, fail: errors.New("failure")}
+		if _, diags := staticTestApplyTo(t, ResourceApp(), &terraform.InstanceState{},
+			map[string]cty.Value{"environment": environment}, c); !diags.HasError() || len(c.writes) != 1 {
+			t.Errorf("%v after %v", diags, c.writes)
+		}
+	})
+}
+
+func TestUpdateApp(t *testing.T) {
+	staticTestSetVersion(t)
+	key := fmt.Sprintf("environment.%d", schema.HashSchema(SecretListElem())("web:ONE=1"))
+	before := map[string]string{"yaml": "name: one\n", "environment.#": "1", key: "web:ONE=1"}
+	for name, tt := range map[string]struct {
+		yaml, environment string
+		want              []MikrotikItem
+	}{
+		"both":           {"name: one\ndescr: One\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}, {"environment": "web:TWO=2"}}},
+		"environment":    {"name: one\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}}},
+		"no environment": {"name: one\ndescr: One\n", "", []MikrotikItem{{}}},
+	} {
+		t.Run(name, func(t *testing.T) {
+			c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one", "yaml": tt.yaml, "environment": tt.environment}}}
+			values, state := map[string]cty.Value{"yaml": cty.StringVal(tt.yaml)}, maps.Clone(before)
+			if tt.environment == "" {
+				state = map[string]string{"yaml": before["yaml"]}
+			} else {
+				values["environment"] = cty.SetVal([]cty.Value{cty.StringVal(tt.environment)})
+			}
+			if _, diags := staticTestApply(t, ResourceApp(), state, values, c); diags.HasError() {
+				t.Fatal(diags)
+			}
+			testAppWrites(t, c, tt.want)
+		})
+	}
+}
+
+// testAppWrites compares the environment and disabled of each write.
+func testAppWrites(t *testing.T, c *staticTestClient, want []MikrotikItem) {
+	t.Helper()
+	var got []MikrotikItem
+	for _, w := range c.writes {
+		item := MikrotikItem{}
+		for _, field := range []string{"environment", "disabled"} {
+			if v, ok := w.item[field]; ok {
+				item[field] = v
+			}
+		}
+		got = append(got, item)
+	}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("sent %v, want %v", got, want)
 	}
 }

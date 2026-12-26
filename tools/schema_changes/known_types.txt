@@ -258,6 +258,8 @@
 /ipv6/firewall/mangle chain abbreviation=forward,input,output,postrouting,prerouting # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ipv6/firewall/nat chain abbreviation=dstnat,input,output,srcnat       # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /interface/bridge/filter chain abbreviation=forward,input,output       # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
+/interface/bridge/nat chain abbreviation=dstnat,srcnat                 # ok: also takes the name of a chain (7.24.8, 7.25.3, 7.26rc4: RouterOS keeps the start of a word as a name)
+/ipv6/firewall/raw chain abbreviation=output,prerouting                # ok: also takes the name of a chain (7.24.8, 7.25.3, 7.26rc4: RouterOS keeps the start of a word as a name)
 /routing/rule chain abbreviation=local,main,mangle,user,vrf-lookup,vrf-unreach # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/filter jump_target abbreviation=forward,input,output      # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/mangle jump_target abbreviation=forward,input,output,postrouting,prerouting # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
@@ -266,6 +268,8 @@
 /ipv6/firewall/filter jump_target abbreviation=forward,input,output    # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ipv6/firewall/nat jump_target abbreviation=dstnat,input,output,srcnat # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /interface/bridge/filter jump_target abbreviation=forward,input,output # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
+/interface/bridge/nat jump_target abbreviation=dstnat,srcnat           # ok: also takes the name of a chain, as in the bridge filter
+/ipv6/firewall/raw jump_target abbreviation=output,prerouting          # ok: also takes the name of a chain, as in the other firewall menus
 /ppp/profile incoming_filter abbreviation=forward,input,output         # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ppp/profile outgoing_filter abbreviation=forward,input,output         # ok: also takes the name of a chain (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/filter packet_mark abbreviation=no-mark                   # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
@@ -276,6 +280,8 @@
 /ipv6/firewall/mangle packet_mark abbreviation=no-mark                 # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /ipv6/firewall/nat packet_mark abbreviation=no-mark                    # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /interface/bridge/filter packet_mark abbreviation=no-mark              # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
+/interface/bridge/nat packet_mark abbreviation=no-mark                 # ok: also takes the name of a mark (7.24.8, 7.25.3, 7.26rc4: RouterOS keeps the start of a word as a name)
+/ipv6/firewall/raw packet_mark abbreviation=no-mark                    # ok: also takes the name of a mark (7.24.8, 7.25.3, 7.26rc4: RouterOS keeps the start of a word as a name)
 /ip/firewall/filter connection_mark abbreviation=no-mark               # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/mangle connection_mark abbreviation=no-mark               # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/nat connection_mark abbreviation=no-mark                  # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
@@ -287,6 +293,7 @@
 /ipv6/firewall/mangle new_connection_mark abbreviation=no-mark         # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /ipv6/firewall/mangle new_packet_mark abbreviation=no-mark             # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /interface/bridge/filter new_packet_mark abbreviation=no-mark          # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
+/interface/bridge/nat new_packet_mark abbreviation=no-mark             # ok: also takes the name of a mark, as in the bridge filter
 /ip/ipsec/mode-config connection_mark abbreviation=no-mark             # ok: also takes the name of a mark (7.25.3: RouterOS keeps the start of a word as a name)
 /ip/firewall/filter routing_mark abbreviation=main                     # ok: also takes the name of a routing table
 /ip/firewall/mangle routing_mark abbreviation=main                     # ok: also takes the name of a routing table

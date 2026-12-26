@@ -96,7 +96,8 @@ type safeModeSession struct {
 	job      string    // the id of the job that undoes the changes
 	started  time.Time // when Safe Mode was taken
 	deadline time.Time // when the job acts, at the earliest
-	history  uint64    // the number of the last change the provider knows of
+	history  uint64    // the number of the last change the provider knows of, if counts
+	counts   bool      // the provider knows a last change, or that there was none
 	changes  int       // since Safe Mode was taken, of everybody
 	late     string    // says that a write got no answer because safe_mode_timeout is too short for it
 }
@@ -328,18 +329,13 @@ func (c *safeModeClient) open() (*safeModeSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.started, s.history, s.changes = time.Now(), 0, 0
+	s.started, s.history, s.counts, s.changes = time.Now(), 0, false, 0
 	if err := c.startJob(s); err != nil {
 		_ = s.Close() // which ends Safe Mode
 		return nil, newSafeModeError("nothing was written, because RouterOS did not start the job that would undo it: %s",
 			safeModeCause(err))
 	}
-	// Without the history nothing is lost but a note in an error.
-	if reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id"); err == nil {
-		for _, re := range reply.Re {
-			s.history = max(s.history, safeModeChange(re))
-		}
-	}
+	s.startCount(c.times.dial)
 	return s, nil
 }
 
@@ -464,30 +460,82 @@ func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 		}
 		return
 	}
-	reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id,undo")
+	if !s.counts { // the history has this write and older changes, and nothing tells which is which
+		s.startCount(c.times.dial)
+		if w.err == nil {
+			s.changes++
+			w.noUndo = true // as far as the provider knows
+		}
+		return
+	}
+	changes, err := s.newChanges(c.times.dial)
 	if err != nil {
 		return
 	}
-	known := s.history
-	w.silent = true
-	for _, re := range reply.Re {
-		n := safeModeChange(re)
-		if n <= known {
-			continue
-		}
-		s.history = max(s.history, n)
-		s.changes++
-		w.silent = false
+	w.silent = len(changes) == 0
+	w.noUndo = w.err == nil && w.silent
+	for _, re := range changes {
+		s.history = max(s.history, safeModeChange(re))
 		w.noUndo = w.noUndo || re.Map["undo"] == ""
 	}
-	w.noUndo = w.noUndo || w.err == nil && w.silent
+	s.changes += len(changes)
 }
 
-// safeModeChange returns the number of a change in /system/history. RouterOS is not asked for the changes after one:
-// it compares .id as text, so *10 is not after *F, and *2 to *F are after *10. It has the last 100 changes.
+// safeModeChange returns the number of a change in /system/history.
 func safeModeChange(re *proto.Sentence) uint64 {
 	n, _ := strconv.ParseUint(strings.TrimPrefix(re.Map[Id.String()], "*"), 16, 64)
 	return n
+}
+
+// startCount takes the last change in the history as the one before the next write.
+func (s *safeModeSession) startCount(timeout time.Duration) {
+	reply, err := s.do(timeout, "/system/history/print", "=.proplist=.id")
+	if err != nil {
+		return
+	}
+	s.counts = true
+	for _, re := range reply.Re {
+		s.history = max(s.history, safeModeChange(re))
+	}
+}
+
+// newChanges returns the changes in the history after the last one the provider knows of, with their undo.
+//
+// RouterOS compares .id as text: *10 is not after *F, and *2 to *F are after *10. So it can find the later changes only
+// if all the numbers around have as many digits. Otherwise the provider asks for the numbers first, and then for the
+// new ones. It never asks for the undo of all the 100 changes in the history: that can be long, such as the source of
+// a script, and what takes longer than the check may take has the router undo the group.
+func (s *safeModeSession) newChanges(timeout time.Duration) ([]*proto.Sentence, error) {
+	const around = 0x100 // more than the history has, because an undo leaves gaps
+	digits := func(n uint64) int { return len(strconv.FormatUint(n, 16)) }
+	words := []string{"/system/history/print", "=.proplist=.id,undo"}
+	isNew := func(re *proto.Sentence) bool { return safeModeChange(re) > s.history }
+	if digits(s.history-min(around, s.history)) == digits(s.history+around) {
+		words = append(words, fmt.Sprintf("?>.id=*%X", s.history))
+	} else {
+		reply, err := s.do(timeout, "/system/history/print", "=.proplist=.id")
+		if err != nil {
+			return nil, err
+		}
+		var found []string
+		for _, re := range reply.Re {
+			if isNew(re) {
+				found = append(found, "?.id="+re.Map[Id.String()])
+				if len(found) > 1 {
+					found = append(found, "?#|") // or one of those before
+				}
+			}
+		}
+		if len(found) == 0 {
+			return nil, nil
+		}
+		words = append(words, found...)
+	}
+	reply, err := s.do(timeout, words...)
+	if err != nil {
+		return nil, err
+	}
+	return slices.DeleteFunc(reply.Re, func(re *proto.Sentence) bool { return !isNew(re) }), nil
 }
 
 // look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.

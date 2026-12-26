@@ -53,6 +53,8 @@ type safeModeRouter struct {
 	undo     []func()
 	history  []MikrotikItem // the newest first
 	recorded int            // the number of the last change in the history
+	asked    int            // times that somebody asked for the history
+	oldUndo  int            // bytes of undo that it sent of changes from before the test
 	jobs     map[string]*time.Timer
 	log      []string // the commands, without logins and reads
 	logins   int
@@ -275,6 +277,19 @@ func (r *safeModeRouter) run(session string, words []string) (rows []MikrotikIte
 	r.mu.Lock()
 	defer r.mu.Unlock()
 	args, above := MikrotikItem{}, ""
+	var ids []bool // the stack of the query: whether the entry is one of these
+	is := func(id string) bool {
+		ids = nil
+		for _, word := range words[1:] {
+			if want, ok := strings.CutPrefix(word, "?.id="); ok {
+				ids = append(ids, id == want)
+			} else if word == "?#|" {
+				n := len(ids) - 2
+				ids = append(ids[:n], ids[n] || ids[n+1])
+			}
+		}
+		return !slices.Contains(ids, false)
+	}
 	for _, word := range words[1:] {
 		if id, ok := strings.CutPrefix(word, "?>.id="); ok {
 			above = id
@@ -365,8 +380,15 @@ func (r *safeModeRouter) run(session string, words []string) (rows []MikrotikIte
 		job.Stop()
 		delete(r.jobs, args[".id"])
 	case "/system/history/print":
+		r.asked++
 		for _, entry := range r.history {
-			if entry[".id"] > above { // as text, as RouterOS does
+			if entry[".id"] > above && is(entry[".id"]) { // as text, as RouterOS does
+				if !strings.Contains(args[".proplist"], "undo") {
+					entry = MikrotikItem{".id": entry[".id"]}
+				}
+				if strings.HasPrefix(entry["undo"], "old") {
+					r.oldUndo += len(entry["undo"])
+				}
 				rows = append(rows, entry)
 			}
 		}
@@ -382,6 +404,16 @@ func (r *safeModeRouter) record(undo string) {
 	r.recorded++
 	r.history = slices.Insert(r.history, 0, MikrotikItem{".id": fmt.Sprintf("*%X", r.recorded), "undo": undo})
 	r.history = r.history[:min(len(r.history), 100)]
+}
+
+// fill gives the router a history of changes that end with a number, each with this undo.
+func (r *safeModeRouter) fill(last int, undo string) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.recorded = max(last-100, 0)
+	for r.recorded < last {
+		r.record(undo)
+	}
 }
 
 // change adds, sets or removes an item, or prints those of a menu. The undo of a set does not put back a field that had
@@ -977,11 +1009,8 @@ func TestSafeModeHistoryNumbers(t *testing.T) {
 		t.Run(fmt.Sprintf("%X", last), func(t *testing.T) {
 			t.Parallel()
 			r := newSafeModeRouter(t)
+			r.fill(last, "") // which nobody can undo
 			r.mu.Lock()
-			r.recorded = max(last-100, 0)
-			for r.recorded < last {
-				r.record("") // which nobody can undo
-			}
 			r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "user"}}
 			r.mu.Unlock()
 			c := r.client()
@@ -994,6 +1023,136 @@ func TestSafeModeHistoryNumbers(t *testing.T) {
 				if says := err != nil && strings.Contains(err.Error(), "RouterOS may have no undo"); says != (i == 11) {
 					t.Errorf("write %d: %v", i, err)
 				}
+			}
+			r.clean()
+		})
+	}
+}
+
+// The count of one group is exact: 1 for each write, also right before and after the numbers get a digit more, and 0 for
+// a write that changes nothing. Far from that point the provider asks only once for each write, and it never asks for
+// the undo of older changes, which can be long.
+func TestSafeModeHistoryCount(t *testing.T) {
+	t.Parallel()
+	for last, once := range map[int]bool{0: false, 0xD: false, 0xFD: false, 0x120: false, 0x400: true, 0xFFD: false, 0x1002: false, 0xDA0C: true} {
+		r := newSafeModeRouter(t)
+		r.fill(last, "old"+strings.Repeat("x", 10_000))
+		c := r.client()
+		s, err := c.open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		write := func(method crudMethod, item MikrotikItem) *safeModeWrite {
+			w := &safeModeWrite{method: method, url: &URL{Path: safeModeFilter}, item: item, result: &MikrotikItem{}}
+			c.write(s, w)
+			return w
+		}
+		var id string
+		asked := r.asked
+		for n := 1; n <= 6; n++ {
+			w := write(crudCreate, MikrotikItem{"comment": "fine"})
+			if w.err != nil || w.silent || w.noUndo || s.changes != n {
+				t.Errorf("*%X, write %d: %d changes, silent %v, no undo %v, %v", last, n, s.changes, w.silent, w.noUndo, w.err)
+			}
+			id = (*w.result.(*MikrotikItem))["ret"]
+		}
+		want := asked + 12
+		if once {
+			want = asked + 6
+		}
+		if r.asked != want || r.oldUndo > 0 {
+			t.Errorf("*%X: asked %d times for 6 writes, want %d, and got %d bytes of old undo", last, r.asked-asked, want-asked, r.oldUndo)
+		}
+		if w := write(crudUpdate, MikrotikItem{".id": id, "comment": "fine"}); w.err != nil || !w.silent || s.changes != 6 {
+			t.Errorf("*%X, a write that changes nothing: %d changes, silent %v, %v", last, s.changes, w.silent, w.err)
+		}
+		_ = s.Close()
+	}
+}
+
+// The count is exact, too, if undone groups have left a gap, so that much older changes with fewer digits are still in the
+// history, and from the first write on if the provider could not read the history before it.
+func TestSafeModeHistoryCountAfter(t *testing.T) {
+	t.Parallel()
+	for _, start := range []string{"a gap", "a failed read"} {
+		r := newSafeModeRouter(t)
+		r.fill(0xFFF, "old")
+		r.mu.Lock()
+		r.recorded = 0x1200
+		fail := start == "a failed read"
+		r.answer = func(_, command string) string {
+			if command == "/system/history/print" && fail {
+				fail = false
+				return "failure: busy"
+			}
+			return ""
+		}
+		r.mu.Unlock()
+		c := r.client()
+		s, err := c.open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		for n := 1; n <= 3; n++ {
+			w := &safeModeWrite{method: crudCreate, url: &URL{Path: safeModeFilter}, item: MikrotikItem{"comment": "fine"}}
+			if c.write(s, w); w.err != nil || s.changes != n {
+				t.Errorf("after %s, write %d: %d changes, %v", start, n, s.changes, w.err)
+			}
+		}
+		_ = s.Close()
+	}
+}
+
+// If the provider could not read the history before the first write, the older changes do not count either, and it does
+// not say that it knows of an undo.
+func TestSafeModeHistoryUnknown(t *testing.T) {
+	t.Parallel()
+	r := newSafeModeRouter(t)
+	r.fill(0x400, "old")
+	r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "user"}}
+	failed := false
+	r.answer = func(_, command string) string {
+		if command == "/system/history/print" && !failed {
+			failed = true
+			return "failure: busy"
+		}
+		return ""
+	}
+	c := r.client()
+	password := func() error {
+		return c.SendRequest(crudUpdate, &URL{Path: safeModeFilter}, MikrotikItem{".id": "*1", "password": "x"}, &MikrotikItem{})
+	}
+	writes := append([]func() error{password}, safeModeAdds(c, "fine", "fine", "fine", "block new")...)
+	for i, err := range inOneGroup(c, writes...) {
+		wantSafeModeError(t, err, "the router undid it", "5 changes shared the check")
+		if says := err != nil && strings.Contains(err.Error(), "RouterOS may have no undo"); says != (i == 0) {
+			t.Errorf("write %d: %v", i, err)
+		}
+	}
+	r.clean()
+}
+
+// Writes that make several changes each stay below the 100 changes at which RouterOS turns Safe Mode off and keeps
+// everything, also when the numbers in the history get a digit more. In 2.19.0 the provider missed changes there, and
+// the rule that cut it off stayed.
+func TestSafeModeHistoryLimit(t *testing.T) {
+	t.Parallel()
+	for _, last := range []int{0, 0x8, 0xF0, 0xFF0} {
+		t.Run(fmt.Sprintf("%X", last), func(t *testing.T) {
+			t.Parallel()
+			r := newSafeModeRouter(t)
+			r.fill(last, "old")
+			c := r.client()
+			errs := inOneGroup(c, safeModeAdds(c, append(slices.Repeat([]string{"fine changes 9"}, 13), "block new")...)...)
+			wantSafeModeError(t, errs[13], "the router undid it")
+			if got := r.comments(); slices.Contains(got, "block new") || len(got) != 14-len(slices.DeleteFunc(errs, func(err error) bool { return err == nil })) {
+				t.Errorf("%d items %v, errors %v", len(got), got, errs)
+			}
+			r.mu.Lock()
+			most := r.most
+			r.mu.Unlock()
+			if most > 100 {
+				t.Errorf("%d changes in one group", most)
 			}
 			r.clean()
 		})

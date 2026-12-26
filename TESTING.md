@@ -184,7 +184,7 @@ long a rule takes to work, and what RouterOS cannot undo.
 `TestAccSafeModeHistoryNumbers` and `TestAccSafeModeUndoIsComplete` make up to
 5000 small changes, until the numbers in `/system/history` get a digit more.
 If that is further away, as on a router that is in use, the first one skips and
-the second one runs without it.
+the second one runs without it. In CI that is an error.
 `TestAccSafeModeUndoIsComplete` goes through a proxy that keeps a connection
 which the provider has dropped, as the network of the CHR in CI does: a write
 that is stuck there must not reach the router after the undo. The rules leave REST

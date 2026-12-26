@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"maps"
 	"net/netip"
@@ -140,6 +141,11 @@ func TestAddressRulesUnknown(t *testing.T) {
 			t.Errorf("want %q, got %q, %q, %v", want, c, v, err)
 		}
 	}
+	// A comparison that takes two addresses for the same is none for an argument that keeps them apart.
+	keeps := map[string]string{"2001:db8::1": "2001:db8::1/128", "2001:db8::77/64": "2001:db8::77/64", "2001:db8::/64": "2001:db8::/64"}
+	if c, _, err := addressRules(keeps, "", true); c != "networkForm{}.Equal" || err != nil {
+		t.Errorf("an argument that keeps the host: %q, %v", c, err)
+	}
 	f := &facts{addresses: map[string]map[string]addressAnswers{
 		"1": {"/m a": {shown: map[string]string{"192.0.2.1": "192.0.2.1"}}}, "2": {"/m a": {shown: map[string]string{"192.0.2.1": "refused"}}}}}
 	if _, err := f.addressesOf("/m", "a"); err == nil || !strings.Contains(err.Error(), "another release") {
@@ -155,6 +161,7 @@ type slowRouter struct {
 	clearRouter
 	knows map[string]time.Time
 	keys  int
+	names string // the argument that it names in the refusal, key without one
 }
 
 func (f *slowRouter) run(ctx context.Context, s ...string) ([]map[string]string, map[string]string, error) {
@@ -171,7 +178,7 @@ func (f *slowRouter) run(ctx context.Context, s ...string) ([]map[string]string,
 	case "/m/add", "/m/set":
 		if key := args["key"]; key != "" {
 			if at, ok := f.knows[key]; !ok || time.Now().Before(at) {
-				return nil, nil, refusal("input does not match any value of key")
+				return nil, nil, refusal("input does not match any value of " + cmp.Or(f.names, "key"))
 			}
 		}
 	}
@@ -183,14 +190,18 @@ func TestLateReference(t *testing.T) {
 	referenceWait, referencePause = 200*time.Millisecond, 5*time.Millisecond
 	text := argSyntax{Syntax: []syntaxNode{{Kind: "e", Symbol: "X", Text: "string value"}}}
 	dump := syntaxDump{"/m key": text, "/m note": text}
-	for name, late := range map[string]bool{"late": true, "at once": false} {
+	for name, late := range map[string]bool{"late": true, "at once": false, "another argument is": false} {
 		f := &slowRouter{knows: map[string]time.Time{}}
+		other := name == "another argument is"
+		if other {
+			f.names = "key-list"
+		}
 		f.t = t
 		p := f.probe()
 		p.r = f
 		p.samples = []sampleLine{{path: "/m", arg: "key", values: []string{"101", "102"}}}
 		p.setups = map[string]ownSetup{"/m": {Needs: []setupItem{{Menu: "/keys", Set: map[string]string{"number": "101"}}, {Menu: "/keys", Set: map[string]string{"number": "102"}}}}}
-		if !late {
+		if !late && !other {
 			p.setups["/m"].Needs[0].Menu, p.setups["/m"].Needs[1].Menu = "/other", "/other"
 			p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
 				if strings.HasPrefix(s[0], "/other/") {

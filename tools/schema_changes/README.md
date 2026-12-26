@@ -334,8 +334,11 @@ Without an answer the generator stops, for an IPv4 address as for an IPv6 one: m
 it, or have both a `DiffSuppressFunc` and a `ValidateFunc` in `own` (`to: ""` for none).
 So it is in menus with settings and menus without `set`, which are not asked. A list
 needs only the first. A list gets `addressListEqual` where RouterOS only writes an IPv6
-address in its short form, and is a gap where it does more. Where the answer depends on
-another argument, as for a binding of the DHCPv6 server, it is `unknown`.
+address in its short form, and is a gap where it does more. A `DiffSuppressFunc` or a
+`ValidateFunc` in `own` next to an answer is an error: most are a guess from before it.
+One that is right all the same says why, with `despite:` and what the answers give
+(`despite: singleHostEqual`, or `none`). Where the answer depends on another argument,
+as for a binding of the DHCPv6 server, it is `unknown`.
 
 ### What clears an attribute
 

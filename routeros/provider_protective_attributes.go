@@ -21,7 +21,7 @@ var protectiveAttributes = map[string][]string{
 	"/caps-man/datapath":          {"interface_list", "vlan_mode"},
 	"/caps-man/manager":           {"ca_certificate", "certificate", "require_peer_certificate"},
 	"/caps-man/manager/interface": {"forbid"},
-	"/caps-man/provisioning":      {"common_name_regexp", "identity_regexp", "ip_address_ranges", "radio_mac"},
+	"/caps-man/provisioning":      {"common_name_regexp", "hw_supported_modes", "identity_regexp", "ip_address_ranges", "radio_mac"},
 	"/caps-man/security": {
 		"authentication_types", "disable_pmkid", "eap_methods", "encryption", "group_encryption", "passphrase",
 	},
@@ -44,7 +44,7 @@ var protectiveAttributes = map[string][]string{
 	},
 	"/interface/wifi/capsman":      {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
 	"/interface/wifi/datapath":     {"bridge_horizon", "client_isolation", "interface_list"},
-	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp"},
+	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands"},
 	"/interface/wifi/security": {
 		"authentication_types", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
 		"encryption", "group_encryption", "management_encryption", "management_protection", "multi_passphrase_group",

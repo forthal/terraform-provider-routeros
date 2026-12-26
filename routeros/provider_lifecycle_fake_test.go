@@ -437,7 +437,7 @@ var brokenLifecycles = map[string]struct {
 			return false
 		},
 		want: `RouterOS has not answered PUT /interface/wifi/steering within 5s: the test ended there.*it answers again after.*` +
-			`removed \*\w+ of /interface/wifi/steering, which the test had added`,
+			`removed \*\w+ of /interface/wifi/steering, which has all that the test sent`,
 	},
 	"created without a value": {
 		lifecycle: lifecycleWifiSteering,

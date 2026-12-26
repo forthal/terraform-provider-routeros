@@ -32,6 +32,7 @@ attributes:
     own:
       - {kind: own, set: DiffSuppressFunc, to: bothRates.suppress, why: "RouterOS reads 64000 back as 64k/64k."}
       - {kind: own, set: ValidateFunc, to: validateSocksRate, why: "RouterOS does not report a limit of 0, and nobody has measured one for a single direction."}
+    reads: {"0": "RouterOS takes it as no limit. validateSocksRate refuses it, also for one direction."}
 test:
   values:
     disabled: [true, false]

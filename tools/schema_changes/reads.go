@@ -24,19 +24,20 @@ import (
 const readsDir = "tools/schema_changes/reads"
 
 const (
-	readAbsent = "(absent)"       // print leaves the argument out
-	readSecret = "(another)"      // a secret, and not the one that was written
-	goneMark   = "removed@"       // the question about the item of a menu, next to those about values
-	goneNumber = "(number)"       // *8: what the argument names is not there any more
-	goneName   = "(kept)"         // the name of the item that is gone
-	goneItem   = "(removed)"      // the item with the argument went, too
-	goneNo     = "(not removed)"  // RouterOS refuses the removal
-	newMark    = "new@"           // in front of a value: what a new item shows that was added with it
-	byMark     = "by@"            // in front of an argument: what this one shows after a write of that one alone
-	byAny      = "*"              // in the place of that argument: no write of another one changed this
-	byNot      = "?"              // in its place, too: why nobody has asked that, or what a write of this one does to the others
-	noUseOf    = "in use: "       // in front of the reason why nobody measured that
-	noReadOf   = "no sample read" // of the values
+	readAbsent = "(absent)"         // print leaves the argument out
+	readSecret = "(another)"        // a secret, and not the one that was written
+	goneMark   = "removed@"         // the question about the item of a menu, next to those about values
+	goneNumber = "(number)"         // *8: what the argument names is not there any more
+	goneName   = "(kept)"           // the name of the item that is gone
+	goneItem   = "(removed)"        // the item with the argument went, too
+	goneNo     = "(not removed)"    // RouterOS refuses the removal
+	newMark    = "new@"             // in front of a value: what a new item shows that was added with it
+	byMark     = "by@"              // in front of an argument: what this one shows after a write of that one alone
+	byAny      = "*"                // in the place of that argument: no write of another one changed this
+	byNot      = "?"                // in its place, too: why nobody has asked that, or what a write of this one does to the others
+	noUseOf    = "in use: "         // in front of the reason why nobody measured that
+	noReadOf   = "no sample read"   // of the values
+	onNew      = " on a new item: " // why it did not take the value
 )
 
 // readAnswers is what the probe read of one argument.
@@ -114,6 +115,9 @@ func (p *prober) readRest(ctx context.Context, t *probeTarget, arg string, value
 	return refused
 }
 
+// neverRead are the arguments whose values readOthers does not ask about.
+var neverRead = []string{"comment", "disabled", "name"}
+
 // readOthers reads the arguments that clearMenu cannot measure, as add refuses to go
 // without them: on an item that has them, or on new ones where a set is refused.
 func (p *prober) readOthers(ctx context.Context, path string, dump syntaxDump, least map[string]string) {
@@ -121,7 +125,7 @@ func (p *prober) readOthers(ctx context.Context, path string, dump syntaxDump, l
 		if ctx.Err() != nil {
 			return
 		}
-		if slices.Contains([]string{"comment", "disabled", "name"}, arg) || hardwareSkip(path, arg) || skipArg(path, arg) ||
+		if slices.Contains(neverRead, arg) || hardwareSkip(path, arg) || skipArg(path, arg) ||
 			p.leaveAlone[path+" "+arg] != "" || len(p.answersOf(path, arg).shown) > 0 {
 			continue
 		}
@@ -189,7 +193,7 @@ func (p *prober) readNew(ctx context.Context, path string, dump syntaxDump, leas
 			args[arg] = written
 			now, err := p.shownByNew(ctx, path, arg, args)
 			if err != nil {
-				p.readFailed(path, arg, written+" on a new item: "+routerMessage(err))
+				p.readFailed(path, arg, written+onNew+routerMessage(err))
 				continue
 			}
 			a.fresh[written] = now
@@ -348,26 +352,31 @@ func (p *prober) readOthersAfter(ctx context.Context, path string, dump syntaxDu
 			none("the question ended before " + arg + ": " + routerMessage(err))
 			return
 		}
-		// Another value, as RouterOS may do nothing for the one that it has. That one is still
-		// written where it takes no other: what it changes counts, but not that it changes nothing.
-		reason := "the probe has no other value to write it alone"
-		written := slices.ContainsFunc(candidates(arg), func(v string) bool {
-			if v == values[arg] {
-				return false
+		// Another value, as RouterOS may do nothing for the one that it has, and one that print
+		// shows as another: 0 can be the never that is there. Without such a one the first is
+		// written again: what that changes counts, but not that it changes nothing.
+		reason, changed := "the probe has no other value to write it alone", false
+		for _, v := range candidates(arg) {
+			if v == values[arg] || changed || err != nil {
+				continue
 			}
-			err := p.set(ctx, t, arg, v)
-			if err != nil {
-				reason = fmt.Sprintf("%s alone: %s", v, routerMessage(err))
+			if refused := p.set(ctx, t, arg, v); refused != nil {
+				reason = fmt.Sprintf("%s alone: %s", v, routerMessage(refused))
+				continue
 			}
-			return err == nil
-		})
-		if !written {
+			if after, err = p.item(ctx, t); err == nil {
+				changed = yesNo(after[arg]) != yesNo(before[arg])
+				reason = fmt.Sprintf("%s alone changes nothing: print shows %q as before", v, after[arg])
+			}
+		}
+		if err == nil && !changed {
 			without(arg, reason)
 			if p.set(ctx, t, arg, values[arg]) != nil {
 				continue
 			}
+			after, err = p.item(ctx, t)
 		}
-		if after, err = p.item(ctx, t); err != nil {
+		if err != nil {
 			none("the question ended after " + arg + ": " + routerMessage(err))
 			return
 		}
@@ -377,7 +386,7 @@ func (p *prober) readOthersAfter(ctx context.Context, path string, dump syntaxDu
 			case before[other] == "":
 				without(other, "it had no value before the write of "+arg)
 			case shown && now == before[other]:
-				asked[other] = asked[other] || written
+				asked[other] = asked[other] || changed
 			case !shown:
 				p.answersOf(path, other).by[arg] = readAbsent
 				asked[other] = true

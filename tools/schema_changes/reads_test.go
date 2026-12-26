@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"io"
 	"maps"
 	"os"
 	"path/filepath"
@@ -416,6 +417,46 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 		t.Errorf("a certificate that each write sets to none: %q", got)
 	}
 
+	// A write that changes nothing proves nothing: 0 is the never that is there.
+	idle := func(values ...string) map[string]map[string]string {
+		start := map[string]string{"interval": "5", "size": "5"}
+		f := &clearRouter{t: t, settings: maps.Clone(start), defaults: func(map[string]string) map[string]string { return start },
+			set: map[string]func(map[string]string, string) (string, error){"interval": func(_ map[string]string, v string) (string, error) {
+				return map[bool]string{true: "never", false: v}[v == "0" || v == "zero"], nil
+			}}}
+		p := f.probe()
+		p.samples = []sampleLine{{path: "/m", arg: "interval", values: values}, {path: "/m", arg: "size", values: []string{"6"}}}
+		return othersAfter(p, syntaxDump{"/m interval": stringValue, "/m size": stringValue})
+	}
+	if got, want := idle("0", "zero"), (map[string]map[string]string{
+		"interval": notAsked(`zero alone changes nothing: print shows "never" as before`), "size": notAsked("the probe has no other value to write it alone")}); !reflect.DeepEqual(got, want) {
+		t.Errorf("a write that changes nothing: %v, want %v", got, want)
+	}
+	// The next value does. But the size has no other one, so nobody knows what a write of it does to the interval.
+	if got, want := idle("0", "zero", "7"), (map[string]map[string]string{
+		"interval": notAsked("the probe could write no other argument alone"), "size": notAsked("the probe has no other value to write it alone")}); !reflect.DeepEqual(got, want) {
+		t.Errorf("the next value: %v, want %v", got, want)
+	}
+
+	// One that has lost its value before the write of another has no answer from that write.
+	f, p = smsRouter(t, false, nil)
+	p.clearInto(context.Background(), "/m", smsDump, map[string]clearBehavior{})
+	together := 0
+	inner = p.r
+	p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		rows, done, err := inner.run(context.Background(), s...)
+		if s[0] == "/m/set" && len(s) == 5 && err == nil {
+			if together++; together > 1 { // all four, for the first question and later
+				delete(f.settings, number)
+			}
+		}
+		return rows, done, err
+	})
+	p.readOthersAfter(context.Background(), "/m", smsDump)
+	if got, want := p.takeReads()["/m "+number].by, "it had no value before the write of "; got[byAny] != "" || !strings.HasPrefix(got[byNot], want) {
+		t.Errorf("lost before: %v, want %q", got, want)
+	}
+
 	// A menu that the probe may not change has no answer at all.
 	_, p = smsRouter(t, true, map[string]string{"interface": "ether1"})
 	for arg, got := range othersAfter(p, smsDump) {
@@ -511,6 +552,12 @@ func TestInUse(t *testing.T) {
 		"number":  {gone: number, want: goneNumber},
 		"refused": {gone: func(*usedRouter, map[string]string, string) error { return refusal("in use") }, want: goneNo},
 		"kept":    {gone: func(*usedRouter, map[string]string, string) error { return nil }, want: goneName},
+		// No answer of RouterOS is no refusal.
+		"no connection": {gone: func(*usedRouter, map[string]string, string) error { return io.ErrUnexpectedEOF }, why: "unexpected EOF"},
+		"not sent": {gone: func(*usedRouter, map[string]string, string) error {
+			return &guardRefusal{"/things", "name", "x", "a test"}
+		},
+			why: "the probe does not write /things name=x: a test"},
 		"absent":  {gone: func(_ *usedRouter, it map[string]string, _ string) error { delete(it, "thing"); return nil }, want: readAbsent},
 		"value":   {gone: func(_ *usedRouter, it map[string]string, _ string) error { it["thing"] = "own"; return nil }, want: "own"},
 		"removed": {gone: func(f *usedRouter, _ map[string]string, id string) error { delete(f.items, id); return nil }, want: goneItem},

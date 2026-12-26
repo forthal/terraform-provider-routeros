@@ -16,7 +16,6 @@ needs:
   device_mode: container
 replaced: {}
 secrets:
-  default_credentials: The user name and the password to log in to the app with.
   environment: Programs in containers take their passwords from the environment.
   yaml: It has the environment of the containers, with their passwords.
 careful: # "" is what may clear a value: without it the probe could not measure the removal

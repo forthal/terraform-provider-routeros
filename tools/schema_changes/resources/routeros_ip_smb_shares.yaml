@@ -15,8 +15,6 @@ setup:
     - {menu: /ip/smb/users, set: {name: t012-extra1, password: t012-extra1}}
     - {menu: /ip/smb/users, set: {name: t012-extra2, password: t012-extra2}}
   other: {directory: t012-share2, invalid-users: t012-extra2, valid-users: t012-extra2}
-removal:
-  keep: [disabled]
 example: |
   variable "smb_password" {
     type      = string

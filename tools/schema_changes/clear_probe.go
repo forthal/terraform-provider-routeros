@@ -364,7 +364,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	guarded, other := false, false // what was in the way
 	values := p.clearValues(t.path, arg, a)
 	if export == nil { // clearFound does it for an item that is measured twice
-		defer func() { p.readRest(ctx, t, arg, values) }() // after the measurement, which it could change
+		defer func() { _ = p.readRest(ctx, t, arg, values) }() // after the measurement, which it could change
 	}
 	for _, v := range values {
 		if yesNo(start) == v && !changed {
@@ -890,7 +890,7 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 			results = append(results, p.clearFoundOn(ctx, items[0], dump, arg, true))
 			if *hardware == "" { // On a router that somebody uses, no more writes than needed.
 				a, _ := dump.get(path, arg)
-				p.readRest(ctx, items[0].t, arg, p.clearValues(path, arg, a))
+				_ = p.readRest(ctx, items[0].t, arg, p.clearValues(path, arg, a))
 			}
 		}
 		p.putBack(context.WithoutCancel(ctx), items[0])

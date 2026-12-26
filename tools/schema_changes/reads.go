@@ -75,7 +75,8 @@ func (p *prober) readFailed(path, arg, why string) {
 }
 
 // readRest writes the samples that the probe has not read yet, on an item where it may
-// write the argument anyway.
+// write the argument anyway. It returns the last refusal, which matters only where there
+// is another way to try. A lost connection stops the probe by itself.
 func (p *prober) readRest(ctx context.Context, t *probeTarget, arg string, values []string) (refused error) {
 	for _, v := range values {
 		if _, ok := p.answersOf(t.path, arg).shown[v]; ok || ctx.Err() != nil {

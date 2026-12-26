@@ -25,7 +25,12 @@ example: |
 attributes:
   action:
     words: closed
-    description: What to do with a request that matches, `allow` or `deny`.
+    description: >-
+      What to do with a request that matches, `allow` or `deny`. It is required here, as RouterOS allows without it: a last
+      rule that lost it would let everybody in.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS has allow without it: a rule that is meant to refuse the rest would let everybody in."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
   dst_address:
     list: false
     description: >-

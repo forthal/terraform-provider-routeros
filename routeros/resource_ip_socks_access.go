@@ -13,11 +13,14 @@ func ResourceIpSocksAccess() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/socks/access"),
 		MetaId:           PropId(Id),
 
+		// Required (own): RouterOS has allow without it: a rule that is meant to refuse the rest would let everybody in.
+		// Optional (own): The same.
 		"action": {
-			Type:         schema.TypeString,
-			Optional:     true,
-			Description:  "What to do with a request that matches, `allow` or `deny`.",
+			Type: schema.TypeString,
+			Description: "What to do with a request that matches, `allow` or `deny`. It is required here, as RouterOS " +
+				"allows without it: a last rule that lost it would let everybody in.",
 			ValidateFunc: validation.StringInSlice([]string{"allow", "deny"}, false),
+			Required:     true,
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,

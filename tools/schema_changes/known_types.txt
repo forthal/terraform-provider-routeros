@@ -142,6 +142,7 @@
 /ip/smb interfaces set-order                                           # ok: the order means nothing (interfaces); a set fits
 /ip/smb/shares invalid_users set-order                                 # ok: the order means nothing (SMB users); a set fits
 /ip/smb/shares valid_users set-order                                   # ok: the order means nothing (SMB users); a set fits
+/ip/socks/access action not-required                                   # ok: RouterOS fills allow; a rule that is meant to refuse the rest would let everybody in, so the provider asks for it
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits

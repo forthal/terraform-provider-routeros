@@ -133,8 +133,8 @@ var protectiveFalses = map[string][]string{
 }
 
 // UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan
-// can clear: a rule with matchers (chain and action) has to be in noMatchers, and an attribute that protects in another menu is in one of the
-// tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
+// can clear: a rule with matchers (chain and action) has to be in noMatchers, and an attribute that protects in another
+// menu is in one of the tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
 func UndecidedProtection(menu string, rule bool, clears []string, harmless func(attribute string) bool) []string {
 	if _, decided := noMatchers[menu]; decided {
 		return nil

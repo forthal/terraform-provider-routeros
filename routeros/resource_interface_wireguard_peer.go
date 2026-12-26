@@ -38,7 +38,7 @@ func trimmedKey(v interface{}) string { return strings.TrimSpace(v.(string)) }
 // sameTrimmedKey compares the private keys without the white space, which is in the state
 // of a release up to 2.14.0 where RouterOS hides the key from the login. Two
 // empty ones are no match: the plan of a new interface has to say that
-// RouterOS makes the key.
+// RouterOS makes the key. The generated resources use it for every private key.
 func sameTrimmedKey(_, old, new string, _ *schema.ResourceData) bool {
 	return old != "" && (trimmedKey(old) == trimmedKey(new) || SameX25519Key(trimmedKey(old), trimmedKey(new)))
 }
@@ -59,9 +59,6 @@ func SameX25519Key(a, b string) bool {
 	}
 	return clamp(a) != "" && clamp(a) == clamp(b)
 }
-
-// privateKeyEqual is for the private keys of the generated resources.
-func privateKeyEqual(_, old, new string, _ *schema.ResourceData) bool { return SameX25519Key(old, new) }
 
 // validateTrimmedKey refuses white space alone, such as a file with only a line
 // break: trimmedKey makes "" of it, which is no key. The message does not have
@@ -192,7 +189,7 @@ func wireguardPeerKeysDiff(_ context.Context, d *schema.ResourceDiff, _ interfac
 			value := peerKeyValue(attribute, v)
 			auto, none := value == wireguardKeyAuto, noWireguardKey(value)
 			made = auto && noWireguardKey(old) || none && !noWireguardKey(old)
-			changes = made || !auto && !none && value != old && !(attribute == "private_key" && SameX25519Key(value, old))
+			changes = made || !auto && !none && value != old && (attribute != "private_key" || !SameX25519Key(value, old))
 			generated = generated || attribute == "private_key" && auto && made
 		}
 		if made {

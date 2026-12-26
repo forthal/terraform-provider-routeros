@@ -110,6 +110,39 @@ func TestGenerateLate(t *testing.T) {
 	}
 }
 
+// A private key in a new resource is compared as a number, and one that is no private key as a text.
+func TestGeneratePrivateKey(t *testing.T) {
+	f := testFacts(t)
+	const menu = "/ip/dhcp-server/alert"
+	for _, tt := range []struct {
+		arg  string
+		want bool
+	}{{"private-key", true}, {"secret-key", false}} {
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {"+snake(tt.arg)+": {description: A test., list: false}}\nsecrets: {"+snake(tt.arg)+": A test.}")
+		if tt.want {
+			own.Harmless = map[string]string{"private_key": "A test."}
+		}
+		own.Removal["empty"] = append(own.Removal["empty"], snake(tt.arg))
+		for _, dump := range f.syntax {
+			dump[menu+" "+tt.arg] = dump[menu+" on-alert"]
+		}
+		g, err := f.generate(own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src, err := g.source()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(src), "DiffSuppressFunc: sameTrimmedKey,"); got != tt.want {
+			t.Errorf("%s: compared as a key: %v, want %v\n%s", tt.arg, got, tt.want, src)
+		}
+		for _, dump := range f.syntax {
+			delete(dump, menu+" "+tt.arg)
+		}
+	}
+}
+
 // partWith is an own part of testdata with other keys. An attribute replaces the
 // one of its name; what is renamed or left out goes.
 func partWith(t *testing.T, resource, keys string) *ownPart {

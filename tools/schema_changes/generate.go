@@ -1361,7 +1361,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 
 	if secret && kind == "String" && compare == "" && rePrivateKey.MatchString(arg) && !own.Existing {
-		compare = "privateKeyEqual"
+		compare = "sameTrimmedKey"
 	}
 
 	// Where the syntax says more than the standard reads, it would write a type or
@@ -1393,7 +1393,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 				gap("DiffSuppressFunc: what RouterOS makes of an address: %v", err)
 			}
 		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax)); err != nil {
-			if !(ownCompare && ownValidate) {
+			if !ownCompare || !ownValidate {
 				gap("%v", err)
 			}
 		} else {

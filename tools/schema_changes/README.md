@@ -311,7 +311,7 @@ A mistake that showed in one resource is a rule for all that are new:
 - `invalid` and `inactive`, which RouterOS changes by itself, are no attributes. An entry
   in `attributes` brings one back.
 - `raw_value` next to a `value` is sensitive.
-- A private key is compared as the number that it is (`privateKeyEqual`).
+- A private key is compared as the number that it is (`sameTrimmedKey`).
 
 ### Addresses
 

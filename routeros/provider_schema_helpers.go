@@ -1143,7 +1143,7 @@ func AddressComparisons() []AddressRule {
 
 // AddressChecks are the checks that it chooses from: the first one that refuses what RouterOS refused, and nothing else.
 func AddressChecks() []AddressRule {
-	rule := func(name string, f schema.SchemaValidateFunc) AddressRule {
+	rule := func(name string, f func(any, string) ([]string, []error)) AddressRule {
 		return AddressRule{Go: name, Takes: func(v string) bool { _, errs := f(v, ""); return len(errs) == 0 }}
 	}
 	return []AddressRule{
@@ -1152,7 +1152,7 @@ func AddressChecks() []AddressRule {
 		rule("ipv4Network{}.Validate", ipv4Network{}.Validate),
 		rule("ipv4Network{first: true}.Validate", ipv4Network{first: true}.Validate),
 		rule("validation.IsIPv4Address", validation.IsIPv4Address),
-		rule("validateIPv6LocalAddress", validateIPv6LocalAddress), // that of the SDK takes 192.0.2.1, too,
+		rule("validateIPv6LocalAddress", validateIPv6LocalAddress), // that of the SDK takes 192.0.2.1, too
 		rule("validation.IsIPAddress", validation.IsIPAddress),
 	}
 }

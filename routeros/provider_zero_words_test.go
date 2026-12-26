@@ -19,6 +19,7 @@ type zeroWord struct {
 	resource, attribute, word, other string
 	time                             bool // there are more zeros than 0
 	removed                          bool // left out, it goes back to its Default; else the router keeps the value
+	notShown                         bool // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
 }
 
 // zeroWordGroup has resources that one router can have together, with what each needs next to its zeroWord.
@@ -54,6 +55,9 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_ip_hotspot_user_profile": `name = "zero"`,
 		"routeros_ipv6_dhcp_relay":         `name = "zero"` + "\n" + `dhcp_server = ["2001:db8::1"]` + "\n" + zeroWordBridge,
 	}},
+	{name: "e-mail", words: []zeroWord{
+		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true},
+	}},
 	{name: "wireless", pkg: "wireless", words: []zeroWord{
 		{resource: "routeros_capsman_aaa", attribute: "interim_update", word: "disabled", other: "10s", time: true},
 		{resource: "routeros_capsman_aaa", attribute: "mac_caching", word: "disabled", other: "10s", time: true},
@@ -65,9 +69,13 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_interface_wireless_security_profiles": `name = "zero"`,
 	}},
 	{name: "user-manager", pkg: "user-manager", words: []zeroWord{
+		{resource: "routeros_user_manager_attribute", attribute: "vendor_id", word: "standard", other: "Cisco", removed: true},
 		{resource: "routeros_user_manager_limitation", attribute: "reset_counters_interval",
 			word: "disabled", other: "10s", time: true, removed: true},
+		{resource: "routeros_user_manager_limitation", attribute: "reset_counters_start_time",
+			word: "1970-01-01 00:00:00", other: "2030-01-01 00:00:00", removed: true},
 	}, bodies: map[string]string{
+		"routeros_user_manager_attribute":  `name = "zero"` + "\n" + `type_id = 244`,
 		"routeros_user_manager_limitation": `name = "zero"`,
 	}},
 }
@@ -75,7 +83,7 @@ var zeroWordGroups = []zeroWordGroup{
 const zeroWordBridge = `interface = routeros_interface_bridge.zero.name`
 
 // zeroWordSettings are the menus without items.
-var zeroWordSettings = []string{"/caps-man/aaa"}
+var zeroWordSettings = []string{"/caps-man/aaa", "/tool/e-mail"}
 
 func (z zeroWord) path() string {
 	path, _ := testAccProvider.ResourcesMap[z.resource].Schema[MetaResourcePath].Default.(string)
@@ -83,6 +91,40 @@ func (z zeroWord) path() string {
 }
 
 func (z zeroWord) argument() string { return strings.ReplaceAll(z.attribute, "_", "-") }
+
+// check looks at the value on the router. It tells an empty one from one that is not there.
+func (z zeroWord) check(want string) resource.TestCheckFunc {
+	return func(s *terraform.State) error {
+		var item MikrotikItem
+		if slices.Contains(zeroWordSettings, z.path()) { // without a query, as the provider reads them
+			c, err := testProviderClient()
+			if err != nil {
+				return err
+			}
+			items, err := ReadItems(nil, z.path(), c)
+			if err != nil {
+				return err
+			}
+			if len(*items) != 1 {
+				return fmt.Errorf("%s: %d items, want the settings", z.path(), len(*items))
+			}
+			item = (*items)[0]
+		} else if err := testCheckResourceExists(z.resource+".zero", z.path(), &item)(s); err != nil {
+			return err
+		}
+		got, reported := item[z.argument()]
+		if z.notShown && want == z.word {
+			if reported {
+				return fmt.Errorf("%s: RouterOS reports %s = %q, want none", z.path(), z.argument(), got)
+			}
+			return nil
+		}
+		if got != want {
+			return fmt.Errorf("%s: RouterOS reports %s = %q (in the reply: %v), want %q", z.path(), z.argument(), got, reported, want)
+		}
+		return nil
+	}
+}
 
 func zeroIsNone(path, attribute string) bool {
 	return slices.ContainsFunc(zeroWordGroups, func(g zeroWordGroup) bool {
@@ -120,7 +162,7 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 	step := func(value, shown func(zeroWord) string) resource.TestStep {
 		var checks []resource.TestCheckFunc
 		for _, z := range g.words {
-			checks = append(checks, testCheckRouterItemAttr(z.resource+".zero", z.path(), z.argument(), shown(z)))
+			checks = append(checks, z.check(shown(z)))
 		}
 		return resource.TestStep{Config: g.config(value), Check: resource.ComposeAggregateTestCheckFunc(checks...)}
 	}
@@ -195,8 +237,13 @@ func TestZeroReadAsWord(t *testing.T) {
 			f.broken = func(_, path string, item MikrotikItem) bool {
 				for _, z := range g.words {
 					rest, ok := strings.CutPrefix(path, z.path())
-					if ok && (rest == "" || rest == "/set" || strings.HasPrefix(rest, "/*")) && item[z.argument()] == "0" {
-						item[z.argument()] = z.word
+					if !ok || rest != "" && rest != "/set" && !strings.HasPrefix(rest, "/*") || item[z.argument()] != "0" {
+						continue
+					}
+					item[z.argument()] = z.word
+					if z.notShown {
+						delete(item, z.argument())
+						item["!"+z.argument()] = ""
 					}
 				}
 				return false
@@ -251,6 +298,9 @@ func TestZeroReadAsWordPlan(t *testing.T) {
 		for _, zero := range zeros {
 			check(z.word, text(zero), text(z.word))
 			check(z.other, text(zero), text(zero))
+		}
+		if z.notShown {
+			check("25", text("0"), text("0")) // the port of a new router
 		}
 		check(z.word, text(z.word), text(z.word))
 		check(z.word, text(z.other), text(z.other))

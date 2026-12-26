@@ -75,6 +75,12 @@ attributes:
     read_only: String
     description: State of this certificate, `ok` when it can be used.
   disk:
+    reads:
+      "?": >-
+        Not measured. A CHR takes only none and shows it as none. The name of a disk needs a router with one, see in_use.
+      by@?: >-
+        Not measured, for the same reason. A disk that is in the configuration and that another write took away is in the
+        next plan.
     words: open
     description: >-
       Name of the disk for images and data, or `none`. It needs a file system that apps can use, such as ext4.

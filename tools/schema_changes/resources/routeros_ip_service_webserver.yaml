@@ -41,18 +41,42 @@ attributes:
   graphs_secure:
     description: The graphs of `/tool/graphing`, over HTTPS.
   index_plain:
+    reads:
+      by@*: >-
+        The resource writes the page off again after a write that turned it on (writeWebserver), so one that only the
+        router has off stays off. A write that has WebFig or the graphs on over HTTP turns it on also next to false, so
+        webserverIndexDiff refuses that in the plan.
     description: >-
       The start page and its files, over HTTP. `false` has an effect only while WebFig and the graphs are off over HTTP,
       too, so a plan with one of them on is refused. When `webfig_plain` and `graphs_plain` are turned off, the page can
       stay on: `index_plain = false` turns it off.
   index_secure:
+    reads:
+      by@*: >-
+        The resource writes the page off again after a write that turned it on (writeWebserver), so one that only the
+        router has off stays off. A write that has WebFig or the graphs on over HTTPS turns it on also next to false, so
+        webserverIndexDiff refuses that in the plan.
     description: >-
       The start page and its files, over HTTPS. `false` has an effect only while WebFig and the graphs are off over HTTPS,
       too, so a plan with one of them on is refused. When `webfig_secure` and `graphs_secure` are turned off, the page can
       stay on: `index_secure = false` turns it off.
   rest_plain:
+    reads:
+      "?": >-
+        Not measured, as no would cut the connection of the probe. It is yes or no, as the other parts of this menu, and
+        RouterOS shows those as true and false, which the attribute takes.
+      by@?: >-
+        Not measured, for the same reason. The other parts that the probe wrote change only the start page. A value that
+        is in the configuration and that another write changed is in the next plan.
     description: The REST API, over HTTP. `false` locks out a provider with an `http://` address.
   rest_secure:
+    reads:
+      "?": >-
+        Not measured, as no would cut the connection of the probe. It is yes or no, as the other parts of this menu, and
+        RouterOS shows those as true and false, which the attribute takes.
+      by@?: >-
+        Not measured, for the same reason. The other parts that the probe wrote change only the start page. A value that
+        is in the configuration and that another write changed is in the next plan.
     description: The REST API, over HTTPS. `false` locks out a provider with an `https://` address.
   scep_plain:
     description: The SCEP server, over HTTP.

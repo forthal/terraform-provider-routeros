@@ -60,6 +60,66 @@ func TestAccToolSmsAllowedNumber(t *testing.T) {
 	})
 }
 
+// The PIN goes to the router only when it changes (sentOnChange), so no other write may clear it, as each clears the
+// numbers. Only on a virtual router, which has no card to lock: three wrong PINs would lock it. The answers do not have
+// the PIN.
+func TestAccToolSmsPinStays(t *testing.T) {
+	const path, pin = "/tool/sms", "4711"
+	testRequireCHR(t, "it writes a PIN that is wrong for any card")
+	others := MikrotikItem{"allowed-number": "+447700900001", "channel": "1", "polling": "yes", "port": "none", "receive-enabled": "yes",
+		"remove-sent-sms-after-send": "yes", "secret": "t068", "sms-storage": "modem"}
+	fields := slices.Sorted(maps.Keys(others))
+	if item, err := testReadItem(path, nil); err != nil || item["sim-pin"] != "" {
+		t.Fatalf("the router has a PIN already, or cannot be read: %v", err)
+	}
+	testWithClients(t, func(t *testing.T, _ Client) {
+		testRestoreItem(t, path, nil, slices.Concat([]string{"!allowed-number"}, slices.DeleteFunc(slices.Clone(fields),
+			func(field string) bool { return field == "allowed-number" }))...)
+		t.Cleanup(func() {
+			if err := testSet(path, MikrotikItem{"sim-pin": ""}); err != nil {
+				t.Error("the PIN was not cleared: " + strings.ReplaceAll(clearError(err), pin, "(the PIN)"))
+			}
+		})
+		// after writes the PIN and then the item, and tells what is there then.
+		after := func(item MikrotikItem) string {
+			t.Helper()
+			for _, write := range []MikrotikItem{{"sim-pin": pin}, item} {
+				if len(write) == 0 {
+					continue
+				}
+				if err := testSet(path, write); err != nil {
+					return "refused: " + strings.ReplaceAll(clearError(err), pin, "(the PIN)")
+				}
+			}
+			now, err := testReadItem(path, nil)
+			switch {
+			case err != nil:
+				t.Fatal("the settings cannot be read")
+			case now["sim-pin"] == pin:
+				return "stays"
+			case now["sim-pin"] == "":
+				return "cleared"
+			}
+			return "another value"
+		}
+		alone := after(nil)
+		if alone != "stays" {
+			testAnswer(t, "the PIN alone: %s", alone)
+			t.Fatal("the PIN cannot be read back, so nothing is known about the other writes")
+		}
+		var answers []string
+		for _, field := range fields {
+			got := after(MikrotikItem{field: others[field]})
+			answers = append(answers, field+": "+got)
+			if got != "stays" {
+				t.Errorf("after a write of %s: %s", field, got)
+			}
+		}
+		answers = append(answers, "all of them: "+after(maps.Clone(others)), "an empty PIN: "+after(MikrotikItem{"sim-pin": ""}))
+		testAnswer(t, "%s", strings.Join(answers, "; "))
+	})
+}
+
 // What the example has, without a modem: the next plan is empty.
 func TestAccToolSmsNumbers(t *testing.T) {
 	const sms = "routeros_tool_sms.test"
@@ -157,6 +217,21 @@ func TestRemovedSmsSecret(t *testing.T) {
 	run(refused, sms(on, number), "hidden from", "the policy sensitive")
 	byHand(MikrotikItem{"secret": ""})
 	run(plan, sms(on, number, `secret = ""`), "1 to change")
+	run(plan, sms("receive_enabled = false", number), "receive_enabled = false")
+
+	// What the plan does not know yet, the apply does.
+	input := func(value string, args ...string) string {
+		return "resource \"terraform_data\" \"it\" {\n  input = " + value + "\n}\n" + sms(args...)
+	}
+	const known = "terraform_data.it.output"
+	enabled, theSecret := input("true", "receive_enabled = "+known, number), input(`"t055-unknown"`, on, number, "secret = "+known)
+	run(plan, enabled, "1 to add, 1 to change")
+	run("!"+apply, enabled, missing)
+	onRouter("no", "", "+447700900001")
+	run(plan, theSecret, "2 to change")
+	run(apply, theSecret, "2 changed")
+	onRouter("yes", "t055-unknown", "+447700900001")
+	run(apply, sms(number), off)
 
 	// Two of them, and all.
 	run(apply, sms(on, secret, number, "channel = 1"), "1 changed")

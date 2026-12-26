@@ -55,8 +55,9 @@ func ResourceToolSms() *schema.Resource {
 			Type:      schema.TypeString,
 			Optional:  true,
 			Sensitive: true,
-			Description: "What a message has to have after `:cmd` to run a script. A plan after which the router " +
-				"receives messages without one is refused: write `\"\"` if that is what you want.",
+			Description: "What a message has to have after `:cmd` to run a script. A plan with `receive_enabled = true` " +
+				"and no secret, or one that removes the secret while the router receives, is refused: write " +
+				"`\"\"` if that is what you want.",
 		},
 		"sim_pin": {
 			Type:      schema.TypeString,

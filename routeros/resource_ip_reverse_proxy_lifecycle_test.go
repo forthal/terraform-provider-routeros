@@ -11,7 +11,7 @@ var lifecycleIpReverseProxy = lifecycle{
 		"certificate": {ref{"routeros_system_certificate.a.name", "lifecycle-a"}, ref{"routeros_system_certificate.b.name", "lifecycle-b"}},
 		"comment":     {"lifecycle", "lifecycle changed"},
 		"disabled":    {true, true},
-		"ip_address":  {"192.0.2.1", "2001:db8::1"},
+		"ip_address":  {"192.0.2.1", "192.0.2.2"},
 		"port":        {8080, 8081},
 		"sni":         {"a.example.com", "b.example.com"},
 	},

@@ -28,6 +28,8 @@ example: |
     ip_address  = "192.168.88.10"
     port        = 8080
   }
+extra:
+  - {kind: own, set: CustomizeDiff, to: reverseProxyAddressDiff, why: "RouterOS keeps an IPv6 address when it is given an IPv4 one."}
 setup:
   needs:
     - {menu: /certificate, set: {name: t012-cert1, common-name: t012-cert1, key-size: prime256v1}}
@@ -42,7 +44,9 @@ attributes:
       that no client can connect.
   ip_address:
     list: false
-    description: IP address of the web server.
+    description: >-
+      IP address of the web server. Another one changes the rule, but from an IPv6 address to an IPv4 one Terraform
+      replaces it, as RouterOS would keep the IPv6 address.
   port:
     description: TCP port of the web server. It has to speak plain HTTP there, also on 443.
   sni:
@@ -54,6 +58,6 @@ test:
     certificate: {object: /certificate}
     comment: [lifecycle, lifecycle changed]
     disabled: [true, true]
-    ip_address: [192.0.2.1, "2001:db8::1"]
+    ip_address: [192.0.2.1, 192.0.2.2] # TestAccIpReverseProxyAddressFamily has IPv6.
     port: [8080, 8081]
     sni: [a.example.com, b.example.com]

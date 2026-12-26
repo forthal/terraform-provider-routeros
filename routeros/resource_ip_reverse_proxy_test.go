@@ -1,9 +1,14 @@
 package routeros
 
 import (
+	"fmt"
+	"os"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 // A rule that is on, as in the example: the common test keeps its rules off, as the first one
@@ -11,7 +16,7 @@ import (
 // has a port of its own first. Nobody has the address of the web server (RFC 5737).
 func TestAccIpReverseProxyRunning(t *testing.T) {
 	const proxy = "routeros_ip_reverse_proxy.test"
-	service := []string{"name=reverse-proxy"}
+	service := []string{"name=reverse-proxy", "dynamic=false"} // The others are connections, also those to www-ssl on the same port.
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			testRequireCHR(t, "the router listens for clients then")
@@ -71,5 +76,78 @@ func testSetPort(t *testing.T, service []string, port string) {
 	}
 	if err := c.SendRequest(crudPost, &URL{Path: url}, MikrotikItem{".id": item[".id"], "port": port}, nil); err != nil {
 		t.Fatal(err)
+	}
+}
+
+// RouterOS takes an IPv4 address in place of an IPv6 one, and keeps the IPv6 one. The answer says
+// so for a request without the provider, which replaces the rule then.
+func TestAccIpReverseProxyAddressFamily(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	const path, proxy = "/ip/reverse-proxy", "routeros_ip_reverse_proxy.test"
+	testWithClients(t, func(t *testing.T, c Client) {
+		id := &ItemId{Id, testAddItem(t, c, path, MikrotikItem{"disabled": "yes", "sni": "t068-asked.example.com",
+			"ip-address": "2001:db8::1", "port": "8080"})}
+		_, err := UpdateItem(id, path, MikrotikItem{"ip-address": "192.0.2.1"}, c)
+		items, readErr := ReadItems(id, path, c)
+		if readErr != nil || len(*items) != 1 {
+			t.Fatalf("%v, %v", items, readErr)
+		}
+		testAnswer(t, "192.0.2.1 written over 2001:db8::1: %v; then ip-address shows %q", err, (*items)[0]["ip-address"])
+	})
+	for _, name := range testNames {
+		t.Run(name+" with Terraform", func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			step := func(address string, action plancheck.ResourceActionType) resource.TestStep {
+				return resource.TestStep{
+					Config: providerConfig + fmt.Sprintf(`
+resource "routeros_ip_reverse_proxy" "test" {
+  disabled   = true
+  sni        = "t068.example.com"
+  ip_address = %q
+  port       = 8080
+}
+`, address),
+					ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{plancheck.ExpectResourceAction(proxy, action)}},
+					Check:            testCheckRouterItemAttr(proxy, path, "ip-address", address),
+				}
+			}
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy(path, "routeros_ip_reverse_proxy"),
+				Steps: []resource.TestStep{
+					step("192.0.2.1", plancheck.ResourceActionCreate),
+					step("2001:db8::1", plancheck.ResourceActionUpdate),
+					step("2001:db8::2", plancheck.ResourceActionUpdate),
+					step("192.0.2.2", plancheck.ResourceActionReplace),
+				},
+			})
+		})
+	}
+}
+
+func TestReverseProxyAddressDiff(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, tt := range []struct {
+		from, to string
+		replaced bool
+	}{
+		{"192.0.2.1", "192.0.2.2", false},
+		{"192.0.2.1", "2001:db8::1", false},
+		{"2001:db8::1", "2001:db8::2", false},
+		{"2001:db8::1", "192.0.2.1", true},
+		{"::ffff:192.0.2.1", "192.0.2.1", true}, // RouterOS keeps it apart from the IPv4 address.
+	} {
+		diff, err := staticTestDiff(ResourceIpReverseProxy(), &terraform.InstanceState{ID: "*1",
+			Attributes: map[string]string{"ip_address": tt.from, "port": "8080", "sni": "a.example.com"}},
+			map[string]cty.Value{"ip_address": cty.StringVal(tt.to), "port": cty.NumberIntVal(8080), "sni": cty.StringVal("a.example.com")})
+		if err != nil || diff == nil {
+			t.Fatalf("%s to %s: %v, %v", tt.from, tt.to, diff, err)
+		}
+		if diff.RequiresNew() != tt.replaced {
+			t.Errorf("%s to %s: replaced is %v", tt.from, tt.to, diff.RequiresNew())
+		}
 	}
 }

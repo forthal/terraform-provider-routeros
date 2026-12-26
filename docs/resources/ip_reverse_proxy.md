@@ -16,7 +16,7 @@ resource "routeros_ip_reverse_proxy" "app" {
 
 ### Required
 
-- `ip_address` (String) IP address of the web server.
+- `ip_address` (String) IP address of the web server. Another one changes the rule, but from an IPv6 address to an IPv4 one Terraform replaces it, as RouterOS would keep the IPv6 address.
 - `port` (Number) TCP port of the web server. It has to speak plain HTTP there, also on 443.
 - `sni` (String) The host name, exactly as clients ask for it. A `*` matches nothing.
 

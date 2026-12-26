@@ -83,6 +83,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 	},
+	"/ip/socks/access": {
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		dst-address=192.0.2.1
+		dst-port=80
+		src-address=2001:db8:1::/64
+		src-port=1024`,
+	},
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -182,6 +190,11 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
 		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/socks/access",
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		action=deny | allow`,
 	},
 	{path: "/ip/socks/users",
 		item: MikrotikItem{"disabled": "yes", "name": "t012a", "password": "t012a"},

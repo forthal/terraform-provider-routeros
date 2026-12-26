@@ -135,7 +135,20 @@ func nothingMeasured(tried, without []string, existing bool) error {
 // needs no other run for that: its settings have answered whether a write of one changes
 // another, or it has one argument only, which was written and read. The measurement takes
 // two items that differ in another argument, and there is none. A reason (by@?) is no answer.
+// In any other menu it is enough that arguments were read, and that none of those is left:
+// what is left took no value of the probe, so there was nothing to clear. An argument that
+// took one, and was not measured all the same, is a fault of the measurement.
 func answersEnough(r probeResults) bool {
+	read, left := false, false
+	for key, a := range r.reads {
+		if len(a.shown) > 0 {
+			b, asked := r.cleared[key]
+			read, left = true, left || asked && !b.guarded
+		}
+	}
+	if read && !left {
+		return true
+	}
 	for _, a := range r.reads {
 		for by := range a.by {
 			if by != byNot {

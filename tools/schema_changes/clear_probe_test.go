@@ -781,6 +781,24 @@ func TestAnswersEnough(t *testing.T) {
 	if answersEnough(probeResults{cleared: one}) {
 		t.Error("no answer is enough")
 	}
+	// A menu of items, such as /ip/reverse-proxy: what add requires was read, and is not among
+	// those that something clears.
+	read, refused := readAnswers{shown: shown}, readAnswers{why: "input does not match any value of vrf"}
+	for name, tt := range map[string]struct {
+		reads   map[string]readAnswers
+		guarded bool
+		want    bool
+	}{
+		"no value of those that are left":        {map[string]readAnswers{"/a port": read, "/a x": refused}, false, true},
+		"one of them took a value":               {map[string]readAnswers{"/a port": read, "/a x": read}, false, false},
+		"one took a value, and the guard is why": {map[string]readAnswers{"/a port": read, "/a x": read}, true, true},
+		"nothing read":                           {map[string]readAnswers{"/a port": refused, "/a x": refused}, false, false},
+	} {
+		cleared := map[string]clearBehavior{"/a x": {Obs: clearUnknown, guarded: tt.guarded}, "/a y": {Obs: clearUnknown}}
+		if got := answersEnough(probeResults{cleared: cleared, reads: tt.reads}); got != tt.want {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
 }
 
 func TestClearedFile(t *testing.T) {

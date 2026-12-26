@@ -1,0 +1,31 @@
+resource: routeros_tool_graphing
+menu: /tool/graphing
+file: tool_graphing_settings # resource_tool_graphing.go has the three resources for the graphs, by hand
+docs: https://manual.mikrotik.com/docs/cli-reference/tool/graphing/
+description: >-
+  Settings for all graphs of the router. What has a graph, and who may see it, is in `routeros_tool_graphing_interface`,
+  `routeros_tool_graphing_queue` and `routeros_tool_graphing_resource`.
+secrets: {}
+in_use:
+  page_refresh: It is a number of seconds or the word never, and names no item.
+example: |
+  resource "routeros_tool_graphing" "graphing" {
+    store_every  = "hour"
+    page_refresh = "60"
+  }
+attributes:
+  page_refresh:
+    words: open
+    description: After how many seconds a page with graphs loads again, or `never`.
+    own:
+      - {kind: dump, set: ValidateFunc, to: 'ValidationWholeNumber(1, 4294967295, "never")', why: "The dumps have only the word."}
+      - {kind: dump, set: DiffSuppressFunc, to: HexEqual, why: "The same."}
+  store_every:
+    words: closed
+    description: How often to write the data of the graphs to the disk. A crash loses what is newer.
+test:
+  values:
+    page_refresh: ["600", never]
+    store_every: [hour, 24hours]
+probe:
+  page_refresh: What is the smallest and the largest number that it takes?

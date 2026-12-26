@@ -1,0 +1,102 @@
+resource: routeros_ip_socks
+menu: /ip/socks
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/
+description: >-
+  The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access`
+  that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the
+  networks behind it. The resource needs a `depends_on` with those rules and with the users: only then does the server
+  start after them, and stop before them in a `terraform destroy`, which turns it off. The removal of `enabled` from the
+  configuration turns it off, too. **To remove rules or users and keep this resource, turn the server off and apply that
+  first**: in one apply, Terraform removes the rules before it turns the server off.
+secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf1}}
+    - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
+    - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
+    - {menu: /ip/vrf, set: {name: t012-extra2, interfaces: t012-extra-vrf2}}
+  other: {vrf: t012-extra2}
+in_use:
+  vrf: >-
+    RouterOS deletes a VRF in use, and the menu shows its number, *1 (7.24.8, 7.25.3 and 7.26rc4,
+    TestAccIpSocksQuestions). The next plan sets the name again.
+careful:
+  enabled:
+    only: [false]
+    why: >-
+      A server that is on without a password is a proxy for everybody who reaches its port. The probe changes one field
+      at a time, so it would run like that for a while.
+removal:
+  keep: [connection_idle_timeout]
+extra:
+  - {kind: own, set: CustomizeDiff, to: socksDiff, why: "RouterOS takes a password with version 4, which has none, and a line that is removed can take the password from a server that runs."}
+  - {kind: own, set: DeleteContext, to: deleteSocks(resSchema), why: "The access rules and the users go with a destroy. A server that stays on would then let everybody through."}
+example: |
+  variable "socks_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_socks_users" "admin" {
+    name     = "admin"
+    password = var.socks_password
+  }
+
+  resource "routeros_ip_socks_access" "lan" {
+    action      = "allow"
+    src_address = "192.168.88.0/24"
+  }
+
+  # What no rule matches is allowed, so the last rule refuses the rest.
+  resource "routeros_ip_socks_access" "rest" {
+    action = "deny"
+
+    depends_on = [routeros_ip_socks_access.lan]
+  }
+
+  resource "routeros_ip_socks" "socks" {
+    enabled     = true
+    version     = "5"
+    auth_method = "password"
+
+    # The server starts after its rules and users, and a destroy stops it before them.
+    depends_on = [routeros_ip_socks_access.rest, routeros_ip_socks_users.admin]
+  }
+attributes:
+  auth_method:
+    words: closed
+    description: >-
+      `password` asks for a user of `routeros_ip_socks_users` and needs `version = "5"`, which is not the default: a plan
+      with version 4 is refused, also while the server is off. Without any user the server then refuses everybody.
+      `none` asks for nothing. A plan that removes `password` while the server stays on is refused, too: write `none` for
+      a server without passwords.
+  connection_idle_timeout:
+    description: How long a connection without traffic stays open.
+  enabled:
+    description: >-
+      Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there
+      leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
+  max_connections:
+    description: How many connections can be open at a time.
+  port:
+    description: TCP port of the server.
+  version:
+    words: closed
+    description: >-
+      The version of SOCKS that clients have to use, `4` or `5`; the server refuses the other one. Version 4 knows no
+      password.
+  vrf:
+    list: false
+    description: >-
+      Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows its number here, such as
+      `*1`, so set another one first.
+test:
+  values:
+    auth_method: [none, password]
+    connection_idle_timeout: [3m, 5m]
+    max_connections: [100, 300]
+    port: [1081, 1082]
+    version: ["4", "5"]
+    vrf: {object: /ip/vrf}
+probe:
+  version: RouterOS takes 4 next to auth-method=password. Does the server then ask for no password? The plan refuses it.

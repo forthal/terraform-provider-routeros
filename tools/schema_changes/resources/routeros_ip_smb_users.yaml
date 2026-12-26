@@ -1,0 +1,39 @@
+resource: routeros_ip_smb_users
+menu: /ip/smb/users
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/smb/users/
+description: >-
+  A user of the SMB server. The router has one by itself, `guest`: import it to disable it, with `disabled = true`.
+  **After the import, a destroy removes it from the router for good**: one that is added again is a user as any other. To
+  leave it there, take it out of the configuration with a `removed` block that has `destroy = false`, or with
+  `terraform state rm`.
+replaced: {}
+secrets: {}
+example: |
+  variable "smb_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_smb_users" "backup" {
+    name      = "backup"
+    password  = var.smb_password
+    read_only = false
+  }
+attributes:
+  name:
+    description: Name to log in with.
+  password:
+    description: Password to log in with. Set one, or RouterOS has an empty password for the user.
+  read_only:
+    description: >-
+      The user can read files and not change them, whatever the share allows. The manual has `true` as the default, and
+      RouterOS has `false`.
+test:
+  values:
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    name: [lifecycle, lifecycle-changed]
+    password: [lifecycle-Test-1, lifecycle-Test-2]
+    read_only: [false, true]
+probe:
+  password: Can a client log in as a user with an empty password, without one?

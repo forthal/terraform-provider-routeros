@@ -49,6 +49,7 @@
 /ip/ipsec/policy/group interface
 /ip/nat-pmp/interfaces forced-ip
 /ip/route blackhole,check-gateway,distance,gateway,pref-src,scope,target-scope,vrf-interface
+/ip/socks/access dst-address,dst-port,src-address,src-port
 /ip/upnp/interfaces forced-ip
 /ipv6/dhcp-client custom-iana-id,custom-iapd-id,pool-prefix-length
 /ipv6/dhcp-server/binding allow-dual-stack-queue,insert-queue-before,parent-queue,queue-type

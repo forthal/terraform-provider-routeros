@@ -128,7 +128,7 @@ func TestGenerateRuleWithMatchers(t *testing.T) {
 		{"/ip/proxy/access", "", true},
 		{"/ip/proxy/direct", "", true},
 		{"/ip/proxy/cache", "", true},
-		{"/ip/socks/access", "", true},
+		{"/ip/socks/access", "", false}, // in noMatchers
 		{"/ip/firewall/calea", "", true},
 		{"/system/logging", "", true},
 		{"/system/logging", "harmless: {action: A test.}\n", false},

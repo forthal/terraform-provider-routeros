@@ -1110,6 +1110,14 @@
 /ip/settings tcp-timestamps single values=disabled,enabled
 /ip/smb enabled single values=auto,no
 /ip/smb interfaces list order=kept dup=refused duperr=failure:%20duplicate%20interface values=ether2,ether3
+/ip/smb/shares directory both order=other dup=other values=t012-share1,t012-share2 read=/t012-share1,/t012-share2
+/ip/smb/shares invalid-users list order=kept dup=kept values=t012-extra1,t012-extra2
+/ip/smb/shares valid-users list order=kept dup=kept values=t012-extra1,t012-extra2
+/ip/socks vrf single values=t012-extra1,t012-extra2
+/ip/socks/access dst-address both order=kept dup=kept values=192.0.2.1,192.0.2.2
+/ip/socks/access dst-port single values=80,443
+/ip/socks/access src-address single values=2001:db8:1::/64,2001:db8:2::/64
+/ip/socks/access src-port single values=1024,2048
 /ip/ssh ciphers list order=kept dup=refused duperr=failure:%20cipher%20name%20can't%20repeat values=3des-cbc,aes-cbc
 /ip/ssh forwarding-enabled single values=both,no
 /ip/ssh host-key-type single values=ed25519,rsa
@@ -1337,6 +1345,8 @@
 /ipv6/nd/prefix 6to4-interface single values=ether2,ether3
 /ipv6/nd/prefix interface single values=bridge,ether2
 /ipv6/nd/prefix prefix single values=2001:db8:1::/64,2001:db8:2::/64
+/ipv6/nd/proxy address single values=2001:db8::1,2001:db8::2
+/ipv6/nd/proxy interface single values=t012-extra1,t012-extra2
 /ipv6/nd/settings router-advertisement-ignored-options list order=sorted dup=dropped values=dns,mtu
 /ipv6/pool prefix single values=2001:db8::/48,2001:db8:1::/48
 /ipv6/route blackhole unknown # no sample value

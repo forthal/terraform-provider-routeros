@@ -266,6 +266,56 @@ func TestGenerateQuietList(t *testing.T) {
 	}
 }
 
+// A comparison or a check by hand next to an answer of RouterOS is an error, unless its entry knows what the answer gives.
+func TestGenerateAddressByHand(t *testing.T) {
+	const compare, check = "set: DiffSuppressFunc, to: x", `set: ValidateFunc, to: ""`
+	const v4, v6, server = "routeros_interface_bridge_nat", "routeros_ipv6_firewall_raw", "routeros_system_ntp_client_servers"
+	for _, tt := range []struct{ resource, attribute, entry, gap string }{
+		{v6, "src_address", compare, "src_address: DiffSuppressFunc: the answers of RouterOS about addresses give singleHostEqual: leave"},
+		{v6, "src_address", compare + ", despite: singleHostEqual", ""},
+		{v6, "src_address", compare + ", despite: ipTextEqual", "give singleHostEqual: leave"},
+		{v4, "src_address", check, "src_address: ValidateFunc: the answers of RouterOS about addresses give ipv4Network{first: true}.Validate: leave"},
+		{v4, "src_address", check + `, despite: "ipv4Network{first: true}.Validate"`, ""},
+		{v6, "src_address", check, "src_address: ValidateFunc: the answers of RouterOS about addresses give"},
+		{server, "address", check, ""}, // It takes names, so the answers say nothing about a check.
+		{server, "address", check + ", despite: none", "address: ValidateFunc: despite: no answer"},
+		{v6, "content", check + ", despite: none", "content: ValidateFunc: despite: no answer"},
+	} {
+		f := testFacts(t)
+		own := partWith(t, "../../resources/"+tt.resource, "attributes: {"+tt.attribute+": {list: false, description: A test., own: [{kind: own, "+tt.entry+", why: A test.}]}}")
+		_, err := f.generate(own)
+		if tt.gap == "" && err != nil || tt.gap != "" && (err == nil || !strings.Contains(err.Error(), tt.gap)) {
+			t.Errorf("%s %s, %s: want %q, got %v", tt.resource, tt.attribute, tt.entry, tt.gap, err)
+		}
+	}
+}
+
+// The raw form of a value is as sensitive as the value can be, in a new resource.
+func TestGenerateRawForm(t *testing.T) {
+	const menu = "/ip/dhcp-server/alert"
+	f := testFacts(t)
+	for _, menus := range f.menus {
+		if info, ok := menus[menu]; ok {
+			info.Read = append(slices.Clone(info.Read), "raw-on-alert", "raw-other")
+			menus[menu] = info
+		}
+	}
+	const attributes = "attributes: {raw_on_alert: {read_only: String, description: Raw one.}, raw_other: {read_only: String, description: Raw two.}}\n"
+	for keys, want := range map[string]bool{"": true, "not_secrets: {raw_on_alert: A test.}": false, "existing: true": false} {
+		g, err := f.generate(partWith(t, "routeros_ip_dhcp_server_alert", attributes+keys))
+		if err != nil {
+			t.Errorf("%q: %v", keys, err)
+			continue
+		}
+		for _, a := range g.attributes {
+			sensitive := slices.ContainsFunc(a.fields, func(f field) bool { return f.name == "Sensitive" })
+			if a.name == "raw_on_alert" && sensitive != want || a.name == "raw_other" && sensitive {
+				t.Errorf("%q: %s is sensitive: %v", keys, a.name, sensitive)
+			}
+		}
+	}
+}
+
 // A list of addresses is compared by its values, and stops the generator where nobody asked RouterOS.
 func TestGenerateAddressList(t *testing.T) {
 	f := testFacts(t)
@@ -562,7 +612,8 @@ func TestMatchers(t *testing.T) {
 		{"/ip/firewall/raw", "dst-limit", "String", ""},
 		{"/ip/firewall/raw", "src-address-type", "Set", `NegatableListElem("unicast", "local"`},
 		{"/ip/firewall/raw", "packet-size", "String", "numberRange{negated: true}.Validate"},
-		{"/ipv6/firewall/raw", "dst-address", "String", "ImplicitSingleHostCIDR6"},
+		{"/ipv6/firewall/filter", "dst-address", "String", "ImplicitSingleHostCIDR6"},
+		{"/ipv6/firewall/raw", "dst-address", "String", "DiffSuppressFunc: singleHostEqual"}, // measured
 		{"/interface/bridge/nat", "src-mac-address", "String", "ValidationMacAddressWithMask"},
 		{"/interface/bridge/nat", "vlan-id", "String", "bridgeFilterNumber(4095).Validate"},
 		{"/interface/bridge/nat", "mac-protocol", "String", "macProtocols.Validate"},

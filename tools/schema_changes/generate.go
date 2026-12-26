@@ -253,6 +253,9 @@ type ownChange struct {
 	Set  string `yaml:"set"`
 	To   string `yaml:"to"` // empty: the field goes away
 	Why  string `yaml:"why"`
+	// Despite is what the generator would take from the answers about addresses, where
+	// another comparison or check is right all the same: its Go, or none.
+	Despite string `yaml:"despite"`
 }
 
 func (c ownChange) check() error {
@@ -1426,27 +1429,48 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 
 	// How an address can be written, RouterOS has to say: the syntax does not.
+	var answered map[string]string // what its answers give for a field
 	if len(addressQuestions(arg, syntax)) > 0 && slices.Contains([]string{"String", "List", "Set"}, kind) && !own.Existing && !secret && a.Use == "" {
 		list := kind != "String"
+		only := onlyAddresses(syntax) && !list
+		var c, v string
 		answers, err := f.addressesOf(own.Menu, arg)
 		if err != nil { // The standard would be a guess, also where it has a comparison.
-			if !ownCompare || !ownValidate && !list {
-				gap("DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: %v; or both in own", err)
-			}
-		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax) && !list); err != nil {
+			err = fmt.Errorf("DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: %w; or both in own", err)
+		} else {
+			c, v, err = addressRules(answers, validate, only)
+		}
+		switch {
+		case err != nil:
 			if !ownCompare || !ownValidate && !list {
 				gap("%v", err)
 			}
-		} else if list {
-			// The probe wrote a list with this one value. Its check would be that of an element.
-			switch {
-			case c == "ipTextEqual" && compare == "":
-				compare = "addressListEqual"
-			case c != "" && compare == "" && !ownCompare:
-				gap("DiffSuppressFunc: the list needs %s for each value: one in own", c)
-			}
-		} else {
+		case !list:
 			compare, validate = c, v
+			answered = map[string]string{"DiffSuppressFunc": c}
+			if refusalsCount(answers, only) {
+				answered["ValidateFunc"] = v
+			}
+		// The probe wrote a list with this one value. Its check would be that of an element.
+		case c == "" || c == "ipTextEqual":
+			if c != "" {
+				c = "addressListEqual"
+			}
+			compare = cmp.Or(compare, c)
+			answered = map[string]string{"DiffSuppressFunc": c}
+		case compare == "" && !ownCompare:
+			gap("DiffSuppressFunc: the list needs %s for each value: one in own", c)
+		}
+	}
+	// One by hand next to an answer was a guess before it, or it has a reason that knows the answer.
+	for _, entry := range a.Own {
+		switch gives, ok := answered[entry.Set]; {
+		case !ok && entry.Despite != "":
+			errs = append(errs, fmt.Errorf("%s: %s: %s: despite: no answer of RouterOS about addresses gives one", own.Resource, name, entry.Set))
+		case ok && entry.Despite != cmp.Or(gives, "none"):
+			gives = cmp.Or(gives, "none")
+			errs = append(errs, fmt.Errorf("%s: %s: %s: the answers of RouterOS about addresses give %s: leave this entry of own out, or say in why what they lack, with despite: %s",
+				own.Resource, name, entry.Set, gives, gives))
 		}
 	}
 

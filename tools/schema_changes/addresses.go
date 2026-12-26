@@ -279,13 +279,17 @@ func (f *facts) addressesOf(menu, arg string) (map[string]string, error) {
 	return out, nil
 }
 
+// refusalsCount tells whether a refused address says what the argument takes: it takes only addresses, and no names.
+func refusalsCount(answers map[string]string, only bool) bool {
+	name := answers[addressName]
+	return only && (name == "" || name == addressRefused)
+}
+
 // addressRules chooses the comparison and the check of an argument by what RouterOS did
 // with the addresses. check is what the syntax alone gives. Where it takes other values,
 // too, a refusal says nothing about those, and check stays.
 func addressRules(answers map[string]string, check string, only bool) (compare, validate string, err error) {
-	if name := answers[addressName]; name != "" && name != addressRefused {
-		only = false
-	}
+	only = refusalsCount(answers, only)
 	answers = maps.Clone(answers)
 	delete(answers, addressName)
 	var taken, refused []string

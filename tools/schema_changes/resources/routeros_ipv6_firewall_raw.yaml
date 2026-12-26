@@ -64,9 +64,6 @@ attributes:
   dst_address:
     list: false
     description: Destination address or network. With `!` in front, all others.
-    own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter."}
-      - {kind: own, set: ValidateFunc, to: "", why: "The same: the plan refuses nothing that RouterOS could take."}
   dst_address_list:
     description: Name of an address list with the destination. With `!` in front, all others.
   dst_address_type:
@@ -181,9 +178,6 @@ attributes:
   src_address:
     list: false
     description: Source address or network. With `!` in front, all others.
-    own:
-      - {kind: own, set: DiffSuppressFunc, to: ImplicitSingleHostCIDR6, why: "Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter."}
-      - {kind: own, set: ValidateFunc, to: "", why: "The same: the plan refuses nothing that RouterOS could take."}
   src_address_list:
     description: Name of an address list with the source. With `!` in front, all others.
   src_address_type:
@@ -275,7 +269,7 @@ test:
     priority: ["1", "!0"]
     protocol: ["tcp", "tcp"]
     random: ["10", "20"]
-    src_address: ["2001:db8:3::/64", "2001:db8:4::1/128"]
+    src_address: ["2001:db8:3::/64", "2001:db8:4::/64"]
     src_address_list: ["lifecycle-a", "!lifecycle-b"]
     src_address_type: [["unicast"], ["!local"]]
     src_mac_address: ["02:00:00:00:00:01", "!02:00:00:00:00:02"]
@@ -285,6 +279,9 @@ test:
     time: [["8h-16h", "mon", "tue"], ["9h-17h", "sat"]]
     tls_host: ["a.example.com", "!*.example.com"]
     tos: ["16", "32"]
+  spelled:
+    dst_address: {as: "!2001:db8:2::1", why: RouterOS shows a single address with its length.}
+    src_address: {as: "2001:DB8:4:0::77/64", why: RouterOS keeps only the network and the short form of an address.}
   # What cannot be in one rule with the values above: a test of its own for each.
   apart:
     - why: The code belongs to ICMPv6.
@@ -302,8 +299,6 @@ test:
       values:
         action: ["accept", "notrack"]
 probe:
-  dst_address: >-
-    What does it make of each way to write this address and src_address (-list-probe)? Then their entries in own go.
   required: >-
     The manual requires chain. Is an add without action an accept? The other firewall resources have action as
     required; it is best the same here.
@@ -326,6 +321,3 @@ probe:
   protocol: Is 58 read back as icmpv6?
   tcp_flags: In which order are several flags read back?
   tos: Is a mask of 0xff left out when read back?
-  src_address: >-
-    Is /128 left out when read back, also after a `!`? ImplicitSingleHostCIDR6 covers both only if the rest is the
-    same.

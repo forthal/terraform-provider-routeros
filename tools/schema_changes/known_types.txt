@@ -26,6 +26,14 @@
 /interface/bridge/filter ip_protocol rejects=4294967295                # ok: RouterOS stores 2147483647 for a larger number (7.25.3), a change in every plan
 /interface/bridge/filter limit not-number                              # ok: a compound value (count/time,burst); the syntax shows its first part
 /interface/bridge/msti priority rejects=0xffff                         # ok: RouterOS takes only steps of 4096 (manual, interface/bridge/msti); 0xffff is the end of the range in the syntax
+/interface/bridge/nat action not-required                              # ok: RouterOS adds the item without it and shows no value; the provider asks for it, as a user means one
+/interface/bridge/nat arp_gratuitous bool                              # ok: as in the bridge filter: only an unset removes it, and the SDK hides the removal of a false bool, so it is a string
+/interface/bridge/nat dst_address6 not-probed                          # todo: RouterOS takes it only with mac-protocol=ipv6, which samples.txt has for the next run of the probe
+/interface/bridge/nat in_interface not-probed                          # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/interface/bridge/nat ip_protocol rejects=4294967295                   # ok: RouterOS stores 2147483647 for a larger number in the bridge filter (7.25.3), a change in every plan
+/interface/bridge/nat limit not-number                                 # ok: a compound value (count/time,burst); the syntax shows its first part
+/interface/bridge/nat out_interface not-probed                         # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/interface/bridge/nat src_address6 not-probed                          # todo: RouterOS takes it only with mac-protocol=ipv6, which samples.txt has for the next run of the probe
 /interface/bridge/vlan tagged set-order                                # ok: the order means nothing (interfaces); a set fits
 /interface/bridge/vlan untagged set-order                              # ok: the order means nothing (interfaces); a set fits
 /interface/dot1x/client eap_methods set-order                          # ok: RouterOS documents no meaning of the order; a set fits

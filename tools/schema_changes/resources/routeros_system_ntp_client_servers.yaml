@@ -12,8 +12,6 @@ setup:
   needs:
     - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
     - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
-removal:
-  keep: [disabled]
 example: |
   resource "routeros_system_ntp_client_servers" "first" {
     address = "0.pool.ntp.org"

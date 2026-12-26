@@ -237,6 +237,26 @@ more than fill `resSchema` and return the resource.
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
 
+An answer that changes nothing in the generated files is an error, as its author takes it
+for what the resource does: `removal: {"no": [enabled]}` did nothing next to `PropEnabled`, and
+a removal left a server running. The generator takes each entry away once to find them, and
+says what decides instead. `list`, `order` and `words` can repeat what the probe has measured, and are an
+error only where they say something else.
+
+In a new resource for a menu of settings, `enabled` (or `disabled`) is what runs a service. When
+it is removed from the configuration, the plan shows it and the service goes off, also where a new
+router has it on. No answer in `removal` is needed. To leave the service running instead, say why:
+
+```yaml
+attributes:
+  enabled:
+    description: Run the server.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: ...}
+```
+
+A resource with `existing` stays as it is: there a removal leaves the service as it was.
+
 ### The values of the tests
 
 The generator makes up two values from the syntax and from `samples.txt`: words that

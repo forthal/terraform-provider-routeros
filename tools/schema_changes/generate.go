@@ -1130,6 +1130,22 @@ func (o *ownPart) adopts() bool {
 // for the name, and an import does not read it.
 func (o *ownPart) adoptsByName() bool { return o.Existing && o.Adopted.By == "name" && o.adopts() }
 
+// serviceOff is the value that turns off what a menu of settings runs, for its enabled or
+// disabled; "" for any other attribute. A removal sends it, also where a new router has the
+// service on. A resource by hand keeps what it does: a removal leaves the service running.
+func serviceOff(own *ownPart, info menuInfo, name string, yesOrNo bool) string {
+	if own.Existing || !yesOrNo || info.has("add") || info.has("find") {
+		return ""
+	}
+	return map[string]string{"enabled": "no", "disabled": "yes"}[name]
+}
+
+// service tells whether an attribute is such a switch.
+func (g *generated) service(name string) bool {
+	return serviceOff(g.own, g.info, name, true) != "" &&
+		slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == name && a.kind == "Bool" })
+}
+
 func (o *ownPart) secret(name string) bool {
 	return o.Secrets[name] != "" || reSecretName.MatchString(strings.ReplaceAll(name, ".", "_")) && o.NotSecrets[name] == ""
 }
@@ -1346,7 +1362,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = [2]string{"true", "false"}
 	}
 	safe, careful := own.safe()[name]
-	if a.Use == "" && out.helper != "" && a.standard() && info.has("set") {
+	off := serviceOff(own, info, name, t.Bool)
+	if off != "" && own.Attributes[name].Use != "" {
+		errs = append(errs, fmt.Errorf("%s: %s: use: nothing would say what a removal does to the service: leave it out; or in own Schema, with a reason", own.Resource, name))
+	}
+	if a.Use == "" && out.helper != "" && off == "" && a.standard() && info.has("set") {
 		if careful {
 			out.values, out.fixed = safe.testValues("Bool", secret)
 		}
@@ -1359,6 +1379,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	plain := map[string]string{"comment": "PropCommentRw", "disabled": "PropDisabledRw"}[name]
 	if name == "comment" && own.NotShown[name] != "" {
 		plain = "PropCommentNotShownRw"
+	}
+	if off != "" { // It needs a description: what runs.
+		plain = ""
 	}
 	if plain != "" && a.Description == "" { // with an own entry, or replaced
 		a.Description, entry = "="+plain+".Description", true
@@ -1563,7 +1586,20 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
-	case never, name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw
+	case never:
+	case off != "":
+		if keep {
+			gap("removal: keep: the service would run on after %s = %v is gone from the configuration, and no plan would show it: leave it out, and a removal turns it off; "+
+				"or, with the reason, in own: {kind: own, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: ...}", name, yesNo(off) == "no")
+		} else if len(ways) > 0 {
+			errs = append(errs, fmt.Errorf("%s: removal: %s: %s: a removal turns the service off, whatever a new router has: leave it out", own.Resource, ways[0], name))
+		}
+		to, _ := sets("DiffSuppressFunc")
+		if kept := strings.HasPrefix(a.Use, "PropEnabled(") || a.Use == "PropDisabledRw"; !kept && !strings.Contains(to, "NotUserProvided") {
+			b := f.clearedBy(own.Menu, arg)
+			out.clear = clearRule{way: off, measured: slices.Contains(b.Ways, off), value: b.Value}
+		}
+	case name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw
 	default:
 		hiddenBy := ""
 		if hides && !ownCompare {
@@ -1588,7 +1624,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			out.helper = "KeyName: PropName(" + goText(a.Description) + ")"
 		}
 		out.values = [2]string{`"lifecycle"`, `"lifecycle-changed"`}
-	case name == "enabled" && t.Bool && a.standard():
+	case name == "enabled" && t.Bool && off == "" && a.standard():
 		out.helper = "KeyEnabled: PropEnabled(" + goText(a.Description) + ")"
 	}
 	if out.helper == "" {
@@ -2017,7 +2053,7 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 		if reSecretName.MatchString(name) {
 			maybe = append(maybe, name)
 		}
-		if name == "comment" || name == "disabled" {
+		if name == "comment" || name == "disabled" && serviceOff(&ownPart{}, info, name, true) == "" {
 			continue
 		}
 		t, _ := f.typeOf(menu, arg)

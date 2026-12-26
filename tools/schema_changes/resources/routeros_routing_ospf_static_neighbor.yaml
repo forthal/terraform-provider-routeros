@@ -5,7 +5,7 @@ description: An OSPF neighbor that the router cannot find by itself, as its netw
 replaced: {}
 secrets: {}
 removal:
-  keep: [disabled, poll_interval]
+  keep: [poll_interval]
 example: |
   resource "routeros_routing_ospf_instance" "ospf" {
     name = "ospf"

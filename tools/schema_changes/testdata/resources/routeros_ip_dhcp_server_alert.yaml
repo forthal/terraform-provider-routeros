@@ -6,7 +6,7 @@ replaced: {}
 secrets: {}
 removal:
   empty: [on_alert, valid_server]
-  keep: [alert_timeout, disabled]
+  keep: [alert_timeout]
 example: |
   resource "routeros_ip_dhcp_server_alert" "alert" {
     interface    = "bridge"

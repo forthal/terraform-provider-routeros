@@ -10,7 +10,7 @@ setup:
     - {menu: /ipv6/dhcp-relay/option, set: {name: t012-extra2, code: "65002"}}
   other: {dhcp-options: t012-extra2}
 removal:
-  keep: [delay_threshold, disabled]
+  keep: [delay_threshold]
 example: |
   resource "routeros_ipv6_dhcp_relay" "lan" {
     name        = "lan"

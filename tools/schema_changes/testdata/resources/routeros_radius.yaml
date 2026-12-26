@@ -7,7 +7,7 @@ secrets: {}
 ordered: false # the provider has never had it
 removal:
   none: [certificate]
-  keep: [accounting_backup, accounting_port, authentication_port, disabled, protocol, radsec_timeout, require_message_auth, timeout]
+  keep: [accounting_backup, accounting_port, authentication_port, protocol, radsec_timeout, require_message_auth, timeout]
 extra:
   - {kind: own, set: SchemaVersion, to: "1", why: "Version 0 had one service, as a string."}
   - {kind: own, set: StateUpgraders, to: upgradeRadius(), why: "service becomes a list."}

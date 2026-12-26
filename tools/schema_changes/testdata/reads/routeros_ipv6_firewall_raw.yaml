@@ -20,7 +20,7 @@ skipped:
 removal:
   "no": [log]
   unknown: [action]
-  keep: [address_list_timeout, disabled]
+  keep: [address_list_timeout]
 example: |
   resource "routeros_ipv6_firewall_raw" "bogons" {
     chain            = "prerouting"

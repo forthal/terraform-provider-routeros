@@ -89,6 +89,13 @@ func (f *facts) fromDir(dir string) ([]*generated, error) {
 			errs = append(errs, err)
 			continue
 		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		if err := f.idleAnswers(filepath.Base(file), b); err != nil {
+			errs = append(errs, err)
+		}
 		if want := g.own.Resource + ".yaml"; filepath.Base(file) != want {
 			errs = append(errs, fmt.Errorf("%s has the resource %s", filepath.Base(file), g.own.Resource))
 		}

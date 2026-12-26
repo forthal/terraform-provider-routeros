@@ -413,7 +413,7 @@ func TestGenerateGaps(t *testing.T) {
 		{"ordered without move", alert, "secrets: {}\n", "secrets: {}\nordered: true\n", "gap: ordered"},
 		{"secrets", alert, "secrets: {}\n", "", "gap: secrets"},
 		{"removal", alert, "[on_alert, valid_server]", "[valid_server]", "gap: on_alert: removal"},
-		{"removal in two ways", alert, "  keep: [alert_timeout, disabled]", "  none: [on_alert]\n  keep: [alert_timeout, disabled]", "gap: on_alert: removal: one of empty, none"},
+		{"removal in two ways", alert, "  keep: [alert_timeout]", "  none: [on_alert]\n  keep: [alert_timeout]", "gap: on_alert: removal: one of empty, none"},
 		{"removal that a comparison hides", radius, "require_message_auth, timeout]", "require_message_auth]\n  empty2: [timeout]", "TimeEqual hides"},
 		{"removal of a bool, not measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {unknown: [show_dummy_rule]}\n", "gap: show_dummy_rule: removal"},
 		{"removal, and measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {empty: [show_dummy_rule]}\n", "the probe has measured it (yes): leave it out"},

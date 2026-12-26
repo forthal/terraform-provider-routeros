@@ -35,7 +35,8 @@ func TestAddresses(t *testing.T) {
 	v4, v6 := words("A.B.C.D/M    (IP prefix)"), words("IPv6/0..128    (IPv6 prefix)")
 	text := argSyntax{Syntax: []syntaxNode{{Kind: "e", Symbol: "X", Text: "string value"}}}
 	dump := syntaxDump{"/m source": v4, "/m sender": v4, "/m source6": v6, "/m link-address": words("see documentation"), "/m server": words("IPv4 | Hostname"),
-		"/m odd": v6, "/m silent": v4, "/m note": text, "/m timeout": words("see documentation"), "/m mac": words("AB[:|-|.]CD    (MAC address)")}
+		"/m odd": v6, "/m silent": v4, "/m note": text, "/m timeout": words("see documentation"), "/m mac": words("AB[:|-|.]CD    (MAC address)"),
+		"/m neighbor": {Syntax: []syntaxNode{{Kind: "e", Symbol: "Address", Text: "Address[%Interface]"}, {Kind: "e", Symbol: "IPv6", Text: "IPv6 address"}}}}
 	f := &clearRouter{t: t, hidden: []string{"silent"}, set: map[string]func(map[string]string, string) (string, error){
 		"source": prefixOf(true, false, false), "sender": prefixOf(false, true, false), "source6": prefixOf(false, false, true), "silent": prefixOf(false, true, true),
 		"link-address": func(_ map[string]string, v string) (string, error) {
@@ -51,6 +52,13 @@ func TestAddresses(t *testing.T) {
 			}
 			return v, nil
 		},
+		"neighbor": func(_ map[string]string, v string) (string, error) {
+			a, err := netip.ParseAddr(v)
+			if err != nil || a.Zone() == "" {
+				return "", refusal("invalid value for argument neighbor")
+			}
+			return a.String(), nil
+		},
 		"odd": func(map[string]string, string) (string, error) { return "2001:db8:9::/64", nil },
 	}}
 	p := f.probe()
@@ -63,7 +71,8 @@ func TestAddresses(t *testing.T) {
 		"sender":       {"singleHostEqual", "ipv4Network{}.Validate", ""},
 		"source6":      {"singleHostEqual", "", ""},
 		"link-address": {"ipAddressEqual", "validateIPv6LocalAddress", ""},
-		"server":       {"", "", ""}, // a name is no wrong address
+		"server":       {"", "", ""},               // a name is no wrong address
+		"neighbor":     {"ipAddressEqual", "", ""}, // with an interface
 		"odd":          {"", "", "2001:db8::1 written, and RouterOS shows 2001:db8:9::/64"},
 		"silent":       {"", "", "nothing shows it"},
 	} {
@@ -80,7 +89,7 @@ func TestAddresses(t *testing.T) {
 			t.Errorf("%s: %q, %q, %v; want %q, %q (%v)", arg, compare, validate, err, want.compare, want.validate, a.shown)
 		}
 	}
-	if len(got) != 7 {
+	if len(got) != 8 {
 		t.Errorf("asked %v", slices.Sorted(maps.Keys(got)))
 	}
 	file := filepath.Join(t.TempDir(), "x.txt")

@@ -25,6 +25,8 @@ const addressesDir = "tools/schema_changes/addresses"
 var (
 	addressesV4 = []string{"192.0.2.1", "192.0.2.77/24", "192.0.2.1/32", "192.0.2.0/255.255.255.0"}
 	addressesV6 = []string{"2001:db8::1", "2001:db8::77/64", "2001:db8::1/128", "2001:DB8:0::/64", "2001:DB8:0:0::1"}
+	// where the syntax has an interface behind the address
+	addressesZone = []string{"192.0.2.1%bridge", "fe80::1%bridge", "FE80:0:0::1%bridge"}
 )
 
 // addressName is no address. An argument that takes it takes more than addresses.
@@ -32,7 +34,9 @@ const addressName = "router.example"
 
 const addressRefused = "refused"
 
-func addressesAsked() []string { return slices.Concat(addressesV4, addressesV6, []string{addressName}) }
+func addressesAsked() []string {
+	return slices.Concat(addressesV4, addressesV6, addressesZone, []string{addressName})
+}
 
 // addressAnswers is what RouterOS showed after each value, or refused.
 type addressAnswers struct {
@@ -62,6 +66,9 @@ func addressQuestions(arg string, a argSyntax) []string {
 	}
 	if v6 {
 		out = append(out, addressesV6...)
+	}
+	if strings.Contains(text, "%Interface") {
+		out = append(out, addressesZone...)
 	}
 	if len(out) > 0 {
 		out = append(out, addressName)
@@ -149,8 +156,9 @@ func (p *prober) askAddress(ctx context.Context, path, arg string, questions []s
 			return addressAnswers{why: "what it needs first is refused: " + routerMessage(err)}
 		}
 	}
-	comparisons := routeros.AddressComparisons()
-	same := comparisons[len(comparisons)-1].Equal // the network is enough
+	same := func(now, v string) bool { // the network is enough
+		return slices.ContainsFunc(routeros.AddressComparisons(), func(r routeros.AddressRule) bool { return r.Equal(now, v) })
+	}
 	shown, taken := map[string]string{}, false
 	for _, v := range questions {
 		if err := p.set(ctx, t, arg, v); err != nil {

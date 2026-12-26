@@ -322,7 +322,8 @@ A mistake that showed in one resource is a rule for all that are new:
 ```
 
 The probe asks each argument alone, on an item of its own: with two in one item RouterOS
-names only the first one that it refuses. The syntax does not tell, and arguments of one
+names only the first one that it refuses. One with an interface behind the address in its
+syntax gets `fe80::1%bridge`, too. The syntax does not tell, and arguments of one
 menu differ: `arp-src-address` of the same rule keeps `192.0.2.77/24`. The generator takes
 the first comparison and the first check (`AddressComparisons` and `AddressChecks` in
 `routeros/provider_schema_helpers.go`) that agree with every answer, and without one it
@@ -789,7 +790,9 @@ added), or `path * unknown # why`, then `path argument default=v` or
 set. On 7.26 a JSON array there is a list verdict too, for arguments the
 probe did not write. `late=auth-key@/system/ntp/key` in the
 first line is an argument that RouterOS refused with the value of an item of that menu
-that the probe had just added, and took within ten seconds.
+that the probe had just added, and took within ten seconds. The items of
+`needs` need names of their own for it: two with the same one in different menus leave
+the argument out.
 
 For every release with a `lists/` file, an attribute only the probe can
 decide (a list attribute, or a string the syntax describes as an address, a

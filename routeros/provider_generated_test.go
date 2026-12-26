@@ -202,6 +202,7 @@ var generatedClearedMenus = []clearedMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
 		fields: `
+		auth-key=101 | none
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,

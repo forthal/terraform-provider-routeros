@@ -1386,15 +1386,24 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 
 	// How an address can be written, RouterOS has to say: the syntax does not.
-	if q := addressQuestions(arg, syntax); len(q) > 0 && kind == "String" && !own.Existing && !secret && a.Use == "" {
+	if q := addressQuestions(arg, syntax); len(q) > 0 && slices.Contains([]string{"String", "List", "Set"}, kind) && !own.Existing && !secret && a.Use == "" {
+		list := kind != "String"
 		answers, err := f.addressesOf(own.Menu, arg)
 		if err != nil { // The other values are missing then, which a person has to know.
 			if compare == "" && !ownCompare && slices.Contains(q, addressesV6[0]) {
 				gap("DiffSuppressFunc: what RouterOS makes of an address: %v", err)
 			}
-		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax)); err != nil {
-			if !ownCompare || !ownValidate {
+		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax) && !list); err != nil {
+			if !ownCompare || !ownValidate && !list {
 				gap("%v", err)
+			}
+		} else if list {
+			// The probe wrote a list with this one value. Its check would be that of an element.
+			switch {
+			case c == "ipTextEqual" && compare == "":
+				compare = "addressListEqual"
+			case c != "" && compare == "" && !ownCompare:
+				gap("DiffSuppressFunc: the list needs %s for each value: one in own", c)
 			}
 		} else {
 			compare, validate = c, v

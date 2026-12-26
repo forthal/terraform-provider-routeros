@@ -150,13 +150,13 @@
 /interface/bridge/filter action single values=accept,drop
 /interface/bridge/filter arp-dst-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/filter arp-dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
-/interface/bridge/filter arp-hardware-type unknown # 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-opcode unknown # arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-packet-type unknown # 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
+/interface/bridge/filter arp-hardware-type single values=1,2
+/interface/bridge/filter arp-opcode single values=request,reply
+/interface/bridge/filter arp-packet-type single values=0x5,0x6
 /interface/bridge/filter arp-src-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/filter arp-src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter dst-address single values=192.0.2.1/32,192.0.2.0/24
-/interface/bridge/filter dst-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/filter dst-address6 single values=2001:db8:1::/64,2001:db8:2::/64
 /interface/bridge/filter dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter dst-port single values=80,443
 /interface/bridge/filter in-bridge single values=bridge
@@ -164,7 +164,7 @@
 /interface/bridge/filter in-interface single values=ether2,ether3
 /interface/bridge/filter in-interface-list single values=all,dynamic
 /interface/bridge/filter ingress-priority single values=1,2
-/interface/bridge/filter ip-protocol unknown # dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6
+/interface/bridge/filter ip-protocol single values=tcp,udp
 /interface/bridge/filter limit single values=10%2C5,20%2C5
 /interface/bridge/filter mac-protocol single values=802.2,arp
 /interface/bridge/filter new-packet-mark unknown values=no-mark hidden # one sample value only, not shown when read back
@@ -175,10 +175,10 @@
 /interface/bridge/filter out-interface-list single values=all,dynamic
 /interface/bridge/filter packet-type single values=broadcast,host
 /interface/bridge/filter src-address single values=192.0.2.1/32,192.0.2.0/24
-/interface/bridge/filter src-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/filter src-address6 single values=2001:db8:1::/64,2001:db8:2::/64
 /interface/bridge/filter src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter src-port single values=80,443
-/interface/bridge/filter stp-flags unknown # topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-flags single values=topology-change,topology-change-ack
 /interface/bridge/filter stp-forward-delay single values=5,6
 /interface/bridge/filter stp-hello-time single values=5,6
 /interface/bridge/filter stp-max-age single values=5,6
@@ -189,10 +189,10 @@
 /interface/bridge/filter stp-root-priority single values=5,6
 /interface/bridge/filter stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/filter stp-sender-priority single values=5,6
-/interface/bridge/filter stp-type unknown # config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/filter vlan-encap unknown # 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/filter vlan-id unknown # 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/filter vlan-priority unknown # 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/filter stp-type single values=config,tcn
+/interface/bridge/filter vlan-encap single values=ip,arp
+/interface/bridge/filter vlan-id single values=10,20
+/interface/bridge/filter vlan-priority single values=1,2
 /interface/bridge/host bridge single values=bridge
 /interface/bridge/host interface single values=ether2,ether3
 /interface/bridge/host mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
@@ -1525,6 +1525,7 @@
 /system/ntp/client servers list order=ignored dup=dropped values=2001:db8::1,2001:db8::2
 /system/ntp/client vrf single values=main
 /system/ntp/client/servers address both order=kept dup=kept values=192.0.2.1,192.0.2.2
+/system/ntp/client/servers auth-key single values=101,102
 /system/ntp/server auth-key single values=none
 /system/ntp/server broadcast-addresses list order=kept dup=kept values=192.0.2.1,192.0.2.2
 /system/ntp/server vrf single values=main

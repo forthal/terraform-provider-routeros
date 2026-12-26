@@ -442,6 +442,27 @@ func TestNormalizePrefix(t *testing.T) {
 	}
 }
 
+// Only the way to write an address is no change: neither its interface nor a length is a detail.
+func TestAddressListEqual(t *testing.T) {
+	r := &schema.Resource{Schema: map[string]*schema.Schema{
+		"a": {Type: schema.TypeSet, Optional: true, Elem: ListElem(), DiffSuppressFunc: addressListEqual},
+	}}
+	for _, c := range []struct {
+		old, new []string
+		change   bool
+	}{
+		{[]string{"2001:db8::1", "fe80::1%ether1"}, []string{"FE80:0:0::1%ether1", "2001:DB8:0:0::1"}, false},
+		{[]string{"fe80::1%ether1"}, []string{"fe80::1%ether2"}, true},
+		{[]string{"2001:db8::1"}, []string{"2001:db8::1/128"}, true},
+		{[]string{"2001:db8::1"}, []string{"2001:db8::1", "2001:db8::2"}, true},
+		{[]string{"2001:db8::1"}, nil, true},
+	} {
+		if got := listAttributePlans(t, r, "a", c.old, c.new); got != c.change {
+			t.Errorf("%v to %v: a change is planned: %v, want %v", c.old, c.new, got, c.change)
+		}
+	}
+}
+
 // The plan of a list or a set of prefixes, old in the state and new in the
 // configuration.
 func TestPrefixListEqual(t *testing.T) {

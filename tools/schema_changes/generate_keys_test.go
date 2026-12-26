@@ -110,6 +110,46 @@ func TestGenerateLate(t *testing.T) {
 	}
 }
 
+// A list of addresses is compared by its values, and stops the generator where nobody asked RouterOS.
+func TestGenerateAddressList(t *testing.T) {
+	f := testFacts(t)
+	const menu, arg = "/ip/dhcp-server/alert", "dns-server"
+	for _, dump := range f.syntax {
+		dump[menu+" "+arg] = words("see documentation")
+	}
+	same := map[string]string{"2001:db8::1": "2001:db8::1", "2001:DB8:0:0::1": "2001:db8::1", "2001:db8::1/128": addressRefused}
+	for name, tt := range map[string]struct {
+		shown     map[string]string
+		want, gap string
+	}{
+		"in the short form": {same, "DiffSuppressFunc: addressListEqual,", ""},
+		"as a network":      {map[string]string{"2001:db8::1": "2001:db8::1/128", "2001:db8::1/128": "2001:db8::1/128"}, "", "the list needs singleHostEqual for each value"},
+		"not asked":         {nil, "", "it was not measured"},
+	} {
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {dns_server: {description: A test., list: true, order: nothing}}")
+		own.Removal["empty"] = append(own.Removal["empty"], "dns_server")
+		f.addresses = map[string]map[string]addressAnswers{"1": {}}
+		if tt.shown != nil {
+			f.addresses["1"][menu+" "+arg] = addressAnswers{shown: tt.shown}
+		}
+		g, err := f.generate(own)
+		if tt.gap != "" {
+			if err == nil || !strings.Contains(err.Error(), tt.gap) {
+				t.Errorf("%s: want %q, got %v", name, tt.gap, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Errorf("%s: %v", name, err)
+			continue
+		}
+		src, err := g.source()
+		if err != nil || !strings.Contains(string(src), tt.want) {
+			t.Errorf("%s: %v, no %s in\n%s", name, err, tt.want, src)
+		}
+	}
+}
+
 // A private key in a new resource is compared as a number, and one that is no private key as a text.
 func TestGeneratePrivateKey(t *testing.T) {
 	f := testFacts(t)

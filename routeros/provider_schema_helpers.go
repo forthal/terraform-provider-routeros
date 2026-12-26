@@ -1133,7 +1133,7 @@ func AddressComparisons() []AddressRule {
 	}
 	return []AddressRule{
 		{Equal: func(old, new string) bool { return old == new }},
-		rule("ipAddressEqual", ipAddressEqual),
+		rule("ipTextEqual", ipTextEqual), // not ipAddressEqual: nobody asked about ::ffff:192.0.2.1
 		rule("singleHostEqual", singleHostEqual),
 		rule("networkForm{}.Equal", networkForm{}.Equal),
 		rule("networkForm{first4: true}.Equal", networkForm{first4: true}.Equal),

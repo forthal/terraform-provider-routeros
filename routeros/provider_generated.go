@@ -70,9 +70,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty": {"address-list", "jump-target", "log-prefix"},
 	},
 	"/system/ntp/client/servers": {
-		"10":  {"max-poll"},
-		"6":   {"min-poll"},
-		"yes": {"iburst"},
+		"10":   {"max-poll"},
+		"6":    {"min-poll"},
+		"none": {"auth-key"},
+		"yes":  {"iburst"},
 	},
 }
 
@@ -96,9 +97,6 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
-	},
-	"/system/ntp/client/servers": {
-		"none": {"auth-key"},
 	},
 }
 

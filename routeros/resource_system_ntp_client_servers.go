@@ -13,7 +13,6 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/system/ntp/client/servers"),
 		MetaId:           PropId(Id),
 
-		// DiffSuppressFunc (own): An IPv6 address can be written in many ways.
 		"address": {
 			Type:     schema.TypeString,
 			Required: true,

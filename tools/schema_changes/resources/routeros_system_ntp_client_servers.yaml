@@ -13,7 +13,6 @@ setup:
     - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
     - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
 removal:
-  none: [auth_key]
   keep: [disabled]
 example: |
   resource "routeros_system_ntp_client_servers" "first" {
@@ -31,8 +30,6 @@ attributes:
     description: >-
       IP address or domain name of the server. An address can end in `@` and a VRF, and a link-local IPv6 address in
       `%` and an interface.
-    own:
-      - {kind: own, set: DiffSuppressFunc, to: ipTextEqual, why: "An IPv6 address can be written in many ways."}
   auth_key:
     words: open
     description: The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`.

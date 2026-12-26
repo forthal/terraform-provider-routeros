@@ -4,6 +4,7 @@ import (
 	"context"
 	"maps"
 	"net/netip"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -70,9 +71,9 @@ func TestAddresses(t *testing.T) {
 		"source":       {"singleHostEqual", "ipv4Network{first: true}.Validate", ""},
 		"sender":       {"singleHostEqual", "ipv4Network{}.Validate", ""},
 		"source6":      {"singleHostEqual", "", ""},
-		"link-address": {"ipAddressEqual", "validateIPv6LocalAddress", ""},
-		"server":       {"", "", ""},               // a name is no wrong address
-		"neighbor":     {"ipAddressEqual", "", ""}, // with an interface
+		"link-address": {"ipTextEqual", "validateIPv6LocalAddress", ""},
+		"server":       {"", "", ""},            // a name is no wrong address
+		"neighbor":     {"ipTextEqual", "", ""}, // with an interface
 		"odd":          {"", "", "2001:db8::1 written, and RouterOS shows 2001:db8:9::/64"},
 		"silent":       {"", "", "nothing shows it"},
 	} {
@@ -99,6 +100,32 @@ func TestAddresses(t *testing.T) {
 	back, err := loadAddresses(file)
 	if err != nil || len(back) != len(got) || !maps.Equal(back["/m source"].shown, got["/m source"].shown) || back["/m silent"].why != got["/m silent"].why {
 		t.Errorf("%v, read back %v", err, back)
+	}
+}
+
+// The files write a % as %25, as all files of the probe do: RouterOS answers fe80::1%bridge.
+// An answer that really has %25 is another text in them, and it comes back as it was.
+func TestAddressWithInterface(t *testing.T) {
+	const asked, short = "FE80:0:0::1%bridge", "fe80::1%bridge"
+	for shown, written := range map[string]string{short: "fe80::1%25bridge", "fe80::1%25bridge": "fe80::1%2525bridge"} {
+		a := map[string]addressAnswers{"/m a": {shown: map[string]string{asked: shown, short: shown}}}
+		file := filepath.Join(t.TempDir(), "x.txt")
+		if err := writeAddresses(file, "1", a); err != nil {
+			t.Fatal(err)
+		}
+		b, err := os.ReadFile(file)
+		if err != nil || !strings.Contains(string(b), "\n/m a "+short+"="+written+" "+asked+"="+written+"\n") {
+			t.Errorf("%v, written:\n%s", err, b)
+		}
+		back, err := loadAddresses(file)
+		if err != nil || !maps.Equal(back["/m a"].shown, a["/m a"].shown) {
+			t.Errorf("%v, read back %v", err, back)
+		}
+		// Only the answer with the interface as it was asked is one that a comparison knows.
+		compare, _, err := addressRules(back["/m a"].shown, "", false)
+		if shown == short && (compare != "ipTextEqual" || err != nil) || shown != short && err == nil {
+			t.Errorf("%s: %q, %v", shown, compare, err)
+		}
 	}
 }
 

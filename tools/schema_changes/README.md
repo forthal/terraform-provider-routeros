@@ -323,13 +323,15 @@ A mistake that showed in one resource is a rule for all that are new:
 
 The probe asks each argument alone, on an item of its own: with two in one item RouterOS
 names only the first one that it refuses. One with an interface behind the address in its
-syntax gets `fe80::1%bridge`, too. The syntax does not tell, and arguments of one
-menu differ: `arp-src-address` of the same rule keeps `192.0.2.77/24`. The generator takes
+syntax gets `fe80::1%bridge`, too. An answer has `%25` for `%`, as in all files of the
+probe. The syntax does not tell, and arguments of one menu differ: `arp-src-address` of
+the same rule keeps `192.0.2.77/24`. The generator takes
 the first comparison and the first check (`AddressComparisons` and `AddressChecks` in
 `routeros/provider_schema_helpers.go`) that agree with every answer, and without one it
 is a gap. `router.example` is no address: an argument that takes it gets no check. Menus
 with settings and menus without `set` are not asked; an argument there that takes an IPv6
-address needs a `DiffSuppressFunc` in `own`, and so does a list of addresses. Where the
+address needs a `DiffSuppressFunc` in `own`. A list gets `addressListEqual` where RouterOS
+only writes an IPv6 address in its short form, and is a gap where it does more. Where the
 answer depends on another argument, as for a binding of the DHCPv6 server, it is
 `unknown`.
 

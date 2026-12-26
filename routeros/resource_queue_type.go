@@ -428,6 +428,8 @@ func ResourceQueueType() *schema.Resource {
 	}
 
 	return upgradeNumbersToStrings(&schema.Resource{
+		Description: "RouterOS deletes a queue type that an interface still uses, and the interface then points to a type that " +
+			"does not exist: give the interface another queue (`routeros_queue_interface`) and apply that before you remove the type.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   queueTypeRead(resSchema),
 		UpdateContext: queueTypeUpdate(resSchema),

@@ -89,11 +89,69 @@ func TestGenerateProtection(t *testing.T) {
 	}
 }
 
+// Without an answer from RouterOS about an address the generator stops, for IPv4 and where the
+// standard has a comparison, too, unless the own part has both the comparison and the check.
+func TestGenerateAddressWithoutAnswer(t *testing.T) {
+	const stops = "src_address: DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: "
+	const compare, check = "{kind: own, set: DiffSuppressFunc, to: x, why: A test.}", `{kind: own, set: ValidateFunc, to: "", why: A test.}`
+	for _, tt := range []struct{ resource, menu, why, own, gap string }{
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", "", "it was not measured (-list-probe -menu /interface/bridge/nat)"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "RouterOS took none", "", "RouterOS took none"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare, "it was not measured"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", check, "it was not measured"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare + ", " + check, ""},
+		{"routeros_ipv6_firewall_raw", "/ipv6/firewall/raw", "", "", "it was not measured"}, // The matchers of a firewall have a comparison.
+	} {
+		f := testFacts(t)
+		for _, answers := range f.addresses {
+			delete(answers, tt.menu+" src-address")
+			if tt.why != "" {
+				answers[tt.menu+" src-address"] = addressAnswers{why: tt.why}
+			}
+		}
+		_, err := f.generate(partWith(t, "../../resources/"+tt.resource, "attributes: {src_address: {list: false, description: A test., own: ["+tt.own+"]}}"))
+		if tt.gap == "" && err != nil || tt.gap != "" && (err == nil || !strings.Contains(err.Error(), stops+tt.gap)) {
+			t.Errorf("%s, %q, own %q: want %q, got %v", tt.menu, tt.why, tt.own, tt.gap, err)
+		}
+	}
+}
+
+// So does a menu with an action, also one without a chain: without src_address a rule that
+// allows is for everybody. A menu that is no rule says so.
+func TestGenerateRuleWithMatchers(t *testing.T) {
+	f := testFacts(t)
+	const rule = "it has an action, so it is a rule with matchers: add %s to noMatchers"
+	for _, tt := range []struct {
+		menu, more string
+		want       bool
+	}{
+		{"/ip/proxy/access", "", true},
+		{"/ip/proxy/direct", "", true},
+		{"/ip/proxy/cache", "", true},
+		{"/ip/socks/access", "", true},
+		{"/ip/firewall/calea", "", true},
+		{"/system/logging", "", true},
+		{"/system/logging", "harmless: {action: A test.}\n", false},
+		{"/ipv6/firewall/raw", "", false}, // in noMatchers
+		{"/ip/dhcp-server/alert", "", false},
+	} {
+		own, err := readOwnPart("test", []byte("resource: routeros_test\nmenu: "+tt.menu+"\ndocs: https://example.com\n"+tt.more))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = f.generate(own) // It has other gaps, too.
+		if got := err != nil && strings.Contains(err.Error(), fmt.Sprintf(rule, tt.menu)); got != tt.want {
+			t.Errorf("%s %s: stops for a rule with matchers: %v, want %v: %v", tt.menu, tt.more, got, tt.want, err)
+		}
+	}
+}
+
 // A reference that is late has the resource wait for it, around any other call.
 func TestGenerateLate(t *testing.T) {
 	f := testFacts(t)
 	own := partWith(t, "routeros_ip_dhcp_server_alert", "wrap: {to: other, why: A test.}")
 	own.Required = nil
+	own.isQuiet("valid_server", nil)
 	f.probes[syntaxOrder[0]].Menus[own.Menu] = menuFresh{Added: true, Required: []string{"interface"}, Late: map[string]string{"interface": "/interface/bridge"}}
 	g, err := f.generate(own)
 	if err != nil {
@@ -107,6 +165,104 @@ func TestGenerateLate(t *testing.T) {
 		if !strings.Contains(string(src), want) {
 			t.Errorf("no %s in\n%s", want, src)
 		}
+	}
+}
+
+// One release is enough for a late reference, also the last one that the generator looks at. Two releases that name
+// different menus are an error.
+func TestGenerateLateOfEveryRelease(t *testing.T) {
+	last := syntaxOrder[len(syntaxOrder)-1]
+	for _, tt := range []struct{ first, last, want string }{
+		{"", "/interface/bridge", ""},
+		{"/interface/bridge", "", ""},
+		{"/interface/bridge", "/interface/bridge", ""},
+		{"/interface/bridge", "/interface/list", "late: interface is an item of /interface/bridge on one release and of /interface/list on RouterOS " + last},
+	} {
+		f := testFacts(t)
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "")
+		own.Required = nil
+		own.isQuiet("valid_server", nil)
+		for release, menu := range map[string]string{syntaxOrder[0]: tt.first, last: tt.last} {
+			m := menuFresh{Added: true, Required: []string{"interface"}}
+			if menu != "" {
+				m.Late = map[string]string{"interface": menu}
+			}
+			f.probes[release].Menus[own.Menu] = m
+		}
+		g, err := f.generate(own)
+		if tt.want != "" {
+			if err == nil || !strings.Contains(err.Error(), tt.want) {
+				t.Errorf("want %q, got %v", tt.want, err)
+			}
+			continue
+		}
+		if err != nil {
+			t.Fatal(err)
+		}
+		if src, err := g.source(); err != nil || !strings.Contains(string(src), `"interface", "/interface/bridge")`) {
+			t.Errorf("%q on the first release and %q on the last: no wait: %v", tt.first, tt.last, err)
+		}
+	}
+}
+
+// isQuiet changes what the own part says about an empty list.
+func (o *ownPart) isQuiet(name string, quiet *bool) {
+	if a, ok := o.Attributes[name]; ok {
+		a.Quiet = quiet
+		o.Attributes[name] = a
+	}
+}
+
+// An empty list is left out of an add only where a new item had no value on any release, and without a new item the own
+// part has to say it.
+func TestGenerateQuietList(t *testing.T) {
+	const menu, arg = "/ip/dhcp-server/alert", "valid-server"
+	last := syntaxOrder[len(syntaxOrder)-1]
+	fresh := func(value string) menuFresh {
+		return menuFresh{Added: true, Required: []string{"interface"}, Values: map[string]freshValue{arg: {Value: value}}}
+	}
+	for name, tt := range map[string]struct {
+		first, last menuFresh
+		said        string // of the own part
+		quiet       bool
+		want        string
+	}{
+		"no value":                     {fresh(""), fresh(""), "", true, ""},
+		"a value on the last release":  {fresh(""), fresh("02:00:00:00:01:01"), "", false, ""},
+		"a value on the first release": {fresh("02:00:00:00:01:01"), fresh(""), "", false, ""},
+		"measured, and said":           {fresh(""), fresh(""), "true", false, "quiet: valid_server is no list, or the probe has measured it"},
+		"not measured":                 {menuFresh{}, menuFresh{}, "", false, "valid_server: quiet: true where a new item has no values of its own there"},
+		"not measured, and quiet":      {menuFresh{}, menuFresh{}, "true", true, ""},
+		"not measured, and not quiet":  {menuFresh{}, menuFresh{}, "false", false, ""},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := testFacts(t)
+			own := partWith(t, "routeros_ip_dhcp_server_alert", "")
+			if own.Required = nil; !tt.first.Added {
+				own.Required = []string{"interface"}
+			}
+			for _, p := range f.probes {
+				delete(p.Menus, menu)
+			}
+			f.probes[syntaxOrder[0]].Menus[menu], f.probes[last].Menus[menu] = tt.first, tt.last
+			own.isQuiet("valid_server", nil)
+			if said := tt.said == "true"; tt.said != "" {
+				own.isQuiet("valid_server", &said)
+			}
+			g, err := f.generate(own)
+			if tt.want != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.want) {
+					t.Errorf("want %q, got %v", tt.want, err)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got := slices.Contains(g.quiet, arg); got != tt.quiet {
+				t.Errorf("left out of an add: %v, want %v", got, tt.quiet)
+			}
+		})
 	}
 }
 
@@ -126,7 +282,7 @@ func TestGenerateAddressList(t *testing.T) {
 		"as a network":      {map[string]string{"2001:db8::1": "2001:db8::1/128", "2001:db8::1/128": "2001:db8::1/128"}, "", "the list needs singleHostEqual for each value"},
 		"not asked":         {nil, "", "it was not measured"},
 	} {
-		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {dns_server: {description: A test., list: true, order: nothing}}")
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {dns_server: {description: A test., list: true, order: nothing, quiet: true}}")
 		own.Removal["empty"] = append(own.Removal["empty"], "dns_server")
 		f.addresses = map[string]map[string]addressAnswers{"1": {}}
 		if tt.shown != nil {
@@ -215,6 +371,9 @@ func partWith(t *testing.T, resource, keys string) *ownPart {
 	}
 	maps.Copy(attributes, own.Attributes)
 	own.Attributes = attributes
+	if own.Existing { // Such a resource sends every list, as before.
+		own.isQuiet("valid_server", nil)
+	}
 	return own
 }
 

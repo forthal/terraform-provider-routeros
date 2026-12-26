@@ -25,6 +25,7 @@ attributes:
     list: false
     description: A script to run when an unknown DHCP server appears.
   valid_server:
+    quiet: true
     list: true
     order: nothing
     description: MAC addresses of the DHCP servers that raise no alert.

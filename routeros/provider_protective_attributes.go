@@ -133,15 +133,16 @@ var protectiveFalses = map[string][]string{
 }
 
 // UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan
-// can clear: a rule with matchers (chain and action) has to be in noMatchers, and an attribute that protects in another
-// menu is in one of the tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
+// can clear. A rule with matchers has to be in noMatchers, or harmless for its action: rule is for each menu of items with
+// an action, also without a chain, such as /ip/proxy/access. And an attribute that protects in another menu is in one of the
+// tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
 func UndecidedProtection(menu string, rule bool, clears []string, harmless func(attribute string) bool) []string {
 	if _, decided := noMatchers[menu]; decided {
 		return nil
 	}
-	if rule {
-		return []string{"it is a rule with matchers: add " + menu + " to noMatchers (routeros/provider_protective_attributes.go), with the attributes that " +
-			"do not say which traffic it is for"}
+	if rule && !harmless("action") {
+		return []string{"it has an action, so it is a rule with matchers: add " + menu + " to noMatchers (routeros/provider_protective_attributes.go), " +
+			"with the attributes that do not say which traffic it is for; or say in harmless for action why it is none"}
 	}
 	var out []string
 	for _, name := range clears {

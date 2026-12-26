@@ -36,6 +36,8 @@ type bulkReadClient struct {
 	menus   map[string]*bulkReadMenu
 }
 
+func (c *bulkReadClient) under() Client { return c.Client }
+
 type bulkReadMenu struct {
 	single int  // items read one by one
 	failed bool // the menu could not be read as a whole

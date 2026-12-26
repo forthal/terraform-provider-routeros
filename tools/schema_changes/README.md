@@ -220,7 +220,7 @@ more than fill `resSchema` and return the resource.
 | `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
-| `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`) |
+| `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
@@ -231,7 +231,7 @@ more than fill `resSchema` and return the resource.
 | `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
-| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. Only with `existing`: `habits` and `default` (`habits.go`) |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. `quiet` says of a list, only where the probe could not add an item, whether an add leaves it out when it is empty. Only with `existing`: `habits` and `default` (`habits.go`) |
 | `test` | Values, configuration and exceptions for the test: see below, and TESTING.md |
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
@@ -306,8 +306,9 @@ A mistake that showed in one resource is a rule for all that are new:
   resource that has always had it as optional the documentation says so, and the test
   gives a value in every step.
 - A reference that RouterOS does not take from a new item at once (`late=` in `added/`)
-  makes the resource try again (`waitForReference`).
-- An empty list in a new item sends nothing, unless a new item has values there.
+  makes the resource try again (`waitForReference`). One release that says so is enough.
+- An empty list in a new item sends nothing, unless a new item has values there on some
+  release. Where the probe has not added an item, `quiet` has to say it.
 - `invalid` and `inactive`, which RouterOS changes by itself, are no attributes. An entry
   in `attributes` brings one back.
 - `raw_value` next to a `value` is sensitive.
@@ -322,18 +323,19 @@ A mistake that showed in one resource is a rule for all that are new:
 ```
 
 The probe asks each argument alone, on an item of its own: with two in one item RouterOS
-names only the first one that it refuses. One with an interface behind the address in its
-syntax gets `fe80::1%bridge`, too. An answer has `%25` for `%`, as in all files of the
-probe. The syntax does not tell, and arguments of one menu differ: `arp-src-address` of
-the same rule keeps `192.0.2.77/24`. The generator takes
-the first comparison and the first check (`AddressComparisons` and `AddressChecks` in
+names only the first one that it refuses. One with an interface behind the address in
+its syntax gets `fe80::1%bridge`, too. An answer has `%25` for `%`, as in all files of
+the probe. The syntax does not tell, and arguments of one menu differ: `arp-src-address`
+of the same rule keeps `192.0.2.77/24`. The generator takes the first comparison and the
+first check (`AddressComparisons` and `AddressChecks` in
 `routeros/provider_schema_helpers.go`) that agree with every answer, and without one it
-is a gap. `router.example` is no address: an argument that takes it gets no check. Menus
-with settings and menus without `set` are not asked; an argument there that takes an IPv6
-address needs a `DiffSuppressFunc` in `own`. A list gets `addressListEqual` where RouterOS
-only writes an IPv6 address in its short form, and is a gap where it does more. Where the
-answer depends on another argument, as for a binding of the DHCPv6 server, it is
-`unknown`.
+is a gap. `router.example` is no address: an argument that takes it gets no check.
+Without an answer the generator stops, for an IPv4 address as for an IPv6 one: measure
+it, or have both a `DiffSuppressFunc` and a `ValidateFunc` in `own` (`to: ""` for none).
+So it is in menus with settings and menus without `set`, which are not asked. A list
+needs only the first. A list gets `addressListEqual` where RouterOS only writes an IPv6
+address in its short form, and is a gap where it does more. Where the answer depends on
+another argument, as for a binding of the DHCPv6 server, it is `unknown`.
 
 ### What clears an attribute
 

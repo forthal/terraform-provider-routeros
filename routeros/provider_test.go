@@ -9,6 +9,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -198,7 +199,11 @@ func testSetTransportEnv(t *testing.T, testName string) {
 	default:
 		t.Fatal("Unsupported test name format. The test must have the suffix API or REST.")
 	}
-
+	if os.Getenv("ROS_TEST_SAFE_MODE") != "" { // any test with safe_mode, which REST does not have
+		if err := os.Setenv("ROS_SAFE_MODE", strconv.FormatBool(strings.Contains(testName, "API"))); err != nil {
+			t.Error(err)
+		}
+	}
 }
 
 func testAccPreCheck(t *testing.T) {
@@ -236,9 +241,7 @@ func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCh
 		if err != nil {
 			return err
 		}
-		if bulk, ok := c.(*bulkReadClient); ok {
-			c = bulk.Client
-		}
+		c = testPlainClient(c)
 		cApi, _ := c.(*ApiClient)
 		cRest, _ := c.(*RestClient)
 		var testTransport TransportType
@@ -516,14 +519,27 @@ func testRouterClientWith(config map[string]any) (c Client, close func(), err er
 	if !ok {
 		return nil, nil, fmt.Errorf("connecting to the router of the test: a %T", p.Meta())
 	}
-	if bulk, ok := c.(*bulkReadClient); ok {
-		c = bulk.Client // a check asks the router
-	}
+	c = testPlainClient(c)
 	close = func() {}
 	if api, ok := c.(*ApiClient); ok {
 		close = func() { _ = api.Close() }
 	}
 	return c, close, nil
+}
+
+// testPlainClient returns the client under those of bulk_read_refresh, safe_mode and hangClient: a check asks the router.
+func testPlainClient(c Client) Client {
+	for {
+		w, ok := c.(wrappedClient)
+		if !ok {
+			break
+		}
+		c = w.under()
+	}
+	if safe, ok := c.(*safeModeClient); ok {
+		c = safe.ApiClient
+	}
+	return c
 }
 
 var testRouterChecked struct {

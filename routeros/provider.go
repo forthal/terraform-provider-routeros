@@ -146,6 +146,29 @@ func Provider() *schema.Provider {
 					"much faster: the provider reads their menu once instead of every item on its own. `false` is the " +
 					"default (env: ROS_BULK_READ_REFRESH). See [Many resources of one kind](#many-resources-of-one-kind).",
 			},
+			"safe_mode": {
+				Type:     schema.TypeBool,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_SAFE_MODE"},
+					false,
+				),
+				Description: "`true` undoes a change after which the provider cannot connect to the router any more, such as " +
+					"a wrong firewall rule: it writes in the Safe Mode of RouterOS, and checks with a new connection. " +
+					"Changes then take about 1.5 seconds longer. Only for `apis://` and `api://`. `false` is the default " +
+					"(env: ROS_SAFE_MODE). RouterOS cannot undo everything: read [Safe Mode](#safe-mode) first.",
+			},
+			"safe_mode_timeout": {
+				Type:     schema.TypeInt,
+				Optional: true,
+				DefaultFunc: schema.MultiEnvDefaultFunc(
+					[]string{"ROS_SAFE_MODE_TIMEOUT"},
+					60,
+				),
+				Description: "Seconds after which the router undoes a change by itself if the provider has not confirmed it, " +
+					"with `safe_mode`: 30 to 3600, 60 by default (env: ROS_SAFE_MODE_TIMEOUT).",
+				ValidateFunc: validation.IntBetween(safeModeMinTimeout, 3600),
+			},
 			"rest_timeout": {
 				Type:         schema.TypeInt,
 				Optional:     true,
@@ -489,6 +512,7 @@ func Provider() *schema.Provider {
 	addMinVersionDiffs(p.ResourcesMap)
 	addMacForms(p.ResourcesMap)
 	keepHiddenSecrets(p.ResourcesMap)
+	keepUndoneState(p.ResourcesMap)
 	addMatchBlocks(p.DataSourcesMap)
 	return p
 }

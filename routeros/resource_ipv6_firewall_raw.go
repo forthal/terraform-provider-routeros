@@ -58,6 +58,8 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			ValidateFunc:     bridgeFilterNumber(63).Validate,
 			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
+		// DiffSuppressFunc (own): Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter.
+		// ValidateFunc (own): The same: the plan refuses nothing that RouterOS could take.
 		"dst_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -253,6 +255,8 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Description:  "Matches this many packets out of 100, by chance.",
 			ValidateFunc: firewallRuleIntBetween(1, 99),
 		},
+		// DiffSuppressFunc (own): Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter.
+		// ValidateFunc (own): The same: the plan refuses nothing that RouterOS could take.
 		"src_address": {
 			Type:             schema.TypeString,
 			Optional:         true,

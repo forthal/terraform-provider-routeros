@@ -121,7 +121,7 @@ func zeroFields() map[string]map[string]leftOutZero {
 		if _, ok := s[MetaResourcePath]; !ok {
 			continue
 		}
-		r := leftOutResource{resources[name].CoreConfigSchema().ImpliedType(), shownWhenLeftOut(s), s}
+		r := leftOutResource{stateType: resources[name].CoreConfigSchema().ImpliedType(), names: shownWhenLeftOut(s), schema: s}
 		none, fields, path := cty.NullVal(r.stateType), attributeFields(s), s[MetaResourcePath].Default.(string)
 		for _, attribute := range r.names {
 			zero := cty.False

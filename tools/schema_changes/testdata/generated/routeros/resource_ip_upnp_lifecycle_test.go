@@ -11,7 +11,7 @@ var lifecycleIpUpnp = lifecycle{
 	values: map[string]pair{
 		"allow_disable_external_interface": {false, true},
 		"enabled":                          {false, true},
-		"show_dummy_rule":                  {false, true},
+		"show_dummy_rule":                  {true, false},
 	},
 }
 

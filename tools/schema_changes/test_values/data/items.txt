@@ -47,8 +47,8 @@
 /interface/l2tp-client name=lifecycle-2 connect-to=192.0.2.2 user=lifecycle-2 add-default-route=yes default-route-distance=35 disabled=yes
 /interface/list name=lifecycle-1
 /interface/list name=lifecycle-2 include=static
-/interface/list/member list=lifecycle-a interface=ether2 disabled=yes needs=/interface/list
-/interface/list/member list=lifecycle-b interface=ether3 disabled=no needs=/interface/list
+/interface/list/member list=lifecycle-list-a interface=ether2 disabled=yes needs=/interface/list
+/interface/list/member list=lifecycle-list-b interface=ether3 disabled=no needs=/interface/list
 /interface/lte/apn name=lifecycle-1 apn=lifecycle
 /interface/lte/apn name=lifecycle-2 apn=other authentication=chap user=lifecycle
 /interface/macvlan name=lifecycle-1 interface=lifecycle-a disabled=yes needs=/interface/bridge
@@ -71,8 +71,8 @@
 /interface/vlan name=lifecycle-2 interface=lifecycle-b vlan-id=48 mtu=1400 disabled=no needs=/interface/bridge
 /interface/vxlan name=lifecycle-1 vni=4711 disabled=yes
 /interface/vxlan name=lifecycle-2 vni=4712 bridge=lifecycle-a disabled=no needs=/interface/bridge
-/interface/vxlan/vteps interface=lifecycle-a remote-ip=192.0.2.1 disabled=yes needs=/interface/vxlan
-/interface/vxlan/vteps interface=lifecycle-b remote-ip=192.0.2.2 disabled=no needs=/interface/vxlan
+/interface/vxlan/vteps interface=lifecycle-vxlan-a remote-ip=192.0.2.1 disabled=yes needs=/interface/vxlan
+/interface/vxlan/vteps interface=lifecycle-vxlan-b remote-ip=192.0.2.2 disabled=no needs=/interface/vxlan
 /interface/wifi name=lifecycle-1 master-interface=wifi1 disabled=yes
 /interface/wifi name=lifecycle-2 master-interface=wifi1 configuration=lifecycle-a disabled=yes needs=/interface/wifi/configuration
 /interface/wifi/aaa name=lifecycle-1 disabled=yes
@@ -220,7 +220,7 @@
 /routing/bgp/instance name=lifecycle-1 as=65001 disabled=yes
 /routing/bgp/instance name=lifecycle-2 as=65002 router-id=192.0.2.3 disabled=no
 /routing/bgp/vpn name=lifecycle-1 instance=lifecycle-a label-allocation-policy=per-vrf route-distinguisher=192.0.2.1:1 vrf=main disabled=yes needs=/routing/bgp/instance
-/routing/bgp/vpn name=lifecycle-2 instance=lifecycle-b label-allocation-policy=per-prefix route-distinguisher=192.0.2.1:2 vrf=lifecycle-a disabled=no needs=/ip/vrf,/routing/bgp/instance
+/routing/bgp/vpn name=lifecycle-2 instance=lifecycle-b label-allocation-policy=per-prefix route-distinguisher=192.0.2.1:2 vrf=lifecycle-vrf-a disabled=no needs=/ip/vrf,/routing/bgp/instance
 /routing/filter/rule chain=lifecycle-1 rule=accept disabled=yes
 /routing/filter/rule chain=lifecycle-2 rule=reject disabled=no
 /routing/id name=lifecycle-1 disabled=yes

@@ -25,7 +25,7 @@ type valueLine struct {
 	Where, Path, Arg string
 	Values           []string
 	With             []string // arg=value, or !arg to unset it first
-	Needs            []string // menus with the items lifecycle-a and lifecycle-b
+	Needs            []string // menus with the two items of setup.txt
 	Source           string
 }
 
@@ -125,8 +125,9 @@ func (d *testData) add(file, where, line string) error {
 	return nil
 }
 
-// reNamed is the name of an item in setup.txt.
-var reNamed = regexp.MustCompile(`^lifecycle-[ab](\.txt)?$`)
+// reNamed is the name of an item in setup.txt. Lists, VRFs and VXLANs have the names of
+// their kind, as RouterOS lets none of them have the name of an interface.
+var reNamed = regexp.MustCompile(`^lifecycle-(?:(?:list|vrf|vxlan)-)?([ab])(?:\.txt)?$`)
 
 // writeMissing writes the menus of items without two items in data/, and the fields of the resources with plain functions that
 // no test gives two values, and that have none in data/ or in samples.txt.

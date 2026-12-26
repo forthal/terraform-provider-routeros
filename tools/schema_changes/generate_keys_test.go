@@ -199,7 +199,7 @@ test:
 	if strings.Contains(resource, "PropSkipFields") {
 		t.Errorf("an import does not read what is skipped:\n%s", resource)
 	}
-	if text := source(g.importText()); !strings.Contains(text, `"interface=xxx"`) {
+	if text := source(g.importText()); !strings.Contains(text, `"interface=ether1"`) {
 		t.Error(text)
 	}
 	if text := source(f.testTables([]*generated{g})); !strings.Contains(text, `"/queue/interface": "queue",`) {

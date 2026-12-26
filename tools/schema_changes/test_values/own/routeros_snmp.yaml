@@ -6,17 +6,17 @@ test:
     why: VRFs and SNMP communities that the values name.
     hcl: |
       resource "routeros_interface_bridge" "vrf_a" {
-        name = "lifecycle-vrf-a"
+        name = "lifecycle-vrf-port-a"
       }
       resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
+        name       = "lifecycle-vrf-a"
         interfaces = [routeros_interface_bridge.vrf_a.name]
       }
       resource "routeros_interface_bridge" "vrf_b" {
-        name = "lifecycle-vrf-b"
+        name = "lifecycle-vrf-port-b"
       }
       resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
+        name       = "lifecycle-vrf-b"
         interfaces = [routeros_interface_bridge.vrf_b.name]
       }
       resource "routeros_snmp_community" "a" {
@@ -38,4 +38,4 @@ test:
     trap_interfaces: [[ether2], [ether3]]
     trap_target: [[192.0.2.1], [192.0.2.2]]
     trap_version: [3, 1]
-    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}]

@@ -7,6 +7,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -26,8 +27,12 @@ type clearRouter struct {
 	// set answers a write: what is kept ("" removes the value), or a refusal.
 	// An unset comes as "!".
 	set map[string]func(item map[string]string, v string) (string, error)
+	// noRemove is what the router says to the remove of an item.
+	noRemove func(item map[string]string) error
 	// hidden arguments are not reported.
 	hidden []string
+	// noGet arguments get says nothing of. It has the others, also the hidden ones.
+	noGet []string
 	// noExport is what the router answers instead of an export.
 	noExport string
 	// emptyExports is how many exports come without a setting, by mistake.
@@ -57,6 +62,29 @@ func (f *clearRouter) read(item map[string]string) map[string]string {
 		}
 	}
 	return out
+}
+
+var reFakeGet = regexp.MustCompile(`^:put \[(:typeof \[)?/m get (?:(\*\S+) )?([^\s\]]+)\]`)
+
+// get is what the console says of an argument, or of its type.
+func (f *clearRouter) get(typeOf bool, id, arg string) string {
+	item := f.settings
+	if item == nil {
+		item = f.items[id]
+	}
+	v, ok := item[arg]
+	if !ok && f.defaults != nil {
+		v, ok = f.defaults(item)[arg]
+	}
+	switch {
+	case slices.Contains(f.noGet, arg):
+		return ""
+	case !ok:
+		return "nil"
+	case typeOf:
+		return "str"
+	}
+	return v
 }
 
 func (f *clearRouter) write(item map[string]string, k, v string) error {
@@ -114,6 +142,11 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		f.items[id], f.addedBy[id] = item, slices.Sorted(maps.Keys(args))
 		return nil, map[string]string{"ret": id}, nil
 	case "/m/remove":
+		if f.noRemove != nil {
+			if err := f.noRemove(f.read(f.items[id])); err != nil {
+				return nil, nil, err
+			}
+		}
 		delete(f.items, id)
 		return nil, nil, nil
 	case "/m/unset":
@@ -142,6 +175,9 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 		maps.Copy(item, next)
 		return nil, nil, nil
 	case "/execute":
+		if get := reFakeGet.FindStringSubmatch(args["script"]); get != nil {
+			return nil, map[string]string{"ret": f.get(get[1] != "", get[2], get[3])}, nil
+		}
 		if args["script"] != "/m/export show-sensitive" {
 			return nil, nil, fmt.Errorf("fake: %v", s)
 		}
@@ -169,12 +205,16 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 func (f *clearRouter) probe() *prober {
 	f.items, f.addedBy, f.written = map[string]map[string]string{}, map[string][]string{}, map[string][]string{}
 	f.exports, f.firstWrite = 0, map[string]int{}
-	return &prober{r: f}
+	return &prober{r: f, undo: map[string]bool{"/m filter": true, "/m servers": true}}
 }
 
 // refusal is how RouterOS refuses a command; any other error is a lost connection.
 func refusal(message string) error {
 	return &api.DeviceError{Sentence: &proto.Sentence{Word: "!trap", Map: map[string]string{"message": message}}}
+}
+
+func number(lo, hi int) argSyntax {
+	return words(fmt.Sprintf("%d..%d    (integer number)", lo, hi))
 }
 
 func words(list string) argSyntax {
@@ -200,7 +240,7 @@ func TestClearMenu(t *testing.T) {
 	dump := syntaxDump{
 		"/m address": prefix, "/m disabled": words("yes | no"), "/m advertise": words("yes | no"), "/m note": text,
 		"/m pool": {Syntax: text.Syntax, Completion: map[string][]string{"none": {"dhcp"}}}, "/m limit": words("low | high"),
-		"/m stuck": text, "/m silent": text, "/m mode": words("a | b"), "/m speed": words("slow | fast"), "/m comment": text,
+		"/m stuck": text, "/m silent": text, "/m solid": words("a"), "/m priority": number(1, 8), "/m secret": text, "/m mode": words("a | b"), "/m speed": words("slow | fast"), "/m comment": text,
 	}
 	f := &clearRouter{t: t, required: "address", hidden: []string{"silent"},
 		defaults: func(it map[string]string) map[string]string {
@@ -233,6 +273,15 @@ func TestClearMenu(t *testing.T) {
 				}
 				return v, nil
 			},
+			"solid": func(_ map[string]string, v string) (string, error) {
+				if v != "a" {
+					return "", refusal("failure: invalid value")
+				}
+				return v, nil
+			},
+			"priority": by("8"),
+			// It takes a word for the secret, and shows none that is too short.
+			"secret": by("", "none", "no"),
 		},
 	}
 	p := f.probe()
@@ -246,8 +295,14 @@ func TestClearMenu(t *testing.T) {
 		"note":      "cleared ways=empty value=t012a items=needed,other,full new=-,-,-",
 		"pool":      "cleared ways=none value=dhcp items=needed,other,full new=-,-,-",
 		"limit":     "cleared ways=unset,none value=high items=needed,other,full new=-,-,-",
-		"stuck":     "never value=t012a items=needed,other,full new=-,-,-",
-		"speed":     "differs value=fast items=needed,other,full new=slow,slow,fast # what clears it depends on the item: needed slow, other slow, full fast",
+		// Every value that it takes can be the default, which a new item does not report.
+		"stuck": "unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one " +
+			`is the default: needed: taken none (then "none"), no (then "false"), 0 (then "0"), auto (then "auto"), and 9 more`,
+		"solid": "never value=a items=needed,other,full new=-,-,- # refused unset, empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any",
+		// What a priority has that nobody gave: not reported, as every other total of a queue.
+		"priority": "cleared ways=8 value=1 items=needed,other,full new=-,-,-",
+		"secret":   "cleared ways=empty value=t012a items=needed,other,full new=-,-,-",
+		"speed":    "differs value=fast items=needed,other,full new=slow,slow,fast # what clears it depends on the item: needed slow, other slow, full fast",
 	} {
 		if line := got[arg].line("/m " + arg); line != "/m "+arg+" "+want {
 			t.Errorf("got  %s\nwant /m %s %s", line, arg, want)
@@ -596,7 +651,7 @@ func TestClearAdopted(t *testing.T) {
 			for _, it := range r.rows {
 				before = append(before, maps.Clone(it))
 			}
-			p := &prober{r: r, samples: []sampleLine{{path: "/m", arg: "interface", values: []string{"ether3", "ether4"}}}}
+			p := &prober{r: r, undo: map[string]bool{"/m filter": true}, samples: []sampleLine{{path: "/m", arg: "interface", values: []string{"ether3", "ether4"}}}}
 			if tt.only != nil {
 				p.items = map[string]ownItems{"/m": {"interface", tt.only}}
 			}
@@ -767,5 +822,87 @@ func TestProbeNewMenu(t *testing.T) {
 	}
 	if s := p.setupOf("/ip/pool", true); len(s.Needs) != 2 {
 		t.Errorf("the setup of the probe: %+v", s)
+	}
+}
+
+// /ipv6/nd/proxy takes an add without an interface, and removes no such item. It takes
+// no second one either, so one that stays is in the way of all others.
+func TestRemoveWithoutInterface(t *testing.T) {
+	dumps, err := loadSyntaxDumps("syntax")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for name, tt := range map[string]struct {
+		refused string // a value that the router does not take
+		left    int
+	}{"the first interface": {"", 0}, "the second": {"bridge", 0}, "none": {"any", 1}} {
+		f := &clearRouter{t: t, defaults: func(map[string]string) map[string]string { return map[string]string{"interface": "*0"} }}
+		f.set = map[string]func(map[string]string, string) (string, error){"interface": func(_ map[string]string, v string) (string, error) {
+			if tt.refused == "any" || v == tt.refused {
+				return "", refusal("failure: address/device combination must be unique")
+			}
+			return v, nil
+		}}
+		f.noRemove = func(item map[string]string) error {
+			if item["interface"] == "*0" {
+				return refusal("failure: could not get interface index for device")
+			}
+			return nil
+		}
+		p := f.probe()
+		p.dump = syntaxDump{"/m interface": dumps["7.25.3"]["/ipv6/nd/proxy interface"], "/m disabled": words("yes | no")}
+		m, ok := p.fresh(context.Background(), "/m", p.dump)
+		if !ok || !m.Added || len(m.Required) != 0 {
+			t.Errorf("%s: %+v", name, m)
+		}
+		if tt.left == 0 && (len(f.items) != 0 || len(p.failedRestores) != 0) {
+			t.Errorf("%s: left %v, %q", name, f.items, p.failedRestores)
+		}
+		if tt.left > 0 && (len(f.items) == 0 || len(p.failedRestores) == 0 || !strings.Contains(p.failedRestores[0], "could not get interface index")) {
+			t.Errorf("%s: %v, %q", name, f.items, p.failedRestores)
+		}
+	}
+}
+
+// An item that names another one is as the probe made it: nothing is written to it when
+// RouterOS refuses the remove for another reason.
+func TestRemoveRefused(t *testing.T) {
+	f := &clearRouter{t: t, noRemove: func(map[string]string) error { return refusal("failure: in use") }}
+	p := f.probe()
+	p.dump = syntaxDump{"/m interface": words("bridge | ether2")}
+	f.items["*1"] = map[string]string{"interface": "ether3"}
+	p.remove(context.Background(), "/m", "*1")
+	if len(f.written) != 0 || len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], "in use") {
+		t.Errorf("wrote %v, %q", f.written, p.failedRestores)
+	}
+}
+
+// Nothing clears an argument where RouterOS has no set (/ip/ssh/known-hosts), and nobody
+// has to run the probe again for that.
+func TestClearWithoutSet(t *testing.T) {
+	for name, tt := range map[string]struct {
+		menus map[string]menuInfo
+		left  bool
+	}{
+		"no set":     {map[string]menuInfo{"/m": {Commands: []string{"add", "remove", "find"}}}, true},
+		"a set":      {map[string]menuInfo{"/m": {Commands: []string{"add", "set", "remove", "find"}}}, false},
+		"not dumped": {nil, false},
+	} {
+		f := &clearRouter{t: t, set: map[string]func(map[string]string, string) (string, error){"host": by("!")}}
+		p := f.probe()
+		p.menus = tt.menus
+		got := map[string]clearBehavior{}
+		_, tried := p.clearInto(context.Background(), "/m", syntaxDump{"/m host": words("string value"), "/m mode": words("x | y")}, got)
+		if b := got["/m host"]; tried == tt.left || (b.Why == whyNoSet) != tt.left || tt.left && (b.Obs != clearUnknown || f.last != 0) {
+			t.Errorf("%s: tried %v, added %d, %+v", name, tried, f.last, b)
+		}
+	}
+}
+
+// A menu whose items the router makes has no new item to compare with, as settings.
+func TestFreshWithoutAdd(t *testing.T) {
+	r := &adoptedRouter{menu: "/m", defaults: map[string]string{"queue": "x"}, rows: []map[string]string{{".id": "*1", "interface": "ether2"}}}
+	if m, ok := (&prober{r: r}).fresh(context.Background(), "/m", syntaxDump{"/m queue": words("x | y")}); ok {
+		t.Errorf("%+v", m)
 	}
 }

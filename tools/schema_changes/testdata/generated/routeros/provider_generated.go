@@ -18,8 +18,19 @@ var generatedUnsettableFields = map[string][]string{}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
+var generatedUnreportedValues = map[string]map[string][]string{}
+
 // What the probe measured (tools/schema_changes/cleared).
-var generatedClearingWays = map[string]map[string][]string{}
+var generatedClearingWays = map[string]map[string][]string{
+	"/ip/upnp": {
+		"no":  {"allow-disable-external-interface"},
+		"yes": {"show-dummy-rule"},
+	},
+	"/radius": {
+		"0.0.0.0": {"src-address"},
+		"empty":   {"called-id", "domain", "realm", "secret", "service"},
+	},
+}
 
 // What the own part says.
 var generatedAssumedWays = map[string]map[string][]string{
@@ -29,14 +40,8 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/ip/pool": {
 		"none": {"next-pool"},
 	},
-	"/ip/upnp": {
-		"no":  {"allow-disable-external-interface"},
-		"yes": {"show-dummy-rule"},
-	},
 	"/radius": {
-		"0.0.0.0": {"src-address"},
-		"empty":   {"called-id", "domain", "realm", "secret", "service"},
-		"none":    {"certificate"},
+		"none": {"certificate"},
 	},
 }
 

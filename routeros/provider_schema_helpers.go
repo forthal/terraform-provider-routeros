@@ -312,6 +312,14 @@ var (
 		Type:     schema.TypeString,
 		Optional: true,
 	}
+	// PropCommentNotShownRw is for a menu that takes a comment and does not report it
+	// (unreportedValues).
+	PropCommentNotShownRw = &schema.Schema{
+		Type:     schema.TypeString,
+		Optional: true,
+		Description: "RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the " +
+			"router, and an import does not have it.",
+	}
 	PropDisabledRw = &schema.Schema{
 		Type:             schema.TypeBool,
 		Optional:         true,

@@ -1,0 +1,17 @@
+# What the probe has measured in the menus of the own parts in testdata/resources, for the tests.
+/ip/pool * required=ranges compared
+/ip/pool name picked=pool7 json=string
+/radius * required=address compared
+/radius accounting-backup default=false json=bool
+/radius accounting-port default=1813 json=number
+/radius authentication-port default=1812 json=number
+/radius called-id default= json=string
+/radius certificate default=none json=string
+/radius domain default= json=string
+/radius protocol default=udp json=string
+/radius radsec-timeout default=3s300ms json=string
+/radius realm default= json=string
+/radius require-message-auth default=yes-for-request-resp json=string
+/radius secret default= json=string
+/radius service default= json=array
+/radius timeout default=1s100ms json=string

@@ -64,7 +64,7 @@ func TestSamplesFile(t *testing.T) {
 func TestProbeWith(t *testing.T) {
 	f := &fakeRouter{values: map[string]string{"a": "old"},
 		behavior: map[string]string{"a": "needs-b"}}
-	p := &prober{r: f}
+	p := &prober{r: f, undo: map[string]bool{"/m b": true}}
 	tg := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
 	b := p.probeWith(context.Background(), tg, "a", []string{"s1", "s2"}, [][2]string{{"b", "yes"}})
 	if b.Obs == obsUnknown {
@@ -92,7 +92,10 @@ func TestTargetSamples(t *testing.T) {
 }
 
 // Every value of samples.txt is one that the guard lets through, and so is what it needs
-// first. A line of a single menu names an argument that a release has.
+// first: riskyFields as if the item were on, and the guard of the command as the probe
+// adds an item, disabled where the menu has that. A line of a single menu names an
+// argument that a release has. Not here: what an own part has in careful, and the values
+// that the probe makes of two samples; the guard refuses those when it runs.
 func TestSamplesAreSafe(t *testing.T) {
 	lines, err := loadSamples(filepath.Join("..", "..", samplesFile))
 	if err != nil {
@@ -110,6 +113,13 @@ func TestSamplesAreSafe(t *testing.T) {
 				menus[menu] = map[string]bool{}
 			}
 			menus[menu][arg] = true
+		}
+	}
+	guards := map[string]*carefulRouter{}
+	taken := routerFunc(func(...string) ([]map[string]string, map[string]string, error) { return nil, nil, nil })
+	for version, dump := range dumps {
+		if guards[version], err = newCarefulRouter(taken, nil, dump); err != nil {
+			t.Fatal(err)
 		}
 	}
 	for _, s := range lines {
@@ -132,6 +142,23 @@ func TestSamplesAreSafe(t *testing.T) {
 				}
 				if !unset && takesEveryInterface(name, w[1]) {
 					t.Errorf("%s %s: %s=%s: %s", menu, s.arg, name, w[1], whyNotEvery)
+				}
+			}
+			for version, dump := range dumps {
+				if _, ok := dump.get(menu, s.arg); !ok {
+					continue
+				}
+				for _, v := range s.values {
+					words := []string{menu + "/add"}
+					if _, ok := dump.get(menu, "disabled"); ok && s.arg != "disabled" {
+						words = append(words, "=disabled=yes")
+					}
+					for _, w := range s.with {
+						words = append(words, "="+w[0]+"="+w[1])
+					}
+					if _, _, err := guards[version].run(t.Context(), append(words, "="+s.arg+"="+v)...); err != nil {
+						t.Errorf("%s %s, RouterOS %s: %v", menu, s.arg, version, err)
+					}
 				}
 			}
 		}

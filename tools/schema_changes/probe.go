@@ -242,6 +242,7 @@ func callOrClose[T any](timeout time.Duration, call func() (T, error), closeConn
 type prober struct {
 	r              probeRouter
 	failedRestores []string
+	notCompared    []string     // "path id argument" that neither print nor get shows (asBefore)
 	json           bool         // print takes .json (RouterOS 7.26+)
 	samples        []sampleLine // samples.txt
 	// leaveAlone: "path argument" a guard keeps the probe from writing, and
@@ -249,6 +250,9 @@ type prober struct {
 	leaveAlone map[string]string
 	setups     map[string]ownSetup // what the own part of a menu says it needs
 	items      map[string]ownItems // and which items of the router it allows
+	undo       map[string]bool     // "path argument" that has no value again after an unset or an empty one (undoes)
+	menus      map[string]menuInfo // the commands of each menu, nil when nobody has dumped them
+	dump       syntaxDump
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -260,6 +264,7 @@ type probeTarget struct {
 	setup    []string          // items added for it (path id), removed after it
 	json     map[string]any    // the item in print .json (7.26+), before the probe
 	renamed  bool              // it got another id when the probe changed it (renameArgs)
+	notRead  map[string]bool   // arguments that neither print nor get shows (asBefore)
 }
 
 func (t *probeTarget) idArgs() []string {
@@ -529,6 +534,13 @@ func (p *prober) add(ctx context.Context, path string, args map[string]string) (
 // RouterOS refuses next to an address, which it cannot unset).
 var argTargets = map[string]map[string]string{
 	"/ip/ipsec/mode-config address-pool": {"name": "t012-probe-arg", "address-pool": "t012-extra2"},
+	// Nothing takes these back from an item of the router (noWayBack).
+	"/interface/bridge admin-mac":                     {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge dhcp-snooping-option82-policy": {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge ether-type":                    {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge frame-types":                   {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/bridge multicast-router":              {"name": "t012-probe-arg", "disabled": "yes"},
+	"/interface/wireguard vrf":                        {"name": "t012-probe-arg", "disabled": "yes"},
 	// A virtual AP of its own: the radio itself (wifi1, wlan1) has none.
 	"/interface/wifi master-interface":     {"name": "t012-probe-arg", "master-interface": "wifi1", "disabled": "yes"},
 	"/interface/wireless master-interface": {"name": "t012-probe-arg", "master-interface": "wlan1", "mode": "ap-bridge", "disabled": "yes"},
@@ -607,7 +619,7 @@ func (p *prober) target(ctx context.Context, path string, dump syntaxDump) (*pro
 		if o, ok := p.items[path]; ok && !slices.Contains(o.only, it[o.arg]) {
 			continue
 		}
-		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") {
+		if safeToChange(it) && !strings.HasPrefix(it["name"], "t012-extra") && !p.ownInstead(path, it) {
 			t := &probeTarget{path: path, id: it[".id"], values: it, setup: added}
 			t.json = p.jsonItem(ctx, t)
 			return t, nil
@@ -705,7 +717,11 @@ func (p *prober) remove(ctx context.Context, path, id string) {
 			}
 		}
 	}
-	if _, _, err := p.r.run(ctx, path+"/remove", "=.id="+id); err != nil {
+	_, _, err := p.r.run(ctx, path+"/remove", "=.id="+id)
+	if err != nil && p.pointSomewhere(ctx, path, id) {
+		_, _, err = p.r.run(ctx, path+"/remove", "=.id="+id)
+	}
+	if err != nil {
 		p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s: not removed: %v", path, id, err))
 		return
 	}
@@ -719,6 +735,29 @@ func (p *prober) remove(ctx context.Context, path, id string) {
 			}
 		}
 	}
+}
+
+// reNoItem is what an argument has that names no item: RouterOS shows its own number.
+var reNoItem = regexp.MustCompile(`^\*[0-9A-F]+$`)
+
+// pointSomewhere gives an item that the probe added an item to name in each argument that
+// names none, and tells whether there was one. /ipv6/nd/proxy takes an add without an
+// interface, and no remove of that item: "could not get interface index for device".
+func (p *prober) pointSomewhere(ctx context.Context, path, id string) bool {
+	t := &probeTarget{path: path, id: id, created: true}
+	it, err := p.item(ctx, t)
+	if err != nil {
+		return false
+	}
+	done := false
+	for _, arg := range slices.Sorted(maps.Keys(it)) {
+		a, ok := p.dump.get(path, arg)
+		if !ok || !reNoItem.MatchString(it[arg]) {
+			continue
+		}
+		done = slices.ContainsFunc(p.sampleValues(path, arg, a), func(v string) bool { return p.set(ctx, t, arg, v) == nil }) || done
+	}
+	return done
 }
 
 // settleContainer waits until a container the probe added is neither
@@ -894,31 +933,60 @@ func (p *prober) get(ctx context.Context, t *probeTarget, arg string) (string, e
 	return strings.TrimSpace(done["ret"]), err
 }
 
-// restore puts an argument back as it was before the probe: its old value,
-// or unset (or empty, where the menu has no unset) when it had none. One it
-// cannot put back is reported at the end of the probe; an unset is no
-// restore of a value, it would leave the default in its place.
+// restore puts an argument back as it was before the probe. One it cannot put back
+// is reported at the end.
 func (p *prober) restore(ctx context.Context, t *probeTarget, arg string) {
-	old, had := t.values[arg]
-	if had && old != "" {
-		err := p.set(ctx, t, arg, old)
-		// An item the probe added is removed after it anyway.
-		if err != nil && !t.created {
-			p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not restored (%v); by hand: %s",
-				t.path, t.id, arg, err, restoreCommand(t.path, t.id, map[string]string{arg: old})))
-		}
-		return
+	p.restoreAll(ctx, t, []string{arg})
+}
+
+// putArgBack writes the old value of an argument, or takes the new one away when it had
+// none; an unset is no restore of a value, it would leave the default in its place.
+func (p *prober) putArgBack(ctx context.Context, t *probeTarget, arg string) error {
+	if old := t.values[arg]; old != "" {
+		return p.set(ctx, t, arg, old)
 	}
 	q := []string{t.path + "/unset", "=value-name=" + arg}
 	if t.id != "" {
 		q = append(q, "=numbers="+t.id)
 	}
-	_, _, err := p.r.run(ctx, q...)
-	if err == nil || t.created || p.clear(ctx, t, arg) == nil {
-		return
+	_, _, first := p.r.run(ctx, q...)
+	// A menu without the command can take !argument in a set (the CAPsMAN of WiFi), and
+	// one with neither an empty value (an LTE APN). RouterOS also takes some and ignores
+	// them, so each is read back.
+	for i, way := range []func() error{
+		func() error { return first },
+		func() error { return p.clearBy(ctx, t, arg, "unset") },
+		func() error { return p.clear(ctx, t, arg) },
+	} {
+		if way() != nil {
+			continue
+		}
+		now, err := p.value(ctx, t, arg)
+		if err == nil && now == "" {
+			return nil
+		}
+		if first == nil && i == 0 {
+			first = errors.New("taken, and print still shows a value")
+		}
 	}
-	p.failedRestores = append(p.failedRestores, fmt.Sprintf("%s %s %s: not unset (%v); by hand: %s",
-		t.path, t.id, arg, err, unsetCommand(t.path, t.id, arg)))
+	return first
+}
+
+// notPutBack is the line of the report for an argument that could not be put back.
+func notPutBack(t *probeTarget, arg string, err error) string {
+	what, by := "not restored", restoreCommand(t.path, t.id, map[string]string{arg: t.values[arg]})
+	if t.values[arg] == "" {
+		what, by = "not unset", unsetCommand(t.path, t.id, arg)
+		if routerSays(reNoCommand, err) {
+			by = clearCommand(t.path, t.id, arg)
+		}
+	}
+	return fmt.Sprintf("%s: %s (%v); by hand: %s", itemArg(t, arg), what, err, by)
+}
+
+// itemArg names an argument of an item in the report.
+func itemArg(t *probeTarget, arg string) string {
+	return strings.TrimSpace(t.path+" "+t.id) + " " + arg
 }
 
 // clear empties an argument of a menu without unset (an LTE APN): an empty
@@ -947,13 +1015,12 @@ func (p *prober) clear(ctx context.Context, t *probeTarget, arg string) error {
 // DHCP network) or one value that may hold commas (endpoint-address of a
 // WireGuard peer, which reads 192.0.2.1,192.0.2.2 as an array): both.
 func (p *prober) probeArg(ctx context.Context, t *probeTarget, arg string, samples []string) argBehavior {
-	if _, shown := t.values[arg]; !shown {
-		// print does not show it (frame-types of a bridge without
-		// vlan-filtering), but it may have a value to put back.
-		if v, err := p.get(ctx, t, arg); err == nil && v != "" && v != "nil" {
-			t.values = maps.Clone(t.values)
-			t.values[arg] = strings.ReplaceAll(v, ";", ",") // an array: a;b
+	if why, err := p.noWayBackUnseen(ctx, t, arg); why != "" {
+		b := argBehavior{Obs: obsUnknown, Why: why, Fixed: routerSays(reFixed, err)}
+		if v, ok := t.json[arg]; ok {
+			b.JSON = jsonType(v)
 		}
+		return b
 	}
 	defer p.restore(context.WithoutCancel(ctx), t, arg)
 	var b argBehavior
@@ -1432,7 +1499,7 @@ func (p *prober) addLeast(ctx context.Context, path string, dump syntaxDump, giv
 // nobody set. A second item, with the second sample of each required
 // argument, tells a value RouterOS picks (bridge1, bridge2; a MAC address)
 // from a default. Both are removed again. ok is false for a menu without
-// items (/ip/dns), which has nothing to add.
+// items (/ip/dns) or without add, which has nothing to add.
 func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m menuFresh, ok bool) {
 	rows, _, err := p.r.run(ctx, path+"/print")
 	if err != nil {
@@ -1458,6 +1525,9 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 		added = append(added, it.Menu+" "+id)
 	}
 	least, err := p.addLeast(ctx, path, dump, setup.Set)
+	if routerSays(reNoCommand, err) { // The router makes the items (/queue/interface).
+		return menuFresh{}, false
+	}
 	if err != nil {
 		return menuFresh{Why: err.Error()}, true
 	}
@@ -1501,7 +1571,8 @@ func (p *prober) fresh(ctx context.Context, path string, dump syntaxDump) (m men
 		if inJSON {
 			fv.JSON = jsonType(jv)
 		}
-		fv.Picked = m.Compared && it2[arg] != v
+		// Two items added in one second have the same time.
+		fv.Picked = m.Compared && it2[arg] != v || p.isNow(ctx, v)
 		m.Values[arg] = fv
 	}
 	return m, true
@@ -1791,6 +1862,13 @@ func listProbeCmd(filter string) error {
 		return err
 	}
 	p.setups, p.items = own.setups, own.items
+	if p.menus, err = menusOf(version); err != nil {
+		return err
+	}
+	if p.undo, err = loadUndo(p.menus); err != nil {
+		return err
+	}
+	p.dump = dump
 	cands := probeCandidates(dump, version)
 	fresh := freshPaths(dump)
 	menus := strings.FieldsFunc(*probeMenus, func(r rune) bool { return r == ',' || r == ' ' })
@@ -1798,27 +1876,22 @@ func listProbeCmd(filter string) error {
 	if asked && filter != "" {
 		return errors.New("-menu names whole menus and -f the start of a path: give one of them")
 	}
-	existing := slices.Equal(menus, []string{existingMenus})
+	existing := len(menus) == 1 && (menus[0] == existingMenus || menus[0] == everyMenu)
 	if existing {
-		cleared, err1 := loadCleared(files.cleared)
-		info, err2 := loadMenus(filepath.Join(menusDir, version+".txt"))
-		if errors.Is(err2, fs.ErrNotExist) {
-			err2 = fmt.Errorf("-menu existing needs what RouterOS %s can unset: run -menu-dump %s first", version, version)
+		name := menus[0]
+		if p.menus == nil {
+			return fmt.Errorf("-menu %s needs what RouterOS %s can unset: run -menu-dump %s first", name, version, version)
 		}
-		if err := errors.Join(err1, err2); err != nil {
+		cleared, err := loadCleared(files.cleared)
+		if err != nil {
 			return err
 		}
-		menus = nil
 		arguments := 0
-		for path, args := range unsourced(routeros.Provider().ResourcesMap, dump, info, cleared) {
-			if !skipPath(path) && !hardwareSkip(path, "") && !freshSkip[path] {
-				menus, arguments = append(menus, path), arguments+len(args)
-			}
-		}
+		menus, arguments = providerMenus(name, routeros.Provider().ResourcesMap, dump, p.menus, cleared)
 		if len(menus) == 0 {
-			return errors.New("-menu existing: every argument has a measurement")
+			return fmt.Errorf("-menu %s: every argument has a measurement", name)
 		}
-		log.Printf("%d menus of the provider with %d arguments where the plan hides a removal", len(menus), arguments)
+		log.Printf("-menu %s: %d menus of the provider for %d arguments", name, len(menus), arguments)
 	}
 	menus, skipped, err := askedMenus(menus, dumps, version)
 	if err != nil {
@@ -1947,14 +2020,27 @@ func (p *prober) guardedMenu(ctx context.Context, path string, dump syntaxDump, 
 // of their own (argTargets, argItems).
 func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, cands []probeCandidate,
 	seen map[string]argBehavior, unprobed *[]string) {
-	t, err := p.target(ctx, path, dump)
-	if err != nil {
+	none := func(err error) {
 		*unprobed = append(*unprobed, fmt.Sprintf("%s: no item to probe (%v)", path, err))
 		for _, cand := range cands {
 			seen[path+" "+cand.arg] = argBehavior{Obs: obsUnknown, Why: fmt.Sprintf("no item to probe (%v)", err)}
 		}
+	}
+	t, err := p.target(ctx, path, dump)
+	if err != nil {
+		none(err)
 		return
 	}
+	compare, err := p.asBefore(ctx, t, dump)
+	if err != nil {
+		none(err)
+		p.cleanup(context.WithoutCancel(ctx), t)
+		return
+	}
+	defer func() {
+		compare(context.WithoutCancel(ctx))
+		p.cleanup(context.WithoutCancel(ctx), t)
+	}()
 	for _, cand := range cands {
 		if ctx.Err() != nil {
 			break
@@ -1978,7 +2064,12 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 				if with == nil {
 					with = line.with
 				}
-				b = p.probeWith(ctx, own, cand.arg, samples, with)
+				if compare, err := p.asBefore(ctx, own, dump); err != nil {
+					b.Why = fmt.Sprintf("no item for it (%v)", err)
+				} else {
+					b = p.probeWith(ctx, own, cand.arg, samples, with)
+					compare(context.WithoutCancel(ctx))
+				}
 				if check != nil {
 					if err := check(context.WithoutCancel(ctx)); err != nil {
 						p.failedRestores = append(p.failedRestores, err.Error())
@@ -2003,7 +2094,6 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 		}
 		seen[path+" "+cand.arg] = b
 	}
-	p.cleanup(context.WithoutCancel(ctx), t)
 	log.Printf("%s: %d argument(s)", path, len(cands))
 }
 
@@ -2091,6 +2181,12 @@ func (p *prober) finish(files probeFiles, version string, res probeResults, unpr
 	for _, u := range unprobed {
 		log.Printf("  %s", u)
 	}
+	if n := uniqueSorted(p.notCompared); len(n) > 0 {
+		log.Printf("%d argument(s) of items that were there before not compared, as neither print nor get shows them; the probe has not written them:", len(n))
+		for _, key := range n {
+			log.Printf("  %s", key)
+		}
+	}
 	if len(p.failedRestores) > 0 {
 		return errors.New(restoreReport(p.failedRestores))
 	}
@@ -2159,8 +2255,9 @@ func (files probeFiles) kept(wanted func(path string) bool, all bool) (probeResu
 	return res, nil
 }
 
-// restoreReport says what the probe could not put back on the router.
+// restoreReport says what the probe could not put back on the router, each line once.
 func restoreReport(failed []string) string {
+	failed = uniqueSorted(slices.Clone(failed))
 	if len(failed) == 0 {
 		return "everything the probe changed was put back"
 	}

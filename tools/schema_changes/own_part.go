@@ -402,6 +402,9 @@ func (f *facts) answers(o *ownPart, info menuInfo, name, arg, since string, a *s
 		}
 	}
 	// What a removal does. The first comparison corrects it.
+	if name == "name" && s[name] != nil && a.Optional && !a.ForceNew && routeros.RemovalOf(s, name) == "empty" {
+		o.setRemoval(name, "empty")
+	}
 	if s[name] == nil || a.Required || name == "comment" || a.ForceNew || name == "name" || name == "disabled" || name == "enabled" && t.Bool {
 		return entry
 	}
@@ -1089,7 +1092,7 @@ func toNode(v reflect.Value, flow bool) *yaml.Node {
 // isOpenOnly tells whether an empty map says nothing: only secrets, replaced and
 // required are questions of the generator.
 func isOpenOnly(key string) bool {
-	return slices.Contains([]string{"not_secrets", "skipped", "left_out", "rename", "blocks", "removal"}, key)
+	return slices.Contains([]string{"not_secrets", "skipped", "left_out", "not_shown", "rename", "blocks", "removal"}, key)
 }
 
 func textNode(s string) *yaml.Node { return &yaml.Node{Kind: yaml.ScalarNode, Value: s} }

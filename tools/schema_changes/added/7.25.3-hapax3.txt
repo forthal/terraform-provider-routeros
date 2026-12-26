@@ -695,8 +695,8 @@
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
-/system/scheduler start-date default=2026-12-06
-/system/scheduler start-time default=12:20:12
+/system/scheduler start-date picked=2026-12-06
+/system/scheduler start-time picked=12:20:12
 /system/script * required= compared
 /system/script dont-require-permissions default=false
 /system/script name picked=script1

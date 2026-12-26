@@ -1,0 +1,12 @@
+# What the probe has measured in the menus of the own parts in testdata/resources, for the tests.
+/ip/pool * required=ranges compared
+/ip/pool name picked=pool7
+/radius * required=address compared
+/radius accounting-backup default=false
+/radius accounting-port default=1813
+/radius authentication-port default=1812
+/radius certificate default=none
+/radius protocol default=udp
+/radius radsec-timeout default=3s300ms
+/radius require-message-auth default=yes-for-request-resp
+/radius timeout default=1s100ms

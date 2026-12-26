@@ -7,7 +7,9 @@
 #   gh workflow run menu_probe.yml -f menus=/ip/socks,/ip/dhcp-server/alert
 #
 # menus=existing measures the arguments of the resources that we have whose
-# clearing value nobody knows. The probe never writes the fields in risky.go,
+# clearing value nobody knows, also those that cleared/ has as unknown.
+# menus=existing-again measures every menu of the resources, whatever cleared/ has:
+# after a change of the probe. The probe never writes the fields in risky.go,
 # which can restart, reset or lock out a router.
 #
 # A menu that a CHR does not have is probed on a real router (-hardware, in
@@ -20,7 +22,7 @@ on:
   workflow_dispatch:
     inputs:
       menus:
-        description: Menus of RouterOS, separated by commas (/ip/socks,/ip/dhcp-server/alert), or existing
+        description: Menus of RouterOS, separated by commas (/ip/socks,/ip/dhcp-server/alert), or existing, or existing-again
         type: string
         required: true
   # Checks a change to the probe, on an item and on settings.
@@ -34,6 +36,9 @@ on:
       - 'tools/schema_changes/clear_probe.go'
       - 'tools/schema_changes/careful.go'
       - 'tools/schema_changes/risky.go'
+      - 'tools/schema_changes/secrets.go'
+      - 'tools/schema_changes/undo.go'
+      - 'tools/schema_changes/unsourced.go'
 
 permissions:
   contents: read
@@ -42,7 +47,7 @@ jobs:
   probe:
     name: Probe on ${{ matrix.channel }}
     runs-on: ubuntu-latest
-    # existing is nearly 200 menus, and nobody has measured yet how long they take.
+    # existing took 20 minutes for 185 menus. existing-again is all 213.
     timeout-minutes: 240
     # As the acceptance tests: testing does not decide a merge.
     continue-on-error: ${{ matrix.channel == 'testing' }}
@@ -68,6 +73,10 @@ jobs:
           echo "version=$version" | tee -a "$GITHUB_OUTPUT"
         env:
           CHANNEL: ${{ matrix.channel }}
+          # Elsewhere than the cache that the next step restores: tar does not
+          # overwrite the modules that this one has downloaded.
+          GOMODCACHE: ${{ runner.temp }}/resolve/mod
+          GOCACHE: ${{ runner.temp }}/resolve/build
 
       - uses: ./.github/actions/prepare-router
         with:
@@ -99,7 +108,7 @@ jobs:
               echo "The probe has written no such file."
               continue
             fi
-            if [ "$MENUS" = existing ]; then
+            if [ "$MENUS" = existing ] || [ "$MENUS" = existing-again ]; then
               git add --intent-to-add "$file"
               git diff --unified=0 -- "$file" | sed -n 's|^+/|/|p'
               continue

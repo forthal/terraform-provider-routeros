@@ -1,0 +1,9 @@
+# What the probe has measured in the menus of the own parts in testdata/resources, for the tests.
+/ip/pool next-pool single json=string values=t012-extra1,t012-extra2
+/ip/pool ranges list json=array order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/radius address single json=string values=2001:db8::1,2001:db8::2
+/radius certificate single json=string values=none
+/radius protocol single json=string values=radsec,udp
+/radius require-message-auth single json=string values=no,yes-for-request-resp
+/radius service list json=array order=sorted dup=dropped values=dot1x,hotspot
+/radius src-address single json=string values=192.0.2.1,192.0.2.2

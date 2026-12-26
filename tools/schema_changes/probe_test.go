@@ -310,9 +310,14 @@ func TestProbeRestoreFailure(t *testing.T) {
 	f := &fakeRouter{values: map[string]string{"a": "old"}, behavior: map[string]string{}, failSet: "a"}
 	p := &prober{r: f}
 	target := &probeTarget{path: "/m", id: "*1", values: map[string]string{"a": "old"}}
-	if b := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"}); b.Obs != obsUnknown {
-		t.Error("a verdict without a write")
+	// A value that RouterOS does not take once more: nothing else is written.
+	if b := p.probeArg(context.Background(), target, "a", []string{"s1", "s2"}); b.Obs != obsUnknown || b.Why != whyNoRestore {
+		t.Errorf("a verdict without a write: %+v", b)
 	}
+	if len(p.failedRestores) != 0 {
+		t.Errorf("nothing was changed: %v", p.failedRestores)
+	}
+	p.restore(context.Background(), target, "a")
 	// The old value cannot be written back: an unset would leave the
 	// default, not "old", so it is reported.
 	if len(p.failedRestores) != 1 || !strings.Contains(p.failedRestores[0], `not restored`) ||

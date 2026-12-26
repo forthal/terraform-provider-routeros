@@ -4,6 +4,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"regexp"
 	"slices"
 	"strings"
 	"testing"
@@ -35,15 +36,22 @@ func TestTestValues(t *testing.T) {
 		gap                  string
 	}{
 		{"an object", alert, "test: {values: {interface: {object: /ip/vrf}}}", []string{
-			`"interface": {ref{"routeros_ip_vrf.a.name", "lifecycle-a"}, ref{"routeros_ip_vrf.b.name", "lifecycle-b"}}`,
+			`"interface": {ref{"routeros_ip_vrf.a.name", "lifecycle-vrf-a"}, ref{"routeros_ip_vrf.b.name", "lifecycle-vrf-b"}}`,
 			`ownConfig{why: "VRFs, which the values refer to."`, `resource "routeros_interface_bridge" "vrf_b"`}, ""},
 		{"objects of a list", alert, "test: {values: {interface: {object: /interface/bridge}, valid_server: {object: /ip/vrf}}}", []string{
-			`{ref{"[routeros_ip_vrf.a.name]", "lifecycle-a"}, ref{"[routeros_ip_vrf.a.name, routeros_ip_vrf.b.name]", "lifecycle-a,lifecycle-b"}}`}, ""},
+			`{ref{"[routeros_ip_vrf.a.name]", "lifecycle-vrf-a"}, ref{"[routeros_ip_vrf.a.name, routeros_ip_vrf.b.name]", "lifecycle-vrf-a,lifecycle-vrf-b"}}`}, ""},
 		{"an object in a list", alert, "test: {values: {interface: {object: /interface/bridge}, valid_server: [[x], [x, {object: /ip/vrf, item: b}]]}}", []string{
-			`{[]string{"x"}, ref{"[\"x\", routeros_ip_vrf.b.name]", "x,lifecycle-b"}}`}, ""},
+			`{[]string{"x"}, ref{"[\"x\", routeros_ip_vrf.b.name]", "x,lifecycle-vrf-b"}}`}, ""},
 		{"an unknown object", alert, "test: {values: {interface: {object: /x}}}", nil, "test.values: interface: objects.yaml has no item a of /x"},
 		{"an unknown item", alert, "test: {values: {interface: [{object: /ip/vrf}, {object: /ip/vrf, item: c}]}}", nil, "no item c of /ip/vrf"},
 		{"an item that only one router has", alert, "test: {values: null}", nil, "two values for interface ({object: menu}"},
+
+		{"two objects with names of their own", alert, "test: {values: {interface: {object: /interface/bridge}, valid_server: {object: /interface/list}}}", []string{
+			`ref{"routeros_interface_bridge.a.name", "lifecycle-a"}`, `ref{"[routeros_interface_list.a.name]", "lifecycle-list-a"}`}, ""},
+		{"a name twice", alert, `test: {values: {interface: {object: /interface/bridge}}, config: {why: A test., hcl: "resource \"routeros_interface_list\" \"x\" {\n  name = \"lifecycle-a\"\n}"}}`, nil,
+			"test.config: routeros_interface_list.x and routeros_interface_bridge.a are both lifecycle-a"},
+
+		{"not shown", alert, "not_shown: {on_alert: A test.}", []string{`notReported: why{ "A test.": {"on_alert"}, }`}, ""},
 
 		{"a release", radius, `test: {values: {disabled: [true, true], certificate: {object: /certificate}}, from: [{release: "7.26", why: A test., values: {realm: [a, b]}}]}`,
 			[]string{`from: []ownFrom{ {release: "7.26", why: "A test.", values: map[string]pair{ "realm": {"a", "b"}, }}, }`}, ""},
@@ -90,6 +98,69 @@ func TestTestValues(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// RouterOS adds no rule with action=jump that lacks its target.
+func TestNeededBy(t *testing.T) {
+	o := &ownPart{Resource: "x"}
+	const why = "RouterOS refuses action = jump without it"
+	for name, tt := range map[string]struct {
+		values          stepValues
+		fixed, required map[string]string
+		want            map[string]string
+		err             string
+	}{
+		"another action":    {values: stepValues{"action": {`"accept"`}}},
+		"two targets":       {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, want: map[string]string{"jump_target": why}},
+		"one target":        {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`}}, fixed: map[string]string{"jump_target": "x"}},
+		"required anyway":   {values: stepValues{"action": {`"jump"`}, "jump_target": {`"a"`, `"b"`}}, required: map[string]string{"jump_target": "x"}, want: map[string]string{"jump_target": "x"}},
+		"no target":         {values: stepValues{"action": {`"jump"`}}, err: "x: here: RouterOS refuses action = jump without jump_target"},
+		"the second action": {values: stepValues{"action": {`"accept"`, `"jump"`}}, err: "without jump_target"},
+	} {
+		got, err := o.neededBy("here", tt.values, tt.fixed, tt.required)
+		if tt.err != "" && (err == nil || !strings.Contains(err.Error(), tt.err)) || tt.err == "" && err != nil || !maps.Equal(got, tt.want) {
+			t.Errorf("%s: %v, %v", name, got, err)
+		}
+	}
+}
+
+// What RouterOS takes and does not show is in the table of the provider and in the
+// documentation, too.
+func TestNotShown(t *testing.T) {
+	f := testFacts(t)
+	g, err := f.generate(partWith(t, "routeros_ip_pool", "not_shown: {comment: A test., next_pool: A test.}"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	table, err := tables([]*generated{g})
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := g.source()
+	if err != nil {
+		t.Fatal(err)
+	}
+	// goText breaks a long text into lines.
+	all := strings.Join(strings.Fields(regexp.MustCompile(`" \+\s+"`).ReplaceAllString(string(table)+string(src), "")), " ")
+	for _, want := range []string{
+		`var generatedUnreportedValues = map[string]map[string][]string{ "/ip/pool": { "comment": nil, "next-pool": nil, }, }`,
+		"KeyComment: PropCommentNotShownRw,",
+		"will be acquired from next-pool. " + notShown,
+	} {
+		if !strings.Contains(all, want) {
+			t.Errorf("no %s in\n%s", want, all)
+		}
+	}
+	for keys, want := range map[string]string{
+		"not_shown: {x: A test.}": "not_shown: no argument x",
+		"not_shown: {comment: }":  "not_shown: no reason for comment",
+		"not_shown: {next_pool: A test.}\ntest: {not_reported: {next_pool: A test.}}":    "next_pool is in not_shown",
+		"not_shown: {next_pool: A test.}\nattributes: {next_pool: {use: PropCommentRw}}": "next_pool has use",
+	} {
+		if _, err := f.generate(partWith(t, "routeros_ip_pool", keys)); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%s: %v", keys, err)
+		}
 	}
 }
 

@@ -107,7 +107,11 @@ func restoreCommand(path, id string, values map[string]string) string {
 		cmd += " " + id
 	}
 	for _, arg := range slices.Sorted(maps.Keys(values)) {
-		cmd += fmt.Sprintf(" %s=%q", arg, values[arg])
+		v := values[arg]
+		if v != "" && secretArg(path, arg) { // The report is in a public log.
+			v = "<the old value, a secret>"
+		}
+		cmd += fmt.Sprintf(" %s=%q", arg, v)
 	}
 	return "/" + cmd
 }
@@ -119,6 +123,15 @@ func unsetCommand(path, id, arg string) string {
 		cmd += " " + id
 	}
 	return cmd + " value-name=" + arg
+}
+
+// clearCommand is the same for a menu without the command unset.
+func clearCommand(path, id, arg string) string {
+	cmd := "/" + strings.ReplaceAll(path, "/", " ")[1:] + " set"
+	if id != "" {
+		cmd += " " + id
+	}
+	return cmd + " !" + arg
 }
 
 var reLED = regexp.MustCompile(`^led\d+$`)

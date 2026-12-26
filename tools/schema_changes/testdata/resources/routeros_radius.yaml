@@ -6,8 +6,6 @@ replaced: {}
 secrets: {}
 ordered: false # the provider has never had it
 removal:
-  empty: [called_id, domain, realm, secret, service]
-  "0.0.0.0": [src_address]
   none: [certificate]
   keep: [accounting_backup, accounting_port, authentication_port, disabled, protocol, radsec_timeout, require_message_auth, timeout]
 extra:

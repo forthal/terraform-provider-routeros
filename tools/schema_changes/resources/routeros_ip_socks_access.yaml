@@ -8,7 +8,6 @@ replaced: {}
 ordered: true
 secrets: {}
 removal:
-  unknown: [action]
   keep: [disabled]
 example: |
   resource "routeros_ip_socks_access" "lan" {
@@ -51,8 +50,6 @@ test:
     src_address: [192.0.2.1-192.0.2.9, "2001:db8::/64"]
     src_port: ["1024", 1024-65535]
 probe:
-  required: The manual marks nothing as mandatory. Does add work without any argument?
-  action: Is the default allow, and does allow clear it?
   dst_address: >-
     Is a single address read back without /32? Is a domain name read back as written? Is the ! kept with a name? Does
     a rule with an IPv6 network match the whole network? It is read back without the length (7.24 to 7.26).

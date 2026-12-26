@@ -18,7 +18,6 @@ careful:
       A server that is on without a password is a proxy for everybody who reaches its port. The probe changes one field
       at a time, so it would run like that for a while.
 removal:
-  unknown: [auth_method, max_connections, port, version, vrf]
   keep: [connection_idle_timeout]
   "no": [enabled] # The default. The probe cannot measure it, as it does not write yes.
 example: |
@@ -67,12 +66,9 @@ test:
     version: ["4", "5"]
     vrf: {object: /ip/vrf}
 probe:
-  auth_method: Is password refused with version=4? Is the default none, and does none clear it?
-  connection_idle_timeout: Is the default 2m?
+  auth_method: Does the server ask for a password while version is 4? RouterOS takes the two together.
   enabled: >-
     By hand only, as `careful` keeps the probe and the test from it: write yes together with version=5 and
     auth-method=password, without a user. Is the default no, and does no clear it?
-  max_connections: Is the default 200?
-  port: Is the default 1080?
-  version: Is the default 4? Is a change to 4 refused while auth-method is password?
-  vrf: Is the default main, and does main clear it?
+  version: Is a change to 4 refused while auth-method is password?
+  vrf: Does set take the name of a VRF that is a moment old? The probe asks this only of items.

@@ -269,17 +269,18 @@
 /interface/bridge/nat to-arp-reply-mac-address 02:00:00:00:01:01 02:00:00:00:01:02 with=chain=dstnat,mac-protocol=arp,action=arp-reply # https://manual.mikrotik.com/docs/cli-reference/interface/bridge/nat/, not tried
 /ipv6/firewall/raw jump-target t012a t012b with=action=jump # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
 /ipv6/firewall/raw address-list t012a t012b with=action=add-src-to-address-list # https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/, not tried
-/ip/reverse-proxy certificate t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/, not tried
+/ip/reverse-proxy certificate t012-cert1 t012-cert2 # https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/, not tried
 /ip/reverse-proxy vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/, not tried
 /ip/reverse-proxy port 8080 8081 # https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/, not tried
 /ip/reverse-proxy sni a.example.com b.example.com # https://manual.mikrotik.com/docs/cli-reference/ip/reverse-proxy/, not tried
-/ip/smb/shares directory t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/, not tried
+/ip/smb/shares directory t012-share1 t012-share2 # https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/, not tried
 /ip/smb/shares valid-users t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/, not tried
 /ip/smb/shares invalid-users t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/, not tried
 /ip/socks version 4 5 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/, not tried
 /ip/socks vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/, not tried
 /ip/socks/users rate-limit 64000 128000 # https://manual.mikrotik.com/docs/cli-reference/ip/socks/users, not tried
 /ip/ssh/known-hosts host 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/ip/ssh/known-hosts/, not tried
+/ip/ssh/known-hosts key ssh-ed25519%20AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG ssh-ed25519%20AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a # https://manual.mikrotik.com/docs/cli-reference/ip/ssh/known-hosts/, not tried; made for the tests, the private halves are gone
 /ipv6/dhcp-relay dhcp-options t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/, not tried
 /ipv6/dhcp-relay dhcp-server 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/, not tried
 /ipv6/dhcp-relay link-address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-relay/, not tried
@@ -289,6 +290,7 @@
 /ipv6/dhcp-server/binding prefix-pool t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/binding/, not tried
 /ipv6/dhcp-server/binding rate-limit 10M/20M 20M/40M # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/binding/, not tried
 /ipv6/dhcp-server/binding server t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/dhcp-server/binding/, not tried
+/ipv6/nd/proxy interface t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/, not tried
 /ipv6/nd/proxy address 2001:db8::1 2001:db8::2 # https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/, not tried
 /routing/ospf/static-neighbor address 192.0.2.1%25bridge 192.0.2.2%25bridge # https://manual.mikrotik.com/docs/cli-reference/routing/ospf/static-neighbor/, not tried
 /system/ntp/client/servers address 192.0.2.1 192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/system/ntp/client/servers/, not tried

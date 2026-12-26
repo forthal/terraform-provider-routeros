@@ -23,7 +23,7 @@ example: |
     key  = var.server_host_key
   }
 setup:
-  set: {host: 192.0.2.1, key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG}
+  set: {host: 192.0.2.3, key: ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG}
 attributes:
   comment:
     description: Comment of the item.
@@ -36,10 +36,15 @@ attributes:
     list: false
     description: IP address of the server, for all of its ports. There can be one key for an address.
     own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, for the address ::, which no server has."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
       - {kind: dump, set: ValidateFunc, to: validation.IsIPAddress, why: "The manual says IP address; the dumps have no type (see documentation)."}  # until the standard has it: an IP address or network
       - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
   key:
     description: The key as in the `.pub` file of the server, the type and the key, such as `ssh-ed25519 AAAA...`.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS refuses an item without it (key import failed), and does not name the argument."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
   key_type:
     read_only: String
     description: Type of the key, `rsa`, `ed25519`, `secp256r1`, `secp384r1` or `secp521r1`.
@@ -50,7 +55,6 @@ test:
     host: [192.0.2.1, "2001:db8::1"]
     key: [ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIBlQFCJajWbA7pyIDOYu9SkQUvmo+opPufVCchnuvSmG, ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIFtunioSbWUyw11NNTUijcyfeco9dYLLVdnrUF1UHb1a]
 probe:
-  required: The manual marks nothing as mandatory. Does add need host and key?
   host: Is an IPv4 address taken (the manual has the type ip6Addr) and read back as such, and not as ::ffff:192.0.2.1?
   key: >-
     Is it read back at all, with the type in front and with the comment at the end? If the comment is dropped or goes

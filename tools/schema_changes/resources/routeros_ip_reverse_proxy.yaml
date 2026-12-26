@@ -13,7 +13,6 @@ careful:
       The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl
       does. One of the two then cannot listen, and REST over https:// may be the one.
 removal:
-  unknown: [certificate, vrf]
   keep: [disabled]
 example: |
   resource "routeros_ip_reverse_proxy" "app" {
@@ -24,8 +23,8 @@ example: |
   }
 setup:
   needs:
-    - {menu: /certificate, set: {name: t012-extra1, common-name: t012-extra1, key-size: prime256v1}}
-    - {menu: /certificate, set: {name: t012-extra2, common-name: t012-extra2, key-size: prime256v1}}
+    - {menu: /certificate, set: {name: t012-cert1, common-name: t012-cert1, key-size: prime256v1}}
+    - {menu: /certificate, set: {name: t012-cert2, common-name: t012-cert2, key-size: prime256v1}}
     - {menu: /interface/bridge, set: {name: t012-extra-vrf1}}
     - {menu: /interface/bridge, set: {name: t012-extra-vrf2}}
     - {menu: /ip/vrf, set: {name: t012-extra1, interfaces: t012-extra-vrf1}}
@@ -64,11 +63,9 @@ test:
     sni: [a.example.com, b.example.com]
     vrf: {object: /ip/vrf}
 probe:
-  required: The manual requires sni, ip-address and port. Is that so?
   disabled: >-
     With the reverse-proxy service on a port of its own: does REST go on with a rule that is on? Which of the two
     services gets the port when both have 443? If the test can move the port first, disabled can have both values.
-  certificate: Is the default none, and does none clear it?
   ip_address: How is an IPv6 address in its long form read back?
   port: The syntax takes 0. Does the router?
   sni: Can two rules have the same name? Is a name in capitals read back as written?

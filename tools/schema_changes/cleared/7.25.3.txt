@@ -4,6 +4,15 @@
 # first. value= was written before, items= are what it was measured on, each added without the
 # argument, and new= what they had without it (-: not reported). never: nothing cleared it;
 # differs: another way on another item; unknown: not measured, and why.
+/app/settings app-store-urls cleared ways=empty value=https://192.0.2.1/apps.yaml items=as%20found,others%20changed new=,
+/app/settings auto-update cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/app/settings disk unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has
+/app/settings download-path cleared ways=unset value=lifecycle-1 items=as%20found,others%20changed new=-,-
+/app/settings lan-bridge cleared ways=unset value=lifecycle-a items=as%20found,others%20changed new=-,-
+/app/settings media-path cleared ways=unset value=lifecycle-1 items=as%20found,others%20changed new=-,-
+/app/settings registry-mirrors cleared ways=empty value=*:192.0.2.1 items=as%20found,others%20changed new=,
+/app/settings router-ip cleared ways=unset value=192.0.2.1 items=as%20found,others%20changed new=-,-
+/app/settings show-in-webfig cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /caps-man/aaa called-format cleared ways=mac:ssid value=mac items=as%20found,others%20changed new=mac:ssid,mac:ssid
 /caps-man/aaa interim-update cleared ways=empty,0,disabled value=10s items=as%20found,others%20changed new=disabled,disabled
 /caps-man/aaa mac-caching cleared ways=empty,0,disabled value=10s items=as%20found,others%20changed new=disabled,disabled
@@ -3015,6 +3024,15 @@
 /tool/romon/port disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /tool/romon/port disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /tool/romon/port disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /tool/romon/port forbid cleared ways=no value=yes items=needed,full new=false,false
 /tool/romon/port secrets cleared ways=empty value=t012a items=needed,full new=,
+/tool/sms allowed-number cleared ways=unset,empty value=+447700900001 items=as%20found,others%20changed new=,
+/tool/sms channel cleared ways=0 value=1 items=as%20found,others%20changed new=0,0
+/tool/sms polling cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms port unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has, serial0 not written: the probe does not write /tool/sms port=serial0: A serial port can be the console of the router, and only one program can use it. With a modem the router starts to read its messages, and gives it the PIN.
+/tool/sms receive-enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms remove-sent-sms-after-send cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms secret cleared ways=empty value=t012a items=as%20found,others%20changed new=,
+/tool/sms sim-pin unknown # measured on 0 item(s), and it takes two: as found: t012a not written: the probe does not write /tool/sms sim-pin=t012a: A SIM card is locked after three wrong PINs, and then needs its PUK., t012b not written: the probe does not write /tool/sms sim-pin=t012b: A SIM card is locked after three wrong PINs, and then needs its PUK.
+/tool/sms sms-storage cleared ways=sim value=modem items=as%20found,others%20changed new=sim,sim
 /tool/sniffer file-limit cleared ways=1000 value=10 items=as%20found,others%20changed new=1000,1000
 /tool/sniffer file-name cleared ways=empty value=t012a items=as%20found,others%20changed new=,
 /tool/sniffer filter-cpu cleared ways=empty value=1 items=as%20found,others%20changed new=,

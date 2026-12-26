@@ -6,8 +6,11 @@ description: >-
   one link.
 replaced: {}
 secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra1}}
+    - {menu: /interface/bridge, set: {name: t012-extra2}}
 removal:
-  unknown: [address, interface]
   keep: [disabled]
 example: |
   resource "routeros_ipv6_nd_proxy" "server" {
@@ -19,11 +22,16 @@ attributes:
     list: false
     description: The IPv6 address to answer for.
     own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, with the address ::, which answers for nobody."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
       - {kind: dump, set: ValidateFunc, to: validation.IsIPv6Address, why: "The manual has ip6Addr; the dumps have no type (see documentation)."}  # until the standard has it: an IP address or network
       - {kind: own, set: DiffSuppressFunc, to: ipAddressEqual, why: "RouterOS writes an IPv6 address in its short form."}  # until the standard has it: an IP address or network
   interface:
     list: false
     description: The interface to answer on.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, and cannot remove that one."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
 test:
   config:
     why: Interfaces to answer on.
@@ -40,6 +48,5 @@ test:
     disabled: [true, false]
     interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
 probe:
-  required: The manual marks nothing as mandatory. Does add work without address, without interface, without both?
-  address: Is a prefix refused? How is an address in capitals or in its long form read back? If add does not require it, what clears it?
-  interface: If add does not require it, what does reading show without one, and what clears it?
+  address: Is a prefix refused? How is an address in capitals or in its long form read back?
+  interface: Does add take the name of a bridge that is a moment old?

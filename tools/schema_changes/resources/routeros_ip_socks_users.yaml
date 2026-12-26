@@ -5,7 +5,6 @@ description: A user of the SOCKS server, for `auth_method = "password"` of `rout
 replaced: {}
 secrets: {}
 removal:
-  unknown: [rate_limit]
   keep: [disabled]
 example: |
   variable "socks_password" {
@@ -36,9 +35,7 @@ test:
     password: [lifecycle-Test-1, lifecycle-Test-2]
     rate_limit: ["64000", "128000"]
 probe:
-  required: The manual requires name and password. Is that so?
-  only_one: What does it limit? The manual says nothing; that it is one connection at a time is a guess from the name. Is the default no, and does no clear it?
-  password: The manual says that print does not show it. Do the API and REST return it, as it is or hidden? If it can be left out, what clears it?
+  only_one: What does it limit? The manual says nothing; that it is one connection at a time is a guess from the name.
+  password: The manual says that print does not show it. Do the API and REST return it, as it is or hidden?
   rate_limit: >-
-    Is 64k taken, and read back as 64000? Does it take two values (rx/tx)? What is there without a limit, and what
-    clears it? If k and M are taken, it needs BitsEqual.
+    Is 64k taken, and read back as 64000? Does it take two values (rx/tx)? If k and M are taken, it needs BitsEqual.

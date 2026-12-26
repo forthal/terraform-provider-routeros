@@ -11,7 +11,6 @@ setup:
     - {menu: /ip/smb/users, set: {name: t012-extra1, password: t012-extra1}}
     - {menu: /ip/smb/users, set: {name: t012-extra2, password: t012-extra2}}
 removal:
-  unknown: [directory, invalid_users, valid_users]
   keep: [disabled]
 example: |
   variable "smb_password" {
@@ -79,14 +78,9 @@ test:
       - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}, {ref: routeros_ip_smb_users.b.name, is: lifecycle-b}]
       - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}]
 probe:
-  required: The manual requires name. Is that all?
   directory: >-
-    Is it read back as written, or with a slash in front (the default share has /pub in a sample of a fork)? What does
-    a new share show without it, and what clears it? Does the directory stay after the share is removed? The test then
-    has to delete it.
-  invalid_users: Does an empty value clear it? Are doubles dropped, and is the order kept?
-  read_only: Is the default no, and does no clear it?
-  require_encryption: Is the default no, and does no clear it?
+    RouterOS shows t012-extra1 as /t012-extra1, so it needs a comparison of its own. Does the directory stay after the
+    share is removed? The test then has to delete it.
   valid_users: >-
-    Does an empty value clear it? Is a user in both lists refused? What happens to the list when a user is removed or
+    Is a user in both lists refused? What happens to the list when a user is removed or
     renamed?

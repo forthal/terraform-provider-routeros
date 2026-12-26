@@ -21,7 +21,13 @@ secrets:
   yaml: It has the environment of the containers, with their passwords.
 careful: # "" is what may clear a value: without it the probe could not measure the removal
   container_command_lines:
-    only: ["", "web:none:192.0.2.1/lifecycle:1", "web:none:192.0.2.1/lifecycle:2"]
+    only:
+      - ""
+      - web:none:192.0.2.1/lifecycle:1
+      - web:none:192.0.2.1/lifecycle:2
+      - web:none:192.0.2.1/lifecycle:1,web:none:192.0.2.1/lifecycle:2
+      - web:none:192.0.2.1/lifecycle:2,web:none:192.0.2.1/lifecycle:1
+      - web:none:192.0.2.1/lifecycle:1,web:none:192.0.2.1/lifecycle:1
     why: It says which image to load. Nobody answers at this address.
   disabled:
     only: [yes]
@@ -29,12 +35,18 @@ careful: # "" is what may clear a value: without it the probe could not measure 
       An app that is on downloads its images, fills the flash of the router, and adds a bridge, an address and firewall
       rules.
   firewall_redirects:
-    only: ["", "18080:80:tcp:web", "18081:81:tcp:admin", "18080:80:tcp:web,18081:81:tcp:admin"]
+    only:
+      - ""
+      - 18080:80:tcp:web
+      - 18081:81:tcp:admin
+      - 18080:80:tcp:web,18081:81:tcp:admin
+      - 18081:81:tcp:admin,18080:80:tcp:web
+      - 18080:80:tcp:web,18080:80:tcp:web
     why: >-
       A port of the router goes to the app when it is on. With 80, 443, 8728 or 22 the way into the router would be gone.
   network:
     only: [default, internal]
-    disabled: ["", lan]
+    disabled: ["", lan, "internal,lan"]
     why: With lan an app that is on becomes a part of the bridge of the network.
   network_outgoing_access:
     only: [yes]

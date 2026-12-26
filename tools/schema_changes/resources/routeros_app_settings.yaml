@@ -18,6 +18,8 @@ careful:
       - https://192.0.2.1/apps.yaml
       - https://192.0.2.2/apps.yaml
       - https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+      - https://192.0.2.2/apps.yaml,https://192.0.2.1/apps.yaml
+      - https://192.0.2.1/apps.yaml,https://192.0.2.1/apps.yaml
     why: The router loads the list of apps from there. Nobody answers at these addresses.
   disk:
     only: [none]
@@ -25,16 +27,16 @@ careful:
       The router writes images and the data of apps to it, and a swap file of 1 GiB with the first app. The flash of a
       router is too small for that.
   download_path:
-    only: [lifecycle-1, lifecycle-2]
+    only: [lifecycle-1, lifecycle-2, "lifecycle-1,lifecycle-2"]
     why: The router can make the directory, and an app writes into it.
   lan_bridge:
-    only: [none, lifecycle-a, lifecycle-b]
+    only: [none, lifecycle-a, lifecycle-b, "lifecycle-a,lifecycle-b"]
     why: An app gets a port on this bridge. The bridge of the network would let it in there.
   media_path:
-    only: [lifecycle-1, lifecycle-2]
+    only: [lifecycle-1, lifecycle-2, "lifecycle-1,lifecycle-2"]
     why: The router can make the directory, and an app writes into it.
 removal:
-  unknown: [app_store_urls, disk, download_path, lan_bridge, media_path, registry_mirrors, router_ip]
+  unknown: [disk]
 example: |
   resource "routeros_app_settings" "settings" {
     disk       = "usb1-part1"
@@ -90,6 +92,9 @@ attributes:
     description: >-
       The address of the router for those who use the apps. It is in the addresses of the apps and in their port
       forwarding. Without any an app does not start.
+    own:
+      - {kind: own, set: ValidateFunc, to: validation.IsIPv4Address, why: "The syntax has only an IPv4 address without a length. The probe does not ask menus with settings."}
+      - {kind: own, set: DiffSuppressFunc, to: "", why: "RouterOS shows an IPv4 address as it was written, and there is no other form."}
   show_in_webfig:
     description: Show links to the enabled apps on the login page of WebFig.
 test:
@@ -110,18 +115,14 @@ probe:
     Not on a router where an app is enabled: the address, the bridge and the disk are in use there. Does the menu take
     a change without device-mode container?
   app_store_urls: >-
-    Does set wait for the answer of the address, or fail without one? Does the list keep its order, and does an empty
-    value clear it? Can a URL have a comma?
-  auto_update: The manual has no as the default. Does no clear it?
+    Does set wait for the answer of the address, or fail without one? Can a URL have a comma?
   disk: >-
     The manual has none as the default. Does none clear it? On the ax3, by hand, with a USB stick that may lose its
     data: does a change write anything before an app is enabled? Does it format? Is a mount point taken, or the name
     of the disk?
   download_path: >-
     Others could write it but not read it back on RouterOS 7.23. Is it so? Then a change by hand is never seen, and the
-    test needs `not_reported`. Is the directory made at once, and what is left of it? Does an empty value clear it?
-  lan_bridge: The manual has none as the default. Does none clear it?
+    test needs `not_reported`. Is the directory made at once, and what is left of it?
+  lan_bridge: Does set take the name of a bridge that is a moment old? The probe asks this only of items.
   media_path: The same questions as for download_path.
-  registry_mirrors: Does the list keep its order, does the mirror at the front win, and does an empty value clear it?
-  router_ip: The manual has none as the default. What clears it, an empty value or 0.0.0.0?
-  show_in_webfig: The manual has yes as the default. Is it, and what puts yes back when a `false` is removed?
+  registry_mirrors: Does the mirror at the front win?

@@ -18,7 +18,7 @@ careful:
 skipped:
   last_ussd: The last answer of the network, which comes at any time.
 removal:
-  unknown: [allowed_number, channel, port, secret, sim_pin, sms_storage]
+  unknown: [port, sim_pin]
 example: |
   variable "sms_secret" {
     type      = string
@@ -84,19 +84,14 @@ test:
     sms_storage: [sim, modem]
 probe:
   allowed_number: >-
-    Is it a list with commas, as the manual has it (the dumps have a text)? Does RouterOS sort it, and does an empty
-    value clear it?
-  channel: The manual has 0 as the default. Does 0 clear it?
-  polling: The manual has no as the default. Does no clear it?
+    Is it a list with commas, as the manual has it (the dumps have a text)? Does RouterOS sort it?
   port: >-
     Is none the default, also on the ac3 with its modem? On the ac3, by hand: does lte1 work, and does a change cut a
     connection that is up?
   receive_enabled: >-
-    Only while port is none. The manual has no as the default. Does no clear it? Is it refused without a secret, or
+    Only while port is none. Is it refused without a secret, or
     without a port?
-  remove_sent_sms_after_send: What is the default, and does no clear it?
-  secret: Does an empty value clear it? Can a message without a secret run a script then?
+  secret: An empty value clears it. Can a message without a secret run a script then?
   sim_pin: >-
     Never on a router with a SIM card. On a CHR: is it read back, or hidden? Does an empty value clear it? If a CHR
     takes any value, careful could be only for routers with a modem.
-  sms_storage: Others read sim as the default on RouterOS 7.23. Is it, and what puts it back?

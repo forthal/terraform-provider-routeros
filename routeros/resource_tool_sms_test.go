@@ -61,61 +61,88 @@ func TestAccToolSmsAllowedNumber(t *testing.T) {
 }
 
 // The PIN goes to the router only when it changes (sentOnChange), so no other write may clear it, as each clears the
-// numbers. Only on a virtual router, which has no card to lock: three wrong PINs would lock it. The answers do not have
-// the PIN.
+// numbers. Only on a virtual router, which has no card to lock: three wrong PINs would lock it.
 func TestAccToolSmsPinStays(t *testing.T) {
-	const path, pin = "/tool/sms", "4711"
 	testRequireCHR(t, "it writes a PIN that is wrong for any card")
-	others := MikrotikItem{"allowed-number": "+447700900001", "channel": "1", "polling": "yes", "port": "none", "receive-enabled": "yes",
-		"remove-sent-sms-after-send": "yes", "secret": "t068", "sms-storage": "modem"}
+	testSmsFieldStays(t, "sim-pin", "4711", MikrotikItem{"allowed-number": "+447700900001", "channel": "1", "polling": "yes",
+		"port": "none", "receive-enabled": "yes", "remove-sent-sms-after-send": "yes", "secret": "t068", "sms-storage": "modem"})
+}
+
+// A secret that only the router has is not in the writes of Terraform. Without it a message of anybody runs a script.
+func TestAccToolSmsSecretStays(t *testing.T) {
+	testRequireCHR(t, "it says who can run scripts by SMS")
+	testSmsFieldStays(t, "secret", "t068-stays", MikrotikItem{"allowed-number": "+447700900001", "channel": "1", "polling": "yes",
+		"port": "none", "receive-enabled": "yes", "remove-sent-sms-after-send": "yes", "sim-pin": "4711", "sms-storage": "modem"})
+}
+
+// testSmsFieldStays tells whether a secret field of /tool/sms is still there after a write of each other one, and of all
+// of them. The answers do not have its value.
+func testSmsFieldStays(t *testing.T, field, value string, others MikrotikItem) {
+	t.Helper()
+	const path = "/tool/sms"
 	fields := slices.Sorted(maps.Keys(others))
-	if item, err := testReadItem(path, nil); err != nil || item["sim-pin"] != "" {
-		t.Fatalf("the router has a PIN already, or cannot be read: %v", err)
+	empty := []string{field} // The secrets among them have to be empty before, and are after.
+	if _, ok := others["sim-pin"]; ok {
+		empty = append(empty, "sim-pin")
+	}
+	if item, err := testReadItem(path, nil); err != nil || slices.ContainsFunc(empty, func(name string) bool { return item[name] != "" }) {
+		t.Fatalf("the router has a value of %v already, or cannot be read: %v", empty, err)
+	}
+	refused := func(err error) string {
+		text := clearError(err)
+		for _, secret := range []string{value, others["sim-pin"], others["secret"]} {
+			if secret != "" {
+				text = strings.ReplaceAll(text, secret, "(hidden)")
+			}
+		}
+		return "refused: " + text
 	}
 	testWithClients(t, func(t *testing.T, _ Client) {
 		testRestoreItem(t, path, nil, slices.Concat([]string{"!allowed-number"}, slices.DeleteFunc(slices.Clone(fields),
-			func(field string) bool { return field == "allowed-number" }))...)
+			func(name string) bool { return name == "allowed-number" || slices.Contains(empty, name) }))...)
 		t.Cleanup(func() {
-			if err := testSet(path, MikrotikItem{"sim-pin": ""}); err != nil {
-				t.Error("the PIN was not cleared: " + strings.ReplaceAll(clearError(err), pin, "(the PIN)"))
+			for _, name := range empty {
+				if err := testSet(path, MikrotikItem{name: ""}); err != nil {
+					t.Errorf("%s was not cleared: %s", name, refused(err))
+				}
 			}
 		})
-		// after writes the PIN and then the item, and tells what is there then.
+		// after writes the field and then the item, and tells what is there then.
 		after := func(item MikrotikItem) string {
 			t.Helper()
-			for _, write := range []MikrotikItem{{"sim-pin": pin}, item} {
+			for _, write := range []MikrotikItem{{field: value}, item} {
 				if len(write) == 0 {
 					continue
 				}
 				if err := testSet(path, write); err != nil {
-					return "refused: " + strings.ReplaceAll(clearError(err), pin, "(the PIN)")
+					return refused(err)
 				}
 			}
 			now, err := testReadItem(path, nil)
 			switch {
 			case err != nil:
 				t.Fatal("the settings cannot be read")
-			case now["sim-pin"] == pin:
+			case now[field] == value:
 				return "stays"
-			case now["sim-pin"] == "":
+			case now[field] == "":
 				return "cleared"
 			}
 			return "another value"
 		}
 		alone := after(nil)
 		if alone != "stays" {
-			testAnswer(t, "the PIN alone: %s", alone)
-			t.Fatal("the PIN cannot be read back, so nothing is known about the other writes")
+			testAnswer(t, "%s alone: %s", field, alone)
+			t.Fatalf("%s cannot be read back, so nothing is known about the other writes", field)
 		}
 		var answers []string
-		for _, field := range fields {
-			got := after(MikrotikItem{field: others[field]})
-			answers = append(answers, field+": "+got)
+		for _, name := range fields {
+			got := after(MikrotikItem{name: others[name]})
+			answers = append(answers, name+": "+got)
 			if got != "stays" {
-				t.Errorf("after a write of %s: %s", field, got)
+				t.Errorf("after a write of %s: %s", name, got)
 			}
 		}
-		answers = append(answers, "all of them: "+after(maps.Clone(others)), "an empty PIN: "+after(MikrotikItem{"sim-pin": ""}))
+		answers = append(answers, "all of them: "+after(maps.Clone(others)), "an empty one: "+after(MikrotikItem{field: ""}))
 		testAnswer(t, "%s", strings.Join(answers, "; "))
 	})
 }

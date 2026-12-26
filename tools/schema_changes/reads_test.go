@@ -360,6 +360,41 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 		t.Errorf("an interface: written %v", wrote)
 	}
 
+	// Where the question ends early, one that has kept its value so far has no answer.
+	for want, fails := range map[string]func(s []string, together int, last []string) bool{
+		"setup /things: no such thing":                     func(s []string, _ int, _ []string) bool { return s[0] == "/things/add" },
+		"the question ended before polling: no such thing": func(s []string, together int, _ []string) bool { return together == 3 && len(s) == 5 },
+		"the question ended after polling: no such thing": func(s []string, together int, last []string) bool {
+			return together == 4 && len(last) == 2 && s[0] == "/m/print"
+		},
+	} {
+		_, p = smsRouter(t, false, nil)
+		p.clearInto(context.Background(), "/m", smsDump, map[string]clearBehavior{})
+		if strings.HasPrefix(want, "setup") {
+			p.setups = map[string]ownSetup{"/m": {Needs: []setupItem{{Menu: "/things", Set: map[string]string{"name": "t012a"}}}}}
+		}
+		inner, together, last, failed := p.r, 0, []string(nil), false // together are the writes of all four
+		p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+			if !failed && fails(s, together, last) {
+				failed = true
+				return nil, nil, refusal("no such thing")
+			}
+			if s[0] == "/m/set" {
+				if last = s; len(s) == 5 {
+					together++
+				}
+			}
+			return inner.run(context.Background(), s...)
+		})
+		p.readOthersAfter(context.Background(), "/m", smsDump)
+		reads := p.takeReads()
+		for key := range smsDump {
+			if got := reads[key].by; !failed || !maps.Equal(got, notAsked(want)) {
+				t.Errorf("%s: %s: %v", want, key, got)
+			}
+		}
+	}
+
 	// A menu that the probe may not change has no answer at all.
 	_, p = smsRouter(t, true, map[string]string{"interface": "ether1"})
 	for arg, got := range othersAfter(p, smsDump) {

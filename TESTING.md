@@ -183,8 +183,9 @@ relies on and ADR-0006 measured on one release: the limit of 100 changes, how
 long a rule takes to work, and what RouterOS cannot undo.
 `TestAccSafeModeHistoryNumbers` and `TestAccSafeModeUndoIsComplete` make up to
 5000 small changes, until the numbers in `/system/history` get a digit more.
-If that is further away, as on a router that is in use, the first one skips and
-the second one runs without it.
+If that is further away, which depends on what ran on the router before, both
+run without it and say so in the log. The tests with the fake router have that
+point in any case.
 `TestAccSafeModeUndoIsComplete` goes through a proxy that keeps a connection
 which the provider has dropped, as the network of the CHR in CI does: a write
 that is stuck there must not reach the router after the undo. The rules leave REST
@@ -303,12 +304,14 @@ item by it, too.
 
 A request has 30 seconds (`provider_lifecycle_hang_test.go`). One without an answer by
 then fails the test, and the provider sends nothing more. The test asks for up to three
-minutes whether RouterOS answers again. Then it removes its own items, and only those
-that it knows: an item has to have everything that the test sent for it. The one that
-the request without an answer may have added all the same has to be the only new item of
-the menu, too. In every other case the test removes nothing, and names the items for a
-person to look at: somebody else can have added one meanwhile, and after a restart the
-items can have other numbers.
+minutes whether RouterOS answers again. Then it removes an item only when that has
+everything that the test sent for its own. The one that the request without an answer may
+have added all the same has to be the only new item of the menu, too. In every other case
+the test removes nothing, and names the items for a person to look at: somebody else can
+have added one meanwhile, and after a restart the items can have other numbers. So it
+names an item of its own that is gone, unless RouterOS has confirmed the removal. One case
+is left: an item that somebody else adds in these seconds with exactly the same values
+looks like the one of the test, and can be removed.
 
 A test has two parts, in two files:
 

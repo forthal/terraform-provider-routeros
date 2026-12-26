@@ -93,9 +93,6 @@ var generatedClearingWays = map[string]map[string][]string{
 		"1":     {"router-advertisement-route-distance"},
 		"empty": {"router-advertisement-ignored-options"},
 	},
-	"/queue/interface": {
-		"only-hardware-queue": {"queue"},
-	},
 	"/routing/ospf/static-neighbor": {
 		"0": {"instance-id"},
 	},

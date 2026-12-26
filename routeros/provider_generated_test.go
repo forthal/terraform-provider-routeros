@@ -241,8 +241,9 @@ var generatedClearedMenus = []clearedMenu{
 		router-advertisement-route-distance=2 | 1`,
 	},
 	{path: "/queue/interface",
+		pick: MikrotikItem{"interface": "ether2"},
 		fields: `
-		queue=default-small | only-hardware-queue`,
+		queue=default-small | as default-queue`,
 	},
 	{path: "/routing/ospf/static-neighbor",
 		needs: []unsettableNeed{

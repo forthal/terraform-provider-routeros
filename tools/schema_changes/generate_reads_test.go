@@ -123,7 +123,7 @@ func TestGenerateReads(t *testing.T) {
 	// So is a word alone, and a comparison by hand is no answer to what the added part means.
 	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"none": "none:exact"})
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
-	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added. The probe writes over another value")
+	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added, and nobody has asked a new item")
 	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"hop:exact": "exact:hop"})
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "")
@@ -225,6 +225,7 @@ func TestGenerateNotAsked(t *testing.T) {
 		notAskedText = "gap: router_advertisement_ignored_options: reads: " + nobody
 	)
 	defer func(old map[string]string) { askOthersLater = old }(askOthersLater)
+	askOthersLater = map[string]string{menu: "A test."}
 	f := testFacts(t)
 	kept := map[string]string{byAny: goneName}
 	reads := func(ignored, distance map[string]string) map[string]readAnswers {

@@ -86,9 +86,9 @@
 /ipv6/firewall/raw dst-address-type anycast=anycast multicast=multicast
 /ipv6/firewall/raw dst-limit 10%2C5%2Cdst-address/1m=10%2C5%2Cdst-address/1m 20%2C5%2Csrc-address/1m=20%2C5%2Csrc-address/1m
 /ipv6/firewall/raw dst-port 443=443 80=80
-/ipv6/firewall/raw headers frag:contains=frag:contains hop:exact=hop:exact none=none:exact
+/ipv6/firewall/raw headers frag:contains=frag:contains hop:exact=hop:exact none=none:exact new@none=none
 /ipv6/firewall/raw hop-limit equal:64=equal:64 equal:65=equal:65
-/ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 129:0=129:0
+/ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 129:0=129:0 new@0=0
 /ipv6/firewall/raw in-bridge-port all-ethernet=all-ethernet all-ppp=all-ppp
 /ipv6/firewall/raw in-bridge-port-list all=all dynamic=dynamic no=none
 /ipv6/firewall/raw in-interface all-ethernet=all-ethernet all-ppp=all-ppp

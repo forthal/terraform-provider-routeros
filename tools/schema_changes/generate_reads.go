@@ -151,10 +151,7 @@ func (r wroteRead) added() string {
 
 // askLater are the arguments where a part was added before the probe asked a new item for
 // it. The next run answers, and then the entry goes (TestAskLater).
-var askLater = map[string]string{
-	"/ipv6/firewall/raw icmp-options": "TestAccIcmpOptionsQuestions has asked: a new rule keeps the type as it is",
-	"/ipv6/firewall/raw headers":      "a new rule without a mode reads back without one (7.25.3), and nobody has asked for none",
-}
+var askLater = map[string]string{}
 
 // takesItems tells whether a menu can get a new item.
 func (f *facts) takesItems(menu string) bool {

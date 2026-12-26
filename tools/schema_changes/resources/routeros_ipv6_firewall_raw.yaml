@@ -85,7 +85,7 @@ attributes:
       The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. Always
       write it: without it a rule keeps the one it has on the router, and that shows no change. With `!` in front of
       every value, all others.
-    reads: {none: "A rule keeps the mode it has when the headers come without one (7.25.3). The plan warns about headers without a mode (validateHeaders)."}
+    reads: {none: "A rule keeps the mode it has when the headers come without one, and a new one has none then (7.24.8, 7.25.3 and 7.26rc4). The plan warns about headers without a mode (validateHeaders)."}
     own:
       - {kind: own, set: Type, to: schema.TypeList, why: "The probe wrote two values with a mode each, and only the last one can have it."}
       - {kind: own, set: Elem, to: NegatableListElem(), why: "The last value can end in a mode."}  # until the standard has it: words and lists with a `!`

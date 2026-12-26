@@ -366,7 +366,7 @@ and stops at what they do not take:
   value over another one, and RouterOS can keep the part of that. So it adds a new item with the
   value, too: `new@0=0` says that a new rule keeps `icmp-options=0` as it is, and `0=0:0` that
   the code is of the `128:0` before. Without the answer of a new item the generator stops, also
-  at a reason in `reads`; `askLater` has the few arguments from before the probe asked. Then a
+  at a reason in `reads`; `askLater` is for arguments from before the probe asked. Then a
   `ValidateFunc` asks for the part, an update writes it (`sendFull`), or `reads` says why nothing
   is hidden. What the value alone does is not in `reads/`: for `icmp-options` the counters of
   rules told that a type alone matches every code, also behind a `!` (`icmpType` in `routeros/`).

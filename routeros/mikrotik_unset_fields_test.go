@@ -634,6 +634,11 @@ func TestAccUnsettableFields(t *testing.T) {
 	}
 }
 
+// notAllFields are the menus that the tests with every field and every word leave out: a
+// container needs an image, and an app or a rule of the reverse proxy would be turned on, which
+// loads images, or opens the port that the test can come in by.
+var notAllFields = []string{"/app", "/container", "/ip/reverse-proxy"}
+
 // A field that RouterOS takes and hides because of another field must not be
 // cleared: a routing rule has a realm with every action, and reports it with
 // lookup only. This writes each field a read can clear together with each word
@@ -657,7 +662,7 @@ func TestAccUnsettableFieldsDepending(t *testing.T) {
 	resources, pairs, start := unsettableByPath(), 0, time.Now()
 	for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
 		r, ok := resources[path]
-		if !ok || path == "/container" {
+		if !ok || slices.Contains(notAllFields, path) {
 			continue
 		}
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {

@@ -83,6 +83,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 	},
+	"/ip/reverse-proxy": {
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "ip-address": "192.0.2.1", "port": "8080", "sni": "a.example.com"},
+	},
 	"/ipv6/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -201,6 +208,15 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		next-pool=lifecycle-a | none`,
 	},
+	{path: "/ip/reverse-proxy",
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "ip-address": "192.0.2.1", "port": "8080", "sni": "a.example.com"},
+		fields: `
+		certificate=t012-cert2 | none`,
+	},
 	{path: "/ip/service/webserver",
 		fields: `
 		acme-plain=no | yes
@@ -285,4 +301,9 @@ var generatedClearedMenus = []clearedMenu{
 var generatedUnmeasured = map[string]string{}
 
 // What protects in another menu, and not here.
-var generatedHarmless = map[string]map[string]string{}
+var generatedHarmless = map[string]map[string]string{
+	"/ip/reverse-proxy": {
+		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
+			"nobody else.",
+	},
+}

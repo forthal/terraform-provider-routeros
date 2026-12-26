@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_reverse_proxy":             ResourceIpReverseProxy,
 	"routeros_ip_service_webserver":         ResourceIpServiceWebserver,
 	"routeros_ip_upnp":                      ResourceUPNPSettings,
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
@@ -69,6 +70,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
+	},
+	"/ip/reverse-proxy": {
+		"none": {"certificate"},
 	},
 	"/ip/service/webserver": {
 		"yes": {"acme-plain", "crl-plain", "graphs-plain", "graphs-secure", "index-plain", "index-secure", "scep-plain", "webfig-plain", "webfig-secure"},

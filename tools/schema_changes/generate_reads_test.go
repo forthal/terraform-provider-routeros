@@ -1,0 +1,284 @@
+package main
+
+import (
+	"maps"
+	"os"
+	"path/filepath"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/validation"
+	"github.com/terraform-routeros/terraform-provider-routeros/routeros"
+)
+
+// ownWith is an own part as it was in the repository, with other lines.
+func ownWith(t *testing.T, name string, pairs ...string) *ownPart {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join("testdata", "reads", name+".yaml"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	text := string(b)
+	for i := 0; i < len(pairs); i += 2 {
+		if strings.Count(text, pairs[i]) != 1 {
+			t.Fatalf("%s: not once: %q", name, pairs[i])
+		}
+		text = strings.Replace(text, pairs[i], pairs[i+1], 1)
+	}
+	own, err := readOwnPart(name, []byte(text))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return own
+}
+
+func measuredReads(key string, shown map[string]string) map[string]map[string]readAnswers {
+	return map[string]map[string]readAnswers{"7.25.3": {key: {shown: shown}}}
+}
+
+// said checks what the generator says: want in the error, "" for no error.
+func said(t *testing.T, err error, want string) {
+	t.Helper()
+	if want == "" && err != nil || want != "" && (err == nil || !strings.Contains(err.Error(), want)) {
+		t.Errorf("want %q, got %v", want, err)
+	}
+}
+
+// A value that RouterOS reads back as another one needs a comparison, or a reason.
+func TestGenerateReads(t *testing.T) {
+	const (
+		relay    = "routeros_ipv6_dhcp_relay"
+		delay    = "  delay_threshold:\n    description: >-\n"
+		interfac = "  interface:\n    list: false\n"
+		link     = "  link_address:\n    list: false\n"
+		compare  = "    own: [{kind: own, set: DiffSuppressFunc, to: noneIsZero, why: A test.}]\n"
+		check    = "    own: [{kind: own, set: ValidateFunc, to: noZero, why: A test.}]\n"
+		reason   = "    reads: {\"0\": A test.}\n"
+		none     = "/ipv6/dhcp-relay delay-threshold"
+	)
+	of := func(name, more string) []string {
+		return []string{name, strings.Replace(name, ":\n", ":\n"+more, 1)}
+	}
+	for name, tt := range map[string]struct {
+		key   string
+		shown map[string]string
+		pairs []string
+		want  string
+	}{
+		"as written":                   {key: none, shown: map[string]string{"5": "5s", "60s": "1m", "none": "none"}},
+		"otherwise":                    {key: none, shown: map[string]string{"0": "none"}, want: "gap: delay_threshold: DiffSuppressFunc: RouterOS reads 0 back as none"},
+		"otherwise, compared":          {key: none, shown: map[string]string{"0": "none"}, pairs: of(delay, compare)},
+		"otherwise, a reason":          {key: none, shown: map[string]string{"0": "none"}, pairs: of(delay, check+reason)},
+		"otherwise, no reason":         {key: none, shown: map[string]string{"0": "none"}, pairs: of(delay, check), want: "reads 0 back as none"},
+		"a reason for nothing":         {key: none, shown: map[string]string{"5": "5s"}, pairs: of(delay, reason), want: `delay_threshold: reads: "0" makes no change`},
+		"gone":                         {key: none, shown: map[string]string{"0": readAbsent}, want: "gap: delay_threshold: reads: RouterOS takes 0, and shows no value then"},
+		"gone, a comparison":           {key: none, shown: map[string]string{"0": readAbsent}, pairs: of(delay, compare), want: "RouterOS takes 0, and shows no value then"},
+		"gone, a comparison, a reason": {key: none, shown: map[string]string{"0": readAbsent}, pairs: of(delay, compare+reason)},
+		"a flag that goes":             {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"no": readAbsent, "yes": "true"}},
+		"a flag that is not taken":     {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"yes": "no"}, want: "gap: store_relayed_bindings: DiffSuppressFunc: RouterOS reads yes back as no"},
+		"no name of an interface":      {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none", "0.0.0.0": "x"}},
+		"another name":                 {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"ether1": "ether1 (up)"}, want: "gap: interface: DiffSuppressFunc: RouterOS reads ether1 back as ether1 (up)"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			f := testFacts(t)
+			f.reads = measuredReads(tt.key, tt.shown)
+			_, err := f.generate(ownWith(t, relay, tt.pairs...))
+			said(t, err, tt.want)
+		})
+	}
+
+	// The list probe has the reads of its samples, too.
+	f := testFacts(t)
+	f.probes["7.25.3"].Args[none] = argBehavior{Obs: obsSingle, Values: []string{"5s", "10s"}, Read: []string{"5s", "none"}}
+	_, err := f.generate(ownWith(t, relay))
+	said(t, err, "RouterOS reads 10s back as none")
+	// A resource that was there before stays as it is.
+	f.reads = measuredReads("/ip/pool name", map[string]string{"t012a": "T012A"})
+	f.cleared["7.25.3"]["/ip/pool next-pool"] = clearBehavior{Obs: clearDone, Ways: []string{"none"}, Value: "t012-extra1"}
+	_, err = f.generate(ownWith(t, "routeros_ip_pool"))
+	said(t, err, "")
+
+	// The answers about addresses decide how one is written, and nothing about a word.
+	raw := "/ipv6/firewall/raw src-address"
+	f = testFacts(t)
+	f.reads = measuredReads(raw, map[string]string{"2001:db8::1": "2001:db8::1/128"})
+	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+	said(t, err, "")
+	f.reads = measuredReads(raw, map[string]string{"2001:db8::77/64": "2001:db8::/64"})
+	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+	said(t, err, "")
+	f.reads = measuredReads(raw, map[string]string{"::": "auto"})
+	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
+	said(t, err, "RouterOS reads :: back as auto")
+}
+
+// With a comparison by hand the test writes such a value.
+func TestGenerateReadsTested(t *testing.T) {
+	const (
+		delay   = "  delay_threshold:\n    description: >-\n"
+		own     = "  delay_threshold:\n    own: [{kind: own, set: DiffSuppressFunc, to: noneIsZero, why: A test.}]\n    description: >-\n"
+		values  = "    delay_threshold: [5s, 10s]\n"
+		spelled = "  spelled: {delay_threshold: {as: \"0\", why: A test.}}\n  values:\n"
+	)
+	for _, tt := range []struct {
+		values, spelled, want string
+	}{
+		{"[none, 5s]", "  values:\n", "gap: test.spelled: delay_threshold: RouterOS reads 0 back as none"},
+		{"[none, 5s]", spelled, ""},
+		{`["0", 5s]`, spelled, "test.values: delay_threshold: RouterOS reads 0 back as none"},
+	} {
+		f := testFacts(t)
+		f.reads = measuredReads("/ipv6/dhcp-relay delay-threshold", map[string]string{"0": "none"})
+		g, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay", delay, own, values, "    delay_threshold: "+tt.values+"\n", "  values:\n", tt.spelled))
+		if err != nil {
+			t.Fatal(err)
+		}
+		_, err = f.testData(g)
+		said(t, err, tt.want)
+	}
+}
+
+// What a new item has as *0 is required, and the probe has to add one with it.
+func TestGenerateNamesNothing(t *testing.T) {
+	const setup = "  other: {dhcp-options: t012-extra2}\n"
+	f := testFacts(t)
+	m := f.probes["7.25.3"].Menus["/ipv6/dhcp-relay"]
+	m.Values = maps.Clone(m.Values)
+	if m.Values == nil {
+		m.Values = map[string]freshValue{}
+	}
+	m.Values["link-address"] = freshValue{Value: "*0"}
+	f.probes["7.25.3"].Menus["/ipv6/dhcp-relay"] = m
+	_, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay"))
+	said(t, err, "gap: setup: set: a value of link-address: a new item without it has *0 there")
+	g, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay", setup, setup+"  set: {link-address: \"2001:db8::1\"}\n"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if a, _ := g.attribute("link_address"); !a.required() {
+		t.Errorf("link_address is not required: %+v", a.fields)
+	}
+}
+
+// What RouterOS does with an item that is gone, the probe says, and no person.
+func TestGenerateUsedMeasured(t *testing.T) {
+	const (
+		byHand = "in_use:\n  queue: >-\n    RouterOS deletes a queue type in use, and the interface shows its number, *8 (7.24.8, 7.25.3 and 7.26rc4,\n" +
+			"    TestAccQueueInterfaceTypeInUse). The description says what to do.\n"
+		literal = `queue     = "ethernet-default"`
+		refers  = `queue     = routeros_queue_type.fast.name`
+		comment = "# Before you remove what queue refers to, write another value here and apply that.\nresource \"routeros_queue_interface\""
+	)
+	gone := func(answers ...string) map[string]map[string]readAnswers {
+		out := map[string]map[string]readAnswers{}
+		for i, a := range answers {
+			out[[]string{"7.24.8", "7.25.3"}[i]] = map[string]readAnswers{"/queue/interface queue": {gone: map[string]string{"/queue/type": a}}}
+		}
+		return out
+	}
+	f := testFacts(t)
+	f.cleared["7.25.3"]["/queue/interface queue"] = clearBehavior{Obs: clearDone, Ways: []string{"only-hardware-queue"}, Value: "default-small"}
+	_, err := f.generate(ownWith(t, "routeros_queue_interface"))
+	said(t, err, "")
+	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
+	said(t, err, "put such an item into needs of setup")
+	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: noUseOf + "setup /queue/type: no"}}}
+	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
+	said(t, err, "(the probe: setup /queue/type: no)")
+	f.reads = gone(goneNumber)
+	_, err = f.generate(ownWith(t, "routeros_queue_interface"))
+	said(t, err, "in_use: the probe has measured queue: leave it out")
+	f.reads = gone(goneNumber, goneNo)
+	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
+	said(t, err, "RouterOS 7.25.3: (not removed) after the removal of an item of /queue/type, and (number)")
+	_, err = f.generate(ownWith(t, "routeros_queue_interface"))
+	said(t, err, "") // A person has decided.
+
+	for answer, tt := range map[string]struct {
+		text  string
+		first bool // another value has to come first
+	}{
+		goneNumber:       {"this then names nothing: write another value", true},
+		goneName:         {"its name stays: write another value", true},
+		goneNo:           {"RouterOS refuses to remove an item of `/queue/type` that is in use here: write another value", true},
+		goneItem:         {"RouterOS removes this one, too.", false},
+		readAbsent:       {"RouterOS leaves no value here.", false},
+		"ethernet-small": {"RouterOS writes `ethernet-small` here.", false},
+	} {
+		f.reads = gone(answer, answer)
+		for _, value := range []string{literal, refers} {
+			g, err := f.generate(ownWith(t, "routeros_queue_interface", byHand, "", literal, value))
+			if err != nil {
+				t.Fatal(err)
+			}
+			src, err := g.source()
+			src = regexp.MustCompile(`" \+\n\s*"`).ReplaceAll(src, nil)
+			if err != nil || !strings.Contains(string(src), tt.text) {
+				t.Errorf("%s: %v, want %q in\n%s", answer, err, tt.text, src)
+			}
+			if got := strings.Contains(g.example(), comment); got != (tt.first && value == refers) {
+				t.Errorf("%s, %s: the example is\n%s", answer, value, g.example())
+			}
+		}
+	}
+}
+
+// The check of the resources that are there knows the reads, too.
+func TestReadProblems(t *testing.T) {
+	str := &schema.Schema{Type: schema.TypeString, Optional: true}
+	narrow := &schema.Schema{Type: schema.TypeString, Optional: true, ValidateFunc: validation.StringInSlice([]string{"none"}, false)}
+	timed := &schema.Schema{Type: schema.TypeString, Optional: true, DiffSuppressFunc: routeros.TimeEqual}
+	number := &schema.Schema{Type: schema.TypeInt, Optional: true, ValidateFunc: validation.IntBetween(0, 9)}
+	flag := &schema.Schema{Type: schema.TypeBool, Optional: true}
+	for _, tt := range []struct {
+		attr           *schema.Schema
+		written, shown string
+		want           string
+	}{
+		{str, "0", "none", "0 > none"},
+		{str, "0", "0", ""},
+		{str, "0", readAbsent, ""}, // clearUnsetFields and the read know it
+		{narrow, "0", "none", ""},  // the plan refuses it
+		{timed, "60s", "1m", ""},
+		{timed, "0", "none", "0 > none"},
+		{number, "0", "25", "0 > 25"},
+		{number, "0", "0", ""},
+		{number, "10", "25", ""}, // the plan refuses it
+		{flag, "yes", "true", ""},
+		{flag, "yes", "no", "yes > no"},
+	} {
+		res := testResource(map[string]*schema.Schema{"x": tt.attr})
+		var got []string
+		for _, p := range behaviorProblems(res, "x", tt.attr, argBehavior{Obs: obsSingle, After: []wroteRead{{tt.written, tt.shown}}}) {
+			got = append(got, p.Kind+":"+p.Detail)
+		}
+		want := ""
+		if tt.want != "" {
+			want = "normalised:" + tt.want
+		}
+		if strings.Join(got, " ") != want {
+			t.Errorf("%s > %s: got %q, want %q", tt.written, tt.shown, got, want)
+		}
+	}
+
+	dir := t.TempDir()
+	if err := os.Mkdir(filepath.Join(dir, "reads"), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for file, text := range map[string]string{"samples.txt": "", "reads/1.txt": "/m delay 0=none abc=none 5=5s\n/m new unknown # no\n/other x a=b\n"} {
+		if err := os.WriteFile(filepath.Join(dir, file), []byte(text), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	lists := map[string]probeDump{"1": {Args: map[string]argBehavior{"/m delay": {Obs: obsSingle}}}}
+	dumps := map[string]syntaxDump{"1": {"/m delay": argSyntax{Syntax: []syntaxNode{{Kind: "e", Symbol: "Delay", Text: "time interval"}}}}}
+	if err := addReads(lists, dumps, dir); err != nil {
+		t.Fatal(err)
+	}
+	// abc is no time: the probe tried it to find what clears the argument.
+	if a := lists["1"].Args["/m delay"]; len(lists["1"].Args) != 1 || a.Obs != obsSingle || len(a.After) != 2 || a.After[0] != (wroteRead{"0", "none"}) {
+		t.Errorf("%+v", lists["1"].Args)
+	}
+}

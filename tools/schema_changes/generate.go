@@ -243,6 +243,9 @@ type ownAttribute struct {
 	// not (habits.go).
 	Habits  []string `yaml:"habits"`
 	Default *string  `yaml:"default"`
+	// Reads: a value that RouterOS shows otherwise after a write, and why that is no
+	// change in every plan: a check refuses it, or a comparison knows it.
+	Reads map[string]string `yaml:"reads"`
 	// Own is what differs from the standard.
 	Own []ownChange `yaml:"own"`
 }
@@ -293,10 +296,11 @@ type generated struct {
 	info       menuInfo
 	since      string // the first release with the menu, where long-term lacks it
 	attributes []genAttribute
-	late       map[string]string // as in menuFresh
-	unstable   []string          // read-only fields that the resource leaves out by itself
-	quiet      []string          // lists that an add leaves out when they are empty
-	refused    []string          // optional attributes that add refuses to go without
+	late       map[string]string     // as in menuFresh
+	unstable   []string              // read-only fields that the resource leaves out by itself
+	quiet      []string              // lists that an add leaves out when they are empty
+	refused    []string              // optional attributes that add refuses to go without
+	used       map[string]usedAnswer // attributes whose item was removed while in use
 }
 
 // refusedWithout is what the documentation of such an attribute says.
@@ -315,9 +319,11 @@ type facts struct {
 	cleared map[string]map[string]clearBehavior
 	// addresses is what RouterOS made of the ways to write an address.
 	addresses map[string]map[string]addressAnswers
-	samples   []sampleLine
-	objects   map[string]testObject
-	shared    map[string]string // the attributes that the resources share: name and type
+	// reads is what it shows of an argument after a write (reads.go).
+	reads   map[string]map[string]readAnswers
+	samples []sampleLine
+	objects map[string]testObject
+	shared  map[string]string // the attributes that the resources share: name and type
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -352,6 +358,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.addresses, err = loadAddressDumps(filepath.Join(dir, "addresses")); err != nil {
+		return nil, err
+	}
+	if f.reads, err = loadReadDumps(filepath.Join(dir, "reads")); err != nil {
 		return nil, err
 	}
 	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
@@ -714,6 +723,19 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			}
 		}
 	}
+	if item && !own.Existing {
+		nothing := f.namesNothing(own.Menu)
+		for _, arg := range slices.Sorted(maps.Keys(nothing)) {
+			name := own.nameOf(arg)
+			if _, ok := own.LeftOut[name]; ok {
+				continue
+			}
+			required[name] = true
+			if own.Setup.Set[arg] == "" {
+				gap("setup: set: a value of %s: a new item without it has %s there, which names nothing, and the probe has to add one with it", arg, nothing[arg])
+			}
+		}
+	}
 	if own.Replaced == nil && item && info.has("set") {
 		gap("replaced: which changes need a new item")
 	}
@@ -848,11 +870,41 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
 	}
 	for _, n := range slices.Sorted(maps.Keys(attributes)) {
-		if info.has("add") || own.Existing || own.InUse[n] != "" {
+		if info.has("add") || own.Existing {
+			continue
+		}
+		answer, why, err := f.usedOf(own.Menu, attributes[n])
+		a := own.Attributes[n]
+		switch byHand := own.InUse[n] != ""; {
+		case byHand && answer.menu == "":
+			continue
+		case answer.menu != "" && (a.Use != "" || strings.HasPrefix(a.Description, "=")):
+			if !byHand {
+				gap("in_use: %s has the description of other resources, which cannot say it: %s", n, answer.text())
+			}
+			continue
+		case answer.menu != "" && byHand:
+			wrong("in_use: the probe has measured %s: leave it out. The description gets: %s", n, answer.text())
+		case answer.menu != "":
+			if g.used == nil {
+				g.used, own.Attributes = map[string]usedAnswer{}, maps.Clone(own.Attributes)
+			}
+			g.used[n] = answer
+			if a.Description != "" {
+				a.Description = strings.TrimSpace(a.Description) + " " + answer.text()
+				own.Attributes[n] = a
+			}
 			continue
 		}
 		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open {
-			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none", n)
+			if err != nil {
+				why = err.Error()
+			}
+			if why != "" {
+				why = " (the probe: " + why + ")"
+			}
+			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none%s; "+
+				"to have it measured, put such an item into needs of setup, and its name for %s into other of setup", n, why, attributes[n])
 		}
 	}
 	for n := range own.NotShown {
@@ -1581,6 +1633,21 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 	}
 	out.kind = kind
+	if !own.Existing && a.Use == "" {
+		base := compare
+		if ownCompare {
+			base = ""
+		}
+		gaps, idle := f.otherwise(own, name, arg, kind, base, ownCompare)
+		for _, text := range gaps {
+			gap("%s", text)
+		}
+		for _, v := range idle {
+			errs = append(errs, fmt.Errorf("%s: %s: reads: %q makes no change in the plan, or nobody has measured it: leave it out", own.Resource, name, v))
+		}
+	} else if len(a.Reads) > 0 {
+		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and without use", own.Resource, name))
+	}
 	switch {
 	case careful:
 		out.values, out.fixed = safe.testValues(kind, secret)

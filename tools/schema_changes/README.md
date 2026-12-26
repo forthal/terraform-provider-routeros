@@ -222,7 +222,7 @@ more than fill `resSchema` and return the resource.
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
-| `in_use` | In a menu without `add`: attributes that name an item of another menu, and what RouterOS does when that item is removed while it is in use. A destroy leaves the name on the router, and Terraform then removes the item: `/queue/interface` points to a queue type that is gone. The generator stops where the dumps look like a reference, which they do not always (`default-profile` of a VPN server); neither they nor the probe tell what RouterOS does |
+| `in_use` | In a menu without `add`: attributes that name an item of another menu, and what RouterOS does when that item is removed while it is in use. A destroy leaves the name on the router, and Terraform then removes the item: `/queue/interface` points to a queue type that is gone. The generator stops where the dumps look like a reference, which they do not always (`default-profile` of a VPN server), and nobody has measured it (`reads/`, below). With an item for it in `setup` (`needs`, and its name in `other`) the probe finds the answer, and the entry goes: the generator writes the answer into the description, and into the example where it refers to such an item |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
 | `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change |
@@ -232,7 +232,7 @@ more than fill `resSchema` and return the resource.
 | `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
-| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. `quiet` says of a list, only where the probe could not add an item, whether an add leaves it out when it is empty. Only with `existing`: `habits` and `default` (`habits.go`) |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. `reads` has a value that RouterOS shows otherwise after a write, and why that is no change in every plan (`reads/`, below). `quiet` says of a list, only where the probe could not add an item, whether an add leaves it out when it is empty. Only with `existing`: `habits` and `default` (`habits.go`) |
 | `test` | Values, configuration and exceptions for the test: see below, and TESTING.md |
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
@@ -313,7 +313,46 @@ A mistake that showed in one resource is a rule for all that are new:
 - `invalid` and `inactive`, which RouterOS changes by itself, are no attributes. An entry
   in `attributes` brings one back.
 - `raw_value` next to a `value` is sensitive.
+- A value that RouterOS reads back in another form, or not at all, stops the generator
+  (`reads/`, below).
+- An argument that a new item without it has as `*0`, which names nothing, is required.
+  `setup` needs a value of it in `set`: RouterOS may not even remove an item without one.
 - A private key is compared as the number that it is (`sameTrimmedKey`).
+
+### Values read back
+
+`reads/<version>.txt` has what RouterOS showed after each sample value, and after each
+value that the probe tried in order to clear the argument:
+
+```
+/ipv6/dhcp-relay delay-threshold 0=none 10s=10s
+/queue/interface queue default-small=default-small removed@/queue/type=(number)
+```
+
+`(absent)` is a value that RouterOS took and does not show. The probe does not tell of
+values that RouterOS refuses. A value read back in another form is a change in every plan.
+The generator knows the comparisons of the standard (`TimeEqual`) and those of `addresses/`,
+and stops at what they do not take:
+
+- **Another form**: a `DiffSuppressFunc` in `own` that knows both. The test then has the
+  value as RouterOS shows it in `test.values`, and as a person writes it in
+  `test.spelled`. Or a `ValidateFunc` that refuses the value, and why in `reads` of the
+  attribute.
+- **Taken, and not shown**: a check that refuses it, or a comparison with no value, and why in
+  `reads`; or `not_shown` for an argument that RouterOS never shows.
+
+When a value is two in one (`64k/64k`), the generator says only what RouterOS showed. It
+does not guess what the other half means: the name of the field does not tell.
+
+`removed@menu` is what the argument had after the probe removed the item of that menu that it
+named: `(number)` (`*8`, which names nothing), `(kept)` the name of the item, `(removed)` its
+own item went, too, `(not removed)` RouterOS refused, `(absent)`, or a value. The probe asks
+only where it can add such an item: `setup` has it in `needs`, and its name in `set` or `other`,
+or in the samples. It leaves alone the fields that can cut off the router (`risky.go`). In a menu
+with `add` the answer is only for the record, as a destroy removes the item with the reference first.
+
+`make schema-check` compares `reads/` with the resources that are there, too, as the kind
+`normalised`.
 
 ### Addresses
 

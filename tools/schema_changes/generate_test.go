@@ -77,6 +77,7 @@ func testFacts(t *testing.T) *facts {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.reads = map[string]map[string]readAnswers{} // A run of the probe changes no test.
 	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, probes, cleared)
 	return f
 }

@@ -259,6 +259,9 @@ func TestTypesAgainstDumps(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := addReads(lists, dumps, "tools/schema_changes"); err != nil {
+		t.Fatal(err)
+	}
 	known, err := loadKnownTypes("tools/schema_changes/known_types.txt")
 	if err != nil {
 		t.Fatal(err)

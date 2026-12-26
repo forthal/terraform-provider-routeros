@@ -6,6 +6,7 @@ import (
 	"log"
 	"slices"
 	"sort"
+	"strconv"
 	"strings"
 
 	"github.com/hashicorp/go-cty/cty"
@@ -71,7 +72,23 @@ func behaviorProblems(res *schema.Resource, tf string, attr *schema.Schema, b ar
 			uncovered = append(uncovered, w+" > "+r)
 		}
 	}
-	if len(uncovered) > 0 && attr.Type != schema.TypeBool && attr.Type != schema.TypeInt {
+	kind := strings.TrimPrefix(attr.Type.String(), "Type")
+	if attr.Type == schema.TypeBool || attr.Type == schema.TypeInt {
+		uncovered = nil
+	}
+	for _, r := range b.After {
+		var v any = r.written
+		if n, err := strconv.Atoi(r.written); err == nil && attr.Type == schema.TypeInt {
+			v = n
+		}
+		if r.shown == "" || r.shown == readAbsent || r.same(kind, "") || diffSuppressed(res, tf, attr, r.shown, r.written) || !validates(attr, v) {
+			continue
+		}
+		if text := r.written + " > " + r.shown; !slices.Contains(uncovered, text) {
+			uncovered = append(uncovered, text)
+		}
+	}
+	if len(uncovered) > 0 {
 		out = append(out, typeProblem{"normalised", strings.Join(uncovered, ", ")})
 	}
 	return out

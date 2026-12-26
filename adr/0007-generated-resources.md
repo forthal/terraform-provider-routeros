@@ -28,7 +28,7 @@ clears a field, and whether an address argument takes several.
 ## Decision
 
 1. **A resource has two parts.** The standard part comes from the dumps
-   (`syntax/`, `lists/`, `added/`, `cleared/`, `addresses/`, `menus/`, `samples.txt`). The own
+   (`syntax/`, `lists/`, `added/`, `cleared/`, `addresses/`, `reads/`, `menus/`, `samples.txt`). The own
    part is
    `tools/schema_changes/resources/<resource>.yaml`: the descriptions, the
    answers to what no dump says, and the differences of this menu.

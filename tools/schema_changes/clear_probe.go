@@ -213,6 +213,7 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 		out[arg] = clearVerdict(names, results)
 	}
 	p.readOthers(ctx, path, dump, least.args)
+	p.readNew(ctx, path, dump, least.args)
 	log.Printf("%s: %d argument(s) cleared", path, len(out))
 	return out, nil
 }
@@ -904,6 +905,9 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 			}
 		}
 		out[arg] = clearVerdict(names, results)
+	}
+	if items[0].t.id == "" && *hardware == "" { // As above: it takes a write of all for each.
+		p.readOthersAfter(ctx, items[0], dump)
 	}
 	log.Printf("%s: %d argument(s) cleared", path, len(out))
 	return out

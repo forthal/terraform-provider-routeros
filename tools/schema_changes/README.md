@@ -347,6 +347,8 @@ value that the probe tried in order to clear the argument:
 ```
 /ipv6/dhcp-relay delay-threshold 0=none 10s=10s
 /queue/interface queue default-small=default-small removed@/queue/type=(number)
+/ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 new@0=0
+/tool/sms allowed-number +447700900001=+447700900001 by@port=(absent)
 ```
 
 `(absent)` is a value that RouterOS took and does not show. The probe does not tell of
@@ -360,10 +362,13 @@ and stops at what they do not take:
   attribute.
 - **The same value with a part added** (`0=0:0`, `none=none:exact`): a question about what the
   value means, and no reason for a comparison, also where `own` has one. The probe writes each
-  value over another one, and RouterOS can keep the part of that: a new rule keeps
-  `icmp-options=0` as it is, and `0` over `128:0` is `0:0`. Such a rule does something else than
-  the configuration says, and a comparison would hide it. Ask on a new item and over other
-  parts, then have a `ValidateFunc` ask for the part, or say in `reads` why nothing is hidden.
+  value over another one, and RouterOS can keep the part of that. So it adds a new item with the
+  value, too: `new@0=0` says that a new rule keeps `icmp-options=0` as it is, and `0=0:0` that
+  the code is of the `128:0` before. Without the answer of a new item the generator stops, also
+  at a reason in `reads`; `askLater` has the few arguments from before the probe asked. Then a
+  `ValidateFunc` asks for the part, an update writes it (`sendFull`), or `reads` says why nothing
+  is hidden. What the value alone does is not in `reads/`: for `icmp-options` the counters of
+  rules told that a type alone matches every code (`icmpType` in `routeros/`).
 - **Taken, and not shown**: a check that refuses it, or a comparison with no value, and why in
   `reads`; or `not_shown` for an argument that RouterOS never shows.
 
@@ -375,6 +380,13 @@ words, the plan refuses it.
 
 When a value is two in one (`64k/64k`), the generator says only what RouterOS showed. It
 does not guess what the other half means: the name of the field does not tell.
+
+`by@argument` is what a setting shows after a write of another one alone, where that changed it,
+and `by@*=(kept)` says that no write did. `/tool/sms` loses `allowed-number` with every write
+without it. The probe gives all settings that it has measured a value in one write, writes each
+alone, and compares the others. It does so in menus without items, and not with `-hardware`. The
+generator then asks under `reads`, for `by@*`, what the resource does about it. It says nothing
+of a menu where the probe has not asked yet: there is no `by@` then.
 
 `removed@menu` is what the argument had after the probe removed the item of that menu that it
 named: `(number)` (`*8`, which names nothing), `(kept)` the name of the item, `(removed)` its

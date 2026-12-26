@@ -149,6 +149,55 @@ func (r wroteRead) added() string {
 	return rest
 }
 
+// askLater are the arguments where a part was added before the probe asked a new item for
+// it. The next run answers, and then the entry goes (TestAskLater).
+var askLater = map[string]string{
+	"/ipv6/firewall/raw icmp-options": "TestAccIcmpOptionsQuestions has asked: a new rule keeps the type as it is",
+	"/ipv6/firewall/raw headers":      "a new rule without a mode reads back without one (7.25.3), and nobody has asked for none",
+}
+
+// takesItems tells whether a menu can get a new item.
+func (f *facts) takesItems(menu string) bool {
+	info, ok := f.info(menu)
+	return ok && info.has("add")
+}
+
+// onNewItem is what a new item shows that was added with the value, of every release.
+func (f *facts) onNewItem(menu, arg, written string) (shown []string) {
+	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
+		if now, ok := f.reads[v][menu+" "+arg].fresh[written]; ok && !slices.Contains(shown, now) {
+			shown = append(shown, now)
+		}
+	}
+	return shown
+}
+
+// newItemSays is what the new items tell of the part that RouterOS added.
+func newItemSays(r wroteRead, asked []string) string {
+	switch {
+	case len(asked) == 0:
+		return ". The probe writes over another value, and the part can be of that one"
+	case slices.Equal(asked, []string{r.written}):
+		return fmt.Sprintf(". A new item keeps %s as it is, so the part is of the value before, and an update does not take it away", r.written)
+	case slices.Equal(asked, []string{r.shown}):
+		return ", also on a new item"
+	}
+	return ". A new item shows " + strings.Join(asked, " or ")
+}
+
+// changedBy are the settings whose write alone changes an argument, with what it shows then.
+func (f *facts) changedBy(menu, arg string) (out []string) {
+	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
+		by := f.reads[v][menu+" "+arg].by
+		for _, other := range slices.Sorted(maps.Keys(by)) {
+			if text := fmt.Sprintf("%s (then %s)", other, by[other]); other != byAny && !slices.Contains(out, text) {
+				out = append(out, text)
+			}
+		}
+	}
+	return out
+}
+
 func (r wroteRead) String() string {
 	if r.shown == readAbsent || r.shown == "" {
 		return fmt.Sprintf("RouterOS takes %s, and shows no value then", r.written)
@@ -167,7 +216,14 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 		if gone && own.NotShown[name] != "" || r.same(kind, compare) || ownCompare && !gone && added == "" {
 			continue
 		}
-		if used[r.written] = true; reasons[r.written] != "" {
+		used[r.written] = true
+		asked := f.onNewItem(own.Menu, arg, r.written)
+		if added != "" && len(asked) == 0 && f.takesItems(own.Menu) && askLater[own.Menu+" "+arg] == "" {
+			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added, and nobody has asked a new item: the probe wrote it over another value, and the part can be of that one. "+
+				"Run the probe (new@%s in reads/) before anybody says what it means, also in reads or with a comparison", r, added, r.written))
+			continue
+		}
+		if reasons[r.written] != "" {
 			continue
 		}
 		if gone {
@@ -175,12 +231,19 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 			continue
 		}
 		if added != "" {
-			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added: what does the value mean without it? The probe writes over another value, and the part can be of that one. "+
-				"Ask on a new item, and over other parts. A comparison would hide that the item does something else than the configuration says: "+
-				"a ValidateFunc in own that asks for the part, or why it means the same under reads", r, added))
+			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added%s. What does the value mean without it? "+
+				"A comparison would hide that the item does something else than the configuration says: a ValidateFunc in own that asks for the part, "+
+				"an update that writes it (sendFull), or why it means the same under reads", r, added, newItemSays(r, asked)))
 			continue
 		}
 		gaps = append(gaps, fmt.Sprintf("DiffSuppressFunc: %s: a comparison in own; or a ValidateFunc in own that refuses it, and why under reads", r))
+	}
+	if by := f.changedBy(own.Menu, arg); len(by) > 0 {
+		if used[byMark+byAny] = true; reasons[byMark+byAny] == "" {
+			gaps = append(gaps, fmt.Sprintf("reads: RouterOS changes this when another setting is written without it: %s. "+
+				"Then a change of the other one takes the value of the router away where the configuration leaves this out, and no plan shows it. "+
+				"Say under reads, for %s, what the resource does about it", strings.Join(by, ", "), byMark+byAny))
+		}
 	}
 	for _, v := range slices.Sorted(maps.Keys(reasons)) {
 		if !used[v] {

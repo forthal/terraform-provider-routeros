@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"regexp"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -122,10 +123,94 @@ func TestGenerateReads(t *testing.T) {
 	// So is a word alone, and a comparison by hand is no answer to what the added part means.
 	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"none": "none:exact"})
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
-	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added: what does the value mean without it?")
+	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added. The probe writes over another value")
 	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"hop:exact": "exact:hop"})
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "")
+}
+
+// Nobody says what a part means that RouterOS added before a new item was asked for it, also not in reads.
+func TestGenerateAddedPart(t *testing.T) {
+	const key, icmp = "/ipv6/firewall/raw icmp-options", "  icmp_options:\n    list: false\n"
+	f := testFacts(t)
+	generate := func(reason string, fresh ...string) error {
+		f.reads = measuredReads(key, map[string]string{"0": "0:0"})
+		for i, shown := range fresh { // each on a release
+			f.reads[strconv.Itoa(i)] = map[string]readAnswers{key: {fresh: map[string]string{"0": shown}}}
+		}
+		_, err := f.generate(ownWith(t, "routeros_ipv6_firewall_raw", icmp, icmp+reason))
+		return err
+	}
+	const why = "    reads: {\"0\": A test.}\n"
+	defer func(old map[string]string) { askLater = old }(askLater)
+	askLater = map[string]string{key: "A test."}
+	said(t, generate(why), "")
+	askLater = nil
+	const ask = "with :0 added, and nobody has asked a new item"
+	said(t, generate(""), ask)
+	said(t, generate(why), ask)
+	for _, tt := range []struct {
+		fresh []string
+		want  string
+	}{
+		{[]string{"0"}, "A new item keeps 0 as it is, so the part is of the value before"},
+		{[]string{"0", "0"}, "A new item keeps 0 as it is, so the part is of the value before"},
+		{[]string{"0:0"}, "with :0 added, also on a new item. What does the value mean without it?"},
+		{[]string{"0", "0:0"}, "A new item shows 0 or 0:0. What"},
+	} {
+		said(t, generate("", tt.fresh...), tt.want)
+		said(t, generate(why, tt.fresh...), "")
+	}
+	// A menu without add has no new item to ask.
+	if f.takesItems("/queue/interface") || !f.takesItems("/ipv6/firewall/raw") {
+		t.Error("the menus with add")
+	}
+}
+
+// An entry of askLater goes with the answer.
+func TestAskLater(t *testing.T) {
+	reads, err := loadReadDumps("reads")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for key := range askLater {
+		waits := false
+		for v, answers := range reads {
+			a, ok := answers[key]
+			for written, shown := range a.shown {
+				waits = waits || (wroteRead{written, shown}).added() != ""
+			}
+			if len(a.fresh) > 0 {
+				t.Errorf("%s: asked on %s: take it out of askLater", key, v)
+			}
+			if !ok {
+				t.Errorf("%s: not in the reads of %s", key, v)
+			}
+		}
+		if !waits {
+			t.Errorf("%s: RouterOS adds no part: take it out of askLater", key)
+		}
+	}
+}
+
+// A setting that a write of another one changes needs a word about what the resource does.
+func TestGenerateChangedBy(t *testing.T) {
+	const key, relay, delay = "/ipv6/dhcp-relay delay-threshold", "routeros_ipv6_dhcp_relay", "  delay_threshold:\n    description: >-\n"
+	const why = "    reads: {\"by@*\": A test.}\n"
+	f := testFacts(t)
+	by := func(m map[string]string) {
+		f.reads = map[string]map[string]readAnswers{"7.24.8": {key: {by: m}}, "7.25.3": {key: {by: m}}}
+	}
+	generate := func(text string) error {
+		_, err := f.generate(ownWith(t, relay, delay, strings.Replace(delay, "\n", "\n"+text, 1)))
+		return err
+	}
+	by(map[string]string{"port": readAbsent, "channel": "5s"})
+	said(t, generate(""), "gap: delay_threshold: reads: RouterOS changes this when another setting is written without it: channel (then 5s), port (then (absent)).")
+	said(t, generate(why), "")
+	by(map[string]string{byAny: goneName})
+	said(t, generate(""), "")
+	said(t, generate(why), `reads: "by@*" makes no change in the plan`)
 }
 
 func TestAddedPart(t *testing.T) {

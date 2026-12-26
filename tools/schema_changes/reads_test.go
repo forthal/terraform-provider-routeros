@@ -68,7 +68,9 @@ func TestReads(t *testing.T) {
 		t.Errorf("left: %v, %v, %v", f.items, p.failedRestores, p.reads)
 	}
 
-	reads["/m odd"] = readAnswers{shown: map[string]string{"a=b c,%3D#": "x=y (z)", "w": ""}, gone: map[string]string{"/things": goneNumber}, why: "one # two"}
+	reads["/m odd"] = readAnswers{shown: map[string]string{"a=b c,%3D#": "x=y (z)", "w": ""}, gone: map[string]string{"/things": goneNumber},
+		fresh: map[string]string{"a=b c": "a=b c:1"}, by: map[string]string{"port": readAbsent}, why: "one # two"}
+	reads["/m settings"] = readAnswers{by: map[string]string{byAny: goneName}}
 	file := filepath.Join(t.TempDir(), "x.txt")
 	if err := writeReads(file, "1", reads); err != nil {
 		t.Fatal(err)
@@ -78,7 +80,7 @@ func TestReads(t *testing.T) {
 		t.Fatalf("%v, read back %v", err, back)
 	}
 	for k, a := range reads {
-		if b := back[k]; !maps.Equal(a.shown, b.shown) || !maps.Equal(a.gone, b.gone) || a.why != b.why {
+		if b := back[k]; !maps.Equal(a.shown, b.shown) || !maps.Equal(a.gone, b.gone) || !maps.Equal(a.fresh, b.fresh) || !maps.Equal(a.by, b.by) || a.why != b.why {
 			t.Errorf("%s: %+v, read back %+v", k, a, b)
 		}
 	}
@@ -109,6 +111,98 @@ func TestReadsFixed(t *testing.T) {
 	p.readOthers(context.Background(), "/m", syntaxDump{"/m dir": words("a | b")}, map[string]string{"dir": "a"})
 	if got := p.takeReads()["/m dir"].shown; !maps.Equal(got, map[string]string{"a": "/a", "b": "/b"}) || len(f.items) != 0 {
 		t.Errorf("%v, left %v", got, f.items)
+	}
+}
+
+// A rule keeps the code that it has had, and a new one has none: what a value alone means, only a new item tells.
+func TestReadsNewItem(t *testing.T) {
+	added := 0
+	f := &clearRouter{t: t, required: "chain", set: map[string]func(map[string]string, string) (string, error){
+		"options": func(it map[string]string, v string) (string, error) {
+			if _, code, ok := strings.Cut(it["options"], ":"); ok && v != "!" && !strings.Contains(v, ":") {
+				return v + ":" + code, nil
+			}
+			return map[bool]string{false: v}[v == "!" || v == ""], nil
+		},
+		"address": func(_ map[string]string, v string) (string, error) { return v + "/32", nil },
+		"once": func(it map[string]string, v string) (string, error) {
+			if len(it["chain"]) == 0 {
+				return "", refusal("not on an add")
+			}
+			return v + ":1", nil
+		},
+	}}
+	p := f.probe()
+	p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		if s[0] == "/m/add" {
+			if added++; slices.ContainsFunc(s, func(w string) bool { return strings.HasPrefix(w, "=once=") }) {
+				return nil, nil, refusal("not on an add")
+			}
+		}
+		return f.run(context.Background(), s...)
+	})
+	p.samples = []sampleLine{{path: "/m", arg: "options", values: []string{"128:0", "129:0"}}}
+	p.clearInto(context.Background(), "/m", syntaxDump{"/m chain": words("a | b"), "/m options": stringValue, "/m address": words("x | y"),
+		"/m once": words("a | b"), "/m plain": words("a | b")}, map[string]clearBehavior{})
+	reads := p.takeReads()
+	if a := reads["/m options"]; a.shown["0"] != "0:0" || a.fresh["0"] != "0" || a.fresh["128:0"] != "" {
+		t.Errorf("options: %+v", a)
+	}
+	if a := reads["/m address"]; !maps.Equal(a.fresh, map[string]string{"x": "x/32", "y": "y/32"}) {
+		t.Errorf("address: %+v", a)
+	}
+	if a := reads["/m plain"]; len(a.fresh) != 0 {
+		t.Errorf("plain: %+v", a)
+	}
+	if a := reads["/m once"]; a.shown["a"] != "a:1" || len(a.fresh) != 0 || !strings.Contains(a.why, "a on a new item: ") {
+		t.Errorf("once: %+v", a)
+	}
+	if len(f.items) != 0 || len(p.failedRestores) != 0 || added == 0 {
+		t.Errorf("left: %v, %v", f.items, p.failedRestores)
+	}
+}
+
+// A setting that every write without it takes away, as allowed-number of /tool/sms, and one that only another one changes.
+func TestReadsOthersAfter(t *testing.T) {
+	defer func(h string) { *hardware = h }(*hardware)
+	for _, *hardware = range []string{"", "hapax3"} {
+		before := map[string]string{"mode": "a", "rate": "9", "size": "5"}
+		f := &clearRouter{t: t, settings: maps.Clone(before), defaults: func(map[string]string) map[string]string { return before },
+			set: map[string]func(map[string]string, string) (string, error){"servers": by("!", "")}}
+		p := f.probe()
+		p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+			has := func(arg string) bool {
+				return slices.ContainsFunc(s, func(w string) bool { return strings.HasPrefix(w, "="+arg+"=") })
+			}
+			rows, done, err := f.run(context.Background(), s...)
+			if s[0] == "/m/set" && err == nil && !has("servers") {
+				delete(f.settings, "servers")
+			}
+			if s[0] == "/m/set" && err == nil && has("mode") && !has("rate") {
+				f.settings["rate"] = "1"
+			}
+			return rows, done, err
+		})
+		p.samples = []sampleLine{{path: "/m", arg: "servers", values: []string{"x"}}, {path: "/m", arg: "rate", values: []string{"20", "30"}}}
+		p.clearInto(context.Background(), "/m", syntaxDump{"/m mode": words("a | b | c"), "/m rate": number(1, 100), "/m size": number(1, 100), "/m servers": stringValue},
+			map[string]clearBehavior{})
+		reads := p.takeReads()
+		for arg, want := range map[string]map[string]string{
+			"servers": {"mode": readAbsent, "rate": readAbsent, "size": readAbsent},
+			"rate":    {"mode": "1"},
+			"mode":    {byAny: goneName},
+			"size":    {byAny: goneName},
+		} {
+			if *hardware != "" { // On a router that somebody uses, no more writes than needed.
+				want = nil
+			}
+			if got := reads["/m "+arg].by; !maps.Equal(got, want) {
+				t.Errorf("on %q: %s: %v, want %v", *hardware, arg, got, want)
+			}
+		}
+		if !maps.Equal(f.settings, before) || len(p.failedRestores) != 0 {
+			t.Errorf("on %q: not as before: %v, %v", *hardware, f.settings, p.failedRestores)
+		}
 	}
 }
 

@@ -14,20 +14,21 @@ const testQueueInterface = "routeros_queue_interface.test"
 // documentation of queue has: first back to default_queue, then without the type. After
 // the destroy the interface still has the queue, so another order leaves the type in use.
 func TestAccQueueInterfaceOwnType(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
 	find := []string{"interface=ether2"}
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			testSetTransportEnv(t, name)
-			byDefault := "only-hardware-queue"
-			if os.Getenv(resource.EnvTfAcc) != "" {
-				testRequireTestRouter(t)
-				item, err := testReadItem("/queue/interface", find)
-				if err != nil {
-					t.Fatal(err)
-				}
-				if byDefault = item["default-queue"]; byDefault == "" {
-					t.Fatalf("ether2 shows no default-queue: %v", item)
-				}
+			item, err := testReadItem("/queue/interface", find)
+			if err != nil {
+				t.Fatal(err)
+			}
+			byDefault := item["default-queue"]
+			if byDefault == "" {
+				t.Fatalf("ether2 shows no default-queue: %v", item)
 			}
 			const ownType = `
 resource "routeros_queue_type" "test" {

@@ -81,6 +81,13 @@ func newFirewallRule(r *schema.Resource) *schema.Resource {
 	if _, ok := r.Schema["headers"]; ok {
 		validateHeaders(r)
 	}
+	if p, ok := r.Schema["icmp_options"]; ok {
+		p.DiffSuppressFunc = icmpType.suppress
+		p.Description = strings.TrimSuffix(p.Description, ".") + ". A type without a code, such as `3`, matches every code. " +
+			"On a rule that is there already the provider writes it as `3:0-255`, which means the same: RouterOS would " +
+			"keep the code that the rule has had."
+		r.UpdateContext = sendFull(map[string]shortForm{"icmp_options": icmpType}, r.UpdateContext)
+	}
 	describeKeptArguments(r.Schema)
 	return validateTimeMatcher(NegatableLists(r))
 }

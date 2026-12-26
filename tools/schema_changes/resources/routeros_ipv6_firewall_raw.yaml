@@ -96,7 +96,7 @@ attributes:
   icmp_options:
     list: false
     description: ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others.
-    reads: {"0": "The probe wrote it over 128:0. A new rule keeps a type without a code as it is (7.24.8, 7.25.3 and 7.26rc4)."}
+    reads: {"0": "The probe wrote it over 128:0, and a rule keeps the code it has had; a new one keeps the type as it is (7.24.8, 7.25.3 and 7.26rc4). newFirewallRule has an update send every code (icmpType)."}
   in_bridge_port:
     list: false
     description: >-

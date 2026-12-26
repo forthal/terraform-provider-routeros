@@ -43,7 +43,7 @@ resource "routeros_ipv6_firewall_raw" "dns" {
 - `dst_port` (Set of String) Destination ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
 - `headers` (List of String) The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. Always write it: without it a rule keeps the one it has on the router, and that shows no change. With `!` in front of every value, all others.
 - `hop_limit` (String) The hop limit, compared as `equal:64`, `not-equal:64`, `less-than:64` or `greater-than:64`.
-- `icmp_options` (String) ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others.
+- `icmp_options` (String) ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others. A type without a code, such as `3`, matches every code. On a rule that is there already the provider writes it as `3:0-255`, which means the same: RouterOS would keep the code that the rule has had.
 - `in_bridge_port` (String) The bridge port that the packet came in through. Needs `use_ip_firewall` in the bridge settings. With `!` in front, all others.
 - `in_bridge_port_list` (String) An interface list with the bridge port that the packet came in through. With `!` in front, all others.
 - `in_interface` (String) The interface that the packet came in through. Not for the chain `output`. With `!` in front, all others.

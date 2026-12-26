@@ -1992,6 +1992,7 @@ func listProbeCmd(filter string) error {
 		}
 		if whole[path] && ctx.Err() == nil {
 			p.inUse(ctx, path, dump)
+			p.readOthersAfter(ctx, path, dump) // The last one, as it can leave a value behind.
 			maps.Copy(one.reads, p.takeReads())
 		}
 		if ctx.Err() != nil || router.lost != nil {

@@ -882,6 +882,7 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		}
 		if why := items[0].blocked(arg); why != "" {
 			out[arg] = clearBehavior{Obs: clearUnknown, Why: why}
+			p.readFailed(path, arg, why)
 			continue
 		}
 		names := []string{"as found"}
@@ -905,9 +906,6 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 			}
 		}
 		out[arg] = clearVerdict(names, results)
-	}
-	if items[0].t.id == "" && *hardware == "" { // As above: it takes a write of all for each.
-		p.readOthersAfter(ctx, items[0], dump)
 	}
 	log.Printf("%s: %d argument(s) cleared", path, len(out))
 	return out

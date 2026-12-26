@@ -1674,20 +1674,29 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 	}
 	out.kind = kind
+	var gaps, idle []string
+	sharedReads := false
+	if !own.Existing {
+		gaps, idle = f.betweenSettings(own, name, arg)
+		for v := range a.Reads {
+			sharedReads = sharedReads || a.Use != "" && !strings.HasPrefix(v, byMark)
+		}
+	}
 	if !own.Existing && a.Use == "" {
 		base := compare
 		if ownCompare {
 			base = ""
 		}
-		gaps, idle := f.otherwise(own, name, arg, kind, base, ownCompare)
-		for _, text := range gaps {
-			gap("%s", text)
-		}
-		for _, v := range idle {
-			errs = append(errs, fmt.Errorf("%s: %s: reads: %q makes no change in the plan, or nobody has measured it: leave it out", own.Resource, name, v))
-		}
-	} else if len(a.Reads) > 0 {
-		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and without use", own.Resource, name))
+		more, unused := f.otherwise(own, name, arg, kind, base, ownCompare)
+		gaps, idle = append(gaps, more...), append(idle, unused...)
+	} else if len(a.Reads) > 0 && own.Existing || sharedReads {
+		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and with use only for %s", own.Resource, name, byMark))
+	}
+	for _, text := range gaps {
+		gap("%s", text)
+	}
+	for _, v := range idle {
+		errs = append(errs, fmt.Errorf("%s: %s: reads: %q makes no change in the plan, or nobody has measured it: leave it out", own.Resource, name, v))
 	}
 	switch {
 	case careful:

@@ -213,6 +213,79 @@ func TestGenerateChangedBy(t *testing.T) {
 	said(t, generate(why), `reads: "by@*" makes no change in the plan`)
 }
 
+// A setting that nobody has asked about does not look like one that keeps its value.
+func TestGenerateNotAsked(t *testing.T) {
+	const (
+		menu, nd     = "/ipv6/nd/settings", "routeros_ipv6_nd_settings"
+		ignored      = "  router_advertisement_ignored_options:\n"
+		distance     = "  router_advertisement_route_distance:\n"
+		why          = "    reads: {\"by@?\": A test.}\n"
+		whyIgnored   = ignored + why
+		nobody       = "nobody has asked whether a write of another setting changes this one, or a write of this one another: "
+		notAskedText = "gap: router_advertisement_ignored_options: reads: " + nobody
+	)
+	defer func(old map[string]string) { askOthersLater = old }(askOthersLater)
+	f := testFacts(t)
+	kept := map[string]string{byAny: goneName}
+	reads := func(ignored, distance map[string]string) map[string]readAnswers {
+		return map[string]readAnswers{menu + " router-advertisement-ignored-options": {by: ignored}, menu + " router-advertisement-route-distance": {by: distance}}
+	}
+	generate := func(pairs ...string) error {
+		_, err := f.generate(ownWith(t, nd, pairs...))
+		return err
+	}
+	not := map[string]string{byNot: "no sample"}
+
+	f.reads = map[string]map[string]readAnswers{"7.25.3": reads(not, kept)}
+	said(t, generate(), "")
+	askOthersLater = nil
+	said(t, generate(), notAskedText+"no sample. It protects the router")
+	said(t, generate(ignored, whyIgnored), "")
+	said(t, generate(ignored, whyIgnored, distance, distance+why), `router_advertisement_route_distance: reads: "by@?" makes no change in the plan`)
+	// The files of a probe that did not say what it had left out.
+	f.reads = map[string]map[string]readAnswers{"7.25.3": reads(nil, kept)}
+	said(t, generate(), notAskedText+"the probe says nothing about it")
+	f.reads = map[string]map[string]readAnswers{"7.25.3": {menu + " router-advertisement-route-distance": {by: kept}}}
+	said(t, generate(), notAskedText+"the probe says nothing about it")
+	// One release with an answer is enough, and what changes it is still there.
+	f.reads = map[string]map[string]readAnswers{"7.24.8": reads(kept, kept), "7.25.3": reads(not, kept)}
+	said(t, generate(), "")
+	f.reads = map[string]map[string]readAnswers{"7.25.3": reads(map[string]string{byNot: "one sample", "router-advertisement-route-distance": readAbsent}, kept)}
+	said(t, generate(), "RouterOS changes this when another setting is written without it: router-advertisement-route-distance (then (absent)).")
+	said(t, generate(), notAskedText+"one sample")
+	// Nobody has measured the menu.
+	f.reads = map[string]map[string]readAnswers{}
+	said(t, generate(), "")
+	// An item has no such question.
+	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/ipv6/dhcp-relay delay-threshold": {shown: map[string]string{"5": "5s"}}}}
+	_, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay"))
+	said(t, err, "")
+}
+
+// An entry of askOthersLater goes with the answer.
+func TestAskOthersLater(t *testing.T) {
+	reads, err := loadReadDumps("reads")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for menu := range askOthersLater {
+		measured := false
+		for v, answers := range reads {
+			for key, a := range answers {
+				if !strings.HasPrefix(key, menu+" ") {
+					continue
+				}
+				if measured = true; len(a.by) > 0 {
+					t.Errorf("%s: asked on %s: take %s out of askOthersLater", key, v, menu)
+				}
+			}
+		}
+		if !measured {
+			t.Errorf("%s: nobody has measured it: take it out of askOthersLater", menu)
+		}
+	}
+}
+
 func TestAddedPart(t *testing.T) {
 	for r, want := range map[wroteRead]string{
 		{"0", "0:0"}: ":0", {"!8", "!8:0"}: ":0", {"none", "none:exact"}: ":exact", {"10s", "10s,10"}: ",10", {"192.0.2.1", "192.0.2.1/32"}: "/32",
@@ -310,6 +383,9 @@ func TestGenerateUsedMeasured(t *testing.T) {
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "put such an item into needs of setup")
 	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: noUseOf + "setup /queue/type: no"}}}
+	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
+	said(t, err, "(the probe: setup /queue/type: no)")
+	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: "refused; " + noUseOf + "setup /queue/type: no"}}}
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "(the probe: setup /queue/type: no)")
 	f.reads = gone(goneNumber)

@@ -6,6 +6,7 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
+	"reflect"
 	"slices"
 	"strings"
 	"testing"
@@ -71,6 +72,7 @@ func TestReads(t *testing.T) {
 	reads["/m odd"] = readAnswers{shown: map[string]string{"a=b c,%3D#": "x=y (z)", "w": ""}, gone: map[string]string{"/things": goneNumber},
 		fresh: map[string]string{"a=b c": "a=b c:1"}, by: map[string]string{"port": readAbsent}, why: "one # two"}
 	reads["/m settings"] = readAnswers{by: map[string]string{byAny: goneName}}
+	reads["/m skipped"] = readAnswers{by: map[string]string{byNot: "it has no value, a = b # c", "port": "1"}}
 	file := filepath.Join(t.TempDir(), "x.txt")
 	if err := writeReads(file, "1", reads); err != nil {
 		t.Fatal(err)
@@ -94,6 +96,17 @@ func TestReads(t *testing.T) {
 		if _, err := loadReads(file); err == nil {
 			t.Errorf("a bad line was taken: %s", line)
 		}
+	}
+}
+
+// A reason does not go because another question of the same argument had one before.
+func TestReadFailed(t *testing.T) {
+	p := &prober{}
+	for _, why := range []string{"refused", noUseOf + "no item", "refused"} {
+		p.readFailed("/m", "a", why)
+	}
+	if got, want := p.takeReads()["/m a"].why, "refused; "+noUseOf+"no item"; got != want {
+		t.Errorf("%q, want %q", got, want)
 	}
 }
 
@@ -183,9 +196,10 @@ func TestReadsOthersAfter(t *testing.T) {
 			}
 			return rows, done, err
 		})
-		p.samples = []sampleLine{{path: "/m", arg: "servers", values: []string{"x"}}, {path: "/m", arg: "rate", values: []string{"20", "30"}}}
-		p.clearInto(context.Background(), "/m", syntaxDump{"/m mode": words("a | b | c"), "/m rate": number(1, 100), "/m size": number(1, 100), "/m servers": stringValue},
-			map[string]clearBehavior{})
+		p.samples = []sampleLine{{path: "/m", arg: "servers", values: []string{"x", "y"}}, {path: "/m", arg: "rate", values: []string{"20", "30"}}}
+		dump := syntaxDump{"/m mode": words("a | b | c"), "/m rate": number(1, 100), "/m size": number(1, 100), "/m servers": stringValue}
+		p.clearInto(context.Background(), "/m", dump, map[string]clearBehavior{})
+		p.readOthersAfter(context.Background(), "/m", dump)
 		reads := p.takeReads()
 		for arg, want := range map[string]map[string]string{
 			"servers": {"mode": readAbsent, "rate": readAbsent, "size": readAbsent},
@@ -202,6 +216,135 @@ func TestReadsOthersAfter(t *testing.T) {
 		}
 		if !maps.Equal(f.settings, before) || len(p.failedRestores) != 0 {
 			t.Errorf("on %q: not as before: %v, %v", *hardware, f.settings, p.failedRestores)
+		}
+	}
+}
+
+// smsRouter is as /tool/sms on RouterOS: allowed-number is empty at the start, nothing says how to empty it again, and
+// every write without it does, if loses.
+func smsRouter(t *testing.T, loses bool, more map[string]string) (*clearRouter, *prober) {
+	start := map[string]string{"channel": "0", "polling": "no", "port": "none"}
+	maps.Copy(start, more)
+	f := &clearRouter{t: t, settings: maps.Clone(start), defaults: func(map[string]string) map[string]string { return start },
+		set: map[string]func(map[string]string, string) (string, error){
+			"allowed-number": func(_ map[string]string, v string) (string, error) {
+				if v == "!" || v == "" || v == "none" {
+					return "", refusal("invalid value")
+				}
+				return v, nil
+			},
+			"port": func(_ map[string]string, v string) (string, error) { return v, nil },
+		}}
+	p := f.probe()
+	p.r = routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {
+		rows, done, err := f.run(context.Background(), s...)
+		if loses && s[0] == "/m/set" && err == nil && !slices.ContainsFunc(s, func(w string) bool { return strings.HasPrefix(w, "=allowed-number=") }) {
+			delete(f.settings, "allowed-number")
+		}
+		return rows, done, err
+	})
+	p.samples = []sampleLine{{path: "/m", arg: "allowed-number", values: []string{"+447700900001", "+447700900002"}},
+		{path: "/m", arg: "port", values: []string{"serial0", "serial1"}}}
+	return f, p
+}
+
+var smsDump = syntaxDump{"/m allowed-number": stringValue, "/m channel": number(0, 255), "/m polling": words("yes | no"), "/m port": stringValue}
+
+// othersAfter are the answers of the menu to the question about the others, after everything else was measured.
+func othersAfter(p *prober, dump syntaxDump) map[string]map[string]string {
+	p.clearInto(context.Background(), "/m", dump, map[string]clearBehavior{})
+	p.readOthersAfter(context.Background(), "/m", dump)
+	out := map[string]map[string]string{}
+	for key, a := range p.takeReads() {
+		if len(a.by) > 0 {
+			out[strings.TrimPrefix(key, "/m ")] = a.by
+		}
+	}
+	return out
+}
+
+func TestReadsOthersAfterEmpty(t *testing.T) {
+	kept := map[string]string{byAny: goneName}
+	notAsked := func(why string) map[string]string { return map[string]string{byNot: why} }
+	number := "allowed-number"
+
+	f, p := smsRouter(t, true, nil)
+	got := othersAfter(p, smsDump)
+	if want := (map[string]map[string]string{number: {"channel": readAbsent, "polling": readAbsent, "port": readAbsent},
+		"channel": kept, "polling": kept, "port": kept}); !reflect.DeepEqual(got, want) {
+		t.Errorf("lost with every write: %v, want %v", got, want)
+	}
+	if len(p.failedRestores) > 0 || f.settings[number] != "" {
+		t.Errorf("lost with every write: left %v, %v", f.settings, p.failedRestores)
+	}
+
+	// What the probe has not written says so, too.
+	_, p = smsRouter(t, true, nil)
+	p.clearInto(context.Background(), "/m", smsDump, map[string]clearBehavior{})
+	if got := p.takeReads()["/m "+number]; len(got.shown) > 0 || got.why != whyNoUndo {
+		t.Errorf("not written: %+v", got)
+	}
+
+	// Nothing takes it away: it stays, and that is no failure. The others are as before.
+	f, p = smsRouter(t, false, nil)
+	if got := othersAfter(p, smsDump)[number]; !maps.Equal(got, kept) {
+		t.Errorf("never lost: %v", got)
+	}
+	if want := (map[string]string{"channel": "0", "polling": "no", "port": "none", number: "+447700900001"}); len(p.failedRestores) > 0 || !maps.Equal(f.settings, want) {
+		t.Errorf("never lost: %v, want %v; %v", f.settings, want, p.failedRestores)
+	}
+
+	// On a router that somebody uses nobody writes it, and no answer is there for any of them.
+	func() {
+		defer func(h string) { *hardware = h }(*hardware)
+		*hardware = "hapax3"
+		f, p := smsRouter(t, true, nil)
+		if got := othersAfter(p, smsDump); len(got) > 0 || len(f.written[number]) > 0 {
+			t.Errorf("on hardware: %v, written %v", got, f.written[number])
+		}
+	}()
+
+	// Each of these leaves one without an answer, and says so.
+	for name, tt := range map[string]struct {
+		more map[string]string
+		do   func(f *clearRouter, p *prober)
+		want string
+	}{
+		"risky": {nil, func(*clearRouter, *prober) {
+			riskyFields = append(slices.Clone(riskyFields), riskyFields[0])
+			last := &riskyFields[len(riskyFields)-1]
+			last.menu, last.attribute, last.only, last.why = `^/m$`, "allowed_number", nil, "it calls"
+		}, "the probe does not write it: it calls"},
+		"no sample": {nil, func(_ *clearRouter, p *prober) { p.samples[0].values = nil }, "the probe has no value for it that it does not have already"},
+		"one sample": {nil, func(_ *clearRouter, p *prober) { p.samples[0].values = p.samples[0].values[:1] },
+			"the probe has no other value to write it alone"},
+		"refused": {nil, func(f *clearRouter, _ *prober) {
+			f.set[number] = func(map[string]string, string) (string, error) { return "", refusal("no modem") }
+		}, "+447700900002 next to the others: no modem"},
+		"not taken over": {nil, func(f *clearRouter, _ *prober) {
+			f.set[number] = func(map[string]string, string) (string, error) { return "", nil }
+		}, `+447700900002 written next to the others, and print shows ""`},
+		"masked": {map[string]string{number: "*****"}, func(*clearRouter, *prober) {}, whyMasked},
+	} {
+		func() {
+			defer func(old int) { riskyFields = riskyFields[:old:old] }(len(riskyFields))
+			f, p := smsRouter(t, false, tt.more)
+			tt.do(f, p)
+			got := othersAfter(p, smsDump)
+			if got[number][byNot] != tt.want || got[number][byAny] != "" {
+				t.Errorf("%s: %v, want %q", name, got[number], tt.want)
+			}
+			if got["channel"][byAny] != goneName {
+				t.Errorf("%s: channel: %v", name, got["channel"])
+			}
+		}()
+	}
+
+	// A menu that the probe may not change has no answer at all.
+	_, p = smsRouter(t, true, map[string]string{"interface": "ether1"})
+	for arg, got := range othersAfter(p, smsDump) {
+		if want := notAsked("the menu names ether1 or is built in"); !maps.Equal(got, want) {
+			t.Errorf("ether1: %s: %v, want %v", arg, got, want)
 		}
 	}
 }

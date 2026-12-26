@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"log"
 	"maps"
 	"os"
 	"path/filepath"
@@ -33,6 +34,7 @@ const (
 	newMark    = "new@"           // in front of a value: what a new item shows that was added with it
 	byMark     = "by@"            // in front of an argument: what this one shows after a write of that one alone
 	byAny      = "*"              // in the place of that argument: no write of another one changed this
+	byNot      = "?"              // in its place, too: why nobody has asked that, or what a write of this one does to the others
 	noUseOf    = "in use: "       // in front of the reason why nobody measured that
 	noReadOf   = "no sample read" // of the values
 )
@@ -75,12 +77,16 @@ func (p *prober) answersOf(path, arg string) readAnswers {
 	return p.reads[key]
 }
 
+// readFailed adds a reason: one question without an answer says nothing about the next.
 func (p *prober) readFailed(path, arg, why string) {
 	a := p.answersOf(path, arg)
-	if a.why == "" {
+	switch {
+	case a.why == "":
 		a.why = why
-		p.reads[path+" "+arg] = a
+	case !strings.Contains(a.why, why):
+		a.why += "; " + why
 	}
+	p.reads[path+" "+arg] = a
 }
 
 // readRest writes the samples that the probe has not read yet, on an item where it may
@@ -209,78 +215,197 @@ func (p *prober) shownByNew(ctx context.Context, path, arg string, args map[stri
 }
 
 // readOthersAfter asks whether a write of one setting changes another one: /tool/sms loses
-// allowed-number with every write that does not have it. All of them get a value that is not
-// the default, in one write, and then each is written alone.
-func (p *prober) readOthersAfter(ctx context.Context, it *foundItem, dump syntaxDump) {
-	path := it.t.path
-	values := map[string]string{}
-	for _, arg := range it.args {
-		if it.blocked(arg) != "" || ctx.Err() != nil {
+// allowed-number with every write that does not have it. All of them get a value that they
+// do not have, in one write, and then each is written alone.
+//
+// It is the last step of a menu. An argument that is empty, and that nothing is known to
+// empty again, gets a value here, too, and may keep it: that router is thrown away, and no
+// other question comes after this one. On a router that somebody uses nobody asks.
+//
+// Each argument has an answer in the end, or the reason why it has none: one that nobody
+// has asked must not look like one that keeps its value.
+func (p *prober) readOthersAfter(ctx context.Context, path string, dump syntaxDump) {
+	args := dump.args(path)
+	if m, ok := p.menus[path]; *hardware != "" || len(args) < 2 || !clearsIn(path) || ok && !m.has("set") {
+		return
+	}
+	rows, _, err := p.r.run(ctx, path+"/print")
+	if err != nil || len(rows) != 1 || rows[0][".id"] != "" {
+		return
+	}
+	why := map[string]string{}
+	without := func(arg, reason string) {
+		if why[arg] == "" {
+			why[arg] = reason
+		}
+	}
+	defer func() {
+		for _, arg := range args {
+			if by := p.answersOf(path, arg).by; why[arg] != "" {
+				by[byNot] = why[arg]
+			} else if len(by) == 0 {
+				by[byAny] = goneName
+			}
+		}
+	}()
+	none := func(reason string) {
+		for _, arg := range args {
+			without(arg, reason)
+		}
+	}
+	if !safeToChange(rows[0]) {
+		none("the menu names ether1 or is built in")
+		return
+	}
+	var added []string
+	defer func() { p.cleanup(context.WithoutCancel(ctx), &probeTarget{setup: added}) }()
+	for _, it := range p.setupOf(path, true).Needs {
+		id, err := p.addItem(withSetup(ctx), probeItem{it.Menu, it.Set})
+		if err != nil {
+			none("setup " + it.Menu + ": " + routerMessage(err))
+			return
+		}
+		added = append(added, it.Menu+" "+id)
+	}
+	t := &probeTarget{path: path, values: maps.Clone(rows[0])}
+	compare, err := p.asBefore(ctx, t, dump)
+	if err != nil {
+		none("the settings were not read before the probe: " + routerMessage(err))
+		return
+	}
+	var ask, empty []string
+	defer func() { p.compareBut(context.WithoutCancel(ctx), t, compare, empty) }()
+	may := clearArgs(path, dump, "")
+	for _, arg := range args {
+		if !slices.Contains(may, arg) || p.leaveAlone[path+" "+arg] != "" {
+			without(arg, "the probe does not write it")
 			continue
 		}
+		reason, _ := p.noWayBackUnseen(ctx, t, arg)
+		risky, isRisky := riskyOf(path)[snake(arg)]
+		switch {
+		case reason == "":
+			ask = append(ask, arg)
+		case reason != whyNoUndo:
+			without(arg, reason)
+		case isRisky:
+			without(arg, "the probe does not write it: "+risky.Why)
+		default:
+			empty = append(empty, arg)
+		}
+	}
+
+	// The values to write: none of an empty argument that takes in the connection.
+	candidates := func(arg string) []string {
+		a, _ := dump.get(path, arg)
+		return slices.DeleteFunc(slices.Clone(p.clearValues(path, arg, a)), func(v string) bool {
+			return slices.Contains(empty, arg) && takesEveryInterface(arg, v)
+		})
+	}
+	values := map[string]string{}
+	for _, arg := range slices.Concat(ask, empty) {
 		// By what it read, and not by what clears the argument: where another one changes it,
 		// that can be without an answer.
-		a, _ := dump.get(path, arg)
-		shown := p.reads[path+" "+arg].shown
-		for _, v := range p.clearValues(path, arg, a) {
-			if now := shown[v]; now == "" || now == readAbsent || yesNo(now) == yesNo(it.before[arg]) {
+		shown := p.answersOf(path, arg).shown
+		same := func(now string) bool { return now == "" || now == readAbsent || yesNo(now) == yesNo(t.values[arg]) }
+		reason := "the probe has no value for it that it does not have already"
+		for _, v := range candidates(arg) {
+			if now, read := shown[v]; ctx.Err() != nil || read && same(now) {
 				continue
 			}
 			next := maps.Clone(values)
 			next[arg] = v
-			err := p.setAll(ctx, it.t, next)
-			if lostConnection(err) {
-				return
+			err := p.setAll(ctx, t, next)
+			if err != nil {
+				reason = fmt.Sprintf("%s next to the others: %s", v, routerMessage(err))
+				continue
 			}
-			if err == nil { // What RouterOS refuses next to the others is left out.
-				values = next
+			it, err := p.item(ctx, t)
+			if err != nil {
+				reason = routerMessage(err)
+			} else if same(it[arg]) {
+				reason = fmt.Sprintf("%s written next to the others, and print shows %q", v, it[arg])
+			} else {
+				values, reason = next, ""
 				break
 			}
 		}
+		if reason != "" {
+			without(arg, reason)
+		}
 	}
+
 	asked := map[string]bool{}
 	for _, arg := range slices.Sorted(maps.Keys(values)) {
-		if ctx.Err() != nil || p.setAll(ctx, it.t, values) != nil {
-			return
+		err := p.setAll(ctx, t, values)
+		var before, after map[string]string
+		if err == nil {
+			before, err = p.item(ctx, t)
 		}
-		before, err := p.item(ctx, it.t)
 		if err != nil {
+			none("the question ended before " + arg + ": " + routerMessage(err))
 			return
 		}
-		a, _ := dump.get(path, arg)
-		// Another value first, as RouterOS may do nothing for the one that it has.
-		another := slices.DeleteFunc(slices.Clone(p.clearValues(path, arg, a)), func(v string) bool { return v == values[arg] })
-		written := slices.ContainsFunc(append(another, values[arg]), func(v string) bool { return ctx.Err() == nil && p.set(ctx, it.t, arg, v) == nil })
-		after, err := p.item(ctx, it.t)
-		if err != nil {
-			return
-		}
+		// Another value, as RouterOS may do nothing for the one that it has. That one is still
+		// written where it takes no other: what it changes counts, but not that it changes nothing.
+		reason := "the probe has no other value to write it alone"
+		written := slices.ContainsFunc(candidates(arg), func(v string) bool {
+			if v == values[arg] {
+				return false
+			}
+			err := p.set(ctx, t, arg, v)
+			if err != nil {
+				reason = fmt.Sprintf("%s alone: %s", v, routerMessage(err))
+			}
+			return err == nil
+		})
 		if !written {
-			continue
+			without(arg, reason)
+			if p.set(ctx, t, arg, values[arg]) != nil {
+				continue
+			}
+		}
+		if after, err = p.item(ctx, t); err != nil {
+			none("the question ended after " + arg + ": " + routerMessage(err))
+			return
 		}
 		for other := range values {
-			if other == arg || before[other] == "" {
-				continue
-			}
-			asked[other] = true
-			now, shown := after[other]
-			if shown && now == before[other] {
-				continue
-			}
-			switch {
+			switch now, shown := after[other]; {
+			case other == arg:
+			case before[other] == "":
+				without(other, "it had no value before the write of "+arg)
+			case shown && now == before[other]:
+				asked[other] = asked[other] || written
 			case !shown:
-				now = readAbsent
-			case secretArg(path, other) && now != "":
-				now = readSecret
+				p.answersOf(path, other).by[arg] = readAbsent
+				asked[other] = true
+			default:
+				p.answersOf(path, other).by[arg] = now
+				asked[other] = true
 			}
-			p.answersOf(path, other).by[arg] = now
 		}
 	}
-	for other := range asked {
-		if a := p.answersOf(path, other); len(a.by) == 0 {
-			a.by[byAny] = goneName
+	for arg := range values {
+		if !asked[arg] {
+			without(arg, "the probe could write no other argument alone")
 		}
 	}
+}
+
+// compareBut compares the settings with those before the probe, and puts them back. Those
+// that were empty and may stay with a value are no failure: the router is thrown away.
+func (p *prober) compareBut(ctx context.Context, t *probeTarget, compare func(context.Context), empty []string) {
+	reported := len(p.failedRestores)
+	compare(ctx)
+	kept := p.failedRestores[:reported:reported]
+	for _, line := range p.failedRestores[reported:] {
+		if slices.ContainsFunc(empty, func(arg string) bool { return strings.HasPrefix(line, itemArg(t, arg)+": ") }) {
+			log.Printf("left with a value on a router that is thrown away: %s", line)
+			continue
+		}
+		kept = append(kept, line)
+	}
+	p.failedRestores = kept
 }
 
 // takeReads are the answers of the menu that is done.
@@ -365,7 +490,8 @@ func writeReads(file, version string, reads map[string]readAnswers) error {
 		"# after the item of that menu that it names was removed: " + goneNumber + " that names nothing, the name\n" +
 		"# " + goneName + ", the item itself " + goneItem + ", the removal refused " + goneNo + ", or a value.\n" +
 		"# " + newMark + "written= is what a new item shows that was added with the value. " + byMark + "argument= is what this one\n" +
-		"# shows after a write of that argument alone, which changed it, and " + byMark + byAny + "=" + goneName + " that none did.\n")
+		"# shows after a write of that argument alone, which changed it, and " + byMark + byAny + "=" + goneName + " that none did.\n" +
+		"# " + byMark + byNot + "= is why nobody has asked that, or what a write of this one alone does to the others.\n")
 	for _, k := range slices.Sorted(maps.Keys(reads)) {
 		b.WriteString(redactMAC(reads[k].line(k)) + "\n")
 	}

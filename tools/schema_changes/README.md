@@ -348,7 +348,8 @@ value that the probe tried in order to clear the argument:
 /ipv6/dhcp-relay delay-threshold 0=none 10s=10s
 /queue/interface queue default-small=default-small removed@/queue/type=(number)
 /ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 new@0=0
-/tool/sms allowed-number +447700900001=+447700900001 by@port=(absent)
+/tool/sms allowed-number by@channel=(absent) by@port=(absent) # it has no value on this item, ...
+/tool/sms secret by@?=it%20is%20a%20secret,%20... # it is a secret, ...
 ```
 
 `(absent)` is a value that RouterOS took and does not show. The probe does not tell of
@@ -381,12 +382,23 @@ words, the plan refuses it.
 When a value is two in one (`64k/64k`), the generator says only what RouterOS showed. It
 does not guess what the other half means: the name of the field does not tell.
 
-`by@argument` is what a setting shows after a write of another one alone, where that changed it,
-and `by@*=(kept)` says that no write did. `/tool/sms` loses `allowed-number` with every write
-without it. The probe gives all settings that it has measured a value in one write, writes each
-alone, and compares the others. It does so in menus without items, and not with `-hardware`. The
-generator then asks under `reads`, for `by@*`, what the resource does about it. It says nothing
-of a menu where the probe has not asked yet: there is no `by@` then.
+`by@argument` is what a setting shows after a write of another one alone, where that changed it:
+`/tool/sms` loses `allowed-number` with every write without it. `by@*=(kept)` says that no write
+did, and stands only at a setting that had a value and was read after the writes. `by@?=` has the
+reason why nobody has asked: RouterOS refused every value next to the others, or `samples.txt` has
+only one, it is a secret, or a field of `risky.go`. Then nobody knows either what a write of this
+one does to the others, so a `(kept)` there says nothing about it.
+
+It is the last step of a menu, for menus with settings, and not with `-hardware`. The probe gives
+all settings a value that they do not have, in one write, writes each alone, and compares the
+others. That takes a setting which is empty at the start, too, also where nothing is known to empty
+it again: the router of a run is thrown away, and may keep that value (the log says so). The
+measurements before it leave such a setting alone, and have `unknown` with the reason.
+
+The generator asks under `reads` of the attribute, for `by@*`, what the resource does about a value
+that is lost, and for `by@?` how you know, where nobody has asked, above all for an attribute that
+protects the router. A setting without any `by@` in a menu that was measured counts as not asked;
+`askOthersLater` has the few menus from before the question was there.
 
 `removed@menu` is what the argument had after the probe removed the item of that menu that it
 named: `(number)` (`*8`, which names nothing), `(kept)` the name of the item, `(removed)` its

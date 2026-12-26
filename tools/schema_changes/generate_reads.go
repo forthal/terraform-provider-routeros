@@ -190,12 +190,74 @@ func (f *facts) changedBy(menu, arg string) (out []string) {
 	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
 		by := f.reads[v][menu+" "+arg].by
 		for _, other := range slices.Sorted(maps.Keys(by)) {
-			if text := fmt.Sprintf("%s (then %s)", other, by[other]); other != byAny && !slices.Contains(out, text) {
+			if text := fmt.Sprintf("%s (then %s)", other, by[other]); other != byAny && other != byNot && !slices.Contains(out, text) {
 				out = append(out, text)
 			}
 		}
 	}
 	return out
+}
+
+// askOthersLater are the menus with settings that were measured before the probe asked for
+// that. The next run answers, and then the entry goes (TestAskOthersLater).
+var askOthersLater = map[string]string{
+	"/ipv6/nd/prefix/default": "measured before the question was there",
+	"/ipv6/nd/settings":       "measured before the question was there",
+}
+
+// notChangedBy tells why nobody knows whether a write of another setting changes an argument,
+// or a write of this one another, and "" where a release has the answer. An argument without
+// a word about it was not asked: only by@* says that nothing is lost. A menu that nobody has
+// measured, or that has items, is not meant here.
+func (f *facts) notChangedBy(menu, arg string) string {
+	info, _ := f.info(menu)
+	if !info.has("set") || info.has("add") || info.has("find") || len(f.arguments(menu)) < 2 || askOthersLater[menu] != "" {
+		return ""
+	}
+	measured, why := false, ""
+	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
+		for key := range f.reads[v] {
+			measured = measured || strings.HasPrefix(key, menu+" ")
+		}
+		by := f.reads[v][menu+" "+arg].by
+		if reason, not := by[byNot]; not {
+			why = reason
+		} else if len(by) > 0 {
+			return ""
+		}
+	}
+	if measured && why == "" {
+		return "the probe says nothing about it"
+	}
+	return why
+}
+
+// betweenSettings are the questions about a write of one setting and the value of another.
+// They are about the menu, so also an attribute that resources share has to answer them.
+func (f *facts) betweenSettings(own *ownPart, name, arg string) (gaps []string, idle []string) {
+	reasons := own.Attributes[name].Reads
+	by, not := f.changedBy(own.Menu, arg), f.notChangedBy(own.Menu, arg)
+	change, nobody := byMark+byAny, byMark+byNot
+	if len(by) > 0 && reasons[change] == "" {
+		gaps = append(gaps, fmt.Sprintf("reads: RouterOS changes this when another setting is written without it: %s. "+
+			"Then a change of the other one takes the value of the router away where the configuration leaves this out, and no plan shows it. "+
+			"Say under reads, for %s, what the resource does about it", strings.Join(by, ", "), change))
+	}
+	if not != "" && reasons[nobody] == "" {
+		protective := ""
+		if routeros.Protects(own.Menu, name) {
+			protective = "It protects the router, and a value that is lost without a word opens it. "
+		}
+		gaps = append(gaps, fmt.Sprintf("reads: nobody has asked whether a write of another setting changes this one, or a write of this one another: %s. "+
+			"%sRun the probe, with two values in samples.txt that it can write; or say under reads, for %s, how you know, or what the resource does about it", not, protective, nobody))
+	}
+	if len(by) == 0 && reasons[change] != "" {
+		idle = append(idle, change)
+	}
+	if not == "" && reasons[nobody] != "" {
+		idle = append(idle, nobody)
+	}
+	return gaps, idle
 }
 
 func (r wroteRead) String() string {
@@ -238,15 +300,8 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 		}
 		gaps = append(gaps, fmt.Sprintf("DiffSuppressFunc: %s: a comparison in own; or a ValidateFunc in own that refuses it, and why under reads", r))
 	}
-	if by := f.changedBy(own.Menu, arg); len(by) > 0 {
-		if used[byMark+byAny] = true; reasons[byMark+byAny] == "" {
-			gaps = append(gaps, fmt.Sprintf("reads: RouterOS changes this when another setting is written without it: %s. "+
-				"Then a change of the other one takes the value of the router away where the configuration leaves this out, and no plan shows it. "+
-				"Say under reads, for %s, what the resource does about it", strings.Join(by, ", "), byMark+byAny))
-		}
-	}
 	for _, v := range slices.Sorted(maps.Keys(reasons)) {
-		if !used[v] {
+		if !used[v] && !strings.HasPrefix(v, byMark) { // betweenSettings
 			idle = append(idle, v)
 		}
 	}
@@ -303,7 +358,7 @@ type usedAnswer struct{ menu, shown string }
 func (f *facts) usedOf(menu, arg string) (answer usedAnswer, why string, err error) {
 	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
 		a := f.reads[v][menu+" "+arg]
-		if text, ok := strings.CutPrefix(a.why, noUseOf); ok {
+		if _, text, ok := strings.Cut(a.why, noUseOf); ok { // The last question of those with a reason.
 			why = text
 		}
 		for _, of := range slices.Sorted(maps.Keys(a.gone)) {

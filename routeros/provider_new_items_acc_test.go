@@ -109,7 +109,7 @@ var newItems = []struct {
 
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
-var newSettings = []string{"/interface/wifi/cap", "/interface/wifi/capsman", "/ip/upnp"}
+var newSettings = []string{"/interface/wifi/cap", "/interface/wifi/capsman", "/ip/socks", "/ip/upnp"}
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears
 // in some item, by menu and then by field.

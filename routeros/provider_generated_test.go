@@ -183,6 +183,12 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		next-pool=lifecycle-a | none`,
 	},
+	{path: "/ip/socks/users",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a", "password": "t012a"},
+		fields: `
+		only-one=yes | no
+		rate-limit=64000 | empty`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no

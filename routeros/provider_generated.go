@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_socks_users":               ResourceIpSocksUsers,
 	"routeros_ip_upnp":                      ResourceUPNPSettings,
 	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
@@ -61,6 +62,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
+	},
+	"/ip/socks/users": {
+		"empty": {"rate-limit"},
+		"no":    {"only-one"},
 	},
 	"/ip/upnp": {
 		"no":  {"allow-disable-external-interface"},

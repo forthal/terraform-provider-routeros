@@ -98,6 +98,8 @@ func secretItems() []secretItem {
 			hidden: MikrotikItem{"secret": "S3cret035", "password": "S3cret036"}},
 		{path: "/ip/ipsec/peer", item: MikrotikItem{"name": "t047", "address": "192.0.2.1/32", "exchange-mode": "ike2", "disabled": "yes"},
 			hidden: MikrotikItem{"ppk-secret": testHexKey + testHexKey}},
+		{path: "/ip/smb/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
+		{path: "/ip/socks/users", item: MikrotikItem{"name": "t047", "disabled": "yes"}, either: MikrotikItem{"password": "S3cret035"}},
 		{path: "/ppp/secret", item: MikrotikItem{"name": "t047", "disabled": "yes"}, hidden: MikrotikItem{"password": "S3cret035"}},
 		{path: "/radius", item: MikrotikItem{"address": "192.0.2.1", "service": "login", "disabled": "yes"},
 			hidden: MikrotikItem{"secret": "S3cret035"}},

@@ -9,6 +9,8 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
+	sdk "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -313,8 +315,42 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 	unread = false
 	f.refuses["index-plain=no"] = "failure: refused"
 	try("the second write is refused", "no", "!"+apply, "yes", []string{first, second}, "turning it off again failed", webserverPath)
+	const guarded = "resource \"routeros_ip_service_webserver\" \"test\" {\n  webfig_plain = true\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
+	tf.contains(tf.run(NewProviderServer, guarded, "plan"), "1 to add, 0 to change, 0 to destroy", "!tainted")
+	// A resource that was there before stays in the state.
+	delete(f.refuses, "index-plain=no")
+	tf.contains(tf.run(NewProviderServer, with("webfig_plain = false"), apply), "1 added")
+	f.mu.Lock()
+	have.set(MikrotikItem{"index-plain": "no"})
+	f.refuses["index-plain=no"] = "failure: refused"
+	f.mu.Unlock()
+	tf.contains(tf.run(NewProviderServer, config, "!"+apply), "turning it off again failed")
+	tf.contains(tf.run(NewProviderServer, config, "state list"), "routeros_ip_service_webserver.test")
 	delete(f.refuses, "index-plain=no")
 
 	testFakeAPI(t, f)
 	try("off, over the API", "no", apply, "no", []string{first, second}, "1 added")
+}
+
+// A second write that fails leaves out of the state only what the apply created.
+func TestWebserverIndexFailedState(t *testing.T) {
+	staticTestSetVersion(t)
+	for _, id := range []string{"", "ip.service.webserver"} {
+		c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{"index-plain": "false", "webfig-plain": "false"}}},
+			refuses: func(n int, _ MikrotikItem) bool { return n == 2 }}
+		r, values := ResourceIpServiceWebserver(), map[string]cty.Value{"webfig_plain": cty.True}
+		state := &sdk.InstanceState{ID: id}
+		diff, err := staticTestDiff(r, state, values)
+		if err != nil || diff == nil {
+			t.Fatalf("diff %v, error %v", diff, err)
+		}
+		diff.RawConfig = staticTestConfig(r, values)
+		after, diags := r.Apply(t.Context(), state, diff, c)
+		if !diags.HasError() || len(c.writes) != 2 {
+			t.Fatalf("%v after %v", diags, c.writes)
+		}
+		if after == nil && id != "" || after != nil && after.ID != id {
+			t.Errorf("the state had the ID %q, and is now %v", id, after)
+		}
+	}
 }

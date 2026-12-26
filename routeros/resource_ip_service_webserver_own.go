@@ -112,6 +112,9 @@ func writeWebserver(s map[string]*schema.Schema) func(context.Context, *schema.R
 			url += "/set"
 		}
 		if err := c.SendRequest(crudPost, &URL{Path: url}, off, nil); err != nil {
+			if d.IsNewResource() {
+				d.SetId("") // Or Terraform would want to destroy it first, which prevent_destroy forbids.
+			}
 			return append(diags, diag.FromErr(fmt.Errorf("the start page of the web server was off on the router, RouterOS turns it on with WebFig "+
 				"or the graphs, and turning it off again failed. No plan shows it, as it is not in the configuration. Look at %s, and turn "+
 				"it off there: %w", webserverPath, err))...)

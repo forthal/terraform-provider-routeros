@@ -26,9 +26,11 @@ func ResourceIpv6NdProxy() *schema.Resource {
 		// Required (own): RouterOS adds an item without it, with the interface *0, which is none.
 		// Optional (own): The same.
 		"interface": {
-			Type:        schema.TypeString,
-			Description: "The interface to answer on.",
-			Required:    true,
+			Type: schema.TypeString,
+			Description: "The interface to answer on. If it is removed, RouterOS shows its number, such as `*429`, and " +
+				"does not remove the proxy: `terraform destroy` then turns the proxy off and gives it the " +
+				"interface `lo` before it removes it.",
+			Required: true,
 		},
 	}
 
@@ -38,7 +40,7 @@ func ResourceIpv6NdProxy() *schema.Resource {
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
-		// DeleteContext (own): RouterOS does not remove a proxy whose interface is gone.
+		// DeleteContext (own): RouterOS lets an interface in use be removed, and then refuses to remove the proxy.
 		DeleteContext: deleteNdProxy(resSchema),
 
 		Importer: &schema.ResourceImporter{

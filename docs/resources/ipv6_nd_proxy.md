@@ -15,7 +15,7 @@ resource "routeros_ipv6_nd_proxy" "server" {
 ### Required
 
 - `address` (String) The IPv6 address to answer for.
-- `interface` (String) The interface to answer on.
+- `interface` (String) The interface to answer on. If it is removed, RouterOS shows its number, such as `*429`, and does not remove the proxy: `terraform destroy` then turns the proxy off and gives it the interface `lo` before it removes it.
 
 ### Optional
 

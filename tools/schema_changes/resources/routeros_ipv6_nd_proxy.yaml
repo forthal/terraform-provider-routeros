@@ -15,7 +15,7 @@ removal:
   keep: [disabled]
   unknown: [interface] # Required below, so nothing removes it.
 extra:
-  - {kind: own, set: DeleteContext, to: deleteNdProxy(resSchema), why: "RouterOS does not remove a proxy whose interface is gone."}
+  - {kind: own, set: DeleteContext, to: deleteNdProxy(resSchema), why: "RouterOS lets an interface in use be removed, and then refuses to remove the proxy."}
 example: |
   resource "routeros_ipv6_nd_proxy" "server" {
     address   = "2001:db8::10"
@@ -30,7 +30,9 @@ attributes:
       - {kind: own, set: Optional, to: "", why: "The same."}
   interface:
     list: false
-    description: The interface to answer on.
+    description: >-
+      The interface to answer on. If it is removed, RouterOS shows its number, such as `*429`, and does not remove the
+      proxy: `terraform destroy` then turns the proxy off and gives it the interface `lo` before it removes it.
     own:
       - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, with the interface *0, which is none."}
       - {kind: own, set: Optional, to: "", why: "The same."}

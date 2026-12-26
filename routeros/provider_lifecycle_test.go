@@ -1169,13 +1169,18 @@ func (r *lifecycleRun) importName(values map[string]any) string {
 // ID, and by its name.
 func (r *lifecycleRun) importSteps(t *testing.T, values map[string]any) []resource.TestStep {
 	t.Helper()
+	var untested []string // The state has none of them, and the import has what the router has.
+	for _, names := range r.own.untested {
+		untested = append(untested, names...)
+	}
+	slices.Sort(untested)
 	imported := resource.TestStep{
 		ResourceName:      r.address(),
 		ImportState:       true,
 		ImportStateVerify: true,
 		ImportStateCheck:  r.isImported,
 		ImportStateVerifyIgnore: slices.Concat(slices.Sorted(maps.Keys(r.notReported)),
-			slices.Sorted(maps.Keys(r.notImported)),
+			slices.Sorted(maps.Keys(r.notImported)), untested,
 			// No field of the item, and one that RouterOS changes on its own a moment after a change.
 			[]string{KeyPlaceBefore, KeyInvalid}),
 	}

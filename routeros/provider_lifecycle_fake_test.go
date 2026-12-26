@@ -695,6 +695,24 @@ func orderedItems() lifecycle {
 	}
 }
 
+// The state has no argument that the test never writes, and an import has what the router has.
+func TestLifecycleImportsUntested(t *testing.T) {
+	r, err := newLifecycleRun(t, lifecycleIpServiceWebserver, lifecycleOwn{untested: why{"x": {"rest_secure", "rest_plain"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range r.importSteps(t, nil) {
+		for _, name := range []string{"rest_plain", "rest_secure"} {
+			if !slices.Contains(step.ImportStateVerifyIgnore, name) {
+				t.Errorf("the import compares %s", name)
+			}
+		}
+		if slices.Contains(step.ImportStateVerifyIgnore, "acme_plain") {
+			t.Error("the import does not compare acme_plain")
+		}
+	}
+}
+
 // untestedBut leaves out all the other arguments of a resource.
 func untestedBut(resource string, names ...string) why {
 	var others []string

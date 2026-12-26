@@ -308,7 +308,7 @@ var (
 			"`ms`, `s`, `m`, `h`, `d` for milliseconds, seconds, minutes, hours or days. If no postfix is set then seconds (s) is used.",
 		ValidateFunc: validation.StringMatch(regexp.MustCompile(`^$|auto$|(\d+(ms|s|m|h|d)?)+$`),
 			"expected arp_timout value to be 'auto' string or time value"),
-		DiffSuppressFunc: TimeEqual,
+		DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("auto")),
 	}
 	PropClampTcpMssRw = &schema.Schema{
 		Type:     schema.TypeBool,

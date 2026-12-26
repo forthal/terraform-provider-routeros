@@ -215,6 +215,18 @@ func timeOrWordEqual(word string) schema.SchemaDiffSuppressFunc {
 	}
 }
 
+// zeroReadAs is for a value that is no time, and that RouterOS reads back as word
+// when it is written as 0: the vendor 0 is standard. A time has more than one
+// zero (0s, 00:00:00): timeOrWordEqual.
+func zeroReadAs(word string) schema.SchemaDiffSuppressFunc {
+	return readAs(func(s string) string {
+		if s == "0" {
+			return word
+		}
+		return s
+	})
+}
+
 // macForm is for a MAC address with a mask: without one, a new address gets a
 // full one (02:00:00:00:00:01/FF:FF:FF:FF:FF:FF).
 var macForm = shortForm{

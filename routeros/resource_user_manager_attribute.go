@@ -55,10 +55,11 @@ func ResourceUserManagerAttribute() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"hex", "ip-address", "ip6-prefix", "macro", "string", "uint32"}, false),
 		},
 		"vendor_id": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Default:     "standard",
-			Description: "IANA allocated a specific enterprise identification number.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Default:          "standard",
+			Description:      "IANA allocated a specific enterprise identification number.",
+			DiffSuppressFunc: zeroReadAs("standard"),
 		},
 	}
 

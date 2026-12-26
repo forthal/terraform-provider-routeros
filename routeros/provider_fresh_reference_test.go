@@ -26,6 +26,8 @@ func TestWaitForReference(t *testing.T) {
 		"known later":     {[]string{referenceUnknown, referenceUnknown, ""}, 3, ""},
 		"another refusal": {[]string{"from RouterOS device: input does not match any value of interface"}, 1, "from RouterOS device: input does not match any value of interface"},
 		"later another":   {[]string{referenceUnknown, "from RouterOS device: failure: such server already exists"}, 2, "from RouterOS device: failure: such server already exists"},
+		"a longer name":   {[]string{referenceUnknown + "-list"}, 1, referenceUnknown + "-list"},
+		"more behind it":  {[]string{referenceUnknown + " (6)", ""}, 2, ""},
 		"never known":     {[]string{referenceUnknown}, 0, referenceUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -41,7 +43,9 @@ func TestWaitForReference(t *testing.T) {
 					return diag.Errorf("%s", answer)
 				}
 				r := waitForReferenceUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, "auth-key", "/system/ntp/key", 3*time.Second)
-				run := func() diag.Diagnostics { return r.CreateContext(t.Context(), nil, nil) }
+				run := func() diag.Diagnostics {
+					return r.CreateContext(t.Context(), (&schema.Resource{}).TestResourceData(), nil)
+				}
 				if method == "update" {
 					run = func() diag.Diagnostics { return r.UpdateContext(t.Context(), nil, nil) }
 				}
@@ -94,13 +98,38 @@ func TestWaitForReferenceLastAnswer(t *testing.T) {
 			}
 			r := waitForReferenceUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, "auth-key", "/system/ntp/key", timeout)
 			got := ""
-			if diags := r.CreateContext(ctx, nil, nil); len(diags) > 0 {
+			if diags := r.CreateContext(ctx, (&schema.Resource{}).TestResourceData(), nil); len(diags) > 0 {
 				got = diags[0].Summary
 			}
 			if ended != 1 || got != c.answer {
 				t.Errorf("%q after %d requests, want %q after one", got, ended, c.answer)
 			}
 		})
+	}
+}
+
+// A create of several commands that has added its item, and is refused then, does not add it again. An update goes on.
+func TestWaitForReferenceAddsOnce(t *testing.T) {
+	d := (&schema.Resource{}).TestResourceData()
+	created, updated := 0, 0
+	r := waitForReferenceUpTo(&schema.Resource{
+		CreateContext: func(_ context.Context, d *schema.ResourceData, _ any) diag.Diagnostics {
+			created++
+			d.SetId("*1")
+			return diag.Errorf("%s", referenceUnknown)
+		},
+		UpdateContext: func(context.Context, *schema.ResourceData, any) diag.Diagnostics {
+			if updated++; updated > 1 {
+				return nil
+			}
+			return diag.Errorf("%s", referenceUnknown)
+		},
+	}, "auth-key", "/system/ntp/key", time.Minute)
+	if diags := r.CreateContext(t.Context(), d, nil); created != 1 || !diags.HasError() {
+		t.Errorf("created %d times, want once and the refusal: %v", created, diags)
+	}
+	if diags := r.UpdateContext(t.Context(), d, nil); updated != 2 || diags.HasError() {
+		t.Errorf("updated %d times, want twice: %v", updated, diags)
 	}
 }
 

@@ -35,19 +35,23 @@ func TestPinSentOnce(t *testing.T) {
 	}
 }
 
-func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transport string) {
-	const one, two, three = "1355", "2466", "3577" // no part of anything else in the output
-	field := SnakeToKebab(attribute)
+// testPinRouter is a router with one item in the menu.
+func testPinRouter(t *testing.T, l lifecycle, transport string) (*fakeRouter, MikrotikItem) {
 	f := testFakeRouter(t, &lifecycleRun{lifecycle: l})
 	if transport == "API" {
 		testFakeAPI(t, f)
 	}
-	item := f.menus[l.path][0]
 	if l.path == "/interface/lte" {
 		f.settings = map[string]bool{}
-		item = MikrotikItem{".id": "*1", "name": "lte1"}
-		f.menus[l.path] = []MikrotikItem{item}
+		f.menus[l.path] = []MikrotikItem{{".id": "*1", "name": "lte1"}}
 	}
+	return f, f.menus[l.path][0]
+}
+
+func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transport string) {
+	const one, two, three = "1355", "2466", "3577" // no part of anything else in the output
+	field := SnakeToKebab(attribute)
+	f, item := testPinRouter(t, l, transport)
 	var pins []string
 	taken := false // The next write is done, and its answer lost, as all others until the end of the apply.
 	f.broken = func(method, _ string, sent MikrotikItem) bool {
@@ -134,5 +138,93 @@ func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transpor
 	apply("the same again: nobody knows", two, 5, false, two)
 	if got := strings.TrimSpace(item[field]); got != two {
 		t.Errorf("the router has the PIN %q, want %q", got, two)
+	}
+}
+
+// The name in the configuration selects the interface, so another name is another modem, which needs the PIN too. A write
+// that it refuses leaves the state with the first one, so the next apply sends the PIN again, also when the router does
+// not show it.
+func TestPinOfAnotherModem(t *testing.T) {
+	for _, transport := range testNames {
+		for _, shown := range []string{"shown", "hidden"} {
+			t.Run(transport+" "+shown, func(t *testing.T) {
+				if !testInFakeProcess(t) {
+					return
+				}
+				f, _ := testPinRouter(t, lifecycleInterfaceLte, transport)
+				second := MikrotikItem{".id": "*2", "name": "lte2"}
+				f.menus["/interface/lte"] = append(f.menus["/interface/lte"], second)
+				if shown == "hidden" {
+					f.hides = map[string]string{"pin": "*"}
+				}
+				var pins []string
+				f.broken = func(method, _ string, sent MikrotikItem) bool {
+					if method != http.MethodGet {
+						pins = append(pins, sent["name"]+":"+sent["pin"])
+					}
+					return false
+				}
+				tf := testTerraform{t, t.TempDir()}
+				apply := func(name string, mtu int, refused string, says string, want ...string) {
+					t.Helper()
+					f.mu.Lock()
+					pins, f.refuses = nil, map[string]string{}
+					if refused != "" {
+						f.refuses[refused] = "failure: refused"
+					}
+					f.mu.Unlock()
+					command := "apply -auto-approve"
+					if refused != "" {
+						command = "!" + command
+					}
+					tf.contains(tf.run(NewProviderServer, fmt.Sprintf(
+						"resource \"routeros_interface_lte\" \"test\" {\nname = %q\npin = \"1355\"\nmtu = %d\n}\n", name, mtu), command), says)
+					f.mu.Lock()
+					defer f.mu.Unlock()
+					if !slices.Equal(pins, want) {
+						t.Errorf("%s with mtu %d: the writes were %q, want %q", name, mtu, pins, want)
+					}
+				}
+				apply("lte1", 1400, "", "Apply complete", "lte1:1355")
+				apply("lte1", 1401, "", "Apply complete", "lte1:")
+				apply("lte2", 1401, "pin=1355", "refused", "lte2:1355")
+				apply("lte2", 1401, "", "Apply complete", "lte2:1355")
+				apply("lte2", 1401, "", "No changes")
+				apply("lte2", 1402, "", "Apply complete", "lte2:")
+				if second["pin"] != "1355" {
+					t.Errorf("the second modem has the PIN %q", second["pin"])
+				}
+			})
+		}
+	}
+}
+
+// An empty PIN in the first apply clears the one that the router has, also when the router does not show it.
+func TestEmptyPinInFirstApply(t *testing.T) {
+	for _, l := range []lifecycle{lifecycleInterfaceLte, lifecycleToolSms} {
+		for _, shown := range []string{"shown", "hidden"} {
+			t.Run(l.resource+" "+shown, func(t *testing.T) {
+				if !testInFakeProcess(t) {
+					return
+				}
+				head, attribute := "name = \"lte1\"\n", "pin"
+				if l.path == "/tool/sms" {
+					head, attribute = "", "sim_pin"
+				}
+				field := SnakeToKebab(attribute)
+				f, item := testPinRouter(t, l, testNames[0])
+				item[field] = "1355"
+				if shown == "hidden" {
+					f.hides = map[string]string{field: "*"}
+				}
+				tf := testTerraform{t, t.TempDir()}
+				config := fmt.Sprintf("resource %q \"test\" {\n%s%s = \"\"\n}\n", l.resource, head, attribute)
+				tf.contains(tf.run(NewProviderServer, config, "apply -auto-approve"), "Apply complete")
+				if item[field] != "" {
+					t.Errorf("the router still has the PIN %q", item[field])
+				}
+				tf.contains(tf.run(NewProviderServer, config, "plan"), "No changes")
+			})
+		}
 	}
 }

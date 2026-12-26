@@ -67,7 +67,9 @@ func ResourceToolSms() *schema.Resource {
 				"provider sends it with the first apply and when it changes, and not with a change of another " +
 				"attribute. If that apply fails, the next one sends it again, unless the router shows that it " +
 				"has it. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again " +
-				"that is written again, so correct a wrong one before the next apply.",
+				"that is written again, so correct a wrong one before the next apply. If the user of the " +
+				"provider does not have the policy `sensitive`, the provider does not see a PIN that was " +
+				"changed on the router, and does not write its own again.",
 		},
 		"sms_storage": {
 			Type:         schema.TypeString,

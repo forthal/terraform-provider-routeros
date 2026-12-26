@@ -41,6 +41,7 @@ var copiedText = map[string]string{
 	"resource routeros_ip_dhcp_client_option.raw_value":   "value",
 	"resource routeros_ip_dhcp_server_option.raw_value":   "value",
 	"resource routeros_ipv6_dhcp_client_option.raw_value": "value",
+	"resource routeros_ipv6_dhcp_relay_option.raw_value":  "value",
 	"resource routeros_ipv6_dhcp_server_option.raw_value": "value",
 	"resource routeros_system_certificate.scep_url":       "sign_via_scep.scep_url",
 }

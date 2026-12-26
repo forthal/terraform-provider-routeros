@@ -143,6 +143,10 @@
 /ip/ssh known_hosts_trusted_subnets set-order                          # ok: the order means nothing (addresses or prefixes); a set fits
 /ip/tftp ip_addresses set-order                                        # ok: the order means nothing (addresses or prefixes); a set fits
 /ipv6/dhcp-client prefix_address_lists set-order                       # ok: the order means nothing (address lists); a set fits
+/ipv6/dhcp-relay dhcp_options set-order                                # ok: the order means nothing (options to add); a set fits
+/ipv6/dhcp-relay dhcp_server not-probed                                # todo: a list on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
+/ipv6/dhcp-relay dhcp_server set-order                                 # ok: the order means nothing (servers of the relay), as in /ip/dhcp-relay; a set fits
+/ipv6/dhcp-relay interface not-probed                                  # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /ipv6/dhcp-server address_lists set-order                              # ok: the order means nothing (address lists); a set fits
 /ipv6/dhcp-server dhcp_option set-order                                # ok: the order means nothing (options sent); a set fits
 /ipv6/firewall/address-list address not-required                       # ok: RouterOS fills a placeholder (::/0); the provider asks for a value that does something
@@ -209,6 +213,7 @@
 /routing/ospf/interface area not-required                              # ok: an interface without an area runs no OSPF
 /routing/ospf/interface-template interfaces set-order                  # ok: the order means nothing (interfaces); a set fits
 /routing/ospf/interface-template networks set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
+/routing/ospf/static-neighbor address not-probed                       # todo: one value on a CHR (7.24.8, 7.25.3); no real router has tried it, and its interfaces have other names
 /snmp trap_generators set-order                                        # ok: the order means nothing (events that send a trap); a set fits
 /snmp trap_target set-order                                            # ok: the order means nothing (addresses or prefixes); a set fits
 /snmp/community addresses set-order                                    # ok: the order means nothing (addresses or prefixes); a set fits
@@ -330,6 +335,7 @@
 /queue/simple queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/simple total_queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
 /queue/tree queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type
+/queue/interface queue abbreviation=default,default-small,ethernet-default,hotspot-default,multi-queue-ethernet-default,no-queue,only-hardware-queue,pcq-download-default,pcq-upload-default,synchronous-default,wireless-default # ok: also takes the name of a queue type, as in the queue tree
 /ip/dhcp-server dhcp_option_set abbreviation=none                      # ok: also takes the name of an option set
 /ip/dhcp-server/lease dhcp_option_set abbreviation=none                # ok: also takes the name of an option set
 /ip/dhcp-server/matcher option_set abbreviation=none                   # ok: also takes the name of an option set

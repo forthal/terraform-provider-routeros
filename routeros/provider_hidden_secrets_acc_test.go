@@ -130,6 +130,8 @@ func secretItems() []secretItem {
 		items = append(items, secretItem{path: menu, item: MikrotikItem{"name": "t047", "code": "250", "value": "'S3cret035'"},
 			shown: MikrotikItem{"raw-value": ""}})
 	}
+	items = append(items, secretItem{path: "/ipv6/dhcp-relay/option", item: MikrotikItem{"name": "t047", "code": "65047", "value": "'S3cret035'"},
+		either: MikrotikItem{"raw-value": ""}})
 	for menu, more := range map[string]MikrotikItem{
 		"/interface/6to4": {}, "/interface/eoip": {"tunnel-id": "47", "allow-fast-path": "no"},
 		"/interface/gre": {"allow-fast-path": "no"}, "/interface/ipip": {"allow-fast-path": "no"},

@@ -210,7 +210,7 @@ more than fill `resSchema` and return the resource.
 
 | Key | What it has |
 |---|---|
-| `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation |
+| `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation. In a new resource for a menu without `add` the generator says that a destroy leaves the values. With a `DeleteContext` in `extra` the text has to say what a destroy does |
 | `file` | Another name for `resource_<name>.go`, where a file by hand with other resources has that one: `tool_graphing_settings`. Not one that Go builds on some systems only, such as `a_linux`. The generator never writes over a Go file by hand: it stops, names the file, and nothing changes |
 | `example` | `resource.tf`, as `terraform fmt` writes it |
 | `required` | What `add` refuses to go without, only where the probe has not measured it |
@@ -222,6 +222,7 @@ more than fill `resSchema` and return the resource.
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
+| `in_use` | In a menu without `add`: attributes that name an item of another menu, and what RouterOS does when that item is removed while it is in use. A destroy leaves the name on the router, and Terraform then removes the item: `/queue/interface` points to a queue type that is gone. The generator stops where the dumps look like a reference, which they do not always (`default-profile` of a VPN server); neither they nor the probe tell what RouterOS does |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
 | `adopted` | A menu without `add`: `by` which attribute (`name`, `interface`) the resource takes over the item of the router, and `why`. The attribute is required, never sent, and another value is another item. The test has one value for it, twice, and `careful` for it says which items the probe may change |
@@ -990,7 +991,9 @@ manual.
   `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
   and `/ipv6/firewall/raw tos`.
 * A probe of a real router, whose interfaces have other names in the syntax. A
-  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  CHR takes a list for `/ipv6/dhcp-relay dhcp_server`, and one value for each of the
+  others: `/ipv6/dhcp-relay interface`, `/routing/ospf/static-neighbor address`,
+  `/interface/bridge/nat in_interface`,
   `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
   `/ipv6/firewall/raw out_interface`.

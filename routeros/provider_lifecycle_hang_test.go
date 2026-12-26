@@ -502,7 +502,8 @@ func TestAfterHangGone(t *testing.T) {
 		{name: "removed as a file", remove: crudRemove, url: &URL{Path: path + "/remove"}, item: MikrotikItem{".id": "*1"}},
 		{name: "removed as a certificate", remove: crudRemove, url: &URL{Path: path}, item: MikrotikItem{"numbers": "*1"}},
 		{name: "another one was removed", remove: crudDelete, url: &URL{Path: path + "/*11"}, want: "*1 of " + path + ", which"},
-		{name: "one of another menu was removed", remove: crudDelete, url: &URL{Path: "/ip/vrf/*1"}, want: "*1 of " + path + ", which"},
+		{name: "one of another menu was removed over REST", remove: crudDelete, url: &URL{Path: "/ip/vrf/*1"}, want: "*1 of " + path + ", which"},
+		{name: "one of another menu was removed over the API", remove: crudDelete, url: &URL{Path: "/ip/vrf", Query: []string{"=.id=*1"}}, want: "*1 of " + path + ", which"},
 		{name: "RouterOS refused to", remove: crudDelete, url: &URL{Path: path + "/*1"}, refused: true, want: "*1 of " + path + ", which"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

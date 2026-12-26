@@ -210,3 +210,6 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{}
+
+// What protects in another menu, and not here.
+var generatedHarmless = map[string]map[string]string{}

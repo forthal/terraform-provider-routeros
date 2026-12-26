@@ -30,7 +30,6 @@ resource "routeros_ip_dhcp_server_alert" "lan" {
 ### Read-Only
 
 - `id` (String) The ID of this resource.
-- `invalid` (Boolean)
 - `unknown_server` (Set of String) MAC addresses of the unknown DHCP servers found.
 
 ## Import

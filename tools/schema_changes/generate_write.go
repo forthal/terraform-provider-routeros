@@ -324,6 +324,13 @@ func tables(all []*generated) ([]byte, error) {
 	for _, menu := range slices.Sorted(maps.Keys(unset)) {
 		fmt.Fprintf(&b, "%q: {%s},\n", menu, goWords(unset[menu]))
 	}
+	b.WriteString("}\n\n// The lists of the new resources that a new item gets only with a value in them.\nvar generatedQuietLists = map[string][]string{\n")
+	for _, g := range all {
+		if len(g.quiet) > 0 {
+			slices.Sort(g.quiet)
+			fmt.Fprintf(&b, "%q: {%s},\n", g.own.Menu, goWords(g.quiet))
+		}
+	}
 	b.WriteString("}\n\n")
 	since.write(&b, "generatedUnsettableSince", "string", true)
 	unreported.write(&b, "generatedUnreportedValues", "[]string", true)
@@ -415,9 +422,18 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			fmt.Fprintf(&cleared, "{path: %q,\n%s%s},\n", g.own.Menu, body, fields(clearLines))
 		}
 	}
+	harmless := goTable{}
+	for _, g := range all {
+		for name, why := range g.own.Harmless {
+			harmless.add(g.own.Menu, name, goText(why))
+		}
+	}
+	var decided strings.Builder
+	decided.WriteString("\n// What protects in another menu, and not here.\n")
+	harmless.write(&decided, "generatedHarmless", "string", true)
 	src, err := format.Source([]byte(generatedMark + "resources/*.yaml; DO NOT EDIT.\n\npackage routeros\n\n" +
 		"var generatedUnsettableMenus = map[string]unsettableMenu{\n" + unset.String() + "}\n\n" +
 		"var generatedClearedMenus = []clearedMenu{\n" + cleared.String() + "}\n\n" +
-		"// What the probe has tried, and could not measure.\nvar generatedUnmeasured = map[string]string{\n" + unmeasured.String() + "}\n"))
+		"// What the probe has tried, and could not measure.\nvar generatedUnmeasured = map[string]string{\n" + unmeasured.String() + "}\n" + decided.String()))
 	return src, errors.Join(append(errs, err)...)
 }

@@ -13,11 +13,13 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/system/ntp/client/servers"),
 		MetaId:           PropId(Id),
 
+		// DiffSuppressFunc (own): An IPv6 address can be written in many ways.
 		"address": {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "IP address or domain name of the server. An address can end in `@` and a VRF, and a link-local " +
 				"IPv6 address in `%` and an interface.",
+			DiffSuppressFunc: ipTextEqual,
 		},
 		"auth_key": {
 			Type:        schema.TypeString,
@@ -52,8 +54,8 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		},
 	}
 
-	// RouterOS does not know the number of a new key at once.
-	return waitForNtpKey(&schema.Resource{
+	// RouterOS does not take the value of auth-key from a new item at once.
+	return waitForReference(&schema.Resource{
 		Description: "A server of the NTP client, with its own polling and key. The client itself is " +
 			"`routeros_system_ntp_client`, whose `servers` writes to the same list: use one of the two and " +
 			"not both.",
@@ -67,5 +69,5 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	})
+	}, "auth-key", "/system/ntp/key")
 }

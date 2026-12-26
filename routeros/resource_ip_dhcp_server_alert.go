@@ -11,6 +11,7 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ip/dhcp-server/alert"),
 		MetaId:           PropId(Id),
+		MetaSkipFields:   PropSkipFields("invalid"),
 
 		"alert_timeout": {
 			Type:     schema.TypeString,
@@ -27,7 +28,6 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 			Required:    true,
 			Description: "The interface to watch.",
 		},
-		KeyInvalid: PropInvalidRo,
 		"on_alert": {
 			Type:        schema.TypeString,
 			Optional:    true,

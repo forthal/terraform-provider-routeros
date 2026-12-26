@@ -258,19 +258,20 @@ var harmlessHere = map[string]map[string][]string{
 }
 
 // A new menu needs a decision: a rule with matchers is in noMatchers, and an attribute
-// that protects in another menu does so here, too, or harmlessHere says why not.
+// that protects in another menu does so here, too, or harmlessHere says why not. A
+// generated resource has that in its own part (harmless).
 func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
-	inOthers, harmless, seen := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	for _, names := range protectiveAttributes {
-		for _, name := range names {
-			inOthers[name] = true
-		}
-	}
+	harmless, seen := map[string]bool{}, map[string]bool{}
 	for _, menus := range harmlessHere {
 		for path, names := range menus {
 			for _, name := range names {
 				harmless[path+" "+name] = true
 			}
+		}
+	}
+	for path, names := range generatedHarmless {
+		for name := range names {
+			harmless[path+" "+name] = true
 		}
 	}
 	for resource, r := range testAccProvider.ResourcesMap {
@@ -279,28 +280,24 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 			continue
 		}
 		path := meta.Default.(string)
-		if _, rule := noMatchers[path]; rule {
-			continue
+		var clears []string
+		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
+			if attr, ok := r.Schema[name]; ok && attr.Optional {
+				clears = append(clears, name)
+			}
 		}
 		_, chain := r.Schema["chain"]
-		if _, action := r.Schema["action"]; chain && action {
-			t.Errorf("%s: a rule with matchers, and %s is not in noMatchers", resource, path)
-			continue
-		}
-		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
-			attr, ok := r.Schema[name]
-			if !ok || !attr.Optional || !inOthers[name] || protects(path, name) || slices.Contains(protectiveFalses[path], name) {
-				continue
-			}
-			if !harmless[path+" "+name] {
-				t.Errorf("%s of %s: it protects in another menu: add it to protectiveAttributes, or to harmlessHere with the reason", name, path)
-			}
+		_, action := r.Schema["action"]
+		for _, problem := range UndecidedProtection(path, chain && action, clears, func(name string) bool {
 			seen[path+" "+name] = true
+			return harmless[path+" "+name]
+		}) {
+			t.Errorf("%s: %s", resource, problem)
 		}
 	}
 	for name := range harmless {
 		if !seen[name] {
-			t.Errorf("harmlessHere: %s is no such attribute", name)
+			t.Errorf("harmlessHere: %s is no such attribute, or it protects", name)
 		}
 	}
 }

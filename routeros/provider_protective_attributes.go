@@ -1,6 +1,10 @@
 package routeros
 
-import "slices"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // protectiveAttributes are the attributes that protect the router or its clients:
 // without one, the router can let in, let through or accept more than before, or
@@ -126,6 +130,36 @@ var protectiveFalses = map[string][]string{
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},
 	"/ipv6/address":            {"advertise"},
+}
+
+// UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan
+// can clear: a rule with matchers (chain and action) has to be in noMatchers, and an attribute that protects in another menu is in one of the
+// tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
+func UndecidedProtection(menu string, rule bool, clears []string, harmless func(attribute string) bool) []string {
+	if _, decided := noMatchers[menu]; decided {
+		return nil
+	}
+	if rule {
+		return []string{"it is a rule with matchers: add " + menu + " to noMatchers (routeros/provider_protective_attributes.go), with the attributes that " +
+			"do not say which traffic it is for"}
+	}
+	var out []string
+	for _, name := range clears {
+		if protects(menu, name) || slices.Contains(protectiveFalses[menu], name) || harmless(name) {
+			continue
+		}
+		var others []string
+		for _, other := range slices.Sorted(maps.Keys(protectiveAttributes)) {
+			if slices.Contains(protectiveAttributes[other], name) {
+				others = append(others, other)
+			}
+		}
+		if len(others) > 0 {
+			out = append(out, name+" protects in "+strings.Join(others[:min(3, len(others))], ", ")+": add it to protectiveAttributes for "+menu+
+				" (routeros/provider_protective_attributes.go), or say in harmless why it does not protect here")
+		}
+	}
+	return out
 }
 
 // noMatchers are the attributes of a rule that do not say which traffic it is for.

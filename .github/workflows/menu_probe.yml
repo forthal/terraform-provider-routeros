@@ -101,7 +101,7 @@ jobs:
           # wrote is shown first, with the reason for a menu that it skipped.
           status=0
           go run ./tools/schema_changes -list-probe -menu "$MENUS" || status=$?
-          for dir in lists added cleared; do
+          for dir in lists added cleared addresses; do
             file="tools/schema_changes/$dir/$ROUTEROS.txt"
             echo "== $dir"
             if [ ! -f "$file" ]; then # nothing measured
@@ -131,6 +131,7 @@ jobs:
             tools/schema_changes/lists/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/added/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/cleared/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/addresses/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/syntax/${{ steps.resolve.outputs.version }}.json
             tools/schema_changes/menus/${{ steps.resolve.outputs.version }}.txt
           if-no-files-found: ignore

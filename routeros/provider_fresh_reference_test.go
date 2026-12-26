@@ -14,19 +14,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
 
-const ntpKeyUnknown = "from RouterOS device: input does not match any value of auth-key"
+const referenceUnknown = "from RouterOS device: input does not match any value of auth-key"
 
-func TestWaitForNtpKey(t *testing.T) {
+func TestWaitForReference(t *testing.T) {
 	for name, c := range map[string]struct {
 		answers []string // the last one again and again, "" is no error
 		tries   int      // 0: until the time is over
 		want    string
 	}{
 		"known":           {[]string{""}, 1, ""},
-		"known later":     {[]string{ntpKeyUnknown, ntpKeyUnknown, ""}, 3, ""},
+		"known later":     {[]string{referenceUnknown, referenceUnknown, ""}, 3, ""},
 		"another refusal": {[]string{"from RouterOS device: input does not match any value of interface"}, 1, "from RouterOS device: input does not match any value of interface"},
-		"later another":   {[]string{ntpKeyUnknown, "from RouterOS device: failure: such server already exists"}, 2, "from RouterOS device: failure: such server already exists"},
-		"never known":     {[]string{ntpKeyUnknown}, 0, ntpKeyUnknown},
+		"later another":   {[]string{referenceUnknown, "from RouterOS device: failure: such server already exists"}, 2, "from RouterOS device: failure: such server already exists"},
+		"never known":     {[]string{referenceUnknown}, 0, referenceUnknown},
 	} {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
@@ -40,7 +40,7 @@ func TestWaitForNtpKey(t *testing.T) {
 					}
 					return diag.Errorf("%s", answer)
 				}
-				r := waitForNtpKeyUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, 3*time.Second)
+				r := waitForReferenceUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, "auth-key", "/system/ntp/key", 3*time.Second)
 				run := func() diag.Diagnostics { return r.CreateContext(t.Context(), nil, nil) }
 				if method == "update" {
 					run = func() diag.Diagnostics { return r.UpdateContext(t.Context(), nil, nil) }
@@ -61,15 +61,15 @@ func TestWaitForNtpKey(t *testing.T) {
 }
 
 // What the last request did is never lost: neither when Terraform is stopped, nor when RouterOS takes longer than the wait.
-func TestWaitForNtpKeyLastAnswer(t *testing.T) {
+func TestWaitForReferenceLastAnswer(t *testing.T) {
 	for name, c := range map[string]struct {
 		cancel bool
 		takes  time.Duration
 		answer string
 	}{
-		"stopped, and refused":       {true, 0, ntpKeyUnknown},
+		"stopped, and refused":       {true, 0, referenceUnknown},
 		"stopped, and done":          {true, 50 * time.Millisecond, ""},
-		"slow, and refused":          {false, 50 * time.Millisecond, ntpKeyUnknown},
+		"slow, and refused":          {false, 50 * time.Millisecond, referenceUnknown},
 		"slow, and done":             {false, 50 * time.Millisecond, ""},
 		"slow, and refused for good": {false, 50 * time.Millisecond, "from RouterOS device: failure: such server already exists"},
 	} {
@@ -92,7 +92,7 @@ func TestWaitForNtpKeyLastAnswer(t *testing.T) {
 			if c.cancel {
 				timeout = time.Minute
 			}
-			r := waitForNtpKeyUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, timeout)
+			r := waitForReferenceUpTo(&schema.Resource{CreateContext: send, UpdateContext: send}, "auth-key", "/system/ntp/key", timeout)
 			got := ""
 			if diags := r.CreateContext(ctx, nil, nil); len(diags) > 0 {
 				got = diags[0].Summary
@@ -105,7 +105,7 @@ func TestWaitForNtpKeyLastAnswer(t *testing.T) {
 }
 
 // Both resources with auth_key wait, with a router that does not know the key twice, when it is created and changed.
-func TestNtpKeyOfNewKey(t *testing.T) {
+func TestReferenceToNewItem(t *testing.T) {
 	if os.Getenv("TF_ACC") != "" || testing.Short() {
 		t.Skip("runs Terraform against a fake router")
 	}

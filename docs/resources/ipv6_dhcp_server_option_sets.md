@@ -25,7 +25,7 @@ resource "routeros_ipv6_dhcp_server_option_sets" "test" {
 ### Optional
 
 - `comment` (String)
-- `options` (Set of String) The list of options. RouterOS refuses to add a set without any.
+- `options` (Set of String) The list of options. RouterOS refuses to add an item without it.
 
 ### Read-Only
 

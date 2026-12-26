@@ -100,9 +100,9 @@ func ResourceInterfaceLte() *schema.Resource {
 			Sensitive: true,
 			Description: "PIN of the SIM card. The provider sends it with the first apply, when it changes and when `name` " +
 				"selects another interface, and not with a change of another attribute. If that apply fails, the next " +
-				"one sends it again, unless the router shows that it has it. Three wrong PINs lock the card. It is not " +
-				"known whether RouterOS tries a PIN again that is written again, so correct a wrong one before the next " +
-				"apply. If the user of the provider does not have the policy `sensitive`, the provider does not see a " +
+				"one sends it again, unless the router shows that it has it. After a change of `name` it is always sent " +
+				"again. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again that is " +
+				"written again, so correct a wrong one before the next apply. If the user of the provider does not have the policy `sensitive`, the provider does not see a " +
 				"PIN that was changed on the router, and does not write its own again.",
 		},
 		"sms_protocol": {

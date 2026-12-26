@@ -110,6 +110,12 @@ func testPinSentOnce(t *testing.T, l lifecycle, head, attribute, other, transpor
 
 	refuse(field + "=" + one)
 	apply("the first apply, refused", one, 1, true, one)
+	// The interface is there, so the state has it, and the next apply replaces it. The settings for SMS are not in the state.
+	if l.path == "/interface/lte" {
+		tf.contains(run("state show "+l.resource+".test", one, 1), l.resource+".test: (tainted)")
+	} else {
+		tf.contains(run("state list", one, 1), "!"+l.resource)
+	}
 	refuse()
 	apply("the first apply again", one, 1, false, one)
 	apply("another attribute", one, 2, false, "none")

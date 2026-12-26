@@ -62,7 +62,7 @@ type ownPart struct {
 	// configuration, where RouterOS has no unset for it and the probe could not
 	// measure it: empty, or the value to send (none, no). keep: the value of the
 	// router stays, and the plan shows nothing. unknown: the plan refuses the
-	// removal. A value that the syntax does not offer is "value 0.0.0.0".
+	// removal. unset: RouterOS offers one that nobody has measured. A value that the syntax does not offer is "value 0.0.0.0".
 	Removal map[string][]string `yaml:"removal"`
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
@@ -244,7 +244,8 @@ type ownAttribute struct {
 	Habits  []string `yaml:"habits"`
 	Default *string  `yaml:"default"`
 	// Reads: a value that RouterOS shows otherwise after a write, and why that is no
-	// change in every plan: a check refuses it, or a comparison knows it.
+	// change in every plan: a check refuses it, or a comparison knows it. "?", by@? and
+	// by@* are about what nobody has read, and what other settings do (notAnswered).
 	Reads map[string]string `yaml:"reads"`
 	// Own is what differs from the standard.
 	Own []ownChange `yaml:"own"`
@@ -502,22 +503,28 @@ func (f *facts) typeOf(menu, arg string) (rosType, argSyntax) {
 // probe is the verdict of the list probe on an argument: the first release
 // that has one.
 func (f *facts) probe(menu, arg string) (argBehavior, bool) {
+	why := ""
 	for _, v := range syntaxOrder {
-		if b, ok := f.probes[v].Args[menu+" "+arg]; ok && b.verdict() != obsUnknown {
+		b, ok := f.probes[v].Args[menu+" "+arg]
+		if ok && b.verdict() != obsUnknown {
 			return b, true
 		}
+		why = cmp.Or(why, b.Why)
 	}
-	return argBehavior{}, false
+	return argBehavior{Why: why}, false
 }
 
-// added is what the probe saw when it added an item.
+// added is what the probe saw when it added an item, or only why it added none.
 func (f *facts) added(menu string) (menuFresh, bool) {
+	why := ""
 	for _, v := range syntaxOrder {
-		if m, ok := f.probes[v].Menus[menu]; ok && m.Added {
+		m, ok := f.probes[v].Menus[menu]
+		if ok && m.Added {
 			return m, true
 		}
+		why = cmp.Or(why, m.Why)
 	}
-	return menuFresh{}, false
+	return menuFresh{Why: why}, false
 }
 
 // lateOf are the references that any release did not take from a new item at once.
@@ -692,7 +699,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	case measured && own.Required != nil:
 		wrong("required: the probe has measured it (%s): leave it out", strings.Join(fresh.Required, ", "))
 	case !measured && own.Required == nil:
-		gap("required: which arguments add refuses to go without; the probe has not added an item to %s", own.Menu)
+		gap("required: which arguments add refuses to go without; the probe has not added an item to %s: %s", own.Menu, cmp.Or(fresh.Why, noAnswer))
 	}
 	for _, arg := range fresh.Required {
 		required[snake(arg)] = true
@@ -900,10 +907,12 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			if err != nil {
 				why = err.Error()
 			}
-			if why != "" {
-				why = " (the probe: " + why + ")"
+			if why == "" {
+				why = noAnswer
+			} else {
+				why = "the probe: " + why
 			}
-			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none%s; "+
+			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none (%s); "+
 				"to have it measured, put such an item into needs of setup, and its name for %s into other of setup", n, why, attributes[n])
 		}
 	}
@@ -1431,9 +1440,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	case a.List != nil:
 		list = *a.List
 	case t.Unknown:
-		gap("list: the dumps say nothing about the value")
+		gap("list: the dumps say nothing about the value: %s", cmp.Or(b.Why, noAnswer))
 	case t.asksList():
-		gap("list: one value or several; the probe has not written %s of %s", arg, own.Menu)
+		gap("list: one value or several; the probe has not written %s of %s: %s", arg, own.Menu, cmp.Or(b.Why, noAnswer))
 	}
 	words := t.closedEnum()
 	if all := t.openWords(!own.Existing); len(all) > 0 {
@@ -1702,9 +1711,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	var gaps, idle []string
 	sharedReads := false
 	if !own.Existing {
-		gaps, idle = f.betweenSettings(own, name, arg)
+		gaps, idle = f.notAnswered(own, name, arg)
 		for v := range a.Reads {
-			sharedReads = sharedReads || a.Use != "" && !strings.HasPrefix(v, byMark)
+			sharedReads = sharedReads || a.Use != "" && !aboutTheAnswer(v)
 		}
 	}
 	if !own.Existing && a.Use == "" {
@@ -1715,7 +1724,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		more, unused := f.otherwise(own, name, arg, kind, base, ownCompare)
 		gaps, idle = append(gaps, more...), append(idle, unused...)
 	} else if len(a.Reads) > 0 && own.Existing || sharedReads {
-		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and with use only for %s", own.Resource, name, byMark))
+		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and with use only for %s and %q", own.Resource, name, byMark, readNot))
 	}
 	for _, text := range gaps {
 		ask("%s", text)

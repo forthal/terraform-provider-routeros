@@ -202,18 +202,15 @@ var askOthersLater = map[string]string{}
 
 // notChangedBy tells why nobody knows whether a write of another setting changes an argument,
 // or a write of this one another, and "" where a release has the answer. An argument without
-// a word about it was not asked: only by@* says that nothing is lost. A menu that nobody has
-// measured, or that has items, is not meant here.
+// a word about it was not asked: only by@* says that nothing is lost. A menu with items is
+// not meant here.
 func (f *facts) notChangedBy(menu, arg string) string {
 	info, _ := f.info(menu)
 	if !info.has("set") || info.has("add") || info.has("find") || len(f.arguments(menu)) < 2 || askOthersLater[menu] != "" {
 		return ""
 	}
-	measured, why := false, ""
+	why := ""
 	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
-		for key := range f.reads[v] {
-			measured = measured || strings.HasPrefix(key, menu+" ")
-		}
 		by := f.reads[v][menu+" "+arg].by
 		if reason, not := by[byNot]; not {
 			why = reason
@@ -221,15 +218,55 @@ func (f *facts) notChangedBy(menu, arg string) string {
 			return ""
 		}
 	}
-	if measured && why == "" {
-		return "the probe says nothing about it"
-	}
-	return why
+	return cmp.Or(why, noAnswer)
 }
 
-// betweenSettings are the questions about a write of one setting and the value of another.
-// They are about the menu, so also an attribute that resources share has to answer them.
-func (f *facts) betweenSettings(own *ownPart, name, arg string) (gaps []string, idle []string) {
+// noAnswer is where the files of the probe do not have a word about a question: nobody has
+// asked it, which is another state than a reason why it has no answer.
+const noAnswer = "the probe says nothing about it"
+
+// readNot is in reads of an attribute what a person knows of the values that RouterOS shows,
+// where the probe has read none.
+const readNot = "?"
+
+// notRead tells why nobody has read a value of an argument after a write, and "" where a
+// release has one. The probe never writes a name or a comment for that: each item of the
+// tests has one, and they look for it.
+func (f *facts) notRead(menu, arg string) string {
+	if slices.Contains(neverRead, arg) || len(f.readsOf(menu, arg)) > 0 {
+		return ""
+	}
+	why := ""
+	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
+		a := f.reads[v][menu+" "+arg]
+		reason, _, _ := strings.Cut(a.why, noUseOf) // This one is about another question.
+		if why = cmp.Or(why, strings.Trim(reason, "; ")); why == "" && len(a.shown) > 0 {
+			why = "the probe has only the values that it tried in order to clear it"
+		}
+	}
+	return cmp.Or(why, noAnswer)
+}
+
+// notOnNewItem tells why no release has what a new item shows of a value (readNew).
+func (f *facts) notOnNewItem(menu, arg, written string) string {
+	for _, v := range slices.Sorted(maps.Keys(f.reads)) {
+		if _, why, ok := strings.Cut(f.reads[v][menu+" "+arg].why, written+onNew); ok {
+			why, _, _ = strings.Cut(why, "; ")
+			return why
+		}
+	}
+	return noAnswer
+}
+
+// aboutTheAnswer tells whether a key of reads is of notAnswered, and not a value.
+func aboutTheAnswer(key string) bool {
+	return key == readNot || strings.HasPrefix(key, byMark)
+}
+
+// notAnswered are the questions whose answer is about the menu, and not about the comparison of
+// the attribute, so also one that resources share has to have them: whether anybody has read a
+// value back, and what a write of one setting does to another.
+func (f *facts) notAnswered(own *ownPart, name, arg string) (gaps []string, idle []string) {
 	reasons := own.Attributes[name].Reads
 	by, not := f.changedBy(own.Menu, arg), f.notChangedBy(own.Menu, arg)
 	change, nobody := byMark+byAny, byMark+byNot
@@ -245,6 +282,17 @@ func (f *facts) betweenSettings(own *ownPart, name, arg string) (gaps []string, 
 		}
 		gaps = append(gaps, fmt.Sprintf("reads: nobody has asked whether a write of another setting changes this one, or a write of this one another: %s. "+
 			"%sRun the probe, with two values in samples.txt that it can write; or say under reads, for %s, how you know, or what the resource does about it", not, protective, nobody))
+	}
+	why := f.notRead(own.Menu, arg)
+	if own.NotShown[name] != "" {
+		why = ""
+	}
+	if why != "" && reasons[readNot] == "" {
+		gaps = append(gaps, fmt.Sprintf("reads: nobody has read back what somebody wrote to it: %s. A value that RouterOS shows in another form is a change in every plan. "+
+			"Run the probe, with a value in samples.txt that it can write; or say under reads, for %q, how you know what RouterOS shows", why, readNot))
+	}
+	if why == "" && reasons[readNot] != "" {
+		idle = append(idle, readNot)
 	}
 	if len(by) == 0 && reasons[change] != "" {
 		idle = append(idle, change)
@@ -276,8 +324,8 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 		used[r.written] = true
 		asked := f.onNewItem(own.Menu, arg, r.written)
 		if added != "" && len(asked) == 0 && f.takesItems(own.Menu) && askLater[own.Menu+" "+arg] == "" {
-			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added, and nobody has asked a new item: the probe wrote it over another value, and the part can be of that one. "+
-				"Run the probe (new@%s in reads/) before anybody says what it means, also in reads or with a comparison", r, added, r.written))
+			gaps = append(gaps, fmt.Sprintf("reads: %s, with %s added, and nobody has asked a new item (%s): the probe wrote it over another value, and the part can be of that one. "+
+				"Run the probe (new@%s in reads/) before anybody says what it means, also in reads or with a comparison", r, added, f.notOnNewItem(own.Menu, arg, r.written), r.written))
 			continue
 		}
 		if reasons[r.written] != "" {
@@ -296,7 +344,7 @@ func (f *facts) otherwise(own *ownPart, name, arg, kind, compare string, ownComp
 		gaps = append(gaps, fmt.Sprintf("DiffSuppressFunc: %s: a comparison in own; or a ValidateFunc in own that refuses it, and why under reads", r))
 	}
 	for _, v := range slices.Sorted(maps.Keys(reasons)) {
-		if !used[v] && !strings.HasPrefix(v, byMark) { // betweenSettings
+		if !used[v] && !aboutTheAnswer(v) {
 			idle = append(idle, v)
 		}
 	}

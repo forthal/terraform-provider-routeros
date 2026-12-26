@@ -112,7 +112,10 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 		return clearRule{}, fmt.Errorf("removal: %s: the probe has measured that nothing clears it: leave it out", list)
 	case contradicted != "":
 		return clearRule{}, fmt.Errorf("RouterOS %s offers an unset that did not clear it, and the standard has nothing for that", contradicted)
-	case offered && since == "" && len(ways) > 0:
+	case offered && since == "" && b.Obs == "" && len(ways) == 0:
+		why := cmp.Or(b.Why, noAnswer+" (make schema-probe NAME=probe MENU="+menu+")")
+		return clearRule{}, fmt.Errorf("gap: removal: unset, if you know that it clears it: RouterOS offers an unset, and %s; an unset can do nothing", why)
+	case offered && since == "" && len(ways) > 0 && (b.Obs != "" || ways[0] != "unset"):
 		return clearRule{}, fmt.Errorf("removal: %s: RouterOS can unset it", list)
 	case offered && since == "":
 		return clearRule{unset: true, value: b.Value}, nil
@@ -133,7 +136,7 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	case len(ways) == 1:
 		rule.way = ways[0]
 	default:
-		why := "it was not measured (make schema-probe NAME=probe MENU=" + menu + ")"
+		why := noAnswer + " (make schema-probe NAME=probe MENU=" + menu + ")"
 		if b.Why != "" {
 			why = b.Why
 		}

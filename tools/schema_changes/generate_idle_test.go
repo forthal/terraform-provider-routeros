@@ -134,6 +134,7 @@ func TestServiceSwitch(t *testing.T) {
 			if !ok {
 				t.Fatalf("no menu %s", tt.menu)
 			}
+			f.reads = restRead(t, f, nil, tt.menu)
 			got, err := f.argument(&own, info, tt.arg, tt.arg, "", false)
 			if (err != nil) != (tt.err != "") || err != nil && !strings.Contains(err.Error(), tt.err) {
 				t.Fatalf("want %q, got %v", tt.err, err)

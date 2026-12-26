@@ -151,7 +151,7 @@ func TestAddressRulesUnknown(t *testing.T) {
 	if _, err := f.addressesOf("/m", "a"); err == nil || !strings.Contains(err.Error(), "another release") {
 		t.Error(err)
 	}
-	if _, err := f.addressesOf("/m", "b"); err == nil || !strings.Contains(err.Error(), "not measured") {
+	if _, err := f.addressesOf("/m", "b"); err == nil || !strings.Contains(err.Error(), noAnswer) {
 		t.Error(err)
 	}
 }

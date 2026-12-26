@@ -73,6 +73,9 @@ attributes:
       Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there
       leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning.
     reads:
+      "?": >-
+        The probe does not write it, see careful. It is a yes or no, and the provider reads both forms that RouterOS has
+        for one.
       by@?: >-
         Not measured with a server that is on, see careful. What other writes can do to it is to turn it off, which lets
         nobody in. With the line in the configuration, each write sends it.

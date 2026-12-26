@@ -79,12 +79,13 @@ func TestGenerateReads(t *testing.T) {
 		"gone, a comparison, a reason": {key: none, shown: map[string]string{"0": readAbsent}, pairs: of(delay, compare+reason)},
 		"a flag that goes":             {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"no": readAbsent, "yes": "true"}},
 		"a flag that is not taken":     {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"yes": "no"}, want: "gap: store_relayed_bindings: DiffSuppressFunc: RouterOS reads yes back as no"},
-		"no name of an interface":      {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none", "0.0.0.0": "x"}},
+		"no name of an interface":      {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none", "0.0.0.0": "x", "ether1": "ether1"}},
+		"only what clears it":          {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none"}, want: "gap: interface: reads: nobody has read back what somebody wrote to it: the probe has only the values that it tried in order to clear it"},
 		"another name":                 {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"ether1": "ether1 (up)"}, want: "gap: interface: DiffSuppressFunc: RouterOS reads ether1 back as ether1 (up)"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			f := testFacts(t)
-			f.reads = measuredReads(tt.key, tt.shown)
+			f.reads = restRead(t, f, measuredReads(tt.key, tt.shown))
 			_, err := f.generate(ownWith(t, relay, tt.pairs...))
 			said(t, err, tt.want)
 		})
@@ -96,7 +97,7 @@ func TestGenerateReads(t *testing.T) {
 	_, err := f.generate(ownWith(t, relay))
 	said(t, err, "RouterOS reads 10s back as none")
 	// A resource that was there before stays as it is.
-	f.reads = measuredReads("/ip/pool name", map[string]string{"t012a": "T012A"})
+	f.reads = restRead(t, f, measuredReads("/ip/pool name", map[string]string{"t012a": "T012A"}))
 	f.cleared["7.25.3"]["/ip/pool next-pool"] = clearBehavior{Obs: clearDone, Ways: []string{"none"}, Value: "t012-extra1"}
 	_, err = f.generate(ownWith(t, "routeros_ip_pool"))
 	said(t, err, "")
@@ -104,27 +105,27 @@ func TestGenerateReads(t *testing.T) {
 	// The answers about addresses decide how one is written, and nothing about a word.
 	raw := "/ipv6/firewall/raw src-address"
 	f = testFacts(t)
-	f.reads = measuredReads(raw, map[string]string{"2001:db8::1": "2001:db8::1/128"})
+	f.reads = restRead(t, f, measuredReads(raw, map[string]string{"2001:db8::1": "2001:db8::1/128"}))
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "")
-	f.reads = measuredReads(raw, map[string]string{"2001:db8::77/64": "2001:db8::/64"})
+	f.reads = restRead(t, f, measuredReads(raw, map[string]string{"2001:db8::77/64": "2001:db8::/64"}))
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "")
-	f.reads = measuredReads(raw, map[string]string{"::": "auto"})
+	f.reads = restRead(t, f, measuredReads(raw, map[string]string{"::": "auto"}))
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "RouterOS reads :: back as auto")
 
 	// [!]Type[:Code]: the type alone is a value, too. The words are for clearing it.
 	for written, want := range map[string]string{"0": "RouterOS reads 0 back as 0:0, with :0 added", "128": "RouterOS reads 128 back as 128:0, with :0 added", "auto": "", "no": ""} {
-		f.reads = measuredReads("/ipv6/firewall/raw icmp-options", map[string]string{written: written + ":0"})
+		f.reads = restRead(t, f, measuredReads("/ipv6/firewall/raw icmp-options", map[string]string{written: written + ":0", "129:0": "129:0"}))
 		_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 		said(t, err, want)
 	}
 	// So is a word alone, and a comparison by hand is no answer to what the added part means.
-	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"none": "none:exact"})
+	f.reads = restRead(t, f, measuredReads("/ipv6/firewall/raw headers", map[string]string{"none": "none:exact"}))
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "gap: headers: reads: RouterOS reads none back as none:exact, with :exact added, and nobody has asked a new item")
-	f.reads = measuredReads("/ipv6/firewall/raw headers", map[string]string{"hop:exact": "exact:hop"})
+	f.reads = restRead(t, f, measuredReads("/ipv6/firewall/raw headers", map[string]string{"hop:exact": "exact:hop"}))
 	_, err = f.generate(ownWith(t, "routeros_ipv6_firewall_raw"))
 	said(t, err, "")
 }
@@ -134,7 +135,7 @@ func TestGenerateAddedPart(t *testing.T) {
 	const key, icmp = "/ipv6/firewall/raw icmp-options", "  icmp_options:\n    list: false\n"
 	f := testFacts(t)
 	generate := func(reason string, fresh ...string) error {
-		f.reads = measuredReads(key, map[string]string{"0": "0:0"})
+		f.reads = restRead(t, f, measuredReads(key, map[string]string{"0": "0:0"}))
 		for i, shown := range fresh { // each on a release
 			f.reads[strconv.Itoa(i)] = map[string]readAnswers{key: {fresh: map[string]string{"0": shown}}}
 		}
@@ -199,7 +200,8 @@ func TestGenerateChangedBy(t *testing.T) {
 	const why = "    reads: {\"by@*\": A test.}\n"
 	f := testFacts(t)
 	by := func(m map[string]string) {
-		f.reads = map[string]map[string]readAnswers{"7.24.8": {key: {by: m}}, "7.25.3": {key: {by: m}}}
+		a := readAnswers{shown: map[string]string{"5s": "5s"}, by: m}
+		f.reads = restRead(t, f, map[string]map[string]readAnswers{"7.24.8": {key: a}, "7.25.3": {key: a}})
 	}
 	generate := func(text string) error {
 		_, err := f.generate(ownWith(t, relay, delay, strings.Replace(delay, "\n", "\n"+text, 1)))
@@ -229,7 +231,8 @@ func TestGenerateNotAsked(t *testing.T) {
 	f := testFacts(t)
 	kept := map[string]string{byAny: goneName}
 	reads := func(ignored, distance map[string]string) map[string]readAnswers {
-		return map[string]readAnswers{menu + " router-advertisement-ignored-options": {by: ignored}, menu + " router-advertisement-route-distance": {by: distance}}
+		return map[string]readAnswers{menu + " router-advertisement-ignored-options": {shown: map[string]string{"mtu": "mtu"}, by: ignored},
+			menu + " router-advertisement-route-distance": {shown: map[string]string{"5": "5"}, by: distance}}
 	}
 	generate := func(pairs ...string) error {
 		_, err := f.generate(ownWith(t, nd, pairs...))
@@ -262,9 +265,9 @@ func TestGenerateNotAsked(t *testing.T) {
 	said(t, generate(), notAskedText+"one sample")
 	// Nobody has measured the menu.
 	f.reads = map[string]map[string]readAnswers{}
-	said(t, generate(), "")
+	said(t, generate(), notAskedText+noAnswer)
 	// An item has no such question.
-	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/ipv6/dhcp-relay delay-threshold": {shown: map[string]string{"5": "5s"}}}}
+	f.reads = restRead(t, f, map[string]map[string]readAnswers{"7.25.3": {"/ipv6/dhcp-relay delay-threshold": {shown: map[string]string{"5": "5s"}}}})
 	_, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay"))
 	said(t, err, "")
 }
@@ -335,7 +338,7 @@ func TestGenerateReadsTested(t *testing.T) {
 		{`["0", 5s]`, spelled, "test.values: delay_threshold: RouterOS reads 0 back as none"},
 	} {
 		f := testFacts(t)
-		f.reads = measuredReads("/ipv6/dhcp-relay delay-threshold", map[string]string{"0": "none"})
+		f.reads = restRead(t, f, measuredReads("/ipv6/dhcp-relay delay-threshold", map[string]string{"0": "none"}))
 		g, err := f.generate(ownWith(t, "routeros_ipv6_dhcp_relay", delay, own, values, "    delay_threshold: "+tt.values+"\n", "  values:\n", tt.spelled))
 		if err != nil {
 			t.Fatal(err)
@@ -389,16 +392,16 @@ func TestGenerateUsedMeasured(t *testing.T) {
 	said(t, err, "")
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "put such an item into needs of setup")
-	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: noUseOf + "setup /queue/type: no"}}}
+	f.reads = restRead(t, f, map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: noUseOf + "setup /queue/type: no"}}})
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "(the probe: setup /queue/type: no)")
-	f.reads = map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: "refused; " + noUseOf + "setup /queue/type: no"}}}
+	f.reads = restRead(t, f, map[string]map[string]readAnswers{"7.25.3": {"/queue/interface queue": {why: "refused; " + noUseOf + "setup /queue/type: no"}}})
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "(the probe: setup /queue/type: no)")
-	f.reads = gone(goneNumber)
+	f.reads = restRead(t, f, gone(goneNumber))
 	_, err = f.generate(ownWith(t, "routeros_queue_interface"))
 	said(t, err, "in_use: the probe has measured queue: leave it out")
-	f.reads = gone(goneNumber, goneNo)
+	f.reads = restRead(t, f, gone(goneNumber, goneNo))
 	_, err = f.generate(ownWith(t, "routeros_queue_interface", byHand, ""))
 	said(t, err, "RouterOS 7.25.3: (not removed) after the removal of an item of /queue/type, and (number)")
 	_, err = f.generate(ownWith(t, "routeros_queue_interface"))
@@ -415,7 +418,7 @@ func TestGenerateUsedMeasured(t *testing.T) {
 		readAbsent:       {"RouterOS leaves no value here.", false},
 		"ethernet-small": {"RouterOS writes `ethernet-small` here.", false},
 	} {
-		f.reads = gone(answer, answer)
+		f.reads = restRead(t, f, gone(answer, answer))
 		for _, value := range []string{literal, refers} {
 			g, err := f.generate(ownWith(t, "routeros_queue_interface", byHand, "", literal, value))
 			if err != nil {

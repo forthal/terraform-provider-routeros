@@ -479,6 +479,21 @@ func TestAsEqual(t *testing.T) {
 	}
 }
 
+func TestMaskedNumberEqual(t *testing.T) {
+	for _, c := range []struct {
+		old, new string
+		same     bool
+	}{
+		{"0x10", "16", true}, {"0x10", "0X10", true}, {"!0x10", "!16", true}, {"0x10/0xf0", "16/240", true}, {"!0x10/0xf0", "!0x10/240", true},
+		{"0x10", "0x11", false}, {"0x10", "10", false}, {"0x10", "!0x10", false}, {"0x10/0xf0", "0x10", false}, {"0x10", "0x10/0xf0", false},
+		{"0x10/0xf0", "0x10/0xf1", false}, {"", "0x10", false}, {"0x10", "", false}, {"0x10", "abc", false},
+	} {
+		if got := maskedNumberEqual("tos", c.old, c.new, nil); got != c.same {
+			t.Errorf("%q -> %q: %v", c.old, c.new, got)
+		}
+	}
+}
+
 func TestSameCurve(t *testing.T) {
 	for _, c := range []struct {
 		old, new string

@@ -232,6 +232,18 @@ func AsEqual(_, old, new string, _ *schema.ResourceData) bool {
 	})
 }
 
+// maskedNumberEqual is a DiffSuppressFunc for a number with or without a mask, also
+// with a "!" in front: RouterOS reads 16/240 back as 0x10/0xf0.
+func maskedNumberEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, negatedOld := strings.CutPrefix(old, "!")
+	n, negatedNew := strings.CutPrefix(new, "!")
+	return negatedOld == negatedNew && slices.EqualFunc(strings.Split(o, "/"), strings.Split(n, "/"), func(a, b string) bool {
+		x, ok1 := parseWholeNumber(a)
+		y, ok2 := parseWholeNumber(b)
+		return ok1 && ok2 && x == y
+	})
+}
+
 // A time as RouterOS reads one: 90, 1.5h, 1d2h, 01:30:00, 1:30 (hours and
 // minutes), 1d 02:00:00.
 var reTime = regexp.MustCompile(`^(-0| *[0-9.][0-9.:smhdwu ]*)$`)

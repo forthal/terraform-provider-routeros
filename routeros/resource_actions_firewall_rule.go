@@ -57,6 +57,16 @@ var firewallRuleLists = []string{"connection_nat_state", "connection_state", "ds
 // firewallRule adds the list matchers of the schema to the resource r of a
 // firewall rule: their checks and the state upgrader.
 func firewallRule(r *schema.Resource) *schema.Resource {
+	r = newFirewallRule(r)
+	lists := sortedFields(r.Schema[MetaNegatedFields])
+	if _, ok := r.Schema["hotspot"]; ok {
+		lists = append(slices.Clone(lists), "hotspot")
+	}
+	return upgradeStringsToLists(r, lists...)
+}
+
+// newFirewallRule is firewallRule for a resource that never had a list as a string.
+func newFirewallRule(r *schema.Resource) *schema.Resource {
 	var negated []string
 	for _, f := range firewallRuleLists {
 		if _, ok := r.Schema[f]; ok {
@@ -64,15 +74,15 @@ func firewallRule(r *schema.Resource) *schema.Resource {
 		}
 	}
 	r.Schema[MetaNegatedFields] = PropNegatedFields(negated...)
-	lists := negated
-	if _, ok := r.Schema["hotspot"]; ok {
-		lists = append(slices.Clone(negated), "hotspot")
+	// An empty list in a new rule sends no matcher: RouterOS keeps an empty one that it is sent.
+	if _, ok := r.Schema[MetaSetUnsetFields]; !ok {
+		r.Schema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(r.Schema)
 	}
 	if _, ok := r.Schema["headers"]; ok {
 		validateHeaders(r)
 	}
 	describeKeptArguments(r.Schema)
-	return validateTimeMatcher(NegatableLists(upgradeStringsToLists(r, lists...)))
+	return validateTimeMatcher(NegatableLists(r))
 }
 
 // describeKeptArguments says in the description of action which arguments come

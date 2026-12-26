@@ -23,7 +23,7 @@ resource "routeros_ipv6_dhcp_relay" "lan" {
 
 - `comment` (String)
 - `delay_threshold` (String) Pass on only messages of clients that have been trying for at least this long, so that another server can answer first; `none` for all.
-- `dhcp_options` (Set of String) Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the servers. A new relay has `client_mac`, the MAC address of the client; a list here replaces it, so name it, too, to keep it. The Interface-ID option is always added.
+- `dhcp_options` (Set of String) Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the servers. A new relay has `client_mac`, the MAC address of the client; a list here replaces it, also an empty one, so name it, too, to keep it. The Interface-ID option is always added.
 - `disabled` (Boolean)
 - `link_address` (String) The address that tells the servers which network the client is on; `::` for none.
 - `store_relayed_bindings` (Boolean) Remember the prefixes that the servers assign and add routes to them through the client. Without it the router does not know the way to a prefix behind the relay.

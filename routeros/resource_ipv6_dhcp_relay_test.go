@@ -7,8 +7,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-// An empty list is a relay that adds no option, also not the client_mac of a new one: the
-// plan after each apply is empty. The probe only knows that it does not bring client_mac back.
+// An empty list is a relay that adds no option, also not the client_mac of a new one:
+// RouterOS takes it and shows none, so the plan after each apply is empty.
 func TestAccIpv6DhcpRelayNoOptions(t *testing.T) {
 	const relay = "routeros_ipv6_dhcp_relay.test"
 	config := func(options string) string {

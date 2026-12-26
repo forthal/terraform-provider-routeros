@@ -27,8 +27,8 @@ attributes:
     order: nothing
     description: >-
       Names of the options (`routeros_ipv6_dhcp_relay_option`) to add to each message for the servers. A new relay
-      has `client_mac`, the MAC address of the client; a list here replaces it, so name it, too, to keep it. The
-      Interface-ID option is always added.
+      has `client_mac`, the MAC address of the client; a list here replaces it, also an empty one, so name
+      it, too, to keep it. The Interface-ID option is always added.
   dhcp_server:
     list: true
     order: nothing
@@ -79,7 +79,3 @@ test:
     link_address: ["2001:db8::1", "2001:db8::2"]
     name: [lifecycle, lifecycle-changed]
     store_relayed_bindings: [false, true]
-probe:
-  dhcp_options: >-
-    An empty value does not go back to client_mac, or it would be one of ways= in cleared/. Is it refused, or has the
-    relay no options then? TestAccIpv6DhcpRelayNoOptions asks.

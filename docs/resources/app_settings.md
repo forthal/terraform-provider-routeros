@@ -19,7 +19,7 @@ resource "routeros_app_settings" "settings" {
 - `auto_update` (Boolean) Look for a new image when an app starts after a restart of the router. An app can have its own `auto_update`.
 - `disk` (String) Name of the disk for images and data, or `none`. It needs a file system that apps can use, such as ext4.
 - `download_path` (String) Directory for what the apps download.
-- `lan_bridge` (String) The bridge of the local network, for apps with the network `lan`; or `none`.
+- `lan_bridge` (String) The bridge of the local network, for apps with the network `lan`; or `none`. RouterOS removes a bridge that is still in use here, and then shows its number, such as `*58`: name another one first, also before a `terraform destroy` of both.
 - `media_path` (String) Directory for the media files of the apps.
 - `registry_mirrors` (List of String) Mirrors for images, as `registry:mirror`, such as `*:mirror.example.com` for all registries. RouterOS keeps the order.
 - `router_ip` (String) The address of the router for those who use the apps. It is in the addresses of the apps and in their port forwarding. Without any an app does not start.

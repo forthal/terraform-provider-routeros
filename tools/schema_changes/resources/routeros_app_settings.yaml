@@ -36,9 +36,11 @@ careful:
     only: [lifecycle-1, lifecycle-2, "lifecycle-1,lifecycle-2"]
     why: The router can make the directory, and an app writes into it.
 in_use:
-  lan_bridge: Not measured yet. TestAccAppSettingsQuestions asks a router.
+  lan_bridge: >-
+    RouterOS removes a bridge in use, and the settings show its number, *58 (7.24.8, 7.25.3 and 7.26rc4,
+    TestAccAppSettingsBridgeInUse). The description says what to do.
 removal:
-  unknown: [disk]
+  unknown: [disk] # A CHR refuses a disk in its memory (tmpfs) as unknown, so only a router with a real disk can tell.
 example: |
   resource "routeros_app_settings" "settings" {
     disk       = "usb1-part1"
@@ -80,7 +82,10 @@ attributes:
     description: Directory for what the apps download.
   lan_bridge:
     list: false
-    description: The bridge of the local network, for apps with the network `lan`; or `none`.
+    description: >-
+      The bridge of the local network, for apps with the network `lan`; or `none`. RouterOS removes a bridge that is
+      still in use here, and then shows its number, such as `*58`: name another one first, also before a
+      `terraform destroy` of both.
   media_path:
     list: false
     description: Directory for the media files of the apps.

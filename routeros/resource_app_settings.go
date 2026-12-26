@@ -67,9 +67,11 @@ func ResourceAppSettings() *schema.Resource {
 			Description: "Directory for what the apps download.",
 		},
 		"lan_bridge": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "The bridge of the local network, for apps with the network `lan`; or `none`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "The bridge of the local network, for apps with the network `lan`; or `none`. RouterOS removes " +
+				"a bridge that is still in use here, and then shows its number, such as `*58`: name another one " +
+				"first, also before a `terraform destroy` of both.",
 		},
 		"media_path": {
 			Type:        schema.TypeString,

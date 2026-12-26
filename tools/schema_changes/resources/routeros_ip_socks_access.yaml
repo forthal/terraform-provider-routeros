@@ -1,0 +1,59 @@
+resource: routeros_ip_socks_access
+menu: /ip/socks/access
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/access/
+description: >-
+  A rule for who may reach what through the SOCKS server. The first rule that matches decides, and what no rule
+  matches is allowed: a list that is meant to refuse needs a last rule with `action = "deny"` and nothing else. Give
+  each rule a `depends_on` with the one before it, or the order is by chance.
+replaced: {}
+ordered: true
+secrets: {}
+removal:
+  keep: [disabled]
+example: |
+  resource "routeros_ip_socks_access" "lan" {
+    action      = "allow"
+    src_address = "192.168.88.0/24"
+  }
+
+  # What no rule matches is allowed, so the last rule refuses the rest.
+  resource "routeros_ip_socks_access" "rest" {
+    action = "deny"
+
+    depends_on = [routeros_ip_socks_access.lan]
+  }
+attributes:
+  action:
+    words: closed
+    description: >-
+      What to do with a request that matches, `allow` or `deny`. It is required here, as RouterOS allows without it: a last
+      rule that lost it would let everybody in.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS has allow without it: a rule that is meant to refuse the rest would let everybody in."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  dst_address:
+    list: false
+    description: >-
+      Where the client wants to go: an IPv4 address, network or range, an IPv6 network, or a domain name. A name
+      matches only a client that asks for the name and not for an address. With `!` in front, all others.
+  dst_port:
+    list: false
+    description: The port the client wants to go to, or a range such as `1024-65535`. With `!` in front, all others.
+  src_address:
+    list: false
+    description: Address of the client, an IPv4 address, network or range, or an IPv6 network. With `!` in front, all others.
+  src_port:
+    list: false
+    description: TCP port the client connects from, or a range. With `!` in front, all others.
+test:
+  values:
+    action: [allow, deny]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    dst_address: [192.0.2.0/24, "!198.51.100.0/24"]
+    dst_port: ["443", "!1024-65535"]
+    src_address: [192.0.2.1-192.0.2.9, "2001:db8::/64"]
+    src_port: ["1024", 1024-65535]
+probe:
+  dst_address: Is the ! kept with a name? The answers in addresses/ are for one value without it.
+  dst_port: Is 80-80 read back as 80?

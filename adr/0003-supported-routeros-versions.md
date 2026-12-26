@@ -205,11 +205,12 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    the others, and the private data has the name of the attribute if the last
    apply turned it on, or found it on, with `true` in the configuration
    (`offWhenRemoved` in `routeros/provider_left_out_attributes.go`). A `false` is
-   not recorded, and a refresh that finds the log off removes the name. So a `log`
-   that was turned on by hand stays on, and the first plan after an update changes
-   nothing. One case is left: if somebody turns a `log = true` off by hand and on
-   again, and nobody ran an apply in between, removing the line turns it off.
-   Without `safe_mode`, the same goes for an apply that failed to turn it on. The
+   not recorded, an apply that ended with an error keeps the name from before, and a
+   refresh that finds the log off removes it. So a `log` that was turned on by hand
+   stays on, and the first plan after an update changes nothing. One case is left:
+   if a `log = true` goes off and somebody turns it on by hand, and no apply has
+   refreshed the rule in between, removing the line turns it off. The same goes for
+   an apply that ended with an error, in most cases only without `safe_mode`. The
    price: a rule that nobody changed since the update, or since an import, still
    shows nothing. The rules with a `Default` for `log` stay as they are.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry

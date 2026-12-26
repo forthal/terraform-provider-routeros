@@ -132,8 +132,8 @@ const (
 	firstApplyKey = "first_apply"
 	// switchesKey has those of offWhenRemoved that the last apply turned on: true in
 	// the configuration, and on the router since. A false is none: a removed line would
-	// turn off what somebody has turned on by hand. Only an apply writes it, and a refresh
-	// takes out what is not on any more.
+	// turn off what somebody has turned on by hand. Only an apply writes it, one that
+	// failed keeps what was there before, and a refresh takes out what is not on any more.
 	switchesKey = "configured_switches"
 )
 
@@ -430,7 +430,11 @@ func (s *leftOutServer) PlanResourceChange(ctx context.Context, req *tfprotov5.P
 	if record {
 		stays = nil
 	}
-	resp.PlannedPrivate, err = withRecord(resp.PlannedPrivate, names, stays)
+	if resp.PlannedPrivate, err = withRecord(resp.PlannedPrivate, names, stays); err != nil {
+		return resp, err
+	}
+	recorded, _ = namesIn(req.PriorPrivate, switchesKey) // The SDK leaves it out: for an apply that fails.
+	resp.PlannedPrivate, err = withSwitches(resp.PlannedPrivate, recorded)
 	return resp, err
 }
 
@@ -606,11 +610,13 @@ func (s *leftOutServer) ApplyResourceChange(ctx context.Context, req *tfprotov5.
 	// From the configuration here and not from the plan: with ignore_changes, Terraform has
 	// the value of the state in that one, as if somebody had written it there. And from the
 	// state: with safe_mode it is as before an update that failed (keepUndoneState).
-	off := r.turnedOff(prior, planned, config)
-	on := slices.DeleteFunc(slices.Clone(r.switches), func(name string) bool {
-		_, removed := off[name]
-		return !(isOn(config, name) && isOn(now, name)) && !(failed && removed) // Not removed: the next plan has to show it again.
-	})
+	before, _ := namesIn(req.PlannedPrivate, switchesKey) // As before the plan.
+	var on []string
+	for _, name := range r.switches {
+		if isOn(config, name) && isOn(now, name) || failed && slices.Contains(before, name) { // Maybe still on.
+			on = append(on, name)
+		}
+	}
 	resp.Private, err = withSwitches(resp.Private, on)
 	return resp, err
 }

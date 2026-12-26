@@ -172,6 +172,24 @@ func TestRemovedLog(t *testing.T) {
 			apply(rule(note), "1 changed")
 			onRouter("no")
 
+			// So does one that should have turned it off, and the line goes after that.
+			apply(rule(on, note), "1 changed")
+			refuse("log=no")
+			tf.contains(tf.run(NewProviderServer, rule(off, note), "!apply -auto-approve"), "not now")
+			refuse("")
+			onRouter("yes")
+			plan(rule(note), removal)
+			apply(rule(note), "1 changed")
+			onRouter("no")
+
+			// But a log that was turned on by hand gets no record from it.
+			byHand("yes")
+			refuse("log=no")
+			tf.contains(tf.run(NewProviderServer, rule(off, note), "!apply -auto-approve"), "not now")
+			refuse("")
+			plan(rule(note), none)
+			byHand("no")
+
 			// A state of a release before this: nothing until a change was applied.
 			apply(rule(note), none)
 			tf.run(NewProviderServer, rule(note), "destroy -auto-approve")
@@ -238,6 +256,20 @@ func TestRemovedLogSafeMode(t *testing.T) {
 	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), removal)
 	tf.contains(tf.run(NewProviderServer, rule(""), "apply -auto-approve"), "1 changed")
 	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), none)
+
+	// A false that it did not write is no record of a log that somebody turned on.
+	set(false, "yes")
+	set(true, "")
+	tf.contains(tf.run(NewProviderServer, rule("log = false"), "!apply -auto-approve"), "not now")
+	set(false, "")
+	tf.contains(tf.run(NewProviderServer, rule(""), "plan"), none)
+
+	// It leaves the record of a true from before as it is.
+	tf.contains(tf.run(NewProviderServer, rule("log = true\n  comment = \"a\""), "apply -auto-approve"), "1 changed")
+	set(true, "")
+	tf.contains(tf.run(NewProviderServer, rule("log = false\n  comment = \"a\""), "!apply -auto-approve"), "not now")
+	set(false, "")
+	tf.contains(tf.run(NewProviderServer, rule("comment = \"a\""), "plan"), removal)
 }
 
 // The same on a router: it takes the no, and reports it or nothing.

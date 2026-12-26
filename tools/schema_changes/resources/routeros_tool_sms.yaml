@@ -17,7 +17,7 @@ careful:
     only: [""]
     why: A SIM card is locked after three wrong PINs, and then needs its PUK.
 extra:
-  - {kind: own, set: CustomizeDiff, to: smsSecretDiff, why: "A line that is removed can take the secret from a router that goes on receiving messages."}
+  - {kind: own, set: CustomizeDiff, to: smsSecretDiff, why: "The router would receive messages without a secret when its line is removed, or was never there."}
 in_use:
   port: Not measured. It names a serial port or an LTE interface, and a CHR has no modem.
 skipped:
@@ -61,17 +61,19 @@ attributes:
     words: open
     description: Name of the serial port or of the LTE interface of the modem, or `none`.
   receive_enabled:
-    description: Receive messages. A line that is removed from the configuration turns this off.
+    description: >-
+      Receive messages. It needs a `secret` in the configuration or on the router, or `secret = ""`. A line that is removed
+      from the configuration turns this off.
   remove_sent_sms_after_send:
     description: Delete a message from the modem after it was sent. For a modem that keeps them all.
   secret:
     description: >-
-      What a message has to have after `:cmd` to run a script. A plan that removes it while the router goes on receiving
-      is refused: write `""` for a router without one.
+      What a message has to have after `:cmd` to run a script. A plan after which the router receives messages without one
+      is refused: write `""` if that is what you want.
   sim_pin:
     description: >-
-      PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. A wrong PIN locks the
-      card after three attempts.
+      PIN of the SIM card. It is written only when it changes. The LTE interface has its own one, `pin` of
+      `routeros_interface_lte`. A wrong PIN locks the card after three attempts.
   sms_storage:
     words: closed
     description: Where the messages are kept, `modem` or `sim`.

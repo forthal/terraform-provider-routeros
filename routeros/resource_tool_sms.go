@@ -41,9 +41,10 @@ func ResourceToolSms() *schema.Resource {
 			Description: "Name of the serial port or of the LTE interface of the modem, or `none`.",
 		},
 		"receive_enabled": {
-			Type:        schema.TypeBool,
-			Optional:    true,
-			Description: "Receive messages. A line that is removed from the configuration turns this off.",
+			Type:     schema.TypeBool,
+			Optional: true,
+			Description: "Receive messages. It needs a `secret` in the configuration or on the router, or `secret = \"\"`. " +
+				"A line that is removed from the configuration turns this off.",
 		},
 		"remove_sent_sms_after_send": {
 			Type:        schema.TypeBool,
@@ -54,15 +55,15 @@ func ResourceToolSms() *schema.Resource {
 			Type:      schema.TypeString,
 			Optional:  true,
 			Sensitive: true,
-			Description: "What a message has to have after `:cmd` to run a script. A plan that removes it while the " +
-				"router goes on receiving is refused: write `\"\"` for a router without one.",
+			Description: "What a message has to have after `:cmd` to run a script. A plan after which the router " +
+				"receives messages without one is refused: write `\"\"` if that is what you want.",
 		},
 		"sim_pin": {
 			Type:      schema.TypeString,
 			Optional:  true,
 			Sensitive: true,
-			Description: "PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. A " +
-				"wrong PIN locks the card after three attempts.",
+			Description: "PIN of the SIM card. It is written only when it changes. The LTE interface has its own one, " +
+				"`pin` of `routeros_interface_lte`. A wrong PIN locks the card after three attempts.",
 		},
 		"sms_storage": {
 			Type:         schema.TypeString,
@@ -92,7 +93,7 @@ func ResourceToolSms() *schema.Resource {
 		},
 
 		Schema: resSchema,
-		// CustomizeDiff (own): A line that is removed can take the secret from a router that goes on receiving messages.
+		// CustomizeDiff (own): The router would receive messages without a secret when its line is removed, or was never there.
 		CustomizeDiff: smsSecretDiff,
 	}
 }

@@ -148,6 +148,16 @@ func TestRemovedSmsSecret(t *testing.T) {
 	run(apply, sms(number), "1 changed")
 	onRouter("no", "", "+447700900001")
 
+	// No way around it with two applies: the secret is gone, and receive_enabled comes back.
+	const missing = "neither the configuration nor the router"
+	run(refused, sms(on, number), missing, `set secret = ""`)
+	byHand(MikrotikItem{"secret": "by-hand"})
+	run(plan, sms(on, number), "1 to change", "!by-hand")
+	byHand(MikrotikItem{"secret": hiddenSecret}) // as an account without the policy sensitive reads it
+	run(refused, sms(on, number), "hidden from", "the policy sensitive")
+	byHand(MikrotikItem{"secret": ""})
+	run(plan, sms(on, number, `secret = ""`), "1 to change")
+
 	// Two of them, and all.
 	run(apply, sms(on, secret, number, "channel = 1"), "1 changed")
 	run(refused, sms(on, "channel = 1"), refusal)
@@ -205,6 +215,8 @@ func TestAccToolSmsSecretRemoved(t *testing.T) {
 					{Config: config(secret), Check: onRouter(false, "t055")},
 					{Config: config(on + secret), Check: onRouter(true, "t055")},
 					{Config: config(""), Check: onRouter(false, "")},
+					{Config: config(on), ExpectError: regexp.MustCompile(`neither\s+the\s+configuration\s+nor\s+the\s+router`)},
+					{Config: config(on + "  secret = \"\"\n"), Check: onRouter(true, "")},
 				},
 			})
 		})
@@ -333,4 +345,37 @@ func TestAccToolSmsNumbersStay(t *testing.T) {
 			})
 		})
 	}
+}
+
+// The PIN goes to the router when it is new, and not with every change of another attribute.
+func TestSmsPinSentOnce(t *testing.T) {
+	if !testInFakeProcess(t) {
+		return
+	}
+	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleToolSms})
+	var pins []string
+	f.broken = func(_, _ string, sent MikrotikItem) bool {
+		if len(sent) > 0 {
+			pin, ok := sent["sim-pin"]
+			pins = append(pins, fmt.Sprintf("%s %t", pin, ok))
+		}
+		return false
+	}
+	tf := testTerraform{t, t.TempDir()}
+	apply := func(args, want string) {
+		t.Helper()
+		f.mu.Lock()
+		pins = nil
+		f.mu.Unlock()
+		tf.contains(tf.run(NewProviderServer, "resource \"routeros_tool_sms\" \"test\" {\n"+args+"\n}\n", "apply -auto-approve"), "Apply complete", "!0055")
+		f.mu.Lock()
+		defer f.mu.Unlock()
+		if got := strings.Join(pins, ", "); got != want {
+			t.Errorf("the writes had the PIN %q, want %q", got, want)
+		}
+	}
+	apply("channel = 1\nsim_pin = \"0055\"", "0055 true")
+	apply("channel = 2\nsim_pin = \"0055\"", " false")
+	apply("channel = 2\nsim_pin = \"0055\"", "")
+	apply("channel = 3\nsim_pin = \"10055\"", "10055 true")
 }

@@ -1,6 +1,10 @@
 package routeros
 
-import "fmt"
+import (
+	"fmt"
+
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
+)
 
 // lostFields are the fields of a menu of settings that RouterOS clears with every write that does not have them. So
 // the provider sends them with every write (keepLostFields). TestAccToolSmsAllowedNumber asked 7.24.8, 7.25.3 and
@@ -33,4 +37,23 @@ func keepLostFields(item MikrotikItem, path string, c Client) error {
 		}
 	}
 	return nil
+}
+
+// sentOnChange are attributes of a menu of settings that are written only with a new value, and not with every change of
+// another one. Three wrong PINs lock a SIM card, and nobody has measured whether RouterOS tries the PIN again when it is
+// written again.
+var sentOnChange = map[string][]string{
+	"/tool/sms": {"sim_pin"},
+}
+
+// dropUnchanged takes those that did not change out of an update.
+func dropUnchanged(item MikrotikItem, path string, d *schema.ResourceData) {
+	if d.Id() == "" || d.IsNewResource() {
+		return
+	}
+	for _, name := range sentOnChange[path] {
+		if !d.HasChange(name) {
+			delete(item, SnakeToKebab(name))
+		}
+	}
 }

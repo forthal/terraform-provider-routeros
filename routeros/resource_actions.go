@@ -353,6 +353,7 @@ func SystemResourceRead(ctx context.Context, s map[string]*schema.Schema, d *sch
 // SystemResourceCreateUpdate A resource cannot be created, it can only be changed.
 func SystemResourceCreateUpdate(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	item, metadata := TerraformResourceDataToMikrotik(s, d)
+	dropUnchanged(item, metadata.Path, d)
 	if err := keepLostFields(item, metadata.Path, m.(Client)); err != nil {
 		return diag.FromErr(err)
 	}

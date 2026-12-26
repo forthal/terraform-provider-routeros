@@ -84,6 +84,7 @@
 /interface/bridge/host * required=bridge,interface,mac-address
 /interface/bridge/msti * required=bridge,identifier,vlan-mapping
 /interface/bridge/msti priority default=0x8000
+/interface/bridge/nat * required=chain compared
 /interface/bridge/port * required=bridge,interface compared
 /interface/bridge/port auto-isolate default=false
 /interface/bridge/port bpdu-guard default=false
@@ -442,6 +443,8 @@
 /ip/dhcp-server support-broadband-tr101 default=false
 /ip/dhcp-server use-radius default=no
 /ip/dhcp-server use-reconfigure default=false
+/ip/dhcp-server/alert * required=interface compared
+/ip/dhcp-server/alert alert-timeout default=1h
 /ip/dhcp-server/lease * required= compared
 /ip/dhcp-server/matcher * required=code,matching-type,name,server,value compared
 /ip/dhcp-server/matcher address-pool default=static-only
@@ -583,6 +586,11 @@
 /ipv6/dhcp-server route-distance default=1
 /ipv6/dhcp-server use-radius default=no
 /ipv6/dhcp-server use-reconfigure default=false
+/ipv6/dhcp-server/binding * required=duid,iaid compared
+/ipv6/dhcp-server/binding address default=::/0
+/ipv6/dhcp-server/binding ia-type default=pd
+/ipv6/dhcp-server/binding life-time default=1w
+/ipv6/dhcp-server/binding server default=all
 /ipv6/dhcp-server/option * required=code,name compared
 /ipv6/dhcp-server/option/sets * unknown # from RouterOS device: missing =options= (no sample value for options)
 /ipv6/firewall/address-list * required=list compared
@@ -591,6 +599,7 @@
 /ipv6/firewall/filter * required=chain compared
 /ipv6/firewall/mangle * required=chain compared
 /ipv6/firewall/nat * required=chain compared
+/ipv6/firewall/raw * required=chain compared
 /ipv6/nd * required= filled=interface compared
 /ipv6/nd advertise-dns default=no
 /ipv6/nd advertise-mac-address default=true
@@ -732,6 +741,12 @@
 /system/logging/action remote-protocol default=udp
 /system/logging/action src-address default=0.0.0.0
 /system/logging/action vrf default=main
+/system/ntp/client/servers * required=address compared
+/system/ntp/client/servers auth-key default=none
+/system/ntp/client/servers iburst default=true
+/system/ntp/client/servers max-poll default=10
+/system/ntp/client/servers min-poll default=6
+/system/ntp/key * required=key-id,key-val compared
 /system/scheduler * required=name compared
 /system/scheduler interval default=0s
 /system/scheduler policy default=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon

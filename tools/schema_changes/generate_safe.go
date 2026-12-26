@@ -174,7 +174,7 @@ func writtenValues(name, text string) ([]written, error) {
 const removalOther = "value "
 
 // removalWords are the words of removal that are no values.
-var removalWords = []string{"empty", "hidden", "keep", "never", "old", "unknown", "unset"}
+var removalWords = []string{"depends", "empty", "hidden", "keep", "never", "old", "unknown", "unset"}
 
 // checkRemoval refuses a word that says nothing, and a value that the syntax does not
 // offer: a typo would be sent to the router as the value.

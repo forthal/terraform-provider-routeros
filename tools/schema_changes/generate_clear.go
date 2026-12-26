@@ -96,6 +96,10 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	switch {
 	case len(ways) == 1 && (ways[0] == "old" || ways[0] == "hidden"):
 		return clearRule{}, nil // as before: nobody has measured it, or the plan does not show the removal
+	case len(ways) == 1 && ways[0] == "depends" && offered:
+		return clearRule{}, fmt.Errorf("removal: depends: RouterOS can unset it")
+	case len(ways) == 1 && ways[0] == "depends":
+		return clearRule{}, nil // neededWith or defaultBy has it: TestEveryRemovalHasARule
 	case compare != "" && !keep:
 		return clearRule{}, fmt.Errorf("gap: removal: keep, as %s hides that the value was removed; or an own comparison", compare)
 	case keep && offered && compare == "":

@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"os"
 	"reflect"
+	"strings"
 	"testing"
 
 	sdkterraform "github.com/hashicorp/terraform-plugin-sdk/v2/terraform"
@@ -41,6 +42,16 @@ func testReadAll(path string) ([]MikrotikItem, error) {
 		return nil, err
 	}
 	return *res, nil
+}
+
+// testAnswer puts what a router answered into the log of the job, also when the test passes:
+// the summary of testenv has nothing else of such a test than its skipped subtests, each with
+// its last line. The subtest that passes is for its count: a test with none counts as skipped.
+func testAnswer(t *testing.T, format string, args ...any) {
+	t.Helper()
+	answer := strings.Join(strings.Fields(fmt.Sprintf(format, args...)), " ") // one line
+	t.Run("asked", func(*testing.T) {})
+	t.Run("answer", func(t *testing.T) { t.Skip("not skipped, this is the answer: " + answer) })
 }
 
 // testSocksSettings are the settings that testRestoreItem puts back, and enabled is the first.
@@ -155,7 +166,7 @@ resource "routeros_ip_socks" "test" {
 	}
 }
 
-// What the manual does not say, for the log of the test: is version 4 taken next to a
+// What the manual does not say, for the log of the job (testAnswer): is version 4 taken next to a
 // password, and what do the settings show when their VRF is gone? The server stays off.
 func TestAccIpSocksQuestions(t *testing.T) {
 	testRequireVirtualRouter(t)
@@ -181,7 +192,7 @@ func TestAccIpSocksQuestions(t *testing.T) {
 		}
 		err := set(MikrotikItem{"version": "4"})
 		item := read()
-		t.Logf("SOCKS\tversion=4 next to a password: error %v, then version=%s auth-method=%s", err, item["version"], item["auth-method"])
+		testAnswer(t, "version=4 next to a password: error %v, then version=%s auth-method=%s", err, item["version"], item["auth-method"])
 
 		bridge, err := CreateItem(t.Context(), MikrotikItem{"name": "t068-socks"}, "/interface/bridge", c)
 		if err != nil {
@@ -209,10 +220,10 @@ func TestAccIpSocksQuestions(t *testing.T) {
 			}
 		})
 		err = set(MikrotikItem{"vrf": "t068-socks-vrf"})
-		t.Logf("SOCKS\tvrf that is new: error %v, then vrf=%s", err, read()["vrf"])
+		testAnswer(t, "vrf that is new: error %v, then vrf=%s", err, read()["vrf"])
 		err = DeleteItem(&ItemId{Id, vrf.GetID(Id)}, "/ip/vrf", c)
 		gone = err == nil
-		t.Logf("SOCKS\tits VRF is removed: error %v, then vrf=%s", err, read()["vrf"])
+		testAnswer(t, "its VRF is removed: error %v, then vrf=%s", err, read()["vrf"])
 	})
 }
 

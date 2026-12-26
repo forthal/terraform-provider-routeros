@@ -116,7 +116,6 @@ resource "routeros_ip_smb_shares" "test" {
 							onRouter("t068-a"),
 							func(*terraform.State) (err error) {
 								made, err = hasDirectory()
-								t.Logf("SMB\tthe share makes its directory while the server is off: %v", made)
 								return err
 							},
 						),
@@ -133,6 +132,7 @@ resource "routeros_ip_smb_shares" "test" {
 					},
 				},
 			})
+			testAnswer(t, "the share makes its directory while the server is off: %v", made)
 		})
 	}
 }
@@ -167,10 +167,12 @@ func TestAccIpSmbSharesUserInUse(t *testing.T) {
 		if readErr != nil {
 			t.Fatal(readErr)
 		}
-		t.Logf("SMB\tthe only user of a share is removed: error %v, then valid-users=%q", err, item["valid-users"])
-		if item["valid-users"] == "" {
-			t.Errorf("the share is for everybody after its only user is gone")
-		}
+		t.Run("not for everybody", func(t *testing.T) {
+			if item["valid-users"] == "" {
+				t.Errorf("the share is for everybody after its only user is gone")
+			}
+		})
+		testAnswer(t, "the only user of a share is removed: error %v, then valid-users=%q", err, item["valid-users"])
 	})
 }
 
@@ -194,7 +196,7 @@ func TestAccIpSmbBuiltIn(t *testing.T) {
 				}
 				i := slices.IndexFunc(items, func(item MikrotikItem) bool { return BoolFromMikrotikJSON(item["default"]) })
 				for _, item := range items {
-					t.Logf("SMB\t%s has %s: default=%s dynamic=%s disabled=%s", menu.path, item["name"], item["default"], item["dynamic"], item["disabled"])
+					testAnswer(t, "%s has %s: default=%s dynamic=%s disabled=%s", menu.path, item["name"], item["default"], item["dynamic"], item["disabled"])
 				}
 				if i < 0 {
 					t.Skipf("the router has no item of its own in %s", menu.path)

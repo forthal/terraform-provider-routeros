@@ -671,13 +671,13 @@ func TestBridgeFirewallAddresses(t *testing.T) {
 		"!":                        {"is no IPv4 address", "is no IPv4 address"},
 		"lan":                      {"is no IPv4 address", "is no IPv4 address"},
 	} {
-		for _, name := range []string{"routeros_interface_bridge_filter"} {
+		for _, name := range []string{"routeros_interface_bridge_filter", "routeros_interface_bridge_nat"} {
 			for attribute, want := range map[string]string{
 				"arp_src_address": want.arp, "arp_dst_address": want.arp, "src_address": want.ip, "dst_address": want.ip,
 			} {
 				s := testAccProvider.ResourcesMap[name].Schema[attribute]
 				if s == nil {
-					if attribute != "arp_dst_address" { // the filter lacks it
+					if name != "routeros_interface_bridge_filter" || attribute != "arp_dst_address" { // the filter lacks it
 						t.Fatalf("%s has no %s", name, attribute)
 					}
 					continue

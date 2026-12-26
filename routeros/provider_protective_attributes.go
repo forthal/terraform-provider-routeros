@@ -133,7 +133,10 @@ var protectiveFalses = map[string][]string{
 // without it the rule is for more traffic, networks or clients than before.
 var noMatchers = map[string][]string{
 	"/interface/bridge/filter": {"comment", "jump_target", "log_prefix", "new_packet_mark", "passthrough", "place_before"},
-
+	"/interface/bridge/nat": {
+		"comment", "jump_target", "log", "log_prefix", "new_packet_mark", "new_priority", "passthrough", "place_before",
+		"to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address",
+	},
 	"/interface/ethernet/switch/rule": {"comment", "copy_to_cpu", "mirror", "mirror_ports", "new_dst_ports", "redirect_to_cpu"},
 	"/ip/firewall/filter":             {"address_list", "comment", "hw_offload", "jump_target", "log_prefix", "place_before", "reject_with"},
 	"/ip/firewall/mangle": {

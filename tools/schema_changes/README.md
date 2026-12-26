@@ -932,10 +932,12 @@ why (a test keeps this list and those lines in step), and the run that
 settles each. Every other attribute has a verdict of a probe or, below, of the
 manual.
 
-* The next run of "Menu probe", with the sample that `samples.txt` has now:
-  `/ipv6/firewall/raw tos`.
+* The next run of "Menu probe", with the samples that `samples.txt` has now:
+  `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
+  and `/ipv6/firewall/raw tos`.
 * A probe of a real router, whose interfaces have other names in the syntax. A
-  CHR takes one value for each: `/ipv6/firewall/raw in_bridge_port`,
+  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
   `/ipv6/firewall/raw out_interface`.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of

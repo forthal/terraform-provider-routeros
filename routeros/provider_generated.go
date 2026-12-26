@@ -8,6 +8,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
+	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
@@ -26,7 +27,8 @@ var generatedResources = map[string]func() *schema.Resource{
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/ipv6/firewall/raw": {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/interface/bridge/nat": {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/ipv6/firewall/raw":    {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
@@ -42,6 +44,9 @@ var generatedUnreportedValues = map[string]map[string][]string{
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
+	"/interface/bridge/nat": {
+		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
 	},
@@ -67,6 +72,10 @@ var generatedClearingWays = map[string]map[string][]string{
 
 // What the own part says.
 var generatedAssumedWays = map[string]map[string][]string{
+	"/interface/bridge/nat": {
+		"no":  {"log"},
+		"yes": {"passthrough"},
+	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
 	},

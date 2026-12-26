@@ -15,6 +15,10 @@
 3.5 TestAccBGPTemplateTest_inactive
 4.9 TestAccBgpConnectionInstanceNeeded
 2.9 TestAccBgpEvpnTest_basic
+700.0 TestAccBindingShortFieldsA
+700.0 TestAccBindingShortFieldsB
+700.0 TestAccBindingShortPause
+700.0 TestAccBindingShortRemoves
 30.6 TestAccBridgeFilterArpGratuitous
 4.8 TestAccBridgeFilterMacAddresses
 9.6 TestAccBridgeFilterRemovedNumbers

@@ -83,6 +83,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 	},
+	"/ip/smb/shares": {
+		needs: []unsettableNeed{
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra2", "password": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+	},
 	"/ip/smb/users": {
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
 	},
@@ -193,6 +200,19 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
 		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/smb/shares",
+		needs: []unsettableNeed{
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra1", "password": "t012-extra1"}},
+			{"/ip/smb/users", MikrotikItem{"name": "t012-extra2", "password": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		directory=t012-share2 | empty
+		invalid-users=t012-extra2 | empty
+		read-only=yes | no
+		require-encryption=yes | no
+		valid-users=t012-extra2 | empty`,
 	},
 	{path: "/ip/smb/users",
 		item: MikrotikItem{"disabled": "yes", "name": "t012a"},

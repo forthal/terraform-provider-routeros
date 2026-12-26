@@ -1,0 +1,92 @@
+resource: routeros_ip_smb_shares
+menu: /ip/smb/shares
+docs: https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/
+description: >-
+  A directory of the router that SMB clients can open. The server itself is `routeros_ip_smb`; with `enabled = "auto"`
+  it starts with the first share that is not disabled. A share that the router has by itself (`default` is
+  true) is not in the configuration: import it to change or disable it.
+replaced: {}
+secrets: {}
+setup:
+  needs:
+    - {menu: /ip/smb/users, set: {name: t012-extra1, password: t012-extra1}}
+    - {menu: /ip/smb/users, set: {name: t012-extra2, password: t012-extra2}}
+  other: {directory: t012-share2, invalid-users: t012-extra2, valid-users: t012-extra2}
+removal:
+  keep: [disabled]
+example: |
+  variable "smb_password" {
+    type      = string
+    sensitive = true
+  }
+
+  resource "routeros_ip_smb_users" "backup" {
+    name      = "backup"
+    password  = var.smb_password
+    read_only = false
+  }
+
+  resource "routeros_ip_smb_shares" "backup" {
+    name               = "backup"
+    directory          = "backup"
+    valid_users        = [routeros_ip_smb_users.backup.name]
+    require_encryption = true
+  }
+attributes:
+  directory:
+    list: false
+    description: >-
+      The directory to share, with or without a `/` in front, which the router makes if it is not there. Without it, it
+      is the one called `name`. A destroy leaves the directory and its files.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: smbDirectoryEqual, why: "RouterOS writes it with a / in front."}
+  invalid_users:
+    list: true
+    order: nothing
+    description: SMB users that may not open the share.
+  name:
+    description: Name of the share for the clients.
+  read_only:
+    description: Clients can read the files and not change them.
+  require_encryption:
+    description: Refuse connections that are not encrypted.
+  valid_users:
+    list: true
+    order: nothing
+    description: >-
+      SMB users that may open the share. **Without any, all may**, also `guest`, so remove the share, or give it another
+      user, before you remove the last one of the list.
+test:
+  before:
+    - why: The directories stay when the shares are gone.
+      func: testRemoveSmbDirectories
+  config:
+    why: Users to allow and to refuse.
+    hcl: |
+      resource "routeros_ip_smb_users" "a" {
+        name     = "lifecycle-a"
+        password = "lifecycle-Test-1"
+      }
+      resource "routeros_ip_smb_users" "b" {
+        name     = "lifecycle-b"
+        password = "lifecycle-Test-2"
+      }
+      resource "routeros_ip_smb_users" "c" {
+        name     = "lifecycle-c"
+        password = "lifecycle-Test-3"
+      }
+  values:
+    comment: [lifecycle, lifecycle changed]
+    directory: [lifecycle-a, lifecycle-b]
+    disabled: [true, false]
+    invalid_users:
+      - [{ref: routeros_ip_smb_users.c.name, is: lifecycle-c}]
+      - [{ref: routeros_ip_smb_users.b.name, is: lifecycle-b}, {ref: routeros_ip_smb_users.c.name, is: lifecycle-c}]
+    name: [lifecycle, lifecycle-changed]
+    read_only: [false, true]
+    require_encryption: [false, true]
+    valid_users:
+      - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}, {ref: routeros_ip_smb_users.b.name, is: lifecycle-b}]
+      - [{ref: routeros_ip_smb_users.a.name, is: lifecycle-a}]
+probe:
+  valid_users: Does invalid-users win for a user in both lists? The manual does not say.

@@ -16,6 +16,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_smb_shares":                ResourceIpSmbShares,
 	"routeros_ip_smb_users":                 ResourceIpSmbUsers,
 	"routeros_ip_socks":                     ResourceIpSocks,
 	"routeros_ip_socks_access":              ResourceIpSocksAccess,
@@ -39,6 +40,7 @@ var generatedUnsettableFields = map[string][]string{
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
 	"/ip/dhcp-server/alert": {"valid-server"},
+	"/ip/smb/shares":        {"invalid-users", "valid-users"},
 	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
 }
 
@@ -66,6 +68,10 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
+	},
+	"/ip/smb/shares": {
+		"empty": {"directory", "invalid-users", "valid-users"},
+		"no":    {"read-only", "require-encryption"},
 	},
 	"/ip/smb/users": {
 		"empty": {"password"},

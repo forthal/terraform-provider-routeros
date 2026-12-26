@@ -26,6 +26,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
 	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
 	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
+	"routeros_ipv6_nd_proxy":                ResourceIpv6NdProxy,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_tool_graphing":                ResourceToolGraphing,
@@ -98,6 +99,9 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ipv6/firewall/raw": {
 		"empty": {"address-list", "jump-target", "log-prefix"},
+	},
+	"/ipv6/nd/proxy": {
+		"::": {"address"},
 	},
 	"/system/ntp/client/servers": {
 		"10":   {"max-poll"},

@@ -1,0 +1,48 @@
+resource: routeros_ipv6_nd_proxy
+menu: /ipv6/nd/proxy
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/nd/proxy/
+description: >-
+  Lets the router answer Neighbor Discovery for the IPv6 address of a host on another network, as if both networks were
+  one link.
+replaced: {}
+secrets: {}
+setup:
+  needs:
+    - {menu: /interface/bridge, set: {name: t012-extra1}}
+    - {menu: /interface/bridge, set: {name: t012-extra2}}
+removal:
+  keep: [disabled]
+  unknown: [interface] # Required below, so nothing removes it.
+example: |
+  resource "routeros_ipv6_nd_proxy" "server" {
+    address   = "2001:db8::10"
+    interface = "ether1"
+  }
+attributes:
+  address:
+    list: false
+    description: The IPv6 address to answer for.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, with the address ::, which answers for nobody."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  interface:
+    list: false
+    description: The interface to answer on.
+    own:
+      - {kind: own, set: Required, to: "true", why: "RouterOS adds an item without it, with the interface *0, which is none."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+test:
+  config:
+    why: Interfaces to answer on.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    address: ["2001:db8::1", "2001:db8::2"]
+    comment: [lifecycle, lifecycle changed]
+    disabled: [true, false]
+    interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]

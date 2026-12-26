@@ -157,6 +157,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tls-host=a.example.com protocol=tcp
 		tos=16`,
 	},
+	"/ipv6/nd/proxy": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
 			{"/system/ntp/key", MikrotikItem{"key-id": "101", "key-val": "t012-extra1"}},
@@ -256,6 +263,15 @@ var generatedClearedMenus = []clearedMenu{
 		address-list=t012a action=add-src-to-address-list | empty
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty`,
+	},
+	{path: "/ipv6/nd/proxy",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
+			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
+		},
+		item: MikrotikItem{"disabled": "yes"},
+		fields: `
+		address=2001:db8::1 | ::`,
 	},
 	{path: "/system/ntp/client/servers",
 		needs: []unsettableNeed{

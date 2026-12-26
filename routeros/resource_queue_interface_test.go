@@ -2,10 +2,13 @@ package routeros
 
 import (
 	"fmt"
+	"net/http"
 	"os"
+	"strings"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
 const testQueueInterface = "routeros_queue_interface.test"
@@ -118,4 +121,84 @@ func TestAccQueueInterfaceTypeInUse(t *testing.T) {
 			t.Errorf("the interface shows queue=%q, and not %s, the number of the queue type that is gone", item["queue"], id)
 		}
 	})
+}
+
+// queueTypeReplaced are the steps of a queue type that is replaced by one of the same name while an interface uses it, as
+// with terraform apply -replace. Nothing in the configuration changes for the interface, so this apply leaves it with the
+// number of the type that is gone. The next plan shows it, and that apply puts it right.
+func queueTypeReplaced(byDefault string) []resource.TestStep {
+	const queueType = `
+resource "routeros_queue_type" "test" {
+  name = "t068-replaced"
+  kind = "fq-codel"
+}
+`
+	with := func(queue string) string {
+		return providerConfig + queueType + fmt.Sprintf(`
+resource "routeros_queue_interface" "test" {
+  interface = "ether2"
+  queue     = %s
+}
+`, queue)
+	}
+	used := with("routeros_queue_type.test.name")
+	return []resource.TestStep{
+		{Config: used, Check: resource.TestCheckResourceAttr(testQueueInterface, "queue", "t068-replaced")},
+		{Config: used, Taint: []string{"routeros_queue_type.test"}, ExpectNonEmptyPlan: true},
+		{
+			Config: used,
+			ConfigPlanChecks: resource.ConfigPlanChecks{PreApply: []plancheck.PlanCheck{
+				plancheck.ExpectResourceAction("routeros_queue_type.test", plancheck.ResourceActionNoop),
+				plancheck.ExpectResourceAction(testQueueInterface, plancheck.ResourceActionUpdate),
+			}},
+			Check: resource.TestCheckResourceAttr(testQueueInterface, "queue", "t068-replaced"),
+		},
+		{Config: with(fmt.Sprintf("%q", byDefault))}, // Before the type goes.
+	}
+}
+
+func TestAccQueueInterfaceTypeReplaced(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	find := []string{"interface=ether2"}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			testSetTransportEnv(t, name)
+			item, err := testReadItem("/queue/interface", find)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if item["default-queue"] == "" {
+				t.Fatalf("ether2 shows no default-queue: %v", item)
+			}
+			testRestoreItem(t, "/queue/interface", find, "queue")
+			resource.Test(t, resource.TestCase{
+				PreCheck:                 func() { testAccPreCheck(t) },
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/queue/type", "routeros_queue_type"),
+				Steps:                    queueTypeReplaced(item["default-queue"]),
+			})
+		})
+	}
+}
+
+// The same on a router that deletes a queue type in use as RouterOS does (TestAccQueueInterfaceTypeInUse).
+func TestQueueInterfaceTypeReplaced(t *testing.T) {
+	if os.Getenv(resource.EnvTfAcc) != "" || testing.Short() {
+		t.Skip("runs Terraform against a fake router")
+	}
+	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycle{path: "/queue/interface"}})
+	f.settings["/queue/interface"] = true
+	f.keys["/queue/interface"] = "interface"
+	used := MikrotikItem{".id": "*A", "interface": "ether2", "queue": "default", "default-queue": "default"}
+	f.menus["/queue/interface"] = []MikrotikItem{used}
+	f.broken = func(method, path string, _ MikrotikItem) bool {
+		if id, ok := strings.CutPrefix(path, "/queue/type/"); ok && method == http.MethodDelete {
+			used["queue"] = id
+		}
+		return false
+	}
+	testUnitTest(t, resource.TestCase{ProtoV5ProviderFactories: testAccProviderFactories, Steps: queueTypeReplaced("default")})
 }

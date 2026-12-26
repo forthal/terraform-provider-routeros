@@ -36,7 +36,8 @@ func ResourceQueueInterface() *schema.Resource {
 				"to what RouterOS gives the interface by itself, write what `default_queue` shows. RouterOS " +
 				"deletes a queue type that an interface still uses, and the interface then points to a type " +
 				"that does not exist: write another queue and apply that before you remove the type, also " +
-				"before a `terraform destroy` of both.",
+				"before a `terraform destroy` of both. After `terraform apply -replace` of the type apply once " +
+				"more, which gives the interface the new one.",
 			Required: true,
 		},
 	}

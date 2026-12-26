@@ -23,17 +23,17 @@ resource "routeros_interface_bridge_nat" "wifi" {
 
 ### Optional
 
-- `arp_dst_address` (String) IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+- `arp_dst_address` (String) IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_dst_mac_address` (String) MAC address of the target in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_gratuitous` (String) `true` for gratuitous ARP packets, `false` for all other ARP packets. Without it, both. Needs `mac_protocol = "arp"`.
 - `arp_hardware_type` (String) Hardware type in an ARP packet, `1` for Ethernet. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_opcode` (String) What an ARP packet is for, such as `request` or `reply`, or the number. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_packet_type` (String) Protocol type in an ARP packet, a number, `2048` for IPv4. Needs `mac_protocol = "arp"`. With `!` in front, all others.
-- `arp_src_address` (String) IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+- `arp_src_address` (String) IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `arp_src_mac_address` (String) MAC address of the sender in an ARP packet, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. Needs `mac_protocol = "arp"`. With `!` in front, all others.
 - `comment` (String)
 - `disabled` (Boolean)
-- `dst_address` (String) Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+- `dst_address` (String) Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `dst_address6` (String) Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `dst_mac_address` (String) Destination MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
 - `dst_port` (String) Destination port or a range, for TCP and UDP. With `!` in front, all others.
@@ -60,7 +60,7 @@ resource "routeros_interface_bridge_nat" "wifi" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `src_address` (String) Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+- `src_address` (String) Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs `mac_protocol = "ip"`. With `!` in front, all others.
 - `src_address6` (String) Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
 - `src_mac_address` (String) Source MAC address, with a mask such as `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF`. With `!` in front, all others.
 - `src_port` (String) Source port or a range, for TCP and UDP. With `!` in front, all others.

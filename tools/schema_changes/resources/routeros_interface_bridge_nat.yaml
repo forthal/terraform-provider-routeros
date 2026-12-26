@@ -54,10 +54,11 @@ attributes:
   arp_dst_address:
     list: false
     description: >-
-      IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs
-      `mac_protocol = "arp"`. With `!` in front, all others.
+      IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. A
+      netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "ipv4Network{length: true}.Validate", why: "RouterOS refuses an address without its length."}
+      - {kind: own, set: ValidateFunc, to: "ipv4Network{}.Validate", why: "RouterOS refuses an address without its length."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows the length for a netmask."}
   arp_dst_mac_address:
     list: false
     description: >-
@@ -82,8 +83,11 @@ attributes:
   arp_src_address:
     list: false
     description: >-
-      IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. Needs
-      `mac_protocol = "arp"`. With `!` in front, all others.
+      IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. A
+      netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: "ipv4Network{}.Validate", why: "RouterOS refuses an address without its length."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows the length for a netmask."}
   arp_src_mac_address:
     list: false
     description: >-
@@ -95,15 +99,17 @@ attributes:
   dst_address:
     list: false
     description: >-
-      Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol =
-      "ip"`. With `!` in front, all others.
+      Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the
+      place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs
+      `mac_protocol = "ip"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "ipv4Network{length: true}.Validate", why: "RouterOS refuses an address without its length."}
+      - {kind: own, set: ValidateFunc, to: "ipv4Network{first: true}.Validate", why: "RouterOS refuses an address without its length, and one that is not the first of its network."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows the length for a netmask."}
   dst_address6:
     list: false
     description: Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows a single address with its length, also after a `!`."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows a single address with its length, and only the network of any other."}
   dst_mac_address:
     list: false
     description: >-
@@ -184,15 +190,17 @@ attributes:
   src_address:
     list: false
     description: >-
-      Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs `mac_protocol = "ip"`.
-      With `!` in front, all others.
+      Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the
+      place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs
+      `mac_protocol = "ip"`. With `!` in front, all others.
     own:
-      - {kind: own, set: ValidateFunc, to: "ipv4Network{first: true}.Validate", why: "RouterOS refuses an address that is not the first of its network."}
+      - {kind: own, set: ValidateFunc, to: "ipv4Network{first: true}.Validate", why: "RouterOS refuses an address without its length, and one that is not the first of its network."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows the length for a netmask."}
   src_address6:
     list: false
     description: Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
     own:
-      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows a single address with its length, also after a `!`."}
+      - {kind: own, set: DiffSuppressFunc, to: singleHostEqual, why: "RouterOS shows a single address with its length, and only the network of any other."}
   src_mac_address:
     list: false
     description: >-
@@ -401,7 +409,6 @@ probe:
     Can a rule that somebody made with 802.3-sap be read? The dot in the name must not break the reading of the rest.
     How is 0xAA read back?
   arp_gratuitous: Is no kept apart from not set, as in the bridge filter?
-  src_address: Is a netmask such as 255.255.255.0 read back as /24? If so, it needs the comparison of the netmask.
   src_mac_address: Is an address without a mask refused, as in the bridge filter?
   in_interface: Is a VLAN interface that is no bridge port taken? If not, the test needs two ports.
   limit: How is a rate without a time read back? The dumps have only the number in front.

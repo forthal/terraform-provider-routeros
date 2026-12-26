@@ -24,12 +24,15 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			Required:     true,
 		},
 		// ValidateFunc (own): RouterOS refuses an address without its length.
+		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"arp_dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "IPv4 address or network of the target in an ARP packet. A single address needs its length, " +
-				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ipv4Network{length: true}.Validate,
+				"`192.0.2.1/32`. A netmask can stand in the place of the length. Needs `mac_protocol = \"arp\"`. " +
+				"With `!` in front, all others.",
+			ValidateFunc:     ipv4Network{}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"arp_dst_mac_address": {
 			Type:     schema.TypeString,
@@ -72,12 +75,16 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     arpPacketTypes.Validate,
 			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
+		// ValidateFunc (own): RouterOS refuses an address without its length.
+		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"arp_src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "IPv4 address or network of the sender in an ARP packet. A single address needs its length, " +
-				"`192.0.2.1/32`. Needs `mac_protocol = \"arp\"`. With `!` in front, all others.",
-			ValidateFunc: ValidationIpAddress,
+				"`192.0.2.1/32`. A netmask can stand in the place of the length. Needs `mac_protocol = \"arp\"`. " +
+				"With `!` in front, all others.",
+			ValidateFunc:     ipv4Network{}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"arp_src_mac_address": {
 			Type:     schema.TypeString,
@@ -96,15 +103,19 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
-		// ValidateFunc (own): RouterOS refuses an address without its length.
+		// ValidateFunc (own): RouterOS refuses an address without its length, and one that is not the first of its network.
+		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
-				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ipv4Network{length: true}.Validate,
+			Description: "Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A " +
+				"netmask can stand in the place of the length. A network starts with its first address: " +
+				"`192.0.2.0/24`, not `192.0.2.77/24`. Needs `mac_protocol = \"ip\"`. With `!` in front, all " +
+				"others.",
+			ValidateFunc:     ipv4Network{first: true}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
-		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
+		// DiffSuppressFunc (own): RouterOS shows a single address with its length, and only the network of any other.
 		"dst_address6": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -253,15 +264,18 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 				"whether this menu does, too.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
-		// ValidateFunc (own): RouterOS refuses an address that is not the first of its network.
+		// ValidateFunc (own): RouterOS refuses an address without its length, and one that is not the first of its network.
+		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. Needs " +
-				"`mac_protocol = \"ip\"`. With `!` in front, all others.",
-			ValidateFunc: ipv4Network{first: true}.Validate,
+			Description: "Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask " +
+				"can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, " +
+				"not `192.0.2.77/24`. Needs `mac_protocol = \"ip\"`. With `!` in front, all others.",
+			ValidateFunc:     ipv4Network{first: true}.Validate,
+			DiffSuppressFunc: singleHostEqual,
 		},
-		// DiffSuppressFunc (own): RouterOS shows a single address with its length, also after a `!`.
+		// DiffSuppressFunc (own): RouterOS shows a single address with its length, and only the network of any other.
 		"src_address6": {
 			Type:             schema.TypeString,
 			Optional:         true,

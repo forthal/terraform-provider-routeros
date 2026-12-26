@@ -1,0 +1,69 @@
+resource: routeros_interface_vxlan_vteps
+menu: /interface/vxlan/vteps
+docs: https://manual.mikrotik.com/docs/cli-reference/interface/vxlan/vteps/
+existing: true
+replaced: {}
+secrets: {}
+example: |
+  resource "routeros_interface_vxlan" "test-2" {
+    name = "vxlan2-test"
+    vni  = 11
+  }
+
+  resource "routeros_interface_vxlan_vteps" "test" {
+    interface = routeros_interface_vxlan.test-2.name
+    remote_ip = "192.168.10.10"
+  }
+setup:
+  needs:
+    - menu: /interface/vxlan
+      set:
+        name: lifecycle-vxlan-a
+        vni: "101"
+    - menu: /interface/vxlan
+      set:
+        name: lifecycle-vxlan-b
+        vni: "102"
+  set:
+    interface: lifecycle-vxlan-a
+    remote-ip: 192.0.2.1
+  other:
+    interface: lifecycle-vxlan-b
+    remote-ip: 192.0.2.2
+test:
+  config:
+    why: VXLAN interfaces that the values name.
+    hcl: |
+      resource "routeros_interface_vxlan" "a" {
+        name = "lifecycle-vxlan-a"
+        vni  = 101
+      }
+      resource "routeros_interface_vxlan" "b" {
+        name = "lifecycle-vxlan-b"
+        vni  = 102
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    disabled:
+      - false
+      - true
+    interface:
+      - {ref: routeros_interface_vxlan.a.name, is: lifecycle-vxlan-a}
+      - {ref: routeros_interface_vxlan.b.name, is: lifecycle-vxlan-b}
+    remote_ip:
+      - 192.0.2.1
+      - 2001:db8::35
+  spelled:
+    remote_ip: {as: '2001:DB8:0:0:0:0:0:35', why: RouterOS shows the short form.}
+attributes:
+  hw_offloaded:
+    description: Indicates whether the route is eligible to be hardware offloaded on supported hardware.
+    read_only: Bool
+  interface:
+    description: Name of the interface.
+  remote_ip:
+    description: The IPv4 or IPv6 destination address of remote VTEP.
+    own:
+      - {kind: old, set: DiffSuppressFunc, to: ipAddressEqual, why: Another form of the same address is no change; RouterOS shows the short one.}

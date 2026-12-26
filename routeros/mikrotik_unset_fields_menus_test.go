@@ -489,12 +489,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			local-address=192.0.2.1
 		`,
 	},
-	"/interface/vxlan/vteps": {
-		needs: []unsettableNeed{
-			{"/interface/vxlan", MikrotikItem{"name": "t047v", "vni": "4712", "disabled": "yes"}},
-		},
-		item: MikrotikItem{"interface": "t047v", "remote-ip": "192.0.2.1"},
-	},
 	"/interface/wifi": {
 		needs: []unsettableNeed{
 			{"/interface/wifi/aaa", MikrotikItem{"name": "t047"}},

@@ -61,6 +61,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/interface/ovpn-server": {
 		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
 	},
+	"/interface/vxlan/vteps": {
+		needs: []unsettableNeed{
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-a", "vni": "101"}},
+			{"/interface/vxlan", MikrotikItem{"name": "lifecycle-vxlan-b", "vni": "102"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-vxlan-a", "remote-ip": "192.0.2.1"},
+	},
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},

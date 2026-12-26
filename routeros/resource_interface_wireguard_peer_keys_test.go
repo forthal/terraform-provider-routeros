@@ -1137,3 +1137,38 @@ func TestSameX25519Key(t *testing.T) {
 		}
 	}
 }
+
+// Exactly five bits of a private key do not count: each other one makes another key.
+func TestSameX25519KeyBits(t *testing.T) {
+	key, err := base64.StdEncoding.DecodeString(testKey256)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for bit := range 8 * KeyLen {
+		other := slices.Clone(key)
+		other[bit/8] ^= 1 << (bit % 8)
+		ignored := slices.Contains([]int{0, 1, 2, 254, 255}, bit)
+		if got := SameX25519Key(testKey256, base64.StdEncoding.EncodeToString(other)); got != ignored {
+			t.Errorf("bit %d of byte %d: the same key: %v, want %v", bit%8, bit/8, got, ignored)
+		}
+	}
+}
+
+// The other form of a private key plans no new public key for a peer without public_key. Another key does.
+func TestWireguardPeerPublicKeyStays(t *testing.T) {
+	staticTestSetVersion(t)
+	const name = "routeros_interface_wireguard_peer"
+	const written, shown = "//////////////////////////////////////////8=", "+P///////////////////////////////////////38="
+	attrs := map[string]string{"interface": "wg1", "name": "peer1", "allowed_address": "192.0.2.1/32", "private_key": written}
+	for old, stays := range map[string]bool{written: true, shown: true, otherKey: false} {
+		prior := maps.Clone(attrs)
+		maps.Copy(prior, map[string]string{"id": "*1", "private_key": old, "public_key": testKey256})
+		planned := testPlanned(t, name, testPlan(t, name, prior, attrs, nil))
+		if got := planned["public_key"]; got.IsKnown() != stays || stays && got.AsString() != testKey256 {
+			t.Errorf("%q in the state: public_key %#v, want that it stays: %v", old, got, stays)
+		}
+		if got := planned["private_key"].AsString(); (got == old) != stays {
+			t.Errorf("%q in the state: private_key %q planned, want that it stays: %v", old, got, stays)
+		}
+	}
+}

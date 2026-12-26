@@ -303,12 +303,14 @@ item by it, too.
 
 A request has 30 seconds (`provider_lifecycle_hang_test.go`). One without an answer by
 then fails the test, and the provider sends nothing more. The test asks for up to three
-minutes whether RouterOS answers again. Then it removes its own items, and only those
-that it knows: an item has to have everything that the test sent for it. The one that
-the request without an answer may have added all the same has to be the only new item of
-the menu, too. In every other case the test removes nothing, and names the items for a
-person to look at: somebody else can have added one meanwhile, and after a restart the
-items can have other numbers.
+minutes whether RouterOS answers again. Then it removes an item only when that has
+everything that the test sent for its own. The one that the request without an answer may
+have added all the same has to be the only new item of the menu, too. In every other case
+the test removes nothing, and names the items for a person to look at: somebody else can
+have added one meanwhile, and after a restart the items can have other numbers. So it
+names an item of its own that is gone, unless RouterOS has confirmed the removal. One case
+is left: an item that somebody else adds in these seconds with exactly the same values
+looks like the one of the test, and can be removed.
 
 A test has two parts, in two files:
 

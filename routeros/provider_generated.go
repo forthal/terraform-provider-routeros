@@ -31,6 +31,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
+	"routeros_tool_sms":                     ResourceToolSms,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 
@@ -109,6 +110,13 @@ var generatedClearingWays = map[string]map[string][]string{
 		"6":    {"min-poll"},
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
+	},
+	"/tool/sms": {
+		"0":     {"channel"},
+		"empty": {"secret"},
+		"no":    {"polling", "receive-enabled", "remove-sent-sms-after-send"},
+		"sim":   {"sms-storage"},
+		"unset": {"allowed-number"},
 	},
 }
 

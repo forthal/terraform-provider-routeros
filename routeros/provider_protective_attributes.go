@@ -110,6 +110,7 @@ var protectiveAttributes = map[string][]string{
 	},
 	"/system/logging/action":   {"email_start_tls"},
 	"/tool/bandwidth-server":   {"allowed_addresses4", "allowed_addresses6"},
+	"/tool/sms":                {"allowed_number", "secret"},
 	"/user":                    {"address"},
 	"/user-manager/advanced":   {"web_private_password"},
 	"/user-manager/limitation": {"download_limit", "transfer_limit", "upload_limit"},

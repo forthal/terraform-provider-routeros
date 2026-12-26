@@ -998,7 +998,9 @@ manual.
   `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
   `/ipv6/firewall/raw out_interface`.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
-  its own there, one at a time.
+  its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
+  port can be the console of the router or a modem.
+* A second sample: `/tool/sms allowed_number`, which the manual has as a list with commas.
 
 ### Verdicts from the manual
 

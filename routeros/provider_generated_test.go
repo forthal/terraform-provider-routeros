@@ -295,10 +295,22 @@ var generatedClearedMenus = []clearedMenu{
 		max-poll=11 | 10
 		min-poll=4 | 6`,
 	},
+	{path: "/tool/sms",
+		fields: `
+		allowed-number=+447700900001 | unset
+		channel=1 | 0
+		polling=yes | no
+		receive-enabled=yes | no
+		remove-sent-sms-after-send=yes | no
+		secret=t012a | empty
+		sms-storage=modem | sim`,
+	},
 }
 
 // What the probe has tried, and could not measure.
-var generatedUnmeasured = map[string]string{}
+var generatedUnmeasured = map[string]string{
+	"/tool/sms": "port sim-pin",
+}
 
 // What protects in another menu, and not here.
 var generatedHarmless = map[string]map[string]string{

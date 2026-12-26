@@ -153,6 +153,7 @@ var secretSettings = []secretItem{
 	{path: "/snmp", shown: MikrotikItem{"trap-community": ""}},
 	{path: "/tool/e-mail", hidden: MikrotikItem{"password": ""}},
 	{path: "/tool/romon", hidden: MikrotikItem{"secrets": ""}},
+	{path: "/tool/sms", either: MikrotikItem{"secret": "", "sim-pin": ""}},
 	{path: "/user-manager/advanced", hidden: MikrotikItem{"paypal-password": "", "web-private-password": ""},
 		shown: MikrotikItem{"paypal-signature": ""}},
 }

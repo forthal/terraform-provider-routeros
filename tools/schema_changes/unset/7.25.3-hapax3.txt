@@ -1,3 +1,4 @@
+/app auto-update
 /certificate active,inactive
 /container cmd,dns,entrypoint,healthcheck-cmd,healthcheck-interval,healthcheck-retries,healthcheck-start-interval,healthcheck-start-period,healthcheck-timeout,layer-dir,shell,stop-signal,user,workdir
 /interface/6to4 ipsec-secret,keepalive

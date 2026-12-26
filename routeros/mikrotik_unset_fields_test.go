@@ -1112,7 +1112,9 @@ func TestAccUnsettableContainerFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
-			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c, "read,api,rest-api"), "/container", ResourceContainer().Schema)
+			low := testUserWithoutSensitive(t, c, "read,api,rest-api")
+			t.Run("container", func(t *testing.T) { testUnsettableMenu(t, c, low, "/container", ResourceContainer().Schema) })
+			t.Run("app", func(t *testing.T) { testUnsettableMenu(t, c, low, "/app", ResourceApp().Schema) })
 		})
 	}
 }
@@ -1299,6 +1301,9 @@ func (u *unsettableItem) renew(t *testing.T, c Client, path string) {
 // addUnsettableItem adds an item to the menu and what it needs, until the end
 // of the test. It skips a menu the router does not have.
 func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu) *unsettableItem {
+	if path == "/app" { // TestAccUnsettableContainerFields has it on a router with that mode.
+		testRequireDeviceMode(t, "container")
+	}
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {

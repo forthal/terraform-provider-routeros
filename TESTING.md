@@ -57,7 +57,7 @@ versions should work, but nobody checks them.
 | `make schema-check` | no | Compares every resource path and writable attribute of the provider with the RouterOS command tree (`/console/inspect`) of the newest release of each channel, as [tikoci/restraml](https://github.com/tikoci/restraml) publishes it for x86 and arm64 CHR, merged with the trees read from real devices (`tools/schema_changes/devices`: an RB5009 and a CRS310, for PoE, switch chip and RouterBOARD settings). Fails on an attribute none of them has, unless `tools/schema_changes/known.txt` lists it. It also compares the type of every writable attribute with what RouterOS takes, from the syntax dumps of CHR in `tools/schema_changes/syntax` and the list probe in `tools/schema_changes/lists` (yes/no, numbers and their range, time intervals, keywords, lists), and fails on a mismatch, or an attribute only the probe can decide that it has no verdict for, that `tools/schema_changes/known_types.txt` does not list. See `tools/schema_changes/README.md`. |
 | `make check` | starts its own | All of the above except `make lint` and `make vulncheck`, on fresh routers of every channel |
 | `make check-arm64` | starts its own | The tests of features only arm64 CHR has (names ending in `_arm64`: ZeroTier, Back to Home) and the smoke test, on one arm64 router |
-| `make check-container` | starts its own | The container tests (`TestAccContainerTest_basic`, `TestAccContainerTest_forms`, `TestAccContainerConfigTest_directories` and `TestAccUnsettableContainerFields`), on one router with `DEVICE_MODE=container` |
+| `make check-container` | starts its own | The container tests (`TestAccContainerTest_basic`, `TestAccContainerTest_forms`, `TestAccContainerConfigTest_directories`, `TestAccUnsettableContainerFields`, `TestAccAppTest_basic`, `TestAccAppContainerCreatedAgain` and `TestAccAppContainerClearFields`), on one router with `DEVICE_MODE=container` |
 
 Every test that needs a router must be named `TestAcc*`: `make check` and CI
 run only those on the test routers, and the unit test run skips them.
@@ -413,7 +413,8 @@ on takes an update of `/system/device-mode` and a power cycle while that
 update waits for it. `DEVICE_MODE=container` makes `make testenv-up` (and
 `make check`) do both, which costs one more boot, and the test environment
 then exports `ROS_DEVICE_MODE=container`. `TestAccContainerTest_basic`
-and the other container tests skip without it (`testRequireDeviceMode`). Its image, `busybox`, needs no
+and the other container tests skip without it (`testRequireDeviceMode`), and so do the ones of `/app`,
+which RouterOS refuses then. An app stays off there: one that is on downloads its image. Its image, `busybox`, needs no
 internet on the router: with `DEVICE_MODE=container`, `make testenv-up`
 downloads it on the host from Docker Hub over the registry API, pinned by
 the digest of its index (`busybox:1.38.0@sha256:850f8d5d...` in
@@ -642,7 +643,7 @@ gh run download <run> --dir logs -R forthal/terraform-provider-routeros   # all 
   `_^$|()[]?:.*+\-`. When no test matches, the run fails.
 - Each version gets one x86 job with one to four routers, by the times of the
   tests. Tests ending in `_arm64` get an arm64 job instead, and with a test
-  that has `Container` in its name the x86 routers have device-mode
+  that has `Container` in its name, or `TestAccAppTest_basic`, the x86 routers have device-mode
   `container=yes`. Unit tests, docs, the examples and the smoke test do not run.
 - Every failure fails the run, on testing too: it is there to show it.
 - The end of the log of each job lists the skipped tests and subtests with the

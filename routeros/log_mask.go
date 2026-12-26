@@ -25,7 +25,9 @@ var (
 	// secretFields are the ones of a single menu: other menus have harmless fields of the same name.
 	// Some menus have no resource (routeros_api_command prints them).
 	secretFields = map[string][]string{
-		"/app":                              {"environment"},
+		"/app": { // cmds and what follows have the passwords of the containers from yaml and environment.
+			"environment", "yaml", "cmds", "configs", "container-command-lines", "default-credentials", "variables-to-use-in-environment",
+		},
 		"/cmr/alert":                        {"action.http-headers"},
 		"/container":                        {"env", "env-current"},
 		"/container/envs":                   {"value"},

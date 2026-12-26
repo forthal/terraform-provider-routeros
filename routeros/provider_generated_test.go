@@ -3,6 +3,11 @@
 package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/app": {
+		item: MikrotikItem{"disabled": "yes", "yaml": "name: lifecycle\ndescr: One\nservices:\n  web:\n    image: 192.0.2.1/lifecycle:1\n"},
+		fields: `
+		auto-update=yes`,
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -177,6 +182,14 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/app",
+		item: MikrotikItem{"disabled": "yes", "yaml": "name: lifecycle\ndescr: One\nservices:\n  web:\n    image: 192.0.2.1/lifecycle:1\n"},
+		fields: `
+		network=internal | default
+		network-outgoing-access=no | yes
+		network-pvid=2 | 1
+		use-https=no | yes`,
+	},
 	{path: "/app/settings",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -329,6 +342,7 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{
+	"/app":          "environment yaml",
 	"/app/settings": "disk",
 	"/tool/sms":     "port sim-pin",
 }

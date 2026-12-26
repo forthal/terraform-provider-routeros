@@ -129,6 +129,7 @@ var protectiveAttributes = map[string][]string{
 // server whose certificate it cannot check. An app can open connections to the outside,
 // and the web server offers again what somebody turned off.
 var protectiveFalses = map[string][]string{
+	"/app":                     {"network_outgoing_access"},
 	"/caps-man/access-list":    {"client_to_client_forwarding"},
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},

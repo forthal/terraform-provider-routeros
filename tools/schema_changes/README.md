@@ -929,8 +929,11 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. There are none now: every attribute has a verdict of a probe
-or, below, of the manual.
+settles each. Every other attribute has a verdict of a probe or, below, of the
+manual.
+
+* None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
+  its own there, one at a time.
 
 ### Verdicts from the manual
 

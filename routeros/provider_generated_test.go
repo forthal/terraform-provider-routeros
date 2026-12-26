@@ -6,6 +6,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
+	"/ip/dhcp-server/alert": {
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+	},
 	"/ip/dhcp-server/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},
@@ -52,6 +59,16 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/ip/dhcp-server/alert",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
+		fields: `
+		on-alert=t012a | empty
+		valid-server=02:00:00:00:01:01 | empty`,
+	},
 	{path: "/ip/dhcp-server/option",
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 		fields: `

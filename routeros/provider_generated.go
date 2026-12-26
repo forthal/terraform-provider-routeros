@@ -10,6 +10,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
+	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
 	"routeros_ip_dhcp_server_option":        ResourceDhcpServerOption,
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
@@ -38,6 +39,9 @@ var generatedUnreportedValues = map[string]map[string][]string{
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
+	"/ip/dhcp-server/alert": {
+		"empty": {"on-alert", "valid-server"},
+	},
 	"/ip/dhcp-server/option": {
 		"no": {"force"},
 	},

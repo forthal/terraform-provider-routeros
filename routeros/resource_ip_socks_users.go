@@ -34,18 +34,26 @@ func ResourceIpSocksUsers() *schema.Resource {
 			Description:  "Password to log in with, up to 255 characters.",
 			ValidateFunc: ValidationSecretLen(1, 255),
 		},
+		// DiffSuppressFunc (own): RouterOS reads 64000 back as 64k/64k.
+		// ValidateFunc (own): RouterOS does not report a limit of 0.
 		"rate_limit": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Limit for the traffic of the user in bits per second, such as `64000`.",
+			Type:     schema.TypeString,
+			Optional: true,
+			Description: "Limit for the traffic of the user in bits per second, such as `64k`, or `64k/32k` with one for " +
+				"each direction. A single value is for both. The manual does not say which direction is the " +
+				"first. Leave it out for no limit.",
+			DiffSuppressFunc: bothRates.suppress,
+			ValidateFunc:     validateSocksRate,
 		},
 	}
 
 	return &schema.Resource{
-		Description:   "A user of the SOCKS server, for `auth_method = \"password\"` of `routeros_ip_socks`.",
-		CreateContext: DefaultCreate(resSchema),
+		Description: "A user of the SOCKS server, for `auth_method = \"password\"` of `routeros_ip_socks`.",
+		// CreateContext (own): One rate is for both directions, and is sent like that.
+		CreateContext: sendFull(map[string]shortForm{"rate_limit": bothRates}, DefaultCreate(resSchema)),
 		ReadContext:   DefaultRead(resSchema),
-		UpdateContext: DefaultUpdate(resSchema),
+		// UpdateContext (own): The same.
+		UpdateContext: sendFull(map[string]shortForm{"rate_limit": bothRates}, DefaultUpdate(resSchema)),
 		DeleteContext: DefaultDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{

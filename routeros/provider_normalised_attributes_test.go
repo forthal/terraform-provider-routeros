@@ -68,6 +68,14 @@ var normalisedAttributes = map[string]map[string]comparedValues{
 			same:    [][2]string{{"192.0.2.1:0", "192.0.2.1"}, {"192.0.2.1:8080", "192.0.2.1:8080"}},
 			other:   [][2]string{{"192.0.2.1:8080", "192.0.2.1:0"}, {"192.0.2.11:0", "192.0.2.1"}, {"192.0.2.1:0", "192.0.2.2"}, {"192.0.2.1:0", "192.0.2.1:80"}, {"192.0.2.1:8080", "192.0.2.1"}},
 			leftOut: keeps}},
+	"/ip/smb/shares": {"directory": {
+		same:  [][2]string{{"/share", "share"}, {"/share", "/share"}, {"/usb1/share", "usb1/share"}},
+		other: [][2]string{{"/share", "share2"}, {"/usb1/share", "share"}, {"/", "share"}}}},
+	"/ip/socks/users": {"rate_limit": {
+		same: [][2]string{{"64k/64k", "64000"}, {"64k/64k", "64k"}, {"64k/64k", "64k/64k"}, {"64k/64k", "64000/64k"},
+			{"64k/32k", "64k/32000"}, {"1M/1M", "1000k"}},
+		other: [][2]string{{"64k/32k", "64k"}, {"64k/64k", "64k/32k"}, {"64k/32k", "32k/64k"}, {"64k/64k", "128k"},
+			{"64k/64k", "64k/64k 128k/128k"}}}},
 	"/ip/settings": {"icmp_rate_mask": {
 		same:    [][2]string{{"0x1818", "0x1818"}, {"0x1818", "6168"}, {"0x1", "1"}, {"0xFF", "0xff"}, {"0xA", "010"}},
 		other:   [][2]string{{"0x1818", "1818"}, {"0x1", "2"}},
@@ -206,6 +214,8 @@ func TestShortFormSent(t *testing.T) {
 		{"routeros_queue_simple", queue, "priority", "1/2", "1", "1/8"},
 		{"routeros_queue_simple", queue, "queue", "default/default", "default", "default/default-small"},
 		{"routeros_ppp_profile", queue, "queue_type", "default/default", "default", "default/default-small"},
+		{"routeros_ip_socks_users", map[string]string{"name": "u", "password": "p"}, "rate_limit", "64k/32k", "64000", "64000/64000"},
+		{"routeros_ip_socks_users", map[string]string{"name": "u", "password": "p"}, "rate_limit", "64k/64k", "64k/32k", "64k/32k"},
 		{"routeros_ip_hotspot_profile", queue, "http_proxy", "192.0.2.1:8080", "192.0.2.1", "192.0.2.1:0"},
 		{"routeros_ip_address", map[string]string{"interface": "ether4"}, "address", "192.0.2.2/32", "192.0.2.1", "192.0.2.1/32"},
 		{"routeros_system_routerboard_button_reset", nil, "hold_time", "10s..30s", "10s", "10s..1m"},

@@ -12,8 +12,14 @@ var lifecycleIpSocksUsers = lifecycle{
 		"name":       {"lifecycle", "lifecycle-changed"},
 		"only_one":   {false, true},
 		"password":   {"lifecycle-Test-1", "lifecycle-Test-2"},
-		"rate_limit": {"64000", "128000"},
+		"rate_limit": {"64k/32k", "128k/128k"},
 	},
 }
 
-func TestAccIpSocksUsersTest_basic(t *testing.T) { testLifecycle(t, lifecycleIpSocksUsers) }
+func TestAccIpSocksUsersTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleIpSocksUsers, lifecycleOwn{
+		spelled: map[string]ownSpelling{
+			"rate_limit": {as: "128000", why: "One rate is for both directions, and RouterOS shows it with a k."},
+		},
+	})
+}

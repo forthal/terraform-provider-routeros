@@ -26,7 +26,7 @@ resource "routeros_ip_socks_users" "admin" {
 
 - `disabled` (Boolean)
 - `only_one` (Boolean) The setting `only-one` of RouterOS, which its manual does not explain; by its name, one login of the user at a time.
-- `rate_limit` (String) Limit for the traffic of the user in bits per second, such as `64000`.
+- `rate_limit` (String) Limit for the traffic of the user in bits per second, such as `64k`, or `64k/32k` with one for each direction. A single value is for both. The manual does not say which direction is the first. Leave it out for no limit.
 
 ### Read-Only
 

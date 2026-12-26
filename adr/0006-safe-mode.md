@@ -40,7 +40,7 @@ to stop, waits two seconds, and shows no error from it any more.
 | Policies | `api` and `read` are enough for `take` and `unroll`; an account that can write needs nothing more |
 | Put back | 49 of 58 changes tried, in 25 menus, among them users, groups, SSH keys, WireGuard, bridges, routes, services and the order of firewall rules. A removed item comes back with its `.id` and its place. For fields see "The end of the undo" |
 | Not put back | Changing or removing a file, everything in `/certificate` (a removed private key is gone), **the password of a user**, the servers of the NTP client. `/system/history` tells: such a change has an empty `undo`, or no entry. The reverse is not true |
-| `/system/history` (2026-12-26) | Has the last 100 changes; reading them takes about 20 ms. A query compares `.id` **as text**: with the changes `*D999` to `*DA0C`, `?>.id=*10000` returns all 100 and `?>.id=*E` none. So for some 100 changes after the numbers get a digit more (`*10`, `*100`, `*1000`) a query for the later changes returns old ones, too, and before that it misses new ones |
+| `/system/history` (2026-12-26) | Has the last 100 changes; reading them takes about 20 ms. A query compares `.id` **as text**: with the changes `*D999` to `*DA0C`, `?>.id=*10000` returns all 100 and `?>.id=*E` none. So for some 100 changes after the numbers get a digit more (`*10`, `*100`, `*1000`) a query for the later changes returns old ones, too, and before that it misses new ones. The same on 7.24.8, 7.25.3 and 7.26rc4 (CHR) |
 | REST | `take` over REST **holds after the answer**: all REST connections of a user share one session on the router. Closing them undoes nothing (watched for 25 s). But the router ends that session **10 minutes after it began**, also while it is in use (600 s, 2 of 2), and undoes the change with it: 29 s after `take` in the measurement |
 | A restart of the router while Safe Mode is held | **The change stays** (2 of 2) |
 
@@ -169,10 +169,41 @@ decision 2 is in the table above.
    undo would be false. For other writes the provider compares the item before
    the write and after the undo, and the error names the fields that are still
    changed. For what cannot be read (the password of a user) it looks whether
-   `/system/history` has an `undo`. It reads the whole history and compares
-   the numbers itself (amended 2026-12-26: in 2.19.0 it asked RouterOS for
-   the later ones, so a group could end early, and what was written before the
-   wrong change stayed).
+   `/system/history` has an `undo`. The history also tells how many changes a
+   group has. After 50 the group takes no more writes, because RouterOS keeps
+   everything after more than 100. A single write with more than 50 changes,
+   or changes by others during the check, can still go past that.
+
+   Amended 2026-12-26: 2.19.0 asked RouterOS for the later changes and took
+   the answer as it was. Around the point where the numbers get a digit more
+   - it counted old changes, so a group could end early, and what was written
+     before the wrong change stayed,
+   - it missed new ones, so a group could get more than 100 changes. RouterOS
+     then turned Safe Mode off and kept all of them, **also a change that cut
+     the provider off**. That takes writes that make several changes each, or
+     many changes by others. It was seen with the fake router only (13 writes
+     with 9 changes each, and a rule).
+
+   The provider now makes two requests after each write: for the numbers of
+   the whole history, which it compares itself, and then for the `undo` of the
+   new ones by their `.id`. Nothing depends on how RouterOS compares numbers.
+   Measured with the fake router over a link of 1 MB/s with 40 ms for a round
+   trip, 100 changes in the history:
+
+   | Requests after each write | `undo` of 100 bytes | of 64 KB |
+   |---|---|---|
+   | One: the whole history with `undo` | 125 ms a write | No answer in 5 s: a good group is undone |
+   | Two (chosen) | 155 ms | 150 ms |
+   | One for the later changes, two only around a digit more | 90 ms, there 160 ms | 90 ms, there 160 ms |
+
+   The third is faster, but undone groups leave gaps in the numbers. After a
+   gap of more than 256 it could miss all changes of a group, and the rule that
+   cut the provider off stayed. A safeguard has to be simple.
+
+   If RouterOS refuses to show the numbers, nobody knows how many changes the
+   group has, and it ends after that write. The price: with an account that
+   cannot read the history every write has a check of its own, some 2 s, and
+   what was changed before a wrong change stays.
 
 ## Limits, for the documentation
 

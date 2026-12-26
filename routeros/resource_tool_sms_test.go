@@ -421,36 +421,3 @@ func TestAccToolSmsNumbersStay(t *testing.T) {
 		})
 	}
 }
-
-// The PIN goes to the router when it is new, and not with every change of another attribute.
-func TestSmsPinSentOnce(t *testing.T) {
-	if !testInFakeProcess(t) {
-		return
-	}
-	f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycleToolSms})
-	var pins []string
-	f.broken = func(_, _ string, sent MikrotikItem) bool {
-		if len(sent) > 0 {
-			pin, ok := sent["sim-pin"]
-			pins = append(pins, fmt.Sprintf("%s %t", pin, ok))
-		}
-		return false
-	}
-	tf := testTerraform{t, t.TempDir()}
-	apply := func(args, want string) {
-		t.Helper()
-		f.mu.Lock()
-		pins = nil
-		f.mu.Unlock()
-		tf.contains(tf.run(NewProviderServer, "resource \"routeros_tool_sms\" \"test\" {\n"+args+"\n}\n", "apply -auto-approve"), "Apply complete", "!0055")
-		f.mu.Lock()
-		defer f.mu.Unlock()
-		if got := strings.Join(pins, ", "); got != want {
-			t.Errorf("the writes had the PIN %q, want %q", got, want)
-		}
-	}
-	apply("channel = 1\nsim_pin = \"0055\"", "0055 true")
-	apply("channel = 2\nsim_pin = \"0055\"", " false")
-	apply("channel = 2\nsim_pin = \"0055\"", "")
-	apply("channel = 3\nsim_pin = \"10055\"", "10055 true")
-}

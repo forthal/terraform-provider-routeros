@@ -39,18 +39,19 @@ func keepLostFields(item MikrotikItem, path string, c Client) error {
 	return nil
 }
 
-// sentOnChange are attributes of a menu of settings that are written only with a new value, and not with every change of
-// another one. Three wrong PINs lock a SIM card, and nobody has measured whether RouterOS tries the PIN again when it is
-// written again. It keeps the PIN through a write without it (TestAccToolSmsPinStays, on 7.24.8, 7.25.3 and 7.26rc4).
+// sentOnChange are attributes that are written only by the first apply and with a new value, and not with every change of
+// another attribute. After a write that failed the state has the old value, so the next apply sends the new one again.
+// Three wrong PINs lock a SIM card, and nobody has measured whether RouterOS tries the PIN again when it is written again.
+// /tool/sms keeps the PIN through a write without it (TestAccToolSmsPinStays, on 7.24.8, 7.25.3 and 7.26rc4). Nobody has
+// asked that of /interface/lte.
 var sentOnChange = map[string][]string{
-	"/tool/sms": {"sim_pin"},
+	"/interface/lte": {"pin"},
+	"/tool/sms":      {"sim_pin"},
 }
 
-// dropUnchanged takes those that did not change out of an update.
+// dropUnchanged takes those that did not change out of a write, and leaves any other attribute as it is. In a create each
+// one is a change.
 func dropUnchanged(item MikrotikItem, path string, d *schema.ResourceData) {
-	if d.Id() == "" || d.IsNewResource() {
-		return
-	}
 	for _, name := range sentOnChange[path] {
 		if !d.HasChange(name) {
 			delete(item, SnakeToKebab(name))

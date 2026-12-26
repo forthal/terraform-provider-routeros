@@ -95,10 +95,13 @@ func ResourceInterfaceLte() *schema.Resource {
 			DiffSuppressFunc: AlwaysPresentNotUserProvided,
 		},
 		"pin": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Sensitive:   true,
-			Description: "SIM Card's PIN code.",
+			Type:      schema.TypeString,
+			Optional:  true,
+			Sensitive: true,
+			Description: "PIN of the SIM card. The provider sends it with the first apply and when it changes, and not with a " +
+				"change of another attribute. If that apply fails, the next one sends it again, unless the router shows " +
+				"that it has it. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again " +
+				"that is written again, so correct a wrong one before the next apply.",
 		},
 		"sms_protocol": {
 			Type:     schema.TypeString,

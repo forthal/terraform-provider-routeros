@@ -265,6 +265,7 @@ func ResourceRead(ctx context.Context, s map[string]*schema.Schema, d *schema.Re
 // ResourceUpdate Updating the resource in accordance with the TF Schema.
 func ResourceUpdate(ctx context.Context, s map[string]*schema.Schema, d *schema.ResourceData, m interface{}) diag.Diagnostics {
 	item, metadata := TerraformResourceDataToMikrotik(s, d)
+	dropUnchanged(item, metadata.Path, d)
 
 	// d.Id() can be the name of a resource or its identifier.
 	// Mikrotik only operates on resource ID!

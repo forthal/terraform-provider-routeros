@@ -192,7 +192,7 @@ func releaseTargets(ctx context.Context, releases string) ([]checkTarget, error)
 // selectedJobs makes one x86 job for each version, and an arm64 one only for
 // tests of arm64 features (names ending in _arm64). A router with device-mode
 // container takes one more boot, so it is only for tests with Container in
-// their name.
+// their name, and for the common test of an app, whose name is generated.
 func selectedJobs(targets []checkTarget, tests []string, times map[string]testTime) []selectedJob {
 	var x86, arm64 []string
 	deviceMode := ""
@@ -202,7 +202,7 @@ func selectedJobs(targets []checkTarget, tests []string, times map[string]testTi
 			continue
 		}
 		x86 = append(x86, t)
-		if strings.Contains(t, "Container") {
+		if strings.Contains(t, "Container") || strings.HasPrefix(t, "TestAccAppTest_") {
 			deviceMode = "container"
 		}
 	}

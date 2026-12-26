@@ -634,6 +634,11 @@ func TestAccUnsettableFields(t *testing.T) {
 	}
 }
 
+// notAllFields are the menus that the tests with every field and every word leave out: a
+// container needs an image, and an app or a rule of the reverse proxy would be turned on, which
+// loads images, or opens the port that the test can come in by.
+var notAllFields = []string{"/app", "/container", "/ip/reverse-proxy"}
+
 // A field that RouterOS takes and hides because of another field must not be
 // cleared: a routing rule has a realm with every action, and reports it with
 // lookup only. This writes each field a read can clear together with each word
@@ -657,7 +662,7 @@ func TestAccUnsettableFieldsDepending(t *testing.T) {
 	resources, pairs, start := unsettableByPath(), 0, time.Now()
 	for _, path := range slices.Sorted(maps.Keys(unsettableMenus)) {
 		r, ok := resources[path]
-		if !ok || path == "/container" {
+		if !ok || slices.Contains(notAllFields, path) {
 			continue
 		}
 		t.Run(strings.ReplaceAll(path[1:], "/", "."), func(t *testing.T) {
@@ -1107,7 +1112,9 @@ func TestAccUnsettableContainerFields(t *testing.T) {
 				t.Fatal(err)
 			}
 			t.Cleanup(closeClient)
-			testUnsettableMenu(t, c, testUserWithoutSensitive(t, c, "read,api,rest-api"), "/container", ResourceContainer().Schema)
+			low := testUserWithoutSensitive(t, c, "read,api,rest-api")
+			t.Run("container", func(t *testing.T) { testUnsettableMenu(t, c, low, "/container", ResourceContainer().Schema) })
+			t.Run("app", func(t *testing.T) { testUnsettableMenu(t, c, low, "/app", ResourceApp().Schema) })
 		})
 	}
 }
@@ -1294,6 +1301,9 @@ func (u *unsettableItem) renew(t *testing.T, c Client, path string) {
 // addUnsettableItem adds an item to the menu and what it needs, until the end
 // of the test. It skips a menu the router does not have.
 func addUnsettableItem(t *testing.T, c Client, path string, menu unsettableMenu) *unsettableItem {
+	if path == "/app" { // TestAccUnsettableContainerFields has it on a router with that mode.
+		testRequireDeviceMode(t, "container")
+	}
 	image := os.Getenv("ROS_TEST_CONTAINER_FILE")
 	items, err := ReadItems(nil, path, c)
 	if err != nil {

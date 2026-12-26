@@ -1,0 +1,61 @@
+resource: routeros_interface_lte_settings
+menu: /interface/lte/settings
+docs: https://manual.mikrotik.com/docs/mobile-networking/lte-5g/
+description: >-
+  Settings for all LTE and 5G modems of the router. What belongs to one modem is in `routeros_interface_lte`. Settings
+  that only some boards have, such as the SIM slot and the external antenna, are not here.
+# Tested on: CHR in CI, which has no modem. What mode and firmware_path do to one needs the hAP ac3 LTE6, by hand.
+secrets: {}
+careful:
+  firmware_path:
+    only: [firmware]
+    why: >-
+      A modem that loads its firmware from the router does not start with another path. firmware is what a router
+      without a change has.
+  link_recovery_timer:
+    only: ["43200", "86400"]
+    why: >-
+      A modem that is not connected by then is set up anew, again and again. A test takes less than half a day, so
+      nothing happens in it.
+  mode:
+    only: [auto]
+    why: >-
+      Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way
+      back needs a restart of the router.
+left_out:
+  info_polling_interval: >-
+    Only with the package tr069-client, and a CHR that has it shows no value: nothing says what it is by default, nor
+    what brings that back.
+removal: # The defaults, which the probe does not leave. TestAccInterfaceLteSettingsWithoutModem removes other values.
+  auto: [mode]
+  value firmware: [firmware_path]
+example: |
+  resource "routeros_interface_lte_settings" "settings" {
+    mode                = "mbim"
+    link_recovery_timer = 300
+  }
+attributes:
+  esim_channel:
+    words: closed
+    description: >-
+      The channel to manage an eSIM over, `at` for AT commands or `auto`. It has no effect on the connection.
+  firmware_path:
+    description: Directory on the router with the firmware for modems that load it from there (Gobi).
+  link_recovery_timer:
+    description: >-
+      After how many seconds the router sets up an LTE interface again that does not get a connection.
+  mode:
+    words: closed
+    description: >-
+      How to use the modem: `auto`, `mbim` (switches it to MBIM, if it can), `serial` (only serial ports, for
+      `/interface/ppp-client`; the LTE interface goes away) or `user` (RouterOS does not switch it). A change needs a
+      restart of the router.
+test:
+  fixed:
+    firmware_path: Another path can keep a modem from starting, see careful.
+    mode: Another mode can take the LTE interface away, see careful.
+  values:
+    esim_channel: [auto, at]
+    firmware_path: [firmware, firmware]
+    link_recovery_timer: [86400, 43200]
+    mode: [auto, auto]

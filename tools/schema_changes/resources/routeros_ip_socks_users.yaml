@@ -4,8 +4,6 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ip/socks/users/
 description: A user of the SOCKS server, for `auth_method = "password"` of `routeros_ip_socks`.
 replaced: {}
 secrets: {}
-removal:
-  keep: [disabled]
 extra:
   - {kind: own, set: CreateContext, to: 'sendFull(map[string]shortForm{"rate_limit": bothRates}, DefaultCreate(resSchema))', why: "One rate is for both directions, and is sent like that."}
   - {kind: own, set: UpdateContext, to: 'sendFull(map[string]shortForm{"rate_limit": bothRates}, DefaultUpdate(resSchema))', why: "The same."}

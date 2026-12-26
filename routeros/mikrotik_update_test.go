@@ -45,7 +45,9 @@ func TestAccUpdateKeepsOtherFields(t *testing.T) {
 	}
 	menus := maps.Clone(unsettableMenus)
 	maps.Copy(menus, otherMenus)
-	delete(menus, "/container")
+	for _, path := range notAllFields {
+		delete(menus, path)
+	}
 	for _, path := range slices.Sorted(maps.Keys(menus)) {
 		r, ok := resources[path]
 		if !ok {

@@ -118,6 +118,9 @@ func TestSelectedJobs(t *testing.T) {
 		"arm64 stable (7.25.3) 7.25.3 ^(TestAccX_arm64)$ r\n"; !strings.HasPrefix(got, want) {
 		t.Errorf("got:\n%s\nwant first:\n%s", got, want)
 	}
+	if got, want := jobs("TestAccAppTest_basic"), "x86 stable (7.25.3) 7.25.3 ^(TestAccAppTest_basic)$ r container\n"; !strings.HasPrefix(got, want) {
+		t.Errorf("got:\n%s\nwant first:\n%s", got, want)
+	}
 	for _, tc := range []struct {
 		tests []string
 		want  int

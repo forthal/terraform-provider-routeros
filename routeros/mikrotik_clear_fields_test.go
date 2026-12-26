@@ -70,7 +70,8 @@ func clearItem(way, field, base string) (item MikrotikItem, ok bool) {
 	case "empty":
 		return MikrotikItem{field: ""}, true
 	case "default":
-		return MikrotikItem{field: base}, base != "" && !slices.Contains(clearWays, base)
+		// Another way has the other words already. The word default (the network of an app) is no other way.
+		return MikrotikItem{field: base}, base == way || base != "" && !slices.Contains(clearWays, base)
 	}
 	return MikrotikItem{field: way}, true
 }
@@ -462,4 +463,21 @@ func clearError(err error) string {
 		s = s[:140]
 	}
 	return s
+}
+
+func TestClearItem(t *testing.T) {
+	for _, tt := range []struct {
+		way, base, want string
+		ok              bool
+	}{
+		{"default", "default", "default", true}, // the network of an app
+		{"default", "none", "none", false},      // none has a turn of its own
+		{"default", "", "", false},
+		{"default", "sim", "sim", true},
+		{"none", "sim", "none", true},
+	} {
+		if item, ok := clearItem(tt.way, "network", tt.base); ok != tt.ok || item["network"] != tt.want {
+			t.Errorf("%s of %q: %v, %v", tt.way, tt.base, item, ok)
+		}
+	}
 }

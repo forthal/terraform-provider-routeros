@@ -508,6 +508,24 @@ echo PASS
 	}
 }
 
+// A test that has to run can have subtests that are skipped, as those with the answers of a router.
+func TestSkippedAnswersPassTheCheck(t *testing.T) {
+	check := fakeShard(context.Background(), t, "")
+	out, err := check(`echo "=== RUN   TestAccX"
+echo "=== RUN   TestAccX/API/asked"
+echo "=== RUN   TestAccX/API/answer"
+echo "    provider_answers_test.go:16: not skipped, this is the answer: 1"
+echo "--- PASS: TestAccX (0.01s)"
+echo "    --- PASS: TestAccX/API (0.01s)"
+echo "        --- PASS: TestAccX/API/asked (0.00s)"
+echo "        --- SKIP: TestAccX/API/answer (0.00s)"
+echo PASS
+`, true)
+	if err != nil {
+		t.Errorf("%v\n%s", err, out)
+	}
+}
+
 // A test binary that fails fails the check, whatever it printed.
 func TestFailedBinaryFailsTheCheck(t *testing.T) {
 	check := fakeShard(context.Background(), t, "")

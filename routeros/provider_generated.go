@@ -8,7 +8,10 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
+	"routeros_app":                          ResourceApp,
+	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
+	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
@@ -16,6 +19,8 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
 	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
 	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_reverse_proxy":             ResourceIpReverseProxy,
+	"routeros_ip_service_webserver":         ResourceIpServiceWebserver,
 	"routeros_ip_smb_shares":                ResourceIpSmbShares,
 	"routeros_ip_smb_users":                 ResourceIpSmbUsers,
 	"routeros_ip_socks":                     ResourceIpSocks,
@@ -36,10 +41,12 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
 	"routeros_tool_graphing":                ResourceToolGraphing,
+	"routeros_tool_sms":                     ResourceToolSms,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 
 var generatedUnsettableFields = map[string][]string{
+	"/app":                  {"auto-update"},
 	"/interface/bridge/nat": {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
 	"/ip/socks/access":      {"dst-address", "dst-port", "src-address", "src-port"},
 	"/ipv6/firewall/raw":    {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
@@ -47,6 +54,7 @@ var generatedUnsettableFields = map[string][]string{
 
 // The lists of the new resources that a new item gets only with a value in them.
 var generatedQuietLists = map[string][]string{
+	"/app":                  {"environment"},
 	"/ip/dhcp-server/alert": {"valid-server"},
 	"/ip/smb/shares":        {"invalid-users", "valid-users"},
 	"/ipv6/dhcp-relay":      {"dhcp-server"},
@@ -66,8 +74,23 @@ var generatedUnreportedValues = map[string]map[string][]string{
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
+	"/app": {
+		"1":       {"network-pvid"},
+		"default": {"network"},
+		"yes":     {"network-outgoing-access", "use-https"},
+	},
+	"/app/settings": {
+		"empty": {"app-store-urls", "registry-mirrors"},
+		"no":    {"auto-update"},
+		"unset": {"download-path", "lan-bridge", "media-path", "router-ip"},
+		"yes":   {"show-in-webfig"},
+	},
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/interface/lte/settings": {
+		"120":  {"link-recovery-timer"},
+		"auto": {"esim-channel"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
@@ -77,6 +100,12 @@ var generatedClearingWays = map[string]map[string][]string{
 	},
 	"/ip/pool": {
 		"none": {"next-pool"},
+	},
+	"/ip/reverse-proxy": {
+		"none": {"certificate"},
+	},
+	"/ip/service/webserver": {
+		"yes": {"acme-plain", "crl-plain", "graphs-plain", "graphs-secure", "index-plain", "index-secure", "scep-plain", "webfig-plain", "webfig-secure"},
 	},
 	"/ip/smb/shares": {
 		"empty": {"directory", "invalid-users", "valid-users"},
@@ -140,16 +169,33 @@ var generatedClearingWays = map[string]map[string][]string{
 		"300":  {"page-refresh"},
 		"5min": {"store-every"},
 	},
+	"/tool/sms": {
+		"0":     {"channel"},
+		"empty": {"secret"},
+		"no":    {"polling", "receive-enabled", "remove-sent-sms-after-send"},
+		"sim":   {"sms-storage"},
+		"unset": {"allowed-number"},
+	},
 }
 
 // What the own part says.
 var generatedAssumedWays = map[string]map[string][]string{
+	"/app": {
+		"empty": {"environment"},
+	},
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
 	},
+	"/interface/lte/settings": {
+		"auto":     {"mode"},
+		"firmware": {"firmware-path"},
+	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},
+	},
+	"/ip/service/webserver": {
+		"yes": {"rest-plain", "rest-secure"},
 	},
 	"/ip/socks": {
 		"no": {"enabled"},

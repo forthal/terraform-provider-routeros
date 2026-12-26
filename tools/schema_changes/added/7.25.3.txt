@@ -4,6 +4,11 @@
 # set for another reason; compared: two items added, so picked= is a value that
 # differs between them (RouterOS picks it), default= one that does not; late=: refused
 # with the value of an item of that menu that is new, and taken a moment later.
+/app * required= compared
+/app network default=default
+/app network-outgoing-access default=true
+/app network-pvid default=1
+/app use-https default=true
 /caps-man/access-list * required= compared
 /caps-man/channel * required=name compared
 /caps-man/configuration * required=name compared
@@ -555,6 +560,8 @@
 /ip/nat-pmp/interfaces * required=interface,type compared
 /ip/pool * required=ranges compared
 /ip/pool name picked=pool7
+/ip/reverse-proxy * required=ip-address,port,sni compared
+/ip/reverse-proxy certificate default=none
 /ip/route * required= compared
 /ip/tftp * required= compared
 /ip/tftp allow default=true

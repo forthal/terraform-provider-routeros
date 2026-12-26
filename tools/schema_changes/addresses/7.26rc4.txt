@@ -1,5 +1,6 @@
 # What RouterOS 7.26rc4 shows after each way to write an address, as the probe measured it on items
 # of its own (go run ./tools/schema_changes -list-probe): written=shown, or refused.
+/app/settings router-ip unknown # the menu has no add and set for an item of the probe
 /interface/bridge/filter arp-dst-address 192.0.2.1=refused 192.0.2.77/24=192.0.2.77/24 192.0.2.1/32=192.0.2.1/32 192.0.2.0/255.255.255.0=192.0.2.0/24 router.example=refused
 /interface/bridge/filter arp-src-address 192.0.2.1=refused 192.0.2.77/24=192.0.2.77/24 192.0.2.1/32=192.0.2.1/32 192.0.2.0/255.255.255.0=192.0.2.0/24 router.example=refused
 /interface/bridge/filter dst-address 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=192.0.2.1/32 192.0.2.0/255.255.255.0=192.0.2.0/24 router.example=refused
@@ -12,6 +13,7 @@
 /interface/bridge/nat dst-address6 2001:db8::1=2001:db8::1/128 2001:db8::77/64=2001:db8::/64 2001:DB8:0::/64=2001:db8::/64
 /interface/bridge/nat src-address 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=192.0.2.1/32 192.0.2.0/255.255.255.0=192.0.2.0/24
 /interface/bridge/nat src-address6 2001:db8::1=2001:db8::1/128 2001:db8::77/64=2001:db8::/64 2001:DB8:0::/64=2001:db8::/64
+/ip/reverse-proxy ip-address 192.0.2.1=192.0.2.1 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused 2001:db8::1=2001:db8::1 2001:db8::77/64=refused 2001:db8::1/128=refused 2001:DB8:0::/64=refused 2001:DB8:0:0::1=2001:db8::1 router.example=refused
 /ipv6/dhcp-relay dhcp-server 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused 2001:db8::1=2001:db8::1 2001:db8::77/64=refused 2001:db8::1/128=refused 2001:DB8:0::/64=refused 2001:DB8:0:0::1=2001:db8::1 192.0.2.1%bridge=refused fe80::1%bridge=fe80::1%25bridge FE80:0:0::1%bridge=fe80::1%25bridge router.example=refused
 /ipv6/dhcp-relay link-address 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=refused 192.0.2.0/255.255.255.0=refused 2001:db8::1=2001:db8::1 2001:db8::77/64=refused 2001:db8::1/128=refused 2001:DB8:0::/64=refused 2001:DB8:0:0::1=2001:db8::1 router.example=refused
 /ipv6/firewall/raw dst-address 2001:db8::1=2001:db8::1/128 2001:db8::77/64=2001:db8::/64 2001:db8::1/128=2001:db8::1/128 2001:DB8:0::/64=2001:db8::/64 2001:DB8:0:0::1=2001:db8::1/128 router.example=refused

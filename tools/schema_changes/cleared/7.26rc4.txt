@@ -4,6 +4,30 @@
 # first. value= was written before, items= are what it was measured on, each added without the
 # argument, and new= what they had without it (-: not reported). never: nothing cleared it;
 # differs: another way on another item; unknown: not measured, and why.
+/app auto-update cleared ways=unset value=yes items=needed,full new=-,-
+/app container-command-lines unknown # measured on 0 item(s), and it takes two: needed: web:none:192.0.2.1/lifecycle:1 refused: from RouterOS device: failure: cannot change number of containers, web:none:192.0.2.1/lifecycle:2 refused: from RouterOS device: failure: cannot change number of containers; full: nothing cleared it of what the probe writes, and it did not try all: the probe does not write /app container-command-lines=any: It says which image to load. Nobody answers at this address.
+/app devices unknown # measured on 0 item(s), and it takes two: needed: 0000:00:00.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input, 0000:00:01.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input; full: 0000:00:00.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input, 0000:00:01.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input
+/app disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /app disabled=no: An app that is on downloads its images, fills the flash of the router, and adds a bridge, an address and firewall rules.; full: no item without it: the probe does not write /app disabled=no: An app that is on downloads its images, fills the flash of the router, and adds a bridge, an address and firewall rules.
+/app environment unknown # measured on 1 item(s), and it takes two: needed: web:ONE=1 refused: from RouterOS device: failure: environment container name can be empty for all, web:TWO=2 refused: from RouterOS device: failure: environment container name can be empty for all
+/app extra-mounts unknown # measured on 0 item(s), and it takes two: needed: lifecycle-1:/one refused: from RouterOS device: failure: bad extra mount src, lifecycle-2:/two refused: from RouterOS device: failure: bad extra mount src; full: lifecycle-1:/one refused: from RouterOS device: failure: bad extra mount src, lifecycle-2:/two refused: from RouterOS device: failure: bad extra mount src
+/app firewall-redirects unknown # measured on 0 item(s), and it takes two: needed: 18080:80:tcp:web refused: from RouterOS device: input does not match any value of proto, 18081:81:tcp:admin refused: from RouterOS device: input does not match any value of proto; full: 18080:80:tcp:web refused: from RouterOS device: input does not match any value of proto, 18081:81:tcp:admin refused: from RouterOS device: input does not match any value of proto
+/app network cleared ways=default value=internal items=needed,full new=default,default
+/app network-outgoing-access cleared ways=yes value=no items=needed,full new=true,true
+/app network-pvid cleared ways=1 value=2 items=needed,full new=1,1
+/app required-hw-devices unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot change number of required hw devices, t012b refused: from RouterOS device: failure: cannot change number of required hw devices; full: t012a refused: from RouterOS device: failure: cannot change number of required hw devices, t012b refused: from RouterOS device: failure: cannot change number of required hw devices
+/app required-mounts unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot change number of required mounts, t012b refused: from RouterOS device: failure: cannot change number of required mounts; full: t012a refused: from RouterOS device: failure: cannot change number of required mounts, t012b refused: from RouterOS device: failure: cannot change number of required mounts
+/app secrets unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: cannot change number of secrets, t012b refused: from RouterOS device: failure: cannot change number of secrets; full: t012a refused: from RouterOS device: failure: cannot change number of secrets, t012b refused: from RouterOS device: failure: cannot change number of secrets
+/app use-https cleared ways=yes value=no items=needed,full new=true,true
+/app yaml unknown # measured on 0 item(s), and it takes two: needed: nothing cleared it of what the probe writes, and it did not try all: the probe does not write /app yaml=any: It says which images to load and which ports to open. Nobody answers at this address, and there are no ports.; full: nothing cleared it of what the probe writes, and it did not try all: the probe does not write /app yaml=any: It says which images to load and which ports to open. Nobody answers at this address, and there are no ports.
+/app/settings app-store-urls cleared ways=empty value=https://192.0.2.1/apps.yaml items=as%20found,others%20changed new=,
+/app/settings auto-update cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/app/settings disk unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has
+/app/settings download-path cleared ways=unset value=lifecycle-1 items=as%20found,others%20changed new=-,-
+/app/settings lan-bridge cleared ways=unset value=lifecycle-a items=as%20found,others%20changed new=-,-
+/app/settings media-path cleared ways=unset value=lifecycle-1 items=as%20found,others%20changed new=-,-
+/app/settings registry-mirrors cleared ways=empty value=*:192.0.2.1 items=as%20found,others%20changed new=,
+/app/settings router-ip cleared ways=unset value=192.0.2.1 items=as%20found,others%20changed new=-,-
+/app/settings show-in-webfig cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /caps-man/aaa called-format cleared ways=mac:ssid value=mac items=as%20found,others%20changed new=mac:ssid,mac:ssid
 /caps-man/aaa interim-update cleared ways=empty,0,disabled value=10s items=as%20found,others%20changed new=disabled,disabled
 /caps-man/aaa mac-caching cleared ways=empty,0,disabled value=10s items=as%20found,others%20changed new=disabled,disabled
@@ -679,6 +703,11 @@
 /interface/lte/apn use-network-apn cleared ways=no value=yes items=needed,other,full new=false,false,false
 /interface/lte/apn use-peer-dns cleared ways=yes value=no items=needed,other,full new=true,true,true
 /interface/lte/apn user unknown # measured on 1 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it
+/interface/lte/settings esim-channel cleared ways=auto value=at items=as%20found,others%20changed new=auto,auto
+/interface/lte/settings firmware-path unknown # measured on 0 item(s), and it takes two: as found: t012a not written: the probe does not write /interface/lte/settings firmware-path=t012a: A modem that loads its firmware from the router does not start with another path. firmware is what a router without a change has., t012b not written: the probe does not write /interface/lte/settings firmware-path=t012b: A modem that loads its firmware from the router does not start with another path. firmware is what a router without a change has.
+/interface/lte/settings info-polling-interval unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/lte/settings link-recovery-timer cleared ways=120 value=86400 items=as%20found,others%20changed new=120,120
+/interface/lte/settings mode unknown # measured on 0 item(s), and it takes two: as found: auto is what a new item has, mbim not written: the probe does not write /interface/lte/settings mode=mbim: Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way back needs a restart of the router.
 /interface/macvlan arp cleared ways=enabled value=disabled items=needed,full new=enabled,enabled
 /interface/macvlan arp-accept cleared ways=no value=yes items=needed,full new=false,false
 /interface/macvlan arp-timeout cleared ways=empty,0,auto value=10s items=needed,full new=auto,auto
@@ -2077,6 +2106,9 @@
 /ip/neighbor/discovery-settings mode cleared ways=tx-and-rx value=rx-only items=as%20found,others%20changed new=tx-and-rx,tx-and-rx
 /ip/neighbor/discovery-settings protocol cleared ways=cdp%2Clldp%2Cmndp value=cdp items=as%20found,others%20changed new=cdp%2Clldp%2Cmndp,cdp%2Clldp%2Cmndp
 /ip/pool next-pool cleared ways=none,no value=t012-extra1 items=needed,other new=-,-
+/ip/reverse-proxy certificate cleared ways=none,no value=t012-cert1 items=needed,other,full new=none,none,none
+/ip/reverse-proxy disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.; other: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.; full: no item without it: the probe does not write /ip/reverse-proxy disabled=no: The first rule that is on opens the port of the reverse-proxy service, which a router can have on 443 as www-ssl does. One of the two then cannot listen, and REST over https:// may be the one.
+/ip/reverse-proxy vrf cleared ways=main value=t012-extra1 items=needed,other,full new=main,main,main
 /ip/route blackhole unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /ip/route check-gateway cleared ways=unset value=arp items=needed,full new=-,-
 /ip/route disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/route disabled=no: a route can take the way back from the connection; full: no item without it: the probe does not write /ip/route disabled=no: a route can take the way back from the connection
@@ -2088,6 +2120,17 @@
 /ip/route scope cleared ways=unset value=1 items=needed,full new=-,-
 /ip/route target-scope cleared ways=unset value=1 items=needed,full new=-,-
 /ip/route vrf-interface cleared ways=unset value=bridge items=needed,full new=-,-
+/ip/service/webserver acme-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver crl-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver graphs-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver graphs-secure cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver index-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver index-secure cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver rest-plain unknown # measured on 0 item(s), and it takes two: as found: yes is what a new item has, no not written: the probe does not write /ip/service/webserver rest-plain=no: With no the probe and the test lose the router when they connect with http://. Over the API it can be no, too.
+/ip/service/webserver rest-secure unknown # measured on 0 item(s), and it takes two: as found: yes is what a new item has, no not written: the probe does not write /ip/service/webserver rest-secure=no: With no the probe and the test lose the router when they connect with https://. Over the API it can be no, too.
+/ip/service/webserver scep-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver webfig-plain cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/ip/service/webserver webfig-secure cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ip/settings accept-redirects cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/settings accept-source-route cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/settings allow-fast-path cleared ways=yes value=no items=as%20found,others%20changed new=true,true
@@ -3068,6 +3111,15 @@
 /tool/romon/port disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /tool/romon/port disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /tool/romon/port disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /tool/romon/port forbid cleared ways=no value=yes items=needed,full new=false,false
 /tool/romon/port secrets cleared ways=empty value=t012a items=needed,full new=,
+/tool/sms allowed-number cleared ways=unset,empty value=+447700900001 items=as%20found,others%20changed new=,
+/tool/sms channel cleared ways=0 value=1 items=as%20found,others%20changed new=0,0
+/tool/sms polling cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms port unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has, serial0 not written: the probe does not write /tool/sms port=serial0: A serial port can be the console of the router, and only one program can use it. With a modem the router starts to read its messages, and gives it the PIN.
+/tool/sms receive-enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms remove-sent-sms-after-send cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/tool/sms secret cleared ways=empty value=t012a items=as%20found,others%20changed new=,
+/tool/sms sim-pin unknown # it is a secret, and the probe writes one only to an item of its own
+/tool/sms sms-storage cleared ways=sim value=modem items=as%20found,others%20changed new=sim,sim
 /tool/sniffer file-limit cleared ways=1000 value=10 items=as%20found,others%20changed new=1000,1000
 /tool/sniffer file-name cleared ways=empty value=t012a items=as%20found,others%20changed new=,
 /tool/sniffer filter-cpu cleared ways=empty value=1 items=as%20found,others%20changed new=,

@@ -119,10 +119,11 @@ func ResourceUserManagerLimitation() *schema.Resource {
 			DiffSuppressFunc: timeOrWordEqual("disabled"),
 		},
 		"reset_counters_start_time": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Default:     "1970-01-01 00:00:00",
-			Description: "Static date and time value from which `reset_counters_interval` is calculated.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Default:          "1970-01-01 00:00:00",
+			Description:      "Static date and time value from which `reset_counters_interval` is calculated.",
+			DiffSuppressFunc: zeroReadAs("1970-01-01 00:00:00"),
 		},
 		"transfer_limit": {
 			Type:         schema.TypeInt,

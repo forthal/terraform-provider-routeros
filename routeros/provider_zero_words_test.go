@@ -41,6 +41,7 @@ var zeroWordGroups = []zeroWordGroup{
 		{resource: "routeros_ip_hotspot", attribute: "login_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ip_hotspot_user_profile", attribute: "idle_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ipv6_dhcp_relay", attribute: "delay_threshold", word: "none", other: "10s", time: true},
+		{resource: "routeros_tool_email", attribute: "port", word: "25", other: "2525"},
 	}, bodies: map[string]string{
 		"routeros_interface_bonding":       `name = "zero-bonding"` + "\n" + `slaves = ["ether3", "ether4"]`,
 		"routeros_interface_bridge":        `name = "zero-bridge"`,
@@ -65,9 +66,13 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_interface_wireless_security_profiles": `name = "zero"`,
 	}},
 	{name: "user-manager", pkg: "user-manager", words: []zeroWord{
+		{resource: "routeros_user_manager_attribute", attribute: "vendor_id", word: "standard", other: "Cisco", removed: true},
 		{resource: "routeros_user_manager_limitation", attribute: "reset_counters_interval",
 			word: "disabled", other: "10s", time: true, removed: true},
+		{resource: "routeros_user_manager_limitation", attribute: "reset_counters_start_time",
+			word: "1970-01-01 00:00:00", other: "2030-01-01 00:00:00", removed: true},
 	}, bodies: map[string]string{
+		"routeros_user_manager_attribute":  `name = "zero"` + "\n" + `type_id = 244`,
 		"routeros_user_manager_limitation": `name = "zero"`,
 	}},
 }
@@ -75,7 +80,7 @@ var zeroWordGroups = []zeroWordGroup{
 const zeroWordBridge = `interface = routeros_interface_bridge.zero.name`
 
 // zeroWordSettings are the menus without items.
-var zeroWordSettings = []string{"/caps-man/aaa"}
+var zeroWordSettings = []string{"/caps-man/aaa", "/tool/e-mail"}
 
 func (z zeroWord) path() string {
 	path, _ := testAccProvider.ResourcesMap[z.resource].Schema[MetaResourcePath].Default.(string)

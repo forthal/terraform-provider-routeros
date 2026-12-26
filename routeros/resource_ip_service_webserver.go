@@ -35,14 +35,16 @@ func ResourceIpServiceWebserver() *schema.Resource {
 		"index_plain": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "The start page and its files, over HTTP. `false` takes effect only while `webfig_plain` and " +
-				"`graphs_plain` are `false`, too.",
+			Description: "The start page and its files, over HTTP. `false` has an effect only while WebFig and the " +
+				"graphs are off over HTTP, too, so a plan with one of them on is refused. When `webfig_plain` " +
+				"and `graphs_plain` are turned off, the page can stay on: `index_plain = false` turns it off.",
 		},
 		"index_secure": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "The start page and its files, over HTTPS. `false` takes effect only while `webfig_secure` and " +
-				"`graphs_secure` are `false`, too.",
+			Description: "The start page and its files, over HTTPS. `false` has an effect only while WebFig and the " +
+				"graphs are off over HTTPS, too, so a plan with one of them on is refused. When `webfig_secure` " +
+				"and `graphs_secure` are turned off, the page can stay on: `index_secure = false` turns it off.",
 		},
 		"rest_plain": {
 			Type:        schema.TypeBool,
@@ -79,10 +81,15 @@ func ResourceIpServiceWebserver() *schema.Resource {
 			"null`. If `routeros_ip_service` turns `www` or `www-ssl` on, give it a `depends_on` with this " +
 			"resource, so that the parts are off before the service starts. To remove lines here and turn " +
 			"the service off, turn it off and apply that first: in one apply, Terraform turns the parts on " +
-			"before it turns the service off. `terraform destroy` leaves the values on the router.",
-		CreateContext: DefaultSystemCreate(resSchema),
+			"before it turns the service off. RouterOS turns the start page (`index_plain`, `index_secure`) " +
+			"on with WebFig and with the graphs, and leaves it on when they are turned off. The provider " +
+			"keeps a start page off that is off on the router and not in the configuration. `terraform " +
+			"destroy` leaves the values on the router.",
+		// CreateContext (own): The same would turn on a start page that only the router has off.
+		CreateContext: writeWebserver(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
-		UpdateContext: DefaultSystemUpdate(resSchema),
+		// UpdateContext (own): The same.
+		UpdateContext: writeWebserver(resSchema),
 		DeleteContext: DefaultSystemDelete(resSchema),
 
 		Importer: &schema.ResourceImporter{
@@ -90,5 +97,7 @@ func ResourceIpServiceWebserver() *schema.Resource {
 		},
 
 		Schema: resSchema,
+		// CustomizeDiff (own): RouterOS turns the start page on again while WebFig or the graphs are on.
+		CustomizeDiff: webserverIndexDiff,
 	}
 }

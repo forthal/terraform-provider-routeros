@@ -1,5 +1,5 @@
 # routeros_ip_service_webserver (Resource)
-What the web server of the router offers over HTTP (`_plain`) and over HTTPS (`_secure`). A part that is off answers 403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or `rest_secure = false` (`https://`). **A line that is removed from the configuration turns its part on again**, which the plan shows as `false -> null`. If `routeros_ip_service` turns `www` or `www-ssl` on, give it a `depends_on` with this resource, so that the parts are off before the service starts. To remove lines here and turn the service off, turn it off and apply that first: in one apply, Terraform turns the parts on before it turns the service off. `terraform destroy` leaves the values on the router.
+What the web server of the router offers over HTTP (`_plain`) and over HTTPS (`_secure`). A part that is off answers 403. A provider that connects over REST loses the router with `rest_plain = false` (`http://`) or `rest_secure = false` (`https://`). **A line that is removed from the configuration turns its part on again**, which the plan shows as `false -> null`. If `routeros_ip_service` turns `www` or `www-ssl` on, give it a `depends_on` with this resource, so that the parts are off before the service starts. To remove lines here and turn the service off, turn it off and apply that first: in one apply, Terraform turns the parts on before it turns the service off. RouterOS turns the start page (`index_plain`, `index_secure`) on with WebFig and with the graphs, and leaves it on when they are turned off. The provider keeps a start page off that is off on the router and not in the configuration. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform
@@ -20,8 +20,8 @@ resource "routeros_ip_service_webserver" "webserver" {
 - `crl_plain` (Boolean) Certificate revocation lists, over HTTP.
 - `graphs_plain` (Boolean) The graphs of `/tool/graphing`, over HTTP.
 - `graphs_secure` (Boolean) The graphs of `/tool/graphing`, over HTTPS.
-- `index_plain` (Boolean) The start page and its files, over HTTP. `false` takes effect only while `webfig_plain` and `graphs_plain` are `false`, too.
-- `index_secure` (Boolean) The start page and its files, over HTTPS. `false` takes effect only while `webfig_secure` and `graphs_secure` are `false`, too.
+- `index_plain` (Boolean) The start page and its files, over HTTP. `false` has an effect only while WebFig and the graphs are off over HTTP, too, so a plan with one of them on is refused. When `webfig_plain` and `graphs_plain` are turned off, the page can stay on: `index_plain = false` turns it off.
+- `index_secure` (Boolean) The start page and its files, over HTTPS. `false` has an effect only while WebFig and the graphs are off over HTTPS, too, so a plan with one of them on is refused. When `webfig_secure` and `graphs_secure` are turned off, the page can stay on: `index_secure = false` turns it off.
 - `rest_plain` (Boolean) The REST API, over HTTP. `false` locks out a provider with an `http://` address.
 - `rest_secure` (Boolean) The REST API, over HTTPS. `false` locks out a provider with an `https://` address.
 - `scep_plain` (Boolean) The SCEP server, over HTTP.

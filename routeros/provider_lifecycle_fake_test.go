@@ -42,6 +42,8 @@ type fakeRouter struct {
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
+	// down answers each request about a menu with an error.
+	down bool
 	// keeps, when set, returns the error for the removal of an item that RouterOS does not remove.
 	keeps func(menu string, item MikrotikItem) string
 }
@@ -182,6 +184,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(http.StatusOK, []MikrotikItem{})
 		return
 	}
+	if f.down {
+		reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "interrupted"})
+		return
+	}
 	for field, v := range sent {
 		if message := f.refuses[strings.TrimSuffix(field+"="+v, "=")]; message != "" {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
@@ -270,10 +276,9 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 					if item["allowed-number"] != "" && menu == "/tool/sms" { // Every write clears the numbers that it does not have.
 						item["allowed-number"] = ""
 					}
-					for _, by := range []string{"webfig-plain", "graphs-plain", "webfig-secure", "graphs-secure"} {
-						_, over, _ := strings.Cut(by, "-")
-						if _, ok := sent["index-"+over]; !ok && menu == "/ip/service/webserver" && BoolFromMikrotikJSON(sent[by]) {
-							item["index-"+over] = "yes" // Whether it is so, too, when the write has index, is not measured.
+					for index, parts := range webserverNeedsIndex { // One that is written as on turns the start page on.
+						if menu == webserverPath && slices.ContainsFunc(parts, func(part string) bool { return BoolFromMikrotikJSON(sent[SnakeToKebab(part)]) }) {
+							sent[SnakeToKebab(index)] = "yes"
 						}
 					}
 					item.set(sent)

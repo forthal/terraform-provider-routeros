@@ -72,11 +72,11 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `arp_hardware_type` (String) ARP hardware type: a number from 0 to 65535, also with a `!` in front. This is normally Ethernet (Type 1).
 - `arp_opcode` (String) Action to take if a packet is matched by the rule
 - `arp_packet_type` (String) ARP Packet Type
-- `arp_src_address` (String) ARP source IP address.
+- `arp_src_address` (String) ARP source IP address. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length.
 - `arp_src_mac_address` (String) ARP source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `comment` (String)
 - `disabled` (Boolean)
-- `dst_address` (String) Destination IP address (only if MAC protocol is set to IP).
+- `dst_address` (String) Destination IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `dst_mac_address` (String) Destination MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `dst_port` (String) List of destination port numbers or port number ranges.
 - `in_bridge` (String) Bridge interface through which the packet is coming in.
@@ -102,7 +102,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `place_before` (String) Before which position the rule will be inserted.  
 	> Please check the effect of this option, as it does not work as you think!  
 	> Best way to use in conjunction with a data source. See [example](../data-sources/ip_firewall.md#example-usage).
-- `src_address` (String) Source port number or range (only for TCP or UDP protocols).
+- `src_address` (String) Source IP address (only if MAC protocol is set to IP). A single address needs its length, `192.0.2.1/32`. A netmask can stand in the place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`.
 - `src_mac_address` (String) Source MAC address. A MAC address with a mask, `02:00:00:00:00:01/FF:FF:FF:FF:FF:FF` for one address, also with a `!` in front.
 - `src_port` (String) List of source port numbers or port number ranges.
 - `stp_flags` (String) Match packets with a certain packet mark.

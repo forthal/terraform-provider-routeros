@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"log"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -1063,6 +1064,38 @@ func ImplicitSingleHostCIDR4(k, old, new string, d *schema.ResourceData) bool {
 }
 func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
 	return new == old+"/128"
+}
+
+// parseNetwork reads an address or a network with its length or netmask, also after a `!`. A single address is a network
+// of its own.
+func parseNetwork(s string) (network netip.Prefix, negated, ok bool) {
+	s, negated = strings.CutPrefix(s, "!")
+	host, length, hasLength := strings.Cut(s, "/")
+	address, err := netip.ParseAddr(host)
+	if err != nil || address.Zone() != "" {
+		return network, negated, false
+	}
+	if !hasLength {
+		return netip.PrefixFrom(address, address.BitLen()), negated, true
+	}
+	if address.Is4() && strings.Contains(length, ".") {
+		bits, ok := netmaskLength(length)
+		return netip.PrefixFrom(address, bits), negated, ok
+	}
+	network, err = netip.ParsePrefix(s)
+	return network, negated, err == nil
+}
+
+// singleHostEqual compares addresses and networks as RouterOS shows them: a single address with its length
+// (2001:db8::1/128 for 2001:db8::1) or without, and the length for a netmask, also after a `!`. An IPv6 address can be
+// written in any form, and RouterOS keeps only the network of 2001:db8::77/64, but all of 192.0.2.77/24.
+func singleHostEqual(_, old, new string, _ *schema.ResourceData) bool {
+	o, notOld, ok1 := parseNetwork(old)
+	n, notNew, ok2 := parseNetwork(new)
+	if ok1 && ok2 && o.Addr().Is6() && n.Addr().Is6() {
+		o, n = o.Masked(), n.Masked()
+	}
+	return ok1 && ok2 && o == n && notOld == notNew
 }
 
 func buildReadFilter(m map[string]any) []string {

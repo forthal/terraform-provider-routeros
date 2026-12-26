@@ -8,13 +8,11 @@ replaced: {}
 secrets: {}
 not_secrets:
   auth_key: The number of a key in /system/ntp/key and not the key.
-wrap: {to: waitForNtpKey, why: "RouterOS does not know the number of a new key at once."}
 setup:
   needs:
     - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
     - {menu: /system/ntp/key, set: {key-id: "102", key-val: t012-extra2}}
 removal:
-  none: [auth_key]
   keep: [disabled]
 example: |
   resource "routeros_system_ntp_client_servers" "first" {

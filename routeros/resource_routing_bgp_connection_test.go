@@ -435,7 +435,7 @@ resource "routeros_routing_bgp_connection" "test" {
 func testBGPConnectionSet(t *testing.T, name, param, value string) {
 	t.Helper()
 	const path = "/routing/bgp/connection"
-	c := testAccProvider.Meta().(Client)
+	c := testProviderClientOf(t)
 	items, err := ReadItemsFiltered([]string{"name=" + name}, path, c)
 	if err != nil || len(*items) != 1 {
 		t.Fatalf("BGP connection %s: %v %v", name, items, err)
@@ -458,7 +458,11 @@ func testAccBGPConnectionWithoutOutput(c, extra string) string {
 // connection.
 func testBGPConnectionHasNo(name, prefix string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		items, err := ReadItemsFiltered([]string{"name=" + name}, "/routing/bgp/connection", testAccProvider.Meta().(Client))
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		items, err := ReadItemsFiltered([]string{"name=" + name}, "/routing/bgp/connection", c)
 		if err != nil {
 			return err
 		}

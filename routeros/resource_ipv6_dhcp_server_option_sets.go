@@ -18,7 +18,7 @@ func ResourceIpv6DhcpServerOptionSets() *schema.Resource {
 		"options": {
 			Type:        schema.TypeSet,
 			Optional:    true,
-			Description: "The list of options. RouterOS refuses to add a set without any.",
+			Description: "The list of options. RouterOS refuses to add an item without it.",
 			Elem:        &schema.Schema{Type: schema.TypeString},
 		},
 	}

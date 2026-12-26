@@ -362,7 +362,7 @@ func TestSafeToChange(t *testing.T) {
 
 func TestProbeKept(t *testing.T) {
 	dir := t.TempDir()
-	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt")}
+	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt"), filepath.Join(dir, "addresses.txt")}
 	dns := func(path string) bool { return strings.HasPrefix(path, "/ip/dns") }
 	if got, err := files.kept(dns, false); err != nil || len(got.args)+len(got.menus)+len(got.cleared) != 0 {
 		t.Errorf("no file: %v %v", got, err)

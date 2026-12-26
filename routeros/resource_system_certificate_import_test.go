@@ -602,7 +602,11 @@ func checkNoTemporaryFile(c Client) error {
 }
 
 func testCheckNoTemporaryFile(*terraform.State) error {
-	return checkNoTemporaryFile(testAccProvider.Meta().(Client))
+	c, err := testProviderClient()
+	if err != nil {
+		return err
+	}
+	return checkNoTemporaryFile(c)
 }
 
 func testAccSystemCertificatesImportContentConfig(setting string) string {

@@ -894,9 +894,16 @@ func keepUndoneState(resources map[string]*schema.Resource) {
 	}
 }
 
+// wrappedClient is a client around another one.
+type wrappedClient interface{ under() Client }
+
 func usesSafeMode(m interface{}) bool {
-	if bulk, ok := m.(*bulkReadClient); ok {
-		m = bulk.Client
+	for {
+		w, ok := m.(wrappedClient)
+		if !ok {
+			break
+		}
+		m = w.under()
 	}
 	_, ok := m.(*safeModeClient)
 	return ok

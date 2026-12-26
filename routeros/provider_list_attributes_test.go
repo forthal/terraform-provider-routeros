@@ -442,6 +442,27 @@ func TestNormalizePrefix(t *testing.T) {
 	}
 }
 
+// Only the way to write an address is no change: neither its interface nor a length is a detail.
+func TestAddressListEqual(t *testing.T) {
+	r := &schema.Resource{Schema: map[string]*schema.Schema{
+		"a": {Type: schema.TypeSet, Optional: true, Elem: ListElem(), DiffSuppressFunc: addressListEqual},
+	}}
+	for _, c := range []struct {
+		old, new []string
+		change   bool
+	}{
+		{[]string{"2001:db8::1", "fe80::1%ether1"}, []string{"FE80:0:0::1%ether1", "2001:DB8:0:0::1"}, false},
+		{[]string{"fe80::1%ether1"}, []string{"fe80::1%ether2"}, true},
+		{[]string{"2001:db8::1"}, []string{"2001:db8::1/128"}, true},
+		{[]string{"2001:db8::1"}, []string{"2001:db8::1", "2001:db8::2"}, true},
+		{[]string{"2001:db8::1"}, nil, true},
+	} {
+		if got := listAttributePlans(t, r, "a", c.old, c.new); got != c.change {
+			t.Errorf("%v to %v: a change is planned: %v, want %v", c.old, c.new, got, c.change)
+		}
+	}
+}
+
 // The plan of a list or a set of prefixes, old in the state and new in the
 // configuration.
 func TestPrefixListEqual(t *testing.T) {
@@ -793,6 +814,43 @@ func TestNewRuleWithEmptyLists(t *testing.T) {
 				t.Errorf("%s: sends %s = %q", name, attr, v)
 			}
 		}
+	}
+}
+
+// An empty list in a new item of a generated resource sends nothing, and one that empties the list of an item is sent.
+func TestQuietLists(t *testing.T) {
+	seen := 0
+	for name, function := range generatedResources {
+		r := function()
+		for _, field := range generatedQuietLists[r.Schema[MetaResourcePath].Default.(string)] {
+			attr := KebabToSnake(field)
+			seen++
+			if r.Schema[attr] == nil {
+				t.Errorf("%s has no %s", name, attr)
+				continue
+			}
+			empty := cty.ListValEmpty(cty.String)
+			if r.Schema[attr].Type == schema.TypeSet {
+				empty = cty.SetValEmpty(cty.String)
+			}
+			for _, id := range []string{"", "*1"} {
+				d, err := schema.InternalMap(r.Schema).Data(&terraform.InstanceState{ID: id, Attributes: map[string]string{"id": id, attr + ".#": "0"}},
+					&terraform.InstanceDiff{Attributes: map[string]*terraform.ResourceAttrDiff{attr + ".#": {Old: "1", New: "0"}},
+						RawConfig: rawConfigFor(r, map[string]cty.Value{attr: empty})})
+				if err != nil {
+					t.Fatal(err)
+				}
+				item, _ := TerraformResourceDataToMikrotik(r.Schema, d)
+				_, set := item[field]
+				_, unset := item["!"+field]
+				if (set || unset) != (id != "") {
+					t.Errorf("%s with the ID %q: sent %#v for an empty %s", name, id, item, attr)
+				}
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no list")
 	}
 }
 

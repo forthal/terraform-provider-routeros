@@ -16,7 +16,6 @@ careful:
       tracking. Nothing jumps to a chain of one's own.
 skipped:
   bytes: A counter.
-  invalid: RouterOS sets it a moment after a change, and again when an interface comes or goes.
   packets: A counter.
 removal:
   "no": [log]
@@ -270,7 +269,7 @@ test:
     priority: ["1", "!0"]
     protocol: ["tcp", "tcp"]
     random: ["10", "20"]
-    src_address: ["2001:db8:3::/64", "2001:db8:4::1/128"]
+    src_address: ["2001:db8:3::/64", "2001:db8:4::/64"]
     src_address_list: ["lifecycle-a", "!lifecycle-b"]
     src_address_type: [["unicast"], ["!local"]]
     src_mac_address: ["02:00:00:00:00:01", "!02:00:00:00:00:02"]
@@ -280,6 +279,9 @@ test:
     time: [["8h-16h", "mon", "tue"], ["9h-17h", "sat"]]
     tls_host: ["a.example.com", "!*.example.com"]
     tos: ["16", "32"]
+  spelled:
+    dst_address: {as: "!2001:db8:2::1", why: RouterOS shows a single address with its length.}
+    src_address: {as: "2001:DB8:4:0::77/64", why: RouterOS keeps only the network and the short form of an address.}
   # What cannot be in one rule with the values above: a test of its own for each.
   apart:
     - why: The code belongs to ICMPv6.
@@ -319,6 +321,3 @@ probe:
   protocol: Is 58 read back as icmpv6?
   tcp_flags: In which order are several flags read back?
   tos: Is a mask of 0xff left out when read back?
-  src_address: >-
-    Is /128 left out when read back, also after a `!`? ImplicitSingleHostCIDR6 covers both only if the rest is the
-    same.

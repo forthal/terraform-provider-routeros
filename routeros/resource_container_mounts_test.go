@@ -67,7 +67,11 @@ func testContainerMountsNameId(name string) resource.TestCheckFunc {
 		if err := d.Set("dst", "/config"); err != nil {
 			return err
 		}
-		if diags := ResourceContainerMounts().ReadContext(context.Background(), d, testAccProvider.Meta()); diags.HasError() {
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		if diags := ResourceContainerMounts().ReadContext(context.Background(), d, c); diags.HasError() {
 			return fmt.Errorf("%v", diags)
 		}
 		if !strings.HasPrefix(d.Id(), "*") || d.Get("src") != "/disk1/"+name+"/config" {

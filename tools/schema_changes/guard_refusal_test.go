@@ -337,7 +337,7 @@ func TestAskedMenus(t *testing.T) {
 	}
 	// Written, and read again.
 	dir := t.TempDir()
-	files := probeFiles{filepath.Join(dir, "l", "x.txt"), filepath.Join(dir, "a", "x.txt"), filepath.Join(dir, "c", "x.txt")}
+	files := probeFiles{filepath.Join(dir, "l", "x.txt"), filepath.Join(dir, "a", "x.txt"), filepath.Join(dir, "c", "x.txt"), filepath.Join(dir, "d", "x.txt")}
 	if err := files.write("7.24.8", res); err != nil {
 		t.Fatal(err)
 	}

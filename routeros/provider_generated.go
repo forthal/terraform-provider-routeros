@@ -31,6 +31,12 @@ var generatedUnsettableFields = map[string][]string{
 	"/ipv6/firewall/raw":    {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
 }
 
+// The lists of the new resources that a new item gets only with a value in them.
+var generatedQuietLists = map[string][]string{
+	"/ip/dhcp-server/alert": {"valid-server"},
+	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
+}
+
 var generatedUnsettableSince = map[string]map[string]string{}
 
 var generatedUnreportedValues = map[string]map[string][]string{
@@ -64,9 +70,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"empty": {"address-list", "jump-target", "log-prefix"},
 	},
 	"/system/ntp/client/servers": {
-		"10":  {"max-poll"},
-		"6":   {"min-poll"},
-		"yes": {"iburst"},
+		"10":   {"max-poll"},
+		"6":    {"min-poll"},
+		"none": {"auth-key"},
+		"yes":  {"iburst"},
 	},
 }
 
@@ -90,9 +97,6 @@ var generatedAssumedWays = map[string]map[string][]string{
 	},
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
-	},
-	"/system/ntp/client/servers": {
-		"none": {"auth-key"},
 	},
 }
 

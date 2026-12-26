@@ -74,7 +74,7 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 	}
 
-	return waitForNtpKey(upgradeStringsToLists(&schema.Resource{
+	return waitForReference(upgradeStringsToLists(&schema.Resource{
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),
@@ -85,5 +85,5 @@ func ResourceSystemNtpServer() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}, "broadcast_addresses"))
+	}, "broadcast_addresses"), "auth-key", "/system/ntp/key")
 }

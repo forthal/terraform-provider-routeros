@@ -2,7 +2,8 @@
 # that nobody set, as the probe saw them on a test router (go run ./tools/schema_changes
 # -list-probe). "path * required=...": arguments add refuses to go without; filled=:
 # set for another reason; compared: two items added, so picked= is a value that
-# differs between them (RouterOS picks it), default= one that does not.
+# differs between them (RouterOS picks it), default= one that does not; late=: refused
+# with the value of an item of that menu that is new, and taken a moment later.
 /caps-man/access-list * required= compared
 /caps-man/channel * required=name compared
 /caps-man/configuration * required=name compared
@@ -741,7 +742,7 @@
 /system/logging/action remote-protocol default=udp
 /system/logging/action src-address default=0.0.0.0
 /system/logging/action vrf default=main
-/system/ntp/client/servers * required=address compared
+/system/ntp/client/servers * required=address compared late=auth-key@/system/ntp/key
 /system/ntp/client/servers auth-key default=none
 /system/ntp/client/servers iburst default=true
 /system/ntp/client/servers max-poll default=10

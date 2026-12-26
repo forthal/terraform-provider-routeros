@@ -202,6 +202,7 @@ var generatedClearedMenus = []clearedMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
 		fields: `
+		auth-key=101 | none
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,
@@ -210,3 +211,6 @@ var generatedClearedMenus = []clearedMenu{
 
 // What the probe has tried, and could not measure.
 var generatedUnmeasured = map[string]string{}
+
+// What protects in another menu, and not here.
+var generatedHarmless = map[string]map[string]string{}

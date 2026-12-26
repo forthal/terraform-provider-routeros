@@ -79,6 +79,10 @@ func TestTestValues(t *testing.T) {
 			[]string{`skip: map[lifecycleStep]string{ "import": "A test.", "import by name": "A test.", }`}, ""},
 		{"an import by the ID alone", radius, `extra: [{kind: old, set: Importer, to: "&schema.ResourceImporter{StateContext: schema.ImportStatePassthroughContext}", why: A test.}]`,
 			[]string{`skip: map[lifecycleStep]string{ "import by name": "A test.", }`}, ""},
+		{"one that add refuses to go without, in an old resource, is untested", alert,
+			"existing: true\nattributes: {interface: {description: A test., list: false, habits: [optional]}}\n" +
+				"removal: {keep: [alert_timeout, disabled, interface]}\ntest: {values: null, untested: {interface: A test.}}",
+			nil, "test.values: interface needs values: " + refusedWithout},
 		{"a required one is untested", alert, "test: {values: null, untested: {interface: A test.}}", nil, "gap: test.values: a value of interface, which is required"},
 	} {
 		t.Run(tt.name, func(t *testing.T) {

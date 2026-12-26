@@ -197,6 +197,9 @@ var lifecycleSteps = []lifecycleStep{stepMinimal, stepUpdate, stepDrift, stepSev
 // After each step the values on the router are compared, and the test framework
 // plans again, which has to be empty.
 //
+// A request that RouterOS does not answer ends the test, which names it and tidies up
+// (provider_lifecycle_hang_test.go).
+//
 // Without TF_ACC the same steps run once, against a fake router
 // (provider_lifecycle_fake_test.go): that checks the data and what the provider
 // sends, not what RouterOS makes of it.
@@ -606,13 +609,14 @@ func (r *lifecycleRun) run(t *testing.T) {
 	if r.settings {
 		r.restoreSettings(t, values)
 	}
+	watched := watchHangs(t, r.path)
 
 	test := func(steps ...resource.TestStep) {
 		t.Helper()
 		c := resource.TestCase{
 			// Without clearedServer: the steps check every attribute on the router themselves.
 			ProtoV5ProviderFactories: protoFactories{
-				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(testAccProvider), nil },
+				"routeros": func() (tfprotov5.ProviderServer, error) { return providerServer(watched(testAccProvider)), nil },
 			},
 			Steps:        steps,
 			CheckDestroy: r.checkDestroyed,
@@ -1465,7 +1469,11 @@ func (r *lifecycleRun) checkDestroyed(s *terraform.State) error {
 	if !ok {
 		return fmt.Errorf("%s is not in the state from before the destroy", r.address())
 	}
-	items, err := ReadItems(nil, r.path, testAccProvider.Meta().(Client))
+	c, err := testProviderClient()
+	if err != nil {
+		return err
+	}
+	items, err := ReadItems(nil, r.path, c)
 	if err != nil {
 		return fmt.Errorf("reading %s after the destroy: %w", r.path, err)
 	}

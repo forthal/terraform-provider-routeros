@@ -62,7 +62,7 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Destination address or network. With `!` in front, all others.",
-			DiffSuppressFunc: ImplicitSingleHostCIDR6,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"dst_address_list": {
 			Type:        schema.TypeString,
@@ -257,7 +257,7 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Type:             schema.TypeString,
 			Optional:         true,
 			Description:      "Source address or network. With `!` in front, all others.",
-			DiffSuppressFunc: ImplicitSingleHostCIDR6,
+			DiffSuppressFunc: singleHostEqual,
 		},
 		"src_address_list": {
 			Type:        schema.TypeString,

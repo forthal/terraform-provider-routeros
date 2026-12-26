@@ -145,7 +145,7 @@ func TestChangedSecret(t *testing.T) {
 	}
 }
 
-// The two forms of a WireGuard key are one key, there and in no other secret.
+// The two forms of a private key are one key in every menu, and any other secret has one form.
 func TestAsBeforeWireguardKey(t *testing.T) {
 	made, shown, other := testKeys()
 	for name, tt := range map[string]struct {
@@ -158,7 +158,7 @@ func TestAsBeforeWireguardKey(t *testing.T) {
 		"another key":              {"/interface/wireguard", "private-key", other, true},
 		"no key":                   {"/interface/wireguard", "private-key", "", true},
 		"another secret of a peer": {"/interface/wireguard/peers", "preshared-key", shown, true},
-		"another menu":             {"/m", "private-key", shown, true},
+		"another menu":             {"/m", "private-key", shown, false},
 	} {
 		value := made
 		p := &prober{r: routerFunc(func(s ...string) ([]map[string]string, map[string]string, error) {

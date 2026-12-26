@@ -255,22 +255,29 @@ var harmlessHere = map[string]map[string][]string{
 		"/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
 	},
 	"The provider never clears it.": {"/user": {"password"}},
+	"Each matcher of the rule is in protectiveAttributes by its name.": {
+		"/caps-man/access-list": {"action"}, "/caps-man/provisioning": {"action"},
+		"/interface/wifi/access-list": {"action"}, "/interface/wifi/provisioning": {"action"},
+	},
+	"A plan never clears what the rule matches.":                {"/ip/ipsec/policy": {"action"}},
+	"It says what to write to a log, and lets nothing through.": {"/system/logging": {"action"}},
 }
 
 // A new menu needs a decision: a rule with matchers is in noMatchers, and an attribute
-// that protects in another menu does so here, too, or harmlessHere says why not.
+// that protects in another menu does so here, too, or harmlessHere says why not. A
+// generated resource has that in its own part (harmless).
 func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
-	inOthers, harmless, seen := map[string]bool{}, map[string]bool{}, map[string]bool{}
-	for _, names := range protectiveAttributes {
-		for _, name := range names {
-			inOthers[name] = true
-		}
-	}
+	harmless, seen := map[string]bool{}, map[string]bool{}
 	for _, menus := range harmlessHere {
 		for path, names := range menus {
 			for _, name := range names {
 				harmless[path+" "+name] = true
 			}
+		}
+	}
+	for path, names := range generatedHarmless {
+		for name := range names {
+			harmless[path+" "+name] = true
 		}
 	}
 	for resource, r := range testAccProvider.ResourcesMap {
@@ -279,29 +286,56 @@ func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
 			continue
 		}
 		path := meta.Default.(string)
-		if _, rule := noMatchers[path]; rule {
-			continue
-		}
-		_, chain := r.Schema["chain"]
-		if _, action := r.Schema["action"]; chain && action {
-			t.Errorf("%s: a rule with matchers, and %s is not in noMatchers", resource, path)
-			continue
-		}
+		var clears []string
 		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
-			attr, ok := r.Schema[name]
-			if !ok || !attr.Optional || !inOthers[name] || protects(path, name) || slices.Contains(protectiveFalses[path], name) {
-				continue
+			if attr, ok := r.Schema[name]; ok && attr.Optional {
+				clears = append(clears, name)
 			}
-			if !harmless[path+" "+name] {
-				t.Errorf("%s of %s: it protects in another menu: add it to protectiveAttributes, or to harmlessHere with the reason", name, path)
-			}
+		}
+		_, action := r.Schema["action"]
+		for _, problem := range UndecidedProtection(path, action, clears, func(name string) bool {
 			seen[path+" "+name] = true
+			return harmless[path+" "+name]
+		}) {
+			t.Errorf("%s: %s", resource, problem)
 		}
 	}
 	for name := range harmless {
 		if !seen[name] {
-			t.Errorf("harmlessHere: %s is no such attribute", name)
+			t.Errorf("harmlessHere: %s is no such attribute, or it protects", name)
 		}
+	}
+}
+
+// The rules that have their matchers in protectiveAttributes by name have all of them there: what is left is no matcher.
+func TestProtectiveMatchersByName(t *testing.T) {
+	others := map[string][]string{}
+	for path := range harmlessHere["Each matcher of the rule is in protectiveAttributes by its name."] {
+		for resource, r := range testAccProvider.ResourcesMap {
+			if meta := r.Schema[MetaResourcePath]; meta == nil || meta.Default.(string) != path {
+				continue
+			}
+			for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
+				if attr, ok := r.Schema[name]; ok && attr.Optional && !protects(path, name) {
+					others[resource] = append(others[resource], name)
+				}
+			}
+			slices.Sort(others[resource])
+		}
+	}
+	for resource, want := range map[string][]string{
+		"routeros_capsman_access_list":  {"ap_tx_limit", "client_to_client_forwarding", "client_tx_limit", "comment", "place_before", "radius_accounting"},
+		"routeros_capsman_provisioning": {"comment", "name_prefix", "slave_configurations"},
+		"routeros_wifi_access_list":     {"comment", "place_before", "radius_accounting"},
+		"routeros_wifi_provisioning":    {"comment", "master_configuration", "name_format", "slave_configurations"},
+	} {
+		if got := slices.Compact(others[resource]); !slices.Equal(got, want) {
+			t.Errorf("%s: %q do not protect, want only %q", resource, got, want)
+		}
+		delete(others, resource)
+	}
+	if len(others) > 0 {
+		t.Errorf("%q: add what is no matcher here", others)
 	}
 }
 

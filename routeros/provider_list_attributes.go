@@ -158,6 +158,14 @@ func NotUserProvidedOr(suppress schema.SchemaDiffSuppressFunc) schema.SchemaDiff
 // PrefixListEqual is ListEqual for IPv4 and IPv6 addresses and prefixes.
 var PrefixListEqual = ListEqual(normalizePrefix)
 
+// addressListEqual is ListEqual for addresses without a length, also with an interface (fe80::1%ether1).
+var addressListEqual = ListEqual(func(s string) string {
+	if a, err := netip.ParseAddr(s); err == nil {
+		return a.String()
+	}
+	return s
+})
+
 // normalizePrefix writes a host with its full prefix length, as RouterOS
 // does: 192.0.2.1 becomes 192.0.2.1/32 and 2001:db8::1 2001:db8::1/128. Host
 // bits are kept: 192.0.2.1/24 differs from 192.0.2.0/24, so a mistyped prefix

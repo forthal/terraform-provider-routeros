@@ -1,6 +1,10 @@
 package routeros
 
-import "slices"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // protectiveAttributes are the attributes that protect the router or its clients:
 // without one, the router can let in, let through or accept more than before, or
@@ -17,7 +21,7 @@ var protectiveAttributes = map[string][]string{
 	"/caps-man/datapath":          {"interface_list", "vlan_mode"},
 	"/caps-man/manager":           {"ca_certificate", "certificate", "require_peer_certificate"},
 	"/caps-man/manager/interface": {"forbid"},
-	"/caps-man/provisioning":      {"common_name_regexp", "identity_regexp", "ip_address_ranges", "radio_mac"},
+	"/caps-man/provisioning":      {"common_name_regexp", "hw_supported_modes", "identity_regexp", "ip_address_ranges", "radio_mac"},
 	"/caps-man/security": {
 		"authentication_types", "disable_pmkid", "eap_methods", "encryption", "group_encryption", "passphrase",
 	},
@@ -40,7 +44,7 @@ var protectiveAttributes = map[string][]string{
 	},
 	"/interface/wifi/capsman":      {"ca_certificate", "certificate", "interfaces", "require_peer_certificate"},
 	"/interface/wifi/datapath":     {"bridge_horizon", "client_isolation", "interface_list"},
-	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp"},
+	"/interface/wifi/provisioning": {"address_ranges", "common_name_regexp", "identity_regexp", "supported_bands"},
 	"/interface/wifi/security": {
 		"authentication_types", "dh_groups", "disable_pmkid", "eap_certificate_mode", "eap_methods", "eap_tls_certificate",
 		"encryption", "group_encryption", "management_encryption", "management_protection", "multi_passphrase_group",
@@ -126,6 +130,37 @@ var protectiveFalses = map[string][]string{
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},
 	"/ipv6/address":            {"advertise"},
+}
+
+// UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan
+// can clear. A rule with matchers has to be in noMatchers, or harmless for its action: rule is for each menu of items with
+// an action, also without a chain, such as /ip/proxy/access. And an attribute that protects in another menu is in one of the
+// tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
+func UndecidedProtection(menu string, rule bool, clears []string, harmless func(attribute string) bool) []string {
+	if _, decided := noMatchers[menu]; decided {
+		return nil
+	}
+	if rule && !harmless("action") {
+		return []string{"it has an action, so it is a rule with matchers: add " + menu + " to noMatchers (routeros/provider_protective_attributes.go), " +
+			"with the attributes that do not say which traffic it is for; or say in harmless for action why it is none"}
+	}
+	var out []string
+	for _, name := range clears {
+		if protects(menu, name) || slices.Contains(protectiveFalses[menu], name) || harmless(name) {
+			continue
+		}
+		var others []string
+		for _, other := range slices.Sorted(maps.Keys(protectiveAttributes)) {
+			if slices.Contains(protectiveAttributes[other], name) {
+				others = append(others, other)
+			}
+		}
+		if len(others) > 0 {
+			out = append(out, name+" protects in "+strings.Join(others[:min(3, len(others))], ", ")+": add it to protectiveAttributes for "+menu+
+				" (routeros/provider_protective_attributes.go), or say in harmless why it does not protect here")
+		}
+	}
+	return out
 }
 
 // noMatchers are the attributes of a rule that do not say which traffic it is for.

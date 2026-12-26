@@ -121,7 +121,9 @@ generator writes: change the own part, never the file.
 The tests are a part of it, and not an extra: the test creates the item, plans
 again, changes every attribute to a second value, changes the item behind the back
 of Terraform, adds a second item, imports it, and leaves out each attribute. Without
-a router it runs on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. An
+a router it runs on a fake one (`go test ./routeros`), with `TF_ACC` on RouterOS. A
+request that RouterOS does not answer in 30 s ends the test, which names the request, waits
+for the router and removes what it had added. An
 attribute without two values, and without a reason in `test`, is a gap.
 
 An argument that is a secret needs one thing by hand: `TestSecretItems` fails until
@@ -218,6 +220,7 @@ more than fill `resSchema` and return the resource.
 | `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
+| `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
 | `rename` | Attribute and argument, where the name does not follow: `romon_id: id` |
 | `blocks` | What `export.filter-chain` is in: `type` is `list` (a block, with `export.filter_chain` in `attributes`) or `map` |
@@ -228,7 +231,7 @@ more than fill `resSchema` and return the resource.
 | `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
-| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. Only with `existing`: `habits` and `default` (`habits.go`) |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. `quiet` says of a list, only where the probe could not add an item, whether an add leaves it out when it is empty. Only with `existing`: `habits` and `default` (`habits.go`) |
 | `test` | Values, configuration and exceptions for the test: see below, and TESTING.md |
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
@@ -293,6 +296,50 @@ reason in `habits.go`: `unchecked` (any value passes), `uncompared`, `computed`,
 Code goes into `routeros/resource_<name>_own.go`, and the own part names the
 function.
 
+### What the generator does by itself
+
+A mistake that showed in one resource is a rule for all that are new:
+
+- An address (`addresses/`, below) gets the comparison and the check that fit what
+  RouterOS did with it.
+- An argument that `add` refuses to go without (`missing =options=`) is required. In a
+  resource that has always had it as optional the documentation says so, and the test
+  gives a value in every step.
+- A reference that RouterOS does not take from a new item at once (`late=` in `added/`)
+  makes the resource try again (`waitForReference`). One release that says so is enough.
+- An empty list in a new item sends nothing, unless a new item has values there on some
+  release. Where the probe has not added an item, `quiet` has to say it.
+- `invalid` and `inactive`, which RouterOS changes by itself, are no attributes. An entry
+  in `attributes` brings one back.
+- `raw_value` next to a `value` is sensitive.
+- A private key is compared as the number that it is (`sameTrimmedKey`).
+
+### Addresses
+
+`addresses/<version>.txt` has what RouterOS showed after each way to write an address:
+
+```
+/interface/bridge/filter src-address 192.0.2.1=refused 192.0.2.77/24=refused 192.0.2.1/32=192.0.2.1/32 192.0.2.0/255.255.255.0=192.0.2.0/24
+```
+
+The probe asks each argument alone, on an item of its own: with two in one item RouterOS
+names only the first one that it refuses. One with an interface behind the address in
+its syntax gets `fe80::1%bridge`, too. An answer has `%25` for `%`, as in all files of
+the probe. The syntax does not tell, and arguments of one menu differ: `arp-src-address`
+of the same rule keeps `192.0.2.77/24`. The generator takes the first comparison and the
+first check (`AddressComparisons` and `AddressChecks` in
+`routeros/provider_schema_helpers.go`) that agree with every answer, and without one it
+is a gap. `router.example` is no address: an argument that takes it gets no check.
+Without an answer the generator stops, for an IPv4 address as for an IPv6 one: measure
+it, or have both a `DiffSuppressFunc` and a `ValidateFunc` in `own` (`to: ""` for none).
+So it is in menus with settings and menus without `set`, which are not asked. A list
+needs only the first. A list gets `addressListEqual` where RouterOS only writes an IPv6
+address in its short form, and is a gap where it does more. A `DiffSuppressFunc` or a
+`ValidateFunc` in `own` next to an answer is an error: most are a guess from before it.
+One that is right all the same says why, with `despite:` and what the answers give
+(`despite: singleHostEqual`, or `none`). Where the answer depends on another argument,
+as for a binding of the DHCPv6 server, it is `unknown`.
+
 ### What clears an attribute
 
 `cleared/<version>.txt` has what the probe measured, one argument a line:
@@ -334,7 +381,7 @@ neither print nor `get` shows is not compared: the log lists these, and the prob
 not write them. An empty answer of `get` counts as no value where RouterOS says a type
 for it, and as no answer otherwise. A change of another item, or in another menu, is not
 compared, and nobody sees it. The two forms in which RouterOS shows a private key of
-WireGuard count as one key (`sameAsBefore`); every other secret has to be the same text.
+X25519 count as one key (`sameAsBefore`); every other secret has to be the same text.
 
 A secret of such an item the probe never writes, not even the value it has read, as that
 can be a mask or another form of it. Where it can add an item it leaves alone the ones
@@ -353,7 +400,10 @@ the items that the router has: those that the own part allows (`adopted`, and `c
 for that attribute). They are put back, and no other item changes. If the router has only
 one of them, an argument needs others next to it that can change, or it stays `unknown`.
 If the probe may change none, each argument is `unknown` with that reason, and nobody has
-to run it again: `removal: unknown` is then taken.
+to run it again: `removal: unknown` is then taken. Where the items show their own default
+(`default-queue`), what the probe found on two of them is not the one of the others: the
+provider gets no rule, the attribute has to be `Required`, and `TestAccClearFields` checks
+that writing the default of the item brings it back.
 
 The probe enables an item only to measure `disabled`, and only in the menus of
 `enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere
@@ -748,7 +798,11 @@ regexp required`, so not proven required; `compared`: two items were
 added), or `path * unknown # why`, then `path argument default=v` or
 `picked=v`, with `json=` on 7.26, for each value a new item has that nobody
 set. On 7.26 a JSON array there is a list verdict too, for arguments the
-probe did not write.
+probe did not write. `late=auth-key@/system/ntp/key` in the
+first line is an argument that RouterOS refused with the value of an item of that menu
+that the probe had just added, and took within ten seconds. The items of
+`needs` need names of their own for it: two with the same one in different menus leave
+the argument out.
 
 For every release with a `lists/` file, an attribute only the probe can
 decide (a list attribute, or a string the syntax describes as an address, a

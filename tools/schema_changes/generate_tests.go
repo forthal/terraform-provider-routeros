@@ -424,6 +424,7 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 	}
 	var b strings.Builder
 	o, t := g.own, g.own.Test
+	t.Required = maps.Clone(t.Required)
 	t.Replaced, t.NotReported, t.Skip = maps.Clone(t.Replaced), maps.Clone(t.NotReported), maps.Clone(t.Skip)
 	add := func(to *map[string]string, name, why string) {
 		if (*to)[name] == "" {
@@ -437,6 +438,12 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		if a.settable() && a.replaces() && hasValues(plan, apart, a.name) {
 			add(&t.Replaced, a.name, cmp.Or(o.Replaced[a.name], "the schema has ForceNew"))
 		}
+	}
+	for _, name := range g.refused {
+		if !hasValues(plan, apart, name) {
+			return nil, fmt.Errorf("%s: test.values: %s needs values: %s", o.Resource, name, refusedWithout)
+		}
+		add(&t.Required, name, refusedWithout+" The schema has always had it as optional.")
 	}
 	for name, why := range o.NotShown {
 		if hasValues(plan, apart, name) {

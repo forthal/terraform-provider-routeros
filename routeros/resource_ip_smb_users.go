@@ -32,9 +32,10 @@ func ResourceIpSmbUsers() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description: "A user of the SMB server. The router has one by itself, `guest`: import it to disable it. A " +
-			"destroy then asks the router to remove it, as any other user. To leave it there, take it out " +
-			"of the state with `terraform state rm` instead.",
+		Description: "A user of the SMB server. The router has one by itself, `guest`: import it to disable it, with " +
+			"`disabled = true`. **After the import, a destroy removes it from the router for good**: one " +
+			"that is added again is a user as any other. To leave it there, take it out of the " +
+			"configuration with a `removed` block that has `destroy = false`, or with `terraform state rm`.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

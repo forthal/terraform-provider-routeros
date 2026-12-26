@@ -257,8 +257,9 @@ removed {
 }
 
 // What a destroy does with the share and the user that the router has by itself, for the log of the job
-// (testAnswer): DeleteItem sends the same. One that is gone is added again, but maybe not as the item of the
-// router (default=true), which TestAccIpSmbBuiltIn needs: so this runs after it, and only on a virtual router.
+// (testAnswer): DeleteItem sends the same. RouterOS 7.24.8, 7.25.3 and 7.26rc4 remove both without an error, and
+// one that is added again has default=false. TestAccIpSmbBuiltIn needs those of the router: so this runs after it,
+// and only on a virtual router.
 func TestAccIpSmbDefaultItems(t *testing.T) {
 	testRequireVirtualRouter(t)
 	testWithClients(t, func(t *testing.T, c Client) {

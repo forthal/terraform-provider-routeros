@@ -4,8 +4,10 @@ docs: https://manual.mikrotik.com/docs/cli-reference/ip/smb/shares/
 description: >-
   A directory of the router that SMB clients can open. The server itself is `routeros_ip_smb`; with `enabled = "auto"`
   it starts with the first share that is not disabled. A share that the router has by itself (`default` is
-  true) is not in the configuration: import it to change or disable it. A destroy then asks the router to remove it, as any
-  other share. To leave it there, take it out of the state with `terraform state rm` instead.
+  true) is not in the configuration: import it to change or disable it. **After the import, a destroy removes it from
+  the router for good**: one that is added again is a share as any other. To only disable it, write `disabled = true`,
+  and later take it out of the configuration with a `removed` block that has `destroy = false`, or with
+  `terraform state rm`.
 replaced: {}
 secrets: {}
 setup:

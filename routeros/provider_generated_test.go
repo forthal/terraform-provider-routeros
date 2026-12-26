@@ -162,7 +162,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
 		},
-		item: MikrotikItem{"disabled": "yes"},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
 	"/system/ntp/client/servers": {
 		needs: []unsettableNeed{
@@ -269,7 +269,7 @@ var generatedClearedMenus = []clearedMenu{
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
 			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
 		},
-		item: MikrotikItem{"disabled": "yes"},
+		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 		fields: `
 		address=2001:db8::1 | ::`,
 	},

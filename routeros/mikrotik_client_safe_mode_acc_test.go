@@ -2,6 +2,7 @@ package routeros
 
 import (
 	"bytes"
+	"cmp"
 	"context"
 	"crypto/rand"
 	"crypto/tls"
@@ -12,6 +13,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -287,7 +289,8 @@ func testKeepingProxy(t *testing.T, c *safeModeClient, word string, stick func()
 
 // When the provider says that the router undid a change, it has: the undo has ended, and a write that was stuck in the
 // connection does not arrive later. That is so for a create, an update and a delete, and what RouterOS does not undo is
-// in the error.
+// in the error. "stuck set" comes right after the numbers in the history got a digit more: in 2.19.0 the group then
+// ended before the rule.
 func TestAccSafeModeUndoIsComplete(t *testing.T) {
 	const filter = "/ip/firewall/filter"
 	rest, safe := testSafeModeRouter(t)
@@ -302,6 +305,10 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 	for _, method := range []crudMethod{crudCreate, crudUpdate, crudDelete} {
 		t.Run("stuck"+strings.ReplaceAll(apiMethodName[method], "/", " "), func(t *testing.T) {
 			t.Cleanup(func() { removeSafeModeItems(t, rest) })
+			if method == crudUpdate { // once, because the next number with a digit more is far away then
+				safeModeHistoryBefore(t, safe(), 0)
+				removeSafeModeItems(t, rest)
+			}
 			var ids []string
 			for n := 1; n <= 3; n++ {
 				ids = append(ids, add(t, safeModeList, safeModeEntry(n)))
@@ -403,6 +410,140 @@ func TestAccSafeModeUndoIsComplete(t *testing.T) {
 			t.Logf("RouterOS keeps an address that a rule did not have before: %v", kept)
 		})
 	}
+	checkSafeModeFree(t, safe())
+}
+
+// safeModeLastChange returns the number of the last change in the history of the router.
+func safeModeLastChange(t *testing.T, c *safeModeClient) uint64 {
+	t.Helper()
+	reply, err := c.run([]string{"/system/history/print", "=.proplist=.id"})
+	if err != nil || len(reply.Re) == 0 {
+		t.Fatalf("the history: %v %v", reply, err)
+	}
+	n, err := strconv.ParseUint(strings.TrimPrefix(reply.Re[0].Map[".id"], "*"), 16, 64) // the newest is the first
+	if err != nil {
+		t.Fatal(err)
+	}
+	return n
+}
+
+// safeModeHistoryBefore makes changes until the next number with a digit more is left changes away, and returns that
+// number. It returns 0 if that takes too many.
+func safeModeHistoryBefore(t *testing.T, c *safeModeClient, left uint64) uint64 {
+	t.Helper()
+	const most = 5000 // some seconds on a CHR
+	entry, err := CreateItem(t.Context(), safeModeEntry(200), safeModeList, c.ApiClient)
+	if err != nil {
+		t.Fatal(err)
+	}
+	last := safeModeLastChange(t, c)
+	next := uint64(0x10)
+	for next <= last+left {
+		next *= 0x10
+	}
+	if next-last > most {
+		t.Logf("the history of the router is at *%X, and *%X is more than %d changes away", last, next, most)
+		return 0
+	}
+	start := time.Now()
+	for n := range next - last - left {
+		disabled := []string{"yes", "no"}[n%2]
+		if _, err := c.run([]string{safeModeList + "/set", "=.id=" + entry.GetID(Id), "=disabled=" + disabled}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Logf("the history went from *%X to *%X in %v", last, safeModeLastChange(t, c), time.Since(start).Round(time.Millisecond))
+	return next
+}
+
+// askSafeModeHistory asks RouterOS for the changes after one, for numbers that the history has and for others, and
+// compares the answers with the order by number and by text.
+func askSafeModeHistory(t *testing.T, c *safeModeClient) {
+	t.Helper()
+	ids := func(query ...string) []string {
+		t.Helper()
+		reply, err := c.run(append([]string{"/system/history/print", "=.proplist=.id"}, query...))
+		if err != nil {
+			t.Fatal(err)
+		}
+		var res []string
+		for _, re := range reply.Re {
+			res = append(res, re.Map[".id"])
+		}
+		return res
+	}
+	number := func(id string) uint64 {
+		t.Helper()
+		n, err := strconv.ParseUint(strings.TrimPrefix(id, "*"), 16, 64)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	start := time.Now()
+	all := ids()
+	took := time.Since(start)
+	falling := slices.IsSortedFunc(all, func(a, b string) int { return cmp.Compare(number(b), number(a)) })
+	t.Logf("the history has %d changes, from %s to %s, the newest first: %v, read in %v", len(all), all[len(all)-1], all[0], falling, took)
+	if len(all) > 100 || !falling {
+		t.Error("the history has more than 100 changes, or not the newest first")
+	}
+	for _, id := range append([]string{"*1", "*9", "*E", "*F", "*10", "*11", "*FE", "*FF", "*100", "*101", "*FFE", "*FFF", "*1000", "*1001", "*10000", "*FFFFF"},
+		all[0], all[len(all)/2], all[len(all)-1]) {
+		var byNumber, byText []string
+		for _, other := range all {
+			if number(other) > number(id) {
+				byNumber = append(byNumber, other)
+			}
+			if other > id {
+				byText = append(byText, other)
+			}
+		}
+		got := ids("?>.id=" + id)
+		t.Logf("after %-7s RouterOS says %3d, by number %3d, by text %3d", id, len(got), len(byNumber), len(byText))
+		if !slices.Equal(got, byText) {
+			t.Errorf("after %s RouterOS does not compare as text: %v", id, got)
+		}
+	}
+}
+
+// The provider sees each of its changes in the history, and none of the older ones, also when the numbers of the
+// history get a digit more: RouterOS compares them as text. Otherwise a group would end early, and the changes before
+// the wrong one would stay. TestAccSafeModeUndoIsComplete/stuck_set shows that with a rule.
+func TestAccSafeModeHistoryNumbers(t *testing.T) {
+	rest, safe := testSafeModeRouter(t)
+	c := safe()
+	next := safeModeHistoryBefore(t, c, 5)
+	if next == 0 {
+		t.Skip("this needs a router with fewer changes")
+	}
+	askSafeModeHistory(t, c)
+	n := 0
+	for _, when := range []string{"while the numbers get a digit more", "after that"} {
+		s, err := c.open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		var writes []*safeModeWrite
+		for i := 1; i <= 10; i++ {
+			n++
+			w := &safeModeWrite{method: crudCreate, url: &URL{Path: safeModeList}, item: safeModeEntry(n)}
+			c.write(s, w)
+			writes = append(writes, w)
+			if w.err != nil || w.silent || w.noUndo || s.changes != i {
+				t.Errorf("%s, write %d: %d changes in the group, none in the history: %v, no undo: %v, %v",
+					when, i, s.changes, w.silent, w.noUndo, w.err)
+			}
+		}
+		if err := c.confirm(s, writes, time.Now()); err != nil {
+			t.Error(err)
+		}
+	}
+	askSafeModeHistory(t, c)
+	if last := safeModeLastChange(t, c); last < next {
+		t.Errorf("the history is at *%X, and has not passed *%X", last, next)
+	}
+	removeSafeModeItems(t, rest)
 	checkSafeModeFree(t, safe())
 }
 

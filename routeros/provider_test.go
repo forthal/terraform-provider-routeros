@@ -636,6 +636,10 @@ func testRestoreItem(t *testing.T, path string, find []string, keys ...string) {
 			if id, ok := before[".id"]; ok && find != nil {
 				item[".id"] = id
 			}
+			if err := keepLostFields(item, path, c); err != nil {
+				t.Errorf("putting back %s %s: %v", path, k, err)
+				continue
+			}
 			if err := c.SendRequest(crudPost, &URL{Path: url}, item, nil); err != nil {
 				t.Errorf("putting back %s %v %s=%s: %v", path, find, k, v, err)
 			}
@@ -664,6 +668,36 @@ func testReadItem(path string, find []string) (MikrotikItem, error) {
 		return nil, fmt.Errorf("%s %v: %d items, want 1", path, find, len(*res))
 	}
 	return (*res)[0], nil
+}
+
+// testCheckMenuValue compares one of the settings of a menu with what the router has.
+func testCheckMenuValue(path, field, want string) resource.TestCheckFunc {
+	return func(*terraform.State) error {
+		item, err := testReadItem(path, nil)
+		if err != nil {
+			return err
+		}
+		if item[field] != want {
+			return fmt.Errorf("%s: %s is %q on the router, want %q", path, field, item[field], want)
+		}
+		return nil
+	}
+}
+
+// testRequireCHR skips a test that is only for a virtual router, and says why.
+func testRequireCHR(t *testing.T, why string) {
+	t.Helper()
+	if os.Getenv(resource.EnvTfAcc) == "" {
+		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
+	}
+	testRequireTestRouter(t)
+	item, err := testReadItem("/system/resource", nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if board := item["board-name"]; !testIsCHR(board) {
+		t.Skipf("only on a virtual router, and this is a %s: %s", board, why)
+	}
 }
 
 // A CHR of make testenv-up reports "CHR QEMU Standard PC (...)": testOnCHR and

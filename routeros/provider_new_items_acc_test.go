@@ -23,6 +23,8 @@ var newItems = []struct {
 	item  MikrotikItem
 	kinds []MikrotikItem
 }{
+	{"/app", nil, MikrotikItem{"yaml": "name: t075\nservices:\n  web:\n    image: 192.0.2.1/t075:1\n", "disabled": "yes"},
+		[]MikrotikItem{{}, {"network": "internal"}}},
 	{"/caps-man/access-list", nil, MikrotikItem{}, []MikrotikItem{{}, {"action": "accept"}, {"action": "reject"}, {"action": "query-radius"},
 		{"mac-address": "02:00:00:00:00:75"}}},
 	{"/caps-man/channel", nil, MikrotikItem{"name": "t075"}, []MikrotikItem{{}, {"band": "2ghz-g/n"}, {"band": "5ghz-n/ac"}, {"frequency": "5180"}}},
@@ -110,7 +112,8 @@ var newItems = []struct {
 // The fields of settings, which have no items. The export of a router leaves the
 // default out, and none of these is there with a false.
 var newSettings = []string{
-	"/interface/wifi/cap", "/interface/wifi/capsman", "/ip/socks", "/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
+	"/app/settings", "/interface/lte/settings", "/interface/wifi/cap", "/interface/wifi/capsman", "/ip/service/webserver", "/ip/socks",
+	"/ip/upnp", "/ipv6/nd/prefix/default", "/ipv6/nd/settings",
 }
 
 // zeroFields returns the attributes with a false or a 0 that the first apply clears

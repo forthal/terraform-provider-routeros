@@ -4,7 +4,6 @@ import (
 	"errors"
 	"fmt"
 	"maps"
-	"os"
 	"reflect"
 	"regexp"
 	"strings"
@@ -15,23 +14,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
-
-// testRequireVirtualRouter skips a test that starts a server for others on the router: a
-// real router can have clients.
-func testRequireVirtualRouter(t *testing.T) {
-	t.Helper()
-	if os.Getenv(resource.EnvTfAcc) == "" {
-		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
-	}
-	testRequireTestRouter(t)
-	res, err := testReadItem("/system/resource", nil)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if !testIsCHR(res["board-name"]) {
-		t.Skipf("the test starts a server, which it does only on a virtual router, and this is a %s", res["board-name"])
-	}
-}
 
 // testReadAll reads all items of a menu, over a connection of its own.
 func testReadAll(path string) ([]MikrotikItem, error) {
@@ -45,16 +27,6 @@ func testReadAll(path string) ([]MikrotikItem, error) {
 		return nil, err
 	}
 	return *res, nil
-}
-
-// testAnswer puts what a router answered into the log of the job, also when the test passes:
-// the summary of testenv has nothing else of such a test than its skipped subtests, each with
-// its last line. The subtest that passes is for its count: a test with none counts as skipped.
-func testAnswer(t *testing.T, format string, args ...any) {
-	t.Helper()
-	answer := strings.Join(strings.Fields(fmt.Sprintf(format, args...)), " ") // one line
-	t.Run("asked", func(*testing.T) {})
-	t.Run("answer", func(t *testing.T) { t.Skip("not skipped, this is the answer: " + answer) })
 }
 
 // testSocksSettings are the settings that testRestoreItem puts back, and enabled is the first.
@@ -79,7 +51,7 @@ func testSocksEnabled(want bool) resource.TestCheckFunc {
 // and the user do not say disabled, which has to be false then. The server goes off with its line in the
 // configuration, and with the destroy, and a password that is removed alone is refused.
 func TestAccIpSocksServer(t *testing.T) {
-	testRequireVirtualRouter(t)
+	testRequireCHR(t, "it starts a server, and a real router can have clients")
 	const (
 		socks = "routeros_ip_socks.test"
 		allow = "routeros_ip_socks_access.allow"
@@ -190,7 +162,7 @@ resource "routeros_ip_socks" "test" {
 // What the manual does not say, for the log of the job (testAnswer): is version 4 taken next to a
 // password, and what do the settings show when their VRF is gone? The server stays off.
 func TestAccIpSocksQuestions(t *testing.T) {
-	testRequireVirtualRouter(t)
+	testRequireCHR(t, "a real router can have a SOCKS server with clients")
 	testWithClients(t, func(t *testing.T, c Client) {
 		set := func(item MikrotikItem) error {
 			url := "/ip/socks"
@@ -251,7 +223,7 @@ func TestAccIpSocksQuestions(t *testing.T) {
 // A password with version 4 is refused in the plan, also when 4 is only what the router has or gets
 // without a version in the configuration. The server stays off.
 func TestAccIpSocksPasswordVersion(t *testing.T) {
-	testRequireVirtualRouter(t)
+	testRequireCHR(t, "a real router can have a SOCKS server with clients")
 	config := func(args string) string {
 		return providerConfig + "resource \"routeros_ip_socks\" \"test\" {\n  enabled = false\n" + args + "\n}\n"
 	}

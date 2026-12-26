@@ -42,6 +42,8 @@ type fakeRouter struct {
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
+	// down answers each request about a menu with an error.
+	down bool
 	// keeps, when set, returns the error for the removal of an item that RouterOS does not remove.
 	keeps func(menu string, item MikrotikItem) string
 }
@@ -182,6 +184,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		reply(http.StatusOK, []MikrotikItem{})
 		return
 	}
+	if f.down {
+		reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": "interrupted"})
+		return
+	}
 	for field, v := range sent {
 		if message := f.refuses[strings.TrimSuffix(field+"="+v, "=")]; message != "" {
 			reply(http.StatusBadRequest, map[string]any{"error": 400, "message": "Bad Request", "detail": message})
@@ -227,6 +233,9 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		f.last++
 		item := MikrotikItem{".id": fmt.Sprintf("*%X", f.last)}
+		if menu == "/app" { // It takes the environment, and drops it.
+			delete(sent, "environment")
+		}
 		at := len(f.menus[menu])
 		if before, ok := sent["place-before"]; ok {
 			delete(sent, "place-before")
@@ -247,6 +256,10 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		}
 		for _, item := range f.menus[menu] {
 			if item[".id"] == id {
+				if yaml, ok := sent["yaml"]; ok && menu == "/app" && yaml != item["yaml"] { // The environment goes, also one in the same write.
+					delete(sent, "environment")
+					item["environment"] = ""
+				}
 				item.set(sent)
 				reply(http.StatusOK, item)
 				return
@@ -260,6 +273,14 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			}
 			for _, item := range f.menus[menu] {
 				if item[".id"] == sent[".id"] || f.settings[menu] && item[".id"] == "" {
+					if item["allowed-number"] != "" && menu == "/tool/sms" { // Every write clears the numbers that it does not have.
+						item["allowed-number"] = ""
+					}
+					for index, parts := range webserverNeedsIndex { // One that is written as on turns the start page on.
+						if menu == webserverPath && slices.ContainsFunc(parts, func(part string) bool { return BoolFromMikrotikJSON(sent[SnakeToKebab(part)]) }) {
+							sent[SnakeToKebab(index)] = "yes"
+						}
+					}
 					item.set(sent)
 					reply(http.StatusOK, []MikrotikItem{})
 					return
@@ -698,6 +719,24 @@ func orderedItems() lifecycle {
 		resource: "routeros_wifi_access_list",
 		path:     "/interface/wifi/access-list",
 		values:   map[string]pair{"action": {"accept", "reject"}, "comment": {"lifecycle", "lifecycle changed"}},
+	}
+}
+
+// The state has no argument that the test never writes, and an import has what the router has.
+func TestLifecycleImportsUntested(t *testing.T) {
+	r, err := newLifecycleRun(t, lifecycleIpServiceWebserver, lifecycleOwn{untested: why{"x": {"rest_secure", "rest_plain"}}})
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, step := range r.importSteps(t, nil) {
+		for _, name := range []string{"rest_plain", "rest_secure"} {
+			if !slices.Contains(step.ImportStateVerifyIgnore, name) {
+				t.Errorf("the import compares %s", name)
+			}
+		}
+		if slices.Contains(step.ImportStateVerifyIgnore, "acme_plain") {
+			t.Error("the import does not compare acme_plain")
+		}
 	}
 }
 

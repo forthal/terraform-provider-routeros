@@ -36,45 +36,16 @@ func socksDiff(ctx context.Context, d *schema.ResourceDiff, m interface{}) error
 	return socksPasswordDiff(d, m)
 }
 
-// readSocks reads the settings of the server for a value that the configuration does not have. Without a client,
-// as before the provider is configured, there is no router to ask, and ok is false.
-func readSocks(m interface{}, name string) (item MikrotikItem, ok bool, err error) {
-	c, ok := m.(Client)
-	if !ok {
-		return nil, false, nil
-	}
-	item = MikrotikItem{}
-	if err := c.SendRequest(crudRead, &URL{Path: "/ip/socks"}, nil, &item); err != nil {
-		return nil, false, fmt.Errorf("reading %s of the SOCKS server, which the configuration does not have: %w", name, err)
-	}
-	return item, true, nil
-}
-
 // socksPasswordRemoved refuses a plan that clears auth_method = "password" and leaves the server on, as it asks nobody
-// for a password then: the line was removed, or the configuration of an imported server never had it. It is an error
-// and no warning, as the SDK has none for a CustomizeDiff, and "password" -> null in the plan does not say that. Who
-// wants such a server writes "none". The server is on if the configuration says so, or if only the router does: an
-// enabled that is removed turns it off in the same write.
+// for a password then. It is an error and no warning, as the SDK has none for a CustomizeDiff, and "password" -> null
+// in the plan does not say that. Who wants such a server writes "none".
 func socksPasswordRemoved(d *schema.ResourceDiff, m interface{}) error {
-	config := d.GetRawConfig()
-	if old, _ := d.GetChange("auth_method"); old.(string) != "password" || !config.GetAttr("auth_method").IsNull() {
+	if old, _ := d.GetChange("auth_method"); old.(string) != "password" {
 		return nil
 	}
-	switch enabled := config.GetAttr("enabled"); {
-	case !enabled.IsKnown(): // the apply plans again
-		return nil
-	case !enabled.IsNull():
-		if enabled.False() {
-			return nil
-		}
-	default:
-		if state := d.GetRawState(); !state.IsNull() && !state.GetAttr("enabled").IsNull() {
-			return nil // removed, too
-		}
-		item, ok, err := readSocks(m, "enabled")
-		if err != nil || !ok || !BoolFromMikrotikJSON(item["enabled"]) {
-			return err
-		}
+	loses, err := losesProtection(d, m, "/ip/socks", "auth_method", "enabled")
+	if err != nil || !loses {
+		return err
 	}
 	return fmt.Errorf("the router has auth_method = \"password\", and the configuration does not, so the apply would remove it while "+
 		"the server stays on: it would let in everybody whom no rule refuses, without a password. Set auth_method = \"none\" if "+
@@ -101,7 +72,7 @@ func socksPasswordDiff(d *schema.ResourceDiff, m interface{}) error {
 		if old, _ := d.GetChange(name); old.(string) != "" {
 			return cleared, fmt.Sprintf(" Without %s in the configuration, the router gets its default, %s.", name, cleared), nil
 		}
-		item, ok, err := readSocks(m, name)
+		item, ok, err := readForDiff(m, "/ip/socks", name)
 		if err != nil || !ok {
 			return "", "", err
 		}

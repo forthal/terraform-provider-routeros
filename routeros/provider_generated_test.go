@@ -3,6 +3,11 @@
 package routeros
 
 var generatedUnsettableMenus = map[string]unsettableMenu{
+	"/app": {
+		item: MikrotikItem{"disabled": "yes", "yaml": "name: lifecycle\ndescr: One\nservices:\n  web:\n    image: 192.0.2.1/lifecycle:1\n"},
+		fields: `
+		auto-update=yes`,
+	},
 	"/interface/bridge/nat": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
@@ -82,6 +87,13 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+	},
+	"/ip/reverse-proxy": {
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "ip-address": "192.0.2.1", "port": "8080", "sni": "a.example.com"},
 	},
 	"/ip/smb/shares": {
 		needs: []unsettableNeed{
@@ -195,12 +207,40 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 }
 
 var generatedClearedMenus = []clearedMenu{
+	{path: "/app",
+		item: MikrotikItem{"disabled": "yes", "yaml": "name: lifecycle\ndescr: One\nservices:\n  web:\n    image: 192.0.2.1/lifecycle:1\n"},
+		fields: `
+		network=internal | default
+		network-outgoing-access=no | yes
+		network-pvid=2 | 1
+		use-https=no | yes`,
+	},
+	{path: "/app/settings",
+		needs: []unsettableNeed{
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
+			{"/interface/bridge", MikrotikItem{"name": "lifecycle-b"}},
+		},
+		fields: `
+		app-store-urls=https://192.0.2.1/apps.yaml | empty
+		auto-update=yes | no
+		download-path=lifecycle-1 | unset
+		lan-bridge=lifecycle-a | unset
+		media-path=lifecycle-1 | unset
+		registry-mirrors=*:192.0.2.1 | empty
+		router-ip=192.0.2.1 | unset
+		show-in-webfig=no | yes`,
+	},
 	{path: "/interface/bridge/nat",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
 		fields: `
 		jump-target=t012a action=jump | empty
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
+	},
+	{path: "/interface/lte/settings",
+		fields: `
+		esim-channel=at | auto
+		link-recovery-timer=86400 | 120`,
 	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
@@ -225,6 +265,27 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
 		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/reverse-proxy",
+		needs: []unsettableNeed{
+			{"/certificate", MikrotikItem{"common-name": "t012-cert1", "key-size": "prime256v1", "name": "t012-cert1"}},
+			{"/certificate", MikrotikItem{"common-name": "t012-cert2", "key-size": "prime256v1", "name": "t012-cert2"}},
+		},
+		item: MikrotikItem{"disabled": "yes", "ip-address": "192.0.2.1", "port": "8080", "sni": "a.example.com"},
+		fields: `
+		certificate=t012-cert2 | none`,
+	},
+	{path: "/ip/service/webserver",
+		fields: `
+		acme-plain=no | yes
+		crl-plain=no | yes
+		graphs-plain=no | yes
+		graphs-secure=no | yes
+		index-plain=no | yes
+		index-secure=no | yes
+		scep-plain=no | yes
+		webfig-plain=no | yes
+		webfig-secure=no | yes`,
 	},
 	{path: "/ip/smb/shares",
 		needs: []unsettableNeed{
@@ -353,10 +414,29 @@ var generatedClearedMenus = []clearedMenu{
 		page-refresh=600 | 300
 		store-every=24hours | 5min`,
 	},
+	{path: "/tool/sms",
+		fields: `
+		allowed-number=+447700900001 | unset
+		channel=1 | 0
+		polling=yes | no
+		receive-enabled=yes | no
+		remove-sent-sms-after-send=yes | no
+		secret=t012a | empty
+		sms-storage=modem | sim`,
+	},
 }
 
 // What the probe has tried, and could not measure.
-var generatedUnmeasured = map[string]string{}
+var generatedUnmeasured = map[string]string{
+	"/app":          "yaml",
+	"/app/settings": "disk",
+	"/tool/sms":     "port sim-pin",
+}
 
 // What protects in another menu, and not here.
-var generatedHarmless = map[string]map[string]string{}
+var generatedHarmless = map[string]map[string]string{
+	"/ip/reverse-proxy": {
+		"certificate": "Without it no client can connect, or it gets the certificate of the service. The rule lets in " +
+			"nobody else.",
+	},
+}

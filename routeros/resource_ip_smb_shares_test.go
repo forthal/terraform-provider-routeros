@@ -261,7 +261,7 @@ removed {
 // one that is added again has default=false. TestAccIpSmbBuiltIn needs those of the router: so this runs after it,
 // and only on a virtual router.
 func TestAccIpSmbDefaultItems(t *testing.T) {
-	testRequireVirtualRouter(t)
+	testRequireCHR(t, "it removes the share and the user that the router has by itself")
 	testWithClients(t, func(t *testing.T, c Client) {
 		for _, tt := range []struct {
 			path, name string

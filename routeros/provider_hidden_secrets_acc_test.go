@@ -42,6 +42,8 @@ func secretItems() []secretItem {
 		{"/routing/ospf/area", MikrotikItem{"name": "t047", "instance": "t047"}},
 	}
 	items := []secretItem{
+		{path: "/app", item: MikrotikItem{"disabled": "yes"}, either: MikrotikItem{"environment": "web:T047=S3cret035",
+			"yaml": "name: t047\nservices:\n  web:\n    image: 192.0.2.1/t047:1\n"}},
 		{path: "/caps-man/access-list", item: MikrotikItem{}, either: MikrotikItem{"private-passphrase": "S3cret035"}},
 		{path: "/caps-man/configuration", item: MikrotikItem{"name": "t047"}, either: MikrotikItem{"security.passphrase": "S3cret035"}},
 		{path: "/caps-man/interface", item: MikrotikItem{"name": "t047", "disabled": "yes"},
@@ -155,6 +157,7 @@ var secretSettings = []secretItem{
 	{path: "/snmp", shown: MikrotikItem{"trap-community": ""}},
 	{path: "/tool/e-mail", hidden: MikrotikItem{"password": ""}},
 	{path: "/tool/romon", hidden: MikrotikItem{"secrets": ""}},
+	{path: "/tool/sms", either: MikrotikItem{"secret": "", "sim-pin": ""}},
 	{path: "/user-manager/advanced", hidden: MikrotikItem{"paypal-password": "", "web-private-password": ""},
 		shown: MikrotikItem{"paypal-signature": ""}},
 }
@@ -177,6 +180,9 @@ var secretsNotRead = map[string][]string{
 	"not measured: needs a container": {
 		"/container env",
 		"/container env-current",
+	},
+	"not measured: RouterOS takes it from the text of the app": {
+		"/app default-credentials",
 	},
 	"not measured: needs a SCEP server": {
 		"/certificate challenge-password",

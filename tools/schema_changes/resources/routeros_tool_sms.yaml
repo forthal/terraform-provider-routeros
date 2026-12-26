@@ -1,0 +1,96 @@
+resource: routeros_tool_sms
+menu: /tool/sms
+docs: https://manual.mikrotik.com/docs/mobile-networking/sms/
+description: >-
+  Receives SMS over a modem, and runs a script of the router when a message has the right secret. The messages
+  themselves (`/tool/sms/inbox`) and sending are not a part of it. To stop receiving with a destroy, set
+  `receive_enabled = false` and apply that first.
+# Tested on: CHR in CI without a modem (port none); the hAP ac3 LTE6 for port (lte1), by hand.
+secrets: {} # by the name: secret, sim_pin
+careful:
+  port:
+    only: [none]
+    why: >-
+      A serial port can be the console of the router, and only one program can use it. With a modem the router starts to
+      read its messages, and gives it the PIN.
+  sim_pin:
+    only: [""]
+    why: A SIM card is locked after three wrong PINs, and then needs its PUK.
+extra:
+  - {kind: own, set: CustomizeDiff, to: smsSecretDiff, why: "The router would receive messages without a secret when its line is removed, or was never there."}
+in_use:
+  port: Not measured. It names a serial port or an LTE interface, and a CHR has no modem.
+skipped:
+  last_ussd: The last answer of the network, which comes at any time.
+removal:
+  unknown: [port, sim_pin]
+example: |
+  variable "sms_secret" {
+    type      = string
+    sensitive = true
+  }
+
+  variable "sim_pin" {
+    type      = string
+    sensitive = true
+  }
+
+  # A message ":cmd <secret> script reboot" from this number runs the script reboot.
+  resource "routeros_tool_sms" "sms" {
+    port            = "lte1"
+    receive_enabled = true
+    allowed_number  = ["+447700900001"]
+    secret          = var.sms_secret
+    sim_pin         = var.sim_pin
+  }
+attributes:
+  allowed_number:
+    list: true
+    order: nothing
+    description: >-
+      Phone numbers that can run scripts, with the code of the country, such as `+447700900001`. When the line is
+      removed, the router has no number any more, and the secret may be all that protects the scripts. RouterOS clears
+      the numbers with every write to `/tool/sms` that does not have them, as from a script that changes another field.
+      The provider always sends them, also those that are only on the router.
+  channel:
+    description: Which channel of the modem to use to receive.
+  polling:
+    description: >-
+      Ask the modem for new messages again and again. Only for a modem that does not tell by itself.
+  port:
+    words: open
+    description: Name of the serial port or of the LTE interface of the modem, or `none`.
+  receive_enabled:
+    description: >-
+      Receive messages. It needs a `secret` in the configuration or on the router, or `secret = ""`. A line that is removed
+      from the configuration turns this off.
+  remove_sent_sms_after_send:
+    description: Delete a message from the modem after it was sent. For a modem that keeps them all.
+  secret:
+    description: >-
+      What a message has to have after `:cmd` to run a script. A plan with `receive_enabled = true` and no secret, or one
+      that removes the secret while the router receives, is refused: write `""` if that is what you want.
+  sim_pin:
+    description: >-
+      PIN of the SIM card. It is written only when it changes. The LTE interface has its own one, `pin` of
+      `routeros_interface_lte`. A wrong PIN locks the card after three attempts.
+  sms_storage:
+    words: closed
+    description: Where the messages are kept, `modem` or `sim`.
+  status:
+    read_only: String
+    description: "`running` while the router receives messages, or `off`."
+test:
+  fixed:
+    port: Another port can be the console or a modem, see careful.
+  untested:
+    sim_pin: A wrong PIN locks the SIM card, see careful.
+  values:
+    allowed_number: [["+447700900001"], ["+447700900001", "+447700900002"]]
+    channel: [1, 2]
+    polling: [false, true]
+    port: [none, none]
+    receive_enabled: [false, true]
+    remove_sent_sms_after_send: [false, true]
+    secret: [lifecycle-1, lifecycle-2]
+    sms_storage: [sim, modem]

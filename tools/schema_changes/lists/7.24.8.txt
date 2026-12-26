@@ -6,6 +6,21 @@
 # only reorders is ignored, other, refused); dup= of a,a (kept, dropped, refused,
 # other), duperr= the refusal of a,a; values= written, read= read back where it
 # differs; hidden: not shown when read back; ignored: read back as before.
+/app container-command-lines unknown # web:none:192.0.2.1/lifecycle:1 written, "web:none:none:192.0.2.1/lifecycle:1" read back
+/app devices unknown # 0000:00:00.0 refused: from RouterOS device: ambiguous value of device, more than one possible value matches input
+/app environment list order=kept dup=kept values=web:ONE=1,web:TWO=2
+/app extra-mounts unknown # lifecycle-1:/one refused: from RouterOS device: failure: bad extra mount src
+/app firewall-redirects unknown # 18080:80:tcp:web refused: from RouterOS device: input does not match any value of proto
+/app network single values=internal,lan
+/app required-hw-devices list values=t012a,t012b read=, fixed
+/app required-mounts list values=t012a,t012b read=, fixed
+/app secrets list values=t012a,t012b read=, fixed
+/app/settings app-store-urls list order=kept dup=kept values=https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+/app/settings download-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings download-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings download-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
+/app/settings lan-bridge single values=lifecycle-a,lifecycle-b
+/app/settings media-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings media-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings media-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
+/app/settings registry-mirrors list order=kept dup=kept values=*:192.0.2.1,ghcr.io:192.0.2.2
+/app/settings router-ip single values=192.0.2.1,192.0.2.2
 /caps-man/aaa called-format single values=mac,mac:ssid
 /caps-man/aaa mac-mode single values=as-username,as-username-and-password
 /caps-man/access-list action single values=accept,query-radius
@@ -1093,6 +1108,9 @@
 /ip/neighbor/discovery-settings protocol list order=sorted dup=dropped values=cdp,lldp
 /ip/pool next-pool single values=t012-extra1,t012-extra2
 /ip/pool ranges list order=kept dup=refused duperr=failure:%20pool%20has%20overlapping%20ranges values=192.0.2.1,192.0.2.2
+/ip/reverse-proxy certificate single values=t012-cert1,t012-cert2
+/ip/reverse-proxy ip-address single values=192.0.2.1,192.0.2.2
+/ip/reverse-proxy vrf single values=t012-extra1,t012-extra2 hidden
 /ip/route blackhole unknown # no sample value
 /ip/route check-gateway single values=arp,bfd
 /ip/route dst-address single values=192.0.2.0/24,198.51.100.0/24

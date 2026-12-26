@@ -201,6 +201,18 @@ var generatedClearedMenus = []clearedMenu{
 		fields: `
 		next-pool=lifecycle-a | none`,
 	},
+	{path: "/ip/service/webserver",
+		fields: `
+		acme-plain=no | yes
+		crl-plain=no | yes
+		graphs-plain=no | yes
+		graphs-secure=no | yes
+		index-plain=no | yes
+		index-secure=no | yes
+		scep-plain=no | yes
+		webfig-plain=no | yes
+		webfig-secure=no | yes`,
+	},
 	{path: "/ip/upnp",
 		fields: `
 		allow-disable-external-interface=yes | no

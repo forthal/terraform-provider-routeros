@@ -74,7 +74,8 @@ attributes:
         Measured by TestAccToolSmsSecretRemoved on 7.24.8, 7.25.3 and 7.26rc4, over REST and the API: RouterOS shows the
         secret as it was written.
       by@?: >-
-        Not measured yet, TestAccToolSmsSecretStays asks it. A secret that is in the configuration goes with every write.
+        Measured by TestAccToolSmsSecretStays, on the same: the secret stays after a write of each other field alone, and of
+        all of them together.
     description: >-
       What a message has to have after `:cmd` to run a script. A plan with `receive_enabled = true` and no secret, or one
       that removes the secret while the router receives, is refused: write `""` if that is what you want.

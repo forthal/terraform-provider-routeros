@@ -3,14 +3,28 @@
 # leaves it out, (another) for a secret that is not the one written. removed@menu= is what it shows
 # after the item of that menu that it names was removed: (number) that names nothing, the name
 # (kept), the item itself (removed), the removal refused (not removed), or a value.
-/app/settings app-store-urls by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app auto-update no=false yes=true
+/app container-command-lines web:none:192.0.2.1/lifecycle:1=web:none:none:192.0.2.1/lifecycle:1 web:none:192.0.2.1/lifecycle:2=web:none:none:192.0.2.1/lifecycle:2
+/app devices unknown # ambiguous value of device, more than one possible value matches input
+/app environment web:ONE%3D1=web:ONE=1 web:TWO%3D2=web:TWO=2
+/app extra-mounts lifecycle-1:/one=lifecycle-1:/one:rw lifecycle-2:/two=lifecycle-2:/two:rw new@lifecycle-1:/one=lifecycle-1:/one:rw new@lifecycle-2:/two=lifecycle-2:/two:rw
+/app firewall-redirects unknown # input does not match any value of proto
+/app network internal=internal lan=lan
+/app network-outgoing-access no=false yes=true
+/app network-pvid 1=1 2=2
+/app required-hw-devices t012a= t012b=
+/app required-mounts t012a= t012b=
+/app secrets t012a= t012b=
+/app use-https no=false yes=true
+/app yaml name:%20lifecycle%0Adescr:%20One%0Aservices:%0A%20%20web:%0A%20%20%20%20image:%20192.0.2.1/lifecycle:1%0A=name:%20lifecycle%0Adescr:%20One%0Aservices:%0A%20%20web:%0A%20%20%20%20image:%20192.0.2.1/lifecycle:1%0A name:%20lifecycle%0Adescr:%20Two%0Aservices:%0A%20%20web:%0A%20%20%20%20image:%20192.0.2.1/lifecycle:2%0A=name:%20lifecycle%0Adescr:%20Two%0Aservices:%0A%20%20web:%0A%20%20%20%20image:%20192.0.2.1/lifecycle:2%0A
+/app/settings app-store-urls https://192.0.2.1/apps.yaml=https://192.0.2.1/apps.yaml https://192.0.2.2/apps.yaml=https://192.0.2.2/apps.yaml by@*=(kept)
 /app/settings auto-update no=false yes=true by@*=(kept)
 /app/settings disk by@?=none%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"none"
-/app/settings download-path by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/app/settings lan-bridge by@?=lifecycle-b%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20lan-bridge # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/app/settings media-path by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/app/settings registry-mirrors by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/app/settings router-ip by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/app/settings download-path lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 by@*=(kept)
+/app/settings lan-bridge lifecycle-a=lifecycle-a lifecycle-b=lifecycle-b by@*=(kept) # in use: print shows no value of it, so the probe could not put one back
+/app/settings media-path lifecycle-1=lifecycle-1 lifecycle-2=lifecycle-2 by@*=(kept)
+/app/settings registry-mirrors *:192.0.2.1=*:192.0.2.1 ghcr.io:192.0.2.2=ghcr.io:192.0.2.2 by@*=(kept)
+/app/settings router-ip 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2 by@*=(kept)
 /app/settings show-in-webfig no=false yes=true by@*=(kept)
 /caps-man/aaa called-format mac=mac mac:ssid=mac:ssid by@*=(kept)
 /caps-man/aaa interim-update 0=disabled 10s=10s 20s=20s by@*=(kept)
@@ -28,16 +42,16 @@
 /certificate/settings crl-store ram=ram system=system by@*=(kept)
 /certificate/settings crl-use no=false yes=true by@*=(kept)
 /certificate/settings current-defaults api=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy capsman=fetch%2Cmqtt%2Cemail%2Cnetwatch%2Ccontainer%2Clora%2Cwiliot%2Cdns%2Cwww%2Creverse-proxy by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already
-/container/config layer-dir by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config layer-dir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/config memory-high by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
 /container/config memory-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
 /container/config password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
-/container/config registry-url by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config registry-url by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/config swap-max by@?=unlimited%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"unlimited"
-/container/config tmpdir by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/container/config username by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config tmpdir by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config username by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /disk/settings auto-media-interface ether2=ether2 ether3=ether3 no=none by@*=(kept)
-/disk/settings auto-media-sharing by@?=nobody%20read%20the%20value%20that%20was%20written%20alone
+/disk/settings auto-media-sharing by@*=(kept)
 /disk/settings auto-smb-sharing no=false yes=true by@*=(kept)
 /disk/settings auto-smb-user by@?=guest%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"guest"
 /disk/settings default-mount-point-template t012a=t012a t012b=t012b by@*=(kept)
@@ -130,7 +144,7 @@
 /interface/l2tp-server/server use-ipsec no=no required=required by@*=(kept)
 /interface/lte/settings esim-channel at=at auto=auto by@*=(kept)
 /interface/lte/settings firmware-path t012a=t012a t012b=t012b by@*=(kept)
-/interface/lte/settings info-polling-interval by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/lte/settings info-polling-interval by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/lte/settings link-recovery-timer 43200=43200 86400=86400 by@*=(kept)
 /interface/lte/settings mode auto=auto mbim=mbim by@*=(kept)
 /interface/sstp-server/server authentication chap=chap mschap1=mschap1 by@*=(kept)
@@ -149,10 +163,10 @@
 /interface/wifi/cap caps-man-addresses bridge=bridge ether2=ether2 by@*=(kept)
 /interface/wifi/cap caps-man-certificate-common-names t012a=t012a t012b=t012b by@*=(kept)
 /interface/wifi/cap caps-man-names t012a=t012a t012b=t012b by@*=(kept)
-/interface/wifi/cap certificate by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/interface/wifi/cap certificate by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wifi/cap discovery-interfaces all=all dynamic=dynamic no=none by@*=(kept)
 /interface/wifi/cap enabled no=no yes=yes by@*=(kept)
-/interface/wifi/cap lock-to-caps-man no=false by@?=nobody%20read%20the%20value%20that%20was%20written%20alone
+/interface/wifi/cap lock-to-caps-man no=false by@*=(kept)
 /interface/wifi/cap mld-datapath by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wifi/cap mld-static no=false yes=true by@*=(kept)
 /interface/wifi/cap slaves-datapath by@?=the%20probe%20has%20no%20value%20for%20it%20that%20it%20does%20not%20have%20already # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
@@ -172,7 +186,7 @@
 /interface/wireless/cap discovery-interfaces bridge=bridge ether2=ether2 by@*=(kept)
 /interface/wireless/cap enabled by@?=no%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"false"
 /interface/wireless/cap interfaces by@?=wlan2%20next%20to%20the%20others:%20input%20does%20not%20match%20any%20value%20of%20interface # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
-/interface/wireless/cap lock-to-caps-man by@?=nobody%20read%20the%20value%20that%20was%20written%20alone
+/interface/wireless/cap lock-to-caps-man by@*=(kept)
 /interface/wireless/cap static-virtual no=false yes=true by@*=(kept)
 /ip/cloud ddns-enabled by@?=yes%20next%20to%20the%20others:%20the%20probe%20does%20not%20write%20/ip/cloud%20ddns-enabled=yes:%20it%20gives%20the%20address%20of%20the%20router%20a%20public%20name
 /ip/cloud ddns-update-interval 2m=2m 3m=3m no=none by@*=(kept)
@@ -235,7 +249,7 @@
 /ip/neighbor/discovery-settings lldp-vlan-info no=false yes=true by@*=(kept)
 /ip/neighbor/discovery-settings mode rx-only=rx-only tx-and-rx=tx-and-rx by@*=(kept)
 /ip/neighbor/discovery-settings protocol cdp=cdp lldp=lldp by@*=(kept)
-/ip/reverse-proxy certificate unknown # input does not match any value of certificate
+/ip/reverse-proxy certificate no=none t012-cert1=t012-cert1 t012-cert2=t012-cert2 removed@/certificate=(number)
 /ip/reverse-proxy ip-address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
 /ip/reverse-proxy port 8080=8080 8081=8081
 /ip/reverse-proxy sni a.example.com=a.example.com b.example.com=b.example.com
@@ -416,7 +430,7 @@
 /ipv6/settings max-neighbor-entries 8000=8000 9000=9000 by@*=(kept)
 /ipv6/settings min-neighbor-entries by@?=2%20alone:%20failure:%20min-neighbor-entries%20must%20be%20less%20than%20soft-max-neighbor-entries
 /ipv6/settings multipath-hash-policy l3=l3 l3-inner=l3-inner by@*=(kept)
-/ipv6/settings soft-max-neighbor-entries by@?=nobody%20read%20the%20value%20that%20was%20written%20alone
+/ipv6/settings soft-max-neighbor-entries by@*=(kept)
 /ipv6/settings stale-neighbor-detect-interval 1=1 2=2 by@*=(kept)
 /ipv6/settings stale-neighbor-timeout 1=1 2=2 by@*=(kept)
 /ppp/aaa accounting no=false yes=true by@*=(kept)
@@ -452,7 +466,7 @@
 /system/note show-at-login no=false yes=true by@*=(kept)
 /system/ntp/client enabled no=false yes=true by@*=(kept)
 /system/ntp/client mode broadcast=broadcast manycast=manycast by@*=(kept)
-/system/ntp/client servers by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/system/ntp/client servers by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /system/ntp/client vrf by@?=main%20written%20next%20to%20the%20others%2C%20and%20print%20shows%20"main"
 /system/ntp/client/servers address 192.0.2.1=192.0.2.1 192.0.2.2=192.0.2.2
 /system/ntp/client/servers auth-key 101=101 102=102 no=none removed@/system/ntp/key=(number)
@@ -489,7 +503,7 @@
 /tool/romon enabled no=false yes=true by@*=(kept)
 /tool/romon id 02:00:00:00:01:01=02:00:00:00:01:01 02:00:00:00:01:02=02:00:00:00:01:02 by@*=(kept)
 /tool/romon secrets by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
-/tool/sms allowed-number by@?=nobody%20read%20the%20value%20that%20was%20written%20alone by@channel= by@polling= by@port= by@receive-enabled= by@remove-sent-sms-after-send= by@sms-storage= # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/tool/sms allowed-number +447700900001=+447700900001 +447700900002=+447700900002 by@channel= by@polling= by@port= by@receive-enabled= by@remove-sent-sms-after-send= by@sms-storage=
 /tool/sms channel 1=1 2=2 by@*=(kept)
 /tool/sms polling no=false yes=true by@*=(kept)
 /tool/sms port no=none none=none serial0=serial0 by@*=(kept)
@@ -541,9 +555,9 @@
 /user-manager/advanced paypal-password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
 /user-manager/advanced paypal-signature by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
 /user-manager/advanced paypal-use-sandbox no=false yes=true by@*=(kept)
-/user-manager/advanced paypal-user by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced paypal-user by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /user-manager/advanced web-private-password by@?=it%20is%20a%20secret%2C%20and%20the%20probe%20writes%20one%20only%20to%20an%20item%20of%20its%20own # it is a secret, and the probe writes one only to an item of its own
-/user-manager/advanced web-private-username by@?=nobody%20read%20the%20value%20that%20was%20written%20alone # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced web-private-username by@*=(kept) # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /user/aaa accounting no=false yes=true by@*=(kept)
 /user/aaa default-group full=full read=read by@*=(kept)
 /user/aaa exclude-groups full=full read=read by@*=(kept)

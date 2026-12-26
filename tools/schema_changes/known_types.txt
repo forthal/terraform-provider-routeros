@@ -236,7 +236,7 @@
 /tool/bandwidth-server allowed_addresses6 set-order                    # ok: the order means nothing (addresses or prefixes); a set fits
 /tool/graphing/interface interface not-required                        # ok: RouterOS fills a placeholder (empty); the provider asks for a value that does something
 /tool/netwatch http_codes set-order                                    # ok: the order means nothing (codes to accept); a set fits
-/tool/sms allowed_number not-probed                                    # todo: the probe has yet to try two numbers. TestAccToolSmsAllowedNumber did (7.24.8, 7.25.3 and 7.26rc4): RouterOS keeps the order and a number given twice, and neither means anything for who can run scripts, so a set fits
+/tool/sms allowed_number set-order                                     # ok: RouterOS keeps the order and a number given twice (TestAccToolSmsAllowedNumber, too), and neither means anything for who can run scripts; a set fits
 /tool/sms port not-probed                                              # todo: one value on a CHR; a hAP ac3 and a hAP ax3 have other ports, and the probe writes none of them, see careful
 /tool/sniffer filter_cpu not-number                                    # ok: a list of CPU numbers, maybe negated (!0), kept as text
 /tool/sniffer filter_cpu set-order                                     # ok: the order means nothing (values to match); a set fits

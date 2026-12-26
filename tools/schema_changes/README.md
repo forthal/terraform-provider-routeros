@@ -365,7 +365,7 @@ value that the probe tried in order to clear the argument:
 /ipv6/dhcp-relay delay-threshold 0=none 10s=10s
 /queue/interface queue default-small=default-small removed@/queue/type=(number)
 /ipv6/firewall/raw icmp-options 0=0:0 128:0=128:0 new@0=0
-/tool/sms allowed-number by@?=nobody%20read%20the%20value%20... by@channel= by@port= # it has no value on this item, ...
+/tool/sms allowed-number +447700900001=+447700900001 ... by@channel= by@polling= by@port= ...
 /tool/sms secret by@?=it%20is%20a%20secret,%20... # it is a secret, ...
 ```
 
@@ -1125,7 +1125,6 @@ manual.
 * None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
   its own there, one at a time. Nor for `/tool/sms port`, where it writes only `none`: another
   port can be the console of the router or a modem.
-* A second sample: `/tool/sms allowed_number`, which the manual has as a list with commas.
 
 ### Verdicts from the manual
 

@@ -16,6 +16,7 @@
 /app required-mounts list values=t012a,t012b read=, fixed
 /app secrets list values=t012a,t012b read=, fixed
 /app/settings app-store-urls list order=kept dup=kept values=https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+/app/settings disk unknown values=none # one sample value only; the probe does not write /app/settings disk=none,none: The router writes images and the data of apps to it, and a swap file of 1 GiB with the first app. The flash of a router is too small for that.
 /app/settings download-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings download-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings download-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
 /app/settings lan-bridge single values=lifecycle-a,lifecycle-b
 /app/settings media-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings media-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings media-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
@@ -382,6 +383,8 @@
 /interface/lte/apn ipv6-interface single values=ether2,ether3
 /interface/lte/apn passthrough-interface single values=ether2,ether3
 /interface/lte/apn passthrough-mac single values=auto,02:00:00:00:01:01
+/interface/lte/settings esim-channel single values=at,auto
+/interface/lte/settings mode unknown values=auto # mbim not written: the probe does not write /interface/lte/settings mode=mbim: Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way back needs a restart of the router.
 /interface/macvlan arp single values=disabled,enabled
 /interface/macvlan interface single values=bridge,ether2
 /interface/macvlan loop-protect single values=off,on
@@ -1619,6 +1622,9 @@
 /tool/romon secrets list order=kept dup=kept values=t012a,t012b
 /tool/romon/port interface single values=ether2,ether3
 /tool/romon/port secrets list order=kept dup=kept values=t012a,t012b
+/tool/sms allowed-number list order=kept dup=kept values=+447700900001,+447700900002
+/tool/sms port unknown values=none # serial0 not written: the probe does not write /tool/sms port=serial0: A serial port can be the console of the router, and only one program can use it. With a modem the router starts to read its messages, and gives it the PIN.
+/tool/sms sms-storage single values=modem,sim
 /tool/sniffer file-name both order=kept dup=kept values=t012a,t012b
 /tool/sniffer filter-cpu list order=kept dup=kept values=1,2
 /tool/sniffer filter-direction single values=any,rx

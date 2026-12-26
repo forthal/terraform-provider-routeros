@@ -63,8 +63,11 @@ func ResourceToolSms() *schema.Resource {
 			Type:      schema.TypeString,
 			Optional:  true,
 			Sensitive: true,
-			Description: "PIN of the SIM card. It is written only when it changes. The LTE interface has its own one, " +
-				"`pin` of `routeros_interface_lte`. A wrong PIN locks the card after three attempts.",
+			Description: "PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. The " +
+				"provider sends it with the first apply and when it changes, and not with a change of another " +
+				"attribute. If that apply fails, the next one sends it again, unless the router shows that it " +
+				"has it. Three wrong PINs lock the card. It is not known whether RouterOS tries a PIN again " +
+				"that is written again, so correct a wrong one before the next apply.",
 		},
 		"sms_storage": {
 			Type:         schema.TypeString,

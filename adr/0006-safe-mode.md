@@ -170,7 +170,9 @@ decision 2 is in the table above.
    the write and after the undo, and the error names the fields that are still
    changed. For what cannot be read (the password of a user) it looks whether
    `/system/history` has an `undo`. The history also tells how many changes a
-   group has, so that it stays below the 100 at which RouterOS keeps them.
+   group has. After 50 the group takes no more writes, because RouterOS keeps
+   everything after more than 100. A single write with more than 50 changes,
+   or changes by others during the check, can still go past that.
 
    Amended 2026-12-26: 2.19.0 asked RouterOS for the later changes and took
    the answer as it was. Around the point where the numbers get a digit more
@@ -182,19 +184,26 @@ decision 2 is in the table above.
      many changes by others. It was seen with the fake router only (13 writes
      with 9 changes each, and a rule).
 
-   The provider now compares the numbers itself. Within 256 changes of that
-   point it asks for the numbers first, and then for the `undo` of the new
-   ones; elsewhere one query is exact. Measured with the fake router over a
-   link of 1 MB/s with 40 ms for a round trip, 100 changes in the history:
+   The provider now makes two requests after each write: for the numbers of
+   the whole history, which it compares itself, and then for the `undo` of the
+   new ones by their `.id`. Nothing depends on how RouterOS compares numbers.
+   Measured with the fake router over a link of 1 MB/s with 40 ms for a round
+   trip, 100 changes in the history:
 
-   | Query after each write | `undo` of 100 bytes | of 64 KB |
+   | Requests after each write | `undo` of 100 bytes | of 64 KB |
    |---|---|---|
-   | The whole history with `undo` | 125 ms a write | No answer in 5 s: a good group is undone |
-   | Always the numbers first | 165 ms | 160 ms |
-   | The numbers first only around that point (chosen) | 90 ms, there 160 ms | 90 ms, there 160 ms |
+   | One: the whole history with `undo` | 125 ms a write | No answer in 5 s: a good group is undone |
+   | Two (chosen) | 155 ms | 150 ms |
+   | One for the later changes, two only around a digit more | 90 ms, there 160 ms | 90 ms, there 160 ms |
 
-   If the history cannot be read before the first write, the older changes do
-   not count, and the write counts as one that RouterOS may not undo.
+   The third is faster, but undone groups leave gaps in the numbers. After a
+   gap of more than 256 it could miss all changes of a group, and the rule that
+   cut the provider off stayed. A safeguard has to be simple.
+
+   If RouterOS refuses to show the numbers, nobody knows how many changes the
+   group has, and it ends after that write. The price: with an account that
+   cannot read the history every write has a check of its own, some 2 s, and
+   what was changed before a wrong change stays.
 
 ## Limits, for the documentation
 

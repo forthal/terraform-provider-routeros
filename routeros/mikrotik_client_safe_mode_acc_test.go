@@ -341,10 +341,10 @@ func safeModeHistoryBefore(t *testing.T, c *safeModeClient, left uint64) uint64 
 	return next
 }
 
-// The provider sees each of its changes in the history, and none of the older ones, also when the numbers of the
-// history get a digit more: RouterOS compares them as text. Otherwise a group would end early, and the changes before
-// the wrong one would stay. TestAccSafeModeUndoIsComplete/stuck_set shows that with a rule. It comes next, so that both
-// can use the same numbers on one router.
+// The provider sees each new change in the history, also those of others, and none of the older ones, also when the
+// numbers of the history get a digit more: RouterOS compares them as text. Otherwise a group would end early, and the
+// changes before the wrong one would stay. TestAccSafeModeUndoIsComplete/stuck_set shows that with a rule. It comes next,
+// so that both can use the same numbers on one router.
 func TestAccSafeModeHistoryNumbers(t *testing.T) {
 	rest, safe := testSafeModeRouter(t)
 	c := safe()
@@ -359,15 +359,32 @@ func TestAccSafeModeHistoryNumbers(t *testing.T) {
 			t.Fatal(err)
 		}
 		var writes []*safeModeWrite
+		others := 0
 		for i := 1; i <= 10; i++ {
+			if i == 4 { // then the provider asks for the undo of several changes, the first time with and without the digit
+				for ; others < 3; others++ {
+					n++
+					if _, err := CreateItem(t.Context(), safeModeEntry(n), safeModeList, rest); err != nil {
+						t.Fatal(err)
+					}
+				}
+			}
 			n++
 			w := &safeModeWrite{method: crudCreate, url: &URL{Path: safeModeList}, item: safeModeEntry(n)}
 			c.write(s, w)
 			writes = append(writes, w)
-			if w.err != nil || w.silent || w.noUndo || s.changes != i {
-				t.Errorf("%s, write %d: %d changes in the group, none in the history: %v, no undo: %v, %v",
-					when, i, s.changes, w.silent, w.noUndo, w.err)
+			if w.err != nil || w.silent || w.noUndo || s.changes != i+others {
+				t.Errorf("%s, write %d: %d changes in the group and not %d, none in the history: %v, no undo: %v, %v",
+					when, i, s.changes, i+others, w.silent, w.noUndo, w.err)
 			}
+		}
+		// One write can be so many changes that the provider asks for the undo of the whole history.
+		all, err := (&safeModeSession{ApiClient: s.ApiClient}).newChanges(c.times.dial)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if undo, err := s.undoOf(all, c.times.dial); err != nil || len(undo) != len(all) || len(all) < 13 {
+			t.Errorf("%s: the undo of %d changes in the history, and it has %d, %v", when, len(undo), len(all), err)
 		}
 		if err := c.confirm(s, writes, time.Now()); err != nil {
 			t.Error(err)

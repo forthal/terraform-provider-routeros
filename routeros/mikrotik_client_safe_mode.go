@@ -13,7 +13,6 @@ import (
 	"time"
 
 	"github.com/go-routeros/routeros/v3"
-	"github.com/go-routeros/routeros/v3/proto"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -96,8 +95,8 @@ type safeModeSession struct {
 	job      string    // the id of the job that undoes the changes
 	started  time.Time // when Safe Mode was taken
 	deadline time.Time // when the job acts, at the earliest
-	history  uint64    // the number of the last change the provider knows of, if counts
-	counts   bool      // the provider knows a last change, or that there was none
+	history  uint64    // the number of the last change in the history that the provider has read
+	counts   bool      // the provider could read the history before the first write
 	changes  int       // since Safe Mode was taken, of everybody
 	late     string    // says that a write got no answer because safe_mode_timeout is too short for it
 }
@@ -335,7 +334,8 @@ func (c *safeModeClient) open() (*safeModeSession, error) {
 		return nil, newSafeModeError("nothing was written, because RouterOS did not start the job that would undo it: %s",
 			safeModeCause(err))
 	}
-	s.startCount(c.times.dial)
+	_, err = s.newChanges(c.times.dial) // which are all old
+	s.counts = err == nil
 	return s, nil
 }
 
@@ -460,82 +460,67 @@ func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 		}
 		return
 	}
-	if !s.counts { // the history has this write and older changes, and nothing tells which is which
-		s.startCount(c.times.dial)
-		if w.err == nil {
-			s.changes++
-			w.noUndo = true // as far as the provider knows
-		}
+	w.noUndo = w.err == nil // as far as the provider knows
+	if !s.counts {
+		s.changes = safeModeWrites
 		return
 	}
-	changes, err := s.newChanges(c.times.dial)
+	end := time.Now().Add(c.times.dial) // for both requests
+	ids, err := s.newChanges(c.times.dial)
 	if err != nil {
+		s.changes = safeModeWrites // nobody knows how many there are: the group ends before they are too many
 		return
 	}
-	w.silent = len(changes) == 0
-	w.noUndo = w.err == nil && w.silent
-	for _, re := range changes {
-		s.history = max(s.history, safeModeChange(re))
-		w.noUndo = w.noUndo || re.Map["undo"] == ""
+	s.changes += len(ids)
+	if w.silent = len(ids) == 0; w.silent {
+		return
 	}
-	s.changes += len(changes)
+	if undo, err := s.undoOf(ids, max(time.Until(end), c.times.pause)); err == nil {
+		w.noUndo = len(undo) < len(ids) || slices.Contains(undo, "")
+	}
 }
 
-// safeModeChange returns the number of a change in /system/history.
-func safeModeChange(re *proto.Sentence) uint64 {
-	n, _ := strconv.ParseUint(strings.TrimPrefix(re.Map[Id.String()], "*"), 16, 64)
-	return n
-}
-
-// startCount takes the last change in the history as the one before the next write.
-func (s *safeModeSession) startCount(timeout time.Duration) {
+// newChanges returns the .id of the changes in the history after the last one that the provider has read. RouterOS is
+// not asked for them, because it compares .id as text: *10 is not after *F, and *2 to *F are after *10. The history has
+// the last 100 changes.
+func (s *safeModeSession) newChanges(timeout time.Duration) (ids []string, err error) {
 	reply, err := s.do(timeout, "/system/history/print", "=.proplist=.id")
 	if err != nil {
-		return
+		return nil, err
 	}
-	s.counts = true
+	last := s.history
 	for _, re := range reply.Re {
-		s.history = max(s.history, safeModeChange(re))
-	}
-}
-
-// newChanges returns the changes in the history after the last one the provider knows of, with their undo.
-//
-// RouterOS compares .id as text: *10 is not after *F, and *2 to *F are after *10. So it can find the later changes only
-// if all the numbers around have as many digits. Otherwise the provider asks for the numbers first, and then for the
-// new ones. It never asks for the undo of all the 100 changes in the history: that can be long, such as the source of
-// a script, and what takes longer than the check may take has the router undo the group.
-func (s *safeModeSession) newChanges(timeout time.Duration) ([]*proto.Sentence, error) {
-	const around = 0x100 // more than the history has, because an undo leaves gaps
-	digits := func(n uint64) int { return len(strconv.FormatUint(n, 16)) }
-	words := []string{"/system/history/print", "=.proplist=.id,undo"}
-	isNew := func(re *proto.Sentence) bool { return safeModeChange(re) > s.history }
-	if digits(s.history-min(around, s.history)) == digits(s.history+around) {
-		words = append(words, fmt.Sprintf("?>.id=*%X", s.history))
-	} else {
-		reply, err := s.do(timeout, "/system/history/print", "=.proplist=.id")
+		id := re.Map[Id.String()]
+		n, err := strconv.ParseUint(strings.TrimPrefix(id, "*"), 16, 64)
 		if err != nil {
 			return nil, err
 		}
-		var found []string
-		for _, re := range reply.Re {
-			if isNew(re) {
-				found = append(found, "?.id="+re.Map[Id.String()])
-				if len(found) > 1 {
-					found = append(found, "?#|") // or one of those before
-				}
-			}
+		if n > last {
+			ids = append(ids, id)
+			s.history = max(s.history, n)
 		}
-		if len(found) == 0 {
-			return nil, nil
+	}
+	return ids, nil
+}
+
+// undoOf returns the undo of these changes. That of older ones is not read: it can be long, such as the source of a
+// script, and if the answer takes too long, the router undoes the group.
+func (s *safeModeSession) undoOf(ids []string, timeout time.Duration) (undo []string, err error) {
+	words := []string{"/system/history/print", "=.proplist=.id,undo"}
+	for i, id := range ids {
+		words = append(words, "?.id="+id)
+		if i > 0 {
+			words = append(words, "?#|") // this one or one of those before
 		}
-		words = append(words, found...)
 	}
 	reply, err := s.do(timeout, words...)
 	if err != nil {
 		return nil, err
 	}
-	return slices.DeleteFunc(reply.Re, func(re *proto.Sentence) bool { return !isNew(re) }), nil
+	for _, re := range reply.Re {
+		undo = append(undo, re.Map["undo"])
+	}
+	return undo, nil
 }
 
 // look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.

@@ -1,6 +1,6 @@
 # What clears each argument of RouterOS 7.26rc4, so that the item is as one that never had it,
-# as the probe measured it on a test router (go run ./tools/schema_changes -list-probe), in the
-# menus with an own part. ways=: unset (!argument), empty, or the value to send, the best one
+# as the probe measured it on a test router (go run ./tools/schema_changes -list-probe).
+# ways=: unset (!argument), empty, or the value to send, the best one
 # first. value= was written before, items= are what it was measured on, each added without the
 # argument, and new= what they had without it (-: not reported). never: nothing cleared it;
 # differs: another way on another item; unknown: not measured, and why.
@@ -25,7 +25,87 @@
 /caps-man/access-list time cleared ways=unset value=1h-2h%2Cmon items=needed,full new=-,-
 /caps-man/access-list vlan-id cleared ways=unset value=1 items=needed,full new=-,-
 /caps-man/access-list vlan-mode cleared ways=unset value=no-tag items=needed,full new=-,-
-/caps-man/interface arp unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/channel band cleared ways=unset value=2ghz-b items=needed,other,full new=-,-,-
+/caps-man/channel control-channel-width cleared ways=unset value=10mhz items=needed,other,full new=-,-,-
+/caps-man/channel extension-channel cleared ways=unset value=Ce items=needed,other,full new=-,-,-
+/caps-man/channel frequency cleared ways=unset,empty value=2412 items=needed,other,full new=-,-,-
+/caps-man/channel reselect-interval cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/caps-man/channel save-selected cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/channel secondary-frequency cleared ways=unset,empty value=disabled items=needed,other,full new=-,-,-
+/caps-man/channel skip-dfs-channels cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/channel tx-power cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration channel unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration channel.band cleared ways=unset value=2ghz-b items=needed,other,full new=-,-,-
+/caps-man/configuration channel.control-channel-width cleared ways=unset value=10mhz items=needed,other,full new=-,-,-
+/caps-man/configuration channel.extension-channel cleared ways=unset value=Ce items=needed,other,full new=-,-,-
+/caps-man/configuration channel.frequency unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration channel.reselect-interval cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/caps-man/configuration channel.save-selected cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration channel.secondary-frequency cleared ways=unset,empty value=disabled items=needed,other,full new=-,-,-
+/caps-man/configuration channel.skip-dfs-channels cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration channel.tx-power cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration country cleared ways=unset value=albania items=needed,other,full new=-,-,-
+/caps-man/configuration datapath unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration datapath.arp unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken enabled (then "enabled"), local-proxy-arp (then "local-proxy-arp"), proxy-arp (then "proxy-arp"), reply-only (then "reply-only"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/configuration datapath.bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.bridge-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.bridge-horizon cleared ways=unset value=none items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.client-to-client-forwarding cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.l2mtu never value=32 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/configuration datapath.local-forwarding cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.mtu never value=32 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/configuration datapath.openflow-switch unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration datapath.vlan-id cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration datapath.vlan-mode cleared ways=unset value=no-tag items=needed,other,full new=-,-,-
+/caps-man/configuration disconnect-timeout cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/caps-man/configuration distance cleared ways=unset value=dynamic items=needed,other,full new=-,-,-
+/caps-man/configuration frame-lifetime cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/caps-man/configuration guard-interval cleared ways=unset value=any items=needed,other,full new=-,-,-
+/caps-man/configuration hide-ssid cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration hw-protection-mode cleared ways=unset value=cts-to-self items=needed,other,full new=-,-,-
+/caps-man/configuration hw-protection-threshold cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration hw-retries cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration installation cleared ways=unset value=any items=needed,other,full new=-,-,-
+/caps-man/configuration keepalive-frames cleared ways=unset value=disabled items=needed,other,full new=-,-,-
+/caps-man/configuration load-balancing-group cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/caps-man/configuration max-sta-count cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/configuration mode cleared ways=unset value=ap items=needed,other,full new=-,-,-
+/caps-man/configuration multicast-helper cleared ways=unset value=dhcp items=needed,other,full new=-,-,-
+/caps-man/configuration rates unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration rates.basic unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration rates.ht-basic-mcs cleared ways=unset,empty value=mcs-0 items=needed,other,full new=-,-,-
+/caps-man/configuration rates.ht-supported-mcs cleared ways=unset,empty value=mcs-0 items=needed,other,full new=-,-,-
+/caps-man/configuration rates.supported unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration rates.vht-basic-mcs cleared ways=unset,empty value=mcs0-7 items=needed,other,full new=-,-,-
+/caps-man/configuration rates.vht-supported-mcs cleared ways=unset,empty value=mcs0-7 items=needed,other,full new=-,-,-
+/caps-man/configuration rx-chains unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration security unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/configuration security.authentication-types cleared ways=unset,empty value=wpa-eap items=needed,other,full new=-,-,-
+/caps-man/configuration security.disable-pmkid cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration security.eap-methods cleared ways=unset,empty value=eap-tls items=needed,other,full new=-,-,-
+/caps-man/configuration security.eap-radius-accounting cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/configuration security.encryption cleared ways=unset,empty value=aes-ccm items=needed,other,full new=-,-,-
+/caps-man/configuration security.group-encryption cleared ways=unset value=aes-ccm items=needed,other,full new=-,-,-
+/caps-man/configuration security.group-key-update unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00); other: 10s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00); full: 10s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00)
+/caps-man/configuration security.passphrase unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: value of security.passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of security.passphrase should not be shorter than 8; other: t012a refused: from RouterOS device: value of security.passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of security.passphrase should not be shorter than 8; full: t012a refused: from RouterOS device: value of security.passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of security.passphrase should not be shorter than 8
+/caps-man/configuration security.tls-certificate never value=none items=needed,other,full new=-,-,- # refused empty, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/configuration security.tls-mode unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "no-certificates"), no-certificates (then "no-certificates"), verify-certificate (then "verify-certificate"), verify-certificate-with-crl (then "verify-certificate-with-crl"); refused empty, none, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/configuration ssid cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/caps-man/configuration tx-chains unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/datapath arp unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken enabled (then "enabled"), local-proxy-arp (then "local-proxy-arp"), proxy-arp (then "proxy-arp"), reply-only (then "reply-only"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/datapath bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
+/caps-man/datapath bridge-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/datapath bridge-horizon cleared ways=unset value=none items=needed,other,full new=-,-,-
+/caps-man/datapath client-to-client-forwarding cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/datapath interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/caps-man/datapath l2mtu never value=32 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/datapath local-forwarding cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/caps-man/datapath mtu never value=32 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/datapath openflow-switch unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/datapath vlan-id cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/caps-man/datapath vlan-mode cleared ways=unset value=no-tag items=needed,other,full new=-,-,-
+/caps-man/interface arp unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken enabled (then "enabled"), local-proxy-arp (then "local-proxy-arp"), proxy-arp (then "proxy-arp"), reply-only (then "reply-only"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /caps-man/interface arp-timeout cleared ways=empty,0,auto value=10s items=needed,full new=auto,auto
 /caps-man/interface channel unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /caps-man/interface channel.band cleared ways=unset value=2ghz-b items=needed,full new=-,-
@@ -66,12 +146,12 @@
 /caps-man/interface datapath.openflow-switch unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /caps-man/interface datapath.vlan-id cleared ways=unset value=1 items=needed,full new=-,-
 /caps-man/interface datapath.vlan-mode cleared ways=unset value=no-tag items=needed,full new=-,-
-/caps-man/interface disable-running-check unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/interface disable-running-check unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /caps-man/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /caps-man/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /caps-man/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/caps-man/interface l2mtu unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/interface l2mtu never value=32 items=needed,full new=-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /caps-man/interface mac-address cleared ways=00:00:00:00:00:00 value=02:00:00:00:01:01 items=needed,full new=00:00:00:00:00:00,00:00:00:00:00:00
 /caps-man/interface master-interface unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; full: none is what a new item has
-/caps-man/interface mtu unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/interface mtu never value=32 items=needed,full new=-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /caps-man/interface radio-mac cleared ways=00:00:00:00:00:00 value=02:00:00:00:01:01 items=needed,full new=00:00:00:00:00:00,00:00:00:00:00:00
 /caps-man/interface radio-name cleared ways=empty value=t012a items=needed,full new=-,-
 /caps-man/interface rates unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
@@ -90,8 +170,8 @@
 /caps-man/interface security.group-encryption cleared ways=unset value=aes-ccm items=needed,full new=-,-
 /caps-man/interface security.group-key-update unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00); full: 10s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of security.group-key-update is out of range (00:00:30 .. 1d00:00:00)
 /caps-man/interface security.passphrase unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: value of security.passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of security.passphrase should not be shorter than 8; full: t012a refused: from RouterOS device: value of security.passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of security.passphrase should not be shorter than 8
-/caps-man/interface security.tls-certificate unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/caps-man/interface security.tls-mode unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/interface security.tls-certificate never value=none items=needed,full new=-,- # refused empty, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/interface security.tls-mode unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "no-certificates"), no-certificates (then "no-certificates"), verify-certificate (then "verify-certificate"), verify-certificate-with-crl (then "verify-certificate-with-crl"); refused empty, none, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /caps-man/manager ca-certificate cleared ways=none,no value=auto items=as%20found,others%20changed new=none,none
 /caps-man/manager certificate unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has
 /caps-man/manager enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
@@ -111,6 +191,12 @@
 /caps-man/provisioning name-prefix cleared ways=empty value=192.0.2.0/24 items=needed,full new=,
 /caps-man/provisioning radio-mac cleared ways=00:00:00:00:00:00 value=02:00:00:00:01:01 items=needed,full new=00:00:00:00:00:00,00:00:00:00:00:00
 /caps-man/provisioning slave-configurations unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
+/caps-man/rates basic unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/rates ht-basic-mcs cleared ways=unset,empty value=mcs-0 items=needed,other,full new=-,-,-
+/caps-man/rates ht-supported-mcs cleared ways=unset,empty value=mcs-0 items=needed,other,full new=-,-,-
+/caps-man/rates supported unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
+/caps-man/rates vht-basic-mcs cleared ways=unset,empty value=mcs0-7 items=needed,other,full new=-,-,-
+/caps-man/rates vht-supported-mcs cleared ways=unset,empty value=mcs0-7 items=needed,other,full new=-,-,-
 /caps-man/security authentication-types cleared ways=unset,empty value=wpa-eap items=needed,other,full new=-,-,-
 /caps-man/security disable-pmkid cleared ways=unset value=yes items=needed,other,full new=-,-,-
 /caps-man/security eap-methods cleared ways=unset,empty value=eap-tls items=needed,other,full new=-,-,-
@@ -119,8 +205,8 @@
 /caps-man/security group-encryption cleared ways=unset value=aes-ccm items=needed,other,full new=-,-,-
 /caps-man/security group-key-update unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00); other: 10s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00); full: 10s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00), 20s refused: from RouterOS device: value of group-key-update is out of range (00:00:30 .. 1d00:00:00)
 /caps-man/security passphrase unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: value of passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of passphrase should not be shorter than 8; other: t012a refused: from RouterOS device: value of passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of passphrase should not be shorter than 8; full: t012a refused: from RouterOS device: value of passphrase should not be shorter than 8, t012b refused: from RouterOS device: value of passphrase should not be shorter than 8
-/caps-man/security tls-certificate unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/caps-man/security tls-mode unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/caps-man/security tls-certificate never value=none items=needed,other,full new=-,-,- # refused empty, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/caps-man/security tls-mode unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "no-certificates"), no-certificates (then "no-certificates"), verify-certificate (then "verify-certificate"), verify-certificate-with-crl (then "verify-certificate-with-crl"); refused empty, none, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /certificate/scep-server days-valid unknown # measured on 1 item(s), and it takes two: full: RouterOS took none of the other arguments
 /certificate/scep-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /certificate/scep-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /certificate/scep-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /certificate/scep-server next-ca-cert unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; full: none is what a new item has
@@ -130,6 +216,14 @@
 /certificate/settings crl-store cleared ways=ram value=system items=as%20found,others%20changed new=ram,ram
 /certificate/settings crl-use cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /certificate/settings current-defaults unknown # measured on 0 item(s), and it takes two: as found: api written, and nothing shows it, capsman written, and nothing shows it
+/container/config layer-dir unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config memory-high unknown # measured on 0 item(s), and it takes two: as found: unlimited is what a new item has
+/container/config memory-max unknown # measured on 0 item(s), and it takes two: as found: unlimited is what a new item has
+/container/config password unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config registry-url unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config swap-max unknown # measured on 0 item(s), and it takes two: as found: unlimited is what a new item has
+/container/config tmpdir unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/container/config username unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /container/envs disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /container/envs disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /container/envs disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /container/envs disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /container/mounts disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /container/mounts disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /container/mounts disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /container/mounts mode cleared ways=rw value=ro items=needed,full new=rw,rw
@@ -230,20 +324,20 @@
 /interface/bridge startup-query-interval unknown # measured on 1 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it
 /interface/bridge transmit-hold-count cleared ways=6 value=1 items=needed,full new=6,6
 /interface/bridge vlan-filtering cleared ways=no value=yes items=needed,full new=false,false
-/interface/bridge/filter 802.3-sap unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; other: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
-/interface/bridge/filter 802.3-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; other: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
-/interface/bridge/filter action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/interface/bridge/filter 802.3-sap cleared ways=unset value=0x5 items=needed,other,full new=-,-,-
+/interface/bridge/filter 802.3-type cleared ways=unset value=0x809b items=needed,other,full new=-,-,-
+/interface/bridge/filter action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken drop (then "drop"), jump (then "jump"), log (then "log"), mark-packet (then "mark-packet"), and 2 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, return
 /interface/bridge/filter arp-dst-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
 /interface/bridge/filter arp-dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
-/interface/bridge/filter arp-gratuitous unknown # measured on 0 item(s), and it takes two: needed: yes refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, no refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; other: yes refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, no refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: yes refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, no refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-hardware-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; other: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-opcode unknown # measured on 0 item(s), and it takes two: needed: arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, drarp-error refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; other: arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, drarp-error refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, drarp-error refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/filter arp-packet-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; other: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
+/interface/bridge/filter arp-gratuitous cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/interface/bridge/filter arp-hardware-type cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/bridge/filter arp-opcode cleared ways=unset value=request items=needed,other,full new=-,-,-
+/interface/bridge/filter arp-packet-type cleared ways=unset value=0x5 items=needed,other,full new=-,-,-
 /interface/bridge/filter arp-src-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
 /interface/bridge/filter arp-src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
 /interface/bridge/filter disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/filter disabled=no: a rule can drop the connection; other: no item without it: the probe does not write /interface/bridge/filter disabled=no: a rule can drop the connection; full: no item without it: the probe does not write /interface/bridge/filter disabled=no: a rule can drop the connection
 /interface/bridge/filter dst-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
-/interface/bridge/filter dst-address6 unknown # measured on 0 item(s), and it takes two: needed: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; other: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; full: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/filter dst-address6 cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
 /interface/bridge/filter dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
 /interface/bridge/filter dst-port cleared ways=unset value=80 items=needed,other,full new=-,-,-
 /interface/bridge/filter in-bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
@@ -251,10 +345,10 @@
 /interface/bridge/filter in-interface cleared ways=unset value=ether2 items=needed,other,full new=-,-,-
 /interface/bridge/filter in-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
 /interface/bridge/filter ingress-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
-/interface/bridge/filter ip-protocol unknown # measured on 0 item(s), and it takes two: needed: dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6, ddp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6; other: dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6, ddp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6; full: dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6, ddp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6
+/interface/bridge/filter ip-protocol cleared ways=unset value=tcp items=needed,other,full new=-,-,-
 /interface/bridge/filter jump-target unknown # measured on 0 item(s), and it takes two: needed: forward written, and nothing shows it, input written, and nothing shows it; other: forward written, and nothing shows it, input written, and nothing shows it; full: forward written, and nothing shows it, input written, and nothing shows it
 /interface/bridge/filter limit cleared ways=unset value=10%2C5 items=needed,other,full new=-,-,-
-/interface/bridge/filter log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/interface/bridge/filter log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /interface/bridge/filter log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /interface/bridge/filter mac-protocol cleared ways=unset value=802.2 items=needed,other,full new=-,-,-
 /interface/bridge/filter new-packet-mark unknown # measured on 0 item(s), and it takes two: needed: no-mark written, and nothing shows it; other: no-mark written, and nothing shows it; full: no-mark written, and nothing shows it
@@ -265,12 +359,12 @@
 /interface/bridge/filter out-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
 /interface/bridge/filter packet-mark cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /interface/bridge/filter packet-type cleared ways=unset value=broadcast items=needed,other,full new=-,-,-
-/interface/bridge/filter passthrough unknown # measured on 0 item(s), and it takes two: needed: yes written, and nothing shows it, no written, and nothing shows it; other: yes written, and nothing shows it, no written, and nothing shows it; full: yes written, and nothing shows it, no written, and nothing shows it
+/interface/bridge/filter passthrough unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /interface/bridge/filter src-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
-/interface/bridge/filter src-address6 unknown # measured on 0 item(s), and it takes two: needed: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; other: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; full: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/filter src-address6 cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
 /interface/bridge/filter src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
 /interface/bridge/filter src-port cleared ways=unset value=80 items=needed,other,full new=-,-,-
-/interface/bridge/filter stp-flags unknown # measured on 0 item(s), and it takes two: needed: topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, topology-change-ack refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; other: topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, topology-change-ack refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; full: topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, topology-change-ack refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
+/interface/bridge/filter stp-flags cleared ways=unset value=topology-change items=needed,other,full new=-,-,-
 /interface/bridge/filter stp-forward-delay cleared ways=unset value=5 items=needed,other,full new=-,-,-
 /interface/bridge/filter stp-hello-time cleared ways=unset value=5 items=needed,other,full new=-,-,-
 /interface/bridge/filter stp-max-age cleared ways=unset value=5 items=needed,other,full new=-,-,-
@@ -281,15 +375,15 @@
 /interface/bridge/filter stp-root-priority cleared ways=unset value=5 items=needed,other,full new=-,-,-
 /interface/bridge/filter stp-sender-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
 /interface/bridge/filter stp-sender-priority cleared ways=unset value=5 items=needed,other,full new=-,-,-
-/interface/bridge/filter stp-type unknown # measured on 0 item(s), and it takes two: needed: config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, tcn refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; other: config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, tcn refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; full: config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, tcn refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/filter tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher is valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher is valid only for tcp; other: t012a refused: from RouterOS device: failure: tls host matcher is valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher is valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher is valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher is valid only for tcp
-/interface/bridge/filter vlan-encap unknown # measured on 0 item(s), and it takes two: needed: 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), arp refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); other: 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), arp refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), arp refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/filter vlan-id unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); other: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/filter vlan-priority unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); other: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/filter stp-type cleared ways=unset value=config items=needed,other,full new=-,-,-
+/interface/bridge/filter tls-host cleared ways=unset,empty value=a.example.com items=needed,other,full new=-,-,-
+/interface/bridge/filter vlan-encap cleared ways=unset value=ip items=needed,other,full new=-,-,-
+/interface/bridge/filter vlan-id cleared ways=unset value=10 items=needed,other,full new=-,-,-
+/interface/bridge/filter vlan-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /interface/bridge/host disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/host disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/host disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/interface/bridge/host vid unknown # measured on 1 item(s), and it takes two: full: RouterOS took none of the other arguments
+/interface/bridge/host vid unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
 /interface/bridge/msti disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/interface/bridge/msti priority unknown # measured on 1 item(s), and it takes two: full: RouterOS took none of the other arguments
+/interface/bridge/msti priority unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
 /interface/bridge/nat 802.3-sap unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
 /interface/bridge/nat 802.3-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
 /interface/bridge/nat action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
@@ -381,6 +475,10 @@
 /interface/bridge/port/mst-override disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/port/mst-override disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/port/mst-override disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/bridge/port/mst-override internal-path-cost cleared ways=unset value=1 items=needed,full new=-,-
 /interface/bridge/port/mst-override priority cleared ways=0x80 value=0x00 items=needed,full new=0x80,0x80
+/interface/bridge/settings allow-fast-path cleared ways=yes value=no items=as%20found,others%20changed new=true,true
+/interface/bridge/settings use-ip-firewall cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/interface/bridge/settings use-ip-firewall-for-pppoe cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/interface/bridge/settings use-ip-firewall-for-vlan cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /interface/bridge/vlan disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/vlan disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/vlan disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/bridge/vlan mvrp-forbidden cleared ways=empty value=all items=needed,full new=,
 /interface/bridge/vlan tagged cleared ways=empty value=all items=needed,full new=,
@@ -515,7 +613,7 @@
 /interface/l2tp-client use-peer-dns cleared ways=no value=exclusively items=needed,other,full new=no,no,no
 /interface/l2tp-ether allow-fast-path unknown # measured on 1 item(s), and it takes two: full: yes refused: from RouterOS device: failure: static tunnels over ipsec are not supported, no is what a new item has
 /interface/l2tp-ether circuit-id unknown # measured on 1 item(s), and it takes two: full: RouterOS took none of the other arguments
-/interface/l2tp-ether connect-to never value=192.0.2.1 items=needed,full new=0.0.0.0,0.0.0.0
+/interface/l2tp-ether connect-to never value=192.0.2.1 items=needed,full new=0.0.0.0,0.0.0.0 # taken 0.0.0.0 (then "auto"), 0.0.0.0 (then "yes"), :: (then "yes"); refused 0.0.0.0/0, ::/0
 /interface/l2tp-ether cookie-length unknown # measured on 1 item(s), and it takes two: full: 4-bytes refused: from RouterOS device: failure: static tunnels over ipsec are not supported, 8-bytes refused: from RouterOS device: failure: static tunnels over ipsec are not supported
 /interface/l2tp-ether digest-hash unknown # measured on 1 item(s), and it takes two: full: md5 is what a new item has, none refused: from RouterOS device: failure: static tunnels over ipsec are not supported
 /interface/l2tp-ether disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/l2tp-ether disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/l2tp-ether disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -552,6 +650,8 @@
 /interface/l2tp-server/server mrru unknown # measured on 0 item(s), and it takes two: as found: disabled is what a new item has
 /interface/l2tp-server/server one-session-per-host cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /interface/l2tp-server/server use-ipsec cleared ways=no value=required items=as%20found,others%20changed new=no,no
+/interface/list exclude cleared ways=empty value=all items=needed,other,full new=,,
+/interface/list include cleared ways=empty value=all items=needed,other,full new=,,
 /interface/list/member disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/list/member disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/list/member disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/lte allow-roaming unknown # missing =master= (no sample value for master)
 /interface/lte apn-profile unknown # missing =master= (no sample value for master)
@@ -609,7 +709,7 @@
 /interface/ovpn-client verify-server-certificate cleared ways=no value=yes items=needed,other,full new=false,false,false
 /interface/ovpn-server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/ovpn-server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/ovpn-server/server auth cleared ways=sha1%2Cmd5%2Csha256%2Csha512 value=md5 items=needed,other,full new=sha1%2Cmd5%2Csha256%2Csha512,sha1%2Cmd5%2Csha256%2Csha512,sha1%2Cmd5%2Csha256%2Csha512
-/interface/ovpn-server/server certificate cleared ways=*0 value=ssl items=needed,other,full new=*0,*0,*0
+/interface/ovpn-server/server certificate unknown # a new item has *0, a number that RouterOS gives, and nothing else cleared it
 /interface/ovpn-server/server cipher cleared ways=blowfish128%2Caes128-cbc value=aes128-cbc items=needed,other,full new=blowfish128%2Caes128-cbc,blowfish128%2Caes128-cbc,blowfish128%2Caes128-cbc
 /interface/ovpn-server/server default-profile cleared ways=default value=default-encryption items=needed,other,full new=default,default,default
 /interface/ovpn-server/server disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/ovpn-server/server disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -920,13 +1020,13 @@
 /interface/wifi/cap caps-man-addresses cleared ways=unset value=bridge items=as%20found,others%20changed new=-,-
 /interface/wifi/cap caps-man-certificate-common-names cleared ways=unset value=t012a items=as%20found,others%20changed new=-,-
 /interface/wifi/cap caps-man-names cleared ways=unset value=t012a items=as%20found,others%20changed new=-,-
-/interface/wifi/cap certificate unknown # measured on 0 item(s), and it takes two: as found: it was changed before the probe, so its default is not known, and nothing else cleared it
+/interface/wifi/cap certificate unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wifi/cap discovery-interfaces cleared ways=unset value=all items=as%20found,others%20changed new=-,-
 /interface/wifi/cap enabled cleared ways=no value=yes items=as%20found,others%20changed new=no,no
-/interface/wifi/cap lock-to-caps-man cleared ways=unset value=yes items=as%20found,others%20changed new=-,-
-/interface/wifi/cap mld-datapath unknown # measured on 0 item(s), and it takes two: as found: no sample value
+/interface/wifi/cap lock-to-caps-man cleared ways=unset value=no items=as%20found,others%20changed new=-,-
+/interface/wifi/cap mld-datapath unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wifi/cap mld-static cleared ways=unset value=yes items=as%20found,others%20changed new=-,-
-/interface/wifi/cap slaves-datapath unknown # measured on 0 item(s), and it takes two: as found: no sample value
+/interface/wifi/cap slaves-datapath unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wifi/cap slaves-static cleared ways=unset value=yes items=as%20found,others%20changed new=-,-
 /interface/wifi/capsman ca-certificate cleared ways=unset value=auto items=as%20found,others%20changed new=-,-
 /interface/wifi/capsman certificate cleared ways=unset value=auto items=as%20found,others%20changed new=-,-
@@ -1167,10 +1267,10 @@
 /interface/wifi/steering transition-time cleared ways=unset value=10s items=needed,other,full new=-,-,-
 /interface/wifi/steering wnm cleared ways=unset value=yes items=needed,other,full new=-,-,-
 /interface/wireguard disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/wireguard disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/wireguard disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/interface/wireguard listen-port differs value=1 items=needed,full new=45938,42094 # what clears it depends on the item: needed 45938, full 42094
+/interface/wireguard listen-port differs value=1 items=needed,full new=37129,54328 # what clears it depends on the item: needed 37129, full 54328
 /interface/wireguard mtu cleared ways=1420 value=auto items=needed,full new=1420,1420
 /interface/wireguard private-key unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: invalid private key, t012b refused: from RouterOS device: failure: invalid private key; full: t012a refused: from RouterOS device: failure: invalid private key, t012b refused: from RouterOS device: failure: invalid private key
-/interface/wireguard vrf unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/interface/wireguard vrf never value=t012-extra1 items=needed,full new=-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /interface/wireguard/peers client-address cleared ways=unset,empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /interface/wireguard/peers client-allowed-address cleared ways=unset,empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /interface/wireguard/peers client-dns cleared ways=unset,empty value=2001:db8::1 items=needed,other,full new=-,-,-
@@ -1301,7 +1401,7 @@
 /interface/wireless/cap certificate unknown # measured on 1 item(s), and it takes two: others changed: it was changed before the probe, so its default is not known, and nothing else cleared it
 /interface/wireless/cap discovery-interfaces cleared ways=empty value=bridge items=as%20found,others%20changed new=,
 /interface/wireless/cap enabled unknown # measured on 0 item(s), and it takes two: as found: yes refused: from RouterOS device: failure: no interfaces specified, no is what a new item has
-/interface/wireless/cap interfaces unknown # measured on 0 item(s), and it takes two: as found: wlan1 refused: from RouterOS device: input does not match any value of interface, wlan2 refused: from RouterOS device: input does not match any value of interface
+/interface/wireless/cap interfaces unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /interface/wireless/cap lock-to-caps-man unknown # measured on 0 item(s), and it takes two: as found: yes refused: from RouterOS device: failure: can not lock to CAPsMAN without certificate, no is what a new item has
 /interface/wireless/cap static-virtual cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /interface/wireless/connect-list 3gpp unknown # input does not match any value of interface
@@ -1376,7 +1476,8 @@
 /ip/arp published cleared ways=no value=yes items=needed,full new=false,false
 /ip/cloud ddns-enabled unknown # measured on 0 item(s), and it takes two: as found: auto is what a new item has, yes not written: the probe does not write /ip/cloud ddns-enabled=yes: it gives the address of the router a public name
 /ip/cloud ddns-update-interval unknown # measured on 0 item(s), and it takes two: as found: 10s refused: from RouterOS device: invalid value for argument ddns-update-interval: input does not match any value of ddns-update-interval value of ddns-update-interval is out of range (00:01:00 .. 7101w3d06:28:15), 20s refused: from RouterOS device: invalid value for argument ddns-update-interval: input does not match any value of ddns-update-interval value of ddns-update-interval is out of range (00:01:00 .. 7101w3d06:28:15)
-/ip/cloud update-time unknown # measured on 1 item(s), and it takes two: others changed: no other argument took a value: the probe does not write /ip/cloud ddns-enabled=yes: it gives the address of the router a public name
+/ip/cloud update-time unknown # measured on 1 item(s), and it takes two: others changed: RouterOS took none of the other arguments
+/ip/cloud/advanced use-local-address unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
 /ip/dhcp-client add-default-route cleared ways=yes value=no items=needed,other,full new=yes,yes,yes
 /ip/dhcp-client allow-reconfigure cleared ways=no value=yes items=needed,other,full new=false,false,false
 /ip/dhcp-client check-gateway cleared ways=none,no value=arp items=needed,other,full new=none,none,none
@@ -1390,6 +1491,7 @@
 /ip/dhcp-client use-peer-dns cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ip/dhcp-client use-peer-ntp cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ip/dhcp-client vlan-priority cleared ways=0 value=1 items=needed,other,full new=-,-,-
+/ip/dhcp-client/option value unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; other: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; full: no other argument has a value to try
 /ip/dhcp-relay add-relay-info differs value=yes items=needed,other,full new=false,false,true # what clears it depends on the item: needed no, other no, full yes
 /ip/dhcp-relay delay-threshold cleared ways=empty,none,no,0 value=10s items=needed,other,full new=none,none,none
 /ip/dhcp-relay dhcp-server-vrf unknown # measured on 0 item(s), and it takes two: needed: main is what a new item has; other: main is what a new item has; full: main is what a new item has
@@ -1454,7 +1556,7 @@
 /ip/dhcp-server/lease use-src-mac cleared ways=no value=yes items=needed,full new=-,-
 /ip/dhcp-server/matcher address-pool unknown # measured on 0 item(s), and it takes two: needed: static-only is what a new item has; other: static-only is what a new item has; full: static-only is what a new item has
 /ip/dhcp-server/matcher disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/dhcp-server/matcher disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/dhcp-server/matcher disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/dhcp-server/matcher disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/ip/dhcp-server/matcher option-set unknown # measured on 0 item(s), and it takes two: needed: none written, and nothing shows it; other: none written, and nothing shows it; full: RouterOS took none of the other arguments
+/ip/dhcp-server/matcher option-set unknown # measured on 0 item(s), and it takes two: needed: none written, and nothing shows it; other: none written, and nothing shows it; full: no other argument has a value to try
 /ip/dhcp-server/network address cleared ways=0.0.0.0/0 value=198.51.100.0/24 items=needed,full new=0.0.0.0/0,0.0.0.0/0
 /ip/dhcp-server/network boot-file-name cleared ways=empty value=t012a items=needed,full new=-,-
 /ip/dhcp-server/network caps-manager cleared ways=empty value=192.0.2.1 items=needed,full new=,
@@ -1471,6 +1573,9 @@
 /ip/dhcp-server/network ntp-none cleared ways=no value=yes items=needed,full new=-,-
 /ip/dhcp-server/network ntp-server unknown # measured on 1 item(s), and it takes two: full: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it
 /ip/dhcp-server/network wins-server cleared ways=empty value=192.0.2.1 items=needed,full new=,
+/ip/dhcp-server/option force cleared ways=no value=yes items=needed,other new=-,-
+/ip/dhcp-server/option value unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; other: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; full: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!
+/ip/dhcp-server/option/sets options unknown # missing =options= (no sample value for options)
 /ip/dns address-list-extra-time cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
 /ip/dns allow-remote-requests cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/dns cache-max-ttl cleared ways=1w value=10s items=as%20found,others%20changed new=1w,1w
@@ -1534,7 +1639,7 @@
 /ip/firewall/connection/tracking tcp-unacked-timeout cleared ways=5m value=10s items=as%20found,others%20changed new=5m,5m
 /ip/firewall/connection/tracking udp-stream-timeout cleared ways=3m value=10s items=as%20found,others%20changed new=3m,3m
 /ip/firewall/connection/tracking udp-timeout cleared ways=30s value=10s items=as%20found,others%20changed new=30s,30s
-/ip/firewall/filter action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/filter action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), drop (then "drop"), fasttrack-connection (then "fasttrack-connection"), and 5 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, tarpit
 /ip/firewall/filter address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ip/firewall/filter address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ip/firewall/filter connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -1565,7 +1670,7 @@
 /ip/firewall/filter jump-target unknown # measured on 0 item(s), and it takes two: needed: forward written, and nothing shows it, input written, and nothing shows it; other: forward written, and nothing shows it, input written, and nothing shows it; full: forward written, and nothing shows it, input written, and nothing shows it
 /ip/firewall/filter layer7-protocol unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/filter limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ip/firewall/filter log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/filter log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/filter log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ip/firewall/filter nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ip/firewall/filter out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -1595,7 +1700,8 @@
 /ip/firewall/filter tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; other: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp
 /ip/firewall/filter tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/filter ttl unknown # measured on 0 item(s), and it takes two: needed: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; other: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; full: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl
-/ip/firewall/mangle action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/layer7-protocol regexp unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
+/ip/firewall/mangle action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), change-dscp (then "change-dscp"), change-ttl (then "change-ttl"), and 15 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, change-mss
 /ip/firewall/mangle address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ip/firewall/mangle address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ip/firewall/mangle connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -1626,14 +1732,14 @@
 /ip/firewall/mangle jump-target unknown # measured on 0 item(s), and it takes two: needed: forward written, and nothing shows it, input written, and nothing shows it; other: forward written, and nothing shows it, input written, and nothing shows it; full: forward written, and nothing shows it, input written, and nothing shows it
 /ip/firewall/mangle layer7-protocol unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/mangle limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ip/firewall/mangle log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/mangle log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/mangle log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ip/firewall/mangle new-connection-mark unknown # measured on 0 item(s), and it takes two: needed: no-mark written, and nothing shows it; other: no-mark written, and nothing shows it; full: no-mark written, and nothing shows it
 /ip/firewall/mangle new-dscp unknown # measured on 0 item(s), and it takes two: needed: from-priority written, and nothing shows it, from-priority-to-high-3-bits written, and nothing shows it; other: from-priority written, and nothing shows it, from-priority-to-high-3-bits written, and nothing shows it; full: from-priority written, and nothing shows it, from-priority-to-high-3-bits written, and nothing shows it
 /ip/firewall/mangle new-mss unknown # measured on 0 item(s), and it takes two: needed: 40 written, and nothing shows it, 41 written, and nothing shows it; other: 40 written, and nothing shows it, 41 written, and nothing shows it; full: 40 written, and nothing shows it, 41 written, and nothing shows it
 /ip/firewall/mangle new-packet-mark unknown # measured on 0 item(s), and it takes two: needed: no-mark written, and nothing shows it; other: no-mark written, and nothing shows it; full: no-mark written, and nothing shows it
 /ip/firewall/mangle new-priority unknown # measured on 0 item(s), and it takes two: needed: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it; other: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it; full: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it
-/ip/firewall/mangle new-routing-mark unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/mangle new-routing-mark never value=t012-extra1 items=needed,other,full new=-,-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/mangle new-ttl unknown # measured on 0 item(s), and it takes two: needed: decrement refused: from RouterOS device: invalid value for argument new-ttl, increment refused: from RouterOS device: invalid value for argument new-ttl; other: decrement refused: from RouterOS device: invalid value for argument new-ttl, increment refused: from RouterOS device: invalid value for argument new-ttl; full: decrement refused: from RouterOS device: invalid value for argument new-ttl, increment refused: from RouterOS device: invalid value for argument new-ttl
 /ip/firewall/mangle nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ip/firewall/mangle out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -1667,7 +1773,7 @@
 /ip/firewall/mangle tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; other: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp
 /ip/firewall/mangle tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/mangle ttl unknown # measured on 0 item(s), and it takes two: needed: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; other: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; full: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl
-/ip/firewall/nat action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/nat action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), jump (then "jump"), log (then "log"), and 5 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, dst-nat, endpoint-independent-nat, netmap, same, src-nat
 /ip/firewall/nat address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ip/firewall/nat address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ip/firewall/nat connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -1696,7 +1802,7 @@
 /ip/firewall/nat jump-target unknown # measured on 0 item(s), and it takes two: needed: dstnat written, and nothing shows it, input written, and nothing shows it; other: dstnat written, and nothing shows it, input written, and nothing shows it; full: dstnat written, and nothing shows it, input written, and nothing shows it
 /ip/firewall/nat layer7-protocol unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/nat limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ip/firewall/nat log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/nat log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/nat log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ip/firewall/nat nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ip/firewall/nat out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -1715,9 +1821,9 @@
 /ip/firewall/nat realm cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /ip/firewall/nat routing-mark cleared ways=unset value=main items=needed,other,full new=-,-,-
 /ip/firewall/nat same-not-by-dst unknown # measured on 0 item(s), and it takes two: needed: yes written, and nothing shows it, no written, and nothing shows it; other: yes written, and nothing shows it, no written, and nothing shows it; full: yes written, and nothing shows it, no written, and nothing shows it
-/ip/firewall/nat socks5-port unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/ip/firewall/nat socks5-server unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/ip/firewall/nat socksify-service unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/nat socks5-port never value=1 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/ip/firewall/nat socks5-server unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 0.0.0.0 (then "0.0.0.0"); refused none, empty, no, 0, auto, yes, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/ip/firewall/nat socksify-service unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 0 (then "0"); refused empty, none, no, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/nat src-address cleared ways=unset value=192.0.2.1 items=needed,other,full new=-,-,-
 /ip/firewall/nat src-address-list cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /ip/firewall/nat src-address-type cleared ways=unset,empty value=blackhole items=needed,other,full new=-,-,-
@@ -1729,7 +1835,7 @@
 /ip/firewall/nat to-ports cleared ways=unset value=8080 items=needed,other,full new=-,-,-
 /ip/firewall/nat tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ip/firewall/nat ttl unknown # measured on 0 item(s), and it takes two: needed: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; other: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl; full: equal refused: from RouterOS device: invalid value for argument ttl, greater-than refused: from RouterOS device: invalid value for argument ttl
-/ip/firewall/raw action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/raw action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "notrack"), add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), drop (then "drop"), and 5 more; refused empty, none, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/raw address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ip/firewall/raw address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ip/firewall/raw content cleared ways=unset value=t012a items=needed,other,full new=-,-,-
@@ -1752,7 +1858,7 @@
 /ip/firewall/raw ipv4-options cleared ways=unset value=any items=needed,other,full new=-,-,-
 /ip/firewall/raw jump-target unknown # measured on 0 item(s), and it takes two: needed: output written, and nothing shows it, prerouting written, and nothing shows it; other: output written, and nothing shows it, prerouting written, and nothing shows it; full: output written, and nothing shows it, prerouting written, and nothing shows it
 /ip/firewall/raw limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ip/firewall/raw log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/firewall/raw log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/firewall/raw log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ip/firewall/raw nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ip/firewall/raw out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -1879,7 +1985,7 @@
 /ip/hotspot/walled-garden/ip src-address cleared ways=unset value=192.0.2.1 items=needed,full new=-,-
 /ip/hotspot/walled-garden/ip src-address-list cleared ways=unset,empty value=t012a items=needed,full new=-,-
 /ip/ipsec/identity auth-method unknown # measured on 1 item(s), and it takes two: needed: digital-signature refused: from RouterOS device: failure: certificate not set, eap refused: from RouterOS device: failure: username not set; other: digital-signature refused: from RouterOS device: failure: certificate not set, eap refused: from RouterOS device: failure: username not set
-/ip/ipsec/identity certificate unknown # its sample needs a value of its own first, so the item is not one without it
+/ip/ipsec/identity certificate unknown # measured on 0 item(s), and it takes two: needed: its sample needs a value of its own first, so the item is not one without it; other: its sample needs a value of its own first, so the item is not one without it; full: its sample needs a value of its own first, so the item is not one without it
 /ip/ipsec/identity disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/ipsec/identity disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/ipsec/identity disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/ipsec/identity disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/ipsec/identity eap-methods unknown # measured on 1 item(s), and it takes two: needed: what it needs first is refused: failure: EAP-TLS client certificate missing; other: what it needs first is refused: failure: EAP-TLS client certificate missing
 /ip/ipsec/identity generate-policy cleared ways=no value=port-override items=needed,other,full new=no,no,no
@@ -1889,7 +1995,7 @@
 /ip/ipsec/identity my-id cleared ways=0,auto value=fqdn:a.example items=needed,other,full new=-,-,-
 /ip/ipsec/identity notrack-chain cleared ways=empty value=t012a items=needed,other,full new=-,-,-
 /ip/ipsec/identity password unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
-/ip/ipsec/identity policy-template-group unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/ipsec/identity policy-template-group never value=t012-extra1 items=needed,other,full new=-,-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/ipsec/identity remote-certificate cleared ways=none,no value=t012-extra1 items=needed,other,full new=-,-,-
 /ip/ipsec/identity remote-id cleared ways=0,auto value=fqdn:a.example items=needed,other,full new=-,-,-
 /ip/ipsec/identity remote-key unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
@@ -1931,8 +2037,9 @@
 /ip/ipsec/policy sa-src-address unknown # measured on 0 item(s), and it takes two: needed: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it; full: 192.0.2.1 written, and nothing shows it, 192.0.2.2 written, and nothing shows it
 /ip/ipsec/policy src-address cleared ways=::/0 value=2001:db8:1::/64 items=needed,full new=::/0,::/0
 /ip/ipsec/policy src-port unknown # measured on 0 item(s), and it takes two: needed: any is what a new item has; full: any written, and nothing shows it
-/ip/ipsec/policy template unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/ipsec/policy template never value=yes items=needed,full new=-,- # refused empty, none, no, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, no
 /ip/ipsec/policy tunnel unknown # measured on 1 item(s), and it takes two: full: yes written, and nothing shows it, no written, and nothing shows it
+/ip/ipsec/policy/group interface unknown # measured on 0 item(s), and it takes two: needed: ether2 refused: from RouterOS device: input does not match any value of interface, ether3 refused: from RouterOS device: input does not match any value of interface; other: ether2 refused: from RouterOS device: input does not match any value of interface, ether3 refused: from RouterOS device: input does not match any value of interface; full: no other argument has a value to try
 /ip/ipsec/profile dh-group cleared ways=modp2048%2Cmodp1024 value=ecp256 items=needed,other,full new=modp2048%2Cmodp1024,modp2048%2Cmodp1024,modp2048%2Cmodp1024
 /ip/ipsec/profile dpd-interval cleared ways=8s value=10s items=needed,other,full new=8s,8s,8s
 /ip/ipsec/profile dpd-maximum-failures cleared ways=4 value=1 items=needed,other,full new=4,4,4
@@ -1953,7 +2060,7 @@
 /ip/ipsec/settings ddos-cookie-threshold cleared ways=20 value=1 items=as%20found,others%20changed new=20,20
 /ip/ipsec/settings interim-update cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
 /ip/ipsec/settings xauth-use-radius cleared ways=no value=yes items=as%20found,others%20changed new=false,false
-/ip/nat-pmp enabled unknown # measured on 1 item(s), and it takes two: others changed: RouterOS took none of the other arguments
+/ip/nat-pmp enabled unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
 /ip/nat-pmp/interfaces disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/nat-pmp/interfaces disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ip/nat-pmp/interfaces forced-ip cleared ways=unset value=192.0.2.1 items=needed,other new=-,-
 /ip/neighbor/discovery-settings add-dns-entries cleared ways=no value=yes items=as%20found,others%20changed new=false,false
@@ -1969,6 +2076,7 @@
 /ip/neighbor/discovery-settings lldp-vlan-info cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/neighbor/discovery-settings mode cleared ways=tx-and-rx value=rx-only items=as%20found,others%20changed new=tx-and-rx,tx-and-rx
 /ip/neighbor/discovery-settings protocol cleared ways=cdp%2Clldp%2Cmndp value=cdp items=as%20found,others%20changed new=cdp%2Clldp%2Cmndp,cdp%2Clldp%2Cmndp
+/ip/pool next-pool cleared ways=none,no value=t012-extra1 items=needed,other new=-,-
 /ip/route blackhole unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /ip/route check-gateway cleared ways=unset value=arp items=needed,full new=-,-
 /ip/route disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/route disabled=no: a route can take the way back from the connection; full: no item without it: the probe does not write /ip/route disabled=no: a route can take the way back from the connection
@@ -1976,7 +2084,7 @@
 /ip/route dst-address cleared ways=empty value=192.0.2.0/24 items=needed,full new=-,-
 /ip/route gateway cleared ways=unset,empty value=bridge items=needed,full new=-,-
 /ip/route pref-src cleared ways=unset,empty value=192.0.2.1 items=needed,full new=-,-
-/ip/route routing-table unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ip/route routing-table never value=main items=needed,full new=-,- # refused none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ip/route scope cleared ways=unset value=1 items=needed,full new=-,-
 /ip/route target-scope cleared ways=unset value=1 items=needed,full new=-,-
 /ip/route vrf-interface cleared ways=unset value=bridge items=needed,full new=-,-
@@ -2012,7 +2120,7 @@
 /ip/tftp/settings max-block-size unknown # measured on 0 item(s), and it takes two: as found: no sample value
 /ip/tftp/settings vrf unknown # measured on 0 item(s), and it takes two: as found: main is what a new item has
 /ip/traffic-flow active-flow-timeout cleared ways=30m value=10s items=as%20found,others%20changed new=30m,30m
-/ip/traffic-flow cache-entries cleared ways=256k value=128k items=as%20found,others%20changed new=256k,256k
+/ip/traffic-flow cache-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ip/traffic-flow enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ip/traffic-flow inactive-flow-timeout cleared ways=15s value=10s items=as%20found,others%20changed new=15s,15s
 /ip/traffic-flow interfaces cleared ways=all value=dynamic items=as%20found,others%20changed new=all,all
@@ -2097,6 +2205,7 @@
 /ipv6/dhcp-client use-interface-duid cleared ways=no value=yes items=needed,other,full new=-,-,-
 /ipv6/dhcp-client use-peer-dns cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ipv6/dhcp-client validate-server-duid cleared ways=yes value=no items=needed,other,full new=true,true,true
+/ipv6/dhcp-client/option value unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; other: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; full: no other argument has a value to try
 /ipv6/dhcp-server add-dns-entries cleared ways=no value=yes items=needed,other,full new=-,-,-
 /ipv6/dhcp-server add-dns-entries-suffix cleared ways=lan value=t012a items=needed,other,full new=lan,lan,lan
 /ipv6/dhcp-server address-lists cleared ways=empty value=t012a items=needed,other,full new=,,
@@ -2129,11 +2238,13 @@
 /ipv6/dhcp-server/binding queue-type cleared ways=unset value=default-small items=needed,other,full new=-,-,-
 /ipv6/dhcp-server/binding rate-limit cleared ways=empty value=10M/20M items=needed,other,full new=-,-,-
 /ipv6/dhcp-server/binding server cleared ways=all value=t012-extra1 items=needed,other,full new=all,all,all
+/ipv6/dhcp-server/option value unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; other: t012a refused: from RouterOS device: failure: Unknown data type!, t012b refused: from RouterOS device: failure: Unknown data type!; full: no other argument has a value to try
+/ipv6/dhcp-server/option/sets options unknown # missing =options= (no sample value for options)
 /ipv6/firewall/address-list address cleared ways=empty,::/0 value=2001:db8:1::/64 items=needed,other new=::/0,::/0
 /ipv6/firewall/address-list disabled cleared ways=no value=yes items=needed,other new=false,false
 /ipv6/firewall/address-list dynamic unknown # measured on 0 item(s), and it takes two: needed: yes refused: from RouterOS device: failure: cannot have disabled dynamic entry, no is what a new item has; other: yes refused: from RouterOS device: failure: cannot have disabled dynamic entry, no is what a new item has; full: yes refused: from RouterOS device: failure: cannot have disabled dynamic entry, no is what a new item has
 /ipv6/firewall/address-list timeout unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: failure: cannot have disabled dynamic entry, 20s refused: from RouterOS device: failure: cannot have disabled dynamic entry; other: 10s refused: from RouterOS device: failure: cannot have disabled dynamic entry, 20s refused: from RouterOS device: failure: cannot have disabled dynamic entry; full: 10s refused: from RouterOS device: failure: cannot have disabled dynamic entry, 20s refused: from RouterOS device: failure: cannot have disabled dynamic entry
-/ipv6/firewall/filter action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/filter action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), drop (then "drop"), fasttrack-connection (then "fasttrack-connection"), and 5 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/filter address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ipv6/firewall/filter address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ipv6/firewall/filter connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -2162,7 +2273,7 @@
 /ipv6/firewall/filter ipsec-policy unknown # measured on 0 item(s), and it takes two: needed: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; other: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; full: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy
 /ipv6/firewall/filter jump-target unknown # measured on 0 item(s), and it takes two: needed: forward written, and nothing shows it, input written, and nothing shows it; other: forward written, and nothing shows it, input written, and nothing shows it; full: forward written, and nothing shows it, input written, and nothing shows it
 /ipv6/firewall/filter limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ipv6/firewall/filter log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/filter log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/filter log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ipv6/firewall/filter nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ipv6/firewall/filter out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -2188,7 +2299,7 @@
 /ipv6/firewall/filter time unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time; other: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time; full: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/filter tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; other: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp
 /ipv6/firewall/filter tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
-/ipv6/firewall/mangle action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/mangle action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), change-dscp (then "change-dscp"), change-hop-limit (then "change-hop-limit"), and 13 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, change-mss
 /ipv6/firewall/mangle address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ipv6/firewall/mangle address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ipv6/firewall/mangle connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -2206,7 +2317,7 @@
 /ipv6/firewall/mangle dst-address-type cleared ways=unset,empty value=anycast items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle dst-limit cleared ways=unset value=10%2C5%2Cdst-address/1m items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle dst-port cleared ways=unset,empty value=80 items=needed,other,full new=-,-,-
-/ipv6/firewall/mangle dst-prefix unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/mangle dst-prefix unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken :: (then "::/0"), ::/0 (then "::/0"); refused none, empty, no, 0, auto, yes, 0.0.0.0, 0.0.0.0/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/mangle headers unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /ipv6/firewall/mangle hop-limit unknown # measured on 0 item(s), and it takes two: needed: equal refused: from RouterOS device: invalid value for argument hop-limit, greater-than refused: from RouterOS device: invalid value for argument hop-limit; other: equal refused: from RouterOS device: invalid value for argument hop-limit, greater-than refused: from RouterOS device: invalid value for argument hop-limit; full: equal refused: from RouterOS device: invalid value for argument hop-limit, greater-than refused: from RouterOS device: invalid value for argument hop-limit
 /ipv6/firewall/mangle icmp-options cleared ways=unset value=128:0 items=needed,other new=-,-
@@ -2218,7 +2329,7 @@
 /ipv6/firewall/mangle ipsec-policy unknown # measured on 0 item(s), and it takes two: needed: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; other: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; full: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy
 /ipv6/firewall/mangle jump-target unknown # measured on 0 item(s), and it takes two: needed: forward written, and nothing shows it, input written, and nothing shows it; other: forward written, and nothing shows it, input written, and nothing shows it; full: forward written, and nothing shows it, input written, and nothing shows it
 /ipv6/firewall/mangle limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ipv6/firewall/mangle log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/mangle log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/mangle log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle new-connection-mark unknown # measured on 0 item(s), and it takes two: needed: no-mark written, and nothing shows it; other: no-mark written, and nothing shows it; full: no-mark written, and nothing shows it
 /ipv6/firewall/mangle new-dscp unknown # measured on 0 item(s), and it takes two: needed: 1 written, and nothing shows it, 2 written, and nothing shows it; other: 1 written, and nothing shows it, 2 written, and nothing shows it; full: 1 written, and nothing shows it, 2 written, and nothing shows it
@@ -2226,7 +2337,7 @@
 /ipv6/firewall/mangle new-mss unknown # measured on 0 item(s), and it takes two: needed: 40 written, and nothing shows it, 41 written, and nothing shows it; other: 40 written, and nothing shows it, 41 written, and nothing shows it; full: 40 written, and nothing shows it, 41 written, and nothing shows it
 /ipv6/firewall/mangle new-packet-mark unknown # measured on 0 item(s), and it takes two: needed: no-mark written, and nothing shows it; other: no-mark written, and nothing shows it; full: no-mark written, and nothing shows it
 /ipv6/firewall/mangle new-priority unknown # measured on 0 item(s), and it takes two: needed: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it; other: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it; full: from-dscp written, and nothing shows it, from-dscp-high-3-bits written, and nothing shows it
-/ipv6/firewall/mangle new-routing-mark unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/mangle new-routing-mark never value=t012-extra1 items=needed,other,full new=-,-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/mangle nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle out-bridge-port-list cleared ways=unset value=all items=needed,other,full new=-,-,-
@@ -2249,13 +2360,13 @@
 /ipv6/firewall/mangle src-address-type cleared ways=unset,empty value=anycast items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle src-mac-address cleared ways=unset value=02:00:00:00:01:01 items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle src-port cleared ways=unset,empty value=80 items=needed,other,full new=-,-,-
-/ipv6/firewall/mangle src-prefix unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/mangle src-prefix unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken :: (then "::/0"), ::/0 (then "::/0"); refused none, empty, no, 0, auto, yes, 0.0.0.0, 0.0.0.0/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/mangle tcp-flags cleared ways=unset value=syn items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle tcp-mss cleared ways=unset value=100-200 items=needed,other,full new=-,-,-
 /ipv6/firewall/mangle time unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time; other: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time; full: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time
 /ipv6/firewall/mangle tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; other: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp
 /ipv6/firewall/mangle tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
-/ipv6/firewall/nat action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/nat action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), jump (then "jump"), log (then "log"), and 4 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, dst-nat, netmap, src-nat
 /ipv6/firewall/nat address-list unknown # measured on 0 item(s), and it takes two: needed: t012a written, and nothing shows it, t012b written, and nothing shows it; other: t012a written, and nothing shows it, t012b written, and nothing shows it; full: t012a written, and nothing shows it, t012b written, and nothing shows it
 /ipv6/firewall/nat address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; other: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
 /ipv6/firewall/nat connection-bytes cleared ways=unset value=1 items=needed,other,full new=-,-,-
@@ -2283,7 +2394,7 @@
 /ipv6/firewall/nat ipsec-policy unknown # measured on 0 item(s), and it takes two: needed: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; other: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; full: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy
 /ipv6/firewall/nat jump-target unknown # measured on 0 item(s), and it takes two: needed: dstnat written, and nothing shows it, input written, and nothing shows it; other: dstnat written, and nothing shows it, input written, and nothing shows it; full: dstnat written, and nothing shows it, input written, and nothing shows it
 /ipv6/firewall/nat limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
-/ipv6/firewall/nat log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/firewall/nat log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/firewall/nat log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
 /ipv6/firewall/nat nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
 /ipv6/firewall/nat out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
@@ -2389,7 +2500,7 @@
 /ipv6/route dst-address cleared ways=empty value=2001:db8:1::/64 items=needed,full new=-,-
 /ipv6/route gateway cleared ways=unset,empty value=bridge items=needed,full new=-,-
 /ipv6/route pref-src cleared ways=unset,empty value=2001:db8::1 items=needed,full new=-,-
-/ipv6/route routing-table unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/ipv6/route routing-table never value=main items=needed,full new=-,- # refused none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /ipv6/route scope cleared ways=unset value=1 items=needed,full new=-,-
 /ipv6/route target-scope cleared ways=unset value=1 items=needed,full new=-,-
 /ipv6/route vrf-interface cleared ways=unset value=bridge items=needed,full new=-,-
@@ -2401,7 +2512,7 @@
 /ipv6/settings disable-link-local-address cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings forward cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ipv6/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ipv6/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ipv6/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
-/ipv6/settings min-neighbor-entries cleared ways=4096 value=1 items=as%20found,others%20changed new=4096,4096
+/ipv6/settings min-neighbor-entries unknown # its value on a new item is of this router: measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)
 /ipv6/settings multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
 /ipv6/settings soft-max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries, 2 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries
 /ipv6/settings stale-neighbor-detect-interval cleared ways=30 value=1 items=as%20found,others%20changed new=30,30
@@ -2411,6 +2522,41 @@
 /ppp/aaa interim-update cleared ways=0,0s value=10s items=as%20found,others%20changed new=0s,0s
 /ppp/aaa use-circuit-id-in-nas-port-id cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ppp/aaa use-radius cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/ppp/profile address-list cleared ways=empty value=t012a items=needed,other,full new=,,
+/ppp/profile bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
+/ppp/profile bridge-horizon cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ppp/profile bridge-learning cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile bridge-path-cost cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ppp/profile bridge-port-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ppp/profile bridge-port-trusted cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/ppp/profile bridge-port-vid cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ppp/profile change-tcp-mss cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile dhcpv6-lease-time cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/ppp/profile dhcpv6-pd-pool cleared ways=empty value=t012a items=needed,other,full new=-,-,-
+/ppp/profile dhcpv6-use-radius cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/ppp/profile dns-server cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
+/ppp/profile idle-timeout cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/ppp/profile incoming-filter cleared ways=unset,empty value=forward items=needed,other,full new=-,-,-
+/ppp/profile insert-queue-before cleared ways=unset value=bottom items=needed,other,full new=-,-,-
+/ppp/profile interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/ppp/profile local-address cleared ways=unset value=dhcp items=needed,other,full new=-,-,-
+/ppp/profile on-down cleared ways=empty value=t012a items=needed,other,full new=,,
+/ppp/profile on-up cleared ways=empty value=t012a items=needed,other,full new=,,
+/ppp/profile only-one cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile outgoing-filter cleared ways=unset,empty value=forward items=needed,other,full new=-,-,-
+/ppp/profile parent-queue cleared ways=unset value=none items=needed,other,full new=-,-,-
+/ppp/profile queue-type cleared ways=unset value=default-small items=needed,other,full new=-,-,-
+/ppp/profile rate-limit cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/ppp/profile remote-address cleared ways=unset value=dhcp items=needed,other,full new=-,-,-
+/ppp/profile remote-ipv6-prefix-pool cleared ways=empty value=2001:db8:1::/64 items=needed,other,full new=-,-,-
+/ppp/profile remote-ipv6-prefix-reuse cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/ppp/profile session-timeout cleared ways=unset value=10s items=needed,other,full new=-,-,-
+/ppp/profile use-compression cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile use-encryption cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile use-ipv6 cleared ways=yes value=no items=needed,other,full new=yes,yes,yes
+/ppp/profile use-mpls cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile use-upnp cleared ways=default value=no items=needed,other,full new=default,default,default
+/ppp/profile wins-server cleared ways=unset,empty value=192.0.2.1 items=needed,other,full new=-,-,-
 /ppp/secret caller-id cleared ways=empty value=t012a items=needed,other,full new=,,
 /ppp/secret disabled cleared ways=no value=yes items=needed,other,full new=false,false,false
 /ppp/secret ipv6-routes cleared ways=empty value=t012a items=needed,other,full new=,,
@@ -2442,7 +2588,7 @@
 /queue/simple total-burst-time cleared ways=0 value=10s items=needed,full new=-,-
 /queue/simple total-limit-at unknown # measured on 1 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: total-max-limit less than total-limit, 2 refused: from RouterOS device: failure: total-max-limit less than total-limit
 /queue/simple total-max-limit cleared ways=0 value=1 items=needed,full new=-,-
-/queue/simple total-priority unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/queue/simple total-priority cleared ways=8 value=1 items=needed,full new=-,-
 /queue/simple total-queue cleared ways=default-small value=ethernet-default items=needed,full new=-,-
 /queue/tree bucket-size unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /queue/tree burst-limit unknown # measured on 1 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: no -burst-time, 2 refused: from RouterOS device: failure: no -burst-time
@@ -2530,9 +2676,9 @@
 /routing/bfd/configuration multiplier cleared ways=unset value=1 items=needed,full new=-,-
 /routing/bfd/configuration vrf cleared ways=unset value=main items=needed,full new=-,-
 /routing/bgp/connection afi cleared ways=unset,empty value=evpn items=needed,other,full new=-,-,-
-/routing/bgp/connection as cleared ways=65000 value=1 items=needed,other,full new=65000,65000,65000
+/routing/bgp/connection as unknown # its value on a new item is of this router: a new connection has it from its instance
 /routing/bgp/connection cisco-vpls-nlri-len-fmt cleared ways=unset value=auto-bits items=needed,other,full new=-,-,-
-/routing/bgp/connection connect unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/connection connect unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/bgp/connection disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /routing/bgp/connection hold-time cleared ways=unset value=10s items=needed,other,full new=-,-,-
 /routing/bgp/connection input.accept-communities cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
@@ -2542,7 +2688,7 @@
 /routing/bgp/connection input.add-path cleared ways=unset,empty value=ip items=needed,other,full new=-,-,-
 /routing/bgp/connection input.affinity cleared ways=unset value=afi items=needed,other,full new=-,-,-
 /routing/bgp/connection input.allow-as cleared ways=unset value=1 items=needed,other,full new=-,-,-
-/routing/bgp/connection input.attr-error-handling unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/connection input.attr-error-handling never value=revised items=needed,other,full new=-,-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection input.filter cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/connection input.filter-communities cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/connection input.filter-ext-communities cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
@@ -2552,10 +2698,10 @@
 /routing/bgp/connection input.limit-process-routes-ipv4 unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /routing/bgp/connection input.limit-process-routes-ipv6 unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /routing/bgp/connection keepalive-time cleared ways=unset value=10s items=needed,other,full new=-,-,-
-/routing/bgp/connection listen unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/connection listen unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection local.address cleared ways=unset,empty value=bridge items=needed,other,full new=-,-,-
 /routing/bgp/connection local.port cleared ways=unset value=1 items=needed,other,full new=-,-,-
-/routing/bgp/connection local.ttl unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/connection local.ttl never value=1 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection multihop cleared ways=unset value=yes items=needed,other,full new=-,-,-
 /routing/bgp/connection nexthop-choice cleared ways=unset value=force-self items=needed,other,full new=-,-,-
 /routing/bgp/connection output.add-path cleared ways=unset,empty value=ip items=needed,other,full new=-,-,-
@@ -2576,7 +2722,7 @@
 /routing/bgp/connection remote.allowed-as cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/connection remote.as cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /routing/bgp/connection remote.port cleared ways=unset value=1 items=needed,other,full new=-,-,-
-/routing/bgp/connection remote.ttl unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/connection remote.ttl never value=1 items=needed,other,full new=-,-,- # refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/connection routing-table unknown # measured on 0 item(s), and it takes two: needed: main is what a new item has; other: main is what a new item has; full: main is what a new item has
 /routing/bgp/connection save-to cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/connection tcp-md5-key cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
@@ -2610,7 +2756,7 @@
 /routing/bgp/template input.add-path cleared ways=unset,empty value=ip items=needed,other,full new=-,-,-
 /routing/bgp/template input.affinity cleared ways=unset value=afi items=needed,other,full new=-,-,-
 /routing/bgp/template input.allow-as cleared ways=unset value=1 items=needed,other,full new=-,-,-
-/routing/bgp/template input.attr-error-handling unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/bgp/template input.attr-error-handling never value=revised items=needed,other,full new=-,-,- # refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/bgp/template input.filter cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/template input.filter-communities cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/template input.filter-ext-communities cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
@@ -2649,7 +2795,11 @@
 /routing/bgp/vpn import.filter-chain cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
 /routing/bgp/vpn import.route-targets cleared ways=unset,empty value=65000:1 items=needed,other,full new=-,-,-
 /routing/filter/rule disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/filter/rule disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/filter/rule disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/routing/filter/rule rule unknown # measured on 1 item(s), and it takes two: full: RouterOS took none of the other arguments
+/routing/filter/rule rule unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
+/routing/id disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/id disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/id disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/routing/id id cleared ways=unset value=192.0.2.1 items=needed,full new=-,-
+/routing/id select-dynamic-id cleared ways=unset,empty value=any items=needed,full new=-,-
+/routing/id select-from-vrf cleared ways=unset value=main items=needed,full new=-,-
 /routing/igmp-proxy/interface alternative-subnets cleared ways=empty value=192.0.2.0/24 items=needed,full new=,
 /routing/igmp-proxy/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/igmp-proxy/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/igmp-proxy/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /routing/igmp-proxy/interface interface cleared ways=all value=ether2 items=needed,full new=all,all
@@ -2719,7 +2869,7 @@
 /routing/ospf/interface-template transmit-delay cleared ways=1s value=10s items=needed,full new=1s,1s
 /routing/ospf/interface-template type cleared ways=broadcast value=nbma items=needed,full new=broadcast,broadcast
 /routing/ospf/interface-template use-bfd cleared ways=unset value=yes items=needed,full new=-,-
-/routing/rule action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
+/routing/rule action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken lookup (then "lookup"), lookup-only-in-table (then "lookup-only-in-table"), mangle (then "mangle"), unreachable (then "unreachable"); refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
 /routing/rule chain cleared ways=unset value=mangle items=needed,full new=-,-
 /routing/rule disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/rule disabled=no: a rule can take the way back from the connection; full: no item without it: the probe does not write /routing/rule disabled=no: a rule can take the way back from the connection
 /routing/rule dst-address cleared ways=unset,empty value=bridge items=needed,full new=-,-
@@ -2731,7 +2881,7 @@
 /routing/rule table unknown # measured on 0 item(s), and it takes two: needed: local written, and nothing shows it, main written, and nothing shows it; full: local written, and nothing shows it, main written, and nothing shows it
 /routing/rule vrf unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no sample value
 /routing/table disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /routing/table disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /routing/table disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/routing/table fib unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: RouterOS took none of the other arguments
+/routing/table fib unknown # measured on 0 item(s), and it takes two: needed: no sample value; full: no other argument has a value to try
 /snmp contact cleared ways=empty value=t012a items=as%20found,others%20changed new=,
 /snmp enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /snmp engine-id-suffix cleared ways=empty value=t012a items=as%20found,others%20changed new=,
@@ -2764,7 +2914,7 @@
 /system/keymat-provider qkd-certificate unknown # measured on 0 item(s), and it takes two: needed: none is what a new item has; other: none is what a new item has; full: none is what a new item has
 /system/keymat-provider qkd-kme-id cleared ways=empty value=t012a items=needed,other,full new=,,
 /system/keymat-provider qkd-peer-sae-id cleared ways=empty value=t012a items=needed,other,full new=,,
-/system/keymat-provider type unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: Wrong type; other: no item without it: failure: Wrong type; full: no item without it: failure: Wrong type
+/system/keymat-provider type unknown # measured on 0 item(s), and it takes two: needed: hkdf is what a new item has, qkd refused: from RouterOS device: failure: QKD KME address is empty; other: hkdf is what a new item has, qkd refused: from RouterOS device: failure: QKD KME address is empty; full: hkdf is what a new item has, qkd refused: from RouterOS device: failure: No certificate provided
 /system/leds/settings all-leds-off unknown # measured on 0 item(s), and it takes two: as found: after-1h refused: from RouterOS device: failure: This feature is not supported on this board!, after-1min refused: from RouterOS device: failure: This feature is not supported on this board!
 /system/logging action cleared ways=memory value=disk items=needed,full new=memory,memory
 /system/logging disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/logging disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/logging disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -2799,9 +2949,9 @@
 /system/note show-at-login cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /system/ntp/client enabled cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /system/ntp/client mode cleared ways=unicast value=broadcast items=as%20found,others%20changed new=unicast,unicast
-/system/ntp/client servers unknown # measured on 0 item(s), and it takes two: as found: 2001:db8::1 written, and nothing shows it, 2001:db8::2 written, and nothing shows it
+/system/ntp/client servers unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /system/ntp/client vrf unknown # measured on 0 item(s), and it takes two: as found: main is what a new item has
-/system/ntp/client/servers auth-key unknown # measured on 0 item(s), and it takes two: needed: 101 refused: from RouterOS device: input does not match any value of auth-key, 102 refused: from RouterOS device: input does not match any value of auth-key; other: 101 refused: from RouterOS device: input does not match any value of auth-key, 102 refused: from RouterOS device: input does not match any value of auth-key; full: 101 refused: from RouterOS device: input does not match any value of auth-key, 102 refused: from RouterOS device: input does not match any value of auth-key
+/system/ntp/client/servers auth-key cleared ways=none,no value=101 items=needed,other,full new=none,none,none
 /system/ntp/client/servers disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/ntp/client/servers disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /system/ntp/client/servers disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/ntp/client/servers disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /system/ntp/client/servers iburst cleared ways=yes value=no items=needed,other,full new=true,true,true
 /system/ntp/client/servers max-poll cleared ways=10 value=11 items=needed,other,full new=10,10,10
@@ -2819,9 +2969,13 @@
 /system/scheduler disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /system/scheduler disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /system/scheduler interval cleared ways=0,0s value=10s items=needed,other,full new=0s,0s,0s
 /system/scheduler on-event cleared ways=empty value=t012a items=needed,other,full new=,,
-/system/scheduler policy cleared ways=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon value=read items=needed,other,full new=ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon,ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon,ftp%2Creboot%2Cread%2Cwrite%2Cpolicy%2Ctest%2Cpassword%2Csniff%2Csensitive%2Cromon
-/system/scheduler start-date unknown # a new item has the date or the time at which it was added, so no value is the one of a new item
-/system/scheduler start-time unknown # a new item has the date or the time at which it was added, so no value is the one of a new item
+/system/scheduler policy unknown # its value on a new item is of this router: it can be from the user that the probe logs in as, and no other one was tried
+/system/scheduler start-date unknown # measured on 0 item(s), and it takes two: needed: a new item has the date or the time at which it was added, so no value is the one of a new item; other: a new item has the date or the time at which it was added, so no value is the one of a new item; full: 2030-01-01 written, and nothing shows it, 2030-01-02 written, and nothing shows it
+/system/scheduler start-time unknown # measured on 0 item(s), and it takes two: needed: a new item has the date or the time at which it was added, so no value is the one of a new item; other: a new item has the date or the time at which it was added, so no value is the one of a new item; full: a new item has the date or the time at which it was added, so no value is the one of a new item
+/system/script dont-require-permissions cleared ways=no value=yes items=needed,full new=false,false
+/system/script owner unknown # its value on a new item is of this router: it is the user that adds the script
+/system/script policy unknown # its value on a new item is of this router: it can be from the user that the probe logs in as, and no other one was tried
+/system/script source cleared ways=empty value=t012a items=needed,full new=,
 /tool/bandwidth-server allocate-udp-ports-from cleared ways=2000 value=1000 items=as%20found,others%20changed new=2000,2000
 /tool/bandwidth-server allowed-addresses4 cleared ways=empty value=192.0.2.0/24 items=as%20found,others%20changed new=,
 /tool/bandwidth-server allowed-addresses6 cleared ways=empty value=2001:db8:1::/64 items=as%20found,others%20changed new=,
@@ -2849,7 +3003,9 @@
 /tool/graphing/resource allow-address cleared ways=0.0.0.0/0 value=2001:db8:1::/64 items=needed,full new=0.0.0.0/0,0.0.0.0/0
 /tool/graphing/resource disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /tool/graphing/resource disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /tool/graphing/resource disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /tool/graphing/resource store-on-disk cleared ways=yes value=no items=needed,full new=true,true
-/tool/mac-server/ping enabled unknown # measured on 1 item(s), and it takes two: others changed: RouterOS took none of the other arguments
+/tool/mac-server allowed-interface-list unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
+/tool/mac-server/mac-winbox allowed-interface-list unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
+/tool/mac-server/ping enabled unknown # measured on 1 item(s), and it takes two: others changed: no other argument has a value to try
 /tool/netwatch accept-icmp-time-exceeded cleared ways=unset value=yes items=needed,full new=-,-
 /tool/netwatch certificate cleared ways=unset value=none items=needed,full new=-,-
 /tool/netwatch check-certificate cleared ways=unset value=yes items=needed,full new=-,-
@@ -2933,8 +3089,17 @@
 /user-manager radsec-certificate unknown # measured on 0 item(s), and it takes two: as found: none is what a new item has
 /user-manager require-message-auth cleared ways=yes-access-request value=no items=as%20found,others%20changed new=yes-access-request,yes-access-request
 /user-manager use-profiles cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/user-manager/advanced paypal-allow cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/user-manager/advanced paypal-currency cleared ways=USD value=t012a items=as%20found,others%20changed new=USD,USD
+/user-manager/advanced paypal-password unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced paypal-signature unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced paypal-use-sandbox cleared ways=no value=yes items=as%20found,others%20changed new=false,false
+/user-manager/advanced paypal-user unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced web-private-password unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
+/user-manager/advanced web-private-username unknown # it has no value on this item, which was there before the probe, and nothing says that RouterOS can take one away again: neither an unset of the menu (menus/) nor a measurement (cleared/)
 /user-manager/attribute packet-types cleared ways=access-accept value=access-challenge items=needed,other,full new=access-accept,access-accept,access-accept
 /user-manager/attribute vendor-id cleared ways=0,standard value=Cisco items=needed,other,full new=standard,standard,standard
+/user-manager/database db-path unknown # measured on 0 item(s), and it takes two: as found: t012a written, and nothing shows it, t012b written, and nothing shows it
 /user-manager/limitation download-limit cleared ways=0 value=1 items=needed,other,full new=0,0,0
 /user-manager/limitation rate-limit-burst-rx cleared ways=0 value=1 items=needed,other,full new=0,0,0
 /user-manager/limitation rate-limit-burst-threshold-rx cleared ways=0 value=1 items=needed,other,full new=0,0,0
@@ -2956,11 +3121,11 @@
 /user-manager/profile override-shared-users cleared ways=off value=unlimited items=needed,other,full new=off,off,off
 /user-manager/profile price unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
 /user-manager/profile starts-when cleared ways=assigned value=first-auth items=needed,other,full new=assigned,assigned,assigned
-/user-manager/profile-limitation from-time unknown # setup /user-manager/profile: from RouterOS device: missing =validity=
-/user-manager/profile-limitation limitation unknown # setup /user-manager/profile: from RouterOS device: missing =validity=
-/user-manager/profile-limitation profile unknown # setup /user-manager/profile: from RouterOS device: missing =validity=
-/user-manager/profile-limitation till-time unknown # setup /user-manager/profile: from RouterOS device: missing =validity=
-/user-manager/profile-limitation weekdays unknown # setup /user-manager/profile: from RouterOS device: missing =validity=
+/user-manager/profile-limitation from-time unknown # setup /user-manager/profile: missing =validity=
+/user-manager/profile-limitation limitation unknown # setup /user-manager/profile: missing =validity=
+/user-manager/profile-limitation profile unknown # setup /user-manager/profile: missing =validity=
+/user-manager/profile-limitation till-time unknown # setup /user-manager/profile: missing =validity=
+/user-manager/profile-limitation weekdays unknown # setup /user-manager/profile: missing =validity=
 /user-manager/router coa-port cleared ways=3799 value=1 items=needed,other,full new=3799,3799,3799
 /user-manager/router disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /user-manager/router disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /user-manager/router disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /user-manager/router disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /user-manager/router protocol cleared ways=udp value=radsec items=needed,other,full new=udp,udp,udp
@@ -2972,6 +3137,8 @@
 /user-manager/user otp-secret unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: invalid otp base32, t012b refused: from RouterOS device: failure: invalid otp base32; other: t012a refused: from RouterOS device: failure: invalid otp base32, t012b refused: from RouterOS device: failure: invalid otp base32; full: t012a refused: from RouterOS device: failure: invalid otp base32, t012b refused: from RouterOS device: failure: invalid otp base32
 /user-manager/user password cleared ways=empty value=t012a items=needed,other,full new=,,
 /user-manager/user shared-users cleared ways=1 value=unlimited items=needed,other,full new=1,1,1
+/user-manager/user-profile profile unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
+/user-manager/user-profile user unknown # the menu has no set, so every change needs a new item, and nothing clears an argument
 /user-manager/user/group allowed-auth-methods differs value=chap items=needed,other,full new=,,chap%2Ceap-peap-mschap2 # what clears it depends on the item: needed empty, other empty, full chap,eap-peap-mschap2
 /user-manager/user/group attributes cleared ways=empty value=Framed-IP-Address:192.0.2.1 items=needed,other,full new=,,
 /user-manager/user/group inner-auths unknown # measured on 0 item(s), and it takes two: needed: peap-mschap2 written, and nothing shows it, ttls-chap written, and nothing shows it; other: peap-mschap2 written, and nothing shows it, ttls-chap written, and nothing shows it; full: peap-mschap2 written, and nothing shows it, ttls-chap written, and nothing shows it

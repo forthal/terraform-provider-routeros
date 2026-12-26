@@ -117,12 +117,6 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 	set := map[string]string{}
 	for _, kv := range with {
 		k, isUnset := strings.CutPrefix(kv[0], "!")
-		if _, shown := t.values[k]; !shown {
-			if v, err := p.get(ctx, t, k); err == nil && v != "" && v != "nil" {
-				t.values = maps.Clone(t.values)
-				t.values[k] = strings.ReplaceAll(v, ";", ",")
-			}
-		}
 		keys = append(keys, k)
 		if isUnset {
 			unset = append(unset, k)
@@ -133,10 +127,11 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 		}
 	}
 	for i, k := range keys {
-		if strings.HasPrefix(with[i][0], "!") && t.values[k] == "" {
+		why, _ := p.noWayBackUnseen(ctx, t, k)
+		if strings.HasPrefix(with[i][0], "!") && t.values[k] == "" && why != whyNotRead {
 			continue // Nothing changes.
 		}
-		if why, _ := p.noWayBack(ctx, t, k); why != "" {
+		if why != "" {
 			return argBehavior{Obs: obsUnknown, Why: k + ", needed first: " + why}
 		}
 	}
@@ -177,7 +172,27 @@ func (p *prober) probeWith(ctx context.Context, t *probeTarget, arg string, samp
 // keep RouterOS from taking another (no certificate for a CAP that is locked to its
 // CAPsMAN), so what was refused is tried again as long as others go back.
 func (p *prober) restoreAll(ctx context.Context, t *probeTarget, keys []string) {
-	for {
+	left, errs := p.tryRestore(ctx, t, keys)
+	if t.created {
+		return // An item the probe added is removed after it anyway.
+	}
+	for i, k := range left {
+		p.failedRestores = append(p.failedRestores, notPutBack(t, k, errs[i]))
+	}
+}
+
+// tryRestore returns what is not back, and why. It writes no secret (secrets.go).
+func (p *prober) tryRestore(ctx context.Context, t *probeTarget, keys []string) (failed []string, why []error) {
+	if !t.created {
+		keys = slices.DeleteFunc(slices.Clone(keys), func(k string) bool {
+			no := secretArg(t.path, k) || reMasked.MatchString(t.values[k])
+			if no {
+				failed, why = append(failed, k), append(why, errSecret)
+			}
+			return no
+		})
+	}
+	for len(keys) > 0 {
 		var left []string
 		var errs []error
 		together := p.setTogether(ctx, t, keys)
@@ -189,19 +204,13 @@ func (p *prober) restoreAll(ctx context.Context, t *probeTarget, keys []string) 
 				left, errs = append(left, k), append(errs, err)
 			}
 		}
-		// An item the probe added is removed after it anyway.
-		if len(left) == 0 || t.created {
-			return
-		}
-		if len(left) == len(keys) {
-			for i, k := range left {
-				p.failedRestores = append(p.failedRestores, notPutBack(t, k, errs[i]))
-			}
-			return
+		if len(left) == len(keys) || t.created {
+			return append(failed, left...), append(why, errs...)
 		}
 		slices.Reverse(left)
 		keys = left
 	}
+	return failed, why
 }
 
 // setTogether writes the old values of the arguments that had one in one set, where

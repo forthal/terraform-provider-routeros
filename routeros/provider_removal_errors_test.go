@@ -241,6 +241,72 @@ func TestNamedAttributesExist(t *testing.T) {
 	}
 }
 
+// harmlessHere are the attributes with the name of a protective one in another menu,
+// that let in or through no more than before when they are cleared, and why.
+var harmlessHere = map[string]map[string][]string{
+	"The router only cannot log in elsewhere without it.": {
+		"/container/config": {"password"}, "/interface/dot1x/client": {"password"}, "/interface/l2tp-client": {"password"},
+		"/interface/ovpn-client": {"password"}, "/ip/ipsec/identity": {"certificate"}, "/tool/e-mail": {"password", "user"},
+	},
+	"It says what the item does or gives, and not for whom it is.": {
+		"/container": {"file"}, "/interface/ethernet/switch/ingress-vlan-translation": {"protocol"}, "/interface/veth": {"address"},
+		"/interface/vxlan": {"interface"}, "/interface/wifi/interworking": {"authentication_types"},
+		"/interface/wireless/cap": {"interfaces"}, "/ip/dns/static": {"address", "regexp"}, "/ip/ipsec/mode-config": {"address"},
+		"/radius": {"service"}, "/routing/bfd/configuration": {"address_list", "interfaces"},
+	},
+	"The provider never clears it.": {"/user": {"password"}},
+	"Each matcher of the rule is in protectiveAttributes by its name.": {
+		"/caps-man/access-list": {"action"}, "/caps-man/provisioning": {"action"},
+		"/interface/wifi/access-list": {"action"}, "/interface/wifi/provisioning": {"action"},
+	},
+	"A plan never clears what the rule matches.":                {"/ip/ipsec/policy": {"action"}},
+	"It says what to write to a log, and lets nothing through.": {"/system/logging": {"action"}},
+}
+
+// A new menu needs a decision: a rule with matchers is in noMatchers, and an attribute
+// that protects in another menu does so here, too, or harmlessHere says why not. A
+// generated resource has that in its own part (harmless).
+func TestProtectiveAttributesOfEveryMenu(t *testing.T) {
+	harmless, seen := map[string]bool{}, map[string]bool{}
+	for _, menus := range harmlessHere {
+		for path, names := range menus {
+			for _, name := range names {
+				harmless[path+" "+name] = true
+			}
+		}
+	}
+	for path, names := range generatedHarmless {
+		for name := range names {
+			harmless[path+" "+name] = true
+		}
+	}
+	for resource, r := range testAccProvider.ResourcesMap {
+		meta := r.Schema[MetaResourcePath]
+		if meta == nil {
+			continue
+		}
+		path := meta.Default.(string)
+		var clears []string
+		for _, name := range append(shownWhenLeftOut(r.Schema), alwaysManaged[path]...) {
+			if attr, ok := r.Schema[name]; ok && attr.Optional {
+				clears = append(clears, name)
+			}
+		}
+		_, action := r.Schema["action"]
+		for _, problem := range UndecidedProtection(path, action, clears, func(name string) bool {
+			seen[path+" "+name] = true
+			return harmless[path+" "+name]
+		}) {
+			t.Errorf("%s: %s", resource, problem)
+		}
+	}
+	for name := range harmless {
+		if !seen[name] {
+			t.Errorf("harmlessHere: %s is no such attribute, or it protects", name)
+		}
+	}
+}
+
 // The value of a plan can be null or not known, also in a block.
 func TestIsDefault(t *testing.T) {
 	number, word, none := &schema.Schema{Default: 179}, &schema.Schema{Default: "none"}, &schema.Schema{}

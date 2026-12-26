@@ -118,6 +118,12 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 			routerUrl.Scheme, routerUrl.Scheme)
 	}
 
+	// "" is a hosturl that is not known yet, see parseHostURL.
+	if d.Get("safe_mode").(bool) && strings.HasPrefix(routerUrl.Scheme, "http") && routerUrl.Host != "" {
+		return nil, diag.Errorf("safe_mode needs a connection over the API, and the hosturl has %s:// (REST), which is "+
+			"also what a hosturl without a scheme means: use apis://, or api:// without TLS", routerUrl.Scheme)
+	}
+
 	var useTLS = true
 	var transport = TransportREST
 
@@ -216,8 +222,11 @@ func NewClient(ctx context.Context, d *schema.ResourceData) (interface{}, diag.D
 	return clientFor(ctx, d, rest), nil
 }
 
-// clientFor returns the client the resources use: c itself unless bulk_read_refresh is set.
+// clientFor returns the client the resources use: c itself unless safe_mode or bulk_read_refresh is set.
 func clientFor(ctx context.Context, d *schema.ResourceData, c Client) Client {
+	if api, ok := c.(*ApiClient); ok && d.Get("safe_mode").(bool) {
+		c = newSafeModeClient(api, time.Duration(d.Get("safe_mode_timeout").(int))*time.Second)
+	}
 	if d.Get("bulk_read_refresh").(bool) {
 		return newBulkReadClient(ctx, c)
 	}

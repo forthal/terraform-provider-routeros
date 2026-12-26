@@ -1,9 +1,12 @@
 resource: routeros_interface_bridge_nat
 menu: /interface/bridge/nat
 docs: https://manual.mikrotik.com/docs/cli-reference/interface/bridge/nat/
-description: A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the place of others.
+description: >-
+  A rule that changes MAC addresses in frames that pass a bridge, or answers ARP requests in the place of others. The
+  matchers `802.3-sap` and `802.3-type` of RouterOS are not supported.
 replaced: {}
 ordered: true
+wrap: {to: withKeptArguments, why: "The description of action, as in the other firewall menus."}
 secrets: {}
 careful:
   chain:
@@ -23,10 +26,11 @@ skipped:
 removal:
   "no": [log]
   "yes": [passthrough]
-  unknown: [action, new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  depends: [new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
+  unknown: [action]
   keep: [disabled]
 example: |
-  # The access point does not pass on the MAC addresses behind it, so they get the one of the bridge.
+  # The access point accepts one MAC address only, so the device behind the bridge sends with that one.
   resource "routeros_interface_bridge_nat" "wifi" {
     chain              = "srcnat"
     action             = "src-nat"
@@ -43,11 +47,14 @@ attributes:
     description: >-
       What to do with a frame that matches. `src-nat` is for the chain `srcnat`; `dst-nat`, `redirect` and `arp-reply`
       are for `dstnat`.
+    own:
+      - {kind: own, set: Required, to: "true", why: "A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
   arp_dst_address:
     list: false
     description: >-
-      IPv4 address or network of the target in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
-      others.
+      IPv4 address or network of the target in an ARP packet. A single address needs its length, `192.0.2.1/32`. A
+      netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
   arp_dst_mac_address:
     list: false
     description: >-
@@ -72,8 +79,8 @@ attributes:
   arp_src_address:
     list: false
     description: >-
-      IPv4 address or network of the sender in an ARP packet. Needs `mac_protocol = "arp"`. With `!` in front, all
-      others.
+      IPv4 address or network of the sender in an ARP packet. A single address needs its length, `192.0.2.1/32`. A
+      netmask can stand in the place of the length. Needs `mac_protocol = "arp"`. With `!` in front, all others.
   arp_src_mac_address:
     list: false
     description: >-
@@ -84,7 +91,10 @@ attributes:
       The chain of the rule: `srcnat`, `dstnat`, or another name, which makes a chain for `jump_target`.
   dst_address:
     list: false
-    description: Destination IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+    description: >-
+      Destination IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the
+      place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs
+      `mac_protocol = "ip"`. With `!` in front, all others.
   dst_address6:
     list: false
     description: Destination IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
@@ -162,11 +172,15 @@ attributes:
       all others.
   passthrough:
     description: >-
-      Go on with the next rule after a mark or a priority was set. RouterOS shows it only with an action that uses it,
-      so after an import with another action it is empty.
+      Go on with the next rule after a priority was set. RouterOS shows it only with `action = "set-priority"`, so
+      after an import with another action it is empty. With `mark-packet` it takes a `false` and does not show it: the
+      bridge filter ignores it then, and nobody has tested whether this menu does, too.
   src_address:
     list: false
-    description: Source IPv4 address or network. Needs `mac_protocol = "ip"`. With `!` in front, all others.
+    description: >-
+      Source IPv4 address or network. A single address needs its length, `192.0.2.1/32`. A netmask can stand in the
+      place of the length. A network starts with its first address: `192.0.2.0/24`, not `192.0.2.77/24`. Needs
+      `mac_protocol = "ip"`. With `!` in front, all others.
   src_address6:
     list: false
     description: Source IPv6 address or network. Needs `mac_protocol = "ipv6"`. With `!` in front, all others.
@@ -249,10 +263,10 @@ test:
         name = "lifecycle-b"
       }
       resource "routeros_interface_list" "a" {
-        name = "lifecycle-a"
+        name = "lifecycle-list-a"
       }
       resource "routeros_interface_list" "b" {
-        name = "lifecycle-b"
+        name = "lifecycle-list-b"
       }
       resource "routeros_interface_vlan" "a" {
         name      = "lifecycle-vlan-a"
@@ -273,13 +287,13 @@ test:
     chain: ["lifecycle", "lifecycle-changed"]
     comment: ["lifecycle", "lifecycle changed"]
     disabled: [true, false]
-    dst_address: ["198.51.100.0/24", "!192.0.2.0/24"]
+    dst_address: ["198.51.100.0/24", "!192.0.2.1/32"]
     dst_mac_address: ["02:00:00:00:00:02/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
     dst_port: ["443", "!1000-2000"]
     in_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
-    in_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    in_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     in_interface: [{ref: routeros_interface_vlan.a.name, is: lifecycle-vlan-a}, {ref: routeros_interface_vlan.b.name, is: lifecycle-vlan-b}]
-    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     ingress_priority: ["1", "!0"]
     ip_protocol: ["tcp", "tcp"]
     limit: ["10,5", "20/1m,5"]
@@ -287,12 +301,12 @@ test:
     log_prefix: ["lifecycle", "lifecycle-changed"]
     mac_protocol: ["ip", "ip"]
     out_bridge: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
-    out_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    out_bridge_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     out_interface: [{ref: routeros_interface_vlan.a.name, is: lifecycle-vlan-a}, {ref: routeros_interface_vlan.b.name, is: lifecycle-vlan-b}]
-    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-a}, {ref: routeros_interface_list.b.name, is: lifecycle-b}]
+    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
     packet_mark: ["lifecycle", "no-mark"]
     packet_type: ["host", "!broadcast"]
-    src_address: ["192.0.2.0/24", "!198.51.100.0/24"]
+    src_address: ["192.0.2.0/24", "198.51.100.1/32"]
     src_mac_address: ["02:00:00:00:00:01/FF:FF:FF:FF:FF:FF", "!02:00:00:00:00:00/FF:FF:FF:00:00:00"]
     src_port: ["1024-65535", "!1024"]
     tls_host: ["a.example.com", "!*.example.com"]
@@ -378,25 +392,13 @@ probe:
     Can a rule that somebody made with 802.3-sap be read? The dot in the name must not break the reading of the rest.
     How is 0xAA read back?
   arp_gratuitous: Is no kept apart from not set, as in the bridge filter?
-  src_address: >-
-    Is a single address read back with /32 or without? Is a netmask such as 255.255.255.0 read back as /24? If so, it
-    needs the comparison of the netmask.
-  src_address6: >-
-    Is /128 left out when read back? The bridge filter resource has neither of the two, although RouterOS has them
-    there.
   src_mac_address: Is an address without a mask refused, as in the bridge filter?
   in_interface: Is a VLAN interface that is no bridge port taken? If not, the test needs two ports.
   limit: How is a rate without a time read back? The dumps have only the number in front.
-  jump_target: Does an empty value clear it, as measured in the bridge filter?
   log_prefix: >-
     Does an empty value clear it, as in the bridge filter? Is a text with more than 31 characters refused or cut?
-  new_packet_mark: Does an empty value clear it, as in the bridge filter? Is it hidden after a change of the action?
-  new_priority: What clears it, and which numbers does it take, to 7 or to 63? What does it show when it is not set?
   passthrough: >-
     The manual has no default; is it yes for mark-packet and set-priority? If so, what puts yes back when a `false` is
     removed?
   stp_type: Are the stp fields refused without the MAC address of STP in dst-mac-address, or do they only not match?
-  to_arp_reply_mac_address: What clears it? Is it wanted in add with action=arp-reply?
-  to_dst_mac_address: What clears it, 00:00:00:00:00:00? Is it wanted in add with action=dst-nat?
-  to_src_mac_address: The same, with action=src-nat.
   vlan_id: Are the VLAN fields refused without mac-protocol vlan or service-vlan?

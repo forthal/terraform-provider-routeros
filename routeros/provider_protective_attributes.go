@@ -1,6 +1,10 @@
 package routeros
 
-import "slices"
+import (
+	"maps"
+	"slices"
+	"strings"
+)
 
 // protectiveAttributes are the attributes that protect the router or its clients:
 // without one, the router can let in, let through or accept more than before, or
@@ -74,6 +78,7 @@ var protectiveAttributes = map[string][]string{
 	"/ip/ssh":                      {"strong_crypto"},
 	"/ipv6/dhcp-client":            {"use_peer_dns"},
 	"/ipv6/dhcp-server":            {"address_lists"},
+	"/system/ntp/client/servers":   {"auth_key"},
 	"/ipv6/route":                  {"blackhole"},
 	"/ipv6/settings":               {"disable_ipv6"},
 	"/ppp/profile": {
@@ -127,11 +132,46 @@ var protectiveFalses = map[string][]string{
 	"/ipv6/address":            {"advertise"},
 }
 
+// UndecidedProtection says what a person has to decide before a menu gets a resource, for the attributes of it that a plan
+// can clear. A rule with matchers has to be in noMatchers, or harmless for its action: rule is for each menu of items with
+// an action, also without a chain, such as /ip/proxy/access. And an attribute that protects in another menu is in one of the
+// tables for this one, too, or harmless. The generator of resources stops for it (tools/schema_changes).
+func UndecidedProtection(menu string, rule bool, clears []string, harmless func(attribute string) bool) []string {
+	if _, decided := noMatchers[menu]; decided {
+		return nil
+	}
+	if rule && !harmless("action") {
+		return []string{"it has an action, so it is a rule with matchers: add " + menu + " to noMatchers (routeros/provider_protective_attributes.go), " +
+			"with the attributes that do not say which traffic it is for; or say in harmless for action why it is none"}
+	}
+	var out []string
+	for _, name := range clears {
+		if protects(menu, name) || slices.Contains(protectiveFalses[menu], name) || harmless(name) {
+			continue
+		}
+		var others []string
+		for _, other := range slices.Sorted(maps.Keys(protectiveAttributes)) {
+			if slices.Contains(protectiveAttributes[other], name) {
+				others = append(others, other)
+			}
+		}
+		if len(others) > 0 {
+			out = append(out, name+" protects in "+strings.Join(others[:min(3, len(others))], ", ")+": add it to protectiveAttributes for "+menu+
+				" (routeros/provider_protective_attributes.go), or say in harmless why it does not protect here")
+		}
+	}
+	return out
+}
+
 // noMatchers are the attributes of a rule that do not say which traffic it is for.
 // Each other one that a plan removes, or sets to a default, is a matcher, and
 // without it the rule is for more traffic, networks or clients than before.
 var noMatchers = map[string][]string{
-	"/interface/bridge/filter":        {"comment", "jump_target", "log_prefix", "new_packet_mark", "passthrough", "place_before"},
+	"/interface/bridge/filter": {"comment", "jump_target", "log_prefix", "new_packet_mark", "passthrough", "place_before"},
+	"/interface/bridge/nat": {
+		"comment", "jump_target", "log", "log_prefix", "new_packet_mark", "new_priority", "passthrough", "place_before",
+		"to_arp_reply_mac_address", "to_dst_mac_address", "to_src_mac_address",
+	},
 	"/interface/ethernet/switch/rule": {"comment", "copy_to_cpu", "mirror", "mirror_ports", "new_dst_ports", "redirect_to_cpu"},
 	"/ip/firewall/filter":             {"address_list", "comment", "hw_offload", "jump_target", "log_prefix", "place_before", "reject_with"},
 	"/ip/firewall/mangle": {
@@ -144,6 +184,7 @@ var noMatchers = map[string][]string{
 	"/ip/hotspot/walled-garden":        {"comment"},
 	"/ip/hotspot/walled-garden/ip":     {"comment"},
 	"/ipv6/firewall/filter":            {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before", "reject_with"},
+	"/ipv6/firewall/raw":               {"address_list", "comment", "jump_target", "log", "log_prefix", "place_before"},
 	"/ipv6/firewall/mangle": {
 		"address_list", "comment", "log", "log_prefix", "new_connection_mark", "new_dscp", "new_hop_limit", "new_mss", "new_packet_mark",
 		"new_priority", "new_routing_mark", "place_before",

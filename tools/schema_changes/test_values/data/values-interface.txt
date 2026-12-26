@@ -279,7 +279,7 @@
 /interface/list/member comment lifecycle lifecycle%20changed # text
 /interface/list/member disabled no yes # yes or no
 /interface/list/member interface lifecycle-a lifecycle-b needs=/interface/bridge # names of the two items in setup.txt
-/interface/list/member list lifecycle-a lifecycle-b needs=/interface/list # names of the two items in setup.txt
+/interface/list/member list lifecycle-list-a lifecycle-list-b needs=/interface/list # names of the two items in setup.txt
 /interface/lte/apn add-default-route yes no # yes or no
 /interface/lte/apn apn lifecycle lifecycle-changed # text
 /interface/lte/apn authentication none chap # measured, see lists/
@@ -432,11 +432,11 @@
 /interface/vxlan rem-csum none both # measured, see lists/
 /interface/vxlan ttl auto 64 # taken by a router in the tests of the client, and from the syntax
 /interface/vxlan vni 4711 4712 # taken by a router in the tests of the client
-/interface/vxlan vtep-vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/interface/vxlan vtep-vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /interface/vxlan vteps-ip-version ipv4 ipv6 # taken by a router in the tests of the client, and from the syntax
 /interface/vxlan/vteps comment lifecycle lifecycle%20changed # text
 /interface/vxlan/vteps disabled no yes # yes or no
-/interface/vxlan/vteps interface lifecycle-a lifecycle-b needs=/interface/vxlan # names of the two items in setup.txt
+/interface/vxlan/vteps interface lifecycle-vxlan-a lifecycle-vxlan-b needs=/interface/vxlan # names of the two items in setup.txt
 /interface/vxlan/vteps remote-ip 192.0.2.1 192.0.2.2 # measured, see samples.txt
 /interface/wifi/aaa called-format AA-AA-AA-AA-AA-AA:S AA:AA:AA:AA:AA:AA:S # chosen by hand from the syntax, not tried
 /interface/wifi/aaa calling-format AA:AA:AA:AA:AA:AA AA-AA-AA-AA-AA-AA # chosen by hand from the syntax, not tried
@@ -573,7 +573,7 @@
 /interface/wireguard mtu 1400 1380 # chosen by hand from the syntax, not tried
 /interface/wireguard name lifecycle lifecycle-changed # text
 /interface/wireguard private-key aGlmZWN5Y2xlLVRlc3QtMWxpZmVjeWNsZS1UZXN0LXE= aGlmZWN5Y2xlLVRlc3QtMmxpZmVjeWNsZS1UZXN0LXI= # chosen by hand from the syntax, not tried
-/interface/wireguard vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/interface/wireguard vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /interface/wireless/access-list allow-signal-out-of-range 10s 20s # from the syntax, not tried
 /interface/wireless/access-list ap-tx-limit 1000 2000 # chosen by hand from the syntax, not tried
 /interface/wireless/access-list authentication yes no # yes or no

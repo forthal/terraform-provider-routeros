@@ -14,14 +14,16 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ipv6/firewall/raw"),
 		MetaId:           PropId(Id),
-		MetaSkipFields:   PropSkipFields("bytes", "packets"),
+		MetaSkipFields:   PropSkipFields("bytes", "invalid", "packets"),
 
+		// Required (own): A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value.
+		// Optional (own): The same.
 		"action": {
-			Type:     schema.TypeString,
-			Optional: true,
+			Type: schema.TypeString,
 			Description: "What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of " +
 				"connection tracking.",
 			ValidateFunc: validation.StringInSlice([]string{"accept", "add-dst-to-address-list", "add-src-to-address-list", "drop", "jump", "log", "notrack", "passthrough", "return"}, false),
+			Required:     true,
 		},
 		"address_list": {
 			Type:        schema.TypeString,
@@ -56,6 +58,8 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			ValidateFunc:     bridgeFilterNumber(63).Validate,
 			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
+		// DiffSuppressFunc (own): Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter.
+		// ValidateFunc (own): The same: the plan refuses nothing that RouterOS could take.
 		"dst_address": {
 			Type:             schema.TypeString,
 			Optional:         true,
@@ -141,7 +145,6 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			ValidateFunc:     bridgeFilterNumber(63).Validate,
 			DiffSuppressFunc: bridgeFilterNumber(63).Equal,
 		},
-		KeyInvalid: PropInvalidRo,
 		// ValidateFunc (own): The dumps have only the direction.
 		"ipsec_policy": {
 			Type:     schema.TypeString,
@@ -252,6 +255,8 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Description:  "Matches this many packets out of 100, by chance.",
 			ValidateFunc: firewallRuleIntBetween(1, 99),
 		},
+		// DiffSuppressFunc (own): Nobody has asked RouterOS about addresses in this menu yet: as in the IPv6 filter.
+		// ValidateFunc (own): The same: the plan refuses nothing that RouterOS could take.
 		"src_address": {
 			Type:             schema.TypeString,
 			Optional:         true,

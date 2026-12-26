@@ -1,0 +1,74 @@
+resource: routeros_ip_pool
+menu: /ip/pool
+function: ResourceIPPool
+docs: https://help.mikrotik.com/docs/display/ROS/IP+Pools
+existing: true
+replaced:
+  name: RouterOS renames a pool in place, but the provider has always replaced it.
+secrets: {}
+skipped:
+  available: A counter.
+  total: A counter.
+  used: A counter.
+example: |-
+  resource "routeros_ip_pool" "pool" {
+    name   = "my_ip_pool"
+    ranges = ["10.0.0.100-10.0.0.200"]
+  }
+setup:
+  needs:
+    - menu: /ip/pool
+      set:
+        name: lifecycle-a
+        ranges: 198.51.100.11-198.51.100.19
+    - menu: /ip/pool
+      set:
+        name: lifecycle-b
+        ranges: 198.51.100.21-198.51.100.29
+  set:
+    ranges: 198.51.100.1-198.51.100.9
+  other:
+    next-pool: lifecycle-a
+    ranges: 198.51.100.31-198.51.100.39
+test:
+  config:
+    why: Address pools that the values name.
+    hcl: |
+      resource "routeros_ip_pool" "a" {
+        name   = "lifecycle-a"
+        ranges = ["198.51.100.11-198.51.100.19"]
+      }
+      resource "routeros_ip_pool" "b" {
+        name   = "lifecycle-b"
+        ranges = ["198.51.100.21-198.51.100.29"]
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    next_pool:
+      - {ref: routeros_ip_pool.a.name, is: lifecycle-a}
+      - {ref: routeros_ip_pool.b.name, is: lifecycle-b}
+    ranges:
+      - [192.0.2.10-192.0.2.20]
+      - [192.0.2.10-192.0.2.20, 192.0.2.30-192.0.2.40]
+  replaced:
+    name: The schema has ForceNew, although RouterOS can rename a pool.
+attributes:
+  name:
+    description: |-
+      Changing the name of this resource will force it to be recreated.
+      	> The links of other configuration properties to this resource may be lost!
+      	> Changing the name of the resource outside of a Terraform will result in a loss of control integrity for that resource!
+  next_pool:
+    description: When address is acquired from pool that has no free addresses, and next-pool property is set to another pool, then next IP address will be acquired from next-pool.
+  ranges:
+    description: 'IP address list of non-overlapping IP address ranges in form of: ["from1-to1", "from2-to2", ..., "fromN-toN"]. For example, ["10.0.0.1-10.0.0.27", "10.0.0.32-10.0.0.47"]'
+    order: matters
+    habits: [unchecked]
+extra:
+  - {kind: own, set: SchemaVersion, to: "1", why: Version 0 had the name as the ID.}
+  - {kind: own, set: StateUpgraders, to: resourceIPPoolStateUpgraders(resSchema), why: The ID becomes .id.}

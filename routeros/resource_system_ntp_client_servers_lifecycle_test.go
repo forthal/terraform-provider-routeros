@@ -9,6 +9,7 @@ var lifecycleSystemNtpClientServers = lifecycle{
 	path:     "/system/ntp/client/servers",
 	values: map[string]pair{
 		"address":  {"192.0.2.1", "2001:db8::1"},
+		"auth_key": {ref{"routeros_system_ntp_key.a.key_id", "101"}, ref{"routeros_system_ntp_key.b.key_id", "102"}},
 		"comment":  {"lifecycle", "lifecycle changed"},
 		"disabled": {true, false},
 		"iburst":   {true, false},
@@ -19,9 +20,15 @@ var lifecycleSystemNtpClientServers = lifecycle{
 
 func TestAccSystemNtpClientServersTest_basic(t *testing.T) {
 	testLifecycle(t, lifecycleSystemNtpClientServers, lifecycleOwn{
-		untested: why{
-			"RouterOS refused the numbers of two keys that the probe had added (7.24 to 7.26), and nobody " +
-				"knows why yet.": {"auth_key"},
-		},
+		config: ownConfig{why: "The keys to name.", hcl: `
+resource "routeros_system_ntp_key" "a" {
+  key_id  = 101
+  key_val = "lifecycle-a"
+}
+resource "routeros_system_ntp_key" "b" {
+  key_id  = 102
+  key_val = "lifecycle-b"
+}
+`},
 	})
 }

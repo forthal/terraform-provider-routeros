@@ -53,6 +53,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/ip/dhcp-client/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
 	"/ip/dhcp-server/alert": {
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},
@@ -60,23 +63,38 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "lifecycle-a"},
 	},
-	"/ipv6/dhcp-server/binding": {
+	"/ip/dhcp-server/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ip/dhcp-server/option/sets": {
 		needs: []unsettableNeed{
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
-			{"/ipv6/pool", MikrotikItem{"name": "t012-extra1", "prefix": "2001:db8:a::/48", "prefix-length": "64"}},
-			{"/ipv6/pool", MikrotikItem{"name": "t012-extra2", "prefix": "2001:db8:b::/48", "prefix-length": "64"}},
-			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "name": "t012-extra1"}},
-			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra2", "name": "t012-extra2"}},
-			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "23", "name": "t012-extra1", "value": "'2001:db8::53'"}},
-			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "24", "name": "t012-extra2", "value": "'example.org'"}},
+			{"/ip/dhcp-server/option", MikrotikItem{"code": "81", "name": "lifecycle-a", "value": "'a'"}},
+			{"/ip/dhcp-server/option", MikrotikItem{"code": "82", "name": "lifecycle-b", "value": "'b'"}},
 		},
-		item: MikrotikItem{"disabled": "yes", "duid": "0x00030001020000000101", "iaid": "1"},
-		fields: `
-		allow-dual-stack-queue=yes
-		insert-queue-before=bottom
-		parent-queue=none
-		queue-type=default-small`,
+		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
+	},
+	"/ip/ipsec/policy/group": {
+		item: MikrotikItem{"name": "t012a"},
+	},
+	"/ip/pool": {
+		needs: []unsettableNeed{
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
+		},
+		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+	},
+	"/ipv6/dhcp-client/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ipv6/dhcp-server/option": {
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
+	},
+	"/ipv6/dhcp-server/option/sets": {
+		needs: []unsettableNeed{
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "81", "name": "lifecycle-a", "value": "'a'"}},
+			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "82", "name": "lifecycle-b", "value": "'b'"}},
+		},
+		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
 	"/ipv6/firewall/raw": {
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
@@ -151,25 +169,24 @@ var generatedClearedMenus = []clearedMenu{
 		on-alert=t012a | empty
 		valid-server=02:00:00:00:01:01 | empty`,
 	},
-	{path: "/ipv6/dhcp-server/binding",
-		needs: []unsettableNeed{
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra1"}},
-			{"/interface/bridge", MikrotikItem{"name": "t012-extra2"}},
-			{"/ipv6/pool", MikrotikItem{"name": "t012-extra1", "prefix": "2001:db8:a::/48", "prefix-length": "64"}},
-			{"/ipv6/pool", MikrotikItem{"name": "t012-extra2", "prefix": "2001:db8:b::/48", "prefix-length": "64"}},
-			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra1", "name": "t012-extra1"}},
-			{"/ipv6/dhcp-server", MikrotikItem{"disabled": "yes", "interface": "t012-extra2", "name": "t012-extra2"}},
-			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "23", "name": "t012-extra1", "value": "'2001:db8::53'"}},
-			{"/ipv6/dhcp-server/option", MikrotikItem{"code": "24", "name": "t012-extra2", "value": "'example.org'"}},
-		},
-		item: MikrotikItem{"disabled": "yes", "duid": "0x00030001020000000101", "iaid": "1"},
+	{path: "/ip/dhcp-server/option",
+		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 		fields: `
-		address-lists=t012a | empty
-		dhcp-option=t012-extra1 | empty
-		ia-type=na | pd
-		prefix-pool=t012-extra1 | empty
-		rate-limit=10M/20M | empty
-		server=t012-extra1 | all`,
+		force=yes | no`,
+	},
+	{path: "/ip/pool",
+		needs: []unsettableNeed{
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-a", "ranges": "198.51.100.11-198.51.100.19"}},
+			{"/ip/pool", MikrotikItem{"name": "lifecycle-b", "ranges": "198.51.100.21-198.51.100.29"}},
+		},
+		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
+		fields: `
+		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/upnp",
+		fields: `
+		allow-disable-external-interface=yes | no
+		show-dummy-rule=no | yes`,
 	},
 	{path: "/ipv6/firewall/raw",
 		item: MikrotikItem{"chain": "lifecycle", "disabled": "yes"},
@@ -185,6 +202,7 @@ var generatedClearedMenus = []clearedMenu{
 		},
 		item: MikrotikItem{"address": "192.0.2.1", "disabled": "yes"},
 		fields: `
+		auth-key=101 | none
 		iburst=no | yes
 		max-poll=11 | 10
 		min-poll=4 | 6`,
@@ -192,8 +210,7 @@ var generatedClearedMenus = []clearedMenu{
 }
 
 // What the probe has tried, and could not measure.
-var generatedUnmeasured = map[string]string{
-	"/interface/bridge/nat":     "action new-priority to-arp-reply-mac-address to-dst-mac-address to-src-mac-address",
-	"/ipv6/dhcp-server/binding": "address",
-	"/ipv6/firewall/raw":        "action",
-}
+var generatedUnmeasured = map[string]string{}
+
+// What protects in another menu, and not here.
+var generatedHarmless = map[string]map[string]string{}

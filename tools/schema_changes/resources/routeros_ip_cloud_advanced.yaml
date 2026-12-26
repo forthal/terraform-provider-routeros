@@ -1,0 +1,20 @@
+resource: routeros_ip_cloud_advanced
+menu: /ip/cloud/advanced
+docs: https://help.mikrotik.com/docs/display/ROS/Cloud#Cloud-Advanced
+existing: true
+secrets: {}
+removal:
+  old: [use_local_address]
+example: |
+  resource "routeros_ip_cloud_advanced" "settings" {
+    use_local_address = true
+  }
+test:
+  values:
+    use_local_address:
+      - false
+      - true
+attributes:
+  use_local_address:
+    description: An option whether to assign an internal router address to the dynamic DNS name.
+    default: "false"

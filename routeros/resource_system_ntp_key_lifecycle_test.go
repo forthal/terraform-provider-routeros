@@ -14,4 +14,10 @@ var lifecycleSystemNtpKey = lifecycle{
 	},
 }
 
-func TestAccSystemNtpKeyTest_basic(t *testing.T) { testLifecycle(t, lifecycleSystemNtpKey) }
+func TestAccSystemNtpKeyTest_basic(t *testing.T) {
+	testLifecycle(t, lifecycleSystemNtpKey, lifecycleOwn{
+		notReported: why{
+			"RouterOS takes a comment and shows none (7.24.8, 7.25.3 and 7.26rc4).": {"comment"},
+		},
+	})
+}

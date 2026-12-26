@@ -169,6 +169,21 @@ func testEveryInterface(t *testing.T, f *facts) {
 	}
 }
 
+// The probe adds items for a value that has to exist. The test of what clears the field
+// has only those of the own part.
+func TestClearLineProbeItem(t *testing.T) {
+	f := testFacts(t)
+	pool := genAttribute{name: "next_pool", arg: "next-pool", clear: clearRule{way: "none", measured: true, value: "t012-extra1"}}
+	own := &ownPart{Resource: "routeros_x", Menu: "/ip/pool"}
+	if line, err := f.clearLine(own, pool); err == nil || !strings.Contains(err.Error(), "is an item of the probe") {
+		t.Errorf("a pool that the test does not have: %q %v", line, err)
+	}
+	own.Setup.Other = map[string]string{"next-pool": "lifecycle-a"}
+	if line, err := f.clearLine(own, pool); line != "next-pool=lifecycle-a" || err != nil {
+		t.Errorf("the pool of the setup: %q %v", line, err)
+	}
+}
+
 // A word of removal that says nothing is an error, not a value for the router.
 func TestCheckRemoval(t *testing.T) {
 	f := testFacts(t)
@@ -281,7 +296,7 @@ func TestOwnTestReasons(t *testing.T) {
 // others.
 func TestProbeWritesEachMenu(t *testing.T) {
 	dir := t.TempDir()
-	files := probeFiles{filepath.Join(dir, "lists", "1.txt"), filepath.Join(dir, "added", "1.txt"), filepath.Join(dir, "cleared", "1.txt")}
+	files := probeFiles{filepath.Join(dir, "lists", "1.txt"), filepath.Join(dir, "added", "1.txt"), filepath.Join(dir, "cleared", "1.txt"), filepath.Join(dir, "addresses", "1.txt")}
 	of := func(keys ...string) probeResults {
 		r := newProbeResults()
 		for _, key := range keys {

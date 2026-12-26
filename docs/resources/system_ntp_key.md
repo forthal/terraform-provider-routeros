@@ -19,12 +19,12 @@ resource "routeros_system_ntp_key" "key" {
 
 ### Required
 
-- `key_id` (Number) The number of the key, which `auth_key` of the client and of the server names.
+- `key_id` (Number) The number of the key, the same on both sides. `auth_key` names it.
 - `key_val` (String, Sensitive) The key itself.
 
 ### Optional
 
-- `comment` (String)
+- `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
 
 ### Read-Only
 

@@ -424,7 +424,8 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 	}
 	var b strings.Builder
 	o, t := g.own, g.own.Test
-	t.Replaced, t.Skip = maps.Clone(t.Replaced), maps.Clone(t.Skip)
+	t.Required = maps.Clone(t.Required)
+	t.Replaced, t.NotReported, t.Skip = maps.Clone(t.Replaced), maps.Clone(t.NotReported), maps.Clone(t.Skip)
 	add := func(to *map[string]string, name, why string) {
 		if (*to)[name] == "" {
 			if *to == nil {
@@ -436,6 +437,17 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 	for _, a := range g.attributes {
 		if a.settable() && a.replaces() && hasValues(plan, apart, a.name) {
 			add(&t.Replaced, a.name, cmp.Or(o.Replaced[a.name], "the schema has ForceNew"))
+		}
+	}
+	for _, name := range g.refused {
+		if !hasValues(plan, apart, name) {
+			return nil, fmt.Errorf("%s: test.values: %s needs values: %s", o.Resource, name, refusedWithout)
+		}
+		add(&t.Required, name, refusedWithout+" The schema has always had it as optional.")
+	}
+	for name, why := range o.NotShown {
+		if hasValues(plan, apart, name) {
+			add(&t.NotReported, name, why)
 		}
 	}
 	for _, c := range o.Extra {
@@ -505,7 +517,15 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		}
 		untested[a.name] = "it does not go together with the others: it has a test of its own"
 	}
-	basic := whyOf("untested", untested) + whyOf("fixed", fixed) + whyOf("required", t.Required) + whyOf("replaced", t.Replaced) +
+	inPlan := stepValues{}
+	for name, p := range plan {
+		inPlan[name] = p.values[:]
+	}
+	required, err := o.neededBy("test.values", inPlan, fixed, t.Required)
+	if err != nil {
+		return nil, err
+	}
+	basic := whyOf("untested", untested) + whyOf("fixed", fixed) + whyOf("required", required) + whyOf("replaced", t.Replaced) +
 		whyOf("notReported", t.NotReported) + whyOf("notImported", t.NotImported)
 	if len(t.Skip) > 0 {
 		basic += "skip: map[lifecycleStep]string{\n"
@@ -618,14 +638,43 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 			maps.DeleteFunc(out, func(name, _ string) bool { return values[name] == "" })
 			return out
 		}
+		required, err := o.neededBy(fmt.Sprintf("test.apart: entry %d", i+1), inSteps, fixed, only(t.Required))
+		if err != nil {
+			return nil, err
+		}
 		varName := fmt.Sprintf("%sApart%d", o.lifecycleName(), i+1)
 		fmt.Fprintf(&b, "// %s\n", strings.ReplaceAll(strings.TrimSpace(part.why), "\n", " "))
 		data(varName, values)
 		run(fmt.Sprintf("TestAcc%sTest_apart%d", name, i+1), varName, config+whyOf("untested", others)+whyOf("fixed", fixed)+
-			whyOf("required", only(t.Required))+whyOf("replaced", only(t.Replaced))+whyOf("notReported", only(t.NotReported))+
+			whyOf("required", required)+whyOf("replaced", only(t.Replaced))+whyOf("notReported", only(t.NotReported))+
 			whyOf("notImported", only(t.NotImported)))
 	}
 	return format.Source([]byte(b.String()))
+}
+
+// neededWith are the values that RouterOS refuses without another attribute, also
+// when the test leaves out what is optional ("no target chain specified").
+var neededWith = []struct{ name, value, needs string }{{"action", "jump", "jump_target"}}
+
+// neededBy adds to required what a value of this test needs next to it.
+func (o *ownPart) neededBy(where string, values stepValues, fixed, required map[string]string) (map[string]string, error) {
+	out := maps.Clone(required)
+	for _, n := range neededWith {
+		if !slices.Contains(values[n.name], strconv.Quote(n.value)) {
+			continue
+		}
+		if len(values[n.needs]) == 0 {
+			return nil, fmt.Errorf("%s: %s: RouterOS refuses %s = %s without %s: a value of it", o.Resource, where, n.name, n.value, n.needs)
+		}
+		if fixed[n.needs] != "" || out[n.needs] != "" { // It is in every step anyway.
+			continue
+		}
+		if out == nil {
+			out = map[string]string{}
+		}
+		out[n.needs] = fmt.Sprintf("RouterOS refuses %s = %s without it", n.name, n.value)
+	}
+	return out, nil
 }
 
 // testLevel is what the test of the whole item has from a release on.

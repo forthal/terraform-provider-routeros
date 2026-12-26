@@ -11,6 +11,7 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 	resSchema := map[string]*schema.Schema{
 		MetaResourcePath: PropResourcePath("/ip/dhcp-server/alert"),
 		MetaId:           PropId(Id),
+		MetaSkipFields:   PropSkipFields("invalid"),
 
 		"alert_timeout": {
 			Type:     schema.TypeString,
@@ -27,7 +28,6 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 			Required:    true,
 			Description: "The interface to watch.",
 		},
-		KeyInvalid: PropInvalidRo,
 		"on_alert": {
 			Type:        schema.TypeString,
 			Optional:    true,
@@ -50,8 +50,9 @@ func ResourceIpDhcpServerAlert() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description: "Looks for DHCP servers that do not belong on a network. The router sends DHCP requests of its " +
-			"own for that, so do not use it on an interface with a DHCP client.",
+		Description: "Looks for DHCP servers that do not belong on a network. A new alert is disabled: write " +
+			"`disabled = false` to have it watch. The router sends DHCP requests of its own for that, so do " +
+			"not use it on an interface with a DHCP client.",
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),

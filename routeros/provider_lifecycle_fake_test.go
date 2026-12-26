@@ -38,7 +38,7 @@ type fakeRouter struct {
 	menus    map[string][]MikrotikItem // the items by path
 	last     int
 	refuses  map[string]string // the error for an argument with an empty value, or for an argument=value
-	hides    map[string]string // the arguments with a value that RouterOS does not report
+	hides    map[string]string // the arguments with a value that RouterOS does not report; * is any
 	// broken, when set, changes a request before the router acts on it. It
 	// makes a router, or a provider, with a bug.
 	broken func(method, path string, item MikrotikItem) (ignore bool)
@@ -201,7 +201,7 @@ func (f *fakeRouter) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	case http.MethodGet:
 		reported := func(item MikrotikItem) MikrotikItem {
 			item = maps.Clone(item)
-			maps.DeleteFunc(item, func(k, v string) bool { hidden, ok := f.hides[k]; return ok && v == hidden })
+			maps.DeleteFunc(item, func(k, v string) bool { hidden, ok := f.hides[k]; return ok && (v == hidden || hidden == "*") })
 			return item
 		}
 		if f.settings[menu] && f.menus[menu][0][".id"] == "" {
@@ -425,6 +425,20 @@ var brokenLifecycles = map[string]struct {
 	byCommand bool // the change behind the back of Terraform is the one for RouterOS
 	want      string
 }{
+	"a request without an answer": {
+		lifecycle: lifecycleWifiSteering,
+		before:    func() { lifecycleTimeout, hangPause = 5*time.Second, 100*time.Millisecond },
+		broken: func(method, _ string, _ MikrotikItem) bool {
+			if method == http.MethodPut {
+				if created++; created == 2 {
+					time.Sleep(7 * time.Second) // and then it adds the item
+				}
+			}
+			return false
+		},
+		want: `RouterOS has not answered PUT /interface/wifi/steering within 5s: the test ended there.*it answers again after.*` +
+			`removed \*\w+ of /interface/wifi/steering, which the test had added`,
+	},
 	"created without a value": {
 		lifecycle: lifecycleWifiSteering,
 		broken: func(method, _ string, item MikrotikItem) bool {
@@ -824,6 +838,7 @@ func TestLifecycleData(t *testing.T) {
 		change(&l)
 		return l
 	}
+	policyGroup := lifecycleIpIpsecPolicyGroup
 	same := func(*lifecycle) {}
 	noop := func(*testing.T) {}
 	for name, tt := range map[string]struct {
@@ -850,6 +865,8 @@ func TestLifecycleData(t *testing.T) {
 		"unknown argument":        {steering(func(l *lifecycle) { l.values["x"] = pair{"a", "b"} }), lifecycleOwn{}, "values: no argument x"},
 		"replaced, not in schema": {steering(same), lifecycleOwn{replaced: why{"x": {"rrm"}}}, "rrm: ForceNew is false"},
 		"ForceNew, not replaced":  {lifecycleIpPool, lifecycleOwn{untested: why{"x": {"next_pool"}}}, "name: ForceNew is true"},
+		"not reported":            {policyGroup, lifecycleOwn{notReported: why{"x": {"comment"}}}, ""},
+		"not reported, no reason": {policyGroup, lifecycleOwn{}, "comment: RouterOS takes it and does not report it"},
 		"required anyway":         {steering(same), lifecycleOwn{required: why{"x": {"name"}}}, "required: name needs no entry"},
 		"left out, and nothing else to change": {lifecycleIpUpnp, lifecycleOwn{
 			values: map[string]ownValue{"allow_disable_external_interface": {pair{true, true}, "x"}, "enabled": {pair{true, true}, "x"}},

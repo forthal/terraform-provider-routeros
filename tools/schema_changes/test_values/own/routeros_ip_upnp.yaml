@@ -1,8 +1,0 @@
-# Written by tools/schema_changes/test_values, the start of an own part: see its README.md.
-resource: routeros_ip_upnp
-menu: /ip/upnp
-test:
-  values:
-    allow_disable_external_interface: [true, false]
-    enabled: [true, false]
-    show_dummy_rule: [true, false]

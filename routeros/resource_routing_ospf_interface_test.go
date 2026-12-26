@@ -96,7 +96,7 @@ passive = false`),
 func testRoutingOspfInterfaceUnset(t *testing.T, name string) {
 	t.Helper()
 	const path = "/routing/ospf/interface"
-	c := testAccProvider.Meta().(Client)
+	c := testProviderClientOf(t)
 	items, err := ReadItemsFiltered([]string{"comment=t028"}, path, c)
 	if err != nil || len(*items) != 1 {
 		t.Fatalf("OSPF interface: %v %v", items, err)

@@ -3,6 +3,7 @@ package routeros
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"maps"
 	"math"
 	"slices"
@@ -646,6 +647,48 @@ func testUpgradeToStrings(t *testing.T, table map[string][]string, old cty.Type,
 		for _, key := range keys {
 			if !seen[path+" "+key] {
 				t.Errorf("%s has no %s", path, key)
+			}
+		}
+	}
+}
+
+// What RouterOS 7.24.8, 7.25.3 and 7.26rc4 answered to each of the four arguments: the ones of ARP take an address in its
+// network, the others only the first one of it.
+func TestBridgeFirewallAddresses(t *testing.T) {
+	for v, want := range map[string]struct{ arp, ip string }{
+		"": {}, "192.0.2.0/24": {}, "!192.0.2.0/24": {}, "192.0.2.1/32": {}, "!192.0.2.1/32": {}, "0.0.0.0/0": {}, "!0.0.0.0/0": {},
+		"192.0.2.0/255.255.255.0": {}, "!192.0.2.0/255.255.255.0": {},
+		"192.0.2.1":                {"write 192.0.2.1/32 for", "write 192.0.2.1/32 for"},
+		"!192.0.2.1":               {"write !192.0.2.1/32 for", "write !192.0.2.1/32 for"},
+		"192.0.2.77/24":            {"", "write 192.0.2.0/24, or 192.0.2.77/32 for"},
+		"!192.0.2.77/24":           {"", "write !192.0.2.0/24, or !192.0.2.77/32 for"},
+		"192.0.2.77/255.255.255.0": {"", "write 192.0.2.0/24, or 192.0.2.77/32 for"},
+		"192.0.2.77/0":             {"", "write 0.0.0.0/0, or 192.0.2.77/32 for"},
+		"192.000.002.001/32":       {"is no IPv4 address", "is no IPv4 address"},
+		"2001:db8::/32":            {"is no IPv4 address", "is no IPv4 address"},
+		"192.0.2.0/33":             {"is no IPv4 address", "is no IPv4 address"},
+		"192.0.2.0/255.0.255.0":    {"is no IPv4 address", "is no IPv4 address"},
+		"!":                        {"is no IPv4 address", "is no IPv4 address"},
+		"lan":                      {"is no IPv4 address", "is no IPv4 address"},
+	} {
+		for _, name := range []string{"routeros_interface_bridge_filter", "routeros_interface_bridge_nat"} {
+			for attribute, want := range map[string]string{
+				"arp_src_address": want.arp, "arp_dst_address": want.arp, "src_address": want.ip, "dst_address": want.ip,
+			} {
+				s := testAccProvider.ResourcesMap[name].Schema[attribute]
+				if s == nil {
+					if name != "routeros_interface_bridge_filter" || attribute != "arp_dst_address" { // the filter lacks it
+						t.Fatalf("%s has no %s", name, attribute)
+					}
+					continue
+				}
+				_, errs := s.ValidateFunc(v, attribute)
+				if got := errors.Join(errs...); want == "" && got != nil || want != "" && (got == nil || !strings.Contains(got.Error(), want)) {
+					t.Errorf("%s %s = %q: %v, want %q", name, attribute, v, got, want)
+				}
+				if !s.DiffSuppressFunc(attribute, "192.0.2.0/24", "192.0.2.0/255.255.255.0", nil) {
+					t.Errorf("%s %s: a netmask is a change", name, attribute)
+				}
 			}
 		}
 	}

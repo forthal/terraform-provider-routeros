@@ -256,6 +256,16 @@ func (g *generated) importText() ([]byte, error) {
 	return []byte(text), nil
 }
 
+// ownDefault is the field in which an item that the router makes shows its own default
+// for an argument: default-queue of /queue/interface. Another item can have another one,
+// so no one value clears the argument, whatever the probe found on the items it may change.
+func (g *generated) ownDefault(arg string) string {
+	if name := "default-" + arg; g.own.Adopted.By != "" && arg != "" && slices.Contains(g.info.Read, name) {
+		return name
+	}
+	return ""
+}
+
 // goTable is a table of Go by menu and by a second key: the fields, or a text.
 type goTable map[string]map[string][]string
 
@@ -291,7 +301,7 @@ func tables(all []*generated) ([]byte, error) {
 		"// The generated resources, and what they add to the tables of those by hand\n// (withGenerated).\n\n" +
 		"var generatedResources = map[string]func() *schema.Resource{\n")
 	since, measured, assumed, never, minimum := goTable{}, goTable{}, goTable{}, goTable{}, goTable{}
-	unset := map[string][]string{}
+	unset, unreported := map[string][]string{}, goTable{}
 	for _, g := range all {
 		fmt.Fprintf(&b, "%q: %s,\n", g.own.Resource, g.own.function())
 		menu := g.own.Menu
@@ -302,6 +312,9 @@ func tables(all []*generated) ([]byte, error) {
 			if a.clear.unset {
 				unset[menu] = append(unset[menu], a.arg)
 			}
+			if g.own.NotShown[a.name] != "" {
+				unreported.add(menu, a.arg, "nil")
+			}
 			if a.clear.unsetSince != "" {
 				since.add(menu, a.arg, fmt.Sprintf("%q", a.clear.unsetSince))
 			}
@@ -310,6 +323,7 @@ func tables(all []*generated) ([]byte, error) {
 				never.add(menu, a.arg, "orReplace")
 			case a.clear.never:
 				never.add(menu, a.arg, `""`)
+			case g.ownDefault(a.arg) != "":
 			case a.clear.way != "" && a.clear.measured:
 				measured.add(menu, a.clear.way, a.arg)
 			case a.clear.way != "":
@@ -321,8 +335,16 @@ func tables(all []*generated) ([]byte, error) {
 	for _, menu := range slices.Sorted(maps.Keys(unset)) {
 		fmt.Fprintf(&b, "%q: {%s},\n", menu, goWords(unset[menu]))
 	}
+	b.WriteString("}\n\n// The lists of the new resources that a new item gets only with a value in them.\nvar generatedQuietLists = map[string][]string{\n")
+	for _, g := range all {
+		if len(g.quiet) > 0 {
+			slices.Sort(g.quiet)
+			fmt.Fprintf(&b, "%q: {%s},\n", g.own.Menu, goWords(g.quiet))
+		}
+	}
 	b.WriteString("}\n\n")
 	since.write(&b, "generatedUnsettableSince", "string", true)
+	unreported.write(&b, "generatedUnreportedValues", "[]string", true)
 	b.WriteString("// What the probe measured (tools/schema_changes/cleared).\n")
 	measured.write(&b, "generatedClearingWays", "[]string", false)
 	b.WriteString("// What the own part says.\n")
@@ -352,7 +374,8 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			if a.clear.never {
 				ways[0] = "never"
 			}
-			if a.clear.unmeasured && !g.own.Existing {
+			// Nobody can remove an attribute that the own part requires.
+			if a.clear.unmeasured && !g.own.Existing && !slices.Contains(a.fields, field{"Required", "true"}) {
 				unknown = append(unknown, a.arg)
 			}
 			if !a.clear.unset && !a.clear.measured {
@@ -370,7 +393,11 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 				unsetLines = append(unsetLines, line)
 			}
 			if a.clear.measured {
-				clearLines = append(clearLines, line+" | "+strings.ReplaceAll(ways[0], " ", "%20"))
+				way := strings.ReplaceAll(ways[0], " ", "%20")
+				if d := g.ownDefault(a.arg); d != "" {
+					way = "as " + d
+				}
+				clearLines = append(clearLines, line+" | "+way)
 			}
 		}
 		if len(unknown) > 0 {
@@ -397,6 +424,18 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 		if it != nil {
 			body += "item: " + item(it) + ",\n"
 		}
+		if by := g.own.Adopted.By; by != "" {
+			c := g.own.Careful[by]
+			switch {
+			case len(unsetLines) > 0:
+				fail(errors.New("gap: a test of the unset on an item that the router makes: TestAccUnsettableFields adds its items"))
+				continue
+			case len(c.Only) == 0:
+				fail(fmt.Errorf("gap: careful for %s: which items the tests may change", by))
+				continue
+			}
+			body += "pick: " + item(map[string]string{strings.ReplaceAll(by, "_", "-"): c.Only[0]}) + ",\n"
+		}
 		fields := func(lines []string) string {
 			if len(lines) == 0 {
 				return ""
@@ -410,9 +449,18 @@ func (f *facts) testTables(all []*generated) ([]byte, error) {
 			fmt.Fprintf(&cleared, "{path: %q,\n%s%s},\n", g.own.Menu, body, fields(clearLines))
 		}
 	}
+	harmless := goTable{}
+	for _, g := range all {
+		for name, why := range g.own.Harmless {
+			harmless.add(g.own.Menu, name, goText(why))
+		}
+	}
+	var decided strings.Builder
+	decided.WriteString("\n// What protects in another menu, and not here.\n")
+	harmless.write(&decided, "generatedHarmless", "string", true)
 	src, err := format.Source([]byte(generatedMark + "resources/*.yaml; DO NOT EDIT.\n\npackage routeros\n\n" +
 		"var generatedUnsettableMenus = map[string]unsettableMenu{\n" + unset.String() + "}\n\n" +
 		"var generatedClearedMenus = []clearedMenu{\n" + cleared.String() + "}\n\n" +
-		"// What the probe has tried, and could not measure.\nvar generatedUnmeasured = map[string]string{\n" + unmeasured.String() + "}\n"))
+		"// What the probe has tried, and could not measure.\nvar generatedUnmeasured = map[string]string{\n" + unmeasured.String() + "}\n" + decided.String()))
 	return src, errors.Join(append(errs, err)...)
 }

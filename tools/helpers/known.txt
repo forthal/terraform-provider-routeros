@@ -181,10 +181,7 @@ shared-field resource_interface_ethernet_switch_rule.go new_vlan_id
 shared-field resource_interface_list_member.go dynamic
 shared-field resource_interface_vrrp.go invalid
 shared-field resource_interface_vrrp.go running
-shared-field resource_ip_dhcp_client_option.go name
 shared-field resource_ip_dhcp_server_lease.go mac_address
-shared-field resource_ip_dhcp_server_option.go name
-shared-field resource_ip_dhcp_server_option_sets.go name
 shared-field resource_ip_firewall_filter.go invalid
 shared-field resource_ip_firewall_mangle.go invalid
 shared-field resource_ip_firewall_nat.go invalid

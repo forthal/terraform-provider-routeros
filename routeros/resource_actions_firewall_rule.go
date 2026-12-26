@@ -74,11 +74,21 @@ func newFirewallRule(r *schema.Resource) *schema.Resource {
 		}
 	}
 	r.Schema[MetaNegatedFields] = PropNegatedFields(negated...)
+	// An empty list in a new rule sends no matcher: RouterOS keeps an empty one that it is sent.
+	if _, ok := r.Schema[MetaSetUnsetFields]; !ok {
+		r.Schema[MetaSetUnsetFields] = firewallRuleSetUnsetFields(r.Schema)
+	}
 	if _, ok := r.Schema["headers"]; ok {
 		validateHeaders(r)
 	}
 	describeKeptArguments(r.Schema)
 	return validateTimeMatcher(NegatableLists(r))
+}
+
+// withKeptArguments is describeKeptArguments for a rule that is no newFirewallRule.
+func withKeptArguments(r *schema.Resource) *schema.Resource {
+	describeKeptArguments(r.Schema)
+	return r
 }
 
 // describeKeptArguments says in the description of action which arguments come

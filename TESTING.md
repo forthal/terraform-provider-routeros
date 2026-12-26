@@ -174,6 +174,29 @@ with it, and without the first five single reads:
 ROS_BULK_READ_REFRESH=true ROS_TEST_BULK_READ=1 make testacc
 ```
 
+### Safe Mode
+
+`safe_mode` has unit tests with a fake router that has Safe Mode as RouterOS
+does (`TestSafeMode*`), and acceptance tests with rules that really block the
+API (`TestAccSafeMode*`). `TestAccSafeModeOfRouterOS` checks what the provider
+relies on and ADR-0006 measured on one release: the limit of 100 changes, how
+long a rule takes to work, and what RouterOS cannot undo.
+`TestAccSafeModeHistoryNumbers` and `TestAccSafeModeUndoIsComplete` make up to
+5000 small changes, until the numbers in `/system/history` get a digit more.
+If that is further away, as on a router that is in use, the first one skips and
+the second one runs without it.
+`TestAccSafeModeUndoIsComplete` goes through a proxy that keeps a connection
+which the provider has dropped, as the network of the CHR in CI does: a write
+that is stuck there must not reach the router after the undo. The rules leave REST
+alone, over which the tests look at the router and clean up. To run any other
+test with the option, over the API only:
+
+```sh
+ROS_TEST_SAFE_MODE=1 make testacc RUN='TestAccIpPoolTest_basic/API'
+```
+
+Nobody else may use the router meanwhile: an undo takes back their changes, too.
+
 ### Fields that hide other fields
 
 A read empties an attribute that RouterOS can unset and does not report. That
@@ -197,7 +220,8 @@ gh workflow run module_testing.yml --ref <branch>
 It fails for a field that RouterOS refused in every pair; `neverAccepted` has
 the exceptions. `TestAccHiddenFields` checks the fields it has found, in every
 run. Such a field goes into `reportedWith`, or into `unreportedValues`, if its
-removal shows in the other field.
+removal shows in the other field. A field that RouterOS never shows is in
+`unreportedValues`, too: of a generated resource by `not_shown` in its own part.
 
 An update does not send an attribute that is not in the configuration, so
 RouterOS has to keep a field that a write lacks, and to take the write.
@@ -276,6 +300,12 @@ nothing to remove: the test puts the values from before back, and compares them.
 Where RouterOS makes the items of such a menu, `by` is the attribute that says which
 one the test takes (`by: "interface"`). It has one value, and the import finds the
 item by it, too.
+
+A request has 30 seconds (`provider_lifecycle_hang_test.go`). One without an answer by
+then fails the test, and the provider sends nothing more. The test asks for up to three
+minutes whether RouterOS answers again. Then it removes what the request may have added all the same: the
+item of the menu with a new ID. Where it could not read the menu before, it takes those
+that have the name or the comment of the test, and says that something can be left.
 
 A test has two parts, in two files:
 

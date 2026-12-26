@@ -3,6 +3,7 @@ package routeros
 import (
 	"fmt"
 	"log"
+	"net/netip"
 	"regexp"
 	"slices"
 	"strconv"
@@ -311,6 +312,14 @@ var (
 	PropCommentRw = &schema.Schema{
 		Type:     schema.TypeString,
 		Optional: true,
+	}
+	// PropCommentNotShownRw is for a menu that takes a comment and does not report it
+	// (unreportedValues).
+	PropCommentNotShownRw = &schema.Schema{
+		Type:     schema.TypeString,
+		Optional: true,
+		Description: "RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the " +
+			"router, and an import does not have it.",
 	}
 	PropDisabledRw = &schema.Schema{
 		Type:             schema.TypeBool,
@@ -1055,6 +1064,97 @@ func ImplicitSingleHostCIDR4(k, old, new string, d *schema.ResourceData) bool {
 }
 func ImplicitSingleHostCIDR6(k, old, new string, d *schema.ResourceData) bool {
 	return new == old+"/128"
+}
+
+// parseNetwork reads an address or a network with its length or netmask, also after a `!`. A single address is a network
+// of its own.
+func parseNetwork(s string) (network netip.Prefix, negated, ok bool) {
+	s, negated = strings.CutPrefix(s, "!")
+	host, length, hasLength := strings.Cut(s, "/")
+	address, err := netip.ParseAddr(host)
+	if err != nil || address.Zone() != "" {
+		return network, negated, false
+	}
+	if !hasLength {
+		return netip.PrefixFrom(address, address.BitLen()), negated, true
+	}
+	if address.Is4() && strings.Contains(length, ".") {
+		bits, ok := netmaskLength(length)
+		return netip.PrefixFrom(address, bits), negated, ok
+	}
+	network, err = netip.ParsePrefix(s)
+	return network, negated, err == nil
+}
+
+// networkForm is how RouterOS shows an address or a network: a single address with its length (2001:db8::1/128 for
+// 2001:db8::1) or without, the length for a netmask, and an IPv6 address in its short form, also after a `!`. What it
+// makes of 192.0.2.77/24 depends on the argument.
+type networkForm struct {
+	first4, first6 bool // it keeps only the network, 192.0.2.0/24
+}
+
+// normal is the same text for what RouterOS shows alike, and empty for what is no address.
+func (f networkForm) normal(s string) string {
+	network, negated, ok := parseNetwork(s)
+	if !ok {
+		return ""
+	}
+	if network.Addr().Is4() && f.first4 || network.Addr().Is6() && f.first6 {
+		network = network.Masked()
+	}
+	if negated {
+		return "!" + network.String()
+	}
+	return network.String()
+}
+
+func (f networkForm) Equal(_, old, new string, _ *schema.ResourceData) bool {
+	now := f.normal(new)
+	return now != "" && f.normal(old) == now
+}
+
+// singleHostEqual is for an argument that keeps only the network of 2001:db8::77/64, but all of 192.0.2.77/24.
+func singleHostEqual(k, old, new string, d *schema.ResourceData) bool {
+	return networkForm{first6: true}.Equal(k, old, new, d)
+}
+
+// AddressRule is a comparison or a check of addresses, and how a resource names it.
+type AddressRule struct {
+	Go    string
+	Equal func(old, new string) bool // of a comparison
+	Takes func(v string) bool        // of a check
+}
+
+// AddressComparisons are those that the generator of resources chooses from (tools/schema_changes): the first one that
+// finds the same what RouterOS showed alike, and nothing else.
+func AddressComparisons() []AddressRule {
+	rule := func(name string, f schema.SchemaDiffSuppressFunc) AddressRule {
+		return AddressRule{Go: name, Equal: func(old, new string) bool { return old == new || f("", old, new, nil) }}
+	}
+	return []AddressRule{
+		{Equal: func(old, new string) bool { return old == new }},
+		rule("ipTextEqual", ipTextEqual), // not ipAddressEqual: nobody asked about ::ffff:192.0.2.1
+		rule("singleHostEqual", singleHostEqual),
+		rule("networkForm{}.Equal", networkForm{}.Equal),
+		rule("networkForm{first4: true}.Equal", networkForm{first4: true}.Equal),
+		rule("networkForm{first4: true, first6: true}.Equal", networkForm{first4: true, first6: true}.Equal),
+	}
+}
+
+// AddressChecks are the checks that it chooses from: the first one that refuses what RouterOS refused, and nothing else.
+func AddressChecks() []AddressRule {
+	rule := func(name string, f func(any, string) ([]string, []error)) AddressRule {
+		return AddressRule{Go: name, Takes: func(v string) bool { _, errs := f(v, ""); return len(errs) == 0 }}
+	}
+	return []AddressRule{
+		{Takes: func(string) bool { return true }},
+		rule("ValidationIpAddress", ValidationIpAddress),
+		rule("ipv4Network{}.Validate", ipv4Network{}.Validate),
+		rule("ipv4Network{first: true}.Validate", ipv4Network{first: true}.Validate),
+		rule("validation.IsIPv4Address", validation.IsIPv4Address),
+		rule("validateIPv6LocalAddress", validateIPv6LocalAddress), // that of the SDK takes 192.0.2.1, too
+		rule("validation.IsIPAddress", validation.IsIPAddress),
+	}
 }
 
 func buildReadFilter(m map[string]any) []string {

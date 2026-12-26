@@ -239,7 +239,11 @@ const testFileSpecialName = "R&D #2+%41.txt"
 // testCheckNoFile checks that the router has no file with the name.
 func testCheckNoFile(name string) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		res, err := PrintItems("/file", []string{"name=" + name}, nil, testAccProvider.Meta().(Client))
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		res, err := PrintItems("/file", []string{"name=" + name}, nil, c)
 		if err != nil {
 			return err
 		}

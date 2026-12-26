@@ -230,6 +230,7 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 	}
 
 	newerAttributes := minVersionAttributes[s[MetaResourcePath].Default.(string)]
+	quietLists := generatedQuietLists[s[MetaResourcePath].Default.(string)]
 
 	// Schema map iteration.
 	for terraformSnakeName, terraformMetadata := range s {
@@ -326,6 +327,10 @@ func TerraformResourceDataToMikrotik(s map[string]*schema.Schema, d *schema.Reso
 			if c.refused == "" || slices.Contains(shownWhenLeftOut(s), terraformSnakeName) {
 				continue
 			}
+		}
+
+		if d.Id() == "" && emptyList(value) && slices.Contains(quietLists, mikrotikKebabName) {
+			continue
 		}
 
 		switch terraformMetadata.Type {
@@ -1041,4 +1046,16 @@ func lostFieldSeverity() diag.Severity {
 		return diag.Error
 	}
 	return diag.Warning
+}
+
+// emptyList tells whether a value is a list or a set without entries. A new item of a generated resource goes without it:
+// RouterOS refuses name="" for some lists, and keeps an empty matcher for others.
+func emptyList(value any) bool {
+	switch v := value.(type) {
+	case []any:
+		return len(v) == 0
+	case *schema.Set:
+		return v.Len() == 0
+	}
+	return false
 }

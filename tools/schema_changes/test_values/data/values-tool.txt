@@ -13,7 +13,7 @@
 /tool/e-mail tls no starttls # measured, see lists/
 /tool/e-mail tls-version any min-1.2 # measured, see lists/
 /tool/e-mail user lifecycle lifecycle-changed # text
-/tool/e-mail vrf lifecycle-a lifecycle-b needs=/ip/vrf # names of the two items in setup.txt
+/tool/e-mail vrf lifecycle-vrf-a lifecycle-vrf-b needs=/ip/vrf # names of the two items in setup.txt
 /tool/graphing/interface allow-address 192.0.2.0/24 198.51.100.0/24 # chosen by hand from the syntax, not tried
 /tool/graphing/interface comment lifecycle lifecycle%20changed # text
 /tool/graphing/interface disabled no yes # yes or no

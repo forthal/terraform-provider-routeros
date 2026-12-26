@@ -18,6 +18,7 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 			Required: true,
 			Description: "IP address or domain name of the server. An address can end in `@` and a VRF, and a link-local " +
 				"IPv6 address in `%` and an interface.",
+			DiffSuppressFunc: ipTextEqual,
 		},
 		"auth_key": {
 			Type:        schema.TypeString,
@@ -41,8 +42,8 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		"min_poll": {
 			Type:     schema.TypeInt,
 			Optional: true,
-			Description: "The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. Less " +
-				"than `max_poll`.",
+			Description: "The shortest time between two requests, as a power of 2 in seconds, `6` for 64 seconds. " +
+				"RouterOS refuses more than `max_poll`.",
 			ValidateFunc: validation.IntBetween(3, 17),
 		},
 		"resolved_address": {
@@ -52,7 +53,8 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		},
 	}
 
-	return &schema.Resource{
+	// RouterOS does not take the value of auth-key from a new item at once.
+	return waitForReference(&schema.Resource{
 		Description: "A server of the NTP client, with its own polling and key. The client itself is " +
 			"`routeros_system_ntp_client`, whose `servers` writes to the same list: use one of the two and " +
 			"not both.",
@@ -66,5 +68,5 @@ func ResourceSystemNtpClientServers() *schema.Resource {
 		},
 
 		Schema: resSchema,
-	}
+	}, "auth-key", "/system/ntp/key")
 }

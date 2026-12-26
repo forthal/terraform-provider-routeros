@@ -257,7 +257,7 @@ func (c *converter) value(s *schema.Schema, v string, needs []string) (*yaml.Nod
 	}
 	if len(needs) > 0 && reNamed.MatchString(v) {
 		t := c.targets[needs[len(needs)-1]]
-		letter := strings.TrimSuffix(strings.TrimPrefix(v, "lifecycle-"), ".txt")
+		letter := reNamed.FindStringSubmatch(v)[1]
 		m := mapping(true)
 		put(m, "ref", text(strings.ReplaceAll(t.Ref, "@", letter)))
 		put(m, "is", text(cmp.Or(strings.ReplaceAll(t.Is, "@", letter), v)))

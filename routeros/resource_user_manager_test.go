@@ -33,38 +33,6 @@ func TestAccUserManagerDatabaseTest_basic(t *testing.T) {
 	})
 }
 
-func TestAccUserManagerUserProfileTest_basic(t *testing.T) {
-	user := func(name string) ref { return ref{"routeros_user_manager_user." + name + ".name", "lifecycle-" + name} }
-	profile := func(name string) ref {
-		return ref{"routeros_user_manager_profile." + name + ".name", "lifecycle-" + name}
-	}
-	testLifecycle(t, lifecycleUserManagerUserProfile, lifecycleOwn{
-		config: ownConfig{why: "it connects a user with a profile", hcl: `
-resource "routeros_user_manager_user" "a" {
-  name = "lifecycle-a"
-}
-resource "routeros_user_manager_user" "b" {
-  name = "lifecycle-b"
-}
-resource "routeros_user_manager_profile" "a" {
-  name = "lifecycle-a"
-}
-resource "routeros_user_manager_profile" "b" {
-  name = "lifecycle-b"
-}
-`},
-		values: map[string]ownValue{
-			"user":    {pair{user("a"), user("b")}, "a user that exists"},
-			"profile": {pair{profile("a"), profile("b")}, "a profile that exists"},
-		},
-		replaced: why{"RouterOS has no set in this menu": {"profile", "user"}},
-		beforeImport: []ownStep{
-			{why: "another user alone replaces it, too", values: map[string]any{"user": user("a")}, replaced: true},
-			{why: "and another profile alone", values: map[string]any{"user": user("a"), "profile": profile("a")}, replaced: true},
-		},
-	})
-}
-
 // testRemoveFiles removes the files and directories whose names start with
 // prefix when the test ends, the content of a directory first.
 func testRemoveFiles(t *testing.T, prefix string) {

@@ -8,21 +8,45 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // (withGenerated).
 
 var generatedResources = map[string]func() *schema.Resource{
-	"routeros_interface_bridge_nat":      ResourceInterfaceBridgeNat,
-	"routeros_ip_dhcp_server_alert":      ResourceIpDhcpServerAlert,
-	"routeros_ipv6_dhcp_server_binding":  ResourceIpv6DhcpServerBinding,
-	"routeros_ipv6_firewall_raw":         ResourceIpv6FirewallRaw,
-	"routeros_system_ntp_client_servers": ResourceSystemNtpClientServers,
-	"routeros_system_ntp_key":            ResourceSystemNtpKey,
+	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
+	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
+	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
+	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
+	"routeros_ip_dhcp_server_option":        ResourceDhcpServerOption,
+	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
+	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
+	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_upnp":                      ResourceUPNPSettings,
+	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
+	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
+	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
+	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
+	"routeros_system_ntp_key":               ResourceSystemNtpKey,
+	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 
 var generatedUnsettableFields = map[string][]string{
-	"/interface/bridge/nat":     {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
-	"/ipv6/dhcp-server/binding": {"allow-dual-stack-queue", "insert-queue-before", "parent-queue", "queue-type"},
-	"/ipv6/firewall/raw":        {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+	"/interface/bridge/nat": {"arp-dst-address", "arp-dst-mac-address", "arp-gratuitous", "arp-hardware-type", "arp-opcode", "arp-packet-type", "arp-src-address", "arp-src-mac-address", "dst-address", "dst-address6", "dst-mac-address", "dst-port", "in-bridge", "in-bridge-list", "in-interface", "in-interface-list", "ingress-priority", "ip-protocol", "limit", "mac-protocol", "out-bridge", "out-bridge-list", "out-interface", "out-interface-list", "packet-mark", "packet-type", "src-address", "src-address6", "src-mac-address", "src-port", "stp-flags", "stp-forward-delay", "stp-hello-time", "stp-max-age", "stp-msg-age", "stp-port", "stp-root-address", "stp-root-cost", "stp-root-priority", "stp-sender-address", "stp-sender-priority", "stp-type", "tls-host", "vlan-encap", "vlan-id", "vlan-priority"},
+	"/ipv6/firewall/raw":    {"content", "dscp", "dst-address", "dst-address-list", "dst-address-type", "dst-limit", "dst-port", "headers", "hop-limit", "icmp-options", "in-bridge-port", "in-bridge-port-list", "in-interface", "in-interface-list", "ingress-priority", "ipsec-policy", "limit", "nth", "out-bridge-port", "out-bridge-port-list", "out-interface", "out-interface-list", "packet-mark", "packet-size", "per-connection-classifier", "port", "priority", "protocol", "random", "src-address", "src-address-list", "src-address-type", "src-mac-address", "src-port", "tcp-flags", "tcp-mss", "time", "tls-host", "tos"},
+}
+
+// The lists of the new resources that a new item gets only with a value in them.
+var generatedQuietLists = map[string][]string{
+	"/ip/dhcp-server/alert": {"valid-server"},
+	"/ipv6/firewall/raw":    {"dst-address-type", "dst-port", "headers", "port", "src-address-type", "src-port", "time"},
 }
 
 var generatedUnsettableSince = map[string]map[string]string{}
+
+var generatedUnreportedValues = map[string]map[string][]string{
+	"/ip/ipsec/policy/group": {
+		"comment": nil,
+	},
+	"/system/ntp/key": {
+		"comment": nil,
+	},
+}
 
 // What the probe measured (tools/schema_changes/cleared).
 var generatedClearingWays = map[string]map[string][]string{
@@ -32,18 +56,24 @@ var generatedClearingWays = map[string]map[string][]string{
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
 	},
-	"/ipv6/dhcp-server/binding": {
-		"all":   {"server"},
-		"empty": {"address-lists", "dhcp-option", "prefix-pool", "rate-limit"},
-		"pd":    {"ia-type"},
+	"/ip/dhcp-server/option": {
+		"no": {"force"},
+	},
+	"/ip/pool": {
+		"none": {"next-pool"},
+	},
+	"/ip/upnp": {
+		"no":  {"allow-disable-external-interface"},
+		"yes": {"show-dummy-rule"},
 	},
 	"/ipv6/firewall/raw": {
 		"empty": {"address-list", "jump-target", "log-prefix"},
 	},
 	"/system/ntp/client/servers": {
-		"10":  {"max-poll"},
-		"6":   {"min-poll"},
-		"yes": {"iburst"},
+		"10":   {"max-poll"},
+		"6":    {"min-poll"},
+		"none": {"auth-key"},
+		"yes":  {"iburst"},
 	},
 }
 
@@ -53,11 +83,20 @@ var generatedAssumedWays = map[string]map[string][]string{
 		"no":  {"log"},
 		"yes": {"passthrough"},
 	},
+	"/ip/dhcp-client/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-client/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-server/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-server/option/sets": {
+		"empty": {"options"},
+	},
 	"/ipv6/firewall/raw": {
 		"no": {"log"},
-	},
-	"/system/ntp/client/servers": {
-		"none": {"auth-key"},
 	},
 }
 

@@ -18,17 +18,17 @@ test:
         name = "lifecycle-b"
       }
       resource "routeros_interface_bridge" "vrf_a" {
-        name = "lifecycle-vrf-a"
+        name = "lifecycle-vrf-port-a"
       }
       resource "routeros_ip_vrf" "a" {
-        name       = "lifecycle-a"
+        name       = "lifecycle-vrf-a"
         interfaces = [routeros_interface_bridge.vrf_a.name]
       }
       resource "routeros_interface_bridge" "vrf_b" {
-        name = "lifecycle-vrf-b"
+        name = "lifecycle-vrf-port-b"
       }
       resource "routeros_ip_vrf" "b" {
-        name       = "lifecycle-b"
+        name       = "lifecycle-vrf-b"
         interfaces = [routeros_interface_bridge.vrf_b.name]
       }
   values:
@@ -56,7 +56,7 @@ test:
     rem_csum: [none, both]
     ttl: [auto, "64"]
     vni: [4711, 4712]
-    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-b}]
+    vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}]
     vteps_ip_version: [ipv4, ipv6]
   untested:
     group: The provider takes the words IPv4 and IPv6 only, and RouterOS an address.

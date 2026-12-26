@@ -16,12 +16,16 @@ import (
 // clearedMenu is an item to try the arguments on that RouterOS cannot unset:
 // "field=value", then the fields it needs set with it, as in unsettableMenu, then
 // " | " and what clears it.
-// Without an item it is the settings of a menu. A menu can be there more than
-// once, with other items on the router (note).
+// Without an item it is the settings of a menu, or with pick an item that the router
+// makes by itself, as the one of each interface: the one with these values, which the
+// test puts back. A menu can be there more than once, with other items on the router (note).
+//
+// "as default-queue" is what clears an argument that has another default on each item:
+// the value that the item itself shows in this field. The provider has no rule for that.
 type clearedMenu struct {
 	path, note string
 	needs      []unsettableNeed
-	item       MikrotikItem
+	item, pick MikrotikItem
 	fields     string
 	// The value of an argument that a new item does not report, where RouterOS
 	// reports it after it was cleared. Only for a measured one, and never for a
@@ -39,6 +43,24 @@ var clearOthers = []string{"yes", "0.0.0.0", "::", "0.0.0.0/0", "::/0", "00:00:0
 
 // clearNothing are the entries of clearedMenus that are no way to clear.
 var clearNothing = []string{"action", "required", "never", "?"}
+
+// clearWay is the way of a line of clearedMenus for the release.
+func clearWay(t *testing.T, way string) string {
+	t.Helper()
+	old, now, ok := strings.Cut(way, ", ")
+	if !ok {
+		return way
+	}
+	old, release, _ := strings.Cut(old, " before ")
+	newer, err := routerOSVersionAtLeast(release)
+	if err != nil {
+		t.Fatalf("%q: %v", way, err)
+	}
+	if newer {
+		return now
+	}
+	return old
+}
 
 // clearItem is what an update sends to clear a field; base is what a new item has.
 func clearItem(way, field, base string) (item MikrotikItem, ok bool) {
@@ -154,10 +176,29 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 		}
 	}
 
-	id := ""
+	id, settings := "", menu.item == nil && menu.pick == nil
+	var found MikrotikItem // what was there before the test
+	switch {
+	case settings:
+		found = (*items)[0]
+	case menu.pick != nil:
+		i := slices.IndexFunc(*items, func(item MikrotikItem) bool {
+			for k, v := range menu.pick {
+				if item[k] != v {
+					return false
+				}
+			}
+			return true
+		})
+		if i < 0 {
+			t.Skipf("no item with %v on this router", menu.pick)
+		}
+		found = (*items)[i]
+		id = found.GetID(Id)
+	}
 	read := func() MikrotikItem {
 		find := &ItemId{Id, id}
-		if menu.item == nil {
+		if settings {
 			find = nil
 		}
 		res, err := ReadItems(find, menu.path, c)
@@ -168,7 +209,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 	}
 	write := func(item MikrotikItem) error {
 		item = maps.Clone(item)
-		if menu.item != nil {
+		if !settings {
 			_, err := UpdateItem(&ItemId{Id, id}, menu.path, item, c)
 			return err
 		}
@@ -184,7 +225,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 		value, way, _ := strings.Cut(strings.TrimSpace(line), " | ")
 		lines = append(lines, value)
 		field, _, _ := strings.Cut(value, "=")
-		clears[field] = way
+		clears[field] = clearWay(t, way)
 	}
 	fields := parseUnsettableFields(t, strings.Join(lines, "\n"))
 	// restore puts the settings back that a field was tried with.
@@ -215,7 +256,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 			if menu.item != nil {
 				id = testAddItem(t, c, menu.path, menu.item)
 			} else {
-				t.Cleanup(func() { restore(t, (*items)[0], field) })
+				t.Cleanup(func() { restore(t, found, field) })
 			}
 			value, with := fields[field][field], maps.Clone(fields[field])
 			delete(with, field)
@@ -230,6 +271,13 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 			}
 			start := read()
 			base, reported := start[field]
+			want := clears[field]
+			if from, ok := strings.CutPrefix(want, "as "); ok {
+				if base = start[from]; base == "" {
+					t.Fatalf("%s: the item shows no %s: %v", menu.path, from, start)
+				}
+				want = "default"
+			}
 			if menu.item != nil {
 				if v, ok := menu.item[field]; ok && v == base {
 					state = "required in this item"
@@ -271,7 +319,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 					_ = write(back)
 				}
 			}
-			want, results := clears[field], map[string]string{}
+			results := map[string]string{}
 			if value != "" {
 				cleared := false
 				ways := slices.Concat(clearWays, clearOthers)

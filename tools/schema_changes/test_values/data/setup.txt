@@ -1,14 +1,14 @@
 # menu path arg=value ... : the items a and b that needs=menu stands for, in this order: see ../README.md
 /interface/bridge /interface/bridge name=lifecycle-a
 /interface/bridge /interface/bridge name=lifecycle-b
-/interface/vxlan /interface/vxlan name=lifecycle-a vni=101
-/interface/vxlan /interface/vxlan name=lifecycle-b vni=102
-/interface/list /interface/list name=lifecycle-a
-/interface/list /interface/list name=lifecycle-b
-/ip/vrf /interface/bridge name=lifecycle-vrf-a
-/ip/vrf /ip/vrf name=lifecycle-a interfaces=lifecycle-vrf-a
-/ip/vrf /interface/bridge name=lifecycle-vrf-b
-/ip/vrf /ip/vrf name=lifecycle-b interfaces=lifecycle-vrf-b
+/interface/vxlan /interface/vxlan name=lifecycle-vxlan-a vni=101
+/interface/vxlan /interface/vxlan name=lifecycle-vxlan-b vni=102
+/interface/list /interface/list name=lifecycle-list-a
+/interface/list /interface/list name=lifecycle-list-b
+/ip/vrf /interface/bridge name=lifecycle-vrf-port-a
+/ip/vrf /ip/vrf name=lifecycle-vrf-a interfaces=lifecycle-vrf-port-a
+/ip/vrf /interface/bridge name=lifecycle-vrf-port-b
+/ip/vrf /ip/vrf name=lifecycle-vrf-b interfaces=lifecycle-vrf-port-b
 /routing/table /routing/table name=lifecycle-a fib=
 /routing/table /routing/table name=lifecycle-b fib=
 /ip/firewall/layer7-protocol /ip/firewall/layer7-protocol name=lifecycle-a regexp=a

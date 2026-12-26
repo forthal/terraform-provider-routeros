@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/hashicorp/go-cty/cty"
+	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -27,6 +28,8 @@ var fromExport = map[string][]string{
 // the value it does the same as without. The test that shows it is in the comment.
 var fromTraffic = map[string][]string{
 	"/interface/bridge/filter": {"passthrough"}, // TestAccBridgeFilterPassthrough
+	// 7.26 converts them, and reports only what it made of them.
+	"/user-manager/user/group": {"inner-auths", "outer-auths"}, // TestAccUserManagerUserGroupTest_innerOuterAuths
 }
 
 // clearingWays, neededWith and neverCleared say the same as what the routers did.
@@ -45,6 +48,7 @@ func TestClearingRules(t *testing.T) {
 			if !ok || way == "?" {
 				continue
 			}
+			way = clearWay(t, way)
 			field, _, _ := strings.Cut(args, "=")
 			measured[menu.path] = append(measured[menu.path], field)
 			item := maps.Clone(menu.item)
@@ -65,6 +69,11 @@ func TestClearingRules(t *testing.T) {
 				want = clearing{key: "!" + field}
 			case "empty":
 				want = clearing{key: field}
+			case "as default-" + field: // Another value on each item.
+				if got.key != "" {
+					t.Errorf("%s %s: %+v, and no one value is the default of every item", menu.path, field, got)
+				}
+				continue
 			case "action", "required", "never":
 				if got.key != "" || got.refused == "" || strings.HasPrefix(got.refused, notMeasured) {
 					t.Errorf("%s %s: %+v, want an error: nothing clears it", menu.path, field, got)
@@ -100,11 +109,47 @@ func TestClearingRules(t *testing.T) {
 			t.Errorf("%s %s: it was measured, so it belongs in clearingWays", path, field)
 		}
 	})
+	for path, fields := range unsetIsNotNew {
+		for field := range fields {
+			if !slices.Contains(measured[path], field) {
+				t.Errorf("%s %s: no line in clearedMenus", path, field)
+			}
+			inSchema := slices.ContainsFunc(slices.Collect(maps.Values(Provider().ResourcesMap)), func(r *schema.Resource) bool {
+				meta := r.Schema[MetaSetUnsetFields]
+				if meta == nil || r.Schema[MetaResourcePath].Default != path {
+					return false
+				}
+				_, ok := loadSkipFields(meta.Default.(string))[KebabToSnake(field)]
+				return ok
+			})
+			if !slices.Contains(unsettableFields[path], field) && !inSchema {
+				t.Errorf("%s %s: RouterOS cannot unset it, so it belongs in clearingWays", path, field)
+			}
+		}
+	}
 	for path, fields := range neededWith {
 		for field := range fields {
 			if !slices.ContainsFunc(neededCases, func(n neededCase) bool { return n.path == path && slices.Contains(n.fields, field) }) {
 				t.Errorf("%s %s: no line in neededCases", path, field)
 			}
+		}
+	}
+}
+
+// What clears the port of a WireGuard client depends on the release, and nobody
+// guesses it.
+func TestClearingByRelease(t *testing.T) {
+	defer func(v string) { RouterOSVersion = v }(RouterOSVersion)
+	for version, want := range map[string]clearing{
+		"7.24.8":  {key: "client-listen-port", value: "0"},
+		"7.25":    {key: "!client-listen-port"},
+		"7.25.3":  {key: "!client-listen-port"},
+		"7.26rc4": {key: "!client-listen-port"},
+		"":        {refused: "What clears it depends on the release of RouterOS, and the provider does not know the one of this router."},
+	} {
+		RouterOSVersion = version
+		if got := clearingOf(ResourceInterfaceWireguardPeer().Schema, "client_listen_port", cty.NullVal(cty.DynamicPseudoType)); got != want {
+			t.Errorf("%q: %+v, want %+v", version, got, want)
 		}
 	}
 }
@@ -125,12 +170,19 @@ func TestClearingOf(t *testing.T) {
 		planned             map[string]cty.Value // the rest is null
 		want                clearing             // with a part of refused
 	}{
-		"comment":             {"routeros_radius", "comment", nil, clearing{key: "comment"}},
-		"unset":               {"routeros_wifi_security", "sae_pwe", nil, clearing{key: "!sae-pwe"}},
-		"no unset in 7.25":    {"routeros_interface_wireguard_peer", "client_dns", nil, clearing{key: "client-dns"}},
-		"default":             {"routeros_ip_dhcp_server", "conflict_detection", nil, clearing{key: "conflict-detection", value: "yes"}},
-		"argument of a write": {"routeros_ip_firewall_filter", "place_before", nil, clearing{}},
-		"of the provider":     {"routeros_system_script", "launch_trigger", nil, clearing{}},
+		"comment":          {"routeros_radius", "comment", nil, clearing{key: "comment"}},
+		"unset":            {"routeros_wifi_security", "sae_pwe", nil, clearing{key: "!sae-pwe"}},
+		"no unset in 7.25": {"routeros_interface_wireguard_peer", "client_dns", nil, clearing{key: "client-dns"}},
+		"a new item has another value than after an unset": {"routeros_interface_gre", "keepalive", nil,
+			clearing{key: "keepalive", value: "10s,10"}},
+		"the same, in MetaSetUnsetFields": {"routeros_interface_ipipv6", "keepalive", nil,
+			clearing{key: "keepalive", value: "10s,10"}},
+		"a new item has the value of another one": {"routeros_routing_bgp_connection", "as", nil,
+			clearing{refused: "takes the AS number of its instance", or: "Or write the AS number of the instance into it."}},
+		"methods of a user group": {"routeros_user_manager_user_group", "inner_auths", nil, clearing{key: "inner-auths"}},
+		"default":                 {"routeros_ip_dhcp_server", "conflict_detection", nil, clearing{key: "conflict-detection", value: "yes"}},
+		"argument of a write":     {"routeros_ip_firewall_filter", "place_before", nil, clearing{}},
+		"of the provider":         {"routeros_system_script", "launch_trigger", nil, clearing{}},
 		"needed for no value that has a default": {"routeros_ip_dns_record", "address", nil,
 			clearing{refused: "while type is not set", or: "Or change type, too."}},
 		"never":                 {"routeros_system_led", "leds", nil, clearing{refused: "no way to clear it", or: "Or name other LEDs."}},
@@ -183,6 +235,14 @@ type neededCase struct {
 }
 
 var neededCases = []neededCase{
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "t068", "action": "set-priority", "new-priority": "3", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"new-priority"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "dstnat", "action": "arp-reply", "mac-protocol": "arp", "to-arp-reply-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-arp-reply-mac-address"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "dstnat", "action": "dst-nat", "to-dst-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-dst-mac-address"}},
+	{path: "/interface/bridge/nat", item: MikrotikItem{"chain": "srcnat", "action": "src-nat", "to-src-mac-address": "02:00:00:00:00:01", "disabled": "yes"},
+		change: MikrotikItem{"action": "accept"}, fields: []string{"to-src-mac-address"}},
 	{path: "/interface/l2tp-client", item: MikrotikItem{"name": "t070", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes",
 		"l2tp-proto-version": "l2tpv3-udp", "l2tpv3-circuit-id": "t070"},
 		change: MikrotikItem{"l2tp-proto-version": "l2tpv2"}, fields: []string{"l2tpv3-circuit-id"}},

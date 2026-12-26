@@ -13,11 +13,11 @@ func ResourceSystemNtpKey() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/system/ntp/key"),
 		MetaId:           PropId(Id),
 
-		KeyComment: PropCommentRw,
+		KeyComment: PropCommentNotShownRw,
 		"key_id": {
 			Type:         schema.TypeInt,
 			Required:     true,
-			Description:  "The number of the key, which `auth_key` of the client and of the server names.",
+			Description:  "The number of the key, the same on both sides. `auth_key` names it.",
 			ValidateFunc: validation.IntBetween(1, 65535),
 		},
 		"key_val": {

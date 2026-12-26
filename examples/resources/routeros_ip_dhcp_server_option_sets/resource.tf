@@ -1,4 +1,3 @@
-
 resource "routeros_ip_dhcp_server_option" "jumbo_frame_opt" {
   code  = 77
   name  = "jumbo-mtu-opt"

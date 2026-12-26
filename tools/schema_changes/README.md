@@ -217,7 +217,7 @@ more than fill `resSchema` and return the resource.
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`) `unknown` (the plan refuses the removal), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`), `unknown` (the plan refuses the removal), or `unset` where RouterOS offers one and nobody has measured that it clears the value. In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `harmless` | Attributes that protect the router in another menu, and why they do not here. Without it the generator stops: the attribute goes into `protectiveAttributes`, and a rule with matchers into `noMatchers` (`routeros/provider_protective_attributes.go`). Each menu with `add` and an argument `action` counts as such a rule, also without `chain`; one that is none says so for `action` |
@@ -352,7 +352,8 @@ Each question to RouterOS has one of three states, and the generator never takes
 In the last two a person answers in the own part. So a menu that nobody has probed does not look like
 one that RouterOS has no surprises in. `TestEveryAnswerHasThreeStates` goes through all kinds: what
 `add` requires, lists, what clears a value (an unset that RouterOS only offers is no proof), addresses,
-and each question of `reads/`. A new kind needs its entry there. One is still without the third state:
+and each question of `reads/`, which the generator asks only of a resource without `existing`: one
+that was there before keeps its reads as they are. A new kind needs its entry there. One is still without the third state:
 `late=` in `added/` stands only where RouterOS took a value late, and nothing tells an argument that it
 took at once from one that nobody asked.
 
@@ -545,11 +546,13 @@ empty value, or a list the other way round (`b,a`) and with one value twice (`a,
 
 With `-menu` the probe fails when it has measured nothing in one of the menus (with
 `existing`: in none of them) and should have. The files are written all the same, with
-the reasons. These do not count, and are `unknown` with the reason:
+the reasons. These do not count, and are `unknown` with the reason, unless the router gave no
+export or did not show the item while the probe measured: then the measurement itself has
+failed, whatever else the menu has answered:
 
 - a menu of settings that has said whether a write of one changes another (`by@` in
   `reads/`; a `by@?` alone does not count);
-- a menu with one argument, which was written and read: the measurement takes two items
+- a menu with one argument, and none that `add` requires, which was written and read: the measurement takes two items
   that differ in another one;
 - a menu where other arguments were read, and those that are left took no value of the
   probe: there was nothing to clear. One that took a value counts, as the measurement

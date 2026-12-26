@@ -112,6 +112,12 @@ func TestGenerateReads(t *testing.T) {
 		f.probes["7.25.3"].Args[none] = tt.b
 		_, err = f.generate(ownWith(t, relay))
 		said(t, err, tt.want)
+		// Nobody can read back what RouterOS never shows. A reason why nobody did is idle then.
+		never := "not_shown: {delay_threshold: A test.}\nattributes:\n"
+		_, err = f.generate(ownWith(t, relay, "attributes:\n", never))
+		said(t, err, "")
+		_, err = f.generate(ownWith(t, relay, append(of(delay, "    reads: {\"?\": A test.}\n"), "attributes:\n", never)...))
+		said(t, err, `delay_threshold: reads: "?" makes no change`)
 	}
 	// A resource that was there before stays as it is.
 	f.reads = restRead(t, f, measuredReads("/ip/pool name", map[string]string{"t012a": "T012A"}))

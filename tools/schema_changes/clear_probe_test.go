@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -35,6 +36,8 @@ type clearRouter struct {
 	noGet []string
 	// noExport is what the router answers instead of an export.
 	noExport string
+	// goodExports is how many come all the same before that.
+	goodExports int
 	// emptyExports is how many exports come without a setting, by mistake.
 	emptyExports int
 	// lateExports is how many of them leave out the hidden arguments.
@@ -189,7 +192,7 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 				line += fmt.Sprintf(" %s=%s", k, f.settings[k])
 			}
 		}
-		if f.noExport != "" {
+		if f.noExport != "" && f.exports > f.goodExports {
 			return nil, map[string]string{"ret": f.noExport}, nil
 		}
 		// As RouterOS 7.25.3 writes it: with the defaults alone there is only the header.
@@ -399,8 +402,10 @@ func TestClearSettingsDefaults(t *testing.T) {
 	defaults := map[string]string{"enabled": "no", "auth": "none"}
 	for name, tt := range map[string]struct {
 		noExport  string
+		good      int
 		want      map[string]string
 		untouched string
+		failed    bool
 	}{
 		"defaults": {want: map[string]string{
 			"enabled": "cleared ways=no value=yes items=as%20found,others%20changed new=false,false",
@@ -411,18 +416,24 @@ func TestClearSettingsDefaults(t *testing.T) {
 			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: yes written, and nothing shows it, no is what a new item has",
 			"filter":  "unknown # print does not show it, and no export has shown a setting, so it may have a value that could not be put back",
 		}},
-		"an error": {noExport: "bad command name export (line 1 column 4)", untouched: "enabled", want: map[string]string{
+		"an error": {noExport: "bad command name export (line 1 column 4)", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": "unknown # the router gives no export of the menu: bad command name export (line 1 column 4)",
 		}},
-		"an error as a comment": {noExport: "# software id = \r\n#error exporting \"/m\" (timeout)\r\n", untouched: "enabled", want: map[string]string{
+		"an error as a comment": {noExport: "# software id = \r\n#error exporting \"/m\" (timeout)\r\n", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": `unknown # the router gives no export of the menu: #error exporting "/m" (timeout)`,
 		}},
-		"an error with a value": {noExport: "failure: secret=abc", untouched: "enabled", want: map[string]string{
+		"an error with a value": {noExport: "failure: secret=abc", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": "unknown # the router gives no export of the menu: it does not begin with the menu",
+		}},
+		"an error after the first one": {noExport: "bad command name export (line 1 column 4)", good: 1, untouched: "filter", failed: true, want: map[string]string{
+			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: bad command name export (line 1 column 4)",
+		}},
+		"an error after a write": {noExport: "bad command name export (line 1 column 4)", good: 2, untouched: "filter", failed: true, want: map[string]string{
+			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: bad command name export (line 1 column 4)",
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			f := &clearRouter{t: t, settings: maps.Clone(defaults), noExport: tt.noExport,
+			f := &clearRouter{t: t, settings: maps.Clone(defaults), noExport: tt.noExport, goodExports: tt.good,
 				defaults: func(map[string]string) map[string]string { return defaults },
 				set: map[string]func(map[string]string, string) (string, error){"filter": by("!"),
 					"auth": func(_ map[string]string, v string) (string, error) {
@@ -440,6 +451,9 @@ func TestClearSettingsDefaults(t *testing.T) {
 			for arg, want := range tt.want {
 				if line := got[arg].line("/m " + arg); line != "/m "+arg+" "+want {
 					t.Errorf("got  %s\nwant /m %s %s", line, arg, want)
+				}
+				if got[arg].Obs == clearUnknown && got[arg].failed != tt.failed {
+					t.Errorf("%s: failed %v", arg, got[arg].failed)
 				}
 			}
 			if slices.Contains(f.written[""], tt.untouched) {
@@ -797,6 +811,37 @@ func TestAnswersEnough(t *testing.T) {
 		cleared := map[string]clearBehavior{"/a x": {Obs: clearUnknown, guarded: tt.guarded}, "/a y": {Obs: clearUnknown}}
 		if got := answersEnough(probeResults{cleared: cleared, reads: tt.reads}); got != tt.want {
 			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+	// One argument, next to one that add requires: two items can differ in that one.
+	if answersEnough(probeResults{cleared: one, reads: map[string]readAnswers{"/a port": read, "/a x": read}}) {
+		t.Error("the only argument that something clears took a value, and was not measured")
+	}
+	// What the settings do to each other says nothing about a measurement that went wrong.
+	kept := readAnswers{shown: shown, by: map[string]string{byAny: goneName}}
+	for _, reads := range []map[string]readAnswers{{"/a x": kept, "/a y": kept}, {"/a port": read, "/a x": refused}, {"/a x": read}} {
+		failed := map[string]clearBehavior{"/a x": {Obs: clearUnknown, failed: true}}
+		if answersEnough(probeResults{cleared: failed, reads: reads}) {
+			t.Errorf("the measurement went wrong, and %v is enough", reads)
+		}
+	}
+}
+
+// The probe tells a measurement that went wrong from an answer of RouterOS.
+func TestClearVerdictFailed(t *testing.T) {
+	broken := notMeasured("", fmt.Errorf("x, written a second time: %w", notTold{errors.New("timeout")}))
+	refused := notMeasured("no item without it: ", errors.New("input does not match any value of x"))
+	for name, tt := range map[string]struct {
+		results []clearResult
+		want    bool
+	}{
+		"both":           {[]clearResult{broken, broken}, true},
+		"one of them":    {[]clearResult{refused, broken}, true},
+		"refused":        {[]clearResult{refused, refused}, false},
+		"measured twice": {[]clearResult{{ways: []string{"unset"}}, {ways: []string{"unset"}}, broken}, false},
+	} {
+		if b := clearVerdict([]string{"needed", "other", "full"}, tt.results); b.failed != tt.want {
+			t.Errorf("%s: %+v, want %v", name, b, tt.want)
 		}
 	}
 }

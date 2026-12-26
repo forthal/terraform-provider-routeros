@@ -56,14 +56,21 @@ type clearResult struct {
 	guarded bool     // nothing but the guard of the probe was in the way (guardRefusal)
 	alone   bool     // there is no other argument, so the item would be the one before again
 	untried bool     // the guard refused one of the ways
+	failed  bool     // the router did not tell what the item has (notTold)
 	taken   []string // where nothing cleared it: the ways that RouterOS took all the same, and what it has after each
 	refused []string // and those that it refused
 }
 
 // notMeasured is the result of an item where an error ended the measurement.
 func notMeasured(what string, err error) clearResult {
-	return clearResult{why: what + routerMessage(err), guarded: ofGuard(err)}
+	return clearResult{why: what + routerMessage(err), guarded: ofGuard(err), failed: errors.As(err, new(notTold))}
 }
+
+// notTold is the error of a print or an export. Without them nobody knows what a write did, and
+// that is no answer of RouterOS about the argument.
+type notTold struct{ error }
+
+func (e notTold) Unwrap() error { return e.error }
 
 // setupOf is what a menu needs before an item can be added: by its own part, or
 // else by the tables of the probe, with the items to point at (extras) or without.
@@ -105,6 +112,7 @@ func (p *prober) clearInto(ctx context.Context, path string, dump syntaxDump, cl
 		got = leftAlone(path, dump, "", routerMessage(err))
 		for arg, b := range got {
 			b.guarded = ofGuard(err)
+			b.failed = !b.guarded
 			got[arg] = b
 		}
 		if len(got) == 0 {
@@ -137,8 +145,14 @@ func nothingMeasured(tried, without []string, existing bool) error {
 // two items that differ in another argument, and there is none. A reason (by@?) is no answer.
 // In any other menu it is enough that arguments were read, and that none of those is left:
 // what is left took no value of the probe, so there was nothing to clear. An argument that
-// took one, and was not measured all the same, is a fault of the measurement.
+// took one, and was not measured all the same, is a fault of the measurement. So is one where
+// the router did not tell what the item has: no other answer of the menu makes up for that.
 func answersEnough(r probeResults) bool {
+	for _, b := range r.cleared {
+		if b.failed {
+			return false
+		}
+	}
 	read, left := false, false
 	for key, a := range r.reads {
 		if len(a.shown) > 0 {
@@ -155,7 +169,7 @@ func answersEnough(r probeResults) bool {
 				return true
 			}
 		}
-		if len(r.cleared) == 1 && len(a.shown) > 0 {
+		if len(r.cleared) == 1 && len(r.reads) == 1 && len(a.shown) > 0 { // Not where add requires others.
 			return true
 		}
 	}
@@ -254,9 +268,10 @@ func (p *prober) clearMenu(ctx context.Context, path string, dump syntaxDump) (m
 func clearVerdict(names []string, results []clearResult) clearBehavior {
 	var b clearBehavior
 	var whys []string
-	cleared, guarded, others, untried := 0, false, false, false
+	cleared, guarded, others, untried, failed := 0, false, false, false, false
 	for i, r := range results {
 		if r.why != "" {
+			failed = failed || r.failed
 			whys = append(whys, names[i]+": "+r.why)
 			guarded = guarded || r.guarded
 			others = others || !r.guarded && !r.alone
@@ -278,7 +293,7 @@ func clearVerdict(names []string, results []clearResult) clearBehavior {
 		if len(whys) == 0 {
 			whys = []string{"RouterOS took no other argument, so the items were the same"}
 		}
-		return clearBehavior{Obs: clearUnknown, guarded: guarded && !others, Why: fmt.Sprintf(
+		return clearBehavior{Obs: clearUnknown, guarded: guarded && !others, failed: failed, Why: fmt.Sprintf(
 			"measured on %d item(s), and it takes two: %s", len(b.Items), strings.Join(whys, "; "))}
 	case len(b.Ways) > 0:
 		b.Obs = clearDone
@@ -350,7 +365,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	if len(with) > 0 {
 		if export != nil { // It stops at a value that could not be put back.
 			if _, err := export(); err != nil {
-				return clearResult{why: err.Error()}
+				return clearResult{why: err.Error(), failed: errors.As(err, new(notTold))}
 			}
 		}
 		if err := p.setAll(ctx, t, with); err != nil {
@@ -360,7 +375,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	read := func() (string, bool, bool, error) {
 		it, err := p.item(ctx, t)
 		if err != nil {
-			return "", false, false, err
+			return "", false, false, notTold{err}
 		}
 		v, shown := it[arg]
 		exported := false
@@ -378,7 +393,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 	r := clearResult{fresh: "-"}
 	start, shown, changed, err := read()
 	if err != nil {
-		return clearResult{why: err.Error()}
+		return clearResult{why: err.Error(), failed: errors.As(err, new(notTold))}
 	}
 	cleared := func(now string, exported bool) bool {
 		if export != nil {
@@ -410,7 +425,7 @@ func (p *prober) clearOn(ctx context.Context, t *probeTarget, dump syntaxDump, a
 		}
 		now, shown, exported, err := read()
 		if err != nil {
-			return clearResult{why: err.Error()}
+			return clearResult{why: err.Error(), failed: errors.As(err, new(notTold))}
 		}
 		p.saw(t.path, arg, v, now, shown)
 		if cleared(now, exported) {
@@ -874,7 +889,7 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		it.notShown = slices.DeleteFunc(slices.Clone(args), func(arg string) bool { _, shown := it.before[arg]; return shown })
 		if _, err := p.export(ctx, it); err != nil {
 			for _, arg := range args {
-				out[arg] = clearBehavior{Obs: clearUnknown, Why: "the router gives no export of the menu: " + routerMessage(err)}
+				out[arg] = clearBehavior{Obs: clearUnknown, failed: true, Why: "the router gives no export of the menu: " + routerMessage(err)}
 			}
 			return out
 		}
@@ -883,7 +898,7 @@ func (p *prober) clearFound(ctx context.Context, path string, dump syntaxDump, k
 		compare, err := p.asBefore(ctx, it.t, dump)
 		if err != nil {
 			for _, arg := range args {
-				out[arg] = clearBehavior{Obs: clearUnknown, Why: "the item was not read before the probe: " + routerMessage(err)}
+				out[arg] = clearBehavior{Obs: clearUnknown, failed: true, Why: "the item was not read before the probe: " + routerMessage(err)}
 			}
 			return out
 		}
@@ -974,7 +989,7 @@ func (p *prober) clearFoundOn(ctx context.Context, it *foundItem, dump syntaxDum
 	return p.clearOn(ctx, it.t, dump, arg, func() (string, error) {
 		text, err := p.export(ctx, it) // The first one is before clearOn writes anything.
 		if err != nil {
-			return "", err
+			return "", notTold{err}
 		}
 		for _, w := range writes {
 			if why := it.blocked(w); why != "" {

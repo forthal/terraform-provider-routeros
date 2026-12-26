@@ -369,7 +369,7 @@ and stops at what they do not take:
   at a reason in `reads`; `askLater` has the few arguments from before the probe asked. Then a
   `ValidateFunc` asks for the part, an update writes it (`sendFull`), or `reads` says why nothing
   is hidden. What the value alone does is not in `reads/`: for `icmp-options` the counters of
-  rules told that a type alone matches every code (`icmpType` in `routeros/`).
+  rules told that a type alone matches every code, also behind a `!` (`icmpType` in `routeros/`).
 - **Taken, and not shown**: a check that refuses it, or a comparison with no value, and why in
   `reads`; or `not_shown` for an argument that RouterOS never shows.
 

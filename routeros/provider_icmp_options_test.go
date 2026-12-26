@@ -119,8 +119,8 @@ func icmpWritten(t *testing.T, c Client, path, protocol string, values []string)
 
 // What a type without a code matches, which the manual does not say: the counters of rules that do nothing tell. A UDP
 // packet to the router itself is refused with a code that is not 0, by a rule of the test. A ping has the code 0. The
-// plan takes 3 and 3:0-255 for the same, and also !3 and !3:0-255, so they have to count the same packets. The
-// commands are sent over REST, as the API client of the provider has none for them.
+// plan takes 3 and 3:0-255 for the same, and also !3 and !3:0-255, so they have to count the same packets, as they do
+// on 7.24.8, 7.25.3 and 7.26rc4. The commands are sent over REST, as the API client of the provider has none for them.
 func TestAccIcmpTypeWithoutCodeMatches(t *testing.T) {
 	icmpRequire(t)
 	testSetTransportEnv(t, "REST")

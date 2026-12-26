@@ -90,10 +90,11 @@ var (
 	}
 )
 
-// icmpType is for a type of ICMP without a code. It matches every code, as 3:0-255 does (the packets counted by rules
-// of the filter). A new rule keeps 3 as it is, and one that has had a code keeps the code, also after an unset: 3
-// over 3:1 gives 3:1, and 0 gives 0:1 (all on 7.24.8, 7.25.3 and 7.26rc4, in the eight menus). So an update sends the
-// codes. 3 and 3:0 are two rules, and the plan shows that.
+// icmpType is for a type of ICMP without a code. It matches every code, as 3:0-255 does, and !3 matches what !3:0-255
+// does: rules of the filter counted the same packets, for IPv4 and IPv6. A new rule keeps 3 as it is, and one that has
+// had a code keeps the code, also after an unset: 3 over 3:1 gives 3:1, and 0 gives 0:1, in the eight menus. All of it
+// is measured, on 7.24.8, 7.25.3 and 7.26rc4. So an update sends the codes. 3 and 3:0 are two rules, and the plan
+// shows that.
 var icmpType = afterColon("0-255")
 
 // secondNote is for the descriptions of pairs.

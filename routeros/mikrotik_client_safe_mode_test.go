@@ -52,6 +52,7 @@ type safeModeRouter struct {
 	stale    string // the session whose Safe Mode RouterOS turned off, after another one took it: it still says current=true
 	undo     []func()
 	history  []MikrotikItem // the newest first
+	recorded int            // the number of the last change in the history
 	jobs     map[string]*time.Timer
 	log      []string // the commands, without logins and reads
 	logins   int
@@ -67,7 +68,7 @@ func newSafeModeRouter(t *testing.T) *safeModeRouter {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = l.Close() })
-	r := &safeModeRouter{t: t, address: l.Addr().String(), started: time.Now().Add(-time.Hour),
+	r := &safeModeRouter{t: t, address: l.Addr().String(), started: time.Now().Add(-time.Hour), ids: 0x100,
 		sessions: map[string]net.Conn{}, slow: 40 * time.Millisecond, jobs: map[string]*time.Timer{}}
 	r.opened = sync.NewCond(&r.mu)
 	go func() {
@@ -85,7 +86,7 @@ func newSafeModeRouter(t *testing.T) *safeModeRouter {
 // newID is called with mu.
 func (r *safeModeRouter) newID() string {
 	r.ids++
-	return fmt.Sprintf("*%X", 0x100+r.ids)
+	return fmt.Sprintf("*%X", r.ids)
 }
 
 func (r *safeModeRouter) serve(conn net.Conn) {
@@ -365,16 +366,22 @@ func (r *safeModeRouter) run(session string, words []string) (rows []MikrotikIte
 		delete(r.jobs, args[".id"])
 	case "/system/history/print":
 		for _, entry := range r.history {
-			if entry[".id"] == above {
-				break
+			if entry[".id"] > above { // as text, as RouterOS does
+				rows = append(rows, entry)
 			}
-			rows = append(rows, entry)
 		}
 		return rows, nil, ""
 	default:
 		return r.change(path, verb, args)
 	}
 	return nil, nil, ""
+}
+
+// record adds a change to the history, which has the last 100. It is called with mu.
+func (r *safeModeRouter) record(undo string) {
+	r.recorded++
+	r.history = slices.Insert(r.history, 0, MikrotikItem{".id": fmt.Sprintf("*%X", r.recorded), "undo": undo})
+	r.history = r.history[:min(len(r.history), 100)]
 }
 
 // change adds, sets or removes an item, or prints those of a menu. The undo of a set does not put back a field that had
@@ -413,7 +420,7 @@ func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []Mi
 			}
 		}
 		if recorded {
-			r.history = slices.Insert(r.history, 0, MikrotikItem{".id": r.newID(), "undo": undo})
+			r.record(undo)
 		}
 		if r.enabled && recorded {
 			r.undo = append(r.undo, func() {
@@ -442,11 +449,11 @@ func (r *safeModeRouter) change(path, verb string, args MikrotikItem) (rows []Mi
 			changes, _ = strconv.Atoi(number)
 		}
 		for range changes {
-			entry := MikrotikItem{".id": r.newID(), "undo": "remove " + id}
 			if args["comment"] == "no undo" {
-				entry["undo"] = ""
+				r.record("")
+			} else {
+				r.record("remove " + id)
 			}
-			r.history = slices.Insert(r.history, 0, entry)
 			if r.enabled {
 				r.undo = append(r.undo, func() {
 					if args["comment"] != "no undo" {
@@ -959,6 +966,36 @@ func TestSafeModeGroupSize(t *testing.T) {
 			if r.most > 60 || len(r.items) != writes {
 				t.Errorf("%d changes in one group, %d items", r.most, len(r.items))
 			}
+		})
+	}
+}
+
+// The older changes in the history do not count, and all the new ones do, also when their numbers get a digit more.
+func TestSafeModeHistoryNumbers(t *testing.T) {
+	t.Parallel()
+	for _, last := range []int{0, 0x6, 0xF, 0x18, 0x5F, 0xF8, 0xFF, 0x130, 0xFF8, 0x1020} {
+		t.Run(fmt.Sprintf("%X", last), func(t *testing.T) {
+			t.Parallel()
+			r := newSafeModeRouter(t)
+			r.mu.Lock()
+			r.recorded = max(last-100, 0)
+			for r.recorded < last {
+				r.record("") // which nobody can undo
+			}
+			r.items = []MikrotikItem{{".id": "*1", "path": safeModeFilter, "comment": "user"}}
+			r.mu.Unlock()
+			c := r.client()
+			password := func() error {
+				return c.SendRequest(crudUpdate, &URL{Path: safeModeFilter}, MikrotikItem{".id": "*1", "password": "x"}, &MikrotikItem{})
+			}
+			writes := append(safeModeAdds(c, slices.Repeat([]string{"fine"}, 11)...), password)
+			for i, err := range inOneGroup(c, append(writes, safeModeAdds(c, "block new")...)...) {
+				wantSafeModeError(t, err, "the router undid it", "13 changes shared the check")
+				if says := err != nil && strings.Contains(err.Error(), "RouterOS may have no undo"); says != (i == 11) {
+					t.Errorf("write %d: %v", i, err)
+				}
+			}
+			r.clean()
 		})
 	}
 }

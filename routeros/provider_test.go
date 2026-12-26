@@ -9,6 +9,7 @@ import (
 	"os"
 	"regexp"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"testing"
@@ -198,7 +199,11 @@ func testSetTransportEnv(t *testing.T, testName string) {
 	default:
 		t.Fatal("Unsupported test name format. The test must have the suffix API or REST.")
 	}
-
+	if os.Getenv("ROS_TEST_SAFE_MODE") != "" { // any test with safe_mode, which REST does not have
+		if err := os.Setenv("ROS_SAFE_MODE", strconv.FormatBool(strings.Contains(testName, "API"))); err != nil {
+			t.Error(err)
+		}
+	}
 }
 
 func testAccPreCheck(t *testing.T) {
@@ -232,10 +237,7 @@ func checkResourceSchema(s map[string]*schema.Schema, t *testing.T) {
 
 func testCheckResourceDestroy(resourcePath, resourceType string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		meta := testAccProvider.Meta()
-		if bulk, ok := meta.(*bulkReadClient); ok {
-			meta = bulk.Client
-		}
+		meta := interface{}(testPlainClient(testAccProvider.Meta().(Client)))
 		cApi, _ := meta.(*ApiClient)
 		cRest, _ := meta.(*RestClient)
 		var testTransport TransportType
@@ -465,14 +467,23 @@ func testRouterClient() (c Client, close func(), err error) {
 	if !ok {
 		return nil, nil, fmt.Errorf("connecting to the router of the test: a %T", p.Meta())
 	}
-	if bulk, ok := c.(*bulkReadClient); ok {
-		c = bulk.Client // a check asks the router
-	}
+	c = testPlainClient(c)
 	close = func() {}
 	if api, ok := c.(*ApiClient); ok {
 		close = func() { _ = api.Close() }
 	}
 	return c, close, nil
+}
+
+// testPlainClient returns the client under those of bulk_read_refresh and safe_mode: a check asks the router.
+func testPlainClient(c Client) Client {
+	if bulk, ok := c.(*bulkReadClient); ok {
+		c = bulk.Client
+	}
+	if safe, ok := c.(*safeModeClient); ok {
+		c = safe.ApiClient
+	}
+	return c
 }
 
 var testRouterChecked struct {

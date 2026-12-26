@@ -948,6 +948,11 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		errs = append(errs, err)
 	}
 	slices.SortFunc(g.attributes, func(a, b genAttribute) int { return strings.Compare(a.name, b.name) })
+	for _, a := range g.attributes {
+		if d := g.ownDefault(a.arg); d != "" && !own.Existing && a.settable() && !a.required() && (a.clear.way != "" || a.clear.unset) {
+			gap("%s: Required (own), as no one value clears it: each item has its own default, in %s", a.name, d)
+		}
+	}
 	if !own.Existing {
 		var clears []string
 		for _, a := range g.attributes {

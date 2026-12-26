@@ -1469,7 +1469,11 @@ func (r *lifecycleRun) checkDestroyed(s *terraform.State) error {
 	if !ok {
 		return fmt.Errorf("%s is not in the state from before the destroy", r.address())
 	}
-	items, err := ReadItems(nil, r.path, testAccProvider.Meta().(Client))
+	c, err := testProviderClient()
+	if err != nil {
+		return err
+	}
+	items, err := ReadItems(nil, r.path, c)
 	if err != nil {
 		return fmt.Errorf("reading %s after the destroy: %w", r.path, err)
 	}

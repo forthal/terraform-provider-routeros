@@ -199,9 +199,9 @@ resource "routeros_routing_igmp_proxy_interface" "active" {
 // testIgmpProxyWaitForQuerier waits until the router reports the querier state of the IGMP proxy interface.
 func testIgmpProxyWaitForQuerier(t *testing.T, iface string) {
 	t.Helper()
+	c := testProviderClientOf(t)
 	for range 30 {
-		items, err := ReadItemsFiltered([]string{"interface=" + iface}, "/routing/igmp-proxy/interface",
-			testAccProvider.Meta().(Client))
+		items, err := ReadItemsFiltered([]string{"interface=" + iface}, "/routing/igmp-proxy/interface", c)
 		if err != nil {
 			t.Fatal(err)
 		}

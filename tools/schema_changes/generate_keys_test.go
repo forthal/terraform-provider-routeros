@@ -334,6 +334,26 @@ test:
 	if src := source(g.source()); !strings.Contains(src, "CreateContext: createQueueInterface(resSchema),") {
 		t.Error(src)
 	}
+	// Measured, it still has no rule: each item shows its own default.
+	before := f.cleared
+	f.cleared = map[string]map[string]clearBehavior{"7.25.3": {"/queue/interface queue": {Obs: clearDone, Ways: []string{"only-hardware-queue"}, Value: "default-small", Items: []string{"as found"}, New: []string{"only-hardware-queue"}}}}
+	known := strings.Replace(part, "removal: {unknown: [queue]}\n", "", 1)
+	if _, err := generate(known); err == nil || !strings.Contains(err.Error(), "queue: Required (own), as no one value clears it: each item has its own default, in default-queue") {
+		t.Errorf("optional, and the default is another one on each item: %v", err)
+	}
+	required := strings.Replace(known, "queue: {list: false, description: A test.}",
+		"queue: {list: false, description: A test., own: [{kind: own, set: Required, to: \"true\", why: A test.}, {kind: own, set: Optional, to: \"\", why: A test.}]}", 1)
+	if g, err := generate(required); err != nil {
+		t.Error(err)
+	} else {
+		if text := source(f.testTables([]*generated{g})); !strings.Contains(text, `pick: MikrotikItem{"interface": "ether2"},`) || !strings.Contains(text, "queue=default-small | as default-queue`") {
+			t.Errorf("not on the item of ether2, or not back to its default:\n%s", text)
+		}
+		if text := source(tables([]*generated{g})); strings.Contains(text, "only-hardware-queue") {
+			t.Errorf("a rule from the default of one item:\n%s", text)
+		}
+	}
+	f.cleared = before
 	if testing.Short() {
 		t.Skip("runs the test of the resource against the fake router")
 	}

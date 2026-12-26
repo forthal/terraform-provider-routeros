@@ -69,6 +69,11 @@ func TestClearingRules(t *testing.T) {
 				want = clearing{key: "!" + field}
 			case "empty":
 				want = clearing{key: field}
+			case "as default-" + field: // Another value on each item.
+				if got.key != "" {
+					t.Errorf("%s %s: %+v, and no one value is the default of every item", menu.path, field, got)
+				}
+				continue
 			case "action", "required", "never":
 				if got.key != "" || got.refused == "" || strings.HasPrefix(got.refused, notMeasured) {
 					t.Errorf("%s %s: %+v, want an error: nothing clears it", menu.path, field, got)

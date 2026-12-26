@@ -395,7 +395,10 @@ the items that the router has: those that the own part allows (`adopted`, and `c
 for that attribute). They are put back, and no other item changes. If the router has only
 one of them, an argument needs others next to it that can change, or it stays `unknown`.
 If the probe may change none, each argument is `unknown` with that reason, and nobody has
-to run it again: `removal: unknown` is then taken.
+to run it again: `removal: unknown` is then taken. Where the items show their own default
+(`default-queue`), what the probe found on two of them is not the one of the others: the
+provider gets no rule, the attribute has to be `Required`, and `TestAccClearFields` checks
+that writing the default of the item brings it back.
 
 The probe enables an item only to measure `disabled`, and only in the menus of
 `enabledMenus` in `risky.go`, where an item with any values does nothing. Elsewhere

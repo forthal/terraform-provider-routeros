@@ -181,7 +181,7 @@ func TestAccInterfaceWireguardPeerTest_basic(t *testing.T) {
 func testWireguardPeerUnsetPort(t *testing.T) {
 	t.Helper()
 	const path = "/interface/wireguard/peers"
-	c := testAccProvider.Meta().(Client)
+	c := testProviderClientOf(t)
 	peer := func() MikrotikItem {
 		items, err := ReadItems(nil, path, c)
 		if err != nil {

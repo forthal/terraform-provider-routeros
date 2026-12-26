@@ -104,7 +104,11 @@ func testAccOpenVPNServerConfig() string {
 // testCheckOpenVPNServerCount checks how many OVPN servers the router has.
 func testCheckOpenVPNServerCount(want int) resource.TestCheckFunc {
 	return func(*terraform.State) error {
-		items, err := ReadItems(nil, "/interface/ovpn-server/server", testAccProvider.Meta().(Client))
+		c, err := testProviderClient()
+		if err != nil {
+			return err
+		}
+		items, err := ReadItems(nil, "/interface/ovpn-server/server", c)
 		if err != nil {
 			return err
 		}

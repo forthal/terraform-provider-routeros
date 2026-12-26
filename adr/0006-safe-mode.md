@@ -40,6 +40,7 @@ to stop, waits two seconds, and shows no error from it any more.
 | Policies | `api` and `read` are enough for `take` and `unroll`; an account that can write needs nothing more |
 | Put back | 49 of 58 changes tried, in 25 menus, among them users, groups, SSH keys, WireGuard, bridges, routes, services and the order of firewall rules. A removed item comes back with its `.id` and its place. For fields see "The end of the undo" |
 | Not put back | Changing or removing a file, everything in `/certificate` (a removed private key is gone), **the password of a user**, the servers of the NTP client. `/system/history` tells: such a change has an empty `undo`, or no entry. The reverse is not true |
+| `/system/history` (2026-12-26) | Has the last 100 changes; reading them takes about 20 ms. A query compares `.id` **as text**: with the changes `*D999` to `*DA0C`, `?>.id=*10000` returns all 100 and `?>.id=*E` none. So for some 100 changes after the numbers get a digit more (`*10`, `*100`, `*1000`) a query for the later changes returns old ones, too, and before that it misses new ones |
 | REST | `take` over REST **holds after the answer**: all REST connections of a user share one session on the router. Closing them undoes nothing (watched for 25 s). But the router ends that session **10 minutes after it began**, also while it is in use (600 s, 2 of 2), and undoes the change with it: 29 s after `take` in the measurement |
 | A restart of the router while Safe Mode is held | **The change stays** (2 of 2) |
 
@@ -168,7 +169,10 @@ decision 2 is in the table above.
    undo would be false. For other writes the provider compares the item before
    the write and after the undo, and the error names the fields that are still
    changed. For what cannot be read (the password of a user) it looks whether
-   `/system/history` has an `undo`.
+   `/system/history` has an `undo`. It reads the whole history and compares
+   the numbers itself (amended 2026-12-26: in 2.19.0 it asked RouterOS for
+   the later ones, so a group could end early, and what was written before the
+   wrong change stayed).
 
 ## Limits, for the documentation
 

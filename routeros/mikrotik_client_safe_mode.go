@@ -7,11 +7,13 @@ import (
 	"fmt"
 	"net"
 	"slices"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
 
 	"github.com/go-routeros/routeros/v3"
+	"github.com/go-routeros/routeros/v3/proto"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/diag"
 	"github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 )
@@ -94,7 +96,7 @@ type safeModeSession struct {
 	job      string    // the id of the job that undoes the changes
 	started  time.Time // when Safe Mode was taken
 	deadline time.Time // when the job acts, at the earliest
-	history  string    // the last change the provider knows of
+	history  uint64    // the number of the last change the provider knows of
 	changes  int       // since Safe Mode was taken, of everybody
 	late     string    // says that a write got no answer because safe_mode_timeout is too short for it
 }
@@ -326,15 +328,17 @@ func (c *safeModeClient) open() (*safeModeSession, error) {
 	if err != nil {
 		return nil, err
 	}
-	s.started, s.history, s.changes = time.Now(), "", 0
+	s.started, s.history, s.changes = time.Now(), 0, 0
 	if err := c.startJob(s); err != nil {
 		_ = s.Close() // which ends Safe Mode
 		return nil, newSafeModeError("nothing was written, because RouterOS did not start the job that would undo it: %s",
 			safeModeCause(err))
 	}
 	// Without the history nothing is lost but a note in an error.
-	if reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id"); err == nil && len(reply.Re) > 0 {
-		s.history = reply.Re[0].Map[Id.String()]
+	if reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id"); err == nil {
+		for _, re := range reply.Re {
+			s.history = max(s.history, safeModeChange(re))
+		}
 	}
 	return s, nil
 }
@@ -460,23 +464,30 @@ func (c *safeModeClient) write(s *safeModeSession, w *safeModeWrite) {
 		}
 		return
 	}
-	words := []string{"/system/history/print", "=.proplist=.id,undo"}
-	if s.history != "" {
-		words = append(words, "?>.id="+s.history)
-	}
-	reply, err := s.do(c.times.dial, words...)
+	reply, err := s.do(c.times.dial, "/system/history/print", "=.proplist=.id,undo")
 	if err != nil {
 		return
 	}
-	w.silent = len(reply.Re) == 0
-	w.noUndo = w.err == nil && w.silent
-	for i, re := range reply.Re { // the newest first
-		if i == 0 {
-			s.history = re.Map[Id.String()]
+	known := s.history
+	w.silent = true
+	for _, re := range reply.Re {
+		n := safeModeChange(re)
+		if n <= known {
+			continue
 		}
+		s.history = max(s.history, n)
+		s.changes++
+		w.silent = false
 		w.noUndo = w.noUndo || re.Map["undo"] == ""
 	}
-	s.changes += len(reply.Re)
+	w.noUndo = w.noUndo || w.err == nil && w.silent
+}
+
+// safeModeChange returns the number of a change in /system/history. RouterOS is not asked for the changes after one:
+// it compares .id as text, so *10 is not after *F, and *2 to *F are after *10. It has the last 100 changes.
+func safeModeChange(re *proto.Sentence) uint64 {
+	n, _ := strconv.ParseUint(strings.TrimPrefix(re.Map[Id.String()], "*"), 16, 64)
+	return n
 }
 
 // look reads the item of a write. It returns an empty one if the router has none, and nil if that is not known.

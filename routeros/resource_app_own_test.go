@@ -6,6 +6,7 @@ import (
 	"maps"
 	"reflect"
 	"slices"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -101,37 +102,91 @@ func TestCreateApp(t *testing.T) {
 	})
 }
 
+// A new YAML text clears the environment, so both come before what turns the app on.
 func TestUpdateApp(t *testing.T) {
 	staticTestSetVersion(t)
-	key := fmt.Sprintf("environment.%d", schema.HashSchema(SecretListElem())("web:ONE=1"))
-	before := map[string]string{"yaml": "name: one\n", "environment.#": "1", key: "web:ONE=1"}
+	const one, two = "name: one\n", "name: one\ndescr: One\n"
+	const key, hand = "web:TWO=2", "web:THREE=3" // of the configuration, and only on the router
+	set := cty.SetVal([]cty.Value{cty.StringVal(key)})
+	type values = map[string]cty.Value
 	for name, tt := range map[string]struct {
-		yaml, environment string
-		want              []MikrotikItem
+		on     bool // before the update
+		state  string
+		router string // the environment that the router has
+		values values
+		want   []MikrotikItem // of each write, what it has of these three
 	}{
-		"both":           {"name: one\ndescr: One\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}, {"environment": "web:TWO=2"}}},
-		"environment":    {"name: one\n", "web:TWO=2", []MikrotikItem{{"environment": "web:TWO=2"}}},
-		"no environment": {"name: one\ndescr: One\n", "", []MikrotikItem{{}}},
-		"by hand":        {"name: one\ndescr: One\n", "by hand", []MikrotikItem{{}, {"environment": "web:THREE=3"}}},
+		"both": {true, "web:ONE=1", "web:ONE=1", values{"yaml": cty.StringVal(two), "environment": set},
+			[]MikrotikItem{{"yaml": two}, {"environment": key}, {"yaml": two, "environment": key}}},
+		"environment": {true, "web:ONE=1", "web:ONE=1", values{"yaml": cty.StringVal(one), "environment": set},
+			[]MikrotikItem{{"yaml": one, "environment": key}}},
+		"no environment": {true, "", "", values{"yaml": cty.StringVal(two)}, []MikrotikItem{{"yaml": two}}},
+		"by hand": {true, "", hand, values{"yaml": cty.StringVal(two)},
+			[]MikrotikItem{{"yaml": two}, {"environment": hand}, {"yaml": two}}},
+		"removed with a new text": {true, "web:ONE=1", "web:ONE=1", values{"yaml": cty.StringVal(two)},
+			[]MikrotikItem{{"yaml": two, "environment": ""}}},
+		"turned on": {false, "web:ONE=1", "web:ONE=1", values{"yaml": cty.StringVal(two), "environment": set, "disabled": cty.False},
+			[]MikrotikItem{{"yaml": two}, {"environment": key}, {"yaml": two, "environment": key, "disabled": "no"}}},
+		"turned on, by hand": {false, "", hand, values{"yaml": cty.StringVal(two), "disabled": cty.False},
+			[]MikrotikItem{{"yaml": two}, {"environment": hand}, {"yaml": two, "disabled": "no"}}},
+		"turned off": {true, "web:ONE=1", "web:ONE=1", values{"yaml": cty.StringVal(two), "environment": set, "disabled": cty.True},
+			[]MikrotikItem{{"yaml": two, "disabled": "yes"}, {"environment": key}, {"yaml": two, "environment": key, "disabled": "yes"}}},
 	} {
+		state := map[string]string{"yaml": one, "disabled": strconv.FormatBool(!tt.on)}
+		if tt.state != "" {
+			state["environment.#"] = "1"
+			state[fmt.Sprintf("environment.%d", schema.HashSchema(SecretListElem())(tt.state))] = tt.state
+		}
+		router := func() []MikrotikItem {
+			return []MikrotikItem{{".id": "*1", "name": "one", "yaml": one, "environment": tt.router}}
+		}
 		t.Run(name, func(t *testing.T) {
-			c := &staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one", "yaml": tt.yaml, "environment": tt.environment}}}
-			values, state := map[string]cty.Value{"yaml": cty.StringVal(tt.yaml)}, maps.Clone(before)
-			switch tt.environment {
-			case "by hand": // since the last read, so that the state does not have it
-				c.items[0]["environment"] = "web:THREE=3"
-				state = map[string]string{"yaml": before["yaml"]}
-			case "":
-				state = map[string]string{"yaml": before["yaml"]}
-			default:
-				values["environment"] = cty.SetVal([]cty.Value{cty.StringVal(tt.environment)})
-			}
-			if _, diags := staticTestApply(t, ResourceApp(), state, values, c); diags.HasError() {
+			c := &staticTestClient{items: router()}
+			if _, diags := staticTestApply(t, ResourceApp(), maps.Clone(state), maps.Clone(tt.values), c); diags.HasError() {
 				t.Fatal(diags)
 			}
 			testAppWrites(t, c, tt.want)
 		})
+		if len(tt.want) < 3 {
+			continue
+		}
+		t.Run(name+", and the environment is refused", func(t *testing.T) {
+			c := &refusingClient{staticTestClient{items: router()}, func(item MikrotikItem) bool { return item["yaml"] == "" }}
+			_, diags := testApplyWith(t, ResourceApp(), maps.Clone(state), maps.Clone(tt.values), c)
+			if !diags.HasError() || !strings.Contains(diags[0].Summary, "was not turned on") || strings.Contains(diags[0].Summary, "THREE") {
+				t.Errorf("the error is %v", diags)
+			}
+			testAppWrites(t, &c.staticTestClient, tt.want[:2])
+		})
 	}
+}
+
+// refusingClient refuses some writes.
+type refusingClient struct {
+	staticTestClient
+	refuses func(item MikrotikItem) bool
+}
+
+func (c *refusingClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if err := c.staticTestClient.SendRequest(method, url, item, result); err != nil || method == crudRead || !c.refuses(item) {
+		return err
+	}
+	return errors.New("failure: refused")
+}
+
+// testApplyWith applies a change with any client, also one of a router.
+func testApplyWith(t *testing.T, r *schema.Resource, attributes map[string]string, values map[string]cty.Value, c Client) (*terraform.InstanceState, diag.Diagnostics) {
+	t.Helper()
+	state := &terraform.InstanceState{ID: "*1", Attributes: attributes}
+	if id := attributes["id"]; id != "" {
+		state.ID = id
+	}
+	diff, err := staticTestDiff(r, state, values)
+	if err != nil || diff == nil {
+		t.Fatalf("diff %v, error %v", diff, err)
+	}
+	diff.RawConfig = staticTestConfig(r, values)
+	return r.Apply(t.Context(), state, diff, c)
 }
 
 // Without the policy sensitive the provider reads asterisks. It does not write them, and does not lose the environment either.
@@ -145,13 +200,17 @@ func TestUpdateAppHiddenEnvironment(t *testing.T) {
 	}
 }
 
-// testAppWrites compares the environment and disabled of each write.
+// testAppWrites compares the environment and disabled of each write, and the YAML text where want has one.
 func testAppWrites(t *testing.T, c *staticTestClient, want []MikrotikItem) {
 	t.Helper()
+	fields := []string{"environment", "disabled"}
+	if slices.ContainsFunc(want, func(item MikrotikItem) bool { _, ok := item["yaml"]; return ok }) {
+		fields = append(fields, "yaml")
+	}
 	var got []MikrotikItem
 	for _, w := range c.writes {
 		item := MikrotikItem{}
-		for _, field := range []string{"environment", "disabled"} {
+		for _, field := range fields {
 			if v, ok := w.item[field]; ok {
 				item[field] = v
 			}

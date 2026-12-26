@@ -2,9 +2,11 @@ package routeros
 
 import (
 	"fmt"
+	"maps"
 	"strings"
 	"testing"
 
+	"github.com/hashicorp/go-cty/cty"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
@@ -133,6 +135,69 @@ func TestAccAppContainerEnvironmentStays(t *testing.T) {
 					{Config: config("Three", "  environment = [\"web:TWO=2\"]\n"), Check: has("web:TWO=2")},
 					{Config: config("Three", ""), Check: has("")},
 				},
+			})
+		})
+	}
+}
+
+// appStaysOff reads the app right before the write that turns it on, and leaves it off in that write.
+type appStaysOff struct {
+	Client
+	id     *ItemId
+	before func(app MikrotikItem)
+}
+
+func (c appStaysOff) SendRequest(method crudMethod, url *URL, item MikrotikItem, result interface{}) error {
+	if disabled, ok := item[KeyDisabled]; ok && method == crudUpdate && !BoolFromMikrotikJSON(disabled) {
+		apps, err := ReadItems(c.id, "/app", c.Client)
+		if err != nil || len(*apps) != 1 {
+			return fmt.Errorf("the app was not read before it was turned on: %v, %w", apps, err)
+		}
+		c.before((*apps)[0])
+		item = maps.Clone(item)
+		item[KeyDisabled] = "yes"
+	}
+	return c.Client.SendRequest(method, url, item, result)
+}
+
+// A new YAML text and disabled = false in one apply: the router has the environment before the write that turns the app
+// on, also one that only the router has, and keeps it through that write. The app never goes on: what it would leave on a
+// virtual router, which has no disk for apps, is not known.
+func TestAccAppContainerEnvironmentBeforeOn(t *testing.T) {
+	testRequireDeviceMode(t, "container")
+	testRequireCHR(t, "it adds an app, and changes its YAML text")
+	const one, two = "web:ONE=1", "web:TWO=2"
+	other := strings.Replace(testAppYAML, "descr: One", "descr: Two", 1)
+	for name, configured := range map[string]bool{"of the configuration": true, "by hand": false} {
+		t.Run(name, func(t *testing.T) {
+			testWithClients(t, func(t *testing.T, c Client) {
+				id := &ItemId{Id, testAddItem(t, c, "/app", MikrotikItem{"disabled": "yes", "yaml": testAppYAML})}
+				if _, err := UpdateItem(id, "/app", MikrotikItem{"environment": one}, c); err != nil {
+					t.Fatal(err)
+				}
+				want := one
+				values := map[string]cty.Value{"yaml": cty.StringVal(other), "disabled": cty.False}
+				if configured {
+					want = two
+					values["environment"] = cty.SetVal([]cty.Value{cty.StringVal(two)})
+				}
+				check := func(when string, app MikrotikItem) {
+					if app["environment"] != want || !BoolFromMikrotikJSON(app[KeyDisabled]) || !strings.Contains(app["yaml"], "Two") {
+						t.Errorf("%s the write that turns it on, the app has environment=%q disabled=%s and the new text: %v, want environment=%q",
+							when, app["environment"], app[KeyDisabled], strings.Contains(app["yaml"], "Two"), want)
+					}
+				}
+				asked := 0
+				off := appStaysOff{c, id, func(app MikrotikItem) { asked++; check("before", app) }}
+				_, diags := testApplyWith(t, ResourceApp(), map[string]string{"id": id.Value, "yaml": testAppYAML, "disabled": "true"}, values, off)
+				if asked != 1 || diags.HasError() {
+					t.Fatalf("%d writes turned the app on, want 1: %v", asked, diags)
+				}
+				apps, err := ReadItems(id, "/app", c)
+				if err != nil || len(*apps) != 1 {
+					t.Fatalf("%v, %v", apps, err)
+				}
+				check("after", (*apps)[0])
 			})
 		})
 	}

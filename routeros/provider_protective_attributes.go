@@ -14,6 +14,7 @@ import (
 // of a user, nor what only closes when it is cleared, such as the password of a
 // client or a yes that allows something, and so for the defaults of the provider.
 var protectiveAttributes = map[string][]string{
+	"/app": {"environment"}, // it often has the passwords of the containers
 	"/caps-man/access-list": {
 		"action", "interface", "mac_address", "mac_address_mask", "private_passphrase", "signal_range", "ssid_regexp",
 		"time", "vlan_mode",
@@ -130,10 +131,10 @@ var protectiveAttributes = map[string][]string{
 // protectiveFalses are those whose false protects, and not their true: without it,
 // clients reach each other, or a MAC address is enough to log in, or the router
 // announces the prefix of the address to its clients, or it gets no answer from a DNS
-// server whose certificate it cannot check. An app can open connections to the outside,
-// and the web server offers again what somebody turned off.
+// server whose certificate it cannot check. An app can open connections to the outside, or
+// gets a rule of the reverse proxy, and the web server offers again what somebody turned off.
 var protectiveFalses = map[string][]string{
-	"/app":                     {"network_outgoing_access"},
+	"/app":                     {"network_outgoing_access", "use_https"},
 	"/caps-man/access-list":    {"client_to_client_forwarding"},
 	"/ip/dns/forwarders":       {"verify_doh_cert"},
 	"/ip/hotspot/user/profile": {"add_mac_cookie"},

@@ -56,10 +56,11 @@ func ResourceApp() *schema.Resource {
 			Type:      schema.TypeSet,
 			Optional:  true,
 			Sensitive: true,
-			Description: "Environment variables, as `container:NAME=value`, with a container of the YAML text. They are " +
-				"written after the app was added, and before it is turned on. RouterOS clears them when `yaml` " +
-				"changes, and the provider then writes them again: turn the app off before such a change if its " +
-				"containers must not run without them.",
+			Description: "Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty " +
+				"name of the container stands for all of them. They are written before the app is turned on. " +
+				"RouterOS clears them when `yaml` changes, and the provider then writes them again: turn the " +
+				"app off before such a change if its containers must not run without them. One apply can then " +
+				"change `yaml` and turn the app on again.",
 			Elem: SecretListElem(),
 		},
 		"from_app_store": {
@@ -91,8 +92,9 @@ func ResourceApp() *schema.Resource {
 		"network_outgoing_access": {
 			Type:     schema.TypeBool,
 			Optional: true,
-			Description: "The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that " +
-				"drops them.",
+			Description: "The app can open connections to the outside, which is the default. `false` adds a rule to " +
+				"`/ip/firewall/mangle` that drops them. When the line is removed from the configuration, the " +
+				"app can open them again.",
 		},
 		"network_pvid": {
 			Type:         schema.TypeInt,
@@ -120,7 +122,10 @@ func ResourceApp() *schema.Resource {
 			Type:     schema.TypeBool,
 			Optional: true,
 			Description: "Reach the app over HTTPS and the reverse proxy of the router, with the certificate of " +
-				"`routeros_app_settings`. Without such a certificate the app does not start.",
+				"`routeros_app_settings`. This is the default, also when a line with `false` is removed, and " +
+				"without such a certificate the app does not start. The router then listens on the port of the " +
+				"`reverse-proxy` service in `/ip/service`, which is 443 on a new router. With `false` the app " +
+				"has plain HTTP on a port of the router.",
 		},
 		"yaml": {
 			Type:      schema.TypeString,
@@ -144,7 +149,7 @@ func ResourceApp() *schema.Resource {
 		// CreateContext (own): RouterOS ignores the environment that comes with a new app.
 		CreateContext: createApp(resSchema),
 		ReadContext:   DefaultRead(resSchema),
-		// UpdateContext (own): The same with a new YAML text.
+		// UpdateContext (own): RouterOS clears the environment with a new YAML text, and the app must not start without it.
 		UpdateContext: updateApp(resSchema),
 		// DeleteContext (own): An app that is on is turned off first. Its data stays, with a warning.
 		DeleteContext: deleteApp(resSchema),

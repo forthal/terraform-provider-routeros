@@ -36,11 +36,11 @@ resource "routeros_app" "code_server" {
 
 - `auto_update` (Boolean) Look for a new image when the app starts after a restart of the router. Without it `auto_update` of `routeros_app_settings` counts.
 - `disabled` (Boolean)
-- `environment` (Set of String, Sensitive) Environment variables, as `container:NAME=value`, with a container of the YAML text. They are written after the app was added, and before it is turned on. RouterOS clears them when `yaml` changes, and the provider then writes them again: turn the app off before such a change if its containers must not run without them.
+- `environment` (Set of String, Sensitive) Environment variables, as `container:NAME=value`, with a container of the YAML text. An empty name of the container stands for all of them. They are written before the app is turned on. RouterOS clears them when `yaml` changes, and the provider then writes them again: turn the app off before such a change if its containers must not run without them. One apply can then change `yaml` and turn the app on again.
 - `network` (String) `internal` for a network of its own behind NAT, `lan` for `lan_bridge` of `routeros_app_settings`, `default` for the one in the YAML text, or the name of a bridge.
-- `network_outgoing_access` (Boolean) The app can open connections to the outside. `false` adds a rule to `/ip/firewall/mangle` that drops them.
+- `network_outgoing_access` (Boolean) The app can open connections to the outside, which is the default. `false` adds a rule to `/ip/firewall/mangle` that drops them. When the line is removed from the configuration, the app can open them again.
 - `network_pvid` (Number) VLAN of the app on the bridge.
-- `use_https` (Boolean) Reach the app over HTTPS and the reverse proxy of the router, with the certificate of `routeros_app_settings`. Without such a certificate the app does not start.
+- `use_https` (Boolean) Reach the app over HTTPS and the reverse proxy of the router, with the certificate of `routeros_app_settings`. This is the default, also when a line with `false` is removed, and without such a certificate the app does not start. The router then listens on the port of the `reverse-proxy` service in `/ip/service`, which is 443 on a new router. With `false` the app has plain HTTP on a port of the router.
 - `yaml` (String, Sensitive) The app in the form of a compose file, with `name` and `services`. The name has to be new on the router. The text is sensitive, as it can have passwords for the containers in it: a plan says that it changes, but not what.
 
 ### Read-Only

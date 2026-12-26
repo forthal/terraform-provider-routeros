@@ -9,6 +9,7 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 
 var generatedResources = map[string]func() *schema.Resource{
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
+	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,
@@ -62,6 +63,10 @@ var generatedUnreportedValues = map[string]map[string][]string{
 var generatedClearingWays = map[string]map[string][]string{
 	"/interface/bridge/nat": {
 		"empty": {"jump-target", "log-prefix", "new-packet-mark"},
+	},
+	"/interface/lte/settings": {
+		"120":  {"link-recovery-timer"},
+		"auto": {"esim-channel"},
 	},
 	"/ip/dhcp-server/alert": {
 		"empty": {"on-alert", "valid-server"},
@@ -125,6 +130,10 @@ var generatedAssumedWays = map[string]map[string][]string{
 	"/interface/bridge/nat": {
 		"no":  {"log"},
 		"yes": {"passthrough"},
+	},
+	"/interface/lte/settings": {
+		"auto":     {"mode"},
+		"firmware": {"firmware-path"},
 	},
 	"/ip/dhcp-client/option": {
 		"empty": {"value"},

@@ -184,6 +184,11 @@ var generatedClearedMenus = []clearedMenu{
 		log-prefix=192.0.2.0/24 | empty
 		new-packet-mark=t012a action=mark-packet | empty`,
 	},
+	{path: "/interface/lte/settings",
+		fields: `
+		esim-channel=at | auto
+		link-recovery-timer=86400 | 120`,
+	},
 	{path: "/ip/dhcp-server/alert",
 		needs: []unsettableNeed{
 			{"/interface/bridge", MikrotikItem{"name": "lifecycle-a"}},

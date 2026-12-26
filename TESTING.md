@@ -301,6 +301,12 @@ Where RouterOS makes the items of such a menu, `by` is the attribute that says w
 one the test takes (`by: "interface"`). It has one value, and the import finds the
 item by it, too.
 
+A request has 30 seconds (`provider_lifecycle_hang_test.go`). One without an answer by
+then fails the test, and the provider sends nothing more. The test asks for up to three
+minutes whether RouterOS answers again. Then it removes what the request may have added all the same: the
+item of the menu with a new ID. Where it could not read the menu before, it takes those
+that have the name or the comment of the test, and says that something can be left.
+
 A test has two parts, in two files:
 
 | File | What | Who writes it |

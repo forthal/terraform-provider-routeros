@@ -38,7 +38,8 @@ func ResourceIpv6NdProxy() *schema.Resource {
 		CreateContext: DefaultCreate(resSchema),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultUpdate(resSchema),
-		DeleteContext: DefaultDelete(resSchema),
+		// DeleteContext (own): RouterOS does not remove a proxy whose interface is gone.
+		DeleteContext: deleteNdProxy(resSchema),
 
 		Importer: &schema.ResourceImporter{
 			StateContext: ImportStateCustomContext(resSchema),

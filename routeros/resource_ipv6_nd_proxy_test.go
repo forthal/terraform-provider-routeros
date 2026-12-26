@@ -9,8 +9,7 @@ import (
 )
 
 // The interface of a proxy is removed while the proxy names it, as somebody can do on the
-// router. RouterOS does not remove a proxy that never had an interface, so this one has to
-// go in the same way as any other: a destroy sends the same.
+// router. RouterOS does not remove the proxy then, and a destroy does all the same (deleteNdProxy).
 func TestAccIpv6NdProxyWithoutItsInterface(t *testing.T) {
 	if os.Getenv(resource.EnvTfAcc) == "" {
 		t.Skipf("Acceptance tests skipped unless env '%s' set", resource.EnvTfAcc)
@@ -64,8 +63,18 @@ func TestAccIpv6NdProxyWithoutItsInterface(t *testing.T) {
 			if removed {
 				return
 			}
-			if err := DeleteItem(id, path, c); err != nil {
-				t.Fatalf("the proxy shows %s after its interface is gone, and RouterOS does not remove it: %v", shown, err)
+			err := DeleteItem(id, path, c)
+			if removed = err == nil; removed {
+				t.Fatalf("RouterOS removes a proxy by now that shows %s, so deleteNdProxy is not needed any more", shown)
+			}
+			t.Logf("the proxy shows %s, and RouterOS does not remove it: %v", shown, err)
+			d := ResourceIpv6NdProxy().TestResourceData()
+			d.SetId(id.Value)
+			if diags := ResourceIpv6NdProxy().DeleteContext(t.Context(), d, c); diags.HasError() {
+				t.Fatalf("a destroy does not remove the proxy: %v", diags)
+			}
+			if items, err := ReadItems(id, path, c); err == nil && len(*items) > 0 {
+				t.Fatal("the proxy is still there after a destroy")
 			}
 			removed = true
 		})

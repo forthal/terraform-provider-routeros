@@ -14,6 +14,8 @@ setup:
 removal:
   keep: [disabled]
   unknown: [interface] # Required below, so nothing removes it.
+extra:
+  - {kind: own, set: DeleteContext, to: deleteNdProxy(resSchema), why: "RouterOS does not remove a proxy whose interface is gone."}
 example: |
   resource "routeros_ipv6_nd_proxy" "server" {
     address   = "2001:db8::10"

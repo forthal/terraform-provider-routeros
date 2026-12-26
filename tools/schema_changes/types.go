@@ -377,6 +377,17 @@ func (t rosType) openWords(numbers bool) []string {
 	return uniqueSorted(words)
 }
 
+// numberRanges are the ranges of numbers that the argument takes, "" without one.
+func (t rosType) numberRanges() string {
+	var out []string
+	for _, i := range t.Ints {
+		if i.Min != i.Max {
+			out = append(out, fmt.Sprintf("%d..%d", i.Min, i.Max))
+		}
+	}
+	return strings.Join(uniqueSorted(out), " and ")
+}
+
 // asksList is true when the syntax leaves open whether the argument takes one
 // value or several.
 func (t rosType) asksList() bool {

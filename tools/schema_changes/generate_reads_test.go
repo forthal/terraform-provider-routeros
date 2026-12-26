@@ -282,3 +282,46 @@ func TestReadProblems(t *testing.T) {
 		t.Errorf("%+v", lists["1"].Args)
 	}
 }
+
+// Words that are open can be the name of an item, too: /user/aaa default-group takes any group.
+func TestGenerateInUseOpenWords(t *testing.T) {
+	const asked = "gap: in_use: default_group seems to name an item"
+	for _, tt := range []struct {
+		words    string
+		existing bool
+		want     bool
+	}{{"open", false, true}, {"closed", false, false}, {"open", true, false}} {
+		own := &ownPart{Resource: "routeros_test", Menu: "/user/aaa", Existing: tt.existing, Attributes: map[string]ownAttribute{
+			"default_group": {Description: "A test.", Words: tt.words}, "accounting": {Description: "A test.", Words: tt.words}}}
+		_, err := testFacts(t).generate(own)
+		if err == nil || strings.Contains(err.Error(), asked) != tt.want || strings.Contains(err.Error(), "in_use: accounting") {
+			t.Errorf("words %s, existing %t: asked %t, got %v", tt.words, tt.existing, tt.want, err)
+		}
+	}
+}
+
+// Next to a range of numbers the words are not all: a choice of them would refuse each number.
+func TestGenerateWordsAndNumbers(t *testing.T) {
+	f := testFacts(t)
+	list := false
+	for words, want := range map[string]string{
+		"":       "gap: code: words: open: it takes the numbers 1..254, too, next to client-id, ",
+		"closed": "code: words: not closed: it takes the numbers 1..254, too, next to client-id, ",
+		"open":   "",
+	} {
+		own := &ownPart{Resource: "routeros_test", Menu: "/ip/dhcp-client/option", Attributes: map[string]ownAttribute{
+			"code": {Description: "A test.", List: &list, Words: words}}, Removal: map[string][]string{"unknown": {"code"}}}
+		info, _ := f.info(own.Menu)
+		a, err := f.argument(own, info, "code", "code", "", true)
+		if want != "" {
+			said(t, err, want)
+		} else if err != nil && strings.Contains(err.Error(), "words:") {
+			t.Error(err)
+		}
+		for _, field := range a.fields {
+			if strings.Contains(field.value, "StringInSlice") {
+				t.Errorf("words %q: %s", words, field.value)
+			}
+		}
+	}
+}

@@ -42,10 +42,10 @@ test:
 attributes:
   code:
     description: The dhcp-client option code. A number from 1 to 254, `hostname`, `vendor-specific`, `vendor-class-id` or `client-id`.
-    words: closed
+    words: open
     own:
-      - {kind: own, set: DiffSuppressFunc, to: dhcpClientOptionCodes.Equal, why: "RouterOS writes some numbers as a word, and both are the same option."}
       - {kind: own, set: ValidateFunc, to: dhcpClientOptionCodes.Validate, why: "RouterOS writes some numbers as a word, and both are the same option."}
+      - {kind: own, set: DiffSuppressFunc, to: dhcpClientOptionCodes.Equal, why: "RouterOS writes some numbers as a word, and both are the same option."}
   name:
     description: The name that will be used in dhcp-client.
   raw_value:

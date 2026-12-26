@@ -896,7 +896,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 			}
 			continue
 		}
-		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open {
+		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open || a.Words == "open" && !t.Bool { // Open words can be names, too.
 			if err != nil {
 				why = err.Error()
 			}
@@ -1391,10 +1391,15 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	}
 	words := t.closedEnum()
 	if all := t.openWords(!own.Existing); len(all) > 0 {
-		switch a.Words {
-		case "closed":
+		ranges := t.numberRanges() // A choice of words would refuse each of these.
+		switch {
+		case a.Words == "closed" && ranges != "":
+			errs = append(errs, fmt.Errorf("%s: %s: words: not closed: it takes the numbers %s, too, next to %s", own.Resource, name, ranges, strings.Join(all, ", ")))
+		case a.Words == "closed":
 			words, t.Words = true, all
-		case "open":
+		case a.Words == "open":
+		case ranges != "":
+			gap("words: open: it takes the numbers %s, too, next to %s", ranges, strings.Join(all, ", "))
 		default:
 			gap("words: closed, if %s are all it takes, or open", strings.Join(all, ", "))
 		}

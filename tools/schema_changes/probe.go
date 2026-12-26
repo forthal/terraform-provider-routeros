@@ -419,6 +419,7 @@ var probeExtras = map[string][]probeItem{
 		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra2"}},
 	}, extraCerts...),
 	"/ip/service":            append(slices.Clone(extraVRFs), extraCerts...),
+	"/ip/reverse-proxy":      append(slices.Clone(extraVRFs), extraCerts...),
 	"/system/logging/action": extraVRFs,
 	"/ip/tftp/settings":      extraVRFs, // Next to vrf there is one setting only.
 	"/interface/list/member": {

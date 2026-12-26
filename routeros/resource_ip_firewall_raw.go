@@ -49,7 +49,7 @@ func ResourceIPFirewallRaw() *schema.Resource {
 			Description: "Time interval after which the address will be removed from the address list specified by " +
 				"address-list parameter. Used in conjunction with add-dst-to-address-list or add-src-to-address-list " +
 				"actions.",
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none-dynamic")),
 		},
 		"chain": {
 			Type:     schema.TypeString,

@@ -30,13 +30,14 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Optional:    true,
 			Description: "The address list for the actions `add-src-to-address-list` and `add-dst-to-address-list`.",
 		},
+		// DiffSuppressFunc (own): RouterOS reads 0 back as none-dynamic.
 		"address_list_timeout": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` " +
 				"until somebody removes it. RouterOS shows it only with the actions that add to a list.",
 			ValidateFunc:     ValidationTimeOr("none-dynamic", "none-static"),
-			DiffSuppressFunc: TimeEqual,
+			DiffSuppressFunc: NotUserProvidedOr(timeOrWordEqual("none-dynamic")),
 		},
 		"chain": {
 			Type:     schema.TypeString,

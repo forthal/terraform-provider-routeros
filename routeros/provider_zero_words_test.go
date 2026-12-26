@@ -57,6 +57,25 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_ip_hotspot_user_profile": `name = "zero"`,
 		"routeros_ipv6_dhcp_relay":         `name = "zero"` + "\n" + `dhcp_server = ["2001:db8::1"]` + "\n" + zeroWordBridge,
 	}},
+	{name: "firewall", words: []zeroWord{
+		{resource: "routeros_ip_firewall_filter", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ip_firewall_mangle", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true, removed: true},
+		{resource: "routeros_ip_firewall_nat", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ip_firewall_raw", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_filter", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_mangle", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_nat", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_raw", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+	}, bodies: map[string]string{
+		"routeros_ip_firewall_filter":   zeroWordRule,
+		"routeros_ip_firewall_mangle":   zeroWordRule,
+		"routeros_ip_firewall_nat":      zeroWordRule,
+		"routeros_ip_firewall_raw":      zeroWordRule,
+		"routeros_ipv6_firewall_filter": zeroWordRule,
+		"routeros_ipv6_firewall_mangle": zeroWordRule,
+		"routeros_ipv6_firewall_nat":    zeroWordRule,
+		"routeros_ipv6_firewall_raw":    zeroWordRule,
+	}},
 	{name: "e-mail", words: []zeroWord{
 		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true, found: "25"},
 	}},
@@ -81,6 +100,13 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_user_manager_limitation": `name = "zero"`,
 	}},
 }
+
+// A rule in a chain of its own, which no packet reaches. RouterOS shows the timeout only
+// with an action that adds to a list.
+const zeroWordRule = `chain = "zero"
+disabled = true
+action = "add-dst-to-address-list"
+address_list = "zero"`
 
 const zeroWordBridge = `interface = routeros_interface_bridge.zero.name`
 

@@ -54,6 +54,8 @@ attributes:
     description: >-
       How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody
       removes it. RouterOS shows it only with the actions that add to a list.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: 'NotUserProvidedOr(timeOrWordEqual("none-dynamic"))', why: RouterOS reads 0 back as none-dynamic.}
   chain:
     description: >-
       The chain of the rule: `prerouting`, `output`, or another name, which makes a chain for `jump_target`.
@@ -235,7 +237,7 @@ test:
   values:
     action: ["add-src-to-address-list", "add-dst-to-address-list"]
     address_list: ["lifecycle-a", "lifecycle-b"]
-    address_list_timeout: ["1m", "2m"]
+    address_list_timeout: ["1m", "none-dynamic"]
     chain: ["lifecycle", "lifecycle-changed"]
     comment: ["lifecycle", "lifecycle changed"]
     content: ["abc", "!def"]
@@ -280,6 +282,7 @@ test:
     tls_host: ["a.example.com", "!*.example.com"]
     tos: ["16", "32"]
   spelled:
+    address_list_timeout: {as: "0", why: RouterOS makes none-dynamic of a time of 0.}
     dst_address: {as: "!2001:db8:2::1", why: RouterOS shows a single address with its length.}
     src_address: {as: "2001:DB8:4:0::77/64", why: RouterOS keeps only the network and the short form of an address.}
   # What cannot be in one rule with the values above: a test of its own for each.

@@ -10,7 +10,7 @@ var lifecycleIpv6FirewallRaw = lifecycle{
 	values: map[string]pair{
 		"action":                    {"add-src-to-address-list", "add-dst-to-address-list"},
 		"address_list":              {"lifecycle-a", "lifecycle-b"},
-		"address_list_timeout":      {"1m", "2m"},
+		"address_list_timeout":      {"1m", "none-dynamic"},
 		"chain":                     {"lifecycle", "lifecycle-changed"},
 		"comment":                   {"lifecycle", "lifecycle changed"},
 		"content":                   {"abc", "!def"},
@@ -74,8 +74,9 @@ resource "routeros_interface_list" "b" {
 }
 `},
 		spelled: map[string]ownSpelling{
-			"dst_address": {as: "!2001:db8:2::1", why: "RouterOS shows a single address with its length."},
-			"src_address": {as: "2001:DB8:4:0::77/64", why: "RouterOS keeps only the network and the short form of an address."},
+			"address_list_timeout": {as: "0", why: "RouterOS makes none-dynamic of a time of 0."},
+			"dst_address":          {as: "!2001:db8:2::1", why: "RouterOS shows a single address with its length."},
+			"src_address":          {as: "2001:DB8:4:0::77/64", why: "RouterOS keeps only the network and the short form of an address."},
 		},
 		untested: why{
 			"it does not go together with the others: it has a test of its own": {"icmp_options", "jump_target"},

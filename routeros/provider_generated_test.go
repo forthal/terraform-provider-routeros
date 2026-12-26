@@ -39,6 +39,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"name": "t012a", "options": "lifecycle-a"},
 	},
+	"/system/ntp/key": {
+		item: MikrotikItem{"key-id": "1", "key-val": "t012a"},
+	},
 }
 
 var generatedClearedMenus = []clearedMenu{

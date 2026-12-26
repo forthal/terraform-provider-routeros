@@ -231,7 +231,7 @@ more than fill `resSchema` and return the resource.
 | `needs` | What a CHR lacks for the tests: `package`, `arch`, `device_mode`, `hardware` |
 | `setup` | What the probe and the tests on a router need to add an item: `needs`, `set`, `other` |
 | `careful` | Attributes where a value can cut the connection of the probe and the tests, or restart the router: `only` has the values that are safe, `disabled` those that are, too, while the item is disabled, and `why` |
-| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. Only with `existing`: `habits` and `default` (`habits.go`) |
+| `attributes` | The description of each, and `list`, `order`, `words` or `read_only` where the generator asks. `use` is a shared attribute (`PropVrfRw`), `type` and `since` say it where the dumps do not, `absent` is why there is an attribute that no dump has. `quiet` says of a list, only where the probe could not add an item, whether an add leaves it out when it is empty. Only with `existing`: `habits` and `default` (`habits.go`) |
 | `test` | Values, configuration and exceptions for the test: see below, and TESTING.md |
 | `probe` | Open questions for a measurement; no effect |
 | `extra` | Fields of the resource, such as `StateUpgraders` |
@@ -306,8 +306,9 @@ A mistake that showed in one resource is a rule for all that are new:
   resource that has always had it as optional the documentation says so, and the test
   gives a value in every step.
 - A reference that RouterOS does not take from a new item at once (`late=` in `added/`)
-  makes the resource try again (`waitForReference`).
-- An empty list in a new item sends nothing, unless a new item has values there.
+  makes the resource try again (`waitForReference`). One release that says so is enough.
+- An empty list in a new item sends nothing, unless a new item has values there on some
+  release. Where the probe has not added an item, `quiet` has to say it.
 - `invalid` and `inactive`, which RouterOS changes by itself, are no attributes. An entry
   in `attributes` brings one back.
 - `raw_value` next to a `value` is sensitive.

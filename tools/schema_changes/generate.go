@@ -223,6 +223,9 @@ type ownAttribute struct {
 	List        *bool  `yaml:"list"`      // one value or several, where neither the syntax nor the probe tells
 	Order       string `yaml:"order"`     // of a list: matters, or nothing
 	Words       string `yaml:"words"`     // closed: the words of the console are all there are; or open
+	// Quiet: an add leaves the list out when it is empty, only where the probe could not
+	// add an item.
+	Quiet *bool `yaml:"quiet"`
 	// Use is an attribute that the resources share (routeros/provider_schema_helpers.go),
 	// with its description and everything: PropVrfRw.
 	Use string `yaml:"use"`
@@ -502,6 +505,30 @@ func (f *facts) added(menu string) (menuFresh, bool) {
 	return menuFresh{}, false
 }
 
+// lateOf are the references that any release did not take from a new item at once.
+func (f *facts) lateOf(menu string) (map[string]string, error) {
+	out := map[string]string{}
+	for _, v := range syntaxOrder {
+		for arg, of := range f.probes[v].Menus[menu].Late {
+			if was := out[arg]; was != "" && was != of {
+				return nil, fmt.Errorf("late: %s is an item of %s on one release and of %s on RouterOS %s", arg, was, of, v)
+			}
+			out[arg] = of
+		}
+	}
+	return out, nil
+}
+
+// alwaysEmpty tells whether a new item had no value for an argument on any release.
+func (f *facts) alwaysEmpty(menu, arg string) bool {
+	for _, p := range f.probes {
+		if p.Menus[menu].Values[arg].Value != "" {
+			return false
+		}
+	}
+	return true
+}
+
 // reSecretName is reSecretAttribute of the tests of the provider, which decide
 // in the end: a name that sounds like a secret is one until not_secrets says why
 // it is not.
@@ -655,7 +682,10 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for _, arg := range fresh.Required {
 		required[snake(arg)] = true
 	}
-	g.late = fresh.Late
+	var err error
+	if g.late, err = f.lateOf(own.Menu); err != nil {
+		wrong("%v", err)
+	}
 	for _, name := range own.Required {
 		required[name] = true
 	}
@@ -940,7 +970,13 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		g.attributes[i].whetherSettable(f.kindOf)
 		// A list where a new item has values of its own needs the empty one that the configuration asks for.
 		a := g.attributes[i]
-		if (a.kind == "List" || a.kind == "Set") && item && !own.Existing && a.arg != "" && !strings.Contains(a.name, ".") && fresh.Values[a.arg].Value == "" {
+		list := (a.kind == "List" || a.kind == "Set") && item && !own.Existing && a.arg != "" && !strings.Contains(a.name, ".")
+		switch said := own.Attributes[a.name].Quiet; {
+		case said != nil && (!list || measured):
+			wrong("quiet: %s is no list, or the probe has measured it: leave it out", a.name)
+		case list && !measured && said == nil:
+			gap("%s: quiet: true where a new item has no values of its own there, so that an add leaves an empty list out, or false; the probe has not added an item to %s", a.name, own.Menu)
+		case list && (measured && f.alwaysEmpty(own.Menu, a.arg) || said != nil && *said):
 			g.quiet = append(g.quiet, a.arg)
 		}
 	}

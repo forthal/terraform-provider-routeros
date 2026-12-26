@@ -198,6 +198,16 @@ Before the fork, upstream claimed RouterOS 7.x and tested 7.12, 7.15 and 7.16:
    - *Not changed:* attributes whose removal the provider hides
      (`AlwaysPresentNotUserProvided` and the like) and `Computed` ones keep the
      value of the router, and those with a `Default` are set to it.
+   *Amended 2026-12-26:* `log` of the firewall rules that hide its removal is an
+   exception. The plan shows `true -> false` when it was in the configuration and
+   is removed. The reason: the rule went on logging, and the plan said that
+   nothing changed. The state keeps the value of the router, as for the others,
+   and the private data has the name of the attribute if the configuration of the
+   last apply had it (`offWhenRemoved` in
+   `routeros/provider_left_out_attributes.go`). So a `log` that was turned on by
+   hand stays on, and the first plan after an update changes nothing. The price:
+   a rule that nobody changed since the update, or since an import, still shows
+   nothing. The rules with a `Default` for `log` stay as they are.
 9. **Schema completeness.** Every field RouterOS reports gets a schema entry
    with the type and access RouterOS gives it (settable fields `Optional`,
    status values `Computed`); `PropSkipFields` is only for counters and

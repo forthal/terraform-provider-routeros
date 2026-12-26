@@ -58,6 +58,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		vlan-id=10 mac-protocol=vlan
 		vlan-priority=1 mac-protocol=vlan`,
 	},
+	"/interface/ovpn-server": {
+		item: MikrotikItem{"disabled": "yes", "user": "lifecycle-1"},
+	},
 	"/ip/dhcp-client/option": {
 		item: MikrotikItem{"code": "77", "name": "t012a", "value": "'x'"},
 	},

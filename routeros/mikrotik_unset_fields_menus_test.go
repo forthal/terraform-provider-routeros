@@ -450,9 +450,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 	"/interface/ovpn-client": {
 		item: MikrotikItem{"name": "t047", "connect-to": "192.0.2.1", "user": "u", "disabled": "yes"},
 	},
-	"/interface/ovpn-server": {
-		item: MikrotikItem{"name": "t047", "user": "u", "disabled": "yes"},
-	},
 	"/interface/ovpn-server/server": {
 		item: MikrotikItem{"name": "t047", "certificate": "ssl", "port": "11947", "disabled": "yes"},
 	},

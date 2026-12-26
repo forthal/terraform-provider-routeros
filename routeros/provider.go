@@ -283,7 +283,6 @@ func Provider() *schema.Provider {
 			"routeros_interface_sstp_client":                    ResourceInterfaceSSTPClient(),
 			"routeros_interface_sstp_server":                    ResourceInterfaceSSTPServer(),
 			"routeros_interface_ovpn_client":                    ResourceOpenVPNClient(),
-			"routeros_interface_ovpn_server":                    ResourceInterfaceOpenVPNServer(),
 			"routeros_interface_pppoe_client":                   ResourceInterfacePPPoEClient(),
 			"routeros_interface_pppoe_server":                   ResourceInterfacePppoeServer(),
 			"routeros_interface_veth":                           ResourceInterfaceVeth(),

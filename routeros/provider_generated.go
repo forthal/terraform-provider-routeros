@@ -12,6 +12,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_app_settings":                 ResourceAppSettings,
 	"routeros_interface_bridge_nat":         ResourceInterfaceBridgeNat,
 	"routeros_interface_lte_settings":       ResourceInterfaceLteSettings,
+	"routeros_interface_ovpn_server":        ResourceInterfaceOpenVPNServer,
 	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
 	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
 	"routeros_ip_dhcp_server_alert":         ResourceIpDhcpServerAlert,

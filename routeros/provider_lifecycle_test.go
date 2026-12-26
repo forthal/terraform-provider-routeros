@@ -431,6 +431,9 @@ func newLifecycleRun(t *testing.T, l lifecycle, own ...lifecycleOwn) (*lifecycle
 		if attr.ForceNew != r.replaced[name] && !r.fixed[name] {
 			wrong("%s: ForceNew is %v in the schema, and replaced says %v", name, attr.ForceNew, r.replaced[name])
 		}
+		if values, ok := unreportedValues[r.path][r.field(name)]; ok && values == nil && !r.notReported[name] {
+			wrong("%s: RouterOS takes it and does not report it (unreportedValues): add a reason to notReported", name)
+		}
 		if r.required[name] && (attr.Required || r.fixed[name]) {
 			wrong("required: %s needs no entry: it is in every step anyway", name)
 		}

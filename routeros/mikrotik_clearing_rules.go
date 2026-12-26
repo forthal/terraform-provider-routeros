@@ -100,8 +100,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		},
 		"no": {"disable-pmkid", "radius-eap-accounting", "radius-mac-accounting", "radius-mac-authentication"},
 	},
-	"/ip/dhcp-client":        {"empty": {"script"}},
-	"/ip/dhcp-client/option": {"empty": {"value"}},
+	"/ip/dhcp-client": {"empty": {"script"}},
 	"/ip/dhcp-server": {
 		"empty":   {"delay-threshold", "lease-script"},
 		"no":      {"add-arp", "always-broadcast", "support-broadband-tr101", "use-reconfigure"},
@@ -121,7 +120,6 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"no":    {"dns-none", "ntp-none"},
 		"none":  {"dhcp-option-set"},
 	},
-	"/ip/dhcp-server/option":           {"no": {"force"}},
 	"/ip/dns":                          {"empty": {"servers", "use-doh-server"}, "no": {"allow-remote-requests", "verify-doh-cert"}},
 	"/ip/dns/adlist":                   {"empty": {"url"}},
 	"/ip/dns/forwarders":               {"empty": {"doh-servers"}, "yes": {"verify-doh-cert"}},
@@ -166,34 +164,29 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 		"none":    {"address-pool"},
 		"0.0.0.0": {"address"},
 	},
-	"/ip/ipsec/peer":           {"empty": {"address"}, "0.0.0.0": {"local-address"}},
-	"/ip/ipsec/profile":        {"0": {"lifebytes"}, "auto": {"prf-algorithm"}},
-	"/ip/pool":                 {"none": {"next-pool"}},
-	"/ip/settings":             {"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"}},
-	"/ip/ssh":                  {"no": {"strong-crypto"}},
-	"/ip/tftp":                 {"no": {"allow-rollover"}},
-	"/ip/traffic-flow":         {"no": {"packet-sampling"}, "0": {"sampling-interval", "sampling-space"}},
-	"/ip/traffic-flow/target":  {"9": {"version"}},
-	"/ip/upnp":                 {"no": {"allow-disable-external-interface"}, "yes": {"show-dummy-rule"}},
-	"/ipv6/address":            {"empty": {"from-pool"}, "no": {"eui-64", "no-dad"}},
-	"/ipv6/dhcp-client":        {"empty": {"script"}, "no": {"use-interface-duid"}, "yes": {"rapid-commit"}},
-	"/ipv6/dhcp-client/option": {"empty": {"value"}},
+	"/ip/ipsec/peer":          {"empty": {"address"}, "0.0.0.0": {"local-address"}},
+	"/ip/ipsec/profile":       {"0": {"lifebytes"}, "auto": {"prf-algorithm"}},
+	"/ip/settings":            {"no": {"accept-redirects", "accept-source-route", "icmp-errors-use-inbound-interface-address"}},
+	"/ip/ssh":                 {"no": {"strong-crypto"}},
+	"/ip/tftp":                {"no": {"allow-rollover"}},
+	"/ip/traffic-flow":        {"no": {"packet-sampling"}, "0": {"sampling-interval", "sampling-space"}},
+	"/ip/traffic-flow/target": {"9": {"version"}},
+	"/ipv6/address":           {"empty": {"from-pool"}, "no": {"eui-64", "no-dad"}},
+	"/ipv6/dhcp-client":       {"empty": {"script"}, "no": {"use-interface-duid"}, "yes": {"rapid-commit"}},
 	"/ipv6/dhcp-server": {
 		"empty": {"address-lists", "address-pool", "binding-script", "dhcp-option", "prefix-pool"},
 		"no":    {"ignore-ia-na-bindings", "use-reconfigure"},
 		"yes":   {"allow-dual-stack-queue"},
 		"none":  {"parent-queue"},
 	},
-	"/ipv6/dhcp-server/option":      {"empty": {"value"}},
-	"/ipv6/dhcp-server/option/sets": {"empty": {"options"}},
-	"/ipv6/firewall/filter":         {"empty": {"address-list", "jump-target", "log-prefix"}},
-	"/ipv6/firewall/mangle":         {"empty": {"address-list", "log-prefix", "new-connection-mark", "new-packet-mark"}},
-	"/ipv6/firewall/nat":            {"empty": {"address-list", "jump-target", "log-prefix"}},
-	"/ipv6/nd":                      {"no": {"managed-address-configuration", "other-configuration"}},
-	"/ipv6/pool":                    {"empty": {"from-pool"}},
-	"/ipv6/settings":                {"no": {"disable-ipv6"}},
-	"/ppp/profile":                  {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
-	"/ppp/secret":                   {"empty": {"caller-id", "ipv6-routes", "password", "routes"}},
+	"/ipv6/firewall/filter": {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ipv6/firewall/mangle": {"empty": {"address-list", "log-prefix", "new-connection-mark", "new-packet-mark"}},
+	"/ipv6/firewall/nat":    {"empty": {"address-list", "jump-target", "log-prefix"}},
+	"/ipv6/nd":              {"no": {"managed-address-configuration", "other-configuration"}},
+	"/ipv6/pool":            {"empty": {"from-pool"}},
+	"/ipv6/settings":        {"no": {"disable-ipv6"}},
+	"/ppp/profile":          {"empty": {"address-list", "dhcpv6-pd-pool", "on-down", "on-up", "remote-ipv6-prefix-pool"}},
+	"/ppp/secret":           {"empty": {"caller-id", "ipv6-routes", "password", "routes"}},
 	"/queue/simple": {
 		"empty":         {"packet-marks"},
 		"0":             {"total-burst-limit", "total-burst-threshold", "total-limit-at", "total-max-limit"},
@@ -240,7 +233,7 @@ var clearingWays = withGenerated(map[string]map[string][]string{
 	},
 	"/user-manager/router":     {"empty": {"shared-secret"}},
 	"/user-manager/user":       {"empty": {"attributes", "caller-id", "otp-secret", "password"}},
-	"/user-manager/user/group": {"empty": {"attributes"}},
+	"/user-manager/user/group": {"empty": {"attributes", "inner-auths", "outer-auths"}},
 	"/zerotier/controller":     {"empty": {"ip-range", "ip6-range", "routes"}},
 }, generatedClearingWays)
 
@@ -408,9 +401,33 @@ var neverCleared = withGenerated(map[string]map[string]string{
 // -replace is no way: Terraform plans the change first, and that is refused.
 const orReplace = "Or have the resource deleted on the router and created without it: run terraform taint with the address of the resource, then terraform apply."
 
+// unsetIsNotNew has the fields that RouterOS can unset, and that have a value in an
+// item that was added without them: an unset takes that value away, too, so that a
+// tunnel has no keepalive at all. The value clears them.
+var unsetIsNotNew = map[string]map[string]newValue{
+	"/interface/eoip":   {"keepalive": {value: "10s,10"}},
+	"/interface/gre":    {"keepalive": {value: "10s,10"}},
+	"/interface/gre6":   {"keepalive": {value: "10s,10"}},
+	"/interface/ipip":   {"keepalive": {value: "10s,10"}},
+	"/interface/ipipv6": {"keepalive": {value: "10s,10"}},
+	// Only the 0 clears it on 7.24.8, and only the unset on 7.25.3 and 7.26rc4.
+	"/interface/wireguard/peers": {"client-listen-port": {value: "0", before: "7.25"}},
+	"/ip/dhcp-client":            {"dhcp-options": {value: "hostname,clientid"}},
+	"/ip/hotspot/user/profile":   {"idle-timeout": {value: "none"}, "keepalive-timeout": {value: "2m"}},
+	"/routing/ospf/interface":    {"instance-id": {value: "0"}},
+}
+
+// newValue is what a new item has. With before, only the releases before that one
+// need it, and the others unset the field.
+type newValue struct{ value, before string }
+
 // keptOnPurpose has the fields that the provider does not clear although RouterOS
 // can: why, and what else a user can do.
 var keptOnPurpose = map[string]map[string]clearing{
+	"/routing/bgp/connection": {"as": {
+		refused: "A new connection takes the AS number of its instance, and RouterOS does not go back to it after an unset.",
+		or:      "Or write the AS number of the instance into it.",
+	}},
 	"/user": {"password": {
 		refused: "The provider does not clear it, as anybody could then log in as this user without a password.",
 		keep: "Put the line of password back into the resource, as it was before. If you do not have it any more, set a new password: " +
@@ -438,7 +455,8 @@ type clearing struct {
 func clearingOf(s map[string]*schema.Schema, name string, planned cty.Value) clearing {
 	fields := attributeFields(s)
 	if meta, ok := s[MetaSetUnsetFields]; ok {
-		if _, ok := loadSkipFields(meta.Default.(string))[name]; ok {
+		_, unset := loadSkipFields(meta.Default.(string))[name]
+		if _, ok := unsetIsNotNew[s[MetaResourcePath].Default.(string)][fields[name]]; unset && !ok {
 			return clearing{key: "!" + fields[name]}
 		}
 	}
@@ -484,6 +502,9 @@ func RemovalOf(s map[string]*schema.Schema, name string) string {
 		return "depends"
 	}
 	since := unsettableSince[path][field]
+	if n := unsetIsNotNew[path][field]; n.before != "" {
+		since = n.before
+	}
 	switch c := clearingOf(s, name, cty.NullVal(cty.DynamicPseudoType)); {
 	case slices.Contains(unsettableFields[path], field) && since != "":
 		return "unset since " + since
@@ -525,15 +546,25 @@ func clearingOfField(path, field string, planned func(field string) (attribute s
 		}
 		return clearing{key: field, value: way}
 	}
-	switch {
-	case slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field):
+	if c, ok := keptOnPurpose[path][field]; ok {
+		return c
+	}
+	if n, ok := unsetIsNotNew[path][field]; ok {
+		if n.before == "" {
+			return by(n.value)
+		}
+		switch newer, err := routerOSVersionAtLeast(n.before); {
+		case err != nil:
+			return clearing{refused: "What clears it depends on the release of RouterOS, and the provider does not know the one of this router."}
+		case !newer:
+			return by(n.value)
+		}
+	}
+	if slices.Contains(unsettableFields[path], field) && releaseUnsets(path, field) {
 		return by("unset")
 	}
 	if or, ok := neverCleared[path][field]; ok {
 		return clearing{refused: noWayToClear, or: or}
-	}
-	if c, ok := keptOnPurpose[path][field]; ok {
-		return c
 	}
 	if d, ok := defaultBy[path][field]; ok {
 		attribute, values := planned(d.field)

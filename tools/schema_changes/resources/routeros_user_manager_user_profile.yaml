@@ -1,0 +1,87 @@
+resource: routeros_user_manager_user_profile
+menu: /user-manager/user-profile
+docs: https://help.mikrotik.com/docs/display/ROS/User+Manager#UserManager-UserProfiles
+existing: true
+required: [profile, user]
+secrets: {}
+skipped:
+  end_time: Read-only. The resource has only what assigns the profile.
+  state: Read-only, and it changes with the time.
+example: |
+  resource "routeros_user_manager_profile" "test" {
+    name = "test"
+  }
+
+  resource "routeros_user_manager_user" "test" {
+    name = "test"
+  }
+
+  resource "routeros_user_manager_user_profile" "test" {
+    profile = routeros_user_manager_profile.test.name
+    user    = routeros_user_manager_user.test.name
+  }
+needs:
+  package: user-manager
+setup:
+  needs:
+    - menu: /user-manager/profile
+      set:
+        name: lifecycle-a
+    - menu: /user-manager/profile
+      set:
+        name: lifecycle-b
+    - menu: /user-manager/user
+      set:
+        name: lifecycle-a
+    - menu: /user-manager/user
+      set:
+        name: lifecycle-b
+  set:
+    profile: lifecycle-a
+    user: lifecycle-a
+  other:
+    profile: lifecycle-b
+    user: lifecycle-b
+test:
+  config:
+    why: Profiles and users that the values name.
+    hcl: |
+      resource "routeros_user_manager_profile" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_user_manager_profile" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_user_manager_user" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_user_manager_user" "b" {
+        name = "lifecycle-b"
+      }
+  values:
+    profile:
+      - {ref: routeros_user_manager_profile.a.name, is: lifecycle-a}
+      - {ref: routeros_user_manager_profile.b.name, is: lifecycle-b}
+    user:
+      - {ref: routeros_user_manager_user.a.name, is: lifecycle-a}
+      - {ref: routeros_user_manager_user.b.name, is: lifecycle-b}
+  replaced:
+    profile: RouterOS has no set in this menu.
+    user: RouterOS has no set in this menu.
+  before_import:
+    - why: Another user alone replaces it, too.
+      values:
+        user: {ref: routeros_user_manager_user.a.name, is: lifecycle-a}
+      replaced: true
+    - why: And another profile alone.
+      values:
+        profile: {ref: routeros_user_manager_profile.a.name, is: lifecycle-a}
+        user: {ref: routeros_user_manager_user.a.name, is: lifecycle-a}
+      replaced: true
+attributes:
+  profile:
+    description: 'Name of the profile to assign to the user. Another profile replaces the item: RouterOS cannot change it.'
+    list: false
+  user:
+    description: 'Name of the user to use the specified profile. Another user replaces the item: RouterOS cannot change it.'
+    list: false

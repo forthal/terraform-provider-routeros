@@ -49,8 +49,3 @@ var lifecycleUserManagerDatabase = lifecycle{
 		"db_path": {"/lifecycle-um-a", "/lifecycle-um-b"},
 	},
 }
-
-var lifecycleUserManagerUserProfile = lifecycle{
-	resource: "routeros_user_manager_user_profile",
-	path:     "/user-manager/user-profile",
-}

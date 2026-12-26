@@ -10,6 +10,7 @@
 0.9 TestAccInterfaceSstpClientTest_basic
 0.6 TestAccIpDhcpServerConfigTest_basic
 0.8 TestAccIpPoolTest_basic
+0.7 TestAccIpUpnpTest_basic
 0.7 TestAccRadiusIncomingTest_basic
 0.9 TestAccRadiusTest_basic
 0.7 TestAccRoutingBgpVpnTest_basic
@@ -18,7 +19,6 @@
 0.7 TestAccSystemRouterboardButtonModeTest_basic
 0.7 TestAccSystemRouterboardButtonResetTest_basic
 0.7 TestAccSystemRouterboardUsbTest_basic
-0.7 TestAccUPNPSettingsTest_basic
 0.7 TestAccUserManagerAdvancedTest_basic
 0.7 TestAccUserManagerAttributeTest_basic
 0.7 TestAccUserManagerSettingsTest_basic

@@ -40,6 +40,24 @@ var clearOthers = []string{"yes", "0.0.0.0", "::", "0.0.0.0/0", "::/0", "00:00:0
 // clearNothing are the entries of clearedMenus that are no way to clear.
 var clearNothing = []string{"action", "required", "never", "?"}
 
+// clearWay is the way of a line of clearedMenus for the release.
+func clearWay(t *testing.T, way string) string {
+	t.Helper()
+	old, now, ok := strings.Cut(way, ", ")
+	if !ok {
+		return way
+	}
+	old, release, _ := strings.Cut(old, " before ")
+	newer, err := routerOSVersionAtLeast(release)
+	if err != nil {
+		t.Fatalf("%q: %v", way, err)
+	}
+	if newer {
+		return now
+	}
+	return old
+}
+
 // clearItem is what an update sends to clear a field; base is what a new item has.
 func clearItem(way, field, base string) (item MikrotikItem, ok bool) {
 	switch way {
@@ -184,7 +202,7 @@ func testClearMenu(t *testing.T, c Client, menu clearedMenu) {
 		value, way, _ := strings.Cut(strings.TrimSpace(line), " | ")
 		lines = append(lines, value)
 		field, _, _ := strings.Cut(value, "=")
-		clears[field] = way
+		clears[field] = clearWay(t, way)
 	}
 	fields := parseUnsettableFields(t, strings.Join(lines, "\n"))
 	// restore puts the settings back that a field was tried with.

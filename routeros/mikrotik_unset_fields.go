@@ -218,7 +218,6 @@ var unreportedValues = withGenerated(map[string]map[string][]string{
 	// The same with add-mac-cookie=no.
 	"/ip/hotspot/user/profile":  {"mac-cookie-timeout": nil},
 	"/ip/hotspot/walled-garden": {"dst-port": {"0"}},
-	"/ip/ipsec/policy/group":    {KeyComment: nil},
 	"/ipv6/nd":                  {KeyComment: nil},
 	"/tool/graphing/interface":  {KeyComment: nil},
 	"/tool/graphing/queue":      {KeyComment: nil},

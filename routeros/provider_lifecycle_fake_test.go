@@ -824,6 +824,7 @@ func TestLifecycleData(t *testing.T) {
 		change(&l)
 		return l
 	}
+	policyGroup := lifecycleIpIpsecPolicyGroup
 	same := func(*lifecycle) {}
 	noop := func(*testing.T) {}
 	for name, tt := range map[string]struct {
@@ -850,6 +851,8 @@ func TestLifecycleData(t *testing.T) {
 		"unknown argument":        {steering(func(l *lifecycle) { l.values["x"] = pair{"a", "b"} }), lifecycleOwn{}, "values: no argument x"},
 		"replaced, not in schema": {steering(same), lifecycleOwn{replaced: why{"x": {"rrm"}}}, "rrm: ForceNew is false"},
 		"ForceNew, not replaced":  {lifecycleIpPool, lifecycleOwn{untested: why{"x": {"next_pool"}}}, "name: ForceNew is true"},
+		"not reported":            {policyGroup, lifecycleOwn{notReported: why{"x": {"comment"}}}, ""},
+		"not reported, no reason": {policyGroup, lifecycleOwn{}, "comment: RouterOS takes it and does not report it"},
 		"required anyway":         {steering(same), lifecycleOwn{required: why{"x": {"name"}}}, "required: name needs no entry"},
 		"left out, and nothing else to change": {lifecycleIpUpnp, lifecycleOwn{
 			values: map[string]ownValue{"allow_disable_external_interface": {pair{true, true}, "x"}, "enabled": {pair{true, true}, "x"}},

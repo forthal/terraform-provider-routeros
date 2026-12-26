@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -213,6 +214,14 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	}
 	if v == "" {
 		v = f.sample(menu, a.arg)
+	}
+	// An item that the probe had added, when the menu had no own part (probeExtras): the
+	// test has those of the setup.
+	if strings.HasPrefix(v, "t012-") {
+		was := v
+		if v = cmp.Or(own.Setup.Other[a.arg], own.Setup.Set[a.arg]); v == "" {
+			return "", fmt.Errorf("gap: %s: a value in setup.other, for the test of what clears it: %s is an item of the probe", a.name, was)
+		}
 	}
 	if v == "" {
 		return "", fmt.Errorf("gap: %s: a line in samples.txt, for the test of what clears it", a.name)

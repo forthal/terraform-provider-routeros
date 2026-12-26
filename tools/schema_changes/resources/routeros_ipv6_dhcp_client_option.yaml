@@ -1,0 +1,48 @@
+resource: routeros_ipv6_dhcp_client_option
+menu: /ipv6/dhcp-client/option
+function: ResourceIPv6DhcpClientOption
+docs: https://help.mikrotik.com/docs/display/ROS/DHCP#DHCP-DHCPClient
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  empty: [value]
+left_out:
+  default: Whether RouterOS has made the option itself. The resource has never had it.
+example: |
+  resource "routeros_ipv6_dhcp_client_option" "option" {
+    name = "my-dhcp-option"
+    code = 60
+  }
+setup:
+  set:
+    code: "77"
+    value: '''x'''
+  other:
+    code: "78"
+    value: "0x01"
+test:
+  values:
+    code:
+      - 60
+      - 61
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    value:
+      - '''y'''
+      - '''z'''
+attributes:
+  code:
+    description: The dhcp-client option code.
+    habits: [unchecked]
+  name:
+    description: The name that will be used in dhcp-client.
+  raw_value:
+    description: 'The option value as sent, computed from `value`. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.'
+    read_only: String
+  value:
+    description: The dhcp-client option

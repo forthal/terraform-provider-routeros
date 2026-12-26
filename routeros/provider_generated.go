@@ -7,19 +7,59 @@ import "github.com/hashicorp/terraform-plugin-sdk/v2/helper/schema"
 // The generated resources, and what they add to the tables of those by hand
 // (withGenerated).
 
-var generatedResources = map[string]func() *schema.Resource{}
+var generatedResources = map[string]func() *schema.Resource{
+	"routeros_ip_cloud_advanced":            ResourceIpCloudAdvanced,
+	"routeros_ip_dhcp_client_option":        ResourceDhcpClientOption,
+	"routeros_ip_dhcp_server_option":        ResourceDhcpServerOption,
+	"routeros_ip_dhcp_server_option_sets":   ResourceDhcpServerOptionSets,
+	"routeros_ip_ipsec_policy_group":        ResourceIpIpsecPolicyGroup,
+	"routeros_ip_pool":                      ResourceIPPool,
+	"routeros_ip_upnp":                      ResourceUPNPSettings,
+	"routeros_ipv6_dhcp_client_option":      ResourceIPv6DhcpClientOption,
+	"routeros_ipv6_dhcp_server_option":      ResourceIpv6DhcpServerOption,
+	"routeros_ipv6_dhcp_server_option_sets": ResourceIpv6DhcpServerOptionSets,
+	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
+}
 
 var generatedUnsettableFields = map[string][]string{}
 
 var generatedUnsettableSince = map[string]map[string]string{}
 
-var generatedUnreportedValues = map[string]map[string][]string{}
+var generatedUnreportedValues = map[string]map[string][]string{
+	"/ip/ipsec/policy/group": {
+		"comment": nil,
+	},
+}
 
 // What the probe measured (tools/schema_changes/cleared).
-var generatedClearingWays = map[string]map[string][]string{}
+var generatedClearingWays = map[string]map[string][]string{
+	"/ip/dhcp-server/option": {
+		"no": {"force"},
+	},
+	"/ip/pool": {
+		"none": {"next-pool"},
+	},
+	"/ip/upnp": {
+		"no":  {"allow-disable-external-interface"},
+		"yes": {"show-dummy-rule"},
+	},
+}
 
 // What the own part says.
-var generatedAssumedWays = map[string]map[string][]string{}
+var generatedAssumedWays = map[string]map[string][]string{
+	"/ip/dhcp-client/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-client/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-server/option": {
+		"empty": {"value"},
+	},
+	"/ipv6/dhcp-server/option/sets": {
+		"empty": {"options"},
+	},
+}
 
 var generatedNeverCleared = map[string]map[string]string{}
 

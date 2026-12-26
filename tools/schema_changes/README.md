@@ -184,7 +184,11 @@ To move the resource:
 
 1. put the own part into `resources/`, and answer the `TODO`s;
 2. delete `routeros/resource_<name>.go`, its line in `provider.go`, and its test by hand:
-   what that one checks, and the common test does not, goes into `test`;
+   what that one checks, and the common test does not, goes into `test`.
+   A second name for the resource in `provider.go` stays, but the generator does not compile
+   without the function: take that line out, and put it back after step 5 has written it.
+   The test gets the name `TestAcc<Name>Test_basic`: `TestGenerateLifecycle` has the names
+   of its examples in a list;
 3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
    and `test_values/own/<resource>.yaml`;
 4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
@@ -402,8 +406,8 @@ three hours, keeps the menus that are done.
 
 ### The tests of the generator
 
-`testdata/resources` has the own parts of three resources that the provider has by
-hand and of a menu that it lacks, and `testdata/generated` what the generator writes
+`testdata/resources` has the own parts of three resources that the provider had by
+hand (`/ip/upnp` is generated now) and of a menu that it lacks, and `testdata/generated` what the generator writes
 for them. `TestGenerateSameSchema` compiles these files in place of the ones in
 `routeros/` (`go build -overlay`) and compares the schemas: they are the same with
 the own entries, and `testdata/generated/differences.txt` has what differs without

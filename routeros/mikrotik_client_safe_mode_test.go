@@ -1068,6 +1068,38 @@ func TestSafeModeHistoryCount(t *testing.T) {
 	}
 }
 
+// Both requests for the history share the time of one: a write leaves no more for them before the check.
+func TestSafeModeHistoryTime(t *testing.T) {
+	t.Parallel()
+	const slow = 50 * time.Millisecond
+	r := newSafeModeRouter(t)
+	c := r.client()
+	c.times.dial = 5 * time.Second
+	s, err := c.open()
+	if err != nil {
+		t.Fatal(err)
+	}
+	reads := 0
+	r.mu.Lock()
+	r.answer = func(_, command string) string {
+		if command == "/system/history/print" {
+			if reads++; reads == 1 {
+				time.Sleep(slow)
+			}
+		}
+		return ""
+	}
+	r.mu.Unlock()
+	w := &safeModeWrite{method: crudCreate, url: &URL{Path: safeModeFilter}, item: MikrotikItem{"comment": "fine"}}
+	c.write(s, w)
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	if w.err != nil || reads != 2 || s.timeout > c.times.dial-slow { // s.timeout is that of the last request
+		t.Errorf("%d reads, the second one had %v of %v, %v", reads, s.timeout, c.times.dial, w.err)
+	}
+	_ = s.Close()
+}
+
 // The count is exact wherever the numbers are, also with gaps, which undone groups leave, and with changes of others
 // before and between all the requests.
 func TestSafeModeHistoryCountRandom(t *testing.T) {

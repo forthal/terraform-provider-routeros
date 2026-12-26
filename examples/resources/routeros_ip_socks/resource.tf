@@ -25,6 +25,6 @@ resource "routeros_ip_socks" "socks" {
   version     = "5"
   auth_method = "password"
 
-  # The server starts after its rules and users, and stops before them.
+  # The server starts after its rules and users, and a destroy stops it before them.
   depends_on = [routeros_ip_socks_access.rest, routeros_ip_socks_users.admin]
 }

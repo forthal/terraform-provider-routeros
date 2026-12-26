@@ -1,5 +1,5 @@
 # routeros_ip_socks (Resource)
-The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the networks behind it. The resource needs a `depends_on` with those rules and with the users: only then does the server start after them, and stop before they go. `terraform destroy` turns the server off, and so does the removal of `enabled` from the configuration.
+The SOCKS server of the router. **Without `auth_method = "password"`, and without rules in `routeros_ip_socks_access` that refuse the rest, it is an open proxy**: everybody who reaches the port can connect through the router, also to the networks behind it. The resource needs a `depends_on` with those rules and with the users: only then does the server start after them, and stop before them in a `terraform destroy`, which turns it off. The removal of `enabled` from the configuration turns it off, too. **To remove rules or users and keep this resource, turn the server off and apply that first**: in one apply, Terraform removes the rules before it turns the server off.
 
 ## Example Usage
 ```terraform
@@ -30,7 +30,7 @@ resource "routeros_ip_socks" "socks" {
   version     = "5"
   auth_method = "password"
 
-  # The server starts after its rules and users, and stops before them.
+  # The server starts after its rules and users, and a destroy stops it before them.
   depends_on = [routeros_ip_socks_access.rest, routeros_ip_socks_users.admin]
 }
 ```

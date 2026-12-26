@@ -50,10 +50,11 @@ func readSocks(m interface{}, name string) (item MikrotikItem, ok bool, err erro
 	return item, true, nil
 }
 
-// socksPasswordRemoved refuses a plan that takes auth_method = "password" out of the configuration and leaves the
-// server on, as it asks nobody for a password then. It is an error and no warning, as the SDK has none for a CustomizeDiff,
-// and "password" -> null in the plan does not say that. Who wants such a server writes "none". The server is on if
-// the configuration says so, or if only the router does: an enabled that is removed turns it off in the same write.
+// socksPasswordRemoved refuses a plan that clears auth_method = "password" and leaves the server on, as it asks nobody
+// for a password then: the line was removed, or the configuration of an imported server never had it. It is an error
+// and no warning, as the SDK has none for a CustomizeDiff, and "password" -> null in the plan does not say that. Who
+// wants such a server writes "none". The server is on if the configuration says so, or if only the router does: an
+// enabled that is removed turns it off in the same write.
 func socksPasswordRemoved(d *schema.ResourceDiff, m interface{}) error {
 	config := d.GetRawConfig()
 	if old, _ := d.GetChange("auth_method"); old.(string) != "password" || !config.GetAttr("auth_method").IsNull() {
@@ -75,9 +76,10 @@ func socksPasswordRemoved(d *schema.ResourceDiff, m interface{}) error {
 			return err
 		}
 	}
-	return fmt.Errorf("auth_method = \"password\" is not in the configuration any more, and the server stays on: it would let in "+
-		"everybody whom no rule refuses, without a password. Set auth_method = \"none\" if that is what you want. Otherwise "+
-		"put the line back, or turn the server off with enabled = false. %s", destroyRefused)
+	return fmt.Errorf("the router has auth_method = \"password\", and the configuration does not, so the apply would remove it while "+
+		"the server stays on: it would let in everybody whom no rule refuses, without a password. Set auth_method = \"none\" if "+
+		"that is what you want. Otherwise write auth_method = \"password\" and version = \"5\", or turn the server off with "+
+		"enabled = false. %s", destroyRefused)
 }
 
 // socksPasswordDiff refuses a plan after which the server has auth-method=password with version 4.

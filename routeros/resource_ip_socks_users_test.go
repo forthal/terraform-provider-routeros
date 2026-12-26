@@ -11,8 +11,8 @@ import (
 
 func TestValidateSocksRate(t *testing.T) {
 	for v, ok := range map[string]bool{
-		"64000": true, "64k": true, "64k/32k": true, "0/64k": true, "64k/64k 128k/128k": true, "": true,
-		"0": false, "0/0": false, "0k": false, "0k/0": false,
+		"64000": true, "64k": true, "64k/32k": true, "64k/64k 128k/128k": true, "64k/64k 0/0": true, "": true,
+		"0": false, "0/64k": false, "64k/0": false, "0/64k 128k/128k": false, "0/0": false, "0k": false, "0k/0": false,
 	} {
 		_, errs := validateSocksRate(v, "rate_limit")
 		if (len(errs) == 0) != ok {

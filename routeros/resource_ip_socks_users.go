@@ -34,13 +34,13 @@ func ResourceIpSocksUsers() *schema.Resource {
 			ValidateFunc: ValidationSecretLen(1, 255),
 		},
 		// DiffSuppressFunc (own): RouterOS reads 64000 back as 64k/64k.
-		// ValidateFunc (own): RouterOS does not report a limit of 0.
+		// ValidateFunc (own): RouterOS does not report a limit of 0, and nobody has measured one for a single direction.
 		"rate_limit": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "Limit for the traffic of the user in bits per second, such as `64k`, or `64k/32k` with one for " +
 				"each direction. A single value is for both. The manual does not say which direction is the " +
-				"first. Leave it out for no limit.",
+				"first. Leave it out for no limit: a `0` is refused, also for one direction.",
 			DiffSuppressFunc: bothRates.suppress,
 			ValidateFunc:     validateSocksRate,
 		},

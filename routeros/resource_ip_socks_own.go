@@ -72,16 +72,19 @@ func socksPasswordDiff(_ context.Context, d *schema.ResourceDiff, m interface{})
 }
 
 // validateSocksRate refuses a limit of 0: RouterOS takes it for no limit and reports none,
-// so each plan would have it again.
+// so each plan would have it again. Nobody has measured what it makes of a 0 for one of the
+// two directions, so that is refused, too. The rates of a burst come after the first space.
 func validateSocksRate(i interface{}, k string) ([]string, []error) {
 	v, ok := i.(string)
 	if !ok {
 		return nil, []error{fmt.Errorf("expected type of %s to be string", k)}
 	}
-	for part := range strings.SplitSeq(v, "/") {
-		if n, err := ParseBitValues(part); err != nil || n != 0 {
-			return nil, nil
+	limit, _, _ := strings.Cut(v, " ")
+	for part := range strings.SplitSeq(limit, "/") {
+		if n, err := ParseBitValues(part); err == nil && n == 0 {
+			return nil, []error{fmt.Errorf("%s = %q has a limit of 0, which RouterOS takes for none: give both directions a "+
+				"limit, or leave %s out for no limit", k, v, k)}
 		}
 	}
-	return nil, []error{fmt.Errorf("%s = %q is no limit for RouterOS: leave %s out for that", k, v, k)}
+	return nil, nil
 }

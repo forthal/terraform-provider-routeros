@@ -1,3 +1,28 @@
+## [2.21.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.20.0...v2.21.0) (2026-12-26)
+
+### Features
+
+* **ip_smb_shares:** add the shares of the SMB server ([04db6c7](https://github.com/forthal/terraform-provider-routeros/commit/04db6c7700cff13128f583864c239d62f7325d99))
+* **ip_smb_users:** add the users of the SMB server ([f03d65a](https://github.com/forthal/terraform-provider-routeros/commit/f03d65aca38fa13cf6fea2ed1e11547ed57ebc34))
+* **ip_socks_access:** add the access rules of the SOCKS server ([ceb23ac](https://github.com/forthal/terraform-provider-routeros/commit/ceb23accac7e7f484ab933266d91992331c37ab0))
+* **ip_socks_users:** add the users of the SOCKS server ([4b3d938](https://github.com/forthal/terraform-provider-routeros/commit/4b3d938462a0f4855c17cbfa6f86c3e873095933))
+* **ip_socks:** add the SOCKS server ([3ac01d6](https://github.com/forthal/terraform-provider-routeros/commit/3ac01d681d16d4791721f04b888230e1cd56eaab))
+* **ipv6_dhcp_relay_option:** add the options of the DHCPv6 relay ([cb3d370](https://github.com/forthal/terraform-provider-routeros/commit/cb3d37008bf7f628c954264ace08a6c7a014a937))
+* **ipv6_dhcp_relay:** add the DHCPv6 relay ([df43bf0](https://github.com/forthal/terraform-provider-routeros/commit/df43bf0a443180bab270715811b12aca082c38b6))
+* **ipv6_nd_prefix_default:** add the defaults of the advertised prefixes ([53afae7](https://github.com/forthal/terraform-provider-routeros/commit/53afae7510e2dceb595de691ec84d1447047bffc))
+* **ipv6_nd_proxy:** add the proxy for Neighbor Discovery ([1426e40](https://github.com/forthal/terraform-provider-routeros/commit/1426e407c42910b61b607aab00950ebd63a2c9c6))
+* **ipv6_nd_settings:** add the settings for received router advertisements ([bbcaef9](https://github.com/forthal/terraform-provider-routeros/commit/bbcaef9a4746bdcf55b88251bcb64295c020ce53))
+* **queue_interface:** add the queue of an interface ([4b218af](https://github.com/forthal/terraform-provider-routeros/commit/4b218afe923172761c68cab758553ae2c74c5bbb))
+* **routing_ospf_static_neighbor:** add the static neighbors of OSPF ([d3712e7](https://github.com/forthal/terraform-provider-routeros/commit/d3712e7887511f02567ceea3971c719ac68e2909))
+* **tool_graphing:** add the settings for all graphs ([015de48](https://github.com/forthal/terraform-provider-routeros/commit/015de48622f73b9953c81d1452fadec9db58347d))
+
+### Bug Fixes
+
+* **firewall:** turn logging off when `log` is removed from a rule ([4a47abe](https://github.com/forthal/terraform-provider-routeros/commit/4a47abe0266f68366137322dc509c423a3aaff07))
+* **provider:** name the item that RouterOS does not have ([2aa796f](https://github.com/forthal/terraform-provider-routeros/commit/2aa796fae76ed3d76889efd301fa8e896d51b1cf))
+* **provider:** show no change in every plan for a time of 0 that RouterOS turns into a word ([ceebfa8](https://github.com/forthal/terraform-provider-routeros/commit/ceebfa84afe0bc1dafeab13c5ebda59975836dcc))
+* **user_manager:** show no change in every plan for the vendor 0 and the start time 0 ([ec6653f](https://github.com/forthal/terraform-provider-routeros/commit/ec6653f088afbf0f09a92cf470d6671c37b950c0))
+
 ## [2.20.0](https://github.com/forthal/terraform-provider-routeros/compare/v2.19.0...v2.20.0) (2026-12-26)
 
 ### Features

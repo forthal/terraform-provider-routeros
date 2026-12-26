@@ -2142,7 +2142,7 @@
 /ip/settings ipv4-fragment-time cleared ways=3 value=1 items=as%20found,others%20changed new=3,3
 /ip/settings ipv4-high-fragment-thresh unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144), 2 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144)
 /ip/settings ipv4-multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
-/ip/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ip/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ip/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
+/ip/settings max-neighbor-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ip/settings rp-filter cleared ways=no value=loose items=as%20found,others%20changed new=no,no
 /ip/settings secure-redirects cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ip/settings send-redirects cleared ways=yes value=no items=as%20found,others%20changed new=true,true
@@ -2595,7 +2595,7 @@
 /ipv6/settings disable-ipv6 cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings disable-link-local-address cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings forward cleared ways=yes value=no items=as%20found,others%20changed new=true,true
-/ipv6/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ipv6/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ipv6/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
+/ipv6/settings max-neighbor-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ipv6/settings min-neighbor-entries unknown # its value on a new item is of this router: measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)
 /ipv6/settings multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
 /ipv6/settings soft-max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries, 2 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries

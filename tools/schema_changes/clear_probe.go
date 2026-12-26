@@ -589,13 +589,17 @@ func (p *prober) isNow(ctx context.Context, v string) bool {
 // routerValues are arguments that a new item has from the router at hand, and nothing in
 // the value tells: on another router it would be wrong.
 var routerValues = map[string]string{
-	"/ip/traffic-flow cache-entries":      "RouterOS picks it by the memory of the router (manual)",
+	"/ip/settings max-neighbor-entries":   byMemory,
+	"/ip/traffic-flow cache-entries":      byMemory,
+	"/ipv6/settings max-neighbor-entries": byMemory,
 	"/ipv6/settings min-neighbor-entries": "measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)",
 	"/routing/bgp/connection as":          "a new connection has it from its instance",
 	"/system/scheduler policy":            "it can be from the user that the probe logs in as, and no other one was tried",
 	"/system/script owner":                "it is the user that adds the script",
 	"/system/script policy":               "it can be from the user that the probe logs in as, and no other one was tried",
 }
+
+const byMemory = "RouterOS picks it by the memory of the router (manual)"
 
 // ofRouter tells why the value of a new item is none for every router, or "".
 func (p *prober) ofRouter(ctx context.Context, path, arg, v string) string {

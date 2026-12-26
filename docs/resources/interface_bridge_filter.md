@@ -87,7 +87,7 @@ resource "routeros_move_items" "bridge_filter_rules" {
 - `ip_protocol` (String) IP protocol (only if MAC protocol is set to IPv4)
 - `jump_target` (String) Name of the target chain to jump to. Applicable only if action=jump.
 - `limit` (String) Matches packets up to a limited rate (packet rate or bit rate). A rule using this matcher will match until this limit is reached. Parameters are written in the following format: rate[/time],burst:mode.
-- `log` (Boolean) Add a message to the system log.
+- `log` (Boolean) Add a message to the system log. `false` keeps it off. Without the attribute, a log that somebody turned on by hand on the router stays on.
 - `log_prefix` (String) Adds specified text at the beginning of every log message. Applicable if action=log or log=yes configured.
 - `mac_protocol` (String) Ethernet payload type (MAC-level protocol). To match protocol type for VLAN encapsulated frames (0x8100 or 0x88a8), a vlan-encap property should be used.
 - `new_packet_mark` (String) Sets a new packet-mark value.

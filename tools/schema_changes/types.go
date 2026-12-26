@@ -362,6 +362,21 @@ func (t rosType) onlyInts() bool {
 	return len(t.Ints) > 0 && len(t.Words) == 0 && !t.Open && !t.Time && !t.String && !t.Other && !t.Decimal
 }
 
+// openWords are the words of an argument without syntax: they can be all that it takes, or a part. With numbers those
+// count as words, too (the version 4 or 5 of /ip/socks).
+func (t rosType) openWords(numbers bool) []string {
+	if !t.Open || t.Bool || t.Names || t.Other {
+		return nil
+	}
+	words := slices.Clone(t.Words)
+	for _, i := range t.Ints {
+		if numbers && i.Min == i.Max {
+			words = append(words, strconv.FormatInt(i.Min, 10))
+		}
+	}
+	return uniqueSorted(words)
+}
+
 // asksList is true when the syntax leaves open whether the argument takes one
 // value or several.
 func (t rosType) asksList() bool {

@@ -446,12 +446,18 @@ func TestGenerateInUse(t *testing.T) {
 // The documentation of a new resource says that a destroy leaves the values, where there is nothing to remove.
 func TestGenerateDestroyLeaves(t *testing.T) {
 	f := testFacts(t)
-	for name, want := range map[string]bool{
-		"routeros_ipv6_nd_settings": true,  // TestGenerateAdopted has an item that RouterOS makes.
-		"routeros_ipv6_dhcp_relay":  false, // The destroy removes it.
-		"routeros_ip_upnp":          false, // A resource from before says it in its own words, or not.
+	const extra = "extra: [{kind: own, set: %s, to: other(resSchema), why: A test.}]"
+	for _, tt := range []struct {
+		name, keys string
+		want       bool
+	}{
+		{"routeros_ipv6_nd_settings", "{}", true},                                 // TestGenerateAdopted has an item that RouterOS makes.
+		{"routeros_ipv6_nd_settings", fmt.Sprintf(extra, "DeleteContext"), false}, // It does something else.
+		{"routeros_ipv6_nd_settings", fmt.Sprintf(extra, "UpdateContext"), true},
+		{"routeros_ipv6_dhcp_relay", "{}", false}, // The destroy removes it.
+		{"routeros_ip_upnp", "{}", false},         // A resource from before says it in its own words, or not.
 	} {
-		g, err := f.generate(partWith(t, "../../resources/"+name, "{}"))
+		g, err := f.generate(partWith(t, "../../resources/"+tt.name, tt.keys))
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -459,8 +465,50 @@ func TestGenerateDestroyLeaves(t *testing.T) {
 			text := regexp.MustCompile(`" \+\s+"`).ReplaceAllString(f.value, "") // It is written in several lines.
 			return f.name == "Description" && strings.Contains(text, destroyLeaves)
 		})
-		if got != want {
-			t.Errorf("%s: %v, want %v", name, got, want)
+		if got != tt.want {
+			t.Errorf("%s, %s: %v, want %v", tt.name, tt.keys, got, tt.want)
+		}
+	}
+}
+
+// Words that are numbers are asked about as any others, and a name keeps the length that the syntax gives.
+func TestGenerateNumbersAndLengths(t *testing.T) {
+	f := testFacts(t)
+	const asked = "words: closed, if %s are all it takes, or open"
+	for _, tt := range []struct {
+		menu, arg, words string
+		existing         bool
+		want             string // in the attribute
+		gap              string
+	}{
+		{menu: "/ip/socks", arg: "version", gap: fmt.Sprintf(asked, "4, 5")},
+		{menu: "/ip/socks", arg: "version", words: "closed", want: `validation.StringInSlice([]string{"4", "5"}, false)`},
+		{menu: "/ip/socks", arg: "version", words: "open"},
+		{menu: "/ip/socks", arg: "version", existing: true},
+		{menu: "/ip/traffic-flow/target", arg: "version", words: "closed", want: `{"1", "5", "9", "ipfix"}`},
+		{menu: "/ip/socks/users", arg: "name", want: "validation.StringLenBetween(1, 255)"},
+		{menu: "/ip/socks/users", arg: "name", existing: true, want: `KeyName: PropName("A test.")`},
+		{menu: "/ip/pool", arg: "name", want: `KeyName: PropName("A test.")`},
+	} {
+		list := false
+		own := &ownPart{Resource: "routeros_test", Menu: tt.menu, Existing: tt.existing, Attributes: map[string]ownAttribute{
+			tt.arg: {Description: "A test.", List: &list, Words: tt.words}},
+			Removal: map[string][]string{"unknown": {tt.arg}}}
+		info, _ := f.info(tt.menu)
+		a, err := f.argument(own, info, tt.arg, tt.arg, "", false)
+		if got := err != nil && strings.Contains(err.Error(), asked[:len("words: closed")]); got != (tt.gap != "") || got && !strings.Contains(err.Error(), tt.gap) {
+			t.Errorf("%s %s, words %q: want %q, got %v", tt.menu, tt.arg, tt.words, tt.gap, err)
+		}
+		if a == nil {
+			t.Errorf("%s %s: no attribute: %v", tt.menu, tt.arg, err)
+			continue
+		}
+		text := a.helper
+		for _, field := range a.fields {
+			text += "\n" + field.name + ": " + field.value
+		}
+		if !strings.Contains(text, tt.want) || tt.want == "" && strings.Contains(text, "ValidateFunc") {
+			t.Errorf("%s %s, words %q, existing %t: want %q in\n%s", tt.menu, tt.arg, tt.words, tt.existing, tt.want, text)
 		}
 	}
 }

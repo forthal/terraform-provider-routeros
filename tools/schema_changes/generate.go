@@ -1338,13 +1338,13 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		gap("list: one value or several; the probe has not written %s of %s", arg, own.Menu)
 	}
 	words := t.closedEnum()
-	if t.Open && !t.Bool && len(t.Words) > 0 && !t.Names && !t.Other {
+	if all := t.openWords(!own.Existing); len(all) > 0 {
 		switch a.Words {
 		case "closed":
-			words = true
+			words, t.Words = true, all
 		case "open":
 		default:
-			gap("words: closed, if %s are all it takes, or open", strings.Join(t.Words, ", "))
+			gap("words: closed, if %s are all it takes, or open", strings.Join(all, ", "))
 		}
 	}
 	quoted := func() string { return goWords(t.Words) }
@@ -1524,7 +1524,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 
 	switch {
 	case a.Use != "":
-	case name == "name" && a.standard() && !secret:
+	case name == "name" && a.standard() && !secret && (own.Existing || validate == ""): // PropName has no check
 		if replaced {
 			out.helper = "KeyName: PropNameForceNewRw"
 		} else {
@@ -1816,7 +1816,7 @@ func (g *generated) body() string {
 	return b.String()
 }
 
-// destroyLeaves is in the documentation of a new resource that has nothing to remove.
+// destroyLeaves is in the documentation of a new resource that has nothing to remove, and no destroy of its own.
 const destroyLeaves = "`terraform destroy` leaves the values on the router."
 
 // resourceFields are the fields of the schema.Resource.
@@ -1824,7 +1824,8 @@ func (g *generated) resourceFields() []field {
 	o := g.own
 	var fields []field
 	description := o.Description
-	if !g.info.has("add") && !o.Existing {
+	ownDestroy := slices.ContainsFunc(o.Extra, func(c ownChange) bool { return c.Set == "DeleteContext" })
+	if !g.info.has("add") && !o.Existing && !ownDestroy {
 		description = strings.TrimSpace(description + " " + destroyLeaves)
 	}
 	if g.since != "" {

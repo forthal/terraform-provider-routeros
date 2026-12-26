@@ -28,6 +28,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_firewall_raw":            ResourceIpv6FirewallRaw,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,
+	"routeros_tool_graphing":                ResourceToolGraphing,
 	"routeros_user_manager_user_profile":    ResourceUserManagerUserProfile,
 }
 
@@ -103,6 +104,10 @@ var generatedClearingWays = map[string]map[string][]string{
 		"6":    {"min-poll"},
 		"none": {"auth-key"},
 		"yes":  {"iburst"},
+	},
+	"/tool/graphing": {
+		"300":  {"page-refresh"},
+		"5min": {"store-every"},
 	},
 }
 

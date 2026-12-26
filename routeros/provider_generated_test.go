@@ -269,6 +269,11 @@ var generatedClearedMenus = []clearedMenu{
 		max-poll=11 | 10
 		min-poll=4 | 6`,
 	},
+	{path: "/tool/graphing",
+		fields: `
+		page-refresh=600 | 300
+		store-every=24hours | 5min`,
+	},
 }
 
 // What the probe has tried, and could not measure.

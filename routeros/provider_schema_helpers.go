@@ -1093,11 +1093,11 @@ type networkForm struct {
 	first4, first6 bool // it keeps only the network, 192.0.2.0/24
 }
 
-// normal is the same text for what RouterOS shows alike.
+// normal is the same text for what RouterOS shows alike, and empty for what is no address.
 func (f networkForm) normal(s string) string {
 	network, negated, ok := parseNetwork(s)
 	if !ok {
-		return s
+		return ""
 	}
 	if network.Addr().Is4() && f.first4 || network.Addr().Is6() && f.first6 {
 		network = network.Masked()
@@ -1109,7 +1109,8 @@ func (f networkForm) normal(s string) string {
 }
 
 func (f networkForm) Equal(_, old, new string, _ *schema.ResourceData) bool {
-	return f.normal(old) == f.normal(new)
+	now := f.normal(new)
+	return now != "" && f.normal(old) == now
 }
 
 // singleHostEqual is for an argument that keeps only the network of 2001:db8::77/64, but all of 192.0.2.77/24.

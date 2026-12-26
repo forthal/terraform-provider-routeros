@@ -556,6 +556,14 @@ func (r *safeModeRouter) client() *safeModeClient {
 	return c
 }
 
+// patientClient is for a test in which every request gets an answer: a busy computer can take long for it.
+func (r *safeModeRouter) patientClient() *safeModeClient {
+	r.t.Helper()
+	c := r.client()
+	c.timeout, c.times.dial, c.times.timeout = 10*time.Second, 10*time.Second, time.Minute
+	return c
+}
+
 // inOneGroup makes the writes in their order, and lets the group start when all of them wait. Otherwise the load of
 // the computer, or a rule that works early, would split them into several groups.
 func inOneGroup(c *safeModeClient, writes ...func() error) []error {
@@ -987,7 +995,7 @@ func TestSafeModeGroupSize(t *testing.T) {
 		t.Run(comment, func(t *testing.T) {
 			t.Parallel()
 			r := newSafeModeRouter(t)
-			c := r.client()
+			c := r.patientClient()
 			c.times.join = time.Minute
 			for _, err := range safeModeAdd(c, slices.Repeat([]string{comment}, writes)...) {
 				if err != nil {
@@ -1037,7 +1045,7 @@ func TestSafeModeHistoryCount(t *testing.T) {
 	for _, last := range []int{0, 0xD, 0xFD, 0x400, 0xFFD, 0xDA0C} {
 		r := newSafeModeRouter(t)
 		r.fill(last, "old"+strings.Repeat("x", 10_000))
-		c := r.client()
+		c := r.patientClient()
 		s, err := c.open()
 		if err != nil {
 			t.Fatal(err)
@@ -1073,8 +1081,7 @@ func TestSafeModeHistoryTime(t *testing.T) {
 	t.Parallel()
 	const slow = 50 * time.Millisecond
 	r := newSafeModeRouter(t)
-	c := r.client()
-	c.times.dial = 5 * time.Second
+	c := r.patientClient()
 	s, err := c.open()
 	if err != nil {
 		t.Fatal(err)
@@ -1112,7 +1119,7 @@ func TestSafeModeHistoryCountRandom(t *testing.T) {
 			r.fill(last, "old")
 			gap := random.IntN(2) * random.IntN(700)
 			r.recorded += gap
-			c := r.client()
+			c := r.patientClient()
 			s, err := c.open()
 			if err != nil {
 				t.Fatal(err)
@@ -1166,7 +1173,7 @@ func TestSafeModeHistoryRefused(t *testing.T) {
 			}
 			return ""
 		}
-		c := r.client()
+		c := r.patientClient()
 		s, err := c.open()
 		if err != nil {
 			t.Fatal(err)

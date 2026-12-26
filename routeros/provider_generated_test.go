@@ -83,6 +83,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 	},
+	"/ip/smb/users": {
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+	},
 	"/ip/socks/access": {
 		item: MikrotikItem{"disabled": "yes"},
 		fields: `
@@ -190,6 +193,12 @@ var generatedClearedMenus = []clearedMenu{
 		item: MikrotikItem{"ranges": "198.51.100.1-198.51.100.9"},
 		fields: `
 		next-pool=lifecycle-a | none`,
+	},
+	{path: "/ip/smb/users",
+		item: MikrotikItem{"disabled": "yes", "name": "t012a"},
+		fields: `
+		password=t012a | empty
+		read-only=yes | no`,
 	},
 	{path: "/ip/socks",
 		needs: []unsettableNeed{

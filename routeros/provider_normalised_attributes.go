@@ -213,6 +213,19 @@ func zeroReadAs(word string) schema.SchemaDiffSuppressFunc {
 	})
 }
 
+// icmpForm is for icmp-options, a type and a code: RouterOS reads the type alone back
+// with the code 0 (0 as 0:0 on 7.24.8, 7.25.3 and 7.26rc4; TestAccIcmpTypeWithoutCode
+// asks for other types).
+var icmpForm = shortForm{
+	full: func(s string) string {
+		if s == "" || strings.Contains(s, ":") {
+			return s
+		}
+		return s + ":0"
+	},
+	equal: sameText,
+}
+
 // macForm is for a MAC address with a mask: without one, a new address gets a
 // full one (02:00:00:00:00:01/FF:FF:FF:FF:FF:FF).
 var macForm = shortForm{

@@ -106,11 +106,13 @@ func ResourceIpv6FirewallRaw() *schema.Resource {
 			Optional:    true,
 			Description: "The hop limit, compared as `equal:64`, `not-equal:64`, `less-than:64` or `greater-than:64`.",
 		},
+		// DiffSuppressFunc (own): RouterOS reads 0 back as 0:0, a type without a code.
 		"icmp_options": {
 			Type:     schema.TypeString,
 			Optional: true,
 			Description: "ICMPv6 type and code, such as `128:0`. Needs `protocol = \"icmpv6\"`. With `!` in front, all " +
 				"others.",
+			DiffSuppressFunc: icmpForm.suppress,
 		},
 		"in_bridge_port": {
 			Type:     schema.TypeString,

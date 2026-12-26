@@ -95,6 +95,8 @@ attributes:
   icmp_options:
     list: false
     description: ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: icmpForm.suppress, why: "RouterOS reads 0 back as 0:0, a type without a code."}
   in_bridge_port:
     list: false
     description: >-

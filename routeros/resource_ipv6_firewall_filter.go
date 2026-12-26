@@ -150,9 +150,10 @@ func ResourceIPv6FirewallFilter() *schema.Resource {
 			Description: "IPv6 TTL. Look at the Extras tab in the v6 filter rules.",
 		},
 		"icmp_options": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Matches ICMP type: code fields.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matches ICMP type: code fields.",
+			DiffSuppressFunc: icmpForm.suppress,
 		},
 		"in_bridge_port": {
 			Type:     schema.TypeString,

@@ -140,9 +140,10 @@ func ResourceIPv6FirewallNat() *schema.Resource {
 		KeyDynamic: PropDynamicRo,
 		// fragment, hotspot.
 		"icmp_options": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Matches ICMP type: code fields.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matches ICMP type: code fields.",
+			DiffSuppressFunc: icmpForm.suppress,
 		},
 		"in_bridge_port": {
 			Type:     schema.TypeString,

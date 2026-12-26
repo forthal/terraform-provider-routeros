@@ -157,9 +157,10 @@ func ResourceIPv6FirewallMangle() *schema.Resource {
 		},
 		KeyDynamic: PropDynamicRo,
 		"icmp_options": {
-			Type:        schema.TypeString,
-			Optional:    true,
-			Description: "Matches ICMP type: code fields.",
+			Type:             schema.TypeString,
+			Optional:         true,
+			Description:      "Matches ICMP type: code fields.",
+			DiffSuppressFunc: icmpForm.suppress,
 		},
 		"in_bridge_port": {
 			Type:     schema.TypeString,

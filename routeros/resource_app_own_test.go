@@ -196,6 +196,17 @@ func TestUpdateAppHiddenOldEnvironment(t *testing.T) {
 	}
 }
 
+// Nor as the old YAML text, although the environment is visible.
+func TestUpdateAppHiddenOldText(t *testing.T) {
+	staticTestSetVersion(t)
+	c := &refusingClient{staticTestClient: staticTestClient{items: []MikrotikItem{{".id": "*1", "name": "one", "yaml": hiddenSecret,
+		"environment": "web:THREE=3", "disabled": "true"}}}, refuses: func(n int, _ MikrotikItem) bool { return n == 2 }}
+	_, diags := testApplyWith(t, ResourceApp(), map[string]string{"yaml": "name: one\n"}, map[string]cty.Value{"yaml": cty.StringVal("name: one\ndescr: One\n")}, c)
+	if !diags.HasError() || !strings.Contains(diags[0].Summary, "may not see the old yaml") || len(c.writes) != 2 {
+		t.Errorf("%v after %v", diags, c.writes)
+	}
+}
+
 // The write of the new YAML text ends with an error. Where RouterOS took it, the old text and environment go back, and
 // where it did not, nothing else is written.
 func TestUpdateAppTextLost(t *testing.T) {

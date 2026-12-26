@@ -317,6 +317,10 @@ func TestWebserverIndexOffAgain(t *testing.T) {
 	try("the second write is refused", "no", "!"+apply, "yes", []string{first, second}, "turning it off again failed", webserverPath)
 	const guarded = "resource \"routeros_ip_service_webserver\" \"test\" {\n  webfig_plain = true\n  lifecycle {\n    prevent_destroy = true\n  }\n}\n"
 	tf.contains(tf.run(NewProviderServer, guarded, "plan"), "1 to add, 0 to change, 0 to destroy", "!tainted")
+	lost = true
+	try("both writes fail", "no", "!"+apply, "yes", []string{first, second}, "interrupted", "turning it off again failed")
+	lost = false
+
 	// A resource that was there before stays in the state.
 	delete(f.refuses, "index-plain=no")
 	tf.contains(tf.run(NewProviderServer, with("webfig_plain = false"), apply), "1 added")

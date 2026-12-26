@@ -47,12 +47,20 @@ type hungRequest struct {
 type sentItem struct {
 	path, id string
 	values   map[string][]string
+	removed  bool // RouterOS has confirmed it
 }
 
 func newSentItem(path, id string, item MikrotikItem) *sentItem {
-	i := &sentItem{path, id, map[string][]string{}}
+	i := &sentItem{path: path, id: id, values: map[string][]string{}}
 	i.send(item)
 	return i
+}
+
+// named tells whether a change or a removal is of this item: REST has the number in the path, and the API in the item or
+// the query. A certificate and a file have a remove of their own.
+func (i *sentItem) named(url *URL, item MikrotikItem) bool {
+	return url.Path == i.path+"/"+i.id || (url.Path == i.path || url.Path == i.path+"/remove") &&
+		(item[".id"] == i.id || item["numbers"] == i.id || slices.Contains(url.Query, "=.id="+i.id))
 }
 
 func (i *sentItem) send(item MikrotikItem) {
@@ -132,11 +140,13 @@ func (c hangClient) SendRequest(method crudMethod, url *URL, item MikrotikItem, 
 			c.watch.created = append(c.watch.created, newSentItem(url.Path, id, item))
 		}
 	}
-	if method == crudUpdate {
-		for _, i := range c.watch.created {
-			if url.Path == i.path+"/"+i.id || url.Path == i.path && item[".id"] == i.id {
-				i.send(item)
-			}
+	for _, i := range c.watch.created {
+		switch {
+		case !i.named(url, item):
+		case method == crudUpdate:
+			i.send(item)
+		case method == crudDelete || method == crudRemove:
+			i.removed = i.removed || err == nil
 		}
 	}
 	return err
@@ -175,7 +185,7 @@ type hangReport interface {
 
 // afterHang names the requests, waits until their menus answer again, and removes what the test has added. Somebody else
 // can work on the router meanwhile, and after a restart the items can have other IDs: so it removes only an item that has
-// everything the test sent, and reports the others.
+// everything the test sent, and reports the others, also one that is gone.
 func (w *hangWatch) afterHang(t hangReport) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
@@ -221,10 +231,14 @@ func (w *hangWatch) afterHang(t hangReport) {
 		}
 	}
 	for _, i := range slices.Backward(w.created) {
+		if i.removed {
+			continue
+		}
 		id := &ItemId{Id, i.id}
 		found, err := ReadItems(id, i.path, c)
 		if err == nil && len(*found) == 0 {
-			continue // The test has removed it.
+			t.Errorf("%s of %s, which the test had added, is not there, and RouterOS has not confirmed a removal: it can be left under another number", i.id, i.path)
+			continue
 		}
 		if err == nil && !i.is((*found)[0]) {
 			t.Errorf("%s of %s was not removed: it does not have the values that the test sent for its item with that number", i.id, i.path)
@@ -252,7 +266,7 @@ func (w *hangWatch) findAdded(t hangReport, request hungRequest, items []Mikroti
 		id := item[".id"]
 		there[id] = true
 		_, old := request.before[id]
-		known := slices.ContainsFunc(w.created, func(i *sentItem) bool { return i.path == path && i.id == id })
+		known := slices.ContainsFunc(w.created, func(i *sentItem) bool { return i.path == path && i.id == id && !i.removed })
 		if !old && !known && !BoolFromMikrotikJSON(item["dynamic"]) {
 			added, ids = append(added, item), append(ids, id)
 		}
@@ -292,6 +306,8 @@ type menuClient struct {
 	blind bool // the menu cannot be read
 	waits func()
 	sent  []crudMethod
+	// refuses is for a removal.
+	refuses bool
 }
 
 type lostAnswer struct{ error }
@@ -323,6 +339,10 @@ func (c *menuClient) SendRequest(method crudMethod, _ *URL, item MikrotikItem, r
 	case crudUpdate:
 		if c.hangs {
 			return lostAnswer{errors.New("no answer")}
+		}
+	case crudDelete, crudRemove:
+		if c.refuses {
+			return errors.New("in use")
 		}
 	}
 	return nil
@@ -460,6 +480,114 @@ func TestAfterHangCreated(t *testing.T) {
 					t.Errorf("%d item(s) left", left)
 				}
 			})
+		}
+	}
+}
+
+// An item that is gone has another number now, unless RouterOS has confirmed that it removed it.
+func TestAfterHangGone(t *testing.T) {
+	const path = "/ip/pool"
+	item := MikrotikItem{"name": "lifecycle"}
+	for _, tt := range []struct {
+		name    string
+		remove  crudMethod
+		url     *URL
+		item    MikrotikItem
+		refused bool
+		want    string // the second error
+	}{
+		{name: "nobody removed it", want: "*1 of " + path + ", which the test had added, is not there"},
+		{name: "removed over REST", remove: crudDelete, url: &URL{Path: path + "/*1"}},
+		{name: "removed over the API", remove: crudDelete, url: &URL{Path: path, Query: []string{"=.id=*1"}}},
+		{name: "removed as a file", remove: crudRemove, url: &URL{Path: path + "/remove"}, item: MikrotikItem{".id": "*1"}},
+		{name: "removed as a certificate", remove: crudRemove, url: &URL{Path: path}, item: MikrotikItem{"numbers": "*1"}},
+		{name: "another one was removed", remove: crudDelete, url: &URL{Path: path + "/*11"}, want: "*1 of " + path + ", which"},
+		{name: "one of another menu was removed", remove: crudDelete, url: &URL{Path: "/ip/vrf/*1"}, want: "*1 of " + path + ", which"},
+		{name: "RouterOS refused to", remove: crudDelete, url: &URL{Path: path + "/*1"}, refused: true, want: "*1 of " + path + ", which"},
+	} {
+		t.Run(tt.name, func(t *testing.T) {
+			f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycle{path: path}})
+			// Somebody else can have its number by now.
+			admin := MikrotikItem{".id": "*7", "name": "lifecycle"}
+			if tt.want == "" {
+				admin[".id"] = "*1"
+			}
+			f.menus[path] = []MikrotikItem{admin}
+			router := &menuClient{}
+			watch := &hangWatch{menu: path}
+			c := hangClient{router, watch}
+			if err := c.SendRequest(crudCreate, &URL{Path: path}, item, &MikrotikItem{}); err != nil {
+				t.Fatal(err)
+			}
+			if tt.url != nil {
+				router.refuses = tt.refused
+				if err := c.SendRequest(tt.remove, tt.url, tt.item, nil); (err != nil) != tt.refused {
+					t.Fatalf("the removal: %v", err)
+				}
+			}
+			router.hangs = true
+			if err := c.SendRequest(crudUpdate, &URL{Path: path + "/*9"}, item, nil); !timedOut(err) {
+				t.Fatalf("the change: %v", err)
+			}
+			watch.wantAfterHang(t, "has not answered PATCH "+path, tt.want)
+			if len(f.menus[path]) != 1 {
+				t.Error("the item of somebody else is gone")
+			}
+		})
+	}
+}
+
+// An item that RouterOS confirmed while the add was waiting is no second new one. A number of an item that the test has
+// removed is new.
+func TestAfterHangConfirmedMeanwhile(t *testing.T) {
+	const path = "/ip/pool"
+	for _, removed := range []bool{false, true} {
+		f := testFakeRouter(t, &lifecycleRun{lifecycle: lifecycle{path: path}})
+		first, second := MikrotikItem{"name": "lifecycle-a"}, MikrotikItem{"name": "lifecycle-b"}
+		watch := &hangWatch{menu: path}
+		c := hangClient{&menuClient{hangs: true, waits: func() {
+			other := hangClient{&menuClient{}, watch}
+			if err := other.SendRequest(crudCreate, &URL{Path: path}, second, &MikrotikItem{}); err != nil {
+				t.Error(err)
+			}
+			if removed {
+				if err := other.SendRequest(crudDelete, &URL{Path: path + "/*1"}, nil, nil); err != nil {
+					t.Error(err)
+				}
+			}
+		}}, watch}
+		if err := c.SendRequest(crudCreate, &URL{Path: path}, first, &MikrotikItem{}); !timedOut(err) {
+			t.Fatalf("the add: %v", err)
+		}
+		f.menus[path] = []MikrotikItem{{".id": "*1", "name": "lifecycle-b"}, {".id": "*2", "name": "lifecycle-a"}}
+		if removed {
+			f.menus[path] = []MikrotikItem{{".id": "*1", "name": "lifecycle-a"}}
+		}
+		watch.wantAfterHang(t, "has not answered PUT "+path)
+		if len(f.menus[path]) > 0 {
+			t.Errorf("removed %v: left %v", removed, f.menus[path])
+		}
+	}
+}
+
+// What RouterOS writes in its own way is the same item: yes, the order of a list, capital letters.
+func TestSentItemIs(t *testing.T) {
+	shown := MikrotikItem{".id": "*1", "disabled": "true", "connection-state": "established,new", "src-mac-address": "02:00:00:00:00:AB", "chain": "forward"}
+	for _, tt := range []struct {
+		name string
+		sent MikrotikItem
+		want bool
+	}{
+		{"as it is shown", MikrotikItem{"chain": "forward", "disabled": "yes"}, true},
+		{"another order", MikrotikItem{"connection-state": "new,established"}, true},
+		{"small letters", MikrotikItem{"src-mac-address": "02:00:00:00:00:ab"}, true},
+		{"a part of a list", MikrotikItem{"connection-state": "new"}, false},
+		{"another value", MikrotikItem{"chain": "forward", "disabled": "no"}, false},
+		{"nothing sent", MikrotikItem{}, false},
+		{"nothing sent that an item shows", MikrotikItem{"place-before": "*1"}, false},
+	} {
+		if got := newSentItem("/ip/firewall/filter", "*1", tt.sent).is(shown); got != tt.want {
+			t.Errorf("%s: %v", tt.name, got)
 		}
 	}
 }

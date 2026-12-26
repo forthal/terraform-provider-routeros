@@ -579,7 +579,11 @@ that `cleared/` has as `unknown` is measured again, one with a verdict is not.
 change of the probe, to see that its verdicts are the same and that it puts everything
 back. Leave the files in `cleared/` where they are for it: the probe reads there what it
 can put back. Read the difference before you commit it: a verdict that is `unknown` now is
-not wrong, the probe is only more careful. The probe
+not wrong, the probe is only more careful. At its end every run names the answers of earlier
+ones that it has not itself (`answer(s) of an earlier run that this one has not`): RouterOS
+refused the value this time, or an own part allows less. A reason must not take the place of
+a measurement without a word, so put such a line back, unless the measurement was wrong, as
+the `max-neighbor-entries` that depends on the memory of the router. The probe
 writes its files after each menu, so that a run that is stopped, or takes more than
 three hours, keeps the menus that are done.
 

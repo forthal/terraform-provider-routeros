@@ -1,6 +1,7 @@
 package routeros
 
 import (
+	"cmp"
 	"fmt"
 	"os"
 	"slices"
@@ -17,9 +18,10 @@ import (
 // on 7.24.8, 7.25.3 and 7.26rc4). other is another value, as RouterOS shows it.
 type zeroWord struct {
 	resource, attribute, word, other string
-	time                             bool // there are more zeros than 0
-	removed                          bool // left out, it goes back to its Default; else the router keeps the value
-	notShown                         bool // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
+	time                             bool   // there are more zeros than 0
+	removed                          bool   // left out, it goes back to its Default; else the router keeps the value
+	notShown                         bool   // RouterOS leaves it out of the reply after a 0, so the state keeps the 0: word is 0
+	found                            string // the value of a new router, where the 0 is another one: the last step writes it
 }
 
 // zeroWordGroup has resources that one router can have together, with what each needs next to its zeroWord.
@@ -42,6 +44,7 @@ var zeroWordGroups = []zeroWordGroup{
 		{resource: "routeros_ip_hotspot", attribute: "login_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ip_hotspot_user_profile", attribute: "idle_timeout", word: "none", other: "10s", time: true},
 		{resource: "routeros_ipv6_dhcp_relay", attribute: "delay_threshold", word: "none", other: "10s", time: true},
+		{resource: "routeros_ip_dhcp_server_alert", attribute: "alert_timeout", word: "none", other: "10s", time: true},
 	}, bodies: map[string]string{
 		"routeros_interface_bonding":       `name = "zero-bonding"` + "\n" + `slaves = ["ether3", "ether4"]`,
 		"routeros_interface_bridge":        `name = "zero-bridge"`,
@@ -53,10 +56,33 @@ var zeroWordGroups = []zeroWordGroup{
 		"routeros_ip_dhcp_relay":           `name = "zero"` + "\n" + `dhcp_server = ["192.0.2.1"]` + "\n" + zeroWordBridge,
 		"routeros_ip_hotspot":              `name = "zero"` + "\n" + `disabled = true` + "\n" + zeroWordBridge,
 		"routeros_ip_hotspot_user_profile": `name = "zero"`,
+		"routeros_ip_dhcp_server_alert":    `disabled = true` + "\n" + zeroWordBridge,
 		"routeros_ipv6_dhcp_relay":         `name = "zero"` + "\n" + `dhcp_server = ["2001:db8::1"]` + "\n" + zeroWordBridge,
 	}},
+	{name: "firewall", words: []zeroWord{
+		{resource: "routeros_ip_firewall_filter", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ip_firewall_mangle", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true, removed: true},
+		{resource: "routeros_ip_firewall_nat", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ip_firewall_raw", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_filter", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_mangle", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_nat", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+		{resource: "routeros_ipv6_firewall_raw", attribute: "address_list_timeout", word: "none-dynamic", other: "10s", time: true},
+	}, bodies: map[string]string{
+		"routeros_ip_firewall_filter":   zeroWordRule,
+		"routeros_ip_firewall_mangle":   zeroWordRule,
+		"routeros_ip_firewall_nat":      zeroWordRule,
+		"routeros_ip_firewall_raw":      zeroWordRule,
+		"routeros_ipv6_firewall_filter": zeroWordRule,
+		"routeros_ipv6_firewall_mangle": zeroWordRule,
+		"routeros_ipv6_firewall_nat":    zeroWordRule,
+		"routeros_ipv6_firewall_raw":    zeroWordRule,
+	}},
 	{name: "e-mail", words: []zeroWord{
-		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true},
+		{resource: "routeros_tool_email", attribute: "port", word: "0", other: "2525", notShown: true, found: "25"},
+	}},
+	{name: "dhcp-server", words: []zeroWord{
+		{resource: "routeros_ip_dhcp_server_config", attribute: "store_leases_disk", word: "immediately", other: "10s", time: true, found: "5m"},
 	}},
 	{name: "wireless", pkg: "wireless", words: []zeroWord{
 		{resource: "routeros_capsman_aaa", attribute: "interim_update", word: "disabled", other: "10s", time: true},
@@ -80,10 +106,17 @@ var zeroWordGroups = []zeroWordGroup{
 	}},
 }
 
+// A rule in a chain of its own, which no packet reaches. RouterOS shows the timeout only
+// with an action that adds to a list.
+const zeroWordRule = `chain = "zero"
+disabled = true
+action = "add-dst-to-address-list"
+address_list = "zero"`
+
 const zeroWordBridge = `interface = routeros_interface_bridge.zero.name`
 
 // zeroWordSettings are the menus without items.
-var zeroWordSettings = []string{"/caps-man/aaa", "/tool/e-mail"}
+var zeroWordSettings = []string{"/caps-man/aaa", "/ip/dhcp-server/config", "/tool/e-mail"}
 
 func (z zeroWord) path() string {
 	path, _ := testAccProvider.ResourcesMap[z.resource].Schema[MetaResourcePath].Default.(string)
@@ -156,8 +189,8 @@ func (g zeroWordGroup) config(value func(zeroWord) string) string {
 }
 
 // steps write 0, another value, nothing, and 0 again. The plan after each apply has to be
-// empty, which resource.Test looks at itself. The last step leaves the settings of the
-// router as they were.
+// empty, which resource.Test looks at itself. The last 0 is what a new router has in the
+// settings of CAPsMAN; where it is not (found), one more step writes that value.
 func (g zeroWordGroup) steps() []resource.TestStep {
 	step := func(value, shown func(zeroWord) string) resource.TestStep {
 		var checks []resource.TestCheckFunc
@@ -169,7 +202,7 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 	zero := func(zeroWord) string { return "0" }
 	word := func(z zeroWord) string { return z.word }
 	other := func(z zeroWord) string { return z.other }
-	return []resource.TestStep{
+	steps := []resource.TestStep{
 		step(zero, word),
 		step(other, other),
 		step(func(zeroWord) string { return "" }, func(z zeroWord) string {
@@ -181,6 +214,11 @@ func (g zeroWordGroup) steps() []resource.TestStep {
 		step(other, other),
 		step(zero, word),
 	}
+	if slices.ContainsFunc(g.words, func(z zeroWord) bool { return z.found != "" }) {
+		found := func(z zeroWord) string { return cmp.Or(z.found, "0") }
+		steps = append(steps, step(found, func(z zeroWord) string { return cmp.Or(z.found, z.word) }))
+	}
+	return steps
 }
 
 func (g zeroWordGroup) destroyed(s *terraform.State) error {
@@ -200,6 +238,9 @@ func TestAccZeroReadAsWord(t *testing.T) {
 	for _, g := range zeroWordGroups {
 		for _, name := range testNames {
 			t.Run(g.name+" "+name, func(t *testing.T) {
+				if g.name == "dhcp-server" { // The Defaults of the resource go to the router, too.
+					testRestoreItem(t, "/ip/dhcp-server/config", nil, "accounting", "interim-update", "radius-password", "store-leases-disk")
+				}
 				resource.Test(t, resource.TestCase{
 					PreCheck: func() {
 						testAccPreCheck(t)

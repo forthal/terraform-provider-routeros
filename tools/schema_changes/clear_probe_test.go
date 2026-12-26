@@ -3,6 +3,7 @@ package main
 import (
 	"cmp"
 	"context"
+	"errors"
 	"fmt"
 	"maps"
 	"os"
@@ -35,6 +36,8 @@ type clearRouter struct {
 	noGet []string
 	// noExport is what the router answers instead of an export.
 	noExport string
+	// goodExports is how many come all the same before that.
+	goodExports int
 	// emptyExports is how many exports come without a setting, by mistake.
 	emptyExports int
 	// lateExports is how many of them leave out the hidden arguments.
@@ -189,7 +192,7 @@ func (f *clearRouter) run(_ context.Context, s ...string) ([]map[string]string, 
 				line += fmt.Sprintf(" %s=%s", k, f.settings[k])
 			}
 		}
-		if f.noExport != "" {
+		if f.noExport != "" && f.exports > f.goodExports {
 			return nil, map[string]string{"ret": f.noExport}, nil
 		}
 		// As RouterOS 7.25.3 writes it: with the defaults alone there is only the header.
@@ -316,10 +319,10 @@ func TestClearMenu(t *testing.T) {
 			t.Errorf("%s: measured", arg)
 		}
 	}
-	// No argument was measured on an item that was added with it.
+	// No argument was measured on an item that was added with it. What add requires is only read.
 	for id, written := range f.written {
 		for _, arg := range written {
-			if slices.Contains(f.addedBy[id], arg) {
+			if arg != f.required && slices.Contains(f.addedBy[id], arg) {
 				t.Errorf("%s was written to an item added with it (%v)", arg, f.addedBy[id])
 			}
 		}
@@ -399,8 +402,10 @@ func TestClearSettingsDefaults(t *testing.T) {
 	defaults := map[string]string{"enabled": "no", "auth": "none"}
 	for name, tt := range map[string]struct {
 		noExport  string
+		good      int
 		want      map[string]string
 		untouched string
+		failed    bool
 	}{
 		"defaults": {want: map[string]string{
 			"enabled": "cleared ways=no value=yes items=as%20found,others%20changed new=false,false",
@@ -411,18 +416,24 @@ func TestClearSettingsDefaults(t *testing.T) {
 			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: yes written, and nothing shows it, no is what a new item has",
 			"filter":  "unknown # print does not show it, and no export has shown a setting, so it may have a value that could not be put back",
 		}},
-		"an error": {noExport: "bad command name export (line 1 column 4)", untouched: "enabled", want: map[string]string{
+		"an error": {noExport: "bad command name export (line 1 column 4)", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": "unknown # the router gives no export of the menu: bad command name export (line 1 column 4)",
 		}},
-		"an error as a comment": {noExport: "# software id = \r\n#error exporting \"/m\" (timeout)\r\n", untouched: "enabled", want: map[string]string{
+		"an error as a comment": {noExport: "# software id = \r\n#error exporting \"/m\" (timeout)\r\n", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": `unknown # the router gives no export of the menu: #error exporting "/m" (timeout)`,
 		}},
-		"an error with a value": {noExport: "failure: secret=abc", untouched: "enabled", want: map[string]string{
+		"an error with a value": {noExport: "failure: secret=abc", untouched: "enabled", failed: true, want: map[string]string{
 			"enabled": "unknown # the router gives no export of the menu: it does not begin with the menu",
+		}},
+		"an error after the first one": {noExport: "bad command name export (line 1 column 4)", good: 1, untouched: "filter", failed: true, want: map[string]string{
+			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: bad command name export (line 1 column 4)",
+		}},
+		"an error after a write": {noExport: "bad command name export (line 1 column 4)", good: 2, untouched: "filter", failed: true, want: map[string]string{
+			"enabled": "unknown # measured on 0 item(s), and it takes two: as found: bad command name export (line 1 column 4)",
 		}},
 	} {
 		t.Run(name, func(t *testing.T) {
-			f := &clearRouter{t: t, settings: maps.Clone(defaults), noExport: tt.noExport,
+			f := &clearRouter{t: t, settings: maps.Clone(defaults), noExport: tt.noExport, goodExports: tt.good,
 				defaults: func(map[string]string) map[string]string { return defaults },
 				set: map[string]func(map[string]string, string) (string, error){"filter": by("!"),
 					"auth": func(_ map[string]string, v string) (string, error) {
@@ -440,6 +451,9 @@ func TestClearSettingsDefaults(t *testing.T) {
 			for arg, want := range tt.want {
 				if line := got[arg].line("/m " + arg); line != "/m "+arg+" "+want {
 					t.Errorf("got  %s\nwant /m %s %s", line, arg, want)
+				}
+				if got[arg].Obs == clearUnknown && got[arg].failed != tt.failed {
+					t.Errorf("%s: failed %v", arg, got[arg].failed)
 				}
 			}
 			if slices.Contains(f.written[""], tt.untouched) {
@@ -752,6 +766,83 @@ func TestNothingMeasured(t *testing.T) {
 	unknown := map[string]clearBehavior{"/a x": {Obs: clearUnknown, Why: "."}}
 	if measured(unknown) || measured(nil) || !measured(map[string]clearBehavior{"/a x": unknown["/a x"], "/a y": {Obs: clearNever}}) {
 		t.Error("measured")
+	}
+}
+
+// Such a menu fails the run only where another run could tell more.
+func TestAnswersEnough(t *testing.T) {
+	two := map[string]clearBehavior{"/a x": {Obs: clearUnknown}, "/a y": {Obs: clearUnknown}}
+	one := map[string]clearBehavior{"/a x": {Obs: clearUnknown}}
+	shown := map[string]string{"1": "1", "2": "2"}
+	for name, tt := range map[string]struct {
+		cleared map[string]clearBehavior
+		reads   readAnswers
+		want    bool
+	}{
+		"nothing at all":                         {two, readAnswers{why: "no sample value"}, false},
+		"values read, and no more":               {two, readAnswers{shown: shown}, false},
+		"only why it was not asked":              {two, readAnswers{shown: shown, by: map[string]string{byNot: "no other value"}}, false},
+		"kept":                                   {two, readAnswers{by: map[string]string{byAny: goneName}}, true},
+		"changed by another one":                 {two, readAnswers{by: map[string]string{"y": ""}}, true},
+		"one argument, written and read":         {one, readAnswers{shown: shown}, true},
+		"one argument, and nothing read":         {one, readAnswers{why: "no sample value"}, false},
+		"a new item was asked, and nothing more": {two, readAnswers{fresh: shown}, false},
+	} {
+		if got := answersEnough(probeResults{cleared: tt.cleared, reads: map[string]readAnswers{"/a x": tt.reads}}); got != tt.want {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+	if answersEnough(probeResults{cleared: one}) {
+		t.Error("no answer is enough")
+	}
+	// A menu of items, such as /ip/reverse-proxy: what add requires was read, and is not among
+	// those that something clears.
+	read, refused := readAnswers{shown: shown}, readAnswers{why: "input does not match any value of vrf"}
+	for name, tt := range map[string]struct {
+		reads   map[string]readAnswers
+		guarded bool
+		want    bool
+	}{
+		"no value of those that are left":        {map[string]readAnswers{"/a port": read, "/a x": refused}, false, true},
+		"one of them took a value":               {map[string]readAnswers{"/a port": read, "/a x": read}, false, false},
+		"one took a value, and the guard is why": {map[string]readAnswers{"/a port": read, "/a x": read}, true, true},
+		"nothing read":                           {map[string]readAnswers{"/a port": refused, "/a x": refused}, false, false},
+	} {
+		cleared := map[string]clearBehavior{"/a x": {Obs: clearUnknown, guarded: tt.guarded}, "/a y": {Obs: clearUnknown}}
+		if got := answersEnough(probeResults{cleared: cleared, reads: tt.reads}); got != tt.want {
+			t.Errorf("%s: %v, want %v", name, got, tt.want)
+		}
+	}
+	// One argument, next to one that add requires: two items can differ in that one.
+	if answersEnough(probeResults{cleared: one, reads: map[string]readAnswers{"/a port": read, "/a x": read}}) {
+		t.Error("the only argument that something clears took a value, and was not measured")
+	}
+	// What the settings do to each other says nothing about a measurement that went wrong.
+	kept := readAnswers{shown: shown, by: map[string]string{byAny: goneName}}
+	for _, reads := range []map[string]readAnswers{{"/a x": kept, "/a y": kept}, {"/a port": read, "/a x": refused}, {"/a x": read}} {
+		failed := map[string]clearBehavior{"/a x": {Obs: clearUnknown, failed: true}}
+		if answersEnough(probeResults{cleared: failed, reads: reads}) {
+			t.Errorf("the measurement went wrong, and %v is enough", reads)
+		}
+	}
+}
+
+// The probe tells a measurement that went wrong from an answer of RouterOS.
+func TestClearVerdictFailed(t *testing.T) {
+	broken := notMeasured("", fmt.Errorf("x, written a second time: %w", notTold{errors.New("timeout")}))
+	refused := notMeasured("no item without it: ", errors.New("input does not match any value of x"))
+	for name, tt := range map[string]struct {
+		results []clearResult
+		want    bool
+	}{
+		"both":           {[]clearResult{broken, broken}, true},
+		"one of them":    {[]clearResult{refused, broken}, true},
+		"refused":        {[]clearResult{refused, refused}, false},
+		"measured twice": {[]clearResult{{ways: []string{"unset"}}, {ways: []string{"unset"}}, broken}, false},
+	} {
+		if b := clearVerdict([]string{"needed", "other", "full"}, tt.results); b.failed != tt.want {
+			t.Errorf("%s: %+v, want %v", name, b, tt.want)
+		}
 	}
 }
 

@@ -20,7 +20,7 @@ skipped:
 removal:
   "no": [log]
   unknown: [action]
-  keep: [address_list_timeout, disabled]
+  keep: [address_list_timeout]
 example: |
   resource "routeros_ipv6_firewall_raw" "bogons" {
     chain            = "prerouting"
@@ -54,6 +54,8 @@ attributes:
     description: >-
       How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody
       removes it. RouterOS shows it only with the actions that add to a list.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: 'NotUserProvidedOr(timeOrWordEqual("none-dynamic"))', why: RouterOS reads 0 back as none-dynamic.}
   chain:
     description: >-
       The chain of the rule: `prerouting`, `output`, or another name, which makes a chain for `jump_target`.
@@ -83,6 +85,7 @@ attributes:
       The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. Always
       write it: without it a rule keeps the one it has on the router, and that shows no change. With `!` in front of
       every value, all others.
+    reads: {none: "A rule keeps the mode it has when the headers come without one, and a new one has none then (7.24.8, 7.25.3 and 7.26rc4). The plan warns about headers without a mode (validateHeaders)."}
     own:
       - {kind: own, set: Type, to: schema.TypeList, why: "The probe wrote two values with a mode each, and only the last one can have it."}
       - {kind: own, set: Elem, to: NegatableListElem(), why: "The last value can end in a mode."}  # until the standard has it: words and lists with a `!`
@@ -93,6 +96,7 @@ attributes:
   icmp_options:
     list: false
     description: ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others.
+    reads: {"0": "The probe wrote it over 128:0, and a rule keeps the code it has had; a new one keeps the type as it is (7.24.8, 7.25.3 and 7.26rc4). newFirewallRule has an update send every code (icmpType)."}
   in_bridge_port:
     list: false
     description: >-
@@ -235,7 +239,7 @@ test:
   values:
     action: ["add-src-to-address-list", "add-dst-to-address-list"]
     address_list: ["lifecycle-a", "lifecycle-b"]
-    address_list_timeout: ["1m", "2m"]
+    address_list_timeout: ["1m", "none-dynamic"]
     chain: ["lifecycle", "lifecycle-changed"]
     comment: ["lifecycle", "lifecycle changed"]
     content: ["abc", "!def"]
@@ -280,6 +284,7 @@ test:
     tls_host: ["a.example.com", "!*.example.com"]
     tos: ["16", "32"]
   spelled:
+    address_list_timeout: {as: "0", why: RouterOS makes none-dynamic of a time of 0.}
     dst_address: {as: "!2001:db8:2::1", why: RouterOS shows a single address with its length.}
     src_address: {as: "2001:DB8:4:0::77/64", why: RouterOS keeps only the network and the short form of an address.}
   # What cannot be in one rule with the values above: a test of its own for each.

@@ -207,6 +207,9 @@ var noMatchers = map[string][]string{
 	"/ipv6/firewall/nat": {"address_list", "comment", "jump_target", "log_prefix", "place_before", "to_address", "to_ports"},
 }
 
+// Protects tells the generator the same of an attribute.
+func Protects(menu, attribute string) bool { return protects(menu, attribute) }
+
 // protects tells whether an attribute that is cleared, or set to a default, protected
 // the router or its clients.
 func protects(path, name string) bool {

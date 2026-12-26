@@ -95,12 +95,12 @@ func TestGenerateAddressWithoutAnswer(t *testing.T) {
 	const stops = "src_address: DiffSuppressFunc and ValidateFunc: what RouterOS makes of an address: "
 	const compare, check = "{kind: own, set: DiffSuppressFunc, to: x, why: A test.}", `{kind: own, set: ValidateFunc, to: "", why: A test.}`
 	for _, tt := range []struct{ resource, menu, why, own, gap string }{
-		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", "", "it was not measured (-list-probe -menu /interface/bridge/nat)"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", "", "the probe says nothing about it (-list-probe -menu /interface/bridge/nat)"},
 		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "RouterOS took none", "", "RouterOS took none"},
-		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare, "it was not measured"},
-		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", check, "it was not measured"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare, "the probe says nothing about it"},
+		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", check, "the probe says nothing about it"},
 		{"routeros_interface_bridge_nat", "/interface/bridge/nat", "", compare + ", " + check, ""},
-		{"routeros_ipv6_firewall_raw", "/ipv6/firewall/raw", "", "", "it was not measured"}, // The matchers of a firewall have a comparison.
+		{"routeros_ipv6_firewall_raw", "/ipv6/firewall/raw", "", "", "the probe says nothing about it"}, // The matchers of a firewall have a comparison.
 	} {
 		f := testFacts(t)
 		for _, answers := range f.addresses {
@@ -283,6 +283,10 @@ func TestGenerateAddressByHand(t *testing.T) {
 	} {
 		f := testFacts(t)
 		own := partWith(t, "../../resources/"+tt.resource, "attributes: {"+tt.attribute+": {list: false, description: A test., own: [{kind: own, "+tt.entry+", why: A test.}]}}")
+		for name, a := range own.Attributes { // testFacts has no reads that these are for.
+			a.Reads = nil
+			own.Attributes[name] = a
+		}
 		_, err := f.generate(own)
 		if tt.gap == "" && err != nil || tt.gap != "" && (err == nil || !strings.Contains(err.Error(), tt.gap)) {
 			t.Errorf("%s %s, %s: want %q, got %v", tt.resource, tt.attribute, tt.entry, tt.gap, err)
@@ -323,6 +327,7 @@ func TestGenerateAddressList(t *testing.T) {
 	for _, dump := range f.syntax {
 		dump[menu+" "+arg] = words("see documentation")
 	}
+	f.reads = restRead(t, f, map[string]map[string]readAnswers{"1": {menu + " " + arg: {shown: map[string]string{"2001:db8::1": "2001:db8::1"}}}})
 	same := map[string]string{"2001:db8::1": "2001:db8::1", "2001:DB8:0:0::1": "2001:db8::1", "2001:db8::1/128": addressRefused}
 	for name, tt := range map[string]struct {
 		shown     map[string]string
@@ -330,7 +335,7 @@ func TestGenerateAddressList(t *testing.T) {
 	}{
 		"in the short form": {same, "DiffSuppressFunc: addressListEqual,", ""},
 		"as a network":      {map[string]string{"2001:db8::1": "2001:db8::1/128", "2001:db8::1/128": "2001:db8::1/128"}, "", "the list needs singleHostEqual for each value"},
-		"not asked":         {nil, "", "it was not measured"},
+		"not asked":         {nil, "", "the probe says nothing about it"},
 	} {
 		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {dns_server: {description: A test., list: true, order: nothing, quiet: true}}")
 		own.Removal["empty"] = append(own.Removal["empty"], "dns_server")
@@ -372,6 +377,7 @@ func TestGeneratePrivateKey(t *testing.T) {
 		for _, dump := range f.syntax {
 			dump[menu+" "+tt.arg] = dump[menu+" on-alert"]
 		}
+		f.reads = restRead(t, f, nil)
 		g, err := f.generate(own)
 		if err != nil {
 			t.Fatal(err)

@@ -313,3 +313,16 @@
 /app/settings registry-mirrors *:192.0.2.1 ghcr.io:192.0.2.2 # https://manual.mikrotik.com/docs/cli-reference/app/settings/, not tried
 /interface/lte/settings link-recovery-timer 86400 43200 # https://manual.mikrotik.com/docs/cli-reference/interface/lte/settings/, not tried
 /ip/dhcp-server/alert interface lifecycle-a lifecycle-b # https://manual.mikrotik.com/docs/cli-reference/ip/dhcp-server/alert/, not tried
+/interface/detect-internet request-interval 2m 3m # https://manual.mikrotik.com/docs/cli-reference/interface/detect-internet/, not tried; RouterOS takes 1m to 1d
+/interface/l2tp-server/server max-sessions 10 20 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-server/server/, not tried
+/interface/l2tp-server/server mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/l2tp-server/server/, not tried
+/interface/sstp-server/server mrru 1500 1600 # https://manual.mikrotik.com/docs/cli-reference/interface/sstp-server/server/, not tried
+/ip/dns max-udp-packet-size 1024 2048 # https://manual.mikrotik.com/docs/cli-reference/ip/dns/, not tried; RouterOS takes 64 and more
+/ip/settings arp-timeout 40s 50s # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; RouterOS takes 30s and more
+/ip/settings ipv4-high-fragment-thresh 5000000 6000000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; RouterOS takes more than 262144
+/ip/tftp/settings max-block-size 512 1454 # https://manual.mikrotik.com/docs/cli-reference/ip/tftp/settings/
+/snmp trap-version 2 3 # https://manual.mikrotik.com/docs/cli-reference/snmp/, not tried
+/ip/cloud ddns-update-interval 2m 3m # https://manual.mikrotik.com/docs/cli-reference/ip/cloud/, not tried; RouterOS takes 1m and more
+/ip/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ip/settings/, not tried; no fewer (risky.go)
+/ipv6/settings max-neighbor-entries 8000 9000 # https://manual.mikrotik.com/docs/cli-reference/ipv6/settings/, not tried; no fewer (risky.go)
+/ip/tftp/settings vrf t012-extra1 t012-extra2 # https://manual.mikrotik.com/docs/cli-reference/ip/tftp/settings/

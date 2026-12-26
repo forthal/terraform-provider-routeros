@@ -12,8 +12,8 @@ func ResourceDhcpClientOption() *schema.Resource {
 		MetaResourcePath: PropResourcePath("/ip/dhcp-client/option"),
 		MetaId:           PropId(Id),
 
-		// DiffSuppressFunc (own): RouterOS writes some numbers as a word, and both are the same option.
 		// ValidateFunc (own): RouterOS writes some numbers as a word, and both are the same option.
+		// DiffSuppressFunc (own): RouterOS writes some numbers as a word, and both are the same option.
 		"code": {
 			Type:     schema.TypeString,
 			Required: true,

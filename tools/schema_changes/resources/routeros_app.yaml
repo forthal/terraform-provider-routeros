@@ -68,14 +68,18 @@ left_out: # The forms are those of RouterOS 7.24.8, 7.25.3 and 7.26rc4, on a CHR
     RouterOS makes a line for each container of the YAML text, and refuses another number of them. It writes them in
     another form than it takes: web:none:image comes back as web:none:none:image.
   devices: No form is known that RouterOS takes. A CHR refuses its own 0000:00:01.0 as ambiguous.
-  extra_mounts: No form is known that RouterOS takes. It refuses lifecycle-1:/one as a bad source.
+  extra_mounts: >-
+    RouterOS takes lifecycle-1:/one with a new app, and shows it as lifecycle-1:/one:rw. For an app that is there it
+    refuses the same as a bad source, so a change would need a new app.
   firewall_redirects: >-
     No form is known that RouterOS takes. It refuses 18080:80:tcp:web, the one of the manual. `ports` in the YAML text
     does the same.
   required_hw_devices: RouterOS takes them from the YAML text, and refuses another number of them.
   required_mounts: RouterOS takes them from the YAML text, and refuses another number of them.
   secrets: RouterOS takes them from the YAML text, and refuses another number of them.
-removal: # The probe wrote no environment that RouterOS takes. TestAccAppContainerEnvironment did (7.24.8, 7.25.3 and 7.26rc4).
+removal:
+  # The probe measured one app, and it takes two: RouterOS refuses an environment for an app without a YAML text, which has
+  # no container web. TestAccAppContainerEnvironment measured that an empty value clears it (7.24.8, 7.25.3 and 7.26rc4).
   empty: [environment]
   unknown: [yaml]
 example: |

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"flag"
 	"fmt"
 	"maps"
@@ -77,8 +78,55 @@ func testFacts(t *testing.T) *facts {
 	if err != nil {
 		t.Fatal(err)
 	}
+	f.reads = restRead(t, f, nil) // A run of the probe changes no test.
 	f.measuredAs([]string{"/ip/dhcp-server/alert", "/ip/pool", "/ip/upnp", "/queue/interface", "/radius"}, probes, cleared)
 	return f
+}
+
+// restRead adds the answers that reads does not have, for the arguments of the own parts and of
+// more menus: RouterOS shows what was written, and no other write changes it. So a test about
+// one question has no gap of another one.
+func restRead(t *testing.T, f *facts, reads map[string]map[string]readAnswers, menus ...string) map[string]map[string]readAnswers {
+	t.Helper()
+	for _, dir := range []string{"resources", examplesOfParts, filepath.Join("testdata", "reads")} {
+		files, err := ownPartFiles(dir)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, file := range files {
+			b, err := os.ReadFile(file)
+			if err != nil {
+				t.Fatal(err)
+			}
+			own, err := readOwnPart(filepath.Base(file), b)
+			if err != nil {
+				t.Fatal(err)
+			}
+			menus = append(menus, own.Menu)
+		}
+	}
+	rest := map[string]readAnswers{}
+	for _, menu := range uniqueSorted(menus) {
+		for arg := range f.arguments(menu) {
+			shown, by := false, false
+			for _, answers := range reads {
+				a := answers[menu+" "+arg]
+				shown, by = shown || len(a.shown) > 0, by || len(a.by) > 0
+			}
+			v := cmp.Or(f.sample(menu, arg), "x")
+			a := readAnswers{shown: map[string]string{v: v}, by: map[string]string{byAny: goneName}}
+			if shown {
+				a.shown = nil
+			}
+			if by {
+				a.by = nil
+			}
+			rest[menu+" "+arg] = a
+		}
+	}
+	out := map[string]map[string]readAnswers{"the rest": rest}
+	maps.Copy(out, reads)
+	return out
 }
 
 // measuredAs takes other measurements for some menus.
@@ -412,7 +460,7 @@ func TestGenerateGaps(t *testing.T) {
 		{"ordered without move", alert, "secrets: {}\n", "secrets: {}\nordered: true\n", "gap: ordered"},
 		{"secrets", alert, "secrets: {}\n", "", "gap: secrets"},
 		{"removal", alert, "[on_alert, valid_server]", "[valid_server]", "gap: on_alert: removal"},
-		{"removal in two ways", alert, "  keep: [alert_timeout, disabled]", "  none: [on_alert]\n  keep: [alert_timeout, disabled]", "gap: on_alert: removal: one of empty, none"},
+		{"removal in two ways", alert, "  keep: [alert_timeout]", "  none: [on_alert]\n  keep: [alert_timeout]", "gap: on_alert: removal: one of empty, none"},
 		{"removal that a comparison hides", radius, "require_message_auth, timeout]", "require_message_auth]\n  empty2: [timeout]", "TimeEqual hides"},
 		{"removal of a bool, not measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {unknown: [show_dummy_rule]}\n", "gap: show_dummy_rule: removal"},
 		{"removal, and measured", upnp, "secrets: {}\n", "secrets: {}\nremoval: {empty: [show_dummy_rule]}\n", "the probe has measured it (yes): leave it out"},
@@ -484,6 +532,7 @@ func TestGenerateSecrets(t *testing.T) {
 // validation that refuses what RouterOS takes.
 func TestGenerateMisread(t *testing.T) {
 	f := testFacts(t)
+	f.reads = restRead(t, f, nil, "/ip/firewall/calea")
 	for _, tt := range []struct{ menu, arg, own, want string }{
 		{"/ip/firewall/calea", "dst-limit", "", "gap: dst_limit: Type: the syntax has only Count"},
 		{"/ip/firewall/calea", "dst-limit", "{kind: dump, set: Type, to: schema.TypeString, why: Cut short.}", ""},

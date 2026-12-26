@@ -43,7 +43,7 @@ resource "routeros_ipv6_firewall_mangle" "rule" {
 - `dst_limit` (String) Matches packets until a given rate is exceeded.
 - `dst_port` (Set of String) List of destination port numbers or port number ranges. To match everything else, write `!` in front of every value: `["!a", "!b"]`.
 - `hop_limit` (String) Matches the packet's hop limit, e.g. `equal:64`, `less-than:10`, `greater-than:1`.
-- `icmp_options` (String) Matches ICMP type: code fields.
+- `icmp_options` (String) Matches ICMP type: code fields. A type without a code, such as `3`, matches every code. On a rule that is there already the provider writes it as `3:0-255`, which means the same: RouterOS would keep the code that the rule has had.
 - `in_bridge_port` (String) Actual interface the packet has entered the router if the incoming interface is a bridge. Works only if use-ip-firewall is enabled in bridge settings.
 - `in_bridge_port_list` (String) Set of interfaces defined in interface list. Works the same as in-bridge-port.
 - `in_interface` (String) Interface the packet has entered the router.

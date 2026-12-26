@@ -45,6 +45,8 @@ example: |
   }
 attributes:
   allowed_number:
+    reads:
+      by@*: The resource sends the numbers with every write, also those that only the router has (lostFields).
     list: true
     order: nothing
     description: >-
@@ -67,10 +69,23 @@ attributes:
   remove_sent_sms_after_send:
     description: Delete a message from the modem after it was sent. For a modem that keeps them all.
   secret:
+    reads:
+      "?": >-
+        Measured by TestAccToolSmsSecretRemoved on 7.24.8, 7.25.3 and 7.26rc4, over REST and the API: RouterOS shows the
+        secret as it was written.
+      by@?: >-
+        Measured by TestAccToolSmsSecretStays, on the same: the secret stays after a write of each other field alone, and of
+        all of them together.
     description: >-
       What a message has to have after `:cmd` to run a script. A plan with `receive_enabled = true` and no secret, or one
       that removes the secret while the router receives, is refused: write `""` if that is what you want.
   sim_pin:
+    reads:
+      "?": >-
+        Measured by TestAccToolSmsPinStays on 7.24.8, 7.25.3 and 7.26rc4, over REST and the API: RouterOS shows the PIN as
+        it was written.
+      by@?: >-
+        Measured by the same test: the PIN stays after a write of each other field alone, and of all of them together.
     description: >-
       PIN of the SIM card. The LTE interface has its own one, `pin` of `routeros_interface_lte`. The provider sends it with
       the first apply and when it changes, and not with a change of another attribute. If that apply fails, the next one

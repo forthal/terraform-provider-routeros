@@ -260,7 +260,7 @@ func loadAddressDumps(dir string) (map[string]map[string]addressAnswers, error) 
 // addressesOf joins the answers of the releases, which have to be the same.
 func (f *facts) addressesOf(menu, arg string) (map[string]string, error) {
 	out := map[string]string{}
-	why := "it was not measured (-list-probe -menu " + menu + ")"
+	why := noAnswer + " (-list-probe -menu " + menu + ")"
 	for _, v := range slices.Sorted(maps.Keys(f.addresses)) {
 		a, ok := f.addresses[v][menu+" "+arg]
 		if ok && len(a.shown) == 0 {

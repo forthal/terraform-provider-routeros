@@ -404,65 +404,65 @@
 /interface/bridge/host vid unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
 /interface/bridge/msti disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/msti disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /interface/bridge/msti priority unknown # measured on 1 item(s), and it takes two: full: no other argument has a value to try
-/interface/bridge/nat 802.3-sap unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
-/interface/bridge/nat 802.3-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'; full: 1 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length', 2 refused: from RouterOS device: failure: 802.3 matchers are valid only when mac-protocol is set to 'length'
-/interface/bridge/nat action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat arp-dst-address cleared ways=unset value=192.0.2.1/32 items=needed,full new=-,-
-/interface/bridge/nat arp-dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat arp-gratuitous unknown # measured on 0 item(s), and it takes two: needed: yes refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, no refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: yes refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, no refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/nat arp-hardware-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/nat arp-opcode unknown # measured on 0 item(s), and it takes two: needed: arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, drarp-error refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: arp-nak refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, drarp-error refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/nat arp-packet-type unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp; full: 1 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp, 2 refused: from RouterOS device: failure: arp matchers are valid only when mac-protocol is set to arp or rarp
-/interface/bridge/nat arp-src-address cleared ways=unset value=192.0.2.1/32 items=needed,full new=-,-
-/interface/bridge/nat arp-src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/nat disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/nat disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/interface/bridge/nat dst-address cleared ways=unset value=192.0.2.1/32 items=needed,full new=-,-
-/interface/bridge/nat dst-address6 unknown # measured on 0 item(s), and it takes two: needed: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; full: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
-/interface/bridge/nat dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat dst-port cleared ways=unset value=80 items=needed,full new=-,-
-/interface/bridge/nat in-bridge cleared ways=unset value=bridge items=needed,full new=-,-
-/interface/bridge/nat in-bridge-list cleared ways=unset value=all items=needed,full new=-,-
-/interface/bridge/nat in-interface cleared ways=unset value=ether2 items=needed,full new=-,-
-/interface/bridge/nat in-interface-list cleared ways=unset value=all items=needed,full new=-,-
-/interface/bridge/nat ingress-priority cleared ways=unset value=1 items=needed,full new=-,-
-/interface/bridge/nat ip-protocol unknown # measured on 0 item(s), and it takes two: needed: dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6, ddp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6; full: dccp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6, ddp refused: from RouterOS device: failure: ip matchers are valid only when mac-protocol is set to ip or ipv6
-/interface/bridge/nat jump-target cleared ways=empty value=t012a items=needed,full new=-,-
-/interface/bridge/nat limit cleared ways=unset value=10%2C5 items=needed,full new=-,-
-/interface/bridge/nat log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,full new=-,-
-/interface/bridge/nat mac-protocol cleared ways=unset value=802.2 items=needed,full new=-,-
-/interface/bridge/nat new-packet-mark cleared ways=empty value=t012a items=needed,full new=-,-
-/interface/bridge/nat new-priority unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat out-bridge cleared ways=unset value=bridge items=needed,full new=-,-
-/interface/bridge/nat out-bridge-list cleared ways=unset value=all items=needed,full new=-,-
-/interface/bridge/nat out-interface cleared ways=unset value=ether2 items=needed,full new=-,-
-/interface/bridge/nat out-interface-list cleared ways=unset value=all items=needed,full new=-,-
-/interface/bridge/nat packet-mark cleared ways=unset,empty value=t012a items=needed,full new=-,-
-/interface/bridge/nat packet-type cleared ways=unset value=broadcast items=needed,full new=-,-
-/interface/bridge/nat passthrough unknown # measured on 0 item(s), and it takes two: needed: yes written, and nothing shows it, no written, and nothing shows it; full: yes written, and nothing shows it, no written, and nothing shows it
-/interface/bridge/nat src-address cleared ways=unset value=192.0.2.1/32 items=needed,full new=-,-
-/interface/bridge/nat src-address6 unknown # measured on 0 item(s), and it takes two: needed: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6; full: 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6, 2001:db8:2::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
-/interface/bridge/nat src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat src-port cleared ways=unset value=80 items=needed,full new=-,-
-/interface/bridge/nat stp-flags unknown # measured on 0 item(s), and it takes two: needed: topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, topology-change-ack refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; full: topology-change refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, topology-change-ack refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/nat stp-forward-delay cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-hello-time cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-max-age cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-msg-age cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-port cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-root-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat stp-root-cost cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-root-priority cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-sender-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,full new=-,-
-/interface/bridge/nat stp-sender-priority cleared ways=unset value=5 items=needed,full new=-,-
-/interface/bridge/nat stp-type unknown # measured on 0 item(s), and it takes two: needed: config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, tcn refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF; full: config refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF, tcn refused: from RouterOS device: failure: stp matchers are valid only when dst-mac-address is set to 01:80:C2:00:00:00/FF:FF:FF:FF:FF:FF
-/interface/bridge/nat tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher is valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher is valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher is valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher is valid only for tcp
-/interface/bridge/nat to-arp-reply-mac-address unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat to-dst-mac-address unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat to-src-mac-address unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/interface/bridge/nat vlan-encap unknown # measured on 0 item(s), and it takes two: needed: 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), arp refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 802.2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), arp refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/nat vlan-id unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
-/interface/bridge/nat vlan-priority unknown # measured on 0 item(s), and it takes two: needed: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8); full: 1 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8), 2 refused: from RouterOS device: failure: vlan matchers are valid only when mac-protocol is set to vlan or service-vlan (0x8100 or 0x88a8)
+/interface/bridge/nat 802.3-sap cleared ways=unset value=0x5 items=needed,other,full new=-,-,-
+/interface/bridge/nat 802.3-type cleared ways=unset value=0x809b items=needed,other,full new=-,-,-
+/interface/bridge/nat action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken drop (then "drop"), dst-nat (then "dst-nat"), jump (then "jump"), log (then "log"), and 6 more; refused empty, none, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any, arp-reply
+/interface/bridge/nat arp-dst-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-gratuitous cleared ways=unset value=yes items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-hardware-type cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-opcode cleared ways=unset value=request items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-packet-type cleared ways=unset value=0x5 items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-src-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
+/interface/bridge/nat arp-src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /interface/bridge/nat disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /interface/bridge/nat disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /interface/bridge/nat disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/interface/bridge/nat dst-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
+/interface/bridge/nat dst-address6 cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
+/interface/bridge/nat dst-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat dst-port cleared ways=unset value=80 items=needed,other,full new=-,-,-
+/interface/bridge/nat in-bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
+/interface/bridge/nat in-bridge-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/interface/bridge/nat in-interface cleared ways=unset value=ether2 items=needed,other,full new=-,-,-
+/interface/bridge/nat in-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/interface/bridge/nat ingress-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/interface/bridge/nat ip-protocol cleared ways=unset value=tcp items=needed,other,full new=-,-,-
+/interface/bridge/nat jump-target cleared ways=empty value=t012a items=needed,other,full new=-,-,-
+/interface/bridge/nat limit cleared ways=unset value=10%2C5 items=needed,other,full new=-,-,-
+/interface/bridge/nat log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/bridge/nat log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
+/interface/bridge/nat mac-protocol cleared ways=unset value=802.2 items=needed,other,full new=-,-,-
+/interface/bridge/nat new-packet-mark cleared ways=empty value=t012a items=needed,other,full new=-,-,-
+/interface/bridge/nat new-priority unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 0 (then "0"), from-ingress (then "from-ingress"); refused empty, none, no, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/bridge/nat out-bridge cleared ways=unset value=bridge items=needed,other,full new=-,-,-
+/interface/bridge/nat out-bridge-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/interface/bridge/nat out-interface cleared ways=unset value=ether2 items=needed,other,full new=-,-,-
+/interface/bridge/nat out-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/interface/bridge/nat packet-mark cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/interface/bridge/nat packet-type cleared ways=unset value=broadcast items=needed,other,full new=-,-,-
+/interface/bridge/nat passthrough unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/interface/bridge/nat src-address cleared ways=unset value=192.0.2.1/32 items=needed,other,full new=-,-,-
+/interface/bridge/nat src-address6 cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
+/interface/bridge/nat src-mac-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat src-port cleared ways=unset value=80 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-flags cleared ways=unset value=topology-change items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-forward-delay cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-hello-time cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-max-age cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-msg-age cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-port cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-root-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-root-cost cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-root-priority cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-sender-address cleared ways=unset value=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-sender-priority cleared ways=unset value=5 items=needed,other,full new=-,-,-
+/interface/bridge/nat stp-type cleared ways=unset value=config items=needed,other,full new=-,-,-
+/interface/bridge/nat tls-host cleared ways=unset,empty value=a.example.com items=needed,other,full new=-,-,-
+/interface/bridge/nat to-arp-reply-mac-address unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 00:00:00:00:00:00 (then "00:00:00:00:00:00"); refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 0s, all, any
+/interface/bridge/nat to-dst-mac-address unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 00:00:00:00:00:00 (then "00:00:00:00:00:00"); refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 0s, all, any
+/interface/bridge/nat to-src-mac-address unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 00:00:00:00:00:00 (then "00:00:00:00:00:00"); refused none, empty, no, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 0s, all, any
+/interface/bridge/nat vlan-encap cleared ways=unset value=ip items=needed,other,full new=-,-,-
+/interface/bridge/nat vlan-id cleared ways=unset value=10 items=needed,other,full new=-,-,-
+/interface/bridge/nat vlan-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
 /interface/bridge/port auto-isolate cleared ways=no value=yes items=needed,full new=false,false
 /interface/bridge/port bpdu-guard cleared ways=no value=yes items=needed,full new=false,false
 /interface/bridge/port broadcast-flood cleared ways=yes value=no items=needed,full new=true,true
@@ -2116,7 +2116,7 @@
 /ip/settings ipv4-fragment-time cleared ways=3 value=1 items=as%20found,others%20changed new=3,3
 /ip/settings ipv4-high-fragment-thresh unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144), 2 refused: from RouterOS device: failure: ipv4-frag-thresh must be strictly greater than 256KB(262,144)
 /ip/settings ipv4-multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
-/ip/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ip/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ip/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
+/ip/settings max-neighbor-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ip/settings rp-filter cleared ways=no value=loose items=as%20found,others%20changed new=no,no
 /ip/settings secure-redirects cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ip/settings send-redirects cleared ways=yes value=no items=as%20found,others%20changed new=true,true
@@ -2466,52 +2466,52 @@
 /ipv6/firewall/nat to-address cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
 /ipv6/firewall/nat to-ports cleared ways=unset value=8080 items=needed,other,full new=-,-,-
 /ipv6/firewall/nat tos unknown # measured on 0 item(s), and it takes two: needed: no sample value; other: no sample value; full: no sample value
-/ipv6/firewall/raw action unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/ipv6/firewall/raw address-list cleared ways=empty value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw address-list-timeout unknown # measured on 0 item(s), and it takes two: needed: 10s written, and nothing shows it, 20s written, and nothing shows it; full: 10s written, and nothing shows it, 20s written, and nothing shows it
-/ipv6/firewall/raw content cleared ways=unset value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/firewall/raw disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/firewall/raw disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
-/ipv6/firewall/raw dscp cleared ways=unset value=1 items=needed,full new=-,-
-/ipv6/firewall/raw dst-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
-/ipv6/firewall/raw dst-address-list cleared ways=unset,empty value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw dst-address-type cleared ways=unset,empty value=anycast items=needed,full new=-,-
-/ipv6/firewall/raw dst-limit cleared ways=unset value=10%2C5%2Cdst-address/1m items=needed,full new=-,-
-/ipv6/firewall/raw dst-port cleared ways=unset,empty value=80 items=needed,full new=-,-
-/ipv6/firewall/raw headers cleared ways=unset value=hop:exact items=needed,full new=-,-
-/ipv6/firewall/raw hop-limit unknown # measured on 0 item(s), and it takes two: needed: equal refused: from RouterOS device: invalid value for argument hop-limit, greater-than refused: from RouterOS device: invalid value for argument hop-limit; full: equal refused: from RouterOS device: invalid value for argument hop-limit, greater-than refused: from RouterOS device: invalid value for argument hop-limit
-/ipv6/firewall/raw icmp-options unknown # measured on 1 item(s), and it takes two: full: what it needs first is refused: failure: ports can be specified if proto is tcp,udp,udp-lite,dccp,sctp
-/ipv6/firewall/raw in-bridge-port cleared ways=unset value=all-ethernet items=needed,full new=-,-
-/ipv6/firewall/raw in-bridge-port-list cleared ways=unset value=all items=needed,full new=-,-
-/ipv6/firewall/raw in-interface cleared ways=unset value=all-ethernet items=needed,full new=-,-
-/ipv6/firewall/raw in-interface-list cleared ways=unset value=all items=needed,full new=-,-
-/ipv6/firewall/raw ingress-priority cleared ways=unset value=1 items=needed,full new=-,-
-/ipv6/firewall/raw ipsec-policy unknown # measured on 0 item(s), and it takes two: needed: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy; full: in refused: from RouterOS device: invalid value for argument ipsec-policy, out refused: from RouterOS device: invalid value for argument ipsec-policy
-/ipv6/firewall/raw jump-target cleared ways=empty value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw limit cleared ways=unset value=10%2C5:packet items=needed,full new=-,-
-/ipv6/firewall/raw log unknown # nothing that the probe tried cleared it, but a new item does not report it, and that run did not keep what RouterOS made of each value, so one of them can be the default
-/ipv6/firewall/raw log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,full new=-,-
-/ipv6/firewall/raw nth cleared ways=unset value=2%2C1 items=needed,full new=-,-
-/ipv6/firewall/raw out-bridge-port cleared ways=unset value=all-ethernet items=needed,full new=-,-
-/ipv6/firewall/raw out-bridge-port-list cleared ways=unset value=all items=needed,full new=-,-
-/ipv6/firewall/raw out-interface cleared ways=unset value=all-ethernet items=needed,full new=-,-
-/ipv6/firewall/raw out-interface-list cleared ways=unset value=all items=needed,full new=-,-
-/ipv6/firewall/raw packet-mark cleared ways=unset,empty value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw packet-size cleared ways=unset value=100-200 items=needed,full new=-,-
-/ipv6/firewall/raw per-connection-classifier cleared ways=unset value=both-addresses:2/0 items=needed,full new=-,-
-/ipv6/firewall/raw port cleared ways=unset,empty value=80 items=needed,full new=-,-
-/ipv6/firewall/raw priority cleared ways=unset value=1 items=needed,full new=-,-
-/ipv6/firewall/raw protocol cleared ways=unset value=dccp items=needed,full new=-,-
-/ipv6/firewall/raw random cleared ways=unset value=1 items=needed,full new=-,-
-/ipv6/firewall/raw src-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
-/ipv6/firewall/raw src-address-list cleared ways=unset,empty value=t012a items=needed,full new=-,-
-/ipv6/firewall/raw src-address-type cleared ways=unset,empty value=anycast items=needed,full new=-,-
-/ipv6/firewall/raw src-mac-address cleared ways=unset value=02:00:00:00:01:01 items=needed,full new=-,-
-/ipv6/firewall/raw src-port cleared ways=unset,empty value=80 items=needed,full new=-,-
-/ipv6/firewall/raw tcp-flags cleared ways=unset value=syn items=needed,full new=-,-
-/ipv6/firewall/raw tcp-mss cleared ways=unset value=100-200 items=needed,full new=-,-
-/ipv6/firewall/raw time unknown # measured on 0 item(s), and it takes two: needed: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time; full: 10s refused: from RouterOS device: invalid value for argument time, 20s refused: from RouterOS device: invalid value for argument time
-/ipv6/firewall/raw tls-host unknown # measured on 0 item(s), and it takes two: needed: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp; full: t012a refused: from RouterOS device: failure: tls host matcher valid only for tcp, t012b refused: from RouterOS device: failure: tls host matcher valid only for tcp
-/ipv6/firewall/raw tos cleared ways=unset value=16 items=needed,full new=-,-
+/ipv6/firewall/raw action unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "notrack"), add-dst-to-address-list (then "add-dst-to-address-list"), add-src-to-address-list (then "add-src-to-address-list"), drop (then "drop"), and 5 more; refused empty, none, 0, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/ipv6/firewall/raw address-list cleared ways=empty value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw address-list-timeout unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken 0 (then "none-dynamic"), 0s (then "none-dynamic"), none-dynamic (then "none-dynamic"), none-static (then "none-static"); refused empty, none, no, auto, yes, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, all, any
+/ipv6/firewall/raw content cleared ways=unset value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/firewall/raw disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ipv6/firewall/raw disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/firewall/raw disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ipv6/firewall/raw dscp cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw dst-address cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw dst-address-list cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw dst-address-type cleared ways=unset,empty value=anycast items=needed,other,full new=-,-,-
+/ipv6/firewall/raw dst-limit cleared ways=unset value=10%2C5%2Cdst-address/1m items=needed,other,full new=-,-,-
+/ipv6/firewall/raw dst-port cleared ways=unset,empty value=80 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw headers cleared ways=unset value=hop:exact items=needed,other,full new=-,-,-
+/ipv6/firewall/raw hop-limit cleared ways=unset value=equal:64 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw icmp-options cleared ways=unset value=128:0 items=needed,other new=-,-
+/ipv6/firewall/raw in-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
+/ipv6/firewall/raw in-bridge-port-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/ipv6/firewall/raw in-interface cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
+/ipv6/firewall/raw in-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/ipv6/firewall/raw ingress-priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw ipsec-policy cleared ways=unset value=in%2Cipsec items=needed,other,full new=-,-,-
+/ipv6/firewall/raw jump-target cleared ways=empty value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw limit cleared ways=unset value=10%2C5:packet items=needed,other,full new=-,-,-
+/ipv6/firewall/raw log unknown # a new item does not report it, and with each value that RouterOS took it does, so nothing tells which one is the default: needed: taken no (then "false"), no (then "false"); refused empty, none, 0, auto, 0.0.0.0, ::, 0.0.0.0/0, ::/0, 00:00:00:00:00:00, 0s, all, any
+/ipv6/firewall/raw log-prefix cleared ways=empty value=192.0.2.0/24 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw nth cleared ways=unset value=2%2C1 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw out-bridge-port cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
+/ipv6/firewall/raw out-bridge-port-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/ipv6/firewall/raw out-interface cleared ways=unset value=all-ethernet items=needed,other,full new=-,-,-
+/ipv6/firewall/raw out-interface-list cleared ways=unset value=all items=needed,other,full new=-,-,-
+/ipv6/firewall/raw packet-mark cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw packet-size cleared ways=unset value=100-200 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw per-connection-classifier cleared ways=unset value=both-addresses:2/0 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw port cleared ways=unset,empty value=80 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw priority cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw protocol cleared ways=unset value=dccp items=needed,other,full new=-,-,-
+/ipv6/firewall/raw random cleared ways=unset value=1 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw src-address cleared ways=unset value=2001:db8:1::/64 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw src-address-list cleared ways=unset,empty value=t012a items=needed,other,full new=-,-,-
+/ipv6/firewall/raw src-address-type cleared ways=unset,empty value=anycast items=needed,other,full new=-,-,-
+/ipv6/firewall/raw src-mac-address cleared ways=unset value=02:00:00:00:01:01 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw src-port cleared ways=unset,empty value=80 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw tcp-flags cleared ways=unset value=syn items=needed,other,full new=-,-,-
+/ipv6/firewall/raw tcp-mss cleared ways=unset value=100-200 items=needed,other,full new=-,-,-
+/ipv6/firewall/raw time cleared ways=unset value=8h-16h%2Cmon items=needed,other,full new=-,-,-
+/ipv6/firewall/raw tls-host cleared ways=unset,empty value=a.example.com items=needed,other,full new=-,-,-
+/ipv6/firewall/raw tos cleared ways=unset value=0x10 items=needed,other,full new=-,-,-
 /ipv6/nd advertise-dns cleared ways=no value=self items=needed,other new=no,no
 /ipv6/nd advertise-mac-address cleared ways=yes value=no items=needed,other,full new=true,true,true
 /ipv6/nd disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/nd disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ipv6/nd disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/nd disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
@@ -2539,7 +2539,7 @@
 /ipv6/nd/prefix/default autonomous cleared ways=yes value=no items=as%20found,others%20changed new=true,true
 /ipv6/nd/prefix/default dhcp6-pd-preferred cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/nd/prefix/default preferred-lifetime cleared ways=1w value=10s items=as%20found,others%20changed new=1w,1w
-/ipv6/nd/prefix/default valid-lifetime unknown # measured on 0 item(s), and it takes two: as found: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime
+/ipv6/nd/prefix/default valid-lifetime cleared ways=4w2d value=5w items=as%20found,others%20changed new=4w2d,4w2d
 /ipv6/nd/proxy address cleared ways=:: value=2001:db8::1 items=needed,full new=::,::
 /ipv6/nd/proxy disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /ipv6/nd/proxy interface unknown # measured on 0 item(s), and it takes two: needed: a new item has *0, a number that RouterOS gives, and nothing else cleared it; full: a new item has *0, a number that RouterOS gives, and nothing else cleared it
@@ -2565,7 +2565,7 @@
 /ipv6/settings disable-ipv6 cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings disable-link-local-address cleared ways=no value=yes items=as%20found,others%20changed new=false,false
 /ipv6/settings forward cleared ways=yes value=no items=as%20found,others%20changed new=true,true
-/ipv6/settings max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 not written: the probe does not write /ipv6/settings max-neighbor-entries=1: with too few the router no longer finds the other end of the connection, 2 not written: the probe does not write /ipv6/settings max-neighbor-entries=2: with too few the router no longer finds the other end of the connection
+/ipv6/settings max-neighbor-entries unknown # its value on a new item is of this router: RouterOS picks it by the memory of the router (manual)
 /ipv6/settings min-neighbor-entries unknown # its value on a new item is of this router: measured with one size of memory only, and RouterOS picks max-neighbor-entries by that (manual)
 /ipv6/settings multipath-hash-policy cleared ways=l3 value=l3-inner items=as%20found,others%20changed new=l3,l3
 /ipv6/settings soft-max-neighbor-entries unknown # measured on 0 item(s), and it takes two: as found: 1 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries, 2 refused: from RouterOS device: failure: min-neighbor-entries must be less than soft-max-neighbor-entries

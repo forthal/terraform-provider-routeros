@@ -28,7 +28,6 @@ removal:
   "yes": [passthrough]
   depends: [new_priority, to_arp_reply_mac_address, to_dst_mac_address, to_src_mac_address]
   unknown: [action]
-  keep: [disabled]
 example: |
   # The access point accepts one MAC address only, so the device behind the bridge sends with that one.
   resource "routeros_interface_bridge_nat" "wifi" {
@@ -166,7 +165,6 @@ attributes:
   packet_mark:
     description: The packet mark, or `no-mark` for a frame without one. With `!` in front, all others.
   packet_type:
-    words: open
     description: >-
       Who the frame is for: `host` for the bridge itself, `other-host`, `broadcast` or `multicast`. With `!` in front,
       all others.

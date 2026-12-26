@@ -67,14 +67,14 @@ func rateForBoth() shortForm {
 	return f
 }
 
-// addressWithPort is for an IPv4 address and a port.
-func addressWithPort(port string) shortForm {
+// afterColon is for an IPv4 address and a port, and for a type and a code of ICMP.
+func afterColon(second string) shortForm {
 	return shortForm{
 		full: func(s string) string {
 			if strings.Contains(s, ":") {
 				return s
 			}
-			return s + ":" + port
+			return s + ":" + second
 		},
 		equal: sameText,
 	}
@@ -86,9 +86,9 @@ func addressWithPort(port string) shortForm {
 var (
 	addressForm    = shortForm{full: normalizePrefix, equal: sameText}
 	bandwidthPair  = pairOf("unlimited", sameText)
-	hotspotProxy   = addressWithPort("0")
+	hotspotProxy   = afterColon("0")
 	pppQueues      = pairOf("default-small", sameText)
-	snifferServer  = addressWithPort("37008")
+	snifferServer  = afterColon("37008")
 	ratesPair      = pairOf("0", sameBits)
 	timesPair      = pairOf("0s", sameSeconds)
 	bothRates      = rateForBoth()
@@ -103,6 +103,13 @@ var (
 		"queue":           pairOf("default-small", sameText),
 	}
 )
+
+// icmpType is for a type of ICMP without a code. It matches every code, as 3:0-255 does, and !3 matches what !3:0-255
+// does: rules of the filter counted the same packets, for IPv4 and IPv6. A new rule keeps 3 as it is, and one that has
+// had a code keeps the code, also after an unset: 3 over 3:1 gives 3:1, and 0 gives 0:1, in the eight menus. All of it
+// is measured, on 7.24.8, 7.25.3 and 7.26rc4. So an update sends the codes. 3 and 3:0 are two rules, and the plan
+// shows that.
+var icmpType = afterColon("0-255")
 
 // secondNote is for the descriptions of pairs.
 func secondNote(second string) string {

@@ -418,6 +418,9 @@ func (f *facts) testData(g *generated) ([]byte, error) {
 		return nil, err
 	}
 	apart = append(apart, alone...)
+	if err := errors.Join(f.checkSpelled(g, plan)...); err != nil {
+		return nil, err
+	}
 	releases, err := f.testReleases(g, plan)
 	if err != nil {
 		return nil, err

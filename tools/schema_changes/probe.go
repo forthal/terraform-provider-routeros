@@ -253,7 +253,8 @@ type prober struct {
 	undo       map[string]bool     // "path argument" that has no value again after an unset or an empty one (undoes)
 	menus      map[string]menuInfo // the commands of each menu, nil when nobody has dumped them
 	dump       syntaxDump
-	settled    time.Time // until then what the probe added last can be unknown to other menus (whenKnown)
+	reads      map[string]readAnswers // "path argument": what the menu at hand showed (reads.go)
+	settled    time.Time              // until then what the probe added last can be unknown to other menus (whenKnown)
 }
 
 // probeTarget is the item of a menu the probe changes.
@@ -418,7 +419,9 @@ var probeExtras = map[string][]probeItem{
 		{"/ip/ipsec/policy/group", map[string]string{"name": "t012-extra2"}},
 	}, extraCerts...),
 	"/ip/service":            append(slices.Clone(extraVRFs), extraCerts...),
+	"/ip/reverse-proxy":      append(slices.Clone(extraVRFs), extraCerts...),
 	"/system/logging/action": extraVRFs,
+	"/ip/tftp/settings":      extraVRFs, // Next to vrf there is one setting only.
 	"/interface/list/member": {
 		{"/interface/list", map[string]string{"name": "t012-extra1"}},
 		{"/interface/list", map[string]string{"name": "t012-extra2"}},
@@ -1949,7 +1952,13 @@ func listProbeCmd(filter string) error {
 		}
 	}
 	slices.Sort(paths)
-	var unprobed, tried, without []string
+	var unprobed, tried, without, lost []string
+	defer func() {
+		if len(lost) > 0 {
+			log.Printf("%d answer(s) of an earlier run that this one has not. Their lines are gone from the files: put them back, unless they were wrong:\n  %s",
+				len(lost), strings.Join(lost, "\n  "))
+		}
+	}()
 	for _, path := range slices.Sorted(maps.Keys(skipped)) {
 		res.skip(path, dump, skipped[path])
 		unprobed = append(unprobed, fmt.Sprintf("%s: skipped (%s)", path, skipped[path]))
@@ -1971,14 +1980,13 @@ func listProbeCmd(filter string) error {
 		if len(cands[path]) > 0 && ctx.Err() == nil {
 			p.guardedMenu(ctx, path, dump, cands[path], one.args, &unprobed)
 		}
+		notCleared := false
 		if whole[path] && ctx.Err() == nil {
 			whys, try := p.clearInto(ctx, path, dump, one.cleared)
 			unprobed = append(unprobed, whys...)
 			if asked && try {
 				tried = append(tried, path)
-				if len(whys) > 0 && !measured(one.cleared) {
-					without = append(without, path)
-				}
+				notCleared = len(whys) > 0 && !measured(one.cleared)
 			}
 		}
 		if whole[path] && ctx.Err() == nil {
@@ -1989,11 +1997,18 @@ func listProbeCmd(filter string) error {
 				}
 			}
 		}
+		if whole[path] && ctx.Err() == nil {
+			p.inUse(ctx, path, dump)
+			p.readOthersAfter(ctx, path, dump) // The last one, as it can leave a value behind.
+			maps.Copy(one.reads, p.takeReads())
+		}
+		if notCleared && !answersEnough(one) {
+			without = append(without, path)
+		}
 		if ctx.Err() != nil || router.lost != nil {
 			break // The menu is not done.
 		}
-		res.add(one)
-		old.drop(path)
+		lost = append(lost, res.take(one, old, path)...)
 		if err := files.write(version, res.over(old)); err != nil {
 			return errors.Join(err, errors.New(restoreReport(p.failedRestores)))
 		}
@@ -2115,11 +2130,12 @@ func (p *prober) probeMenu(ctx context.Context, path string, dump syntaxDump, ca
 }
 
 // probeFiles are the files of a release that the probe writes.
-type probeFiles struct{ lists, added, cleared, addresses string }
+type probeFiles struct{ lists, added, cleared, addresses, reads string }
 
 func filesOf(version string) probeFiles {
 	return probeFiles{filepath.Join(listsDir, version+".txt"), filepath.Join(addedDir, version+".txt"),
-		filepath.Join(clearedDir, version+".txt"), filepath.Join(addressesDir, version+".txt")}
+		filepath.Join(clearedDir, version+".txt"), filepath.Join(addressesDir, version+".txt"),
+		filepath.Join(readsDir, version+".txt")}
 }
 
 // probeResults is what is in them.
@@ -2128,10 +2144,12 @@ type probeResults struct {
 	menus     map[string]menuFresh
 	cleared   map[string]clearBehavior  // "path argument"
 	addresses map[string]addressAnswers // "path argument"
+	reads     map[string]readAnswers    // "path argument"
 }
 
 func newProbeResults() probeResults {
-	return probeResults{map[string]argBehavior{}, map[string]menuFresh{}, map[string]clearBehavior{}, map[string]addressAnswers{}}
+	return probeResults{map[string]argBehavior{}, map[string]menuFresh{}, map[string]clearBehavior{}, map[string]addressAnswers{},
+		map[string]readAnswers{}}
 }
 
 func (r probeResults) add(o probeResults) {
@@ -2139,6 +2157,7 @@ func (r probeResults) add(o probeResults) {
 	maps.Copy(r.menus, o.menus)
 	maps.Copy(r.cleared, o.cleared)
 	maps.Copy(r.addresses, o.addresses)
+	maps.Copy(r.reads, o.reads)
 }
 
 // skip gives the reason why a menu was not probed. What an earlier run measured stays.
@@ -2160,6 +2179,60 @@ func (r probeResults) drop(path string) {
 	maps.DeleteFunc(r.menus, func(k string, _ menuFresh) bool { return of(k) })
 	maps.DeleteFunc(r.cleared, func(k string, _ clearBehavior) bool { return of(k) })
 	maps.DeleteFunc(r.addresses, func(k string, _ addressAnswers) bool { return of(k) })
+	maps.DeleteFunc(r.reads, func(k string, _ readAnswers) bool { return of(k) })
+}
+
+// take adds the answers of a menu that is done in the place of those of earlier runs (old), and
+// tells which of these are gone.
+func (r probeResults) take(one, old probeResults, path string) []string {
+	lost := old.lost(one, path)
+	r.add(one)
+	old.drop(path)
+	return lost
+}
+
+// lost tells which answers of a menu r has and now, from another run, has not: a value that is
+// refused today, or that an own part no longer allows. Their lines go from the files, and a
+// reason in their place looks as if nobody had ever known.
+func (r probeResults) lost(now probeResults, path string) []string {
+	var out []string
+	check := func(key, question string, was, is bool) {
+		if menu, _, _ := strings.Cut(key, " "); menu == path && was && !is {
+			out = append(out, key+": "+question)
+		}
+	}
+	for key, a := range r.args {
+		b, ok := now.args[key]
+		check(key, "whether it is a list (lists/)", a.Obs != obsUnknown, ok && b.Obs != obsUnknown)
+	}
+	for key, m := range r.menus {
+		check(key, "what add requires, and what a new item has (added/)", m.Added, now.menus[key].Added)
+	}
+	for key, a := range r.cleared {
+		b, ok := now.cleared[key]
+		check(key, "what clears it (cleared/)", a.Obs != clearUnknown, ok && b.Obs != clearUnknown)
+	}
+	for key, a := range r.addresses {
+		check(key, "the forms of an address (addresses/)", len(a.shown) > 0, len(now.addresses[key].shown) > 0)
+	}
+	for key, a := range r.reads {
+		b := now.reads[key]
+		check(key, "what it shows after a write (reads/)", len(a.shown) > 0, len(b.shown) > 0)
+		check(key, "what a new item shows (new@ in reads/)", len(a.fresh) > 0, len(b.fresh) > 0)
+		for menu := range a.gone {
+			_, ok := b.gone[menu]
+			check(key, "what is left when its item of "+menu+" is removed (reads/)", true, ok)
+		}
+		for by := range a.by {
+			// Kept after every write is an answer about each of them, and so is a change about those that kept it.
+			_, ok := b.by[by]
+			_, kept := b.by[byAny]
+			_, not := b.by[byNot]
+			check(key, "what a write of another setting does to it, "+byMark+by+" (reads/)", by != byNot, ok || kept || by == byAny && len(b.by) > 0 && !not)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 // over is r, and what only o has.
@@ -2174,7 +2247,7 @@ func (r probeResults) over(o probeResults) probeResults {
 
 // write writes the files of a release.
 func (files probeFiles) write(version string, res probeResults) error {
-	for _, file := range []string{files.lists, files.added, files.cleared, files.addresses} {
+	for _, file := range []string{files.lists, files.added, files.cleared, files.addresses, files.reads} {
 		if err := os.MkdirAll(filepath.Dir(file), 0o755); err != nil {
 			return err
 		}
@@ -2188,6 +2261,9 @@ func (files probeFiles) write(version string, res probeResults) error {
 	}
 	if len(res.addresses) > 0 {
 		errs = append(errs, writeAddresses(files.addresses, version, res.addresses))
+	}
+	if len(res.reads) > 0 {
+		errs = append(errs, writeReads(files.reads, version, res.reads))
 	}
 	return errors.Join(errs...)
 }
@@ -2203,6 +2279,9 @@ func (p *prober) finish(files probeFiles, version string, res probeResults, unpr
 	}
 	if len(res.addresses) > 0 {
 		wrote += " and " + files.addresses
+	}
+	if len(res.reads) > 0 {
+		wrote += " and " + files.reads
 	}
 	log.Printf("wrote %s; no verdict:", wrote)
 	for _, u := range unprobed {
@@ -2286,6 +2365,15 @@ func (files probeFiles) kept(wanted func(path string) bool, all bool) (probeResu
 	for k, v := range addresses {
 		if !wanted(menuOf(k)) {
 			res.addresses[k] = v
+		}
+	}
+	reads, err := loadReads(files.reads)
+	if err != nil {
+		return bad(err)
+	}
+	for k, v := range reads {
+		if !wanted(menuOf(k)) {
+			res.reads[k] = v
 		}
 	}
 	return res, nil

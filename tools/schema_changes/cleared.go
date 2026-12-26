@@ -35,6 +35,9 @@ type clearBehavior struct {
 	// guarded: unknown for no other reason than that the probe does not write what the
 	// measurement takes. Only while it runs: the reason in the file says so.
 	guarded bool
+	// failed: unknown because the measurement itself went wrong, as without an export. Also
+	// only while it runs.
+	failed bool
 }
 
 func (b clearBehavior) line(key string) string {

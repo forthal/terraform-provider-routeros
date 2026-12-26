@@ -16,6 +16,7 @@
 /app required-mounts list values=t012a,t012b read=, fixed
 /app secrets list values=t012a,t012b read=, fixed
 /app/settings app-store-urls list order=kept dup=kept values=https://192.0.2.1/apps.yaml,https://192.0.2.2/apps.yaml
+/app/settings disk unknown values=none # one sample value only; the probe does not write /app/settings disk=none,none: The router writes images and the data of apps to it, and a swap file of 1 GiB with the first app. The flash of a router is too small for that.
 /app/settings download-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings download-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings download-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
 /app/settings lan-bridge single values=lifecycle-a,lifecycle-b
 /app/settings media-path both values=lifecycle-1,lifecycle-2 # order not measured: the probe does not write /app/settings media-path=lifecycle-2,lifecycle-1: The router can make the directory, and an app writes into it.; duplicates not measured: the probe does not write /app/settings media-path=lifecycle-1,lifecycle-1: The router can make the directory, and an app writes into it.
@@ -214,27 +215,38 @@
 /interface/bridge/msti bridge single values=t012-extra1,t012-extra2
 /interface/bridge/msti priority single values=0x1000,0x2000
 /interface/bridge/msti vlan-mapping list order=other dup=dropped values=200,201
+/interface/bridge/nat action unknown values=accept # arp-reply refused: from RouterOS device: failure: arp-reply action is valid only when mac-protocol is set to arp
 /interface/bridge/nat arp-dst-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/nat arp-dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
+/interface/bridge/nat arp-hardware-type single values=1,2
+/interface/bridge/nat arp-opcode single values=request,reply
+/interface/bridge/nat arp-packet-type single values=0x5,0x6
 /interface/bridge/nat arp-src-address single values=192.0.2.1/32,192.0.2.0/24
 /interface/bridge/nat arp-src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/nat dst-address single values=192.0.2.1/32,192.0.2.0/24
-/interface/bridge/nat dst-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/nat dst-address6 single values=2001:db8:1::/64,2001:db8:2::/64
 /interface/bridge/nat dst-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/nat dst-port single values=80,443
 /interface/bridge/nat in-bridge single values=bridge
 /interface/bridge/nat in-bridge-list single values=all,dynamic
 /interface/bridge/nat in-interface single values=ether2,ether3
 /interface/bridge/nat in-interface-list single values=all,dynamic
+/interface/bridge/nat ingress-priority single values=1,2
+/interface/bridge/nat ip-protocol single values=tcp,udp
 /interface/bridge/nat limit single values=10%2C5,20%2C5
+/interface/bridge/nat mac-protocol single values=802.2,arp
+/interface/bridge/nat new-packet-mark both order=kept dup=kept values=t012a,t012b
+/interface/bridge/nat new-priority single values=1,2
 /interface/bridge/nat out-bridge single values=bridge
 /interface/bridge/nat out-bridge-list single values=all,dynamic
 /interface/bridge/nat out-interface single values=ether2,ether3
 /interface/bridge/nat out-interface-list single values=all,dynamic
+/interface/bridge/nat packet-type single values=broadcast,host
 /interface/bridge/nat src-address single values=192.0.2.1/32,192.0.2.0/24
-/interface/bridge/nat src-address6 unknown # 2001:db8:1::/64 refused: from RouterOS device: failure: ipv6 matchers are valid only when mac-protocol is set to ipv6
+/interface/bridge/nat src-address6 single values=2001:db8:1::/64,2001:db8:2::/64
 /interface/bridge/nat src-mac-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/nat src-port single values=80,443
+/interface/bridge/nat stp-flags single values=topology-change,topology-change-ack
 /interface/bridge/nat stp-forward-delay single values=5,6
 /interface/bridge/nat stp-hello-time single values=5,6
 /interface/bridge/nat stp-max-age single values=5,6
@@ -245,9 +257,13 @@
 /interface/bridge/nat stp-root-priority single values=5,6
 /interface/bridge/nat stp-sender-address single values=02:00:00:00:01:01/FF:FF:FF:FF:FF:FF,02:00:00:00:01:02/FF:FF:FF:FF:FF:FF
 /interface/bridge/nat stp-sender-priority single values=5,6
+/interface/bridge/nat stp-type single values=config,tcn
 /interface/bridge/nat to-arp-reply-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/bridge/nat to-dst-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
 /interface/bridge/nat to-src-mac-address single values=02:00:00:00:01:01,02:00:00:00:01:02
+/interface/bridge/nat vlan-encap single values=ip,arp
+/interface/bridge/nat vlan-id single values=10,20
+/interface/bridge/nat vlan-priority single values=1,2
 /interface/bridge/port bridge single values=bridge
 /interface/bridge/port edge single values=auto,no
 /interface/bridge/port frame-types single values=admit-all,admit-only-untagged-and-priority-tagged
@@ -367,6 +383,8 @@
 /interface/lte/apn ipv6-interface single values=ether2,ether3
 /interface/lte/apn passthrough-interface single values=ether2,ether3
 /interface/lte/apn passthrough-mac single values=auto,02:00:00:00:01:01
+/interface/lte/settings esim-channel single values=at,auto
+/interface/lte/settings mode unknown values=auto # mbim not written: the probe does not write /interface/lte/settings mode=mbim: Another mode switches the modem over: with serial its LTE interface is gone, and the connection with it. The way back needs a restart of the router.
 /interface/macvlan arp single values=disabled,enabled
 /interface/macvlan interface single values=bridge,ether2
 /interface/macvlan loop-protect single values=off,on
@@ -1302,16 +1320,21 @@
 /ipv6/firewall/nat to-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/nat to-ports single values=8080,8081
 /ipv6/firewall/nat tos unknown # no sample value
+/ipv6/firewall/raw action single values=accept,add-dst-to-address-list
+/ipv6/firewall/raw dscp single values=1,2
 /ipv6/firewall/raw dst-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/raw dst-address-type both order=sorted dup=dropped values=anycast,multicast
 /ipv6/firewall/raw dst-limit single values=10%2C5%2Cdst-address/1m,20%2C5%2Csrc-address/1m
 /ipv6/firewall/raw dst-port both order=kept dup=kept values=80,443
 /ipv6/firewall/raw headers single values=hop:exact,frag:contains
+/ipv6/firewall/raw hop-limit single values=equal:64,equal:65
 /ipv6/firewall/raw icmp-options single values=128:0,129:0
 /ipv6/firewall/raw in-bridge-port single values=all-ethernet,all-ppp
 /ipv6/firewall/raw in-bridge-port-list single values=all,dynamic
 /ipv6/firewall/raw in-interface single values=all-ethernet,all-ppp
 /ipv6/firewall/raw in-interface-list single values=all,dynamic
+/ipv6/firewall/raw ingress-priority single values=1,2
+/ipv6/firewall/raw ipsec-policy single values=in%2Cipsec,in%2Cnone
 /ipv6/firewall/raw limit single values=10%2C5:packet,20%2C5:packet
 /ipv6/firewall/raw nth single values=2%2C1,3%2C1
 /ipv6/firewall/raw out-bridge-port single values=all-ethernet,all-ppp
@@ -1321,6 +1344,8 @@
 /ipv6/firewall/raw packet-size single values=100-200,300-400
 /ipv6/firewall/raw per-connection-classifier single values=both-addresses:2/0,both-addresses:2/1
 /ipv6/firewall/raw port both order=kept dup=kept values=80,443
+/ipv6/firewall/raw priority single values=1,2
+/ipv6/firewall/raw protocol single values=dccp,ddp
 /ipv6/firewall/raw random single values=1,2
 /ipv6/firewall/raw src-address single values=2001:db8:1::/64,2001:db8:2::/64
 /ipv6/firewall/raw src-address-type both order=sorted dup=dropped values=anycast,multicast
@@ -1328,8 +1353,8 @@
 /ipv6/firewall/raw src-port both order=kept dup=kept values=80,443
 /ipv6/firewall/raw tcp-flags both order=sorted dup=dropped values=syn,ack
 /ipv6/firewall/raw tcp-mss single values=100-200,300-400
-/ipv6/firewall/raw time unknown # 10s refused: from RouterOS device: invalid value for argument time
-/ipv6/firewall/raw tos unknown # 16 written, "0x10" read back
+/ipv6/firewall/raw time single values=8h-16h%2Cmon,9h-17h%2Ctue
+/ipv6/firewall/raw tos single values=0x10,0x20
 /ipv6/nd advertise-dns single values=no,self
 /ipv6/nd dns list order=kept dup=kept values=2001:db8::1,2001:db8::2
 /ipv6/nd hop-limit single values=1,2
@@ -1597,6 +1622,9 @@
 /tool/romon secrets list order=kept dup=kept values=t012a,t012b
 /tool/romon/port interface single values=ether2,ether3
 /tool/romon/port secrets list order=kept dup=kept values=t012a,t012b
+/tool/sms allowed-number list order=kept dup=kept values=+447700900001,+447700900002
+/tool/sms port unknown values=none # serial0 not written: the probe does not write /tool/sms port=serial0: A serial port can be the console of the router, and only one program can use it. With a modem the router starts to read its messages, and gives it the PIN.
+/tool/sms sms-storage single values=modem,sim
 /tool/sniffer file-name both order=kept dup=kept values=t012a,t012b
 /tool/sniffer filter-cpu list order=kept dup=kept values=1,2
 /tool/sniffer filter-direction single values=any,rx

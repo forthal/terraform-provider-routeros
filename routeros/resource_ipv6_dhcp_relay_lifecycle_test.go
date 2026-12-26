@@ -40,5 +40,8 @@ resource "routeros_ipv6_dhcp_relay_option" "b" {
   value = "0x0b"
 }
 `},
+		spelled: map[string]ownSpelling{
+			"delay_threshold": {as: "00:00:10", why: "RouterOS shows a time with units, and 0 as none (TestAccZeroReadAsWord)."},
+		},
 	})
 }

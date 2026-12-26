@@ -14,7 +14,7 @@ careful:
       The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The
       address of the router can come from there.
 removal:
-  keep: [alert_timeout, disabled]
+  keep: [alert_timeout]
 example: |
   # A new alert is off: disabled = false turns it on.
   resource "routeros_ip_dhcp_server_alert" "lan" {
@@ -31,6 +31,8 @@ setup:
 attributes:
   alert_timeout:
     description: How long the router remembers a server it found before it raises the alert again; `none` for ever.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: 'NotUserProvidedOr(timeOrWordEqual("none"))', why: RouterOS reads 0 back as none.}
   interface:
     list: false
     description: The interface to watch.
@@ -63,6 +65,8 @@ test:
     interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
     on_alert: [":log info one", ":log info two"]
     valid_server: [["02:00:00:00:01:01"], ["02:00:00:00:01:01", "02:00:00:00:01:02"]]
+  spelled:
+    alert_timeout: {as: 600s, why: "RouterOS shows 10m, and 0 as none (TestAccZeroReadAsWord)."}
 probe:
   required: The manual requires interface. Anything else?
   disabled: >-

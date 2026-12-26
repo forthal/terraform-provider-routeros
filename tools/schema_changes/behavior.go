@@ -49,6 +49,8 @@ type argBehavior struct {
 	// RouterOS refuses a change after the add; the verdict, if any, comes
 	// from new items added with the values (atAdd).
 	Fixed bool
+	// After: other values, and what was read back (reads/), those only that the syntax offers.
+	After []wroteRead
 }
 
 // verdict is the probe's verdict, or list where it has none and print
@@ -68,7 +70,7 @@ func (b argBehavior) jsonDisagrees() bool {
 	return b.Obs == obsList && scalar || b.Obs == obsSingle && b.JSON == "array"
 }
 
-// readBack is what RouterOS read back of each sample value.
+// wroteRead is what RouterOS read back of each sample value.
 func (b argBehavior) readBack() []string {
 	if b.Read != nil {
 		return b.Read

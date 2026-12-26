@@ -30,8 +30,9 @@ func ResourceIpSocks() *schema.Resource {
 			ValidateFunc:     ValidationTime,
 			DiffSuppressFunc: TimeEqual,
 		},
-		// Schema (own): PropEnabled keeps the value: the server would run on without the password that goes with it.
-		KeyEnabled: PropEnabledRemovable("Run the SOCKS server. A line that is removed from the configuration turns the server off. One that was never there leaves it as it is on the router, except that the first apply after an import turns off what is on, with a warning."),
+		KeyEnabled: PropEnabledRemovable("Run the SOCKS server. A line that is removed from the configuration turns the server off. One " +
+			"that was never there leaves it as it is on the router, except that the first apply after an " +
+			"import turns off what is on, with a warning."),
 		"max_connections": {
 			Type:         schema.TypeInt,
 			Optional:     true,
@@ -54,8 +55,9 @@ func ResourceIpSocks() *schema.Resource {
 		"vrf": {
 			Type:     schema.TypeString,
 			Optional: true,
-			Description: "Name of the VRF that clients come from. RouterOS lets a VRF in use be removed and then shows " +
-				"its number here, such as `*1`, so set another one first.",
+			Description: "Name of the VRF that clients come from. RouterOS removes an item of `/ip/vrf` that is in use " +
+				"here, and this then names nothing: write another value and apply that before you remove the " +
+				"item, also before a `terraform destroy` of both.",
 		},
 	}
 

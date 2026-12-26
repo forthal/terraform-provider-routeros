@@ -89,6 +89,13 @@ func (f *facts) fromDir(dir string) ([]*generated, error) {
 			errs = append(errs, err)
 			continue
 		}
+		b, err := os.ReadFile(file)
+		if err != nil {
+			return nil, err
+		}
+		if err := f.idleAnswers(filepath.Base(file), b); err != nil {
+			errs = append(errs, err)
+		}
 		if want := g.own.Resource + ".yaml"; filepath.Base(file) != want {
 			errs = append(errs, fmt.Errorf("%s has the resource %s", filepath.Base(file), g.own.Resource))
 		}
@@ -183,7 +190,7 @@ func (f *facts) outputs(root string, all []*generated, tests bool) (map[string]s
 		src, err = f.testData(g)
 		put(name+"_lifecycle_test.go", src, err)
 		example := "examples/resources/" + g.own.Resource + "/"
-		put(example+"resource.tf", []byte(g.own.Example), nil)
+		put(example+"resource.tf", []byte(g.example()), nil)
 		src, err = g.importText()
 		put(example+"import.sh", src, err)
 	}

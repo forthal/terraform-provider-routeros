@@ -177,7 +177,7 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		tcp-mss=100-200 protocol=tcp
 		time=8h-16h,mon
 		tls-host=a.example.com protocol=tcp
-		tos=16`,
+		tos=0x10`,
 	},
 	"/ipv6/nd/proxy": {
 		needs: []unsettableNeed{
@@ -380,6 +380,9 @@ var generatedClearedMenus = []clearedMenu{
 		router-advertisement-route-distance=2 | 1`,
 	},
 	{path: "/queue/interface",
+		needs: []unsettableNeed{
+			{"/queue/type", MikrotikItem{"kind": "pfifo", "name": "t012-extra1"}},
+		},
 		pick: MikrotikItem{"interface": "ether2"},
 		fields: `
 		queue=default-small | as default-queue`,

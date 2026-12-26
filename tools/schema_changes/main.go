@@ -329,6 +329,9 @@ func runTypeCheck(out io.Writer) (int, error) {
 	if err != nil {
 		return 0, err
 	}
+	if err := addReads(lists, dumps, "tools/schema_changes"); err != nil {
+		return 0, err
+	}
 	docs, err := loadDocsTypes(*docsTypes)
 	if err != nil {
 		return 0, err

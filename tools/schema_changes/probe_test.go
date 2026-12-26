@@ -362,7 +362,7 @@ func TestSafeToChange(t *testing.T) {
 
 func TestProbeKept(t *testing.T) {
 	dir := t.TempDir()
-	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt"), filepath.Join(dir, "addresses.txt")}
+	files := probeFiles{filepath.Join(dir, "lists.txt"), filepath.Join(dir, "added.txt"), filepath.Join(dir, "cleared.txt"), filepath.Join(dir, "addresses.txt"), filepath.Join(dir, "reads.txt")}
 	dns := func(path string) bool { return strings.HasPrefix(path, "/ip/dns") }
 	if got, err := files.kept(dns, false); err != nil || len(got.args)+len(got.menus)+len(got.cleared) != 0 {
 		t.Errorf("no file: %v %v", got, err)
@@ -401,6 +401,70 @@ func TestProbeKept(t *testing.T) {
 			t.Errorf("a bad line was taken: %s", lines[1])
 		}
 		write(file, lines[0])
+	}
+}
+
+// A reason of a new run in the place of a measurement of an earlier one is reported, for each kind of question.
+func TestProbeLost(t *testing.T) {
+	measured := func() probeResults {
+		return probeResults{
+			args:      map[string]argBehavior{"/m a": {Obs: obsList}, "/other a": {Obs: obsList}},
+			menus:     map[string]menuFresh{"/m": {Added: true}},
+			cleared:   map[string]clearBehavior{"/m a": {Obs: clearDone}},
+			addresses: map[string]addressAnswers{"/m a": {shown: map[string]string{"192.0.2.1": "192.0.2.1"}}},
+			reads: map[string]readAnswers{"/m a": {shown: map[string]string{"1": "1"}, fresh: map[string]string{"0": "0"},
+				gone: map[string]string{"/n": goneName}, by: map[string]string{"b": "x", byNot: "no"}}},
+		}
+	}
+	reads := func(change func(a *readAnswers)) func(r probeResults) {
+		return func(r probeResults) {
+			a := r.reads["/m a"]
+			change(&a)
+			r.reads["/m a"] = a
+		}
+	}
+	for name, tt := range map[string]struct {
+		was, now func(r probeResults)
+		want     string
+	}{
+		"the same":               {},
+		"nothing before":         {was: func(r probeResults) { r.drop("/m") }},
+		"a reason before":        {was: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearUnknown} }, now: func(r probeResults) { delete(r.cleared, "/m a") }},
+		"another answer":         {now: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearNever} }},
+		"no verdict":             {now: func(r probeResults) { r.args["/m a"] = argBehavior{Obs: obsUnknown, Why: "."} }, want: "/m a: whether it is a list (lists/)"},
+		"no line in lists":       {now: func(r probeResults) { delete(r.args, "/m a") }, want: "/m a: whether it is a list (lists/)"},
+		"no new item":            {now: func(r probeResults) { r.menus["/m"] = menuFresh{Why: "."} }, want: "/m: what add requires"},
+		"not what clears it":     {now: func(r probeResults) { r.cleared["/m a"] = clearBehavior{Obs: clearUnknown, Why: "."} }, want: "/m a: what clears it (cleared/)"},
+		"no line in cleared":     {now: func(r probeResults) { delete(r.cleared, "/m a") }, want: "/m a: what clears it (cleared/)"},
+		"no address":             {now: func(r probeResults) { r.addresses["/m a"] = addressAnswers{why: "."} }, want: "/m a: the forms of an address"},
+		"not read":               {now: reads(func(a *readAnswers) { a.shown, a.why = nil, "." }), want: "/m a: what it shows after a write"},
+		"not on a new item":      {now: reads(func(a *readAnswers) { a.fresh = nil }), want: "/m a: what a new item shows"},
+		"not without its item":   {now: reads(func(a *readAnswers) { a.gone = nil }), want: "/m a: what is left when its item of /n is removed"},
+		"not the other setting":  {now: reads(func(a *readAnswers) { a.by = map[string]string{"c": "x"} }), want: "/m a: what a write of another setting does to it, by@b"},
+		"only why nobody knows":  {now: reads(func(a *readAnswers) { a.by = map[string]string{byNot: "."} }), want: "by@b"},
+		"kept after every write": {now: reads(func(a *readAnswers) { a.by = map[string]string{byAny: goneName} })},
+		"kept, and now changed": {was: reads(func(a *readAnswers) { a.by = map[string]string{byAny: goneName} }),
+			now: reads(func(a *readAnswers) { a.by = map[string]string{"b": "x"} })},
+		"kept, and now not asked": {was: reads(func(a *readAnswers) { a.by = map[string]string{byAny: goneName} }),
+			now: reads(func(a *readAnswers) { a.by = map[string]string{byNot: "."} }), want: "by@*"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			old, now, res := measured(), measured(), newProbeResults()
+			now.drop("/other")
+			for r, change := range map[*probeResults]func(probeResults){&old: tt.was, &now: tt.now} {
+				if change != nil {
+					change(*r)
+				}
+			}
+			lost := strings.Join(res.take(now, old, "/m"), "\n")
+			if tt.want == "" && lost != "" || !strings.Contains(lost, tt.want) || strings.Contains(lost, "\n") {
+				t.Errorf("lost %q, want %q", lost, tt.want)
+			}
+			// The new answers are taken all the same, and the other menus stay.
+			if len(res.menus) != len(now.menus) || len(old.menus) != 0 || old.args["/other a"].Obs != obsList {
+				t.Errorf("taken %v, left %v", res, old)
+			}
+		})
 	}
 }
 

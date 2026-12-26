@@ -34,6 +34,8 @@ on:
       - '.github/workflows/menu_probe.yml'
       - 'tools/schema_changes/probe.go'
       - 'tools/schema_changes/clear_probe.go'
+      - 'tools/schema_changes/reads.go'
+      - 'tools/schema_changes/in_use.go'
       - 'tools/schema_changes/careful.go'
       - 'tools/schema_changes/risky.go'
       - 'tools/schema_changes/secrets.go'
@@ -84,11 +86,12 @@ jobs:
           arch: x86_64
           save-cache: 'false'
 
-      # RouterOS takes nothing in /app before the device-mode has container.
+      # RouterOS takes nothing in /app before the device-mode has container, and existing
+      # has /app, too.
       - name: Start the router
         run: make testenv-up VERSION="$ROUTEROS" NAME=probe PACKAGES=all DEVICE_MODE="$DEVICE_MODE"
         env:
-          DEVICE_MODE: ${{ (contains(inputs.menus, '/app') || contains(inputs.menus, '/container')) && 'container' || '' }}
+          DEVICE_MODE: ${{ (contains(inputs.menus, '/app') || contains(inputs.menus, '/container') || contains(inputs.menus, 'existing')) && 'container' || '' }}
           ROUTEROS: ${{ steps.resolve.outputs.version }}
 
       # The probe takes the arguments of a menu from the syntax dump of the
@@ -103,7 +106,7 @@ jobs:
           # wrote is shown first, with the reason for a menu that it skipped.
           status=0
           go run ./tools/schema_changes -list-probe -menu "$MENUS" || status=$?
-          for dir in lists added cleared addresses; do
+          for dir in lists added cleared addresses reads; do
             file="tools/schema_changes/$dir/$ROUTEROS.txt"
             echo "== $dir"
             if [ ! -f "$file" ]; then # nothing measured
@@ -134,6 +137,7 @@ jobs:
             tools/schema_changes/added/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/cleared/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/addresses/${{ steps.resolve.outputs.version }}.txt
+            tools/schema_changes/reads/${{ steps.resolve.outputs.version }}.txt
             tools/schema_changes/syntax/${{ steps.resolve.outputs.version }}.json
             tools/schema_changes/menus/${{ steps.resolve.outputs.version }}.txt
           if-no-files-found: ignore

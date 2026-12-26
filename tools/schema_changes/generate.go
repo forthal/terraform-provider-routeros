@@ -62,7 +62,7 @@ type ownPart struct {
 	// configuration, where RouterOS has no unset for it and the probe could not
 	// measure it: empty, or the value to send (none, no). keep: the value of the
 	// router stays, and the plan shows nothing. unknown: the plan refuses the
-	// removal. A value that the syntax does not offer is "value 0.0.0.0".
+	// removal. unset: RouterOS offers one that nobody has measured. A value that the syntax does not offer is "value 0.0.0.0".
 	Removal map[string][]string `yaml:"removal"`
 	// Skipped are read-only fields without an attribute: counters.
 	Skipped map[string]string `yaml:"skipped"`
@@ -243,6 +243,10 @@ type ownAttribute struct {
 	// not (habits.go).
 	Habits  []string `yaml:"habits"`
 	Default *string  `yaml:"default"`
+	// Reads: a value that RouterOS shows otherwise after a write, and why that is no
+	// change in every plan: a check refuses it, or a comparison knows it. "?", by@? and
+	// by@* are about what nobody has read, and what other settings do (notAnswered).
+	Reads map[string]string `yaml:"reads"`
 	// Own is what differs from the standard.
 	Own []ownChange `yaml:"own"`
 }
@@ -293,10 +297,11 @@ type generated struct {
 	info       menuInfo
 	since      string // the first release with the menu, where long-term lacks it
 	attributes []genAttribute
-	late       map[string]string // as in menuFresh
-	unstable   []string          // read-only fields that the resource leaves out by itself
-	quiet      []string          // lists that an add leaves out when they are empty
-	refused    []string          // optional attributes that add refuses to go without
+	late       map[string]string     // as in menuFresh
+	unstable   []string              // read-only fields that the resource leaves out by itself
+	quiet      []string              // lists that an add leaves out when they are empty
+	refused    []string              // optional attributes that add refuses to go without
+	used       map[string]usedAnswer // attributes whose item was removed while in use
 }
 
 // refusedWithout is what the documentation of such an attribute says.
@@ -315,9 +320,11 @@ type facts struct {
 	cleared map[string]map[string]clearBehavior
 	// addresses is what RouterOS made of the ways to write an address.
 	addresses map[string]map[string]addressAnswers
-	samples   []sampleLine
-	objects   map[string]testObject
-	shared    map[string]string // the attributes that the resources share: name and type
+	// reads is what it shows of an argument after a write (reads.go).
+	reads   map[string]map[string]readAnswers
+	samples []sampleLine
+	objects map[string]testObject
+	shared  map[string]string // the attributes that the resources share: name and type
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -352,6 +359,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.addresses, err = loadAddressDumps(filepath.Join(dir, "addresses")); err != nil {
+		return nil, err
+	}
+	if f.reads, err = loadReadDumps(filepath.Join(dir, "reads")); err != nil {
 		return nil, err
 	}
 	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
@@ -493,22 +503,28 @@ func (f *facts) typeOf(menu, arg string) (rosType, argSyntax) {
 // probe is the verdict of the list probe on an argument: the first release
 // that has one.
 func (f *facts) probe(menu, arg string) (argBehavior, bool) {
+	why := ""
 	for _, v := range syntaxOrder {
-		if b, ok := f.probes[v].Args[menu+" "+arg]; ok && b.verdict() != obsUnknown {
+		b, ok := f.probes[v].Args[menu+" "+arg]
+		if ok && b.verdict() != obsUnknown {
 			return b, true
 		}
+		why = cmp.Or(why, b.Why)
 	}
-	return argBehavior{}, false
+	return argBehavior{Why: why}, false
 }
 
-// added is what the probe saw when it added an item.
+// added is what the probe saw when it added an item, or only why it added none.
 func (f *facts) added(menu string) (menuFresh, bool) {
+	why := ""
 	for _, v := range syntaxOrder {
-		if m, ok := f.probes[v].Menus[menu]; ok && m.Added {
+		m, ok := f.probes[v].Menus[menu]
+		if ok && m.Added {
 			return m, true
 		}
+		why = cmp.Or(why, m.Why)
 	}
-	return menuFresh{}, false
+	return menuFresh{Why: why}, false
 }
 
 // lateOf are the references that any release did not take from a new item at once.
@@ -683,7 +699,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	case measured && own.Required != nil:
 		wrong("required: the probe has measured it (%s): leave it out", strings.Join(fresh.Required, ", "))
 	case !measured && own.Required == nil:
-		gap("required: which arguments add refuses to go without; the probe has not added an item to %s", own.Menu)
+		gap("required: which arguments add refuses to go without; the probe has not added an item to %s: %s", own.Menu, cmp.Or(fresh.Why, noAnswer))
 	}
 	for _, arg := range fresh.Required {
 		required[snake(arg)] = true
@@ -711,6 +727,19 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 				a.Description = strings.TrimSpace(strings.TrimSpace(a.Description) + " " + refusedWithout)
 				own.Attributes = maps.Clone(own.Attributes)
 				own.Attributes[name] = a
+			}
+		}
+	}
+	if item && !own.Existing {
+		nothing := f.namesNothing(own.Menu)
+		for _, arg := range slices.Sorted(maps.Keys(nothing)) {
+			name := own.nameOf(arg)
+			if _, ok := own.LeftOut[name]; ok {
+				continue
+			}
+			required[name] = true
+			if own.Setup.Set[arg] == "" {
+				gap("setup: set: a value of %s: a new item without it has %s there, which names nothing, and the probe has to add one with it", arg, nothing[arg])
 			}
 		}
 	}
@@ -848,11 +877,43 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		wrong("in_use: a destroy removes the item of %s first, and with it the reference", own.Menu)
 	}
 	for _, n := range slices.Sorted(maps.Keys(attributes)) {
-		if info.has("add") || own.Existing || own.InUse[n] != "" {
+		if info.has("add") || own.Existing {
 			continue
 		}
-		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open {
-			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none", n)
+		answer, why, err := f.usedOf(own.Menu, attributes[n])
+		a := own.Attributes[n]
+		switch byHand := own.InUse[n] != ""; {
+		case byHand && answer.menu == "":
+			continue
+		case answer.menu != "" && (a.Use != "" || strings.HasPrefix(a.Description, "=")):
+			if !byHand {
+				gap("in_use: %s has the description of other resources, which cannot say it: %s", n, answer.text())
+			}
+			continue
+		case answer.menu != "" && byHand:
+			wrong("in_use: the probe has measured %s: leave it out. The description gets: %s", n, answer.text())
+		case answer.menu != "":
+			if g.used == nil {
+				g.used, own.Attributes = map[string]usedAnswer{}, maps.Clone(own.Attributes)
+			}
+			g.used[n] = answer
+			if a.Description != "" {
+				a.Description = strings.TrimSpace(a.Description) + " " + answer.text()
+				own.Attributes[n] = a
+			}
+			continue
+		}
+		if t, _ := f.typeOf(own.Menu, attributes[n]); t.Names || t.Other && t.Open || a.Words == "open" && !t.Bool { // Open words can be names, too.
+			if err != nil {
+				why = err.Error()
+			}
+			if why == "" {
+				why = noAnswer
+			} else {
+				why = "the probe: " + why
+			}
+			gap("in_use: %s seems to name an item of another menu, and a destroy leaves it: what does RouterOS do when that item is removed first, or does it name none (%s); "+
+				"to have it measured, put such an item into needs of setup, and its name for %s into other of setup", n, why, attributes[n])
 		}
 	}
 	for n := range own.NotShown {
@@ -1003,6 +1064,10 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		errs = append(errs, err)
 	}
 	slices.SortFunc(g.attributes, func(a, b genAttribute) int { return strings.Compare(a.name, b.name) })
+	for _, name := range hiddenDefaults(g.attributes) {
+		gap("%s: a Default next to a DiffSuppressFunc that hides a line left out: the first plan does not show the Default either, "+
+			"and an empty text goes to the router. Compare with defaultThenKept(...) or TimeEqual, or leave the Default out", name)
+	}
 	for _, a := range g.attributes {
 		if d := g.ownDefault(a.arg); d != "" && !own.Existing && a.settable() && !a.required() && (a.clear.way != "" || a.clear.unset) {
 			gap("%s: Required (own), as no one value clears it: each item has its own default, in %s", a.name, d)
@@ -1033,6 +1098,24 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		return nil, errors.Join(errs...)
 	}
 	return g, nil
+}
+
+// reHidesLeftOut finds the comparisons that hide each attribute without a line in the configuration, also in a new
+// resource. TestDefaultsInFirstPlan of the provider asks the functions themselves.
+var reHidesLeftOut = regexp.MustCompile(`\b(AlwaysPresentNotUserProvided|NotUserProvidedOr|leftOutOrUnset)\b`)
+
+// hiddenDefaults are the attributes with a Default and such a comparison. In a block it hides nothing.
+func hiddenDefaults(attributes []genAttribute) (names []string) {
+	for _, a := range attributes {
+		text := map[string]string{}
+		for _, f := range a.fields {
+			text[f.name] = f.value
+		}
+		if d := text["Default"]; d != "" && d != `""` && reHidesLeftOut.MatchString(text["DiffSuppressFunc"]) {
+			names = append(names, a.name)
+		}
+	}
+	return names
 }
 
 // missing are the arguments that add asked for, where the probe has no value for them.
@@ -1077,6 +1160,22 @@ func (o *ownPart) adopts() bool {
 // adoptsByName is for the resources that were there before: DefaultCreateUpdate looks
 // for the name, and an import does not read it.
 func (o *ownPart) adoptsByName() bool { return o.Existing && o.Adopted.By == "name" && o.adopts() }
+
+// serviceOff is the value that turns off what a menu of settings runs, for its enabled or
+// disabled; "" for any other attribute. A removal sends it, also where a new router has the
+// service on. A resource by hand keeps what it does: a removal leaves the service running.
+func serviceOff(own *ownPart, info menuInfo, name string, yesOrNo bool) string {
+	if own.Existing || !yesOrNo || info.has("add") || info.has("find") {
+		return ""
+	}
+	return map[string]string{"enabled": "no", "disabled": "yes"}[name]
+}
+
+// service tells whether an attribute is such a switch.
+func (g *generated) service(name string) bool {
+	return serviceOff(g.own, g.info, name, true) != "" &&
+		slices.ContainsFunc(g.attributes, func(a genAttribute) bool { return a.name == name && a.kind == "Bool" })
+}
 
 func (o *ownPart) secret(name string) bool {
 	return o.Secrets[name] != "" || reSecretName.MatchString(strings.ReplaceAll(name, ".", "_")) && o.NotSecrets[name] == ""
@@ -1294,7 +1393,11 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		out.values = [2]string{"true", "false"}
 	}
 	safe, careful := own.safe()[name]
-	if a.Use == "" && out.helper != "" && a.standard() && info.has("set") {
+	off := serviceOff(own, info, name, t.Bool)
+	if off != "" && own.Attributes[name].Use != "" {
+		errs = append(errs, fmt.Errorf("%s: %s: use: nothing would say what a removal does to the service: leave it out; or in own Schema, with a reason", own.Resource, name))
+	}
+	if a.Use == "" && out.helper != "" && off == "" && a.standard() && info.has("set") {
 		if careful {
 			out.values, out.fixed = safe.testValues("Bool", secret)
 		}
@@ -1307,6 +1410,9 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	plain := map[string]string{"comment": "PropCommentRw", "disabled": "PropDisabledRw"}[name]
 	if name == "comment" && own.NotShown[name] != "" {
 		plain = "PropCommentNotShownRw"
+	}
+	if off != "" { // It needs a description: what runs.
+		plain = ""
 	}
 	if plain != "" && a.Description == "" { // with an own entry, or replaced
 		a.Description, entry = "="+plain+".Description", true
@@ -1322,7 +1428,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	add := func(name, value string) { out.fields = append(out.fields, field{name, value}) }
 	var validate, compare, elem string
 	list := t.List
-	if a.Use != "" { // The helper has answered what follows.
+	ask := gap
+	if a.Use != "" { // The helper has answered what follows, but for betweenSettings.
 		gap = func(string, ...any) {}
 	}
 	switch {
@@ -1333,16 +1440,21 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	case a.List != nil:
 		list = *a.List
 	case t.Unknown:
-		gap("list: the dumps say nothing about the value")
+		gap("list: the dumps say nothing about the value: %s", cmp.Or(b.Why, noAnswer))
 	case t.asksList():
-		gap("list: one value or several; the probe has not written %s of %s", arg, own.Menu)
+		gap("list: one value or several; the probe has not written %s of %s: %s", arg, own.Menu, cmp.Or(b.Why, noAnswer))
 	}
 	words := t.closedEnum()
 	if all := t.openWords(!own.Existing); len(all) > 0 {
-		switch a.Words {
-		case "closed":
+		ranges := t.numberRanges() // A choice of words would refuse each of these.
+		switch {
+		case a.Words == "closed" && ranges != "":
+			errs = append(errs, fmt.Errorf("%s: %s: words: not closed: it takes the numbers %s, too, next to %s", own.Resource, name, ranges, strings.Join(all, ", ")))
+		case a.Words == "closed":
 			words, t.Words = true, all
-		case "open":
+		case a.Words == "open":
+		case ranges != "":
+			gap("words: open: it takes the numbers %s, too, next to %s", ranges, strings.Join(all, ", "))
 		default:
 			gap("words: closed, if %s are all it takes, or open", strings.Join(all, ", "))
 		}
@@ -1506,7 +1618,20 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	switch never := mustBe || replaced || name == "name" && (!own.Existing || len(ways) == 0); {
 	case never && len(ways) > 0:
 		errs = append(errs, fmt.Errorf("%s: removal: %s: %s is never removed alone", own.Resource, ways[0], name))
-	case never, name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw
+	case never:
+	case off != "":
+		if keep {
+			gap("removal: keep: the service would run on after %s = %v is gone from the configuration, and no plan would show it: leave it out, and a removal turns it off; "+
+				"or, with the reason, in own: {kind: own, set: DiffSuppressFunc, to: AlwaysPresentNotUserProvided, why: ...}", name, yesNo(off) == "no")
+		} else if len(ways) > 0 {
+			errs = append(errs, fmt.Errorf("%s: removal: %s: %s: a removal turns the service off, whatever a new router has: leave it out", own.Resource, ways[0], name))
+		}
+		to, _ := sets("DiffSuppressFunc")
+		if kept := strings.HasPrefix(a.Use, "PropEnabled(") || a.Use == "PropDisabledRw"; !kept && !strings.Contains(to, "NotUserProvided") {
+			b := f.clearedBy(own.Menu, arg)
+			out.clear = clearRule{way: off, measured: slices.Contains(b.Ways, off), value: b.Value}
+		}
+	case name == "enabled" && t.Bool && a.standard(): // PropEnabled keeps the value, as PropDisabledRw
 	default:
 		hiddenBy := ""
 		if hides && !ownCompare {
@@ -1531,8 +1656,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			out.helper = "KeyName: PropName(" + goText(a.Description) + ")"
 		}
 		out.values = [2]string{`"lifecycle"`, `"lifecycle-changed"`}
-	case name == "enabled" && t.Bool && a.standard():
+	case name == "enabled" && t.Bool && off == "" && a.standard():
 		out.helper = "KeyEnabled: PropEnabled(" + goText(a.Description) + ")"
+	case name == "enabled" && t.Bool && a.standard(): // A removal turns the service off, and the plan shows it.
+		out.helper = "KeyEnabled: PropEnabledRemovable(" + goText(a.Description) + ")"
 	}
 	if out.helper == "" {
 		add("Type", "schema.Type"+kind)
@@ -1581,6 +1708,30 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 	}
 	out.kind = kind
+	var gaps, idle []string
+	sharedReads := false
+	if !own.Existing {
+		gaps, idle = f.notAnswered(own, name, arg)
+		for v := range a.Reads {
+			sharedReads = sharedReads || a.Use != "" && !aboutTheAnswer(v)
+		}
+	}
+	if !own.Existing && a.Use == "" {
+		base := compare
+		if ownCompare {
+			base = ""
+		}
+		more, unused := f.otherwise(own, name, arg, kind, base, ownCompare)
+		gaps, idle = append(gaps, more...), append(idle, unused...)
+	} else if len(a.Reads) > 0 && own.Existing || sharedReads {
+		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and with use only for %s and %q", own.Resource, name, byMark, readNot))
+	}
+	for _, text := range gaps {
+		ask("%s", text)
+	}
+	for _, v := range idle {
+		errs = append(errs, fmt.Errorf("%s: %s: reads: %q makes no change in the plan, or nobody has measured it: leave it out", own.Resource, name, v))
+	}
 	switch {
 	case careful:
 		out.values, out.fixed = safe.testValues(kind, secret)
@@ -1945,7 +2096,7 @@ func (f *facts) skeleton(menu string) ([]byte, error) {
 		if reSecretName.MatchString(name) {
 			maybe = append(maybe, name)
 		}
-		if name == "comment" || name == "disabled" {
+		if name == "comment" || name == "disabled" && serviceOff(&ownPart{}, info, name, true) == "" {
 			continue
 		}
 		t, _ := f.typeOf(menu, arg)

@@ -1,0 +1,55 @@
+# Also routeros_dhcp_client_option: its line in provider.go stays.
+resource: routeros_ip_dhcp_client_option
+menu: /ip/dhcp-client/option
+function: ResourceDhcpClientOption
+docs: https://help.mikrotik.com/docs/display/ROS/DHCP#DHCP-DHCPClient
+existing: true
+replaced: {}
+secrets: {}
+removal:
+  empty: [value]
+left_out:
+  default: Whether RouterOS has made the option itself. The resource has never had it.
+wrap:
+  to: upgradeNumbersToStrings(_, "code")
+  why: States of an older version, where the attributes had another type, are upgraded.
+example: |-
+  resource "routeros_ip_dhcp_client_option" "option" {
+    name = "my-dhcp-option"
+    code = 60
+  }
+setup:
+  set:
+    code: "77"
+    value: '''x'''
+  other:
+    code: "78"
+    value: "0x01"
+test:
+  values:
+    code:
+      - "77"
+      - "78"
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    value:
+      - '''y'''
+      - '''z'''
+attributes:
+  code:
+    description: The dhcp-client option code. A number from 1 to 254, `hostname`, `vendor-specific`, `vendor-class-id` or `client-id`.
+    words: closed
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: dhcpClientOptionCodes.Equal, why: "RouterOS writes some numbers as a word, and both are the same option."}
+      - {kind: own, set: ValidateFunc, to: dhcpClientOptionCodes.Validate, why: "RouterOS writes some numbers as a word, and both are the same option."}
+  name:
+    description: The name that will be used in dhcp-client.
+  raw_value:
+    description: 'The option value as sent, computed from `value`. Terraform always hides it: it repeats `value`, which may come from a sensitive variable.'
+    read_only: String
+  value:
+    description: The dhcp-client option

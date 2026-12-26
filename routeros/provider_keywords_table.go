@@ -167,6 +167,7 @@ var keywordTable = []keywordSet{
 		"/ip/hotspot/user/profile status_autorefresh",
 		"/ipv6/nd ra_lifetime",
 		"/ipv6/nd/prefix prefix",
+		"/system/ntp/client/servers auth_key",
 		"/system/ntp/server auth_key",
 	}},
 	{"no-tag|use-service-tag|use-tag", false, []string{
@@ -528,6 +529,7 @@ var keywordTable = []keywordSet{
 		"/ipv6/firewall/filter hop_limit",
 		"/ipv6/firewall/mangle hop_limit",
 		"/ipv6/firewall/nat hop_limit",
+		"/ipv6/firewall/raw hop_limit",
 	}},
 	{"from-dscp|from-dscp-high-3-bits|from-ingress", false, []string{
 		"/ip/firewall/mangle new_priority",

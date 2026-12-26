@@ -95,6 +95,8 @@ var notSecret = map[string][]string{
 		"resource routeros_ip_ipsec_identity.remote_key",
 		"resource routeros_system_certificate.import.key_file_name",
 		"resource routeros_system_certificate.smart_card_key",
+		"resource routeros_system_ntp_client_servers.auth_key",
+		"resource routeros_system_ntp_key.key_id",
 		"resource routeros_system_ntp_server.auth_key",
 		"resource routeros_wifi_security.multi_passphrase_group",
 		"resource routeros_interface_wireless_security_profiles.static_transmit_key",

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"cmp"
 	"fmt"
 	"maps"
 	"slices"
@@ -95,6 +96,10 @@ func (f *facts) clearRuleOf(menu, arg string, ways []string, compare string) (cl
 	switch {
 	case len(ways) == 1 && (ways[0] == "old" || ways[0] == "hidden"):
 		return clearRule{}, nil // as before: nobody has measured it, or the plan does not show the removal
+	case len(ways) == 1 && ways[0] == "depends" && offered:
+		return clearRule{}, fmt.Errorf("removal: depends: RouterOS can unset it")
+	case len(ways) == 1 && ways[0] == "depends":
+		return clearRule{}, nil // neededWith or defaultBy has it: TestEveryRemovalHasARule
 	case compare != "" && !keep:
 		return clearRule{}, fmt.Errorf("gap: removal: keep, as %s hides that the value was removed; or an own comparison", compare)
 	case keep && offered && compare == "":
@@ -213,6 +218,14 @@ func (f *facts) clearLine(own *ownPart, a genAttribute) (string, error) {
 	}
 	if v == "" {
 		v = f.sample(menu, a.arg)
+	}
+	// An item that the probe had added, when the menu had no own part (probeExtras): the
+	// test has those of the setup.
+	if strings.HasPrefix(v, "t012-") {
+		was := v
+		if v = cmp.Or(own.Setup.Other[a.arg], own.Setup.Set[a.arg]); v == "" {
+			return "", fmt.Errorf("gap: %s: a value in setup.other, for the test of what clears it: %s is an item of the probe", a.name, was)
+		}
 	}
 	if v == "" {
 		return "", fmt.Errorf("gap: %s: a line in samples.txt, for the test of what clears it", a.name)

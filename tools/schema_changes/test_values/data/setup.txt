@@ -91,8 +91,8 @@
 /user-manager/user /user-manager/user name=lifecycle-b
 /user-manager/user/group /user-manager/user/group name=lifecycle-a
 /user-manager/user/group /user-manager/user/group name=lifecycle-b
-/system/ntp/key /system/ntp/key key-id=101 name=lifecycle-a val=lifecycle-Test-1
-/system/ntp/key /system/ntp/key key-id=102 name=lifecycle-b val=lifecycle-Test-2
+/system/ntp/key /system/ntp/key key-id=101 key-val=lifecycle-Test-1
+/system/ntp/key /system/ntp/key key-id=102 key-val=lifecycle-Test-2
 /ip/smb/users /ip/smb/users name=lifecycle-a password=lifecycle-Test-1
 /ip/smb/users /ip/smb/users name=lifecycle-b password=lifecycle-Test-2
 /zerotier /zerotier name=lifecycle-a port=9991 disabled=yes

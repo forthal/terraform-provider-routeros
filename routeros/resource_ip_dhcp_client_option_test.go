@@ -6,9 +6,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-const testIpDhcpClientOptionAddress = "routeros_ip_dhcp_client_option.test_dhcp"
-
-func TestAccIpDhcpClientOptionTest_basic(t *testing.T) {
+// RouterOS has a word for the number 60, vendor-class-id, and still reports the number: the
+// plan after the apply is empty.
+func TestAccIpDhcpClientOptionNumber(t *testing.T) {
+	const address = "routeros_ip_dhcp_client_option.number"
+	config := providerConfig + `
+resource "routeros_ip_dhcp_client_option" "number" {
+  name = "lifecycle-number"
+  code = 60
+}
+`
 	for _, name := range testNames {
 		t.Run(name, func(t *testing.T) {
 			resource.Test(t, resource.TestCase{
@@ -20,29 +27,15 @@ func TestAccIpDhcpClientOptionTest_basic(t *testing.T) {
 				CheckDestroy:             testCheckResourceDestroy("/ip/dhcp-client/option", "routeros_ip_dhcp_client_option"),
 				Steps: []resource.TestStep{
 					{
-						Config: testAccIpDhcpClientOptionConfig(),
+						Config: config,
 						Check: resource.ComposeTestCheckFunc(
-							testResourcePrimaryInstanceId(testIpDhcpClientOptionAddress),
-							resource.TestCheckResourceAttr(testIpDhcpClientOptionAddress, "name", "my-dhcp-option"),
-							resource.TestCheckResourceAttr(testIpDhcpClientOptionAddress, "comment", "t027"),
-							resource.TestCheckResourceAttr(testIpDhcpClientOptionAddress, "code", "60"),
+							testResourcePrimaryInstanceId(address),
+							testCheckRouterItemAttr(address, "/ip/dhcp-client/option", "code", "60"),
 						),
 					},
+					{Config: config, PlanOnly: true},
 				},
 			})
-
 		})
 	}
-}
-
-func testAccIpDhcpClientOptionConfig() string {
-	return providerConfig + `
-
-resource "routeros_ip_dhcp_client_option" "test_dhcp" {
-	comment = "t027"
-	name = "my-dhcp-option"
-	code = 60
-  }
-
-`
 }

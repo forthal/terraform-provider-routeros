@@ -1,0 +1,70 @@
+resource: routeros_ipv6_dhcp_server_option_sets
+menu: /ipv6/dhcp-server/option/sets
+docs: https://help.mikrotik.com/docs/display/ROS/
+existing: true
+required: [name]
+replaced: {}
+secrets: {}
+removal:
+  empty: [options]
+example: |
+  resource "routeros_ipv6_dhcp_server_option" "domain-search" {
+    name  = "domain-search"
+    code  = 24
+    value = "0x07'example'0x05'local'0x00"
+  }
+
+  resource "routeros_ipv6_dhcp_server_option_sets" "test" {
+    name    = "test-set"
+    options = [routeros_ipv6_dhcp_server_option.domain-search.name]
+  }
+setup:
+  needs:
+    - menu: /ipv6/dhcp-server/option
+      set:
+        code: "81"
+        name: lifecycle-a
+        value: '''a'''
+    - menu: /ipv6/dhcp-server/option
+      set:
+        code: "82"
+        name: lifecycle-b
+        value: '''b'''
+  set:
+    options: lifecycle-a
+  other:
+    options: lifecycle-b
+test:
+  config:
+    why: DHCPv6 options that the values name.
+    hcl: |
+      resource "routeros_ipv6_dhcp_server_option" "a" {
+        name  = "lifecycle-a"
+        code  = 81
+        value = "'a'"
+      }
+      resource "routeros_ipv6_dhcp_server_option" "b" {
+        name  = "lifecycle-b"
+        code  = 82
+        value = "'b'"
+      }
+  values:
+    comment:
+      - lifecycle
+      - lifecycle changed
+    name:
+      - lifecycle
+      - lifecycle-changed
+    options:
+      - [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}]
+      - [{ref: routeros_ipv6_dhcp_server_option.a.name, is: lifecycle-a}, {ref: routeros_ipv6_dhcp_server_option.b.name, is: lifecycle-b}]
+  required:
+    options: 'RouterOS refuses a set without options ("missing =options="), and the schema has always had them as optional.'
+attributes:
+  name:
+    description: The name of the DHCPv6 option.
+  options:
+    description: The list of options. RouterOS refuses to add a set without any.
+    list: true
+    order: nothing
+    habits: [unchecked]

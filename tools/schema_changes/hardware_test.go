@@ -164,3 +164,32 @@ func TestCHRVerdict(t *testing.T) {
 		}
 	}
 }
+
+func TestNewMenuVerdict(t *testing.T) {
+	str := argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "e", Text: "string value"}}}
+	number := argSyntax{Cmd: "set", Syntax: []syntaxNode{{Kind: "d", Text: "0..9"}}}
+	lists := map[string]probeDump{
+		"7.25.3": {Args: map[string]argBehavior{"/n a": {Obs: obsSingle}, "/n b": {Obs: obsUnknown}, "/n c": {Obs: obsSingle},
+			"/old a": {Obs: obsSingle}, "/less a": {Obs: obsSingle}}},
+		"7.26rc2": {Args: map[string]argBehavior{"/old b": {Obs: obsSingle}}, Menus: map[string]menuFresh{"/less": {}}},
+	}
+	dumps := map[string]syntaxDump{
+		"7.25.3":  {"/n a": str, "/n b": str, "/n c": str, "/old a": str, "/less a": str},
+		"7.26rc2": {"/n a": str, "/n b": str, "/n c": number, "/old a": str, "/less a": str},
+	}
+	for _, tt := range []struct {
+		path, arg string
+		want      bool
+	}{
+		{"/n", "a", true},
+		{"/n", "b", false},    // no verdict there either
+		{"/n", "c", false},    // another syntax: maybe another argument
+		{"/n", "d", false},    // not in the release
+		{"/old", "a", false},  // the probe of the release was in the menu, and missed the argument
+		{"/less", "a", false}, // the same, and it wrote only what add needs
+	} {
+		if got := newMenuVerdict(lists, dumps, "7.26rc2", tt.path, tt.arg); got != tt.want {
+			t.Errorf("%s %s: %v", tt.path, tt.arg, got)
+		}
+	}
+}

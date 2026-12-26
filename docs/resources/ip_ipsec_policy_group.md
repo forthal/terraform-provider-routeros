@@ -17,7 +17,7 @@ resource "routeros_ip_ipsec_policy_group" "test" {
 
 ### Optional
 
-- `comment` (String)
+- `comment` (String) RouterOS takes a comment here and does not show it: Terraform cannot see a change of it on the router, and an import does not have it.
 
 ### Read-Only
 
@@ -29,7 +29,7 @@ Import is supported using the following syntax:
 ```shell
 #The ID can be found via API or the terminal
 #The command for the terminal is -> :put [/ip/ipsec/policy/group get [print show-ids]]
-terraform import routeros_ip_ipsec_policy_group.test *3
+terraform import routeros_ip_ipsec_policy_group.test "*1"
 #Or you can import a resource using one of its attributes
 terraform import routeros_ip_ipsec_policy_group.test "name=test-group"
 ```

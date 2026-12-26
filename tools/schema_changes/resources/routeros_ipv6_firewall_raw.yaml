@@ -1,0 +1,324 @@
+resource: routeros_ipv6_firewall_raw
+menu: /ipv6/firewall/raw
+docs: https://manual.mikrotik.com/docs/cli-reference/ipv6/firewall/raw/
+description: >-
+  A rule of the IPv6 firewall that works before connection tracking, to drop packets cheaply or to leave them untracked.
+wrap: {to: newFirewallRule, why: "One `!` for a whole list, and the checks of time and headers, as in the other firewall menus."}
+replaced: {}
+ordered: true
+secrets: {}
+careful:
+  chain:
+    only: [lifecycle, lifecycle-changed]
+    disabled: [prerouting, output]
+    why: >-
+      A rule in prerouting or output that is on can drop the connection of the test, or take it out of connection
+      tracking. Nothing jumps to a chain of one's own.
+skipped:
+  bytes: A counter.
+  invalid: RouterOS sets it a moment after a change, and again when an interface comes or goes.
+  packets: A counter.
+removal:
+  "no": [log]
+  unknown: [action]
+  keep: [address_list_timeout, disabled]
+example: |
+  resource "routeros_ipv6_firewall_raw" "bogons" {
+    chain            = "prerouting"
+    action           = "drop"
+    in_interface     = "ether1"
+    src_address_list = "bogons"
+  }
+
+  resource "routeros_ipv6_firewall_raw" "dns" {
+    chain    = "prerouting"
+    action   = "notrack"
+    protocol = "udp"
+    dst_port = ["53"]
+
+    depends_on = [routeros_ipv6_firewall_raw.bogons]
+  }
+setup:
+  set: {chain: lifecycle}
+  other: {chain: lifecycle-changed}
+attributes:
+  action:
+    words: closed
+    description: >-
+      What to do with a packet that matches, such as `drop`, or `notrack` to keep it out of connection tracking.
+    own:
+      - {kind: own, set: Required, to: "true", why: "A user means one, as in the other firewall menus; RouterOS adds a rule without it and shows no value."}
+      - {kind: own, set: Optional, to: "", why: "The same."}
+  address_list:
+    description: The address list for the actions `add-src-to-address-list` and `add-dst-to-address-list`.
+  address_list_timeout:
+    description: >-
+      How long the address stays in the list. `none-dynamic` keeps it until a restart, `none-static` until somebody
+      removes it. RouterOS shows it only with the actions that add to a list.
+  chain:
+    description: >-
+      The chain of the rule: `prerouting`, `output`, or another name, which makes a chain for `jump_target`.
+  content:
+    description: Text that the packet has in it. With `!` in front, all others.
+  dscp:
+    description: The DSCP field, 0 to 63. With `!` in front, all others.
+  dst_address:
+    list: false
+    description: Destination address or network. With `!` in front, all others.
+  dst_address_list:
+    description: Name of an address list with the destination. With `!` in front, all others.
+  dst_address_type:
+    order: nothing
+    words: closed
+    description: Kind of the destination address. With `!` in front of every value, all others.
+  dst_limit:
+    list: false
+    description: >-
+      Matches each flow up to a rate, as `rate[/time],burst,mode[/expire]`, such as `10,5,dst-address`. The mode says
+      what a flow is.
+  dst_port:
+    order: nothing
+    description: Destination ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
+  headers:
+    description: >-
+      The IPv6 extension headers. `:exact` or `:contains` after the last one says whether there can be others. Always
+      write it: without it a rule keeps the one it has on the router, and that shows no change. With `!` in front of
+      every value, all others.
+    own:
+      - {kind: own, set: Type, to: schema.TypeList, why: "The probe wrote two values with a mode each, and only the last one can have it."}
+      - {kind: own, set: Elem, to: NegatableListElem(), why: "The last value can end in a mode."}  # until the standard has it: words and lists with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: HeadersEqual, why: "RouterOS sorts the names, and keeps the mode at the end."}
+  hop_limit:
+    words: open
+    description: The hop limit, compared as `equal:64`, `not-equal:64`, `less-than:64` or `greater-than:64`.
+  icmp_options:
+    list: false
+    description: ICMPv6 type and code, such as `128:0`. Needs `protocol = "icmpv6"`. With `!` in front, all others.
+  in_bridge_port:
+    list: false
+    description: >-
+      The bridge port that the packet came in through. Needs `use_ip_firewall` in the bridge settings. With `!` in
+      front, all others.
+  in_bridge_port_list:
+    list: false
+    description: An interface list with the bridge port that the packet came in through. With `!` in front, all others.
+  in_interface:
+    list: false
+    description: >-
+      The interface that the packet came in through. Not for the chain `output`. With `!` in front, all others.
+  in_interface_list:
+    list: false
+    description: An interface list with the interface that the packet came in through. With `!` in front, all others.
+  ingress_priority:
+    description: >-
+      The priority that the packet came with, 0 to 63, from VLAN, WMM, DSCP or MPLS. With `!` in front, all others.
+  ipsec_policy:
+    words: open
+    description: >-
+      Whether IPsec handles the packet, as direction and policy: `in,ipsec`, `in,none`, `out,ipsec` or `out,none`.
+    own:
+      - {kind: own, set: ValidateFunc, to: "validation.StringMatch(regexp.MustCompile(`^(in|out)\\s?,\\s?(ipsec|none)$`), \"Value must be written in the following format: direction, policy.\")", why: "The dumps have only the direction."}
+  jump_target:
+    description: The chain to go on in, for `action = "jump"`.
+  limit:
+    list: false
+    description: >-
+      Matches up to a rate, as `rate[/time],burst[:mode]`, such as `10,5:packet`. The mode is `packet` or `bit`. With
+      `!` in front, all others.
+  log:
+    description: Write each packet that matches to the log.
+  log_prefix:
+    description: Text in front of each line in the log, up to 31 characters.
+  nth:
+    list: false
+    description: One packet out of many, such as `2,1` for the first of every two. With `!` in front, all others.
+  out_bridge_port:
+    list: false
+    description: >-
+      The bridge port that the packet leaves through. Needs `use_ip_firewall` in the bridge settings. With `!` in
+      front, all others.
+  out_bridge_port_list:
+    list: false
+    description: An interface list with the bridge port that the packet leaves through. With `!` in front, all others.
+  out_interface:
+    list: false
+    description: >-
+      The interface that the packet leaves through. Not for the chain `prerouting`. With `!` in front, all others.
+  out_interface_list:
+    list: false
+    description: An interface list with the interface that the packet leaves through. With `!` in front, all others.
+  packet_mark:
+    description: The packet mark, or `no-mark` for a packet without one. With `!` in front, all others.
+  packet_size:
+    list: false
+    description: Size of the packet in bytes, or a range such as `100-200`. With `!` in front, all others.
+  per_connection_classifier:
+    list: false
+    description: >-
+      Splits the traffic into equal parts by a hash, such as `src-address:2/0` for the first of two parts. With `!` in
+      front, all others.
+  port:
+    order: nothing
+    description: >-
+      Ports and ranges, of the source or of the destination, for TCP and UDP. With `!` in front of every value, all
+      others.
+  priority:
+    description: The priority that the packet has now, 0 to 63. With `!` in front, all others.
+  protocol:
+    words: open
+    description: IP protocol, by its name or number. With `!` in front, all others.
+    own:
+      - {kind: own, set: ValidateFunc, to: ipProtocols.Validate, why: "A name or its number, with or without a `!`."}  # until the standard has it: a name or its number, with a `!`
+      - {kind: own, set: DiffSuppressFunc, to: ipProtocols.Equal, why: "RouterOS reads a number back as its name."}  # until the standard has it: a name or its number, with a `!`
+  random:
+    list: false
+    description: Matches this many packets out of 100, by chance.
+    own:
+      - {kind: own, set: Type, to: schema.TypeString, why: "As in the other firewall menus."}
+      - {kind: own, set: ValidateFunc, to: "firewallRuleIntBetween(1, 99)", why: "The same."}
+  src_address:
+    list: false
+    description: Source address or network. With `!` in front, all others.
+  src_address_list:
+    description: Name of an address list with the source. With `!` in front, all others.
+  src_address_type:
+    order: nothing
+    words: closed
+    description: Kind of the source address. With `!` in front of every value, all others.
+  src_mac_address:
+    list: false
+    description: Source MAC address. With `!` in front, all others.
+  src_port:
+    order: nothing
+    description: Source ports and ranges, for TCP and UDP. With `!` in front of every value, all others.
+  tcp_flags:
+    list: false
+    description: TCP flags that are set, or not set with a `!` in front, such as `syn,!ack`.
+  tcp_mss:
+    list: false
+    description: The TCP MSS, a range such as `1000-1500`. With `!` in front, all others.
+  time:
+    order: nothing
+    description: >-
+      When the packet comes, the hours and then the days: `["8h-16h", "mon", "tue"]`. With `!` in front of every value,
+      all others.
+    own:
+      - {kind: own, set: Elem, to: TimeMatcherElem(), why: "Hours and days."}
+      - {kind: own, set: DiffSuppressFunc, to: TimeMatcherEqual, why: "RouterOS writes the hours in one form."}
+  tls_host:
+    description: >-
+      The host name in the TLS handshake (SNI), also with `*`. A handshake in several packets does not match. With `!`
+      in front, all others.
+  tos:
+    list: false
+    description: The traffic class byte, also with a mask, such as `0x10/0xf0`. With `!` in front, all others.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: maskedNumberEqual, why: "RouterOS reads 16 back as 0x10."}
+test:
+  config:
+    why: Interfaces and interface lists to name.
+    hcl: |
+      resource "routeros_interface_bridge" "a" {
+        name = "lifecycle-a"
+      }
+      resource "routeros_interface_bridge" "b" {
+        name = "lifecycle-b"
+      }
+      resource "routeros_interface_list" "a" {
+        name = "lifecycle-list-a"
+      }
+      resource "routeros_interface_list" "b" {
+        name = "lifecycle-list-b"
+      }
+  fixed:
+    protocol: The ports, the TCP matchers and tls_host need it.
+  # No packet gets into these chains, as nothing jumps there.
+  values:
+    action: ["add-src-to-address-list", "add-dst-to-address-list"]
+    address_list: ["lifecycle-a", "lifecycle-b"]
+    address_list_timeout: ["1m", "2m"]
+    chain: ["lifecycle", "lifecycle-changed"]
+    comment: ["lifecycle", "lifecycle changed"]
+    content: ["abc", "!def"]
+    disabled: [true, false]
+    dscp: ["10", "!0"]
+    dst_address: ["2001:db8:1::/64", "!2001:db8:2::1/128"]
+    dst_address_list: ["lifecycle-a", "!lifecycle-b"]
+    dst_address_type: [["unicast", "local"], ["!local"]]
+    dst_limit: ["10,5,dst-address", "20/1m,5,src-address/1m"]
+    dst_port: [["443", "1000-2000"], ["!80"]]
+    headers: [["hop:exact"], ["dst", "frag:exact"]]
+    hop_limit: ["equal:64", "less-than:10"]
+    in_bridge_port: ["all-ethernet", "!all-vlan"]
+    in_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
+    in_interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    in_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
+    ingress_priority: ["1", "!0"]
+    ipsec_policy: ["in,ipsec", "in,none"]
+    limit: ["10,5:packet", "!20/1m,5:packet"]
+    log: [false, true]
+    log_prefix: ["lifecycle", "lifecycle-changed"]
+    nth: ["2,1", "3,2"]
+    out_bridge_port: ["all-ethernet", "!all-vlan"]
+    out_bridge_port_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
+    out_interface: [{ref: routeros_interface_bridge.a.name, is: lifecycle-a}, {ref: routeros_interface_bridge.b.name, is: lifecycle-b}]
+    out_interface_list: [{ref: routeros_interface_list.a.name, is: lifecycle-list-a}, {ref: routeros_interface_list.b.name, is: lifecycle-list-b}]
+    packet_mark: ["lifecycle", "no-mark"]
+    packet_size: ["100-200", "!1500"]
+    per_connection_classifier: ["src-address:2/0", "both-addresses:3/1"]
+    port: [["8080"], ["8081", "9000-9010"]]
+    priority: ["1", "!0"]
+    protocol: ["tcp", "tcp"]
+    random: ["10", "20"]
+    src_address: ["2001:db8:3::/64", "2001:db8:4::1/128"]
+    src_address_list: ["lifecycle-a", "!lifecycle-b"]
+    src_address_type: [["unicast"], ["!local"]]
+    src_mac_address: ["02:00:00:00:00:01", "!02:00:00:00:00:02"]
+    src_port: [["1024-65535"], ["1024", "1025"]]
+    tcp_flags: ["syn", "syn,!ack"]
+    tcp_mss: ["1000-1500", "!0-500"]
+    time: [["8h-16h", "mon", "tue"], ["9h-17h", "sat"]]
+    tls_host: ["a.example.com", "!*.example.com"]
+    tos: ["16", "32"]
+  # What cannot be in one rule with the values above: a test of its own for each.
+  apart:
+    - why: The code belongs to ICMPv6.
+      with: {protocol: "icmpv6"}
+      values:
+        icmp_options: ["128:0", "!129:0"]
+    - why: Another action takes it.
+      with: {action: "jump"}
+      values:
+        jump_target: ["lifecycle-a", "lifecycle-b"]
+    - why: The protocol alone, as the ports hold on to it.
+      values:
+        protocol: ["tcp", "!udp"]
+    - why: Actions without an argument.
+      values:
+        action: ["accept", "notrack"]
+probe:
+  required: >-
+    The manual requires chain. Is an add without action an accept? The other firewall resources have action as
+    required; it is best the same here.
+  action: See required. If it is optional, what clears it?
+  address_list: >-
+    Does an empty value clear it, as measured in /ipv6/firewall/filter and /ip/firewall/raw? Is it kept and hidden
+    after a change of the action?
+  jump_target: The same as for address_list, with action=jump.
+  log_prefix: Does an empty value clear it, as in the filter? Is a text with more than 31 characters refused or cut?
+  address_list_timeout: >-
+    What does a rule show that was added without one: nothing or none-dynamic?
+  dscp: >-
+    Is !0 taken and read back as !0? The syntax has the ! for dscp, priority and ingress-priority; the older firewall
+    resources refuse it.
+  dst_limit: How are 20/1m and the expire time read back? The dumps have only the number in front.
+  limit: How is a rate without a time and without a mode read back, 10,5 or 10,5:packet?
+  in_interface: >-
+    Are in-interface and out-interface taken together in a chain of one's own? The manual says one is not for output
+    and the other not for prerouting.
+  protocol: Is 58 read back as icmpv6?
+  tcp_flags: In which order are several flags read back?
+  tos: Is a mask of 0xff left out when read back?
+  src_address: >-
+    Is /128 left out when read back, also after a `!`? ImplicitSingleHostCIDR6 covers both only if the rest is the
+    same.

@@ -29,4 +29,4 @@ test:
     use_local_clock: [false, true]
     vrf: [{ref: routeros_ip_vrf.a.name, is: lifecycle-vrf-a}, {ref: routeros_ip_vrf.b.name, is: lifecycle-vrf-b}]
   untested:
-    auth_key: Needs the resource of /system/ntp/key, which the provider lacks.
+    auth_key: RouterOS refused the numbers of two keys in /system/ntp/client/servers (7.24 to 7.26); not tried here.

@@ -184,7 +184,11 @@ To move the resource:
 
 1. put the own part into `resources/`, and answer the `TODO`s;
 2. delete `routeros/resource_<name>.go`, its line in `provider.go`, and its test by hand:
-   what that one checks, and the common test does not, goes into `test`;
+   what that one checks, and the common test does not, goes into `test`.
+   A second name for the resource in `provider.go` stays, but the generator does not compile
+   without the function: take that line out, and put it back after step 5 has written it.
+   The test gets the name `TestAcc<Name>Test_basic`: `TestGenerateLifecycle` has the names
+   of its examples in a list;
 3. delete its line in `provider_lifecycle_coverage_test.go`, one less in `olderTests`,
    and `test_values/own/<resource>.yaml`;
 4. delete the entries of its menu in `mikrotik_clearing_rules.go`, and in the tables of
@@ -211,7 +215,7 @@ more than fill `resSchema` and return the resource.
 | `replaced` | The attributes whose change needs a new item, each with why; or `{}` |
 | `secrets`, `not_secrets` | A secret that the name does not tell, and a name that only sounds like one, each with why |
 | `ordered` | Where the menu has `move`: whether the order of the items means something |
-| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
+| `removal` | What clears an attribute, only where neither RouterOS offers an unset nor the probe has measured it: `empty`, the value to send, `keep` (the router keeps it, and the plan shows nothing), `depends` (on another field: write the rule into `neededWith` or `defaultBy` of `routeros/mikrotik_clearing_rules.go`) or `unknown` (the plan refuses the removal). In a new resource `unknown` is only for what the probe has tried and could not measure: probe the menu first. A value that the syntax does not offer is an error, as it can be a typo; one that RouterOS takes all the same is `"value xyz"`. Only with `existing`: `hidden` (the plan does not show it) and `old` (as the provider has it without a rule) |
 | `skipped` | Read-only fields without an attribute: counters, with why |
 | `left_out` | Arguments and fields that the resource does not have at all, with why |
 | `not_shown` | Arguments that RouterOS takes and never shows, such as the comment of `/system/ntp/key`, with how that is known. The state keeps the value of the configuration, or the plan would show the same change after every apply; the documentation says that Terraform cannot see it on the router, and the test does not look for it there |
@@ -402,8 +406,8 @@ three hours, keeps the menus that are done.
 
 ### The tests of the generator
 
-`testdata/resources` has the own parts of three resources that the provider has by
-hand and of a menu that it lacks, and `testdata/generated` what the generator writes
+`testdata/resources` has the own parts of three resources that the provider had by
+hand (`/ip/upnp` is generated now) and of a menu that it lacks, and `testdata/generated` what the generator writes
 for them. `TestGenerateSameSchema` compiles these files in place of the ones in
 `routeros/` (`go build -overlay`) and compares the schemas: they are the same with
 the own entries, and `testdata/generated/differences.txt` has what differs without
@@ -756,9 +760,11 @@ the argument for every release, as a CHR has no radio, LTE or switch chip;
 a verdict of a CHR settles it for a real router of the same version, which
 the probe set up less (a container, ZeroTier), where the syntax of the
 argument is the same on both: where it differs, it may be another argument
-on the router. Where no probe can have a verdict, `manual_verdicts.txt`
-gives one from the MikroTik manual, never taken for a probe's (see
-"Verdicts from the manual").
+on the router. A release whose probe never saw a menu takes the verdict of
+another release, where the syntax of the argument is the same on both: "Menu
+probe" measures a new menu on the channels of the day only. Where no probe
+can have a verdict, `manual_verdicts.txt` gives one from the MikroTik manual,
+never taken for a probe's (see "Verdicts from the manual").
 
 ### Menus behind a guard
 
@@ -923,8 +929,19 @@ manual's (ADR-0003 rule 8; they do not fail the check).
 
 The `not-probed` lines of `known_types.txt`, each with a `todo:` that says
 why (a test keeps this list and those lines in step), and the run that
-settles each. There are none now: every attribute has a verdict of a probe
-or, below, of the manual.
+settles each. Every other attribute has a verdict of a probe or, below, of the
+manual.
+
+* The next run of "Menu probe", with the samples that `samples.txt` has now:
+  `/interface/bridge/nat dst_address6`, `/interface/bridge/nat src_address6`
+  and `/ipv6/firewall/raw tos`.
+* A probe of a real router, whose interfaces have other names in the syntax. A
+  CHR takes one value for each: `/interface/bridge/nat in_interface`,
+  `/interface/bridge/nat out_interface`, `/ipv6/firewall/raw in_bridge_port`,
+  `/ipv6/firewall/raw in_interface`, `/ipv6/firewall/raw out_bridge_port` and
+  `/ipv6/firewall/raw out_interface`.
+* None yet: `/ip/dhcp-server/alert interface`. The probe writes only bridges of
+  its own there, one at a time.
 
 ### Verdicts from the manual
 

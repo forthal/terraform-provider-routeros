@@ -54,3 +54,43 @@ resource "routeros_system_ntp_server" "test" {
 }
 `, providerConfig, param, param, param, param, param, stratum)
 }
+
+// The key and the server that names it in one apply: RouterOS does not know the number of a new key at once.
+func TestAccSystemNtpServerAuthKey(t *testing.T) {
+	config := func(key string) string {
+		return providerConfig + `
+resource "routeros_system_ntp_key" "test" {
+	key_id  = 103
+	key_val = "lifecycle"
+}
+resource "routeros_system_ntp_server" "test" {
+	enabled  = false
+	auth_key = ` + key + `
+	# With "none", too: the server lets go of the key before the key goes away.
+	depends_on = [routeros_system_ntp_key.test]
+}
+`
+	}
+	for _, name := range testNames {
+		t.Run(name, func(t *testing.T) {
+			resource.Test(t, resource.TestCase{
+				PreCheck: func() {
+					testAccPreCheck(t)
+					testSetTransportEnv(t, name)
+				},
+				ProtoV5ProviderFactories: testAccProviderFactories,
+				CheckDestroy:             testCheckResourceDestroy("/system/ntp/key", "routeros_system_ntp_key"),
+				Steps: []resource.TestStep{
+					{
+						Config: config("routeros_system_ntp_key.test.key_id"),
+						Check:  resource.TestCheckResourceAttr(testSystemNtpServer, "auth_key", "103"),
+					},
+					{
+						Config: config(`"none"`),
+						Check:  resource.TestCheckResourceAttr(testSystemNtpServer, "auth_key", "none"),
+					},
+				},
+			})
+		})
+	}
+}

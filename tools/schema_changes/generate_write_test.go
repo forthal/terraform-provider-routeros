@@ -121,6 +121,8 @@ func TestClearRuleOf(t *testing.T) {
 		"a number of RouterOS":           {old: done("*0"), err: "removal: *0 is a number that RouterOS gives"},
 		"a number in the own part":       {ways: []string{"*1F"}, err: "removal: *1F is a number that RouterOS gives"},
 		"assumed":                        {ways: []string{"no"}, want: clearRule{way: "no"}},
+		"depends":                        {ways: []string{"depends"}},
+		"depends, and an unset":          {unset: "7.24.8 7.25.3", ways: []string{"depends"}, err: "RouterOS can unset it"},
 		"two answers":                    {ways: []string{"empty", "no"}, err: "gap: removal: one of empty, no"},
 		"unset":                          {unset: "7.24.8 7.25.3", want: clearRule{unset: true}},
 		"unset and an answer":            {unset: "7.24.8 7.25.3", ways: []string{"empty"}, err: "RouterOS can unset it"},

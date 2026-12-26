@@ -14,10 +14,11 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-// The own parts in testdata/resources are three resources that the provider has by
+// The own parts in testdata/resources are three resources that the provider had by
 // hand and a menu that it lacks. testdata/generated has what the generator writes
-// for them: they are the proof that it could write the ones by hand. After a change
-// of the generator or of one of them:
+// for them: they are the proof that it could write the ones by hand. /ip/pool and /ip/upnp
+// have their own parts in resources/ now, too, and are compared with what comes from there.
+// After a change of the generator or of one of them:
 //
 //	go test ./tools/schema_changes -run TestGenerate -update
 var updateGenerated = flag.Bool("update", false, "write testdata/generated again")
@@ -256,7 +257,7 @@ func TestGenerateLifecycle(t *testing.T) {
 	for name, src := range ownFiles(t, true) {
 		files[filepath.Join(root, "routeros", "zz_"+name)] = src
 	}
-	tests := []string{"TestAccIpPoolTest_basic", "TestAccUPNPSettingsTest_basic", "TestAccRadiusTest_basic", "TestAccIpDhcpServerAlertTest_basic"}
+	tests := []string{"TestAccIpPoolTest_basic", "TestAccIpUpnpTest_basic", "TestAccRadiusTest_basic", "TestAccIpDhcpServerAlertTest_basic"}
 	out, err := overlayCommand(root, t.TempDir(), files, nil, "test", "-v", "-run", "^("+strings.Join(tests, "|")+")$", "./routeros")
 	if err != nil {
 		t.Fatalf("%v\n%s", err, out)

@@ -27,7 +27,8 @@ func ResourceIpReverseProxy() *schema.Resource {
 			Type:     schema.TypeString,
 			Required: true,
 			Description: "IP address of the web server. Another one changes the rule, but from an IPv6 address to an " +
-				"IPv4 one Terraform replaces it, as RouterOS would keep the IPv6 address.",
+				"IPv4 one Terraform replaces it, as RouterOS would keep the IPv6 address. It also does so when " +
+				"the plan does not know the new address yet.",
 			ValidateFunc:     validation.IsIPAddress,
 			DiffSuppressFunc: ipTextEqual,
 		},

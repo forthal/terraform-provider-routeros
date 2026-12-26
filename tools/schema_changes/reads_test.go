@@ -299,8 +299,8 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 		defer func(h string) { *hardware = h }(*hardware)
 		*hardware = "hapax3"
 		f, p := smsRouter(t, true, nil)
-		if got := othersAfter(p, smsDump); len(got) > 0 || len(f.written[number]) > 0 {
-			t.Errorf("on hardware: %v, written %v", got, f.written[number])
+		if got := othersAfter(p, smsDump); len(got) > 0 || slices.Contains(f.written[""], number) {
+			t.Errorf("on hardware: %v, written %v", got, f.written[""])
 		}
 	}()
 
@@ -331,6 +331,9 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 			f, p := smsRouter(t, false, tt.more)
 			tt.do(f, p)
 			got := othersAfter(p, smsDump)
+			if name == "risky" && slices.Contains(f.written[""], number) {
+				t.Error("it wrote a risky field")
+			}
 			if got[number][byNot] != tt.want || got[number][byAny] != "" {
 				t.Errorf("%s: %v, want %q", name, got[number], tt.want)
 			}
@@ -338,6 +341,23 @@ func TestReadsOthersAfterEmpty(t *testing.T) {
 				t.Errorf("%s: channel: %v", name, got["channel"])
 			}
 		}()
+	}
+
+	// An empty one does not take in the interface of the connection, also not alone.
+	f, p = smsRouter(t, false, nil)
+	var wrote []string
+	f.set["out-interface"] = func(_ map[string]string, v string) (string, error) {
+		wrote = append(wrote, v)
+		return v, nil
+	}
+	p.samples = append(p.samples, sampleLine{path: "/m", arg: "out-interface", values: []string{"all", "ether2", "ether1"}})
+	dump := maps.Clone(smsDump)
+	dump["/m out-interface"] = stringValue
+	if got, want := othersAfter(p, dump)["out-interface"], notAsked("the probe has no other value to write it alone"); !maps.Equal(got, want) || !slices.Contains(wrote, "ether2") {
+		t.Errorf("an interface: %v, want %v; written %v", got, want, wrote)
+	}
+	if slices.Contains(wrote, "all") || slices.Contains(wrote, "ether1") {
+		t.Errorf("an interface: written %v", wrote)
 	}
 
 	// A menu that the probe may not change has no answer at all.

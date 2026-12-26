@@ -1397,7 +1397,8 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 	add := func(name, value string) { out.fields = append(out.fields, field{name, value}) }
 	var validate, compare, elem string
 	list := t.List
-	if a.Use != "" { // The helper has answered what follows.
+	ask := gap
+	if a.Use != "" { // The helper has answered what follows, but for betweenSettings.
 		gap = func(string, ...any) {}
 	}
 	switch {
@@ -1693,7 +1694,7 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		errs = append(errs, fmt.Errorf("%s: %s: reads: only in a new resource, and with use only for %s", own.Resource, name, byMark))
 	}
 	for _, text := range gaps {
-		gap("%s", text)
+		ask("%s", text)
 	}
 	for _, v := range idle {
 		errs = append(errs, fmt.Errorf("%s: %s: reads: %q makes no change in the plan, or nobody has measured it: leave it out", own.Resource, name, v))

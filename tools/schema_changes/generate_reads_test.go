@@ -247,6 +247,12 @@ func TestGenerateNotAsked(t *testing.T) {
 	said(t, generate(), notAskedText+"the probe says nothing about it")
 	f.reads = map[string]map[string]readAnswers{"7.25.3": {menu + " router-advertisement-route-distance": {by: kept}}}
 	said(t, generate(), notAskedText+"the probe says nothing about it")
+	// Also of an attribute that resources share.
+	const use, value = "    description: Distance of the default route from router advertisements.\n", "    use: PropDscpRw\n"
+	f.reads = map[string]map[string]readAnswers{"7.25.3": reads(kept, not)}
+	said(t, generate(use, value), "gap: router_advertisement_route_distance: reads: "+nobody+"no sample")
+	said(t, generate(use, value+why), "")
+	said(t, generate(use, value+strings.Replace(why, "by@?", "1", 1)), "with use only for by@")
 	// One release with an answer is enough, and what changes it is still there.
 	f.reads = map[string]map[string]readAnswers{"7.24.8": reads(kept, kept), "7.25.3": reads(not, kept)}
 	said(t, generate(), "")

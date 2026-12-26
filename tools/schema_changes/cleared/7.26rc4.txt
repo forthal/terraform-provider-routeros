@@ -2108,6 +2108,31 @@
 /ip/smb domain cleared ways=MSHOME value=t012a items=as%20found,others%20changed new=MSHOME,MSHOME
 /ip/smb enabled cleared ways=auto value=no items=as%20found,others%20changed new=auto,auto
 /ip/smb interfaces cleared ways=all value=ether2 items=as%20found,others%20changed new=all,all
+/ip/smb/shares directory cleared ways=empty value=t012-share1 items=needed,other,full new=,,
+/ip/smb/shares disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/smb/shares disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/smb/shares disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/smb/shares disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/smb/shares invalid-users cleared ways=empty value=t012-extra1 items=needed,other,full new=,,
+/ip/smb/shares read-only cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ip/smb/shares require-encryption cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ip/smb/shares valid-users cleared ways=empty value=t012-extra1 items=needed,other,full new=,,
+/ip/smb/users disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/smb/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/smb/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/smb/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/smb/users password cleared ways=empty value=t012a items=needed,other,full new=,,
+/ip/smb/users read-only cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ip/socks auth-method cleared ways=none,no value=password items=as%20found,others%20changed new=none,none
+/ip/socks connection-idle-timeout cleared ways=2m value=10s items=as%20found,others%20changed new=2m,2m
+/ip/socks enabled unknown # measured on 0 item(s), and it takes two: as found: yes not written: the probe does not write /ip/socks enabled=yes: A server that is on without a password is a proxy for everybody who reaches its port. The probe changes one field at a time, so it would run like that for a while., no is what a new item has
+/ip/socks max-connections cleared ways=200 value=1 items=as%20found,others%20changed new=200,200
+/ip/socks port cleared ways=1080 value=1 items=as%20found,others%20changed new=1080,1080
+/ip/socks version cleared ways=4 value=5 items=as%20found,others%20changed new=4,4
+/ip/socks vrf cleared ways=main value=t012-extra1 items=as%20found,others%20changed new=main,main
+/ip/socks/access action cleared ways=allow value=deny items=needed,full new=allow,allow
+/ip/socks/access disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/socks/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/socks/access disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/socks/access dst-address cleared ways=unset,empty value=192.0.2.1 items=needed,full new=-,-
+/ip/socks/access dst-port cleared ways=unset value=80 items=needed,full new=-,-
+/ip/socks/access src-address cleared ways=unset value=2001:db8:1::/64 items=needed,full new=-,-
+/ip/socks/access src-port cleared ways=unset value=1024 items=needed,full new=-,-
+/ip/socks/users disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); other: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ip/socks/users disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ip/socks/users only-one cleared ways=no value=yes items=needed,other,full new=false,false,false
+/ip/socks/users rate-limit cleared ways=empty,0 value=64000 items=needed,other,full new=-,-,-
 /ip/tftp allow cleared ways=yes value=no items=needed,full new=true,true
 /ip/tftp allow-overwrite cleared ways=no value=yes items=needed,full new=false,false
 /ip/tftp allow-rollover cleared ways=no value=yes items=needed,full new=false,false
@@ -2490,6 +2515,9 @@
 /ipv6/nd/prefix preferred-lifetime cleared ways=1w value=10s items=needed,other,full new=1w,1w,1w
 /ipv6/nd/prefix prefix cleared ways=::/64 value=2001:db8:1::/64 items=needed,other new=::/64,::/64
 /ipv6/nd/prefix valid-lifetime unknown # measured on 1 item(s), and it takes two: needed: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime; other: 10s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime, 20s refused: from RouterOS device: failure: preferred-lifetime can't exceed valid-lifetime
+/ipv6/nd/proxy address cleared ways=:: value=2001:db8::1 items=needed,full new=::,::
+/ipv6/nd/proxy disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /ipv6/nd/proxy disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
+/ipv6/nd/proxy interface unknown # measured on 0 item(s), and it takes two: needed: a new item has *0, a number that RouterOS gives, and nothing else cleared it; full: a new item has *0, a number that RouterOS gives, and nothing else cleared it
 /ipv6/pool address-lists cleared ways=empty value=t012a items=needed,other new=,
 /ipv6/pool from-pool cleared ways=empty value=t012b items=needed,other,full new=-,-,-
 /ipv6/pool prefix unknown # measured on 0 item(s), and it takes two: needed: no item without it: failure: prefix and/or parent pool name must be specified; other: no item without it: failure: prefix and/or parent pool name must be specified; full: no item without it: failure: prefix and/or parent pool name must be specified
@@ -2991,6 +3019,8 @@
 /tool/e-mail tls-version cleared ways=min-1.2 value=any items=as%20found,others%20changed new=min-1.2,min-1.2
 /tool/e-mail user cleared ways=empty value=t012a items=as%20found,others%20changed new=,
 /tool/e-mail vrf unknown # measured on 0 item(s), and it takes two: as found: main is what a new item has
+/tool/graphing page-refresh cleared ways=300 value=600 items=as%20found,others%20changed new=300,300
+/tool/graphing store-every cleared ways=5min value=24hours items=as%20found,others%20changed new=5min,5min
 /tool/graphing/interface allow-address cleared ways=0.0.0.0/0 value=2001:db8:1::/64 items=needed,full new=0.0.0.0/0,0.0.0.0/0
 /tool/graphing/interface disabled unknown # measured on 0 item(s), and it takes two: needed: no item without it: the probe does not write /tool/graphing/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go); full: no item without it: the probe does not write /tool/graphing/interface disabled=no: enabled, it can cut the connection (enabledMenus in risky.go)
 /tool/graphing/interface interface unknown # measured on 0 item(s), and it takes two: needed: ether2 refused: from RouterOS device: failure: Can't change interface, please create new config, ether3 refused: from RouterOS device: failure: Can't change interface, please create new config; full: ether2 refused: from RouterOS device: failure: Can't change interface, please create new config, ether3 refused: from RouterOS device: failure: Can't change interface, please create new config

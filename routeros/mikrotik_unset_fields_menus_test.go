@@ -1099,9 +1099,6 @@ var unsettableMenus = withGenerated(map[string]unsettableMenu{
 			name=none
 		`,
 	},
-	"/routing/filter/rule": {
-		item: MikrotikItem{"chain": "t047", "rule": "accept", "disabled": "yes"},
-	},
 	"/routing/id": {
 		item: MikrotikItem{"name": "t047", "disabled": "yes"},
 		fields: `

@@ -38,6 +38,7 @@ var generatedResources = map[string]func() *schema.Resource{
 	"routeros_ipv6_nd_proxy":                ResourceIpv6NdProxy,
 	"routeros_ipv6_nd_settings":             ResourceIpv6NdSettings,
 	"routeros_queue_interface":              ResourceQueueInterface,
+	"routeros_routing_filter_rule":          ResourceRoutingFilterRule,
 	"routeros_routing_ospf_static_neighbor": ResourceRoutingOspfStaticNeighbor,
 	"routeros_system_ntp_client_servers":    ResourceSystemNtpClientServers,
 	"routeros_system_ntp_key":               ResourceSystemNtpKey,

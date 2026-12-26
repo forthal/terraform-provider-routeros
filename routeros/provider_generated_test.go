@@ -189,6 +189,9 @@ var generatedUnsettableMenus = map[string]unsettableMenu{
 		},
 		item: MikrotikItem{"disabled": "yes", "interface": "t012-extra1"},
 	},
+	"/routing/filter/rule": {
+		item: MikrotikItem{"chain": "lifecycle-1", "disabled": "yes", "rule": "accept"},
+	},
 	"/routing/ospf/static-neighbor": {
 		needs: []unsettableNeed{
 			{"/routing/ospf/instance", MikrotikItem{"name": "lifecycle-instance"}},

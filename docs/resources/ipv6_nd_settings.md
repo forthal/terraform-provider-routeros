@@ -1,5 +1,5 @@
 # routeros_ipv6_nd_settings (Resource)
-How the router treats the router advertisements it receives.
+How the router treats the router advertisements it receives. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform

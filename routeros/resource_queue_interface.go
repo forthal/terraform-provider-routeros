@@ -33,14 +33,17 @@ func ResourceQueueInterface() *schema.Resource {
 		"queue": {
 			Type: schema.TypeString,
 			Description: "Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back " +
-				"to what RouterOS gives the interface by itself, write what `default_queue` shows.",
+				"to what RouterOS gives the interface by itself, write what `default_queue` shows. Do that and " +
+				"apply it before you remove a queue type that the interface uses, also before a `terraform " +
+				"destroy` of both: a destroy leaves the interface with it.",
 			Required: true,
 		},
 	}
 
 	return &schema.Resource{
 		Description: "The queue type of an interface. RouterOS has one item for each interface, which cannot be " +
-			"added or removed: this resource takes it over, and `terraform destroy` leaves it as it is.",
+			"added or removed: this resource takes it over. `terraform destroy` leaves the values on the " +
+			"router.",
 		CreateContext: DefaultCreateUpdateBy(resSchema, "interface"),
 		ReadContext:   DefaultRead(resSchema),
 		UpdateContext: DefaultCreateUpdateBy(resSchema, "interface"),

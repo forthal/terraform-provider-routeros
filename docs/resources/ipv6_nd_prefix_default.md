@@ -1,5 +1,5 @@
 # routeros_ipv6_nd_prefix_default (Resource)
-What router advertisements say about the prefixes that the router adds to `/ipv6/nd/prefix` by itself.
+What router advertisements say about the prefixes that the router adds to `/ipv6/nd/prefix` by itself. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform

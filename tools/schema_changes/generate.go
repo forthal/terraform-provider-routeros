@@ -1800,11 +1800,17 @@ func (g *generated) body() string {
 	return b.String()
 }
 
+// destroyLeaves is in the documentation of a new resource that has nothing to remove.
+const destroyLeaves = "`terraform destroy` leaves the values on the router."
+
 // resourceFields are the fields of the schema.Resource.
 func (g *generated) resourceFields() []field {
 	o := g.own
 	var fields []field
 	description := o.Description
+	if !g.info.has("add") && !o.Existing {
+		description = strings.TrimSpace(description + " " + destroyLeaves)
+	}
 	if g.since != "" {
 		description = strings.TrimSpace(description + " RouterOS " + g.since + "+.")
 	}

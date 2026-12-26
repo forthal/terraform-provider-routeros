@@ -28,7 +28,8 @@ func ResourceIpv6NdSettings() *schema.Resource {
 	}
 
 	return &schema.Resource{
-		Description:   "How the router treats the router advertisements it receives.",
+		Description: "How the router treats the router advertisements it receives. `terraform destroy` leaves the " +
+			"values on the router.",
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),

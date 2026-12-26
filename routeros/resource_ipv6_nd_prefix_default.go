@@ -42,7 +42,7 @@ func ResourceIpv6NdPrefixDefault() *schema.Resource {
 
 	return &schema.Resource{
 		Description: "What router advertisements say about the prefixes that the router adds to `/ipv6/nd/prefix` by " +
-			"itself.",
+			"itself. `terraform destroy` leaves the values on the router.",
 		CreateContext: DefaultSystemCreate(resSchema),
 		ReadContext:   DefaultSystemRead(resSchema),
 		UpdateContext: DefaultSystemUpdate(resSchema),

@@ -427,6 +427,28 @@ func partWith(t *testing.T, resource, keys string) *ownPart {
 	return own
 }
 
+// The documentation of a new resource says that a destroy leaves the values, where there is nothing to remove.
+func TestGenerateDestroyLeaves(t *testing.T) {
+	f := testFacts(t)
+	for name, want := range map[string]bool{
+		"routeros_ipv6_nd_settings": true,  // TestGenerateAdopted has an item that RouterOS makes.
+		"routeros_ipv6_dhcp_relay":  false, // The destroy removes it.
+		"routeros_ip_upnp":          false, // A resource from before says it in its own words, or not.
+	} {
+		g, err := f.generate(partWith(t, "../../resources/"+name, "{}"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := slices.ContainsFunc(g.resourceFields(), func(f field) bool {
+			text := regexp.MustCompile(`" \+\s+"`).ReplaceAllString(f.value, "") // It is written in several lines.
+			return f.name == "Description" && strings.Contains(text, destroyLeaves)
+		})
+		if got != want {
+			t.Errorf("%s: %v, want %v", name, got, want)
+		}
+	}
+}
+
 // The router makes the items, and the resource takes the one of the interface.
 func TestGenerateAdopted(t *testing.T) {
 	f := testFacts(t)
@@ -510,7 +532,7 @@ test:
 	}
 	resource, test := source(g.source()), source(f.testData(g))
 	for _, w := range []string{`CreateContext: DefaultCreateUpdateBy(resSchema, "interface"),`, `UpdateContext: DefaultCreateUpdateBy(resSchema, "interface"),`,
-		"DeleteContext: DefaultSystemDelete(resSchema),", "Required: true,\n ForceNew: true,"} {
+		"DeleteContext: DefaultSystemDelete(resSchema),", destroyLeaves, "Required: true,\n ForceNew: true,"} {
 		if !strings.Contains(resource, w) {
 			t.Errorf("no %s in\n%s", w, resource)
 		}

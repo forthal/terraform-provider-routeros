@@ -1,16 +1,11 @@
 # routeros_queue_interface (Resource)
-The queue type of an interface. RouterOS has one item for each interface, which cannot be added or removed: this resource takes it over, and `terraform destroy` leaves it as it is.
+The queue type of an interface. RouterOS has one item for each interface, which cannot be added or removed: this resource takes it over. `terraform destroy` leaves the values on the router.
 
 ## Example Usage
 ```terraform
-resource "routeros_queue_type" "codel" {
-  name = "codel"
-  kind = "fq-codel"
-}
-
 resource "routeros_queue_interface" "wan" {
   interface = "ether1"
-  queue     = routeros_queue_type.codel.name
+  queue     = "ethernet-default"
 }
 ```
 
@@ -20,7 +15,7 @@ resource "routeros_queue_interface" "wan" {
 ### Required
 
 - `interface` (String) Name of the interface.
-- `queue` (String) Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back to what RouterOS gives the interface by itself, write what `default_queue` shows.
+- `queue` (String) Name of a queue type (`routeros_queue_type`), `only-hardware-queue`, or `no-queue`. To go back to what RouterOS gives the interface by itself, write what `default_queue` shows. Do that and apply it before you remove a queue type that the interface uses, also before a `terraform destroy` of both: a destroy leaves the interface with it.
 
 ### Optional
 

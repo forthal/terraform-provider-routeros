@@ -210,7 +210,7 @@ more than fill `resSchema` and return the resource.
 
 | Key | What it has |
 |---|---|
-| `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation |
+| `resource`, `menu`, `docs`, `description` | Its names, the page of the manual, and a text for the documentation. In a new resource for a menu without `add` the generator says that a destroy leaves the values |
 | `file` | Another name for `resource_<name>.go`, where a file by hand with other resources has that one: `tool_graphing_settings`. Not one that Go builds on some systems only, such as `a_linux`. The generator never writes over a Go file by hand: it stops, names the file, and nothing changes |
 | `example` | `resource.tf`, as `terraform fmt` writes it |
 | `required` | What `add` refuses to go without, only where the probe has not measured it |

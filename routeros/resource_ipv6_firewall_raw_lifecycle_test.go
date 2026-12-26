@@ -44,7 +44,7 @@ var lifecycleIpv6FirewallRaw = lifecycle{
 		"priority":                  {"1", "!0"},
 		"protocol":                  {"tcp", "tcp"},
 		"random":                    {"10", "20"},
-		"src_address":               {"2001:db8:3::/64", "2001:db8:4::1/128"},
+		"src_address":               {"2001:db8:3::/64", "2001:db8:4::/64"},
 		"src_address_list":          {"lifecycle-a", "!lifecycle-b"},
 		"src_address_type":          {[]string{"unicast"}, []string{"!local"}},
 		"src_mac_address":           {"02:00:00:00:00:01", "!02:00:00:00:00:02"},
@@ -73,6 +73,10 @@ resource "routeros_interface_list" "b" {
   name = "lifecycle-list-b"
 }
 `},
+		spelled: map[string]ownSpelling{
+			"dst_address": {as: "!2001:db8:2::1", why: "RouterOS shows a single address with its length."},
+			"src_address": {as: "2001:DB8:4:0::77/64", why: "RouterOS keeps only the network and the short form of an address."},
+		},
 		untested: why{
 			"it does not go together with the others: it has a test of its own": {"icmp_options", "jump_target"},
 		},

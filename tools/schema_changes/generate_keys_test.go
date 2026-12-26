@@ -562,7 +562,8 @@ func TestMatchers(t *testing.T) {
 		{"/ip/firewall/raw", "dst-limit", "String", ""},
 		{"/ip/firewall/raw", "src-address-type", "Set", `NegatableListElem("unicast", "local"`},
 		{"/ip/firewall/raw", "packet-size", "String", "numberRange{negated: true}.Validate"},
-		{"/ipv6/firewall/raw", "dst-address", "String", "ImplicitSingleHostCIDR6"},
+		{"/ipv6/firewall/filter", "dst-address", "String", "ImplicitSingleHostCIDR6"},
+		{"/ipv6/firewall/raw", "dst-address", "String", "DiffSuppressFunc: singleHostEqual"}, // measured
 		{"/interface/bridge/nat", "src-mac-address", "String", "ValidationMacAddressWithMask"},
 		{"/interface/bridge/nat", "vlan-id", "String", "bridgeFilterNumber(4095).Validate"},
 		{"/interface/bridge/nat", "mac-protocol", "String", "macProtocols.Validate"},

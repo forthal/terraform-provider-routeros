@@ -36,6 +36,11 @@ func TestDefaultCreateUpdateBy(t *testing.T) {
 	if d.Id() != "*2" || d.Get("parent_interface") != "ether2" || f.menus[menu][0]["queue"] != "default" || f.menus[menu][1]["queue"] != "small" {
 		t.Errorf("id %q, %v", d.Id(), f.menus[menu])
 	}
+	d = schema.TestResourceDataRaw(t, s, map[string]interface{}{"parent_interface": "ether9", "queue": "small"})
+	diags = DefaultCreateUpdateBy(s, "parent_interface")(context.Background(), d, c)
+	if want := "no item with parent-interface=ether9 in /queue/interface"; len(diags) != 1 || diags[0].Summary != want {
+		t.Errorf("an interface that is not there: want %q, got %v", want, diags)
+	}
 	// The fake router tells: with the key it refuses the write.
 	if diags := createUpdateBy(s, "parent_interface", true)(context.Background(), d, c); !diags.HasError() {
 		t.Error("the fake router takes the key")

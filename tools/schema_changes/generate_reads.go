@@ -38,8 +38,16 @@ func (f *facts) readsOf(menu, arg string) []wroteRead {
 		}
 	}
 	for _, v := range slices.Sorted(maps.Keys(f.probes)) {
-		for i, shown := range f.probes[v].Args[menu+" "+arg].Read {
-			add(f.probes[v].Args[menu+" "+arg].Values[i], shown)
+		b := f.probes[v].Args[menu+" "+arg]
+		for i, written := range b.Values {
+			switch {
+			case b.Read != nil:
+				add(written, b.Read[i])
+			case b.Hidden:
+				add(written, readAbsent)
+			case !b.Ignored && b.Obs != obsUnknown: // lists/ says only what comes back in another form.
+				add(written, written)
+			}
 		}
 	}
 	for _, v := range slices.Sorted(maps.Keys(f.reads)) {

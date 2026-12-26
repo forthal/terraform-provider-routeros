@@ -80,7 +80,7 @@ func TestGenerateReads(t *testing.T) {
 		"a flag that goes":             {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"no": readAbsent, "yes": "true"}},
 		"a flag that is not taken":     {key: "/ipv6/dhcp-relay store-relayed-bindings", shown: map[string]string{"yes": "no"}, want: "gap: store_relayed_bindings: DiffSuppressFunc: RouterOS reads yes back as no"},
 		"no name of an interface":      {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none", "0.0.0.0": "x", "ether1": "ether1"}},
-		"only what clears it":          {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"0": "none"}, want: "gap: interface: reads: nobody has read back what somebody wrote to it: the probe has only the values that it tried in order to clear it"},
+		"only what clears it":          {key: none, shown: map[string]string{"auto": "none"}, want: "gap: delay_threshold: reads: nobody has read back what somebody wrote to it: the probe has only the values that it tried in order to clear it"},
 		"another name":                 {key: "/ipv6/dhcp-relay interface", shown: map[string]string{"ether1": "ether1 (up)"}, want: "gap: interface: DiffSuppressFunc: RouterOS reads ether1 back as ether1 (up)"},
 	} {
 		t.Run(name, func(t *testing.T) {
@@ -96,6 +96,23 @@ func TestGenerateReads(t *testing.T) {
 	f.probes["7.25.3"].Args[none] = argBehavior{Obs: obsSingle, Values: []string{"5s", "10s"}, Read: []string{"5s", "none"}}
 	_, err := f.generate(ownWith(t, relay))
 	said(t, err, "RouterOS reads 10s back as none")
+	// Without another form they came back as they were written, which is an answer, too. A value that
+	// print leaves out is one, and no verdict is none.
+	for _, tt := range []struct {
+		b    argBehavior
+		want string
+	}{
+		{argBehavior{Obs: obsSingle, Values: []string{"5s", "10s"}}, ""},
+		{argBehavior{Obs: obsSingle, Values: []string{"5s", "10s"}, Hidden: true}, "gap: delay_threshold: reads: RouterOS takes 5s, and shows no value then"},
+		{argBehavior{Obs: obsSingle, Values: []string{"5s", "10s"}, Ignored: true}, "nobody has read back what somebody wrote to it"},
+		{argBehavior{Obs: obsUnknown, Values: []string{"5s", "10s"}, Why: "refused"}, "nobody has read back what somebody wrote to it"},
+	} {
+		f.reads = restRead(t, f, nil)
+		delete(f.reads["the rest"], none)
+		f.probes["7.25.3"].Args[none] = tt.b
+		_, err = f.generate(ownWith(t, relay))
+		said(t, err, tt.want)
+	}
 	// A resource that was there before stays as it is.
 	f.reads = restRead(t, f, measuredReads("/ip/pool name", map[string]string{"t012a": "T012A"}))
 	f.cleared["7.25.3"]["/ip/pool next-pool"] = clearBehavior{Obs: clearDone, Ways: []string{"none"}, Value: "t012-extra1"}

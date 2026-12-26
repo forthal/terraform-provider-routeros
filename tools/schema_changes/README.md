@@ -421,7 +421,8 @@ protects the router. A setting without any `by@` counts as not asked, also in a 
 measured; `askOthersLater` is for menus from before the question was there.
 
 An argument whose values nobody has read back is a gap, too, with the reason of the probe where it
-has one. `"?"` under `reads` says how you know what RouterOS shows, as for `enabled` of `/ip/socks`,
+has one. A verdict in `lists/` is such an answer: `read=` is there only where a value came back in
+another form, and `hidden` is a value that RouterOS does not show. `"?"` under `reads` says how you know what RouterOS shows, as for `enabled` of `/ip/socks`,
 which the probe does not write. `name`, `comment` and `disabled` are not asked: the tests find each
 item by the first, and write all three.
 

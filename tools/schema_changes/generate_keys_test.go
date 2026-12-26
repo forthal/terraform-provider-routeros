@@ -25,7 +25,12 @@ func TestGenerateKeys(t *testing.T) {
 	}{
 		{"rename", "/ip/dhcp-server/alert", "rename: {timeout: alert-timeout}\nattributes: {timeout: {description: A test.}}",
 			[]string{`MetaTransformSet: PropTransformSet("timeout: alert-timeout")`, `"timeout": {`}, ""},
-		{"left out", "/ip/dhcp-server/alert", "left_out: {alert_timeout: A test.}", []string{`MetaSkipFields: PropSkipFields("alert_timeout"),`}, ""},
+		{"left out", "/ip/dhcp-server/alert", "left_out: {alert_timeout: A test.}", []string{`MetaSkipFields: PropSkipFields("alert_timeout", "invalid"),`}, ""},
+		{"invalid", "/ip/dhcp-server/alert", "docs: https://example.com/", []string{`MetaSkipFields: PropSkipFields("invalid"),`}, ""},
+		{"invalid all the same", "/ip/dhcp-server/alert", "attributes: {invalid: {use: PropInvalidRo}}", []string{"\"invalid\": PropInvalidRo,"}, ""},
+		{"harmless for nothing", "/ip/dhcp-server/alert", "harmless: {alert_timeout: A test.}", nil, "harmless: alert_timeout"},
+		{"required, and always optional", "/ip/dhcp-server/alert", "existing: true\nattributes: {interface: {description: A test., list: false, habits: [optional]}}\nremoval: {keep: [alert_timeout, disabled, interface]}",
+			[]string{`"A test. ` + refusedWithout + `"`}, ""},
 		{"left out, and required", "/ip/dhcp-server/alert", "left_out: {interface: A test.}", nil, "interface"},
 		{"a shared attribute", "/ip/dhcp-server/alert", "attributes: {disabled: {use: PropDisabledRw}}", []string{"KeyDisabled: PropDisabledRw,"}, ""},
 		{"absent", "/ip/dhcp-server/alert", "attributes: {color: {description: A test., absent: A test., type: String}}", []string{`"color": {`}, ""},
@@ -65,6 +70,76 @@ func TestGenerateKeys(t *testing.T) {
 				}
 			}
 		})
+	}
+}
+
+// An attribute that protects in another menu needs a decision for a new one.
+func TestGenerateProtection(t *testing.T) {
+	f := testFacts(t)
+	for _, tt := range []struct{ harmless, gap string }{
+		{"", "expires protects in /interface/wifi/security/multi-passphrase: add it to protectiveAttributes for /ip/dhcp-server/alert"},
+		{"\nharmless: {expires: A test.}", ""},
+	} {
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "rename: {expires: alert-timeout}\nattributes: {expires: {description: A test., own: [{kind: own, set: DiffSuppressFunc, to: x, why: A test.}]}}"+tt.harmless)
+		own.Removal["keep"] = []string{"disabled"}
+		own.Removal["none"] = []string{"expires"}
+		if _, err := f.generate(own); (err == nil) != (tt.gap == "") || err != nil && !strings.Contains(err.Error(), tt.gap) {
+			t.Errorf("want %q, got %v", tt.gap, err)
+		}
+	}
+}
+
+// A reference that is late has the resource wait for it, around any other call.
+func TestGenerateLate(t *testing.T) {
+	f := testFacts(t)
+	own := partWith(t, "routeros_ip_dhcp_server_alert", "wrap: {to: other, why: A test.}")
+	own.Required = nil
+	f.probes[syntaxOrder[0]].Menus[own.Menu] = menuFresh{Added: true, Required: []string{"interface"}, Late: map[string]string{"interface": "/interface/bridge"}}
+	g, err := f.generate(own)
+	if err != nil {
+		t.Fatal(err)
+	}
+	src, err := g.source()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range []string{"return waitForReference(other(&schema.Resource{", `}), "interface", "/interface/bridge")`} {
+		if !strings.Contains(string(src), want) {
+			t.Errorf("no %s in\n%s", want, src)
+		}
+	}
+}
+
+// A private key in a new resource is compared as a number, and one that is no private key as a text.
+func TestGeneratePrivateKey(t *testing.T) {
+	f := testFacts(t)
+	const menu = "/ip/dhcp-server/alert"
+	for _, tt := range []struct {
+		arg  string
+		want bool
+	}{{"private-key", true}, {"secret-key", false}} {
+		own := partWith(t, "routeros_ip_dhcp_server_alert", "attributes: {"+snake(tt.arg)+": {description: A test., list: false}}\nsecrets: {"+snake(tt.arg)+": A test.}")
+		if tt.want {
+			own.Harmless = map[string]string{"private_key": "A test."}
+		}
+		own.Removal["empty"] = append(own.Removal["empty"], snake(tt.arg))
+		for _, dump := range f.syntax {
+			dump[menu+" "+tt.arg] = dump[menu+" on-alert"]
+		}
+		g, err := f.generate(own)
+		if err != nil {
+			t.Fatal(err)
+		}
+		src, err := g.source()
+		if err != nil {
+			t.Fatal(err)
+		}
+		if got := strings.Contains(string(src), "DiffSuppressFunc: sameTrimmedKey,"); got != tt.want {
+			t.Errorf("%s: compared as a key: %v, want %v\n%s", tt.arg, got, tt.want, src)
+		}
+		for _, dump := range f.syntax {
+			delete(dump, menu+" "+tt.arg)
+		}
 	}
 }
 

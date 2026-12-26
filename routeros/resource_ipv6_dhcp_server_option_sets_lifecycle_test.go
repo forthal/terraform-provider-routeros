@@ -29,8 +29,7 @@ resource "routeros_ipv6_dhcp_server_option" "b" {
 }
 `},
 		required: why{
-			"RouterOS refuses a set without options (\"missing =options=\"), and the schema has always had " +
-				"them as optional.": {"options"},
+			"RouterOS refuses to add an item without it. The schema has always had it as optional.": {"options"},
 		},
 	})
 }

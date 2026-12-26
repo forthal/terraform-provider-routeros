@@ -13,8 +13,6 @@ careful:
     why: >-
       The manual warns of an interface with a DHCP client of the router, as the alert sends requests of its own. The
       address of the router can come from there.
-skipped:
-  invalid: A state that RouterOS sets on its own.
 removal:
   keep: [alert_timeout, disabled]
 example: |

@@ -8,7 +8,6 @@ replaced: {}
 secrets: {}
 not_secrets:
   auth_key: The number of a key in /system/ntp/key and not the key.
-wrap: {to: waitForNtpKey, why: "RouterOS does not know the number of a new key at once."}
 setup:
   needs:
     - {menu: /system/ntp/key, set: {key-id: "101", key-val: t012-extra1}}
@@ -32,6 +31,8 @@ attributes:
     description: >-
       IP address or domain name of the server. An address can end in `@` and a VRF, and a link-local IPv6 address in
       `%` and an interface.
+    own:
+      - {kind: own, set: DiffSuppressFunc, to: ipTextEqual, why: "An IPv6 address can be written in many ways."}
   auth_key:
     words: open
     description: The `key_id` of the `routeros_system_ntp_key` that both sides know, or `none`.

@@ -211,6 +211,27 @@ func TestSingleHostEqual(t *testing.T) {
 	}
 }
 
+// The forms differ only in the network that they keep of an address with host bits.
+func TestNetworkForm(t *testing.T) {
+	for _, c := range []struct {
+		old, new                  string
+		none, first4, first6, all bool
+	}{
+		{"192.0.2.0/24", "192.0.2.77/24", false, true, false, true},
+		{"!192.0.2.0/24", "!192.0.2.77/255.255.255.0", false, true, false, true},
+		{"2001:db8::/64", "2001:DB8:0::77/64", false, false, true, true},
+		{"192.0.2.1/32", "192.0.2.1", true, true, true, true},
+		{"192.0.2.0/24", "!192.0.2.0/24", false, false, false, false},
+		{"", "", false, false, false, false},
+	} {
+		for form, want := range map[networkForm]bool{{}: c.none, {first4: true}: c.first4, {first6: true}: c.first6, {first4: true, first6: true}: c.all} {
+			if got := form.Equal("", c.old, c.new, nil); got != want {
+				t.Errorf("%+v, %q and %q: %v, want %v", form, c.old, c.new, got, want)
+			}
+		}
+	}
+}
+
 func TestImplicitSingleHostCIDR4(t *testing.T) {
 	type args struct {
 		old string

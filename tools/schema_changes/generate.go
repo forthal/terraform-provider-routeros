@@ -74,6 +74,9 @@ type ownPart struct {
 	// known. The state keeps the value of the configuration, the documentation says
 	// what follows from it, and the test does not look for it on a router.
 	NotShown map[string]string `yaml:"not_shown"`
+	// Harmless are attributes that protect the router in another menu, and why they do
+	// not in this one (routeros/provider_protective_attributes.go).
+	Harmless map[string]string `yaml:"harmless"`
 	// Rename: attribute and argument, where the name does not follow from it.
 	Rename map[string]string `yaml:"rename"`
 	// Blocks are what the arguments with a dot are in: export.filter-chain.
@@ -281,7 +284,18 @@ type generated struct {
 	info       menuInfo
 	since      string // the first release with the menu, where long-term lacks it
 	attributes []genAttribute
+	late       map[string]string // as in menuFresh
+	unstable   []string          // read-only fields that the resource leaves out by itself
+	quiet      []string          // lists that an add leaves out when they are empty
+	refused    []string          // optional attributes that add refuses to go without
 }
+
+// refusedWithout is what the documentation of such an attribute says.
+const refusedWithout = "RouterOS refuses to add an item without it."
+
+// unstable are read-only fields that RouterOS changes on its own, some time after a
+// change of the item or of another one. Each would be a difference that nobody made.
+var unstable = []string{"inactive", "invalid"}
 
 // facts is what the dumps say.
 type facts struct {
@@ -290,9 +304,11 @@ type facts struct {
 	menus   map[string]map[string]menuInfo
 	probes  map[string]probeDump
 	cleared map[string]map[string]clearBehavior
-	samples []sampleLine
-	objects map[string]testObject
-	shared  map[string]string // the attributes that the resources share: name and type
+	// addresses is what RouterOS made of the ways to write an address.
+	addresses map[string]map[string]addressAnswers
+	samples   []sampleLine
+	objects   map[string]testObject
+	shared    map[string]string // the attributes that the resources share: name and type
 }
 
 // syntaxOrder: what the first of these says about an argument is used, and the
@@ -324,6 +340,9 @@ func loadFacts(dir string) (*facts, error) {
 		return nil, err
 	}
 	if f.cleared, err = loadClearedDumps(filepath.Join(dir, "cleared")); err != nil {
+		return nil, err
+	}
+	if f.addresses, err = loadAddressDumps(filepath.Join(dir, "addresses")); err != nil {
 		return nil, err
 	}
 	if f.samples, err = loadSamples(filepath.Join(dir, "samples.txt")); err != nil {
@@ -636,8 +655,28 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	for _, arg := range fresh.Required {
 		required[snake(arg)] = true
 	}
+	g.late = fresh.Late
 	for _, name := range own.Required {
 		required[name] = true
+	}
+	// Also where the probe has no value for what add wants ("missing =options=").
+	missing := slices.Clone(own.Required)
+	for _, arg := range append(f.missing(own.Menu, measured), fresh.Required...) {
+		missing = append(missing, own.nameOf(arg))
+	}
+	for _, name := range uniqueSorted(missing) {
+		a := own.Attributes[name]
+		if !own.Existing {
+			required[name] = true
+		} else if !required[name] || slices.Contains(a.Habits, "optional") {
+			// It stays as it is: a configuration without it can be one of an item that is there.
+			g.refused = append(g.refused, name)
+			if a.Use == "" && !strings.HasPrefix(a.Description, "=") && !strings.Contains(a.Description, refusedWithout) {
+				a.Description = strings.TrimSpace(strings.TrimSpace(a.Description) + " " + refusedWithout)
+				own.Attributes = maps.Clone(own.Attributes)
+				own.Attributes[name] = a
+			}
+		}
 	}
 	if own.Replaced == nil && item && info.has("set") {
 		gap("replaced: which changes need a new item")
@@ -766,6 +805,7 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	reasons("not_secrets", own.NotSecrets)
 	reasons("skipped", own.Skipped)
 	reasons("not_shown", own.NotShown)
+	reasons("harmless", own.Harmless)
 	for n := range own.NotShown {
 		switch {
 		case attributes[n] == "":
@@ -845,8 +885,12 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		if attributes[name] != "" {
 			continue // read-only in another release
 		}
-		a := own.Attributes[name]
+		a, entry := own.Attributes[name]
 		if own.Skipped[name] != "" {
+			continue
+		}
+		if !own.Existing && !entry && slices.Contains(unstable, name) {
+			g.unstable = append(g.unstable, name)
 			continue
 		}
 		if a.Use != "" {
@@ -884,7 +928,9 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 		if a.ReadOnly == "List" || a.ReadOnly == "Set" {
 			fields = append(fields, field{"Elem", "ListElem()"})
 		}
-		if own.secret(name) {
+		// The raw form of a value can be from a sensitive variable as the value itself, and nobody sees it there.
+		copied, raw := strings.CutPrefix(name, "raw_")
+		if own.secret(name) || raw && !own.Existing && attributes[copied] != "" && own.NotSecrets[name] == "" {
 			fields = append(fields, field{"Sensitive", "true"})
 		}
 		g.attributes = append(g.attributes, genAttribute{name: name, arg: read[name],
@@ -892,15 +938,55 @@ func (f *facts) generate(own *ownPart) (*generated, error) {
 	}
 	for i := range g.attributes {
 		g.attributes[i].whetherSettable(f.kindOf)
+		// A list where a new item has values of its own needs the empty one that the configuration asks for.
+		a := g.attributes[i]
+		if (a.kind == "List" || a.kind == "Set") && item && !own.Existing && a.arg != "" && !strings.Contains(a.name, ".") && fresh.Values[a.arg].Value == "" {
+			g.quiet = append(g.quiet, a.arg)
+		}
 	}
 	if err := g.intoBlocks(); err != nil {
 		errs = append(errs, err)
 	}
 	slices.SortFunc(g.attributes, func(a, b genAttribute) int { return strings.Compare(a.name, b.name) })
+	if !own.Existing {
+		var clears []string
+		for _, a := range g.attributes {
+			if a.settable() && !a.required() && (a.clear.way != "" || a.clear.unset) {
+				clears = append(clears, a.name)
+			}
+		}
+		asked := map[string]bool{}
+		_, chain := g.attribute("chain")
+		_, action := g.attribute("action")
+		for _, problem := range routeros.UndecidedProtection(own.Menu, chain && action, clears, func(name string) bool {
+			asked[name] = true
+			return own.Harmless[name] != ""
+		}) {
+			gap("%s", problem)
+		}
+		for _, name := range slices.Sorted(maps.Keys(own.Harmless)) {
+			if !asked[name] {
+				wrong("harmless: %s is protective here, or nothing clears it", name)
+			}
+		}
+	}
 	if len(errs) > 0 {
 		return nil, errors.Join(errs...)
 	}
 	return g, nil
+}
+
+// missing are the arguments that add asked for, where the probe has no value for them.
+func (f *facts) missing(menu string, measured bool) []string {
+	if measured {
+		return nil
+	}
+	for _, v := range syntaxOrder {
+		if m := reMissing.FindStringSubmatch(f.probes[v].Menus[menu].Why); m != nil {
+			return strings.Split(m[1]+m[2], ",")
+		}
+	}
+	return nil
 }
 
 // nameOf is the attribute of an argument.
@@ -1274,6 +1360,10 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 		}
 	}
 
+	if secret && kind == "String" && compare == "" && rePrivateKey.MatchString(arg) && !own.Existing {
+		compare = "sameTrimmedKey"
+	}
+
 	// Where the syntax says more than the standard reads, it would write a type or
 	// a validation that refuses what RouterOS takes.
 	_, ownType := sets("Type")
@@ -1292,6 +1382,22 @@ func (f *facts) argument(own *ownPart, info menuInfo, name, arg, since string, r
 			gap("Type: RouterOS takes a value with !, which a number cannot have: a Type and a ValidateFunc in own")
 		case validate != "" && !takesNegated(validate) && !ownValidate:
 			gap("ValidateFunc: RouterOS takes a value with !, and %s refuses it: one in own that does not", validate)
+		}
+	}
+
+	// How an address can be written, RouterOS has to say: the syntax does not.
+	if q := addressQuestions(arg, syntax); len(q) > 0 && kind == "String" && !own.Existing && !secret && a.Use == "" {
+		answers, err := f.addressesOf(own.Menu, arg)
+		if err != nil { // The other values are missing then, which a person has to know.
+			if compare == "" && !ownCompare && slices.Contains(q, addressesV6[0]) {
+				gap("DiffSuppressFunc: what RouterOS makes of an address: %v", err)
+			}
+		} else if c, v, err := addressRules(answers, validate, onlyAddresses(syntax)); err != nil {
+			if !ownCompare || !ownValidate {
+				gap("%v", err)
+			}
+		} else {
+			compare, validate = c, v
 		}
 	}
 
@@ -1567,6 +1673,7 @@ func (g *generated) body() string {
 	if o.adoptsByName() && slices.Contains(g.info.Read, "name") {
 		skip = uniqueSorted(append(skip, "name"))
 	}
+	skip = uniqueSorted(append(skip, g.unstable...))
 	if len(skip) > 0 {
 		fmt.Fprintf(&b, "MetaSkipFields: PropSkipFields(%s),\n", goWords(skip))
 	}
@@ -1592,7 +1699,13 @@ func (g *generated) body() string {
 	if o.Wrap.To != "" {
 		fmt.Fprintf(&b, "// %s\n", strings.Join(strings.Fields(o.Wrap.Why), " "))
 	}
-	before, after, _ := strings.Cut(o.Wrap.To, "_")
+	before, after, _ := strings.Cut(cmp.Or(o.Wrap.To, "_"), "_")
+	if !o.Existing {
+		for _, arg := range slices.Sorted(maps.Keys(g.late)) {
+			fmt.Fprintf(&b, "// RouterOS does not take the value of %s from a new item at once.\n", arg)
+			before, after = "waitForReference("+before, after+fmt.Sprintf(", %q, %q)", arg, g.late[arg])
+		}
+	}
 	b.WriteString("return " + before + "&schema.Resource{\n")
 	for _, c := range o.Extra {
 		if c.To == "" {

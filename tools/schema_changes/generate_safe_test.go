@@ -296,7 +296,7 @@ func TestOwnTestReasons(t *testing.T) {
 // others.
 func TestProbeWritesEachMenu(t *testing.T) {
 	dir := t.TempDir()
-	files := probeFiles{filepath.Join(dir, "lists", "1.txt"), filepath.Join(dir, "added", "1.txt"), filepath.Join(dir, "cleared", "1.txt")}
+	files := probeFiles{filepath.Join(dir, "lists", "1.txt"), filepath.Join(dir, "added", "1.txt"), filepath.Join(dir, "cleared", "1.txt"), filepath.Join(dir, "addresses", "1.txt")}
 	of := func(keys ...string) probeResults {
 		r := newProbeResults()
 		for _, key := range keys {

@@ -212,6 +212,9 @@ type menuFresh struct {
 	// so a value that differs between them is one RouterOS picked.
 	Compared bool
 	Values   map[string]freshValue // argument to the value of the first item
+	// Late: arguments that do not take a value from an item that is new, and take it a
+	// moment later, with the menu of that item (auth-key: /system/ntp/key).
+	Late map[string]string
 }
 
 // freshValue is the value a new item has of an argument nobody set.
@@ -230,7 +233,8 @@ func writeAdded(file, version string, menus map[string]menuFresh) error {
 	b.WriteString("# that nobody set, as the probe saw them on a test router (go run ./tools/schema_changes\n")
 	b.WriteString("# -list-probe). \"path * required=...\": arguments add refuses to go without; filled=:\n")
 	b.WriteString("# set for another reason; compared: two items added, so picked= is a value that\n")
-	b.WriteString("# differs between them (RouterOS picks it), default= one that does not.\n")
+	b.WriteString("# differs between them (RouterOS picks it), default= one that does not; late=: refused\n")
+	b.WriteString("# with the value of an item of that menu that is new, and taken a moment later.\n")
 	for _, path := range slices.Sorted(maps.Keys(menus)) {
 		m := menus[path]
 		if !m.Added {
@@ -243,6 +247,9 @@ func writeAdded(file, version string, menus map[string]menuFresh) error {
 		}
 		if m.Compared {
 			line += " compared"
+		}
+		for _, arg := range slices.Sorted(maps.Keys(m.Late)) {
+			line += " late=" + arg + "@" + m.Late[arg]
 		}
 		b.WriteString(line + "\n")
 		for _, arg := range slices.Sorted(maps.Keys(m.Values)) {
@@ -307,6 +314,15 @@ func loadAdded(file string) (map[string]menuFresh, error) {
 					m.Filled = splitNonEmpty(v)
 				case "compared":
 					m.Compared = true
+				case "late":
+					arg, menu, ok := strings.Cut(v, "@")
+					if !ok || !strings.HasPrefix(menu, "/") {
+						return nil, bad("bad field " + f)
+					}
+					if m.Late == nil {
+						m.Late = map[string]string{}
+					}
+					m.Late[arg] = menu
 				default:
 					return nil, bad("bad field " + f)
 				}

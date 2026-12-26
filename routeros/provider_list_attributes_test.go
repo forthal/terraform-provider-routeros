@@ -796,6 +796,43 @@ func TestNewRuleWithEmptyLists(t *testing.T) {
 	}
 }
 
+// An empty list in a new item of a generated resource sends nothing, and one that empties the list of an item is sent.
+func TestQuietLists(t *testing.T) {
+	seen := 0
+	for name, function := range generatedResources {
+		r := function()
+		for _, field := range generatedQuietLists[r.Schema[MetaResourcePath].Default.(string)] {
+			attr := KebabToSnake(field)
+			seen++
+			if r.Schema[attr] == nil {
+				t.Errorf("%s has no %s", name, attr)
+				continue
+			}
+			empty := cty.ListValEmpty(cty.String)
+			if r.Schema[attr].Type == schema.TypeSet {
+				empty = cty.SetValEmpty(cty.String)
+			}
+			for _, id := range []string{"", "*1"} {
+				d, err := schema.InternalMap(r.Schema).Data(&terraform.InstanceState{ID: id, Attributes: map[string]string{"id": id, attr + ".#": "0"}},
+					&terraform.InstanceDiff{Attributes: map[string]*terraform.ResourceAttrDiff{attr + ".#": {Old: "1", New: "0"}},
+						RawConfig: rawConfigFor(r, map[string]cty.Value{attr: empty})})
+				if err != nil {
+					t.Fatal(err)
+				}
+				item, _ := TerraformResourceDataToMikrotik(r.Schema, d)
+				_, set := item[field]
+				_, unset := item["!"+field]
+				if (set || unset) != (id != "") {
+					t.Errorf("%s with the ID %q: sent %#v for an empty %s", name, id, item, attr)
+				}
+			}
+		}
+	}
+	if seen == 0 {
+		t.Error("no list")
+	}
+}
+
 // A removed number of MetaSetUnsetFields is unset, and a 0 of the
 // configuration is sent.
 func TestRemovedNumberIsUnset(t *testing.T) {

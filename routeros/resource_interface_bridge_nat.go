@@ -23,8 +23,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc: validation.StringInSlice([]string{"accept", "arp-reply", "drop", "dst-nat", "jump", "log", "mark-packet", "passthrough", "redirect", "return", "set-priority", "src-nat"}, false),
 			Required:     true,
 		},
-		// ValidateFunc (own): RouterOS refuses an address without its length.
-		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"arp_dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -75,8 +73,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     arpPacketTypes.Validate,
 			DiffSuppressFunc: arpPacketTypes.Equal,
 		},
-		// ValidateFunc (own): RouterOS refuses an address without its length.
-		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"arp_src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -103,8 +99,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 		},
 		KeyComment:  PropCommentRw,
 		KeyDisabled: PropDisabledRw,
-		// ValidateFunc (own): RouterOS refuses an address without its length, and one that is not the first of its network.
-		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"dst_address": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -115,7 +109,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     ipv4Network{first: true}.Validate,
 			DiffSuppressFunc: singleHostEqual,
 		},
-		// DiffSuppressFunc (own): RouterOS shows a single address with its length, and only the network of any other.
 		"dst_address6": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -264,8 +257,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 				"whether this menu does, too.",
 		},
 		KeyPlaceBefore: PropPlaceBefore,
-		// ValidateFunc (own): RouterOS refuses an address without its length, and one that is not the first of its network.
-		// DiffSuppressFunc (own): RouterOS shows the length for a netmask.
 		"src_address": {
 			Type:     schema.TypeString,
 			Optional: true,
@@ -275,7 +266,6 @@ func ResourceInterfaceBridgeNat() *schema.Resource {
 			ValidateFunc:     ipv4Network{first: true}.Validate,
 			DiffSuppressFunc: singleHostEqual,
 		},
-		// DiffSuppressFunc (own): RouterOS shows a single address with its length, and only the network of any other.
 		"src_address6": {
 			Type:             schema.TypeString,
 			Optional:         true,

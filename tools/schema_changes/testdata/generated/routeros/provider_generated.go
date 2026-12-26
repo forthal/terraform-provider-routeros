@@ -16,6 +16,11 @@ var generatedResources = map[string]func() *schema.Resource{
 
 var generatedUnsettableFields = map[string][]string{}
 
+// The lists of the new resources that a new item gets only with a value in them.
+var generatedQuietLists = map[string][]string{
+	"/ip/dhcp-server/alert": {"valid-server"},
+}
+
 var generatedUnsettableSince = map[string]map[string]string{}
 
 var generatedUnreportedValues = map[string]map[string][]string{}
